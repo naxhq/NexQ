@@ -17,16 +17,16 @@ fn resolve_provider(
     provider: &str,
 ) -> Result<Arc<TokioMutex<Box<dyn LLMProvider>>>, UserError> {
     if let Ok(config) = serde_json::from_str::<ProviderConfig>(provider) {
-        let temp = create_provider(&config).map_err(|e| UserError::because("ai.providerSetupFailed", e))?;
+        let temp = create_provider(&config).map_err(|e| crate::llm::coded_setup_error(e))?;
         return Ok(Arc::new(TokioMutex::new(temp)));
     }
 
     let router = llm
         .lock()
-        .map_err(|e| format!("Failed to lock LLM router: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     router
         .get_provider()
-        .map_err(|e| UserError::because("ai.noActiveProvider", e))
+        .map_err(|e| e.user_error(|reason| UserError::because("ai.noActiveProvider", reason)))
 }
 
 #[command]
@@ -59,7 +59,7 @@ pub async fn set_llm_provider(
 
     let mut router = llm
         .lock()
-        .map_err(|e| format!("Failed to lock LLM router: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Log the provider type only: the raw config JSON carries the API key / auth value.
     let provider_type = config.provider_type.clone();
@@ -74,7 +74,7 @@ pub async fn set_llm_provider(
     }
     router
         .set_provider(config)
-        .map_err(|e| UserError::because("ai.setProviderFailed", e))?;
+        .map_err(|e| e.user_error(|reason| UserError::because("ai.setProviderFailed", reason)))?;
 
     // A CLI agent provider: its sessions are the ones to keep. The previous CLI's
     // sessions close in the background, and its health no longer applies.
@@ -121,7 +121,7 @@ pub async fn list_models(
     let models = provider_guard
         .list_models()
         .await
-        .map_err(|e| UserError::because("ai.listModelsFailed", e))?;
+        .map_err(|e| e.user_error(|reason| UserError::because("ai.listModelsFailed", reason)))?;
 
     serde_json::to_string(&models).map_err(UserError::internal)
 }
@@ -139,7 +139,7 @@ pub async fn set_active_model(
 
     let mut router = llm
         .lock()
-        .map_err(|e| format!("Failed to lock LLM router: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     router.set_active_model(model_id.clone());
     log::info!("Active model set to: {}", model_id);
@@ -160,10 +160,7 @@ pub async fn test_llm_connection(
     let provider_arc = resolve_provider(llm, &provider)?;
 
     let provider_guard = provider_arc.lock().await;
-    provider_guard
-        .test_connection()
-        .await
-        .map_err(|e| UserError::because("ai.connectionTestFailed", e))
+    provider_guard.test_connection_coded().await
 }
 
 #[command]

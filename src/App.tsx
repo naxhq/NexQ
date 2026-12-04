@@ -51,7 +51,7 @@ import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
 import { noteVocabularyDropped } from "./lib/vocabularyNotice";
 import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
-import { localizeCaptureWarning } from "./lib/captureWarnings";
+import { backendTextNow } from "./lib/backendMessage";
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
@@ -270,7 +270,7 @@ function App() {
     let gone = false;
     onWorkspaceMaterialUnavailable((e) => {
       const running = !!useMeetingStore.getState().activeMeeting;
-      if (shouldToastMaterial(windowLabel, running, e.meeting_id)) showToast(e.message, "warning");
+      if (shouldToastMaterial(windowLabel, running, e.meeting_id)) showToast(backendTextNow(e), "warning");
     })
       .then((fn) => (gone ? fn() : (unlisten = fn)))
       .catch(() => {});
@@ -444,9 +444,9 @@ function App() {
       }).catch(() => {});
     }).then((unlisten) => unlisteners.push(unlisten));
 
-    onCaptureWarning((message) => {
-      // Rust words the meeting-start Auto-detect refusal in English: put it in the UI language.
-      showToast(localizeCaptureWarning(message), "warning");
+    onCaptureWarning((warning) => {
+      // A warning of the backend has a code the window translates; the others are text the windows made.
+      showToast(backendTextNow(warning), "warning");
     }).then((unlisten) => unlisteners.push(unlisten));
 
     onSTTVocabularyDropped(() => noteVocabularyDropped()).then((unlisten) => unlisteners.push(unlisten));

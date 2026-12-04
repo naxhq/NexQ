@@ -342,7 +342,7 @@ mod tests {
     }
 
     fn checked(ok: bool) -> Option<McpCheckStatus> {
-        Some(McpCheckStatus { ok, tool_count: 1, error: None, checked_at_ms: 1 })
+        Some(McpCheckStatus { ok, tool_count: 1, checked_at_ms: 1, ..Default::default() })
     }
 
     #[test]

@@ -201,6 +201,7 @@
     "missing": "Falta. El archivo se movió o se eliminó.",
     "off": "Desactivado en Configuración",
     "unreadable": "No se pudo leer",
+    "needsSignIn": "Requiere iniciar sesión",
     "reading": "Leyendo su texto",
     "indexingOf": "Indexando {{done}} de {{total}}",
     "indexing": "Indexando",

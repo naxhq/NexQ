@@ -4,6 +4,7 @@ use tauri::{command, AppHandle, Emitter, State};
 
 use crate::commands::workspace_commands::{change_and_restart, with_conn, with_reader, Touch};
 use crate::state::AppState;
+use crate::user_error::UserError;
 use crate::workspace::store as wstore;
 use crate::workspace_chat::types::*;
 use crate::workspace_chat::{engine, ops, runtime, store};
@@ -17,7 +18,7 @@ fn scope_adapter_backlog(conn: &rusqlite::Connection, workspace_id: &str) -> (us
 }
 
 #[command]
-pub async fn get_index_status(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<IndexStatus, String> {
+pub async fn get_index_status(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<IndexStatus, UserError> {
     let active = state.meeting_active.load(std::sync::atomic::Ordering::SeqCst);
     let hub = state.workspace_chat.clone();
     runtime::workspace_opened(&app, &state, &id);
@@ -33,7 +34,7 @@ pub async fn get_index_status(id: String, state: State<'_, AppState>, app: AppHa
 
 /// Scan this workspace's material again now.
 #[command]
-pub async fn rescan_workspace(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn rescan_workspace(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     with_conn(&state, |conn| wstore::get_workspace(conn, &id).map(|_| ()))?;
     let hub = state.workspace_chat.clone();
     hub.set_open_workspace(Some(id));
@@ -45,7 +46,7 @@ pub async fn rescan_workspace(id: String, state: State<'_, AppState>, app: AppHa
 // ── chats ────────────────────────────────────────────────────────────────────
 
 #[command]
-pub async fn list_workspace_chats(workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<Vec<WorkspaceChat>, String> {
+pub async fn list_workspace_chats(workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<Vec<WorkspaceChat>, UserError> {
     runtime::workspace_opened(&app, &state, &workspace_id);
     with_conn(&state, |conn| {
         let _ = store::prune_empty_chats(conn, runtime::EMPTY_CHAT_TTL_MS);
@@ -54,7 +55,7 @@ pub async fn list_workspace_chats(workspace_id: String, state: State<'_, AppStat
 }
 
 #[command]
-pub async fn create_workspace_chat(workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<WorkspaceChat, String> {
+pub async fn create_workspace_chat(workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<WorkspaceChat, UserError> {
     // the chat starts on the model that is active now
     let selection = runtime::build_deps(&app, &state).ok().and_then(|d| (d.default_selection)());
     with_conn(&state, |conn| {
@@ -69,7 +70,7 @@ pub async fn create_workspace_chat(workspace_id: String, state: State<'_, AppSta
 }
 
 #[command]
-pub async fn update_workspace_chat(id: String, patch: WorkspaceChatPatch, state: State<'_, AppState>, app: AppHandle) -> Result<WorkspaceChat, String> {
+pub async fn update_workspace_chat(id: String, patch: WorkspaceChatPatch, state: State<'_, AppState>, app: AppHandle) -> Result<WorkspaceChat, UserError> {
     // Only "include meetings" changes what the chat may use; a title, a model or
     // a depth never touches its session.
     let ws = with_conn(&state, |conn| Ok(store::get_chat(conn, &id)?.map(|c| c.chat.workspace_id))).unwrap_or(None).unwrap_or_default();
@@ -80,13 +81,13 @@ pub async fn update_workspace_chat(id: String, patch: WorkspaceChatPatch, state:
 }
 
 #[command]
-pub async fn delete_workspace_chat(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn delete_workspace_chat(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     let deps = runtime::build_deps(&app, &state)?;
     engine::delete_chat(&deps, &id).await
 }
 
 #[command]
-pub async fn list_workspace_messages(chat_id: String, state: State<'_, AppState>) -> Result<Vec<WorkspaceMessage>, String> {
+pub async fn list_workspace_messages(chat_id: String, state: State<'_, AppState>) -> Result<Vec<WorkspaceMessage>, UserError> {
     with_conn(&state, |conn| store::list_messages(conn, &chat_id))
 }
 
@@ -98,7 +99,7 @@ pub async fn set_chat_meeting_included(
     included: bool,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // Taking a meeting out of a chat takes effect for its next request and
     // drops its CLI session (and its transcripts folder) at once, like any
     // other change of access.
@@ -116,7 +117,7 @@ pub async fn list_chat_meeting_prefs(
     workspace_id: String,
     chat_id: Option<String>,
     state: State<'_, AppState>,
-) -> Result<Vec<MeetingPref>, String> {
+) -> Result<Vec<MeetingPref>, UserError> {
     with_conn(&state, |conn| store::list_meeting_prefs(conn, &workspace_id, chat_id.as_deref()))
 }
 
@@ -128,7 +129,7 @@ pub async fn set_chat_item_pref(
     pref: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // "exclude" takes the item out of the chat's next request and ends its session at once.
     let ws = with_conn(&state, |conn| Ok(store::get_chat(conn, &chat_id)?.map(|c| c.chat.workspace_id))).unwrap_or(None).unwrap_or_default();
     change_and_restart(&state, &app, |_| Touch::chats(&ws), || {
@@ -137,7 +138,7 @@ pub async fn set_chat_item_pref(
 }
 
 #[command]
-pub async fn list_chat_item_prefs(chat_id: String, state: State<'_, AppState>) -> Result<Vec<ItemPref>, String> {
+pub async fn list_chat_item_prefs(chat_id: String, state: State<'_, AppState>) -> Result<Vec<ItemPref>, UserError> {
     with_conn(&state, |conn| store::list_item_prefs(conn, &chat_id))
 }
 
@@ -147,7 +148,7 @@ pub async fn preview_chat_context(
     question: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<ContextReport, String> {
+) -> Result<ContextReport, UserError> {
     let deps = runtime::build_deps(&app, &state)?;
     engine::preview(&deps, &chat_id, question.as_deref()).await
 }
@@ -161,14 +162,14 @@ pub async fn preview_workspace_context(
     depth: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<ContextReport, String> {
+) -> Result<ContextReport, UserError> {
     let deps = runtime::build_deps(&app, &state)?;
     engine::preview_workspace(&deps, &workspace_id, depth.as_deref().unwrap_or("balanced")).await
 }
 
 /// The budget and window a new chat would use for `depth` (default balanced), before a chat exists.
 #[command]
-pub async fn get_context_budget(depth: Option<String>, state: State<'_, AppState>, app: AppHandle) -> Result<ContextBudget, String> {
+pub async fn get_context_budget(depth: Option<String>, state: State<'_, AppState>, app: AppHandle) -> Result<ContextBudget, UserError> {
     let deps = runtime::build_deps(&app, &state)?;
     Ok(engine::default_budget(&deps, depth.as_deref().unwrap_or("balanced")).await)
 }
@@ -179,7 +180,7 @@ pub async fn get_chat_capabilities(
     chat_id: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<crate::workspace_chat::ChatCapabilities, String> {
+) -> Result<crate::workspace_chat::ChatCapabilities, UserError> {
     let deps = runtime::build_deps(&app, &state)?;
     engine::chat_capabilities(&deps, &chat_id)
 }
@@ -192,13 +193,13 @@ pub async fn ask_workspace(
     deeper: Option<bool>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let deps = runtime::build_deps(&app, &state)?;
     engine::start_ask(deps, &chat_id, &question, &request_id, deeper.unwrap_or(false)).map(|_| ())
 }
 
 #[command]
-pub async fn cancel_workspace_request(request_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn cancel_workspace_request(request_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     if let Some(chat_id) = state.workspace_chat.cancel(&request_id) {
         if let Ok(deps) = runtime::build_deps(&app, &state) {
             deps.tools.on_cancel(&chat_id);
@@ -211,10 +212,10 @@ pub async fn cancel_workspace_request(request_id: String, state: State<'_, AppSt
 
 /// "Save to library": the answer becomes a Markdown document of the workspace.
 #[command]
-pub async fn save_answer_to_library(message_id: i64, title: String, text: String, state: State<'_, AppState>, app: AppHandle) -> Result<String, String> {
+pub async fn save_answer_to_library(message_id: i64, title: String, text: String, state: State<'_, AppState>, app: AppHandle) -> Result<String, UserError> {
     let (_, workspace_id) = with_conn(&state, |conn| ops::answer_of(conn, message_id))?;
     let id = change_and_restart(&state, &app, |_| Touch::ws(&workspace_id), || {
-        let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
+        let ctx = state.context.as_ref().ok_or_else(UserError::not_ready)?;
         let mut ctx = crate::context::lock_library(ctx);
         with_conn(&state, |conn| ops::save_answer_as_document(conn, &mut ctx, message_id, &title, &text))
     })?;
@@ -226,7 +227,7 @@ pub async fn save_answer_to_library(message_id: i64, title: String, text: String
 /// "Add to instructions": the answer is appended to the workspace's
 /// instructions after a separator.
 #[command]
-pub async fn add_answer_to_instructions(message_id: i64, text: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn add_answer_to_instructions(message_id: i64, text: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     let (_, workspace_id) = with_conn(&state, |conn| ops::answer_of(conn, message_id))?;
     change_and_restart(&state, &app, |_| Touch::ws(&workspace_id), || {
         with_conn(&state, |conn| ops::add_answer_to_instructions(conn, message_id, &text).map(|_| ()))

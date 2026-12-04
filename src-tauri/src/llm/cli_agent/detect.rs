@@ -60,6 +60,17 @@ pub fn outdated_message(found: ClaudeVersion) -> String {
     )
 }
 
+/// [`outdated_message`] as a message for the user (the refusal text carries the versions).
+pub fn outdated_error(message: &str) -> crate::user_error::UserError {
+    let found = message.strip_prefix("Claude Code ").and_then(|rest| rest.split(' ').next());
+    match found {
+        Some(found) => crate::user_error::UserError::new("cliAgent.claudeTooOld")
+            .with("found", found)
+            .with("required", format_version(MIN_CLAUDE_VERSION)),
+        None => crate::user_error::UserError::raw(message),
+    }
+}
+
 /// Why no usable Claude binary was found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClaudeBinaryError {

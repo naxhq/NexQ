@@ -25,6 +25,7 @@ use super::{Check, FileSegment};
 use crate::audio::{AudioChunk, AudioSource};
 use crate::jobs::engine::JobError;
 use crate::stt::provider::STTProvider;
+use crate::user_error::UserError;
 
 /// A pause fed after each stretch of speech so the engine closes the line
 /// (the ONNX engines end a line after about 3 s without words).
@@ -53,8 +54,8 @@ pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &
 
     check()?;
     let model = model_path.to_string_lossy().to_string();
-    let ctx = WhisperContext::new_with_params(&model, WhisperContextParameters::default()).map_err(|e| JobError::Failed(format!("Could not load the Whisper model: {e}")))?;
-    let mut state = ctx.create_state().map_err(|e| JobError::Failed(format!("Could not start Whisper: {e}")))?;
+    let ctx = WhisperContext::new_with_params(&model, WhisperContextParameters::default()).map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
+    let mut state = ctx.create_state().map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
     let audio: Vec<f32> = samples.iter().map(|&s| s as f32 / 32768.0).collect();
 
     let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
@@ -105,7 +106,7 @@ pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &
     if let Some(reason) = stopped {
         return Err(reason);
     }
-    outcome.map_err(|e| JobError::Failed(format!("Whisper could not transcribe this audio: {e}")))?;
+    outcome.map_err(|e| JobError::Failed(UserError::because("import.whisperTranscribeFailed", e)))?;
 
     let mut lines = Vec::new();
     for i in 0..state.full_n_segments() {
@@ -129,7 +130,7 @@ pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &
 /// Drives a streaming engine through the whole file, one stretch of speech at a time.
 pub async fn drive_streaming(mut provider: Box<dyn STTProvider>, samples: &[i16], spans: &[Span], pace: Pacing, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
     let (tx, mut rx) = mpsc::channel(512);
-    provider.start_stream(tx).await.map_err(|e| JobError::Failed(format!("Could not start the speech model: {e}")))?;
+    provider.start_stream(tx).await.map_err(|e| JobError::Failed(UserError::because("import.modelStartFailed", e)))?;
     let silence = vec![0i16; FEED_SAMPLES];
     let closing_chunks = (CLOSING_SILENCE_SECS * 16_000.0) as usize / FEED_SAMPLES + 1;
     let mut lines: Vec<FileSegment> = Vec::new();
@@ -139,10 +140,10 @@ pub async fn drive_streaming(mut provider: Box<dyn STTProvider>, samples: &[i16]
             check()?;
             progress(n as f64 / spans.len().max(1) as f64);
             for chunk in samples[span.start..span.end].chunks(FEED_SAMPLES) {
-                provider.feed_audio(AudioChunk { pcm_data: chunk.to_vec(), source: AudioSource::System, timestamp_ms: 0, is_speech: true }).await.map_err(|e| JobError::Failed(format!("The speech model stopped: {e}")))?;
+                provider.feed_audio(AudioChunk { pcm_data: chunk.to_vec(), source: AudioSource::System, timestamp_ms: 0, is_speech: true }).await.map_err(|e| JobError::Failed(UserError::because("import.modelStopped", e)))?;
             }
             for _ in 0..closing_chunks {
-                provider.feed_audio(AudioChunk { pcm_data: silence.clone(), source: AudioSource::System, timestamp_ms: 0, is_speech: false }).await.map_err(|e| JobError::Failed(format!("The speech model stopped: {e}")))?;
+                provider.feed_audio(AudioChunk { pcm_data: silence.clone(), source: AudioSource::System, timestamp_ms: 0, is_speech: false }).await.map_err(|e| JobError::Failed(UserError::because("import.modelStopped", e)))?;
             }
 
             // The line(s) of this stretch: wait for a final, then for things to go quiet.
@@ -218,19 +219,19 @@ pub fn sherpa_offline(
     use crate::stt::sherpa_offline::{offline_args, parse_offline_text};
     let working_dir = binary.parent().unwrap_or(binary).to_path_buf();
     let temp = std::env::temp_dir().join(format!("nexq-import-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&temp).map_err(|e| JobError::Failed(format!("Could not make a temporary folder: {e}")))?;
+    std::fs::create_dir_all(&temp).map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
     let mut lines = Vec::new();
     let result = (|| {
         for (n, span) in spans.iter().enumerate() {
             check()?;
             progress(n as f64 / spans.len().max(1) as f64);
             let wav = temp.join("piece.wav");
-            std::fs::write(&wav, wav_bytes(&samples[span.start..span.end])).map_err(|e| JobError::Failed(format!("Could not write a temporary file: {e}")))?;
+            std::fs::write(&wav, wav_bytes(&samples[span.start..span.end])).map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
             let output = std::process::Command::new(binary)
                 .args(offline_args(model_type, model, tokens, language, &wav))
                 .current_dir(&working_dir)
                 .output()
-                .map_err(|e| JobError::Failed(format!("Could not run the speech program: {e}")))?;
+                .map_err(|e| JobError::Failed(UserError::because("import.programFailed", e)))?;
             let text = parse_offline_text(&String::from_utf8_lossy(&output.stderr), &String::from_utf8_lossy(&output.stdout));
             if !text.is_empty() {
                 lines.push(FileSegment { start_ms: span.start_ms(), end_ms: span.end_ms(), text, speaker: None });

@@ -10,6 +10,7 @@ import {
 import { useTranslationStore } from "../stores/translationStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { translateSegments, getMeetingTranslations } from "../lib/ipc";
+import { backendTextNow } from "../lib/backendMessage";
 import type { TranscriptUpdateEvent } from "../lib/types";
 
 export function useTranslation() {
@@ -60,7 +61,7 @@ export function useTranslation() {
 
       const u2 = await onTranslationError((error) => {
         if (!mounted) return;
-        console.warn("[translation] Error:", error.error, error.segment_id);
+        console.warn("[translation] Error:", backendTextNow(error, error.error), error.segment_id);
         // Clear translating state for the failed segment so spinner doesn't hang
         if (error.segment_id) {
           setTranslatingRef.current(error.segment_id, false);

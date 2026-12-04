@@ -10,6 +10,7 @@ use super::local::{self, Pacing};
 use super::{Check, FileSegment};
 use crate::jobs::engine::JobError;
 use crate::stt::sherpa_offline::OfflineModelType;
+use crate::user_error::UserError;
 
 /// A provider, ready to take a file.
 #[derive(Debug)]
@@ -86,7 +87,7 @@ pub fn transcribe(
         FileProvider::Deepgram(request) => {
             let client = crate::net::client();
             // Ogg Opus, not a WAV: the upload is a tenth of the size and no second copy of the audio is held.
-            let opus = crate::audio::encoder::encode_mono_samples_to_opus(samples).map_err(|e| JobError::Failed(format!("Could not prepare the audio for upload: {e}")))?;
+            let opus = crate::audio::encoder::encode_mono_samples_to_opus(samples).map_err(|e| JobError::Failed(UserError::because("import.uploadPrepareFailed", e)))?;
             let lines = handle.block_on(cloud::deepgram(&client, request, opus, check, progress))?;
             Ok(Transcribed { lines, diarized: true })
         }

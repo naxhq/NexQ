@@ -193,6 +193,7 @@
     "missing": "Missing. The file moved or was deleted.",
     "off": "Off in Settings",
     "unreadable": "Couldn't be read",
+    "needsSignIn": "Needs sign-in",
     "reading": "Reading its text",
     "indexingOf": "Indexing {{done}} of {{total}}",
     "indexing": "Indexing",

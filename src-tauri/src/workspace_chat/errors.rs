@@ -3,27 +3,29 @@
 //! the one that failed.
 
 use crate::ai_runs::AiRunError;
+use crate::user_error::UserError;
 
-/// `(message, error_kind)`.
-pub fn describe(e: &AiRunError, provider: &str, model: &str) -> (String, &'static str) {
+/// `(message, error_kind)`. The message is a code with the provider's own words as `{{reason}}`.
+pub fn describe(e: &AiRunError, provider: &str, model: &str) -> (UserError, &'static str) {
     let who = if model.trim().is_empty() { provider.to_string() } else { format!("{provider} ({model})") };
+    let said = |code: &str, reason: &str| UserError::new(code).with("who", who.as_str()).with("reason", reason);
     let msg = match e {
-        AiRunError::NoKey { message, .. } => format!("{who} refused the request: {message}"),
+        AiRunError::NoKey { message, .. } => said("chat.providerRefused", message),
         AiRunError::RateLimited { message, plan_limit } => match plan_limit {
-            Some(_) => format!("{who} says its usage limit is reached: {message}. Try again later or choose another model for this chat."),
-            None => format!("{who} is rate limited: {message}"),
+            Some(_) => said("chat.usageLimit", message),
+            None => said("chat.rateLimited", message),
         },
-        AiRunError::Unavailable { message } => format!("{who} is not available: {message}"),
-        AiRunError::Cancelled => "Stopped.".to_string(),
+        AiRunError::Unavailable { message } => said("chat.providerUnavailable", message),
+        AiRunError::Cancelled => UserError::new("chat.stopped"),
         AiRunError::TooLong { needed, window } => {
             if *window == 0 {
-                format!("This question with its context (about {needed} tokens) is too long for {who}. Choose Lean depth or a model with a larger window.")
+                UserError::new("chat.tooLongNoWindow").with("needed", *needed).with("who", who.as_str())
             } else {
-                format!("This question with its context (about {needed} tokens) does not fit {who}'s window of {window} tokens. Choose Lean depth or a model with a larger window.")
+                UserError::new("chat.tooLongForWindow").with("needed", *needed).with("who", who.as_str()).with("window", *window)
             }
         }
-        AiRunError::Preempted => "A live answer in your meeting took priority. Ask again in a moment.".to_string(),
-        AiRunError::Other { message } => format!("{who} could not answer: {message}"),
+        AiRunError::Preempted => UserError::new("chat.preempted"),
+        AiRunError::Other { message } => said("chat.couldNotAnswer", message),
     };
     (msg, e.kind())
 }

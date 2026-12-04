@@ -2,6 +2,7 @@
 //! `AppState`, starts the indexer after startup settles, and the small hooks
 //! other commands call when something that should be indexed changes.
 
+use crate::user_error::UserError;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,19 +20,19 @@ pub const START_DELAY: Duration = Duration::from_secs(20);
 /// Chats created and never used are removed after this long.
 pub const EMPTY_CHAT_TTL_MS: i64 = 24 * 3600 * 1000;
 
-fn db_path(state: &AppState) -> Result<std::path::PathBuf, String> {
-    let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
-    let guard = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+fn db_path(state: &AppState) -> Result<std::path::PathBuf, UserError> {
+    let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let guard = db.lock().map_err(UserError::db_write)?;
     Ok(guard.path().to_path_buf())
 }
 
 /// The chat engine's dependencies from the running app. Chats need the
 /// workspace tables; without them this says so.
-pub fn build_deps(app: &AppHandle, state: &AppState) -> Result<Arc<ChatDeps>, String> {
+pub fn build_deps(app: &AppHandle, state: &AppState) -> Result<Arc<ChatDeps>, UserError> {
     if !crate::workspace::available() {
         return Err(match crate::workspace::last_error() {
-            Some(e) => format!("Workspaces are unavailable. {e}"),
-            None => "Workspaces are unavailable in this run".to_string(),
+            Some(e) => UserError::because("workspace.unavailableBecause", e),
+            None => UserError::new("workspace.unavailable"),
         });
     }
     let hub = state.workspace_chat.clone();
@@ -82,7 +83,7 @@ pub fn build_deps(app: &AppHandle, state: &AppState) -> Result<Arc<ChatDeps>, St
 }
 
 /// Starts the indexer (once) and tidies old empty chats.
-pub fn ensure_indexer(app: &AppHandle, state: &AppState) -> Result<(), String> {
+pub fn ensure_indexer(app: &AppHandle, state: &AppState) -> Result<(), UserError> {
     if !crate::workspace::available() {
         return Ok(());
     }

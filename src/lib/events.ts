@@ -306,8 +306,17 @@ export function onTranslationResult(handler: (result: TranslationResult) => void
   return listen<TranslationResult>("translation_result", (e) => handler(e.payload));
 }
 
-export function onTranslationError(handler: (error: { segment_id?: string; error: string }) => void): Promise<UnlistenFn> {
-  return listen<{ segment_id?: string; error: string }>("translation_error", (e) => handler(e.payload));
+/** The `translation_error` event: `error` and `message` are the English text, `code` and `params` say it in the user's language (see backendMessage.ts). */
+export interface TranslationErrorEvent {
+  segment_id?: string;
+  error: string;
+  message?: string;
+  code?: string;
+  params?: Record<string, unknown>;
+}
+
+export function onTranslationError(handler: (error: TranslationErrorEvent) => void): Promise<UnlistenFn> {
+  return listen<TranslationErrorEvent>("translation_error", (e) => handler(e.payload));
 }
 
 export function onBatchTranslationProgress(handler: (progress: BatchTranslationProgress) => void): Promise<UnlistenFn> {
@@ -403,9 +412,15 @@ export function onAgentFallback(
 
 // Tray events are handled via raw listen() calls in App.tsx
 
-/** Audio capture started with the mic only: the other party couldn't be captured. */
-export function onCaptureWarning(handler: (message: string) => void): Promise<UnlistenFn> {
-  return listen<string>("capture_warning", (e) => handler(e.payload));
+/**
+ * What `capture_warning` carries: plain text a window made itself (already in the UI language), or a
+ * message of the backend (`code`, `params` and the English text). `backendTextNow` shows either.
+ */
+export type CaptureWarning = string | { message: string; code?: string; params?: Record<string, unknown> };
+
+/** Audio capture started without a side, or with a stand-in device: tell the user. */
+export function onCaptureWarning(handler: (warning: CaptureWarning) => void): Promise<UnlistenFn> {
+  return listen<CaptureWarning>("capture_warning", (e) => handler(e.payload));
 }
 
 /** The app "Them" listens to is quiet or closed, or everything is captured again. */
@@ -572,6 +587,9 @@ export function onBriefState(handler: (e: BriefState) => void): Promise<Unlisten
 export interface WorkspaceMaterialUnavailableEvent {
   meeting_id: string | null;
   message: string;
+  /** The code and values of `message`: `backendTextNow(event)` says it in the user's language. */
+  code?: string;
+  params?: Record<string, unknown>;
 }
 export function onWorkspaceMaterialUnavailable(handler: (e: WorkspaceMaterialUnavailableEvent) => void): Promise<UnlistenFn> {
   return listen<WorkspaceMaterialUnavailableEvent>("workspace_material_unavailable", (e) => handler(e.payload));

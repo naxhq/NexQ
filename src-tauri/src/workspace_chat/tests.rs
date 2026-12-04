@@ -582,9 +582,9 @@ async fn one_per_chat_two_overall_and_one_in_a_meeting() {
     rig.api.push(Step::UntilCancelled);
     rig.api.push(Step::UntilCancelled);
     let h1 = engine::start_ask(rig.deps.clone(), &c1, "q1", "r1", false).unwrap();
-    assert!(engine::start_ask(rig.deps.clone(), &c1, "again", "r1b", false).unwrap_err().contains("still answering"));
+    assert!(engine::start_ask(rig.deps.clone(), &c1, "again", "r1b", false).unwrap_err().is("chat.stillAnswering"));
     let h2 = engine::start_ask(rig.deps.clone(), &c2, "q2", "r2", false).unwrap();
-    assert!(engine::start_ask(rig.deps.clone(), &c3, "q3", "r3", false).unwrap_err().contains("Two chat answers"));
+    assert!(engine::start_ask(rig.deps.clone(), &c3, "q3", "r3", false).unwrap_err().is("chat.twoAnswers"));
     rig.deps.hub.cancel("r1");
     rig.deps.hub.cancel("r2");
     h1.await.unwrap();
@@ -593,7 +593,7 @@ async fn one_per_chat_two_overall_and_one_in_a_meeting() {
     rig.meeting_active.store(true, Ordering::SeqCst);
     rig.api.push(Step::UntilCancelled);
     let h = engine::start_ask(rig.deps.clone(), &c1, "q", "r4", false).unwrap();
-    assert!(engine::start_ask(rig.deps.clone(), &c2, "q", "r5", false).unwrap_err().contains("meeting"));
+    assert!(engine::start_ask(rig.deps.clone(), &c2, "q", "r5", false).unwrap_err().is("chat.oneAnswerInMeeting"));
     rig.deps.hub.cancel("r4");
     h.await.unwrap();
     // empty and oversized questions are refused before anything runs
@@ -755,7 +755,7 @@ async fn long_chats_are_condensed_with_the_chats_own_model_or_dropped_with_a_not
     assert!(msgs.contains("Condensed: the team discussed budgets."), "the answer sees the condensed text, wrapped");
     assert!(!msgs.contains("old question 0"), "older turns are not sent verbatim");
     let report = &rig.events_named("workspace_chat_end")[0]["message"]["context"];
-    assert!(report["notices"].as_array().unwrap().iter().any(|n| n == "Earlier messages condensed"));
+    assert!(report["notices"].as_array().unwrap().iter().any(|n| n["code"] == "chat.noteHistoryCondensed"));
 
     // failure: no condensing result, a notice, the answer still goes
     let rig = Rig::new();
@@ -773,7 +773,7 @@ async fn long_chats_are_condensed_with_the_chats_own_model_or_dropped_with_a_not
     rig.api.push(Step::Fail(|| LLMError::ProviderError("server error".into())));
     rig.ask(&chat, "Kestrel budget?").await;
     let report = &rig.events_named("workspace_chat_end")[0]["message"]["context"];
-    assert!(report["notices"].as_array().unwrap().iter().any(|n| n.as_str().unwrap().contains("condensing failed")));
+    assert!(report["notices"].as_array().unwrap().iter().any(|n| n["code"] == "chat.noteCondenseFailed"));
     assert!(!rig.api.sent(1).contains("old question 0"));
 }
 
@@ -1239,7 +1239,7 @@ async fn deleting_a_chat_removes_its_messages_choices_session_and_transcripts_fo
     while rig.api.calls().is_empty() && t.elapsed() < Duration::from_secs(5) {
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
-    assert!(engine::delete_chat(&rig.deps, &chat2).await.unwrap_err().contains("Stop it first"));
+    assert!(engine::delete_chat(&rig.deps, &chat2).await.unwrap_err().is("chat.deleteWhileAnswering"));
     rig.deps.hub.cancel("req-del");
     h.await.unwrap();
     engine::delete_chat(&rig.deps, &chat2).await.unwrap();
@@ -1952,10 +1952,10 @@ async fn an_answer_that_rests_on_lost_material_cannot_be_saved_or_added_to_instr
     (rig.revoker(Revoke::UnfileDocument))();
     let mut ctx = crate::context::ContextManager::new();
     let docs_before: i64 = rig.conn().query_row("SELECT COUNT(*) FROM context_resources", [], |r| r.get(0)).unwrap();
-    assert_eq!(ops::save_answer_as_document(&rig.conn(), &mut ctx, answer.id, "x", "text").unwrap_err(), ops::ANSWER_STALE);
+    assert_eq!(ops::save_answer_as_document(&rig.conn(), &mut ctx, answer.id, "x", "text").unwrap_err().code, "chat.answerStale");
     let docs_after: i64 = rig.conn().query_row("SELECT COUNT(*) FROM context_resources", [], |r| r.get(0)).unwrap();
     assert_eq!(docs_before, docs_after, "no document was left behind");
-    assert_eq!(ops::add_answer_to_instructions(&rig.conn(), answer.id, "text").unwrap_err(), ops::ANSWER_STALE);
+    assert_eq!(ops::add_answer_to_instructions(&rig.conn(), answer.id, "text").unwrap_err().code, "chat.answerStale");
     assert!(crate::workspace::store::get_workspace(&rig.conn(), &rig.ws).unwrap().instructions.is_empty());
     // a clean answer still can
     let rig2 = Rig::new();
@@ -2086,7 +2086,7 @@ fn revoke_kind(e: &Everything, kind: Kind) {
     };
 }
 
-fn history_text(e: &Everything) -> (String, Vec<String>) {
+fn history_text(e: &Everything) -> (String, Vec<crate::workspace_search::Notice>) {
     let a = engine::build(&e.rig.deps, &e.chat, "next?", false, None, &[], true).unwrap();
     (a.history.iter().map(|m| m.content.clone()).collect::<Vec<_>>().join("\n"), a.report.notices.clone())
 }
@@ -2145,8 +2145,8 @@ async fn for_every_kind_a_revocation_stops_the_run_and_stops_the_answers_and_the
         // not savable
         let mut ctx = crate::context::ContextManager::new();
         for answer in stored.iter().filter(|m| m.role == "assistant") {
-            assert_eq!(ops::save_answer_as_document(&rig.conn(), &mut ctx, answer.id, "x", "text").unwrap_err(), ops::ANSWER_STALE, "{kind:?}");
-            assert_eq!(ops::add_answer_to_instructions(&rig.conn(), answer.id, "text").unwrap_err(), ops::ANSWER_STALE, "{kind:?}");
+            assert_eq!(ops::save_answer_as_document(&rig.conn(), &mut ctx, answer.id, "x", "text").unwrap_err().code, "chat.answerStale", "{kind:?}");
+            assert_eq!(ops::add_answer_to_instructions(&rig.conn(), answer.id, "text").unwrap_err().code, "chat.answerStale", "{kind:?}");
         }
     }
 }
@@ -2455,7 +2455,7 @@ async fn add_to_instructions_stores_exactly_the_reviewed_text_and_refuses_anythi
 
     // hidden characters, HTML, link targets, over the cap, and nothing at all are refused; nothing is stored
     for bad in ["be kind\u{200B}", "<b>be kind</b>", "[x](https://evil.example)", "a\r\nb", "  padded  ", &"y".repeat(ops::INSTRUCTION_CAP + 1)] {
-        assert_eq!(ops::add_answer_to_instructions(&conn, message.id, bad).unwrap_err(), ops::INSTRUCTION_CHANGED, "{bad:?}");
+        assert_eq!(ops::add_answer_to_instructions(&conn, message.id, bad).unwrap_err().code, "chat.instructionChanged", "{bad:?}");
     }
     assert!(ops::add_answer_to_instructions(&conn, message.id, "   ").is_err());
     assert!(stored().is_empty());

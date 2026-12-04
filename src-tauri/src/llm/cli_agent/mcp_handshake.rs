@@ -19,6 +19,7 @@ use super::mcp_diagnose::{resolve_command, secret_variants};
 use super::process_tree::ProcessTree;
 use crate::sources::config::{McpServer, McpTransport, ToolHints};
 use crate::sources::mcp_json::{credential_id, header_credential_id};
+use crate::user_error::UserError;
 use serde_json::{json, Value};
 use std::io::{BufRead, Read, Write};
 use std::process::{Command, Stdio};
@@ -66,29 +67,27 @@ pub enum HandshakeError {
 }
 
 impl HandshakeError {
-    /// Short plain text for the user. Nothing the server said is in it; every
-    /// secret value is hidden anyway.
+    /// Short plain text for the user, with a code the window translates. Nothing the server said is
+    /// in it; every secret value is hidden anyway.
+    pub fn user_error(&self, secrets: &[String]) -> UserError {
+        match self {
+            Self::Timeout => UserError::new("mcpCheck.timedOut"),
+            Self::Stopped => UserError::new("mcpCheck.failedToStart"),
+            Self::Rpc(Some(code)) => UserError::new("mcpCheck.refusedWithCode").with("code", *code),
+            Self::Rpc(None) => UserError::new("mcpCheck.refused"),
+            Self::Protocol(text) => UserError::because("mcpCheck.badAnswer", scrub(text, secrets)),
+            Self::Http(401 | 403) => UserError::new("mcpCheck.needsSignIn"),
+            Self::Http(404 | 405) => UserError::new("mcpCheck.noStreamableHttp"),
+            Self::Http(code) => UserError::new("mcpCheck.httpStatus").with("code", *code),
+            Self::Redirect => UserError::new("mcpCheck.redirect"),
+            Self::TooLarge => UserError::new("mcpCheck.tooLarge"),
+            Self::Unreachable => UserError::new("mcpCheck.unreachable"),
+        }
+    }
+
+    /// [`user_error`](Self::user_error) as English text.
     pub fn message(&self, secrets: &[String]) -> String {
-        let text = match self {
-            Self::Timeout => "The server took too long to start.".to_string(),
-            Self::Stopped => {
-                "The server failed to start. Check its command, arguments and sign-in values.".to_string()
-            }
-            Self::Rpc(Some(code)) => format!("The server refused the request (error {code})."),
-            Self::Rpc(None) => "The server refused the request.".to_string(),
-            Self::Protocol(text) => format!("The server's answer wasn't valid MCP: {text}"),
-            Self::Http(401 | 403) => {
-                "The server needs a sign-in NexQ doesn't have. Check its header values.".to_string()
-            }
-            Self::Http(404 | 405) => "The server doesn't accept streamable HTTP requests. Servers that only \
-                 speak the older SSE transport can't be checked yet."
-                .to_string(),
-            Self::Http(code) => format!("The server didn't accept the request (HTTP {code})."),
-            Self::Redirect => "The server answered with a redirect; use the final URL.".to_string(),
-            Self::TooLarge => "The server sent more data than a Check reads.".to_string(),
-            Self::Unreachable => "The server couldn't be reached.".to_string(),
-        };
-        scrub(&text, secrets)
+        self.user_error(secrets).message
     }
 }
 
@@ -766,7 +765,7 @@ async fn http_handshake_hinted(
 pub async fn list_tools(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, UserError> {
     list_tools_with_hints(server, secret).await.map(|(names, _)| names)
 }
 
@@ -775,9 +774,10 @@ pub async fn list_tools(
 pub async fn list_tools_with_hints(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
-) -> Result<Listed, String> {
+) -> Result<Listed, UserError> {
     let limit = Duration::from_millis(CHECK_MCP_TIMEOUT_MS as u64);
-    let missing = |what: &str| format!("{}: the saved value for {what} is missing", server.label);
+    let missing = |what: &str| UserError::new("mcpCheck.secretMissing").with("server", server.label.as_str()).with("name", what);
+    let header_missing = |name: &str| UserError::new("mcpCheck.headerMissing").with("server", server.label.as_str()).with("name", name);
     let mut secrets: Vec<String> = Vec::new();
     let result = match &server.transport {
         McpTransport::Stdio { command, args } => {
@@ -801,7 +801,7 @@ pub async fn list_tools_with_hints(
             let mut headers: Vec<(String, String)> = Vec::new();
             for name in header_names {
                 let value = secret(&header_credential_id(&server.key, name))
-                    .ok_or_else(|| missing(&format!("the {name} header")))?;
+                    .ok_or_else(|| header_missing(name))?;
                 secrets.extend(secret_variants(&value));
                 headers.push((name.clone(), value));
             }
@@ -811,7 +811,7 @@ pub async fn list_tools_with_hints(
             }
         }
     };
-    result.map_err(|e| e.message(&secrets))
+    result.map_err(|e| e.user_error(&secrets))
 }
 
 #[cfg(test)]
@@ -1232,7 +1232,7 @@ mod tests {
             ..Default::default()
         };
         let err = list_tools(&server, &|_| None).await.unwrap_err();
-        assert!(err.contains("Authorization"), "{err}");
+        assert!(err.message.contains("Authorization"), "{err}");
     }
 
     #[tokio::test]
@@ -1245,7 +1245,7 @@ mod tests {
             ..Default::default()
         };
         let err = list_tools(&server, &|_| Some("Bearer top-secret".into())).await.unwrap_err();
-        assert!(!err.contains("top-secret"), "{err}");
+        assert!(!err.message.contains("top-secret"), "{err}");
     }
 
     #[test]

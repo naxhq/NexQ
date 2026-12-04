@@ -91,7 +91,7 @@ async fn wait_for_mai_capture_drain(state: &AppState) -> Result<(), UserError> {
 async fn store_mai_capture_drain(
     state: &AppState,
     receiver: tokio::sync::oneshot::Receiver<()>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // Called after the new capture is already running, so never fail here: an
     // older receiver still in the slot belongs to a capture that is gone.
     let mut slot = state.mai_capture_drain.lock().await;
@@ -177,9 +177,9 @@ fn with_turn(mut seg: serde_json::Value, turn: Option<crate::stt::provider::Turn
 
 /// List all available audio input and output devices.
 #[command]
-pub async fn list_audio_devices() -> Result<String, String> {
-    let device_list = device_manager::enumerate_devices()?;
-    serde_json::to_string(&device_list).map_err(|e| format!("Failed to serialize devices: {}", e))
+pub async fn list_audio_devices() -> Result<String, UserError> {
+    let device_list = device_manager::enumerate_devices().map_err(|e| UserError::because("audio.devicesFailed", e))?;
+    serde_json::to_string(&device_list).map_err(UserError::internal)
 }
 
 /// Start dual audio capture (mic + system).
@@ -233,7 +233,7 @@ pub async fn start_capture(
         crate::commands::them_source_commands::prepare_capture_all(&app, mgr);
         mgr.start_capture(&mic_device_id, &system_device_id, false, tx, capture_status_sink(&app))?;
         for warning in mgr.take_warnings() {
-            let _ = app.emit("capture_warning", warning);
+            let _ = app.emit("capture_warning", &warning);
         }
     }
 
@@ -620,18 +620,17 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
 
 /// Get current audio levels for UI meters.
 #[command]
-pub async fn get_audio_level(app: AppHandle) -> Result<String, String> {
+pub async fn get_audio_level(app: AppHandle) -> Result<String, UserError> {
     let state = app.state::<AppState>();
     let guard = state
         .audio
         .lock()
-        .map_err(|_| "Audio state lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     match guard.as_ref() {
         Some(mgr) => {
             let (mic_level, _system_level) = mgr.get_audio_levels();
-            serde_json::to_string(&mic_level)
-                .map_err(|e| format!("Failed to serialize audio level: {}", e))
+            serde_json::to_string(&mic_level).map_err(UserError::internal)
         }
         None => Ok(r#"{"source":"Mic","level":0.0,"peak":0.0}"#.to_string()),
     }
@@ -646,7 +645,7 @@ pub async fn start_audio_test(
     app: AppHandle,
     device_id: String,
     is_input: bool,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
 
     // Start test capture and get the audio chunk receiver
@@ -654,7 +653,7 @@ pub async fn start_audio_test(
         let mut guard = state
             .audio
             .lock()
-            .map_err(|_| "Audio state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
         let rx = mgr.start_test(&device_id, is_input)?;
         let detected = Arc::clone(&mgr.test_audio_detected);
@@ -693,12 +692,12 @@ pub async fn start_audio_test(
 
 /// Stop an active audio test and return whether audio was detected.
 #[command]
-pub async fn stop_audio_test(app: AppHandle) -> Result<bool, String> {
+pub async fn stop_audio_test(app: AppHandle) -> Result<bool, UserError> {
     let state = app.state::<AppState>();
     let mut guard = state
         .audio
         .lock()
-        .map_err(|_| "Audio state lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     match guard.as_mut() {
         Some(mgr) => Ok(mgr.stop_test()),
@@ -708,18 +707,18 @@ pub async fn stop_audio_test(app: AppHandle) -> Result<bool, String> {
 
 /// Test whether a specific audio device can be opened (legacy quick check).
 #[command]
-pub async fn test_audio_device(device_id: String) -> Result<bool, String> {
-    device_manager::test_device(&device_id)
+pub async fn test_audio_device(device_id: String) -> Result<bool, UserError> {
+    device_manager::test_device(&device_id).map_err(|e| UserError::because("audio.devicesFailed", e))
 }
 
 /// Enable or disable audio recording to file.
 #[command]
-pub async fn set_recording_enabled(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub async fn set_recording_enabled(app: AppHandle, enabled: bool) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let mut guard = state
         .audio
         .lock()
-        .map_err(|_| "Audio state lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     match guard.as_mut() {
         Some(mgr) => {
@@ -750,12 +749,12 @@ pub struct DevicePeakLevel {
 /// Sound Control Panel. Works for both input (mic) and output (speaker/loopback)
 /// devices. All devices are read in one synchronous pass (~1–3 ms).
 #[command]
-pub async fn get_audio_peak_levels() -> Result<Vec<DevicePeakLevel>, String> {
+pub async fn get_audio_peak_levels() -> Result<Vec<DevicePeakLevel>, UserError> {
     #[cfg(target_os = "windows")]
     {
         tokio::task::spawn_blocking(get_all_peak_levels_win)
             .await
-            .map_err(|e| e.to_string())?
+            .map_err(UserError::internal)?
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -764,13 +763,13 @@ pub async fn get_audio_peak_levels() -> Result<Vec<DevicePeakLevel>, String> {
 }
 
 #[cfg(target_os = "windows")]
-fn get_all_peak_levels_win() -> Result<Vec<DevicePeakLevel>, String> {
+fn get_all_peak_levels_win() -> Result<Vec<DevicePeakLevel>, UserError> {
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
     unsafe {
         let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
         // S_FALSE (0x1) means already initialized on this thread — that's fine
         if hr.is_err() && hr.0 != 1 {
-            return Err(format!("COM init failed: {:?}", hr));
+            return Err(UserError::internal(format!("COM init failed: {:?}", hr)));
         }
         let results = read_all_peaks_raw();
         CoUninitialize();
@@ -1020,7 +1019,7 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
 /// Start the Live Monitor background thread.
 /// Idempotent — stops any running monitor first, waits for it to exit, then starts fresh.
 #[command]
-pub async fn start_device_monitor(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn start_device_monitor(app: tauri::AppHandle) -> Result<(), UserError> {
     #[cfg(target_os = "windows")]
     {
         let state = app.state::<crate::state::AppState>();
@@ -1046,7 +1045,7 @@ pub async fn start_device_monitor(app: tauri::AppHandle) -> Result<(), String> {
 
 /// Stop the Live Monitor background thread.
 #[command]
-pub async fn stop_device_monitor(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn stop_device_monitor(app: tauri::AppHandle) -> Result<(), UserError> {
     #[cfg(target_os = "windows")]
     {
         let state = app.state::<crate::state::AppState>();
@@ -1058,10 +1057,9 @@ pub async fn stop_device_monitor(app: tauri::AppHandle) -> Result<(), String> {
 /// Enumerate active audio sessions (per-app audio awareness).
 /// Returns JSON array of AudioSessionInfo.
 #[command]
-pub async fn get_audio_sessions() -> Result<String, String> {
-    let sessions = session_monitor::enumerate_audio_sessions()?;
-    serde_json::to_string(&sessions)
-        .map_err(|e| format!("Failed to serialize audio sessions: {}", e))
+pub async fn get_audio_sessions() -> Result<String, UserError> {
+    let sessions = session_monitor::enumerate_audio_sessions().map_err(|e| UserError::because("audio.sessionsFailed", e))?;
+    serde_json::to_string(&sessions).map_err(UserError::internal)
 }
 
 /// Whether a party's STT needs the OS default mic switched to its device (IPolicyConfig).
@@ -1107,6 +1105,13 @@ fn capture_counts(counters: &CaptureCounters) -> String {
     format!(", xruns: {}, rebuilds: {}", counters.xruns(), counters.rebuilds())
 }
 
+/// The `stt_connection_status` event of a side whose speech-to-text did not start. A reason NexQ
+/// words itself (the provider's coded error) keeps its own code; any other goes inside
+/// "Couldn't start speech-to-text: ...".
+fn start_failed_event(provider: &str, party: &str, error: &(dyn std::error::Error + 'static)) -> serde_json::Value {
+    crate::stt::status_json(provider, party, "error", &crate::stt::user_error_or(error, "stt.startFailed"))
+}
+
 /// Pass a party's mute flag on to its provider when it changed.
 fn sync_mute(provider: &mut Option<Box<dyn STTProvider>>, applied: &mut bool, flag: &AtomicBool) {
     if crate::stt::provider::mute_changed(applied, flag.load(Ordering::Relaxed)) {
@@ -1132,13 +1137,13 @@ pub async fn start_capture_per_party(
     you_config: String,
     them_config: String,
     skip_you_stt: Option<bool>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::audio::PartyAudioConfig;
 
     let you: PartyAudioConfig =
-        serde_json::from_str(&you_config).map_err(|e| format!("Invalid you_config: {}", e))?;
+        serde_json::from_str(&you_config).map_err(|e| UserError::internal(format!("Invalid you_config: {e}")))?;
     let them: PartyAudioConfig =
-        serde_json::from_str(&them_config).map_err(|e| format!("Invalid them_config: {}", e))?;
+        serde_json::from_str(&them_config).map_err(|e| UserError::internal(format!("Invalid them_config: {e}")))?;
     let skip_you_stt = skip_you_stt.unwrap_or(false);
 
     let state = app.state::<AppState>();
@@ -1183,7 +1188,10 @@ pub async fn start_capture_per_party(
         resolve_sides(you_result, them_result, was_capturing, &running_refusals, frontend_stt)?;
     let you_refused = you_side.refusal.is_some();
     let them_refused = them_side.refusal.is_some();
-    let sides_refusals = [you_side.refusal.clone(), them_side.refusal.clone()];
+    let sides_refusals = [
+        you_side.refusal.as_ref().map(|e| e.message.clone()),
+        them_side.refusal.as_ref().map(|e| e.message.clone()),
+    ];
     let refusals = start_warnings(&[
         ("You", you_side.announce.then(|| you_side.refusal.clone()).flatten()),
         (them_role, them_side.announce.then(|| them_side.refusal.clone()).flatten()),
@@ -1200,7 +1208,7 @@ pub async fn start_capture_per_party(
         let mut guard = state
             .audio
             .lock()
-            .map_err(|_| "Audio state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         if let Some(ref mut mgr) = *guard {
             if mgr.is_capturing() {
                 stopped_existing_capture = true;
@@ -1347,7 +1355,7 @@ pub async fn start_capture_per_party(
         let mut guard = state
             .audio
             .lock()
-            .map_err(|_| "Audio state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
         log::info!(
             "AudioCaptureManager::start_capture mic='{}', system='{}'",
@@ -1356,7 +1364,7 @@ pub async fn start_capture_per_party(
         crate::commands::them_source_commands::prepare_capture(&app, mgr);
         mgr.start_capture(&mic_device, &system_device, system_is_input, tx, capture_status_sink(&app))?;
         for warning in mgr.take_warnings() {
-            let _ = app.emit("capture_warning", warning);
+            let _ = app.emit("capture_warning", &warning);
         }
     }
 
@@ -1390,14 +1398,7 @@ pub async fn start_capture_per_party(
                 log::warn!("Failed to start 'You' STT: {}", e);
                 crate::stt::emit_stt_debug(&app, "error", "stt",
                     &format!("'You' STT failed to start: {}", e));
-                let _ = app.emit("stt_connection_status", serde_json::json!({
-                    "provider": you.stt_provider,
-                    "party": "You",
-                    "status": "error",
-                    "message": format!("Failed to start STT: {}", e),
-                    "code": "stt.startFailed",
-                    "params": { "reason": e.to_string() }
-                }));
+                let _ = app.emit("stt_connection_status", start_failed_event(&you.stt_provider, "You", e.as_ref()));
                 you_stt_provider = None;
             }
         }
@@ -1417,14 +1418,7 @@ pub async fn start_capture_per_party(
                 log::warn!("Failed to start 'Them' STT: {}", e);
                 crate::stt::emit_stt_debug(&app, "error", "stt",
                     &format!("'Them' STT failed to start: {}", e));
-                let _ = app.emit("stt_connection_status", serde_json::json!({
-                    "provider": them.stt_provider,
-                    "party": "Them",
-                    "status": "error",
-                    "message": format!("Failed to start STT: {}", e),
-                    "code": "stt.startFailed",
-                    "params": { "reason": e.to_string() }
-                }));
+                let _ = app.emit("stt_connection_status", start_failed_event(&them.stt_provider, "Them", e.as_ref()));
                 them_stt_provider = None;
             }
         }
@@ -1655,8 +1649,8 @@ pub async fn start_capture_per_party(
     // Grab the recorder handle for WAV recording (with mic/system mixing), and
     // each side's xrun/rebuild counts for the stats line.
     let (recorder, (you_counters, them_counters)) = {
-        let guard = state.audio.lock().map_err(|_| "lock poisoned".to_string())?;
-        let mgr = guard.as_ref().ok_or("No audio manager initialized")?;
+        let guard = state.audio.lock().map_err(|_| UserError::busy())?;
+        let mgr = guard.as_ref().ok_or_else(UserError::not_ready)?;
         (mgr.get_recorder(), mgr.capture_counters())
     };
 
@@ -2003,8 +1997,8 @@ pub async fn start_capture_per_party(
     if let Ok(mut stored) = state.auto_refusals.lock() {
         *stored = sides_refusals;
     }
-    if let Some(warning) = refusals {
-        let _ = app.emit("capture_warning", warning);
+    for warning in refusals {
+        let _ = app.emit("capture_warning", &warning);
     }
     Ok(())
 }
@@ -2020,11 +2014,11 @@ async fn create_stt_provider_for_party(
     state: &AppState,
     app: &AppHandle,
     party_role: &str,
-) -> Result<Option<Box<dyn STTProvider>>, String> {
+) -> Result<Option<Box<dyn STTProvider>>, UserError> {
     use crate::stt::provider::STTProviderType;
 
     let stt_type = STTProviderType::from_str(&config.stt_provider)
-        .ok_or_else(|| format!("Unknown STT provider: {}", config.stt_provider))?;
+        .ok_or_else(|| UserError::new("stt.unknownProvider").with("provider", config.stt_provider.as_str()))?;
     // This side's own language when it has one, else the shared transcription language.
     let stt_language = config.effective_language(&get_stt_language(state));
     let deepgram_config = matches!(&stt_type, STTProviderType::Deepgram)
@@ -2201,7 +2195,7 @@ async fn create_stt_provider_for_party(
                 config.gigaam_context_ms.unwrap_or(crate::stt::gigaam::DEFAULT_CONTEXT_MS),
             );
             let dir = get_local_model_path(state, "gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID)
-                .map_err(|_| format!("GigaAM model is not installed for {party_role}. Download it in Settings → STT Providers."))?;
+                .map_err(|_| UserError::new("stt.gigaamNotInstalled").with("side", party_role))?;
             p.set_model_dir(dir);
             p.set_language(&stt_language);
             Ok(Some(Box::new(p)))
@@ -2434,7 +2428,7 @@ fn check_auto_language(
     local_model_id: Option<&str>,
     deepgram_model: Option<&str>,
     party_role: &str,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::stt::provider::STTProviderType;
 
     if !language.eq_ignore_ascii_case("auto") {
@@ -2481,7 +2475,7 @@ fn validate_auto_language_provider(
     provider: &crate::stt::provider::STTProviderType,
     model: &str,
     party_role: &str,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::stt::provider::STTProviderType;
 
     if supports_auto_language(provider, model) {
@@ -2492,38 +2486,39 @@ fn validate_auto_language_provider(
         STTProviderType::WhisperCpp => whisper_auto_refusal(model, party_role),
         STTProviderType::ParakeetTdt => parakeet_ctc_auto_refusal(party_role),
         STTProviderType::Deepgram => {
-            auto_refusal(&format!("Deepgram {}", deepgram_model_label(model)), party_role, AUTO_DETECT_ADVICE)
+            auto_refusal(&format!("Deepgram {}", deepgram_model_label(model)), party_role)
         }
-        STTProviderType::GigaAm => auto_refusal("GigaAM Streaming", party_role, AUTO_DETECT_ADVICE),
-        STTProviderType::WebSpeech => auto_refusal("Web Speech", party_role, AUTO_DETECT_ADVICE),
-        STTProviderType::WindowsNative => auto_refusal("Windows Speech", party_role, AUTO_DETECT_ADVICE),
-        STTProviderType::AzureSpeech => auto_refusal("Azure Speech", party_role, AUTO_DETECT_ADVICE),
-        STTProviderType::SherpaOnnx => auto_refusal("Sherpa-ONNX", party_role, AUTO_DETECT_ADVICE),
-        STTProviderType::OrtStreaming => auto_refusal("ORT Streaming", party_role, AUTO_DETECT_ADVICE),
-        _ => auto_refusal("this speech-to-text provider", party_role, AUTO_DETECT_ADVICE),
+        STTProviderType::GigaAm => auto_refusal("GigaAM Streaming", party_role),
+        STTProviderType::WebSpeech => auto_refusal("Web Speech", party_role),
+        STTProviderType::WindowsNative => auto_refusal("Windows Speech", party_role),
+        STTProviderType::AzureSpeech => auto_refusal("Azure Speech", party_role),
+        STTProviderType::SherpaOnnx => auto_refusal("Sherpa-ONNX", party_role),
+        STTProviderType::OrtStreaming => auto_refusal("ORT Streaming", party_role),
+        // A provider added later that nobody listed here yet: its id is the best name there is.
+        other => auto_refusal(other.as_str(), party_role),
     })
 }
 
-/// Start of every message that refuses Auto-detect for one side. The frontend
-/// recognises it (`AUTO_DETECT_REFUSAL_PREFIX` in sttLanguages.ts).
-const AUTO_DETECT_REFUSAL: &str = "Auto-detect doesn't work with";
-const AUTO_DETECT_ADVICE: &str =
-    "Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language.";
-const AUTO_DETECT_WHISPER_ADVICE: &str =
-    "Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo), or pick a language.";
-
-fn auto_refusal(name: &str, party_role: &str, advice: &str) -> String {
-    format!("{AUTO_DETECT_REFUSAL} {name}, used for {party_role}. {advice}")
+/// Auto-detect can't work with this provider or model: the refusal for one side. `name` is the
+/// provider's own name (a brand name), `party_role` "You", "Them" or "Room". The window decides by the
+/// code (`stt.autoDetect.refused*`) and by the `side` value, and shows the text in its language.
+fn auto_refusal(name: &str, party_role: &str) -> UserError {
+    UserError::new("stt.autoDetect.refused").with("name", name).with("side", party_role)
 }
 
 /// A Whisper.cpp model that can't detect the language ("ggml-base.en.bin", "distil-large-v3").
-fn whisper_auto_refusal(model: &str, party_role: &str) -> String {
+fn whisper_auto_refusal(model: &str, party_role: &str) -> UserError {
     let id = model.trim_start_matches("ggml-").trim_end_matches(".bin");
-    auto_refusal(&format!("the {} Whisper model", whisper_model_label(id)), party_role, AUTO_DETECT_WHISPER_ADVICE)
+    UserError::new("stt.autoDetect.refusedWhisper").with("model", whisper_model_label(id)).with("side", party_role)
 }
 
-fn parakeet_ctc_auto_refusal(party_role: &str) -> String {
-    auto_refusal("Parakeet CTC 110M", party_role, AUTO_DETECT_ADVICE)
+fn parakeet_ctc_auto_refusal(party_role: &str) -> UserError {
+    auto_refusal("Parakeet CTC 110M", party_role)
+}
+
+/// Is this error the refusal of Auto-detect for a side (or for both)?
+fn is_auto_refusal(error: &UserError) -> bool {
+    error.code.starts_with("stt.autoDetect.refused")
 }
 
 /// The Deepgram model's name as the STT Providers picker shows it.
@@ -2552,7 +2547,7 @@ fn whisper_model_label(model: &str) -> &str {
 struct SideOutcome<T> {
     provider: Option<T>,
     /// Set when the side goes without STT because it can't detect the language.
-    refusal: Option<String>,
+    refusal: Option<UserError>,
     /// Whether the user hasn't been told about `refusal` yet.
     announce: bool,
 }
@@ -2573,49 +2568,52 @@ fn uses_frontend_stt(config: &crate::audio::PartyAudioConfig) -> bool {
 ///
 /// Any other error is an error.
 fn resolve_side<T>(
-    result: Result<Option<T>, String>,
+    result: Result<Option<T>, UserError>,
     was_capturing: bool,
     running_refusal: Option<&str>,
     frontend_stt: bool,
-) -> Result<SideOutcome<T>, String> {
+) -> Result<SideOutcome<T>, UserError> {
     match result {
         Ok(provider) => Ok(SideOutcome { provider, refusal: None, announce: false }),
-        Err(message) if message.starts_with(AUTO_DETECT_REFUSAL) => {
+        Err(error) if is_auto_refusal(&error) => {
             if !was_capturing {
-                Ok(SideOutcome { provider: None, refusal: Some(message), announce: true })
-            } else if frontend_stt || running_refusal == Some(message.as_str()) {
-                Ok(SideOutcome { provider: None, refusal: Some(message), announce: false })
+                Ok(SideOutcome { provider: None, refusal: Some(error), announce: true })
+            } else if frontend_stt || running_refusal == Some(error.message.as_str()) {
+                Ok(SideOutcome { provider: None, refusal: Some(error), announce: false })
             } else {
-                Err(message)
+                Err(error)
             }
         }
-        Err(message) => Err(message),
+        Err(error) => Err(error),
     }
 }
 
 /// Both sides at once. A swap refused for both says so for both (the side the
 /// user just changed may not be the one named first); a real error wins over a refusal.
 fn resolve_sides<T, U>(
-    you: Result<Option<T>, String>,
-    them: Result<Option<U>, String>,
+    you: Result<Option<T>, UserError>,
+    them: Result<Option<U>, UserError>,
     was_capturing: bool,
     running_refusals: &[Option<String>; 2],
     frontend_stt: [bool; 2],
-) -> Result<(SideOutcome<T>, SideOutcome<U>), String> {
+) -> Result<(SideOutcome<T>, SideOutcome<U>), UserError> {
     match (
         resolve_side(you, was_capturing, running_refusals[0].as_deref(), frontend_stt[0]),
         resolve_side(them, was_capturing, running_refusals[1].as_deref(), frontend_stt[1]),
     ) {
         (Ok(you), Ok(them)) => Ok((you, them)),
         (Err(a), Err(b)) => {
-            let (a_refusal, b_refusal) = (a.starts_with(AUTO_DETECT_REFUSAL), b.starts_with(AUTO_DETECT_REFUSAL));
+            let (a_refusal, b_refusal) = (is_auto_refusal(&a), is_auto_refusal(&b));
             Err(match (a_refusal, b_refusal) {
-                (true, true) => format!("{a} {b}"),
+                (true, true) => {
+                    let side = |e: &UserError| e.params.get("side").cloned().unwrap_or_default();
+                    UserError::new("stt.autoDetect.refusedBoth").with("side", side(&a)).with("otherSide", side(&b))
+                }
                 (true, false) => b,
                 _ => a,
             })
         }
-        (Err(message), _) | (_, Err(message)) => Err(message),
+        (Err(error), _) | (_, Err(error)) => Err(error),
     }
 }
 
@@ -2626,35 +2624,32 @@ fn resolve_sides<T, U>(
 ///   runs under, no model): nothing for Rust to restart, so the caller falls back to a full swap;
 /// - `Err`: a new Auto-detect refusal or another error, before anything was stopped.
 fn resolve_language_swap<T>(
-    result: Result<Option<T>, String>,
+    result: Result<Option<T>, UserError>,
     running_refusal: Option<&str>,
     frontend_stt: bool,
-) -> Result<Option<T>, String> {
+) -> Result<Option<T>, UserError> {
     resolve_side(result, true, running_refusal, frontend_stt).map(|side| side.provider)
 }
 
-/// The provider a refusal names: "Auto-detect doesn't work with <name>, used for <side>. ..."
-fn refusal_provider_name(refusal: &str) -> Option<&str> {
-    refusal
-        .strip_prefix(AUTO_DETECT_REFUSAL)?
-        .trim_start()
-        .split_once(", used for ")
-        .map(|(name, _)| name)
-}
-
-/// The one toast for sides that start without speech-to-text, a sentence per
-/// side. `sides` is (label, refusal to announce); None when there is nothing to say.
-fn start_warnings(sides: &[(&str, Option<String>)]) -> Option<String> {
-    let sentences: Vec<String> = sides
+/// The toasts for sides that start without speech-to-text, one per side. `sides` is
+/// (label, refusal to announce); empty when there is nothing to say.
+fn start_warnings(sides: &[(&str, Option<UserError>)]) -> Vec<UserError> {
+    sides
         .iter()
         .filter_map(|(label, refusal)| {
-            let name = refusal_provider_name(refusal.as_deref()?)?;
-            Some(format!(
-                "{label} won't be transcribed: {name} can't detect the language. Change it in Audio & Devices or pick a language."
-            ))
+            let refusal = refusal.as_ref()?;
+            let value = |name: &str| refusal.params.get(name).cloned().unwrap_or_default();
+            match refusal.code.as_str() {
+                "stt.autoDetect.refusedWhisper" => {
+                    Some(UserError::new("stt.autoDetect.notTranscribedWhisper").with("model", value("model")).with("side", *label))
+                }
+                "stt.autoDetect.refused" => {
+                    Some(UserError::new("stt.autoDetect.notTranscribed").with("name", value("name")).with("side", *label))
+                }
+                _ => None,
+            }
         })
-        .collect();
-    (!sentences.is_empty()).then(|| sentences.join(" "))
+        .collect()
 }
 
 /// Whether a model id belongs to the `parakeet_tdt` engine: NVIDIA's Parakeet
@@ -2712,25 +2707,25 @@ fn get_deepgram_config(state: &AppState) -> crate::stt::deepgram::DeepgramConfig
 /// Called by the frontend before each Web Speech restart.
 /// Non-destructive: only reads original_default_device and ipolicy_target_endpoint.
 #[command]
-pub async fn ensure_ipolicy_override(app: AppHandle) -> Result<String, String> {
+pub async fn ensure_ipolicy_override(app: AppHandle) -> Result<String, UserError> {
     let state = app.state::<AppState>();
 
     // 1. Check if an override is active (peek, not take)
     let original = match state.original_default_device.lock() {
         Ok(guard) => guard.clone(),
-        Err(_) => return Err("State lock poisoned".to_string()),
+        Err(_) => return Err(UserError::busy()),
     };
     if original.is_none() {
         return serde_json::to_string(&serde_json::json!({
             "active": false,
             "was_drifted": false
-        })).map_err(|e| e.to_string());
+        })).map_err(UserError::internal);
     }
 
     // 2. Get the target endpoint (peek, not take)
     let target = match state.ipolicy_target_endpoint.lock() {
         Ok(guard) => guard.clone(),
-        Err(_) => return Err("State lock poisoned".to_string()),
+        Err(_) => return Err(UserError::busy()),
     };
     let target = match target {
         Some(t) => t,
@@ -2740,7 +2735,7 @@ pub async fn ensure_ipolicy_override(app: AppHandle) -> Result<String, String> {
                 "active": true,
                 "was_drifted": false,
                 "current_device": ""
-            })).map_err(|e| e.to_string());
+            })).map_err(UserError::internal);
         }
     };
 
@@ -2755,10 +2750,10 @@ pub async fn ensure_ipolicy_override(app: AppHandle) -> Result<String, String> {
             let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
             let we_initialized = hr.0 == 0;
             if hr.is_err() && hr.0 as u32 != 0x80010106 {
-                return Err(format!("CoInitializeEx failed: 0x{:08X}", hr.0));
+                return Err(UserError::internal(format!("CoInitializeEx failed: 0x{:08X}", hr.0)));
             }
 
-            let res = (|| -> Result<String, String> {
+            let res = (|| -> Result<String, UserError> {
                 let current = crate::audio::device_default::get_default_capture_endpoint_id()?;
                 log::debug!("IPolicyConfig verify: current='{}', target='{}'", current, target);
 
@@ -2779,7 +2774,7 @@ pub async fn ensure_ipolicy_override(app: AppHandle) -> Result<String, String> {
                     "active": true,
                     "was_drifted": was_drifted,
                     "current_device": target
-                })).map_err(|e| e.to_string())
+                })).map_err(UserError::internal)
             })();
 
             if we_initialized {
@@ -2795,7 +2790,7 @@ pub async fn ensure_ipolicy_override(app: AppHandle) -> Result<String, String> {
         serde_json::to_string(&serde_json::json!({
             "active": false,
             "was_drifted": false
-        })).map_err(|e| e.to_string())
+        })).map_err(UserError::internal)
     }
 }
 
@@ -2838,7 +2833,7 @@ fn restore_default_device_if_overridden(state: &AppState, app: &tauri::AppHandle
 
 /// Turn echo cancellation for "You" on or off; applies mid-meeting.
 #[command]
-pub async fn set_echo_cancellation(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub async fn set_echo_cancellation(app: AppHandle, enabled: bool) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     state.echo_cancellation.store(enabled, Ordering::Relaxed);
     log::info!("Echo cancellation {}", if enabled { "on" } else { "off" });
@@ -2856,7 +2851,7 @@ pub async fn set_source_muted(
     app: AppHandle,
     source: String,
     muted: bool,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     match source.as_str() {
         "you" => {
@@ -2867,7 +2862,7 @@ pub async fn set_source_muted(
             state.them_muted.store(muted, Ordering::Relaxed);
             log::info!("'Them' audio source {}", if muted { "muted" } else { "unmuted" });
         }
-        _ => return Err(format!("Unknown source: '{}' (expected 'you' or 'them')", source)),
+        _ => return Err(UserError::internal(format!("Unknown source: '{}' (expected 'you' or 'them')", source))),
     }
     Ok(())
 }
@@ -2881,7 +2876,7 @@ pub async fn set_source_muted(
 /// Returns `true` when the side was restarted, `false` when nothing was done and
 /// the caller has to do a full `start_capture_per_party` (no capture running, the
 /// side has no Rust provider, or the loop is gone). A new Auto-detect refusal is
-/// an error that starts with "Auto-detect doesn't work with", before anything is stopped;
+/// an error with a code `stt.autoDetect.refused*`, before anything is stopped;
 /// a new provider that fails to start is another error, after the side's old one has
 /// stopped, and the caller restarts the whole capture.
 #[command]
@@ -2890,11 +2885,11 @@ pub async fn set_party_language(
     party: String,
     config: String,
     skip_you_stt: Option<bool>,
-) -> Result<bool, String> {
+) -> Result<bool, UserError> {
     let side = Side::parse(&party)
-        .ok_or_else(|| format!("Unknown party: '{}' (expected 'you' or 'them')", party))?;
+        .ok_or_else(|| UserError::internal(format!("Unknown party: '{}' (expected 'you' or 'them')", party)))?;
     let config: crate::audio::PartyAudioConfig =
-        serde_json::from_str(&config).map_err(|e| format!("Invalid party config: {}", e))?;
+        serde_json::from_str(&config).map_err(|e| UserError::internal(format!("Invalid party config: {e}")))?;
     let skip_you_stt = skip_you_stt.unwrap_or(false);
     let state = app.state::<AppState>();
 
@@ -2956,7 +2951,7 @@ pub async fn set_party_language(
         }
         Ok(false) => {}
     }
-    answer
+    answer.map_err(UserError::from)
 }
 
 /// The `stt_connection_status` event for a side whose provider was just swapped:
@@ -2973,13 +2968,13 @@ fn swap_status_event(provider: &str, label: &str, muted: bool) -> serde_json::Va
 
 /// Get the current mute status for both sources.
 #[command]
-pub async fn get_mute_status(app: AppHandle) -> Result<String, String> {
+pub async fn get_mute_status(app: AppHandle) -> Result<String, UserError> {
     let state = app.state::<AppState>();
     let status = serde_json::json!({
         "you": state.you_muted.load(Ordering::Relaxed),
         "them": state.them_muted.load(Ordering::Relaxed),
     });
-    serde_json::to_string(&status).map_err(|e| format!("Failed to serialize: {}", e))
+    serde_json::to_string(&status).map_err(UserError::internal)
 }
 
 
@@ -3018,10 +3013,6 @@ mod tests {
         // The same table src/lib/sttLanguages.test.ts reads.
         let table: serde_json::Value =
             serde_json::from_str(include_str!("../../../src/lib/autoDetectCases.json")).unwrap();
-        // The refusal wording is the same table's too.
-        assert_eq!(AUTO_DETECT_REFUSAL, table["refusalPrefix"].as_str().unwrap());
-        assert_eq!(AUTO_DETECT_ADVICE, table["advice"].as_str().unwrap());
-        assert_eq!(AUTO_DETECT_WHISPER_ADVICE, table["whisperAdvice"].as_str().unwrap());
         for (model, label) in table["deepgramLabels"].as_object().unwrap() {
             assert_eq!(deepgram_model_label(model), label.as_str().unwrap(), "{model}");
         }
@@ -3038,21 +3029,28 @@ mod tests {
             assert_eq!(supports_auto_language(&kind, model), expected, "{provider} / {model}");
             let result = validate_auto_language_provider(&kind, model, "You");
             assert_eq!(result.is_ok(), expected, "{provider} / {model}");
-            if let Err(message) = result {
-                let name = case["name"].as_str().unwrap();
-                assert!(
-                    message.starts_with(&format!("{AUTO_DETECT_REFUSAL} {name}, used for You. ")),
-                    "{message}"
-                );
+            if let Err(error) = result {
+                // A Whisper model is named by its model; any other provider by its own name.
+                match case["whisperModel"].as_str() {
+                    Some(label) => {
+                        assert_eq!(error.code, "stt.autoDetect.refusedWhisper", "{provider} / {model}");
+                        assert_eq!(error.params["model"], label);
+                    }
+                    None => {
+                        assert_eq!(error.code, "stt.autoDetect.refused", "{provider}");
+                        assert_eq!(error.params["name"], case["name"].as_str().unwrap());
+                    }
+                }
+                assert_eq!(error.params["side"], "You");
             }
         }
 
-        // Advice never points a failing Whisper model at "Whisper" in general.
+        // Advice never points a failing Whisper model at "Whisper" in general: its own code has its own advice.
         let whisper = validate_auto_language_provider(&STTProviderType::WhisperCpp, "distil-large-v3", "Them")
             .unwrap_err();
-        assert!(whisper.ends_with("Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo), or pick a language."), "{whisper}");
+        assert!(whisper.message.ends_with("Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo), or pick a language."), "{whisper}");
         let web = validate_auto_language_provider(&STTProviderType::WebSpeech, "", "You").unwrap_err();
-        assert!(web.ends_with("Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language."), "{web}");
+        assert!(web.message.ends_with("Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language."), "{web}");
         assert_eq!(resolve_parakeet_model_id("small"), "parakeet-tdt-0.6b-v3-int8");
         assert_eq!(
             resolve_parakeet_model_id("parakeet-tdt-ctc-110m-int8"),
@@ -3093,20 +3091,26 @@ mod tests {
     }
 
     #[test]
-    fn every_auto_detect_refusal_starts_with_the_shared_prefix() {
-        for message in [
+    fn every_auto_detect_refusal_has_a_refusal_code_and_a_side() {
+        for error in [
             validate_auto_language_provider(&crate::stt::provider::STTProviderType::AzureSpeech, "", "You")
                 .unwrap_err(),
             whisper_auto_refusal("ggml-base.en.bin", "Them"),
             parakeet_ctc_auto_refusal("You"),
         ] {
-            assert!(message.starts_with(AUTO_DETECT_REFUSAL), "{message}");
+            assert!(is_auto_refusal(&error), "{error}");
+            assert!(error.params.contains_key("side"), "{error}");
         }
-        assert!(whisper_auto_refusal("ggml-base.en.bin", "Them").contains("the base.en Whisper model, used for Them"));
+        let whisper = whisper_auto_refusal("ggml-base.en.bin", "Them");
+        assert_eq!((whisper.code.as_str(), whisper.params["model"].as_str()), ("stt.autoDetect.refusedWhisper", Some("base.en")));
+        assert!(whisper.message.contains("the base.en Whisper model, used for Them"));
+        // Other failures are not refusals.
+        assert!(!is_auto_refusal(&UserError::new("stt.autoDetect.needsSeparateSetup")));
+        assert!(!is_auto_refusal(&UserError::raw("Deepgram key missing")));
     }
 
     /// What `create_stt_provider_for_party` checks for a side before it creates the provider.
-    fn auto_check(side: &PartyAudioConfig, shared: &str, role: &str) -> Result<(), String> {
+    fn auto_check(side: &PartyAudioConfig, shared: &str, role: &str) -> Result<(), UserError> {
         let provider = crate::stt::provider::STTProviderType::from_str(&side.stt_provider).unwrap();
         check_auto_language(
             &side.effective_language(shared),
@@ -3122,16 +3126,16 @@ mod tests {
         let mut you = party("web_speech", "default", true);
         let mut them = party("web_speech", "default", false);
         // Shared language is Auto-detect, no side has its own: both are refused.
-        assert!(auto_check(&you, "auto", "You").unwrap_err().ends_with(AUTO_DETECT_ADVICE));
+        assert_eq!(auto_check(&you, "auto", "You").unwrap_err().code, "stt.autoDetect.refused");
         assert!(auto_check(&them, "auto", "Them").is_err());
         // "You" speaks English: no Auto-detect, so no refusal for You; Them still is.
         you.language = Some("en-US".into());
         assert!(auto_check(&you, "auto", "You").is_ok());
-        assert!(auto_check(&them, "auto", "Them").unwrap_err().contains("used for Them."));
+        assert_eq!(auto_check(&them, "auto", "Them").unwrap_err().params["side"], "Them");
         // A fixed shared language with Auto-detect on one side only refuses that side.
         them.language = Some("auto".into());
         assert!(auto_check(&you, "es-ES", "You").is_ok());
-        assert!(auto_check(&them, "es-ES", "Room").unwrap_err().contains("used for Room."));
+        assert_eq!(auto_check(&them, "es-ES", "Room").unwrap_err().params["side"], "Room");
         // A provider that can detect the language passes with Auto-detect on its side.
         them.stt_provider = "groq_whisper".into();
         assert!(auto_check(&them, "es-ES", "Them").is_ok());
@@ -3170,15 +3174,15 @@ mod tests {
     #[test]
     fn a_swap_tolerates_the_refusal_a_side_already_runs_under_without_a_word() {
         let refusal = parakeet_ctc_auto_refusal("You");
-        let side = resolve_side::<u8>(Err(refusal.clone()), true, Some(&refusal), false).unwrap();
-        assert_eq!((side.provider, side.refusal.as_deref(), side.announce), (None, Some(refusal.as_str()), false));
+        let side = resolve_side::<u8>(Err(refusal.clone()), true, Some(&refusal.message), false).unwrap();
+        assert_eq!((side.provider, side.refusal, side.announce), (None, Some(refusal), false));
     }
 
     #[test]
     fn a_swap_with_a_new_refusal_is_an_error() {
         let old = parakeet_ctc_auto_refusal("You");
         let new = whisper_auto_refusal("distil-large-v3", "You");
-        assert_eq!(resolve_side::<u8>(Err(new.clone()), true, Some(&old), false).err(), Some(new.clone()));
+        assert_eq!(resolve_side::<u8>(Err(new.clone()), true, Some(&old.message), false).err(), Some(new.clone()));
         assert_eq!(resolve_side::<u8>(Err(new.clone()), true, None, false).err(), Some(new));
     }
 
@@ -3199,7 +3203,7 @@ mod tests {
         let mut them = party("azure_speech", "default", false);
         them.language = Some("auto".into());
         let refusal = auto_check(&them, "en-US", "Them").unwrap_err();
-        assert!(refusal.starts_with(AUTO_DETECT_REFUSAL));
+        assert!(is_auto_refusal(&refusal));
         assert_eq!(resolve_language_swap::<u8>(Err(refusal.clone()), None, false), Err(refusal.clone()));
         // The side's own language wins over a shared Auto-detect it was not on.
         them.language = Some("es-ES".into());
@@ -3212,7 +3216,7 @@ mod tests {
         assert_eq!(resolve_language_swap::<u8>(Ok(None), None, false), Ok(None));
         // The refusal the side already runs under is tolerated silently, like in a full swap.
         let refusal = parakeet_ctc_auto_refusal("Them");
-        assert_eq!(resolve_language_swap::<u8>(Err(refusal.clone()), Some(&refusal), false), Ok(None));
+        assert_eq!(resolve_language_swap::<u8>(Err(refusal.clone()), Some(&refusal.message), false), Ok(None));
         // Any other error stays an error.
         assert!(resolve_language_swap::<u8>(Err("Deepgram key missing".into()), None, false).is_err());
     }
@@ -3221,16 +3225,16 @@ mod tests {
     fn a_language_change_into_a_new_refusal_is_an_error_before_anything_stops() {
         let old = parakeet_ctc_auto_refusal("You");
         let new = whisper_auto_refusal("distil-large-v3", "You");
-        assert_eq!(resolve_language_swap::<u8>(Err(new.clone()), Some(&old), false), Err(new.clone()));
+        assert_eq!(resolve_language_swap::<u8>(Err(new.clone()), Some(&old.message), false), Err(new.clone()));
         assert_eq!(resolve_language_swap::<u8>(Err(new.clone()), None, false), Err(new));
     }
 
     #[test]
     fn a_swap_tolerates_a_refusal_for_a_web_speech_side_the_frontend_already_stopped() {
-        let refusal = auto_refusal("Web Speech", "You", AUTO_DETECT_ADVICE);
+        let refusal = auto_refusal("Web Speech", "You");
         // Not the side's running refusal, but its frontend told the user: not an error.
         let side = resolve_side::<u8>(Err(refusal.clone()), true, None, true).unwrap();
-        assert_eq!((side.provider, side.refusal.as_deref(), side.announce), (None, Some(refusal.as_str()), false));
+        assert_eq!((side.provider, side.refusal, side.announce), (None, Some(refusal.clone()), false));
         // At a start it is still announced.
         let started = resolve_side::<u8>(Err(refusal.clone()), false, None, true).unwrap();
         assert!(started.announce);
@@ -3239,14 +3243,14 @@ mod tests {
 
         // A later swap changing the other side still goes through, with the same refusal remembered.
         let you = Err(refusal.clone());
-        let them: Result<Option<u8>, String> = Ok(None);
+        let them: Result<Option<u8>, UserError> = Ok(None);
         let (you_side, them_side) =
-            resolve_sides::<u8, u8>(you, them, true, &[Some(refusal.clone()), None], [true, false]).unwrap();
-        assert_eq!(you_side.refusal.as_deref(), Some(refusal.as_str()));
+            resolve_sides::<u8, u8>(you, them, true, &[Some(refusal.message.clone()), None], [true, false]).unwrap();
+        assert_eq!(you_side.refusal, Some(refusal.clone()));
         assert!(!you_side.announce && them_side.refusal.is_none());
 
         // Another provider's refusal on a swap is still an error.
-        let azure = auto_refusal("Azure Speech", "You", AUTO_DETECT_ADVICE);
+        let azure = auto_refusal("Azure Speech", "You");
         assert!(resolve_side::<u8>(Err(azure), true, None, false).is_err());
     }
 
@@ -3270,7 +3274,8 @@ mod tests {
         assert!(check_auto_language("auto", &P::ParakeetTdt, None, None, "Room").is_ok());
         assert!(check_auto_language("auto", &P::ParakeetTdt, Some("parakeet-tdt-ctc-110m-int8"), None, "Room")
             .unwrap_err()
-            .contains("used for Room."));
+            .params["side"]
+            == "Room");
     }
 
     #[test]
@@ -3296,33 +3301,41 @@ mod tests {
     #[test]
     fn a_swap_refused_for_both_sides_names_both_and_a_real_error_wins() {
         let you = parakeet_ctc_auto_refusal("You");
-        let them = auto_refusal("Azure Speech", "Them", AUTO_DETECT_ADVICE);
+        let them = auto_refusal("Azure Speech", "Them");
         let none = [None, None];
         let both = resolve_sides::<u8, u8>(Err(you.clone()), Err(them.clone()), true, &none, [false; 2]).err().unwrap();
-        assert_eq!(both, format!("{you} {them}"));
+        assert_eq!((both.code.as_str(), both.params["side"].as_str(), both.params["otherSide"].as_str()), ("stt.autoDetect.refusedBoth", Some("You"), Some("Them")));
+        assert!(both.message.contains("chosen for You and Them"), "{both}");
         // The side already running without STT isn't part of it: only the new refusal is reported.
-        let known = [Some(you.clone()), None];
+        let known = [Some(you.message.clone()), None];
         assert_eq!(resolve_sides::<u8, u8>(Err(you.clone()), Err(them.clone()), true, &known, [false; 2]).err(), Some(them.clone()));
         // A real error is reported rather than a refusal.
         assert_eq!(
             resolve_sides::<u8, u8>(Err(you), Err("Deepgram key missing".into()), true, &none, [false; 2]).err(),
-            Some("Deepgram key missing".to_string())
+            Some(UserError::raw("Deepgram key missing"))
         );
     }
 
     #[test]
     fn the_start_toast_is_one_short_sentence_per_announced_side() {
-        let you = auto_refusal("Web Speech", "You", AUTO_DETECT_ADVICE);
+        let you = auto_refusal("Web Speech", "You");
         let room = whisper_auto_refusal("ggml-base.en.bin", "Room");
+        let one = start_warnings(&[("You", Some(you.clone())), ("Room", None)]);
+        assert_eq!(one.len(), 1);
+        assert_eq!(one[0].code, "stt.autoDetect.notTranscribed");
         assert_eq!(
-            start_warnings(&[("You", Some(you.clone())), ("Room", None)]).unwrap(),
+            one[0].message,
             "You won't be transcribed: Web Speech can't detect the language. Change it in Audio & Devices or pick a language."
         );
-        let both = start_warnings(&[("You", Some(you)), ("Room", Some(room))]).unwrap();
-        assert!(both.contains("Room won't be transcribed: the base.en Whisper model can't detect the language."), "{both}");
-        assert!(start_warnings(&[("You", None), ("Them", None)]).is_none());
-        for sentence in both.split(". ") {
-            assert!(sentence.split_whitespace().count() <= 22, "{sentence}");
+        let both = start_warnings(&[("You", Some(you)), ("Room", Some(room))]);
+        assert_eq!(both.len(), 2);
+        assert_eq!(both[1].code, "stt.autoDetect.notTranscribedWhisper");
+        assert!(both[1].message.contains("Room won't be transcribed: the base.en Whisper model can't detect the language."), "{}", both[1]);
+        assert!(start_warnings(&[("You", None), ("Them", None)]).is_empty());
+        for warning in &both {
+            for sentence in warning.message.split(". ") {
+                assert!(sentence.split_whitespace().count() <= 22, "{sentence}");
+            }
         }
     }
 

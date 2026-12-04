@@ -216,24 +216,25 @@ impl Service {
 
     /// Adds a calendar: the link is read first, so one that is wrong is refused
     /// with a sentence and nothing is saved.
-    pub async fn add(&self, raw: &str) -> Result<CalendarStatus, String> {
+    pub async fn add(&self, raw: &str) -> Result<CalendarStatus, UserError> {
         let url = fetch::normalize_url(raw, self.allow_http)?;
         self.ensure_loaded();
         let slot = {
             let state = self.lock();
             if state.feeds.iter().any(|f| f.url == url) {
-                return Err("That calendar is already added".to_string());
+                return Err(UserError::from("That calendar is already added"));
             }
-            (0..MAX_FEEDS).find(|s| state.feeds.iter().all(|f| f.slot != *s)).ok_or_else(|| format!("You can add up to {MAX_FEEDS} calendars. Remove one first"))?
+            (0..MAX_FEEDS).find(|s| state.feeds.iter().all(|f| f.slot != *s)).ok_or_else(|| UserError::new("calendar.tooMany").with("max", MAX_FEEDS))?
         };
         let (text, validators) = match fetch::fetch(&url, &Validators::default()).await {
             Ok(Fetched::Body { text, validators }) => (text, validators),
-            Ok(Fetched::NotModified) => return Err("Couldn't read the calendar".to_string()),
-            Err(e) => return Err(e.message().to_string()),
+            Ok(Fetched::NotModified) => return Err(UserError::from("Couldn't read the calendar")),
+            Err(e) => return Err(UserError::from(e.message())),
         };
         let now = Utc::now();
         let events = ics::parse_events(&text, now - Duration::days(DAYS_BEFORE), now + Duration::days(DAYS_AFTER))?;
-        self.store.set(slot, &url).map_err(|e| format!("Couldn't save the calendar link: {e}"))?;
+        // The text starts as `user_error.rs` knows it, so it keeps its code.
+        self.store.set(slot, &url).map_err(|e| UserError::from(format!("Couldn't save the calendar link: {e}")))?;
         {
             let mut state = self.lock();
             state.feeds.push(Feed { slot, url, validators, body: Some(text), events, last_ok: Some(now), error: None });
@@ -395,7 +396,7 @@ mod tests {
         assert_eq!(service.join_url("nope@1"), None, "only links of known events are ever opened");
 
         // a second add of the same link is refused, and removing forgets the link
-        assert!(service.add(&server.url).await.unwrap_err().contains("already"));
+        assert!(service.add(&server.url).await.unwrap_err().is("calendar.alreadyAdded"));
         let status = service.remove(0).unwrap();
         assert!(status.feeds.is_empty());
         assert!(store.0.lock().unwrap().is_empty());
@@ -441,9 +442,9 @@ mod tests {
         let store = FakeStore::default();
         let service = Service::new(Box::new(store.clone()), true);
         let err = service.add(&html.url).await.unwrap_err();
-        assert!(err.contains("doesn't lead to a calendar"), "{err}");
+        assert!(err.message.contains("doesn't lead to a calendar"), "{}", err.message);
         let gone = fetch::test_server::serve("", 404).await;
-        assert!(service.add(&gone.url).await.unwrap_err().contains("no longer works"));
+        assert!(service.add(&gone.url).await.unwrap_err().message.contains("no longer works"));
         assert!(service.add("http://example.com/x.ics").await.is_err(), "plain http is refused outside tests");
         assert!(store.0.lock().unwrap().is_empty());
     }
@@ -467,7 +468,8 @@ mod tests {
         }
         let service = Service::new(Box::new(store), false);
         let err = service.add("https://example.com/sixth.ics").await.unwrap_err();
-        assert!(err.contains("up to 5"), "{err}");
+        assert!(err.is("calendar.tooMany"), "{}", err.message);
+        assert!(err.message.contains("up to 5"), "{}", err.message);
     }
 
     #[test]
@@ -617,11 +619,11 @@ END:VCALENDAR\r\n"
 
         // a revoked link, a page that is not a calendar
         let gone = fetch::test_server::serve("", 404).await;
-        shown.push_str(&service.add(&secret_url(&gone)).await.unwrap_err());
+        shown.push_str(&serde_json::to_string(&service.add(&secret_url(&gone)).await.unwrap_err()).unwrap());
         let busy = fetch::test_server::serve("", 503).await;
-        shown.push_str(&service.add(&secret_url(&busy)).await.unwrap_err());
+        shown.push_str(&serde_json::to_string(&service.add(&secret_url(&busy)).await.unwrap_err()).unwrap());
         let html = fetch::test_server::serve("<html>sign in</html>", 200).await;
-        shown.push_str(&service.add(&secret_url(&html)).await.unwrap_err());
+        shown.push_str(&serde_json::to_string(&service.add(&secret_url(&html)).await.unwrap_err()).unwrap());
 
         // the saved link stops answering: the refresh logs and shows the failure
         let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();

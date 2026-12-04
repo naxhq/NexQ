@@ -101,16 +101,6 @@
       "reason": "The backend sends this as the model description and the app compares against it to group OpenCode models; it is not shown as is."
     },
     {
-      "file": "lib/sttLanguages.ts",
-      "match": "Auto-detect doesn",
-      "reason": "English mirror of how the Rust refusal message starts (AUTO_DETECT_REFUSAL in audio_commands.rs); the app matches on it to recognise and split that message. The Auto-detect text on the screens comes from the catalog (audio:autoDetect.*)."
-    },
-    {
-      "file": "lib/sttLanguages.ts",
-      "match": "Choose ",
-      "reason": "English mirror of the advice sentences Rust sends after that prefix; a test keeps both in step. The advice the screens show comes from the catalog (audio:autoDetect.*)."
-    },
-    {
       "file": "lib/version.ts",
       "match": "Vahid Alizadeh",
       "reason": "The author's name, not translated."
@@ -171,12 +161,6 @@
       "file": "hooks/useBookmarkSuggestions.ts",
       "kind": "prose",
       "reason": "Prompt text sent to the LLM and parser errors the code matches on ('No JSON array found'); not shown."
-    },
-    {
-      "file": "launcher/import/importForm.ts",
-      "kind": "prose",
-      "match": "Transcribing in the cloud",
-      "reason": "A phase name the backend sends (import/run.rs, retranscribe/mod.rs); the code matches on it and shows its own words instead."
     },
     {
       "file": "lib/azureMaiSdk.ts",

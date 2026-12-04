@@ -16,8 +16,87 @@ use super::cjk::estimate_tokens;
 use super::search::parse_query;
 use super::store::sha_hex;
 use super::Passage;
+use crate::user_error::UserError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+
+/// A note for the person that comes with an answer or a context report. It is saved with the report,
+/// so it reads two ways: a bare string (a report saved before notes had codes) or `{code, params, message}`
+/// (a [`UserError`]) that the window shows in its own language. It derefs to its English text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Notice(pub UserError);
+
+impl Notice {
+    /// The note with this code.
+    pub fn coded(code: &str) -> Self {
+        Notice(UserError::new(code))
+    }
+
+    /// Fill in `{{name}}`.
+    pub fn with(self, name: &str, value: impl Into<serde_json::Value>) -> Self {
+        Notice(self.0.with(name, value))
+    }
+
+    pub fn code(&self) -> &str {
+        &self.0.code
+    }
+}
+
+impl std::ops::Deref for Notice {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.0.message
+    }
+}
+
+impl std::fmt::Display for Notice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0.message)
+    }
+}
+
+impl From<UserError> for Notice {
+    fn from(e: UserError) -> Self {
+        Notice(e)
+    }
+}
+
+impl From<&str> for Notice {
+    fn from(text: &str) -> Self {
+        Notice(UserError::raw(text))
+    }
+}
+
+impl From<String> for Notice {
+    fn from(text: String) -> Self {
+        Notice(UserError::raw(text))
+    }
+}
+
+impl Serialize for Notice {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if self.0.code.is_empty() {
+            s.serialize_str(&self.0.message)
+        } else {
+            self.0.serialize(s)
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Notice {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Wire {
+            Text(String),
+            Coded(UserError),
+        }
+        Ok(match Wire::deserialize(d)? {
+            Wire::Text(text) => Notice(UserError::raw(text)),
+            Wire::Coded(e) => Notice(e),
+        })
+    }
+}
 
 pub const MEMORY_TOKEN_CAP: usize = 1_500;
 pub const INSTRUCTIONS_TOKEN_CAP: usize = 4_000;
@@ -293,7 +372,7 @@ pub struct ContextPlan {
     pub budget: usize,
     pub prompt_parts: Vec<PromptPart>,
     pub citations: Vec<Citation>,
-    pub notices: Vec<String>,
+    pub notices: Vec<Notice>,
     /// The verbatim turns that are sent (oldest first).
     pub turns: Vec<ChatTurn>,
     pub omitted: usize,
@@ -470,7 +549,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let known: HashSet<&str> = meetings.iter().map(|m| m.meeting_id.as_str()).collect();
     let is_excluded_ref = |kind: &str, id: &str| (kind == "transcript" || kind == "meeting") && excluded.contains(id);
 
-    let mut notices: Vec<String> = Vec::new();
+    let mut notices: Vec<Notice> = Vec::new();
     let mut dropped: Vec<Dropped> = Vec::new();
     let drop_note = |dropped: &mut Vec<Dropped>, kind: &str, id: &str, title: &str, reason: &str| {
         dropped.push(Dropped { kind: kind.into(), ref_id: id.into(), title: title.into(), reason: reason.into() });
@@ -480,7 +559,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let mut instructions = input.instructions.trim().to_string();
     if tok(&instructions) > INSTRUCTIONS_TOKEN_CAP {
         instructions = truncate_to_tokens(&instructions, INSTRUCTIONS_TOKEN_CAP);
-        notices.push("The workspace instructions are long; the end was cut.".into());
+        notices.push(Notice::coded("chat.noteInstructionsLong"));
     }
 
     // 2. memory, most relevant first, at most 1,500 tokens
@@ -550,18 +629,14 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     if pinned_cut > 0 {
         // plain words: how many went in whole, how many were shortened or left out
         let whole = pinned_all.len() - pins_shortened - pins_left_out;
-        let mut parts: Vec<String> = Vec::new();
-        if pins_shortened > 0 {
-            parts.push(format!("{pins_shortened} shortened"));
-        }
-        if pins_left_out > 0 {
-            parts.push(format!("{pins_left_out} left out"));
-        }
-        notices.push(format!(
-            "Pinned items may use a quarter of the budget ({pinned_cap} tokens): {whole} of {} went in whole, {}.",
-            pinned_all.len(),
-            parts.join(", ")
-        ));
+        notices.push(
+            Notice::coded("chat.notePinnedLimit")
+                .with("cap", pinned_cap)
+                .with("whole", whole)
+                .with("total", pinned_all.len())
+                .with("shortened", pins_shortened)
+                .with("leftOut", pins_left_out),
+        );
     }
     let pinned_keys: HashSet<(String, String, Option<String>)> =
         pinned_in.iter().map(|(p, _, _)| (p.kind.clone(), p.ref_id.clone(), p.sub_ref.clone())).collect();
@@ -1059,10 +1134,10 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let tokens = parts.iter().map(|p| tok(&p.text)).sum::<usize>() + question_tokens;
     let omitted = dropped.len();
     if omitted >= MAX_DROPPED_LISTED {
-        notices.push("Some sources were left out; the list shows the first 100.".into());
+        notices.push(Notice::coded("chat.noteSourcesLeftOut"));
     }
     if budget < 2_000 {
-        notices.push("This model's window is small; only a little of the workspace fits.".into());
+        notices.push(Notice::coded("chat.noteSmallWindow"));
     }
 
     ContextPlan {

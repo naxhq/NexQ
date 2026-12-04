@@ -18,6 +18,7 @@ import {
 import { onBriefSettingsChanged, onBriefSheet, onBriefState } from "../lib/events";
 import { useMeetingStore } from "./meetingStore";
 import { plainError } from "../lib/plainError";
+import { codedField } from "../lib/codedText";
 import i18n from "../i18n";
 
 export const DEFAULT_BRIEF_SETTINGS: BriefSettings = {
@@ -245,7 +246,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
       // Pressed while it is stopped or paused: say why at once; the backend may say more.
       const run = get().run;
       const stuck = run && ["error", "paused", "capped"].includes(run.status);
-      set({ error: null, notice: stuck ? i18n.t("app:liveBriefStore.notRunning", { reason: run.reason ?? "" }).trim() : null });
+      set({ error: null, notice: stuck ? i18n.t("app:liveBriefStore.notRunning", { reason: codedField(run, "reason") }).trim() : null });
       try {
         await briefRefresh(id);
       } catch (e) {

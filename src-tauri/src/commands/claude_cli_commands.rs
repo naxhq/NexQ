@@ -12,13 +12,14 @@ use crate::llm::cli_agent::models::ClaudeModelInfo;
 use crate::llm::cli_agent::status::CliAgentStatus;
 use crate::llm::cli_agent::CliAgentKind;
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// The status of the Claude CLI (`cli_agent_status("claude_cli")`).
 pub type ClaudeCliStatus = CliAgentStatus;
 
 /// Detect `claude.exe`, its version and login state (no model call).
 #[command]
-pub async fn claude_cli_status(state: State<'_, AppState>) -> Result<ClaudeCliStatus, String> {
+pub async fn claude_cli_status(state: State<'_, AppState>) -> Result<ClaudeCliStatus, UserError> {
     cli_agent_status_impl(CliAgentKind::Claude, &state).await
 }
 
@@ -27,7 +28,7 @@ pub async fn claude_cli_status(state: State<'_, AppState>) -> Result<ClaudeCliSt
 pub async fn claude_cli_models(
     refresh: Option<bool>,
     state: State<'_, AppState>,
-) -> Result<Vec<ClaudeModelInfo>, String> {
+) -> Result<Vec<ClaudeModelInfo>, UserError> {
     cli_agent_models_impl(CliAgentKind::Claude, refresh.unwrap_or(false), &state).await
 }
 
@@ -36,7 +37,7 @@ pub async fn claude_cli_models(
 pub async fn seed_claude_cli_models(
     models: Vec<ClaudeModelInfo>,
     state: State<'_, AppState>,
-) -> Result<bool, String> {
+) -> Result<bool, UserError> {
     Ok(state.cli_settings.catalog(CliAgentKind::Claude).seed(models))
 }
 
@@ -45,7 +46,7 @@ pub async fn seed_claude_cli_models(
 pub async fn set_claude_cli_config(
     config: ClaudeCliConfig,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     set_cli_agent_config_impl(CliAgentKind::Claude, config, &state)
 }
 
@@ -53,13 +54,13 @@ pub async fn set_claude_cli_config(
 #[command]
 pub async fn get_agent_sessions(
     state: State<'_, AppState>,
-) -> Result<Vec<AgentSessionStatus>, String> {
+) -> Result<Vec<AgentSessionStatus>, UserError> {
     Ok(state.agent_sessions.snapshot())
 }
 
 /// Open a visible terminal running `claude` so the user can log in.
 #[command]
-pub async fn open_claude_login_terminal() -> Result<(), String> {
+pub async fn open_claude_login_terminal() -> Result<(), UserError> {
     open_cli_login_terminal(CliAgentKind::Claude).await
 }
 

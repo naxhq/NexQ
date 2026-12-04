@@ -1,6 +1,7 @@
 //! Search, index status and saving answers: the pieces around the chat that
 //! the commands call.
 
+use crate::user_error::UserError;
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -24,14 +25,14 @@ pub fn search_workspace(
     query: &str,
     kinds: Option<Vec<String>>,
     limit: usize,
-) -> Result<Vec<Passage>, String> {
+) -> Result<Vec<Passage>, UserError> {
     let scope = scope_adapter::workspace_search_scope(conn, workspace_id)?;
     let kinds: Vec<PassageKind> = kinds.unwrap_or_default().iter().filter_map(|k| PassageKind::parse(k)).collect();
-    search::search(conn, &scope, query, &kinds, limit.clamp(1, MAX_RESULTS))
+    search::search(conn, &scope, query, &kinds, limit.clamp(1, MAX_RESULTS)).map_err(UserError::db_read)
 }
 
 /// What the library page shows about the index of a workspace.
-pub fn index_status(conn: &Connection, hub: &ChatHub, workspace_id: &str, meeting_active: bool) -> Result<IndexStatus, String> {
+pub fn index_status(conn: &Connection, hub: &ChatHub, workspace_id: &str, meeting_active: bool) -> Result<IndexStatus, UserError> {
     let scope = scope_adapter::workspace_search_scope(conn, workspace_id)?;
     let json = |v: &[String]| serde_json::to_string(v).unwrap_or_else(|_| "[]".into());
     let meetings = match &scope.meetings {
@@ -48,11 +49,12 @@ pub fn index_status(conn: &Connection, hub: &ChatHub, workspace_id: &str, meetin
             rusqlite::params![json(&meetings), json(&scope.document_ids), json(&scope.folder_ids), json(&scope.talking_point_ids)],
             |r| r.get(0),
         )
-        .map_err(|e| format!("Couldn't read the index: {e}"))?;
+        .map_err(UserError::db_read)?;
     let mut skipped = Vec::new();
     for f in &scope.folder_ids {
-        for p in sstore::list_problem_sources(conn, PassageKind::Folder, f).map_err(|e| e.to_string())? {
-            skipped.push(SkippedFile { folder_id: f.clone(), path: p.sub_ref, reason: p.error.unwrap_or(p.status) });
+        for p in sstore::list_problem_sources(conn, PassageKind::Folder, f).map_err(UserError::db_read)? {
+            let why = crate::workspace_search::crawler::explain_skip(&p.error.unwrap_or(p.status));
+            skipped.push(SkippedFile { folder_id: f.clone(), path: p.sub_ref, reason: why.message, reason_code: why.code, reason_params: why.params });
         }
     }
     let last: Option<i64> = conn.query_row("SELECT MAX(indexed_at) FROM search_sources", [], |r| r.get(0)).unwrap_or(None);
@@ -88,7 +90,7 @@ pub fn index_status(conn: &Connection, hub: &ChatHub, workspace_id: &str, meetin
 }
 
 /// For each folder: the files the index holds and when it was last updated.
-fn folder_infos(conn: &Connection, folder_ids: &[String]) -> Result<Vec<FolderIndexInfo>, String> {
+fn folder_infos(conn: &Connection, folder_ids: &[String]) -> Result<Vec<FolderIndexInfo>, UserError> {
     let mut out = Vec::new();
     for id in folder_ids {
         let (files, at): (i64, Option<i64>) = conn
@@ -97,7 +99,7 @@ fn folder_infos(conn: &Connection, folder_ids: &[String]) -> Result<Vec<FolderIn
                 [id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
-            .map_err(|e| format!("Couldn't read the index: {e}"))?;
+            .map_err(UserError::db_read)?;
         out.push(FolderIndexInfo { folder_id: id.clone(), files: files.max(0) as usize, indexed_at: at.filter(|_| files > 0) });
     }
     Ok(out)
@@ -106,17 +108,14 @@ fn folder_infos(conn: &Connection, folder_ids: &[String]) -> Result<Vec<FolderIn
 // ── answers into the library and the instructions ───────────────────────────
 
 /// The answer a message holds and the workspace its chat belongs to.
-pub fn answer_of(conn: &Connection, message_id: i64) -> Result<(WorkspaceMessage, String), String> {
-    let m = super::store::get_message(conn, message_id)?.ok_or_else(|| "That answer no longer exists".to_string())?;
+pub fn answer_of(conn: &Connection, message_id: i64) -> Result<(WorkspaceMessage, String), UserError> {
+    let m = super::store::get_message(conn, message_id)?.ok_or_else(|| UserError::new("chat.answerGone"))?;
     if m.role != "assistant" {
-        return Err("Only an answer can be saved".to_string());
+        return Err(UserError::new("chat.onlyAnswerSaved"));
     }
     let chat = super::store::require_chat(conn, &m.chat_id)?;
     Ok((m, chat.chat.workspace_id))
 }
-
-/// Why an answer can no longer go to the library or the instructions.
-pub const ANSWER_STALE: &str = "This answer used material that is no longer part of this workspace, so it can't be saved. Ask again.";
 
 /// "Save to library": the answer becomes a Markdown document of the chat's
 /// workspace. Returns the document id. The document is not left half made: a
@@ -127,14 +126,14 @@ pub fn save_answer_as_document(
     message_id: i64,
     title: &str,
     text: &str,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let (message, workspace_id) = answer_of(conn, message_id)?;
     // The text the person reviewed is what is stored: anything cleaning would change is refused.
     if text.trim().is_empty() {
-        return Err("There is nothing to save.".to_string());
+        return Err(UserError::new("chat.nothingToSave"));
     }
     if clean_document_text(text) != text {
-        return Err(DOCUMENT_CHANGED.to_string());
+        return Err(UserError::new("chat.documentChanged"));
     }
     let title = if title.trim().is_empty() { "Chat answer".to_string() } else { title.trim().to_string() };
     let resource = context.add_text(&title, text)?;
@@ -143,8 +142,8 @@ pub fn save_answer_as_document(
         conn,
         |c| super::guard::answer_is_clean(c, &message),
         |c| {
-            crate::db::context::add_context_resource(c, &crate::workspace::documents::db_row(&resource)).map_err(|e| e.to_string())?;
-            crate::workspace::documents::store_text(c, &resource.id, text, resource.token_count as i64)?;
+            crate::db::context::add_context_resource(c, &crate::workspace::documents::db_row(&resource)).map_err(UserError::db_write)?;
+            crate::workspace::documents::store_text(c, &resource.id, text, resource.token_count as i64).map_err(UserError::db_write)?;
             crate::workspace::store::add_item(c, &workspace_id, crate::workspace::types::ItemKind::Document, &resource.id, None)
         },
     );
@@ -153,7 +152,7 @@ pub fn save_answer_as_document(
         Err(e) => {
             let _ = context.remove_file(&resource.id);
             Err(match e {
-                super::guard::WriteError::Revoked => ANSWER_STALE.to_string(),
+                super::guard::WriteError::Revoked => UserError::new("chat.answerStale"),
                 super::guard::WriteError::Failed(m) => m,
             })
         }
@@ -170,8 +169,6 @@ pub fn save_answer_as_document(
 /// Most characters (code points) of instruction text added at once.
 pub const INSTRUCTION_CAP: usize = 4000;
 
-pub const INSTRUCTION_CHANGED: &str =
-    "That text has hidden characters, HTML, link targets or more than 4000 characters, so it can't be added as it is. Review the cleaned text and add it again.";
 
 struct Rules {
     crlf: regex::Regex,
@@ -220,8 +217,6 @@ fn one_pass(raw: &str, cap: usize) -> String {
 /// Most characters (code points) of a document saved from an answer.
 pub const DOCUMENT_CAP: usize = 100_000;
 
-pub const DOCUMENT_CHANGED: &str =
-    "That text has hidden characters or is too long, so it can't be saved as it is. Review the cleaned text and save it again.";
 
 /// A document keeps everything it says (code, `<T>`, links, HTML samples): only hidden characters go,
 /// and it is cut at `DOCUMENT_CAP`. It is wrapped as data whenever it is used.
@@ -252,17 +247,17 @@ pub fn sanitize_instruction_text(raw: &str) -> String {
 /// instructions after a separator, in the same transaction that checks that nothing the answer
 /// used has left the workspace. Text that sanitising would change is refused, so what was
 /// shown is what is stored. Returns the workspace id.
-pub fn add_answer_to_instructions(conn: &Connection, message_id: i64, text: &str) -> Result<String, String> {
+pub fn add_answer_to_instructions(conn: &Connection, message_id: i64, text: &str) -> Result<String, UserError> {
     let (message, workspace_id) = answer_of(conn, message_id)?;
     if text.trim().is_empty() {
-        return Err("There is nothing to add.".to_string());
+        return Err(UserError::new("chat.nothingToAdd"));
     }
     super::guard::atomically(
         conn,
         |c| super::guard::answer_is_clean(c, &message),
         |c| {
             if sanitize_instruction_text(text) != text {
-                return Err(INSTRUCTION_CHANGED.to_string());
+                return Err(UserError::new("chat.instructionChanged"));
             }
             let ws = crate::workspace::store::get_workspace(c, &workspace_id)?;
             let stored = super::engine::append_to_instructions(&ws.instructions, text);
@@ -271,19 +266,19 @@ pub fn add_answer_to_instructions(conn: &Connection, message_id: i64, text: &str
                 rusqlite::params![workspace_id, stored, crate::db::workspace_migrations::now_ms()],
             )
             .map(|_| ())
-            .map_err(|e| format!("Couldn't save the instructions: {e}"))
+            .map_err(UserError::db_write)
         },
     )
     .map_err(|e| match e {
-        super::guard::WriteError::Revoked => ANSWER_STALE.to_string(),
+        super::guard::WriteError::Revoked => UserError::new("chat.answerStale"),
         super::guard::WriteError::Failed(m) => m,
     })?;
     Ok(workspace_id)
 }
 
 /// The database path as a reader would open it (for callers without `ChatDeps`).
-pub fn reader(db_path: &Path) -> Result<Connection, String> {
-    crate::db::open_reader(db_path).map_err(|e| format!("Couldn't open the database: {e}"))
+pub fn reader(db_path: &Path) -> Result<Connection, UserError> {
+    crate::db::open_reader(db_path).map_err(UserError::db_read)
 }
 
 #[cfg(test)]

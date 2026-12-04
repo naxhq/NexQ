@@ -2,6 +2,7 @@
 // The saved setting, the words for it, and the one action that changes it.
 
 import i18n from "../i18n";
+import { backendTextNow } from "./backendMessage";
 import type { PartyAudioConfig, PerAppSupport, ThemAudioSource, ThemSourceStatus } from "./types";
 
 /** Text in this area's catalog (src/i18n/locales/en/audio.json). */
@@ -12,6 +13,20 @@ export const CALL_APP_AUTO: ThemAudioSource = { mode: "call_app_auto" };
 
 /** Shown next to the disabled options when the backend gave no reason. */
 export const needsWindows11 = (): string => tr("listen.needsWindows11Short");
+
+/** The note of a status ("No call detected, ...") in the UI language: by its code when the backend sent one. */
+export function statusNote(status: ThemSourceStatus): string | null {
+  if (!status.note) return null;
+  if (!status.note_code) return status.note;
+  return backendTextNow({ code: status.note_code, params: status.note_params ?? {}, message: status.note });
+}
+
+/** Why one app can't be captured on this PC, in the UI language (null when it can, or no reason came). */
+export function perAppReason(support: PerAppSupport | null): string | null {
+  if (!support?.reason) return null;
+  if (!support.reason_code) return support.reason;
+  return backendTextNow({ code: support.reason_code, params: {}, message: support.reason });
+}
 
 /** What a PC without per-app capture reports until the backend answers. */
 export const PER_APP_UNKNOWN: PerAppSupport = { supported: false, reason: null };
@@ -127,7 +142,8 @@ export function chipDescription(status: ThemSourceStatus | null, saved: ThemAudi
   if (mic) return tr("listen.descMic");
   if (!status) return tr("listen.descSaved", { source: sourceLabel(saved) });
   if (status.state === "all") {
-    return status.note ? tr("listen.descAllNote", { note: status.note }) : tr("listen.descAll");
+    const note = statusNote(status);
+    return note ? tr("listen.descAllNote", { note }) : tr("listen.descAll");
   }
   const app = statusApp(status);
   const prefix = status.mode === "call_app_auto" ? tr("listen.descAutoPrefix") : "";

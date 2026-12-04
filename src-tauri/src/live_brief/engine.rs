@@ -427,7 +427,7 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
                     }
                     None => {
                         self.trigger.end_err(LlmErrorKind::Failed, counted);
-                        let msg = "The model's answer could not be used as a brief".to_string();
+                        let msg = crate::user_error::UserError::new("live.answerUnreadableBrief").message;
                         self.last_error = Some(msg.clone());
                         BriefOutcome {
                             reason: p.reason,

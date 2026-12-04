@@ -6,6 +6,7 @@
 //! separate) share *material*. Meetings and chats come from the home only.
 //! An item that is in no workspace is in no scope.
 
+use crate::user_error::UserError;
 use std::collections::{BTreeSet, HashSet};
 use std::hash::{Hash, Hasher};
 
@@ -90,7 +91,7 @@ pub enum ScopeOwner<'a> {
 }
 
 /// The scope of a meeting or chat (see the module notes).
-pub fn scope_for(conn: &Connection, owner: ScopeOwner<'_>) -> Result<EffectiveScope, String> {
+pub fn scope_for(conn: &Connection, owner: ScopeOwner<'_>) -> Result<EffectiveScope, UserError> {
     match owner {
         ScopeOwner::Meeting(id) => {
             let home = store::home_of(conn, id)?.unwrap_or_else(|| store::default_workspace_id(conn));
@@ -100,14 +101,14 @@ pub fn scope_for(conn: &Connection, owner: ScopeOwner<'_>) -> Result<EffectiveSc
         ScopeOwner::Chat(id) => {
             let home: String = conn
                 .query_row("SELECT workspace_id FROM workspace_chats WHERE id = ?1", params![id], |row| row.get(0))
-                .map_err(|e| format!("Couldn't find the chat: {e}"))?;
+                .map_err(UserError::db_read)?;
             scope_for_home(conn, &home, &[])
         }
     }
 }
 
 /// The scope of work filed in `home` that also uses `borrowed`.
-pub fn scope_for_home(conn: &Connection, home_id: &str, borrowed_ids: &[String]) -> Result<EffectiveScope, String> {
+pub fn scope_for_home(conn: &Connection, home_id: &str, borrowed_ids: &[String]) -> Result<EffectiveScope, UserError> {
     // A meeting filed nowhere uses nothing: no material, no instructions, no borrowed workspace.
     if super::types::is_unfiled(home_id) {
         return Ok(EffectiveScope { home: home_id.to_string(), ..EffectiveScope::default() });
@@ -134,8 +135,8 @@ pub fn scope_for_home(conn: &Connection, home_id: &str, borrowed_ids: &[String])
 }
 
 /// The material of `workspaces` with `home`'s instructions.
-fn material_scope(conn: &Connection, home: &Workspace, workspaces: Vec<String>) -> Result<EffectiveScope, String> {
-    let ids_json = serde_json::to_string(&workspaces).map_err(|e| e.to_string())?;
+fn material_scope(conn: &Connection, home: &Workspace, workspaces: Vec<String>) -> Result<EffectiveScope, UserError> {
+    let ids_json = serde_json::to_string(&workspaces).map_err(UserError::internal)?;
     let mut docs = BTreeSet::new();
     let mut folders = BTreeSet::new();
     let mut servers = BTreeSet::new();
@@ -145,12 +146,12 @@ fn material_scope(conn: &Connection, home: &Workspace, workspaces: Vec<String>) 
                 "SELECT kind, ref_id FROM workspace_items
                  WHERE workspace_id IN (SELECT value FROM json_each(?1))",
             )
-            .map_err(|e| format!("Couldn't read the workspace items: {e}"))?;
+            .map_err(UserError::db_read)?;
         let rows = stmt
             .query_map(params![ids_json], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))
-            .map_err(|e| e.to_string())?;
+            .map_err(UserError::db_read)?;
         for row in rows {
-            let (kind, ref_id) = row.map_err(|e| e.to_string())?;
+            let (kind, ref_id) = row.map_err(UserError::db_read)?;
             match kind.as_str() {
                 "document" => docs.insert(ref_id),
                 "folder" => folders.insert(ref_id),
@@ -166,10 +167,10 @@ fn material_scope(conn: &Connection, home: &Workspace, workspaces: Vec<String>) 
                  WHERE in_context = 1 AND workspace_id IN (SELECT value FROM json_each(?1))
                  ORDER BY sort, created_at",
             )
-            .map_err(|e| format!("Couldn't read the talking points: {e}"))?;
-        let rows = stmt.query_map(params![ids_json], |row| row.get::<_, String>(0)).map_err(|e| e.to_string())?;
+            .map_err(UserError::db_read)?;
+        let rows = stmt.query_map(params![ids_json], |row| row.get::<_, String>(0)).map_err(UserError::db_read)?;
         for row in rows {
-            points.push(row.map_err(|e| e.to_string())?);
+            points.push(row.map_err(UserError::db_read)?);
         }
     }
     Ok(EffectiveScope {

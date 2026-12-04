@@ -24,6 +24,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// Longest term, in characters.
 pub const MAX_TERM_CHARS: usize = 100;
@@ -294,14 +295,14 @@ pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
 /// A list's terms in order, or why they could not be read (the table is missing, the file is
 /// locked...). Anything that writes a list built from this must stop on `Err`: an empty answer that
 /// really was a failure would replace the person's own terms.
-pub fn try_list(conn: &Connection, workspace: Option<&str>) -> Result<Vec<String>, String> {
+pub fn try_list(conn: &Connection, workspace: Option<&str>) -> Result<Vec<String>, UserError> {
     let scope = workspace.unwrap_or(GLOBAL_SCOPE);
     let read = || -> rusqlite::Result<Vec<String>> {
         let mut stmt = conn.prepare("SELECT term FROM vocabulary_terms WHERE scope = ?1 ORDER BY position")?;
         let rows = stmt.query_map(params![scope], |r| r.get::<_, String>(0))?;
         rows.collect()
     };
-    read().map_err(|e| format!("Couldn't read the vocabulary: {e}"))
+    read().map_err(UserError::db_read)
 }
 
 /// A list's terms in order; empty when the table or the scope has none. For readers that can do
@@ -315,28 +316,28 @@ pub fn list(conn: &Connection, workspace: Option<&str>) -> Vec<String> {
 
 /// Replaces a list. The terms are cleaned like an import (trimmed, no repeats,
 /// nothing empty or over-long); the stored list is returned.
-pub fn replace(conn: &Connection, workspace: Option<&str>, terms: &[String]) -> Result<Vec<String>, String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+pub fn replace(conn: &Connection, workspace: Option<&str>, terms: &[String]) -> Result<Vec<String>, UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let stored = replace_in(&tx, workspace, terms)?;
-    tx.commit().map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(stored)
 }
 
 /// [`replace`] inside a transaction the caller owns (and commits).
-fn replace_in(conn: &Connection, workspace: Option<&str>, terms: &[String]) -> Result<Vec<String>, String> {
+fn replace_in(conn: &Connection, workspace: Option<&str>, terms: &[String]) -> Result<Vec<String>, UserError> {
     let scope = workspace.unwrap_or(GLOBAL_SCOPE);
     let cleaned = clean_list(terms, &[]);
     if cleaned.terms.len() > MAX_TERMS_PER_LIST {
-        return Err(format!("A vocabulary list holds up to {MAX_TERMS_PER_LIST} terms."));
+        return Err(UserError::new("vocabulary.tooMany").with("max", MAX_TERMS_PER_LIST));
     }
     conn.execute("DELETE FROM vocabulary_terms WHERE scope = ?1", params![scope])
-        .map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+        .map_err(UserError::db_write)?;
     for (position, term) in cleaned.terms.iter().enumerate() {
         conn.execute(
             "INSERT INTO vocabulary_terms (scope, key, term, position) VALUES (?1, ?2, ?3, ?4)",
             params![scope, key(term), term, position as i64],
         )
-        .map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+        .map_err(UserError::db_write)?;
     }
     Ok(cleaned.terms)
 }
@@ -395,12 +396,12 @@ pub fn plan_keyterm_move<S: AsRef<str>>(keyterms: &[S], global: &[String]) -> Ke
 /// replaced under the same write lock, so nothing another window writes in between is lost, and a
 /// failed read is an `Err` (never an empty list written over the person's terms). Running it again
 /// on its own result changes nothing more.
-pub fn move_keyterms<S: AsRef<str>>(conn: &Connection, keyterms: &[S]) -> Result<KeytermMove, String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+pub fn move_keyterms<S: AsRef<str>>(conn: &Connection, keyterms: &[S]) -> Result<KeytermMove, UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let current = try_list(&tx, None)?;
     let plan = plan_keyterm_move(keyterms, &current);
     let stored = replace_in(&tx, None, &plan.terms)?;
-    tx.commit().map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(KeytermMove { terms: stored, ..plan })
 }
 
@@ -621,7 +622,7 @@ mod tests {
         // the file's table is gone (a database from before step 20, or damaged)
         conn.execute_batch("ALTER TABLE vocabulary_terms RENAME TO vocabulary_terms_aside").unwrap();
         let err = move_keyterms(&conn, &["NexQ"]).unwrap_err();
-        assert!(err.contains("Couldn't read the vocabulary"), "{err}");
+        assert!(err.is("database.readFailed"), "{err}");
         assert!(try_list(&conn, None).is_err(), "reading it for the person is an error too, not an empty list");
         assert!(list(&conn, None).is_empty(), "a meeting starting does without");
         conn.execute_batch("ALTER TABLE vocabulary_terms_aside RENAME TO vocabulary_terms").unwrap();

@@ -4,6 +4,7 @@
 
 use crate::ai_runs::AiPurpose;
 use crate::live_common::{Clock, LlmCall};
+use crate::user_error::UserError;
 use crate::live_notes::chapters::{chapters_of, ChapterTracker};
 use crate::live_notes::db::StoredNotes;
 use crate::live_notes::doc::{BlockKind, NoteDoc};
@@ -50,7 +51,7 @@ pub enum NotesCmd {
     Discard,
     /// New settings (model, cap, detail, language, mode) for the next run.
     Reconfigure(NotetakerSettings),
-    Edit(NoteEdit, oneshot::Sender<Result<Value, String>>),
+    Edit(NoteEdit, oneshot::Sender<Result<Value, UserError>>),
     Get(oneshot::Sender<Value>),
     State(oneshot::Sender<Value>),
     /// The person saw the "moved online" line.
@@ -108,19 +109,19 @@ pub fn doc_to_contract(doc: &NoteDoc) -> Value {
 }
 
 /// Applies a user edit to a document. Returns false when nothing matched.
-pub fn apply_edit(doc: &mut NoteDoc, edit: &NoteEdit) -> Result<(), String> {
+pub fn apply_edit(doc: &mut NoteDoc, edit: &NoteEdit) -> Result<(), UserError> {
     match edit {
         NoteEdit::Update { id, text, r#type, pinned } => {
             if doc.get(id).is_none() {
-                return Err(format!("There is no note {id}"));
+                return Err(UserError::new("live.noteGone"));
             }
             if let Some(t) = text {
                 if !doc.user_edit(id, t) {
-                    return Err("The text is empty".into());
+                    return Err(UserError::new("live.noteTextEmpty"));
                 }
             }
             if let Some(k) = r#type {
-                let kind = BlockKind::from_loose(k).ok_or_else(|| format!("Unknown type: {k}"))?;
+                let kind = BlockKind::from_loose(k).ok_or_else(|| UserError::new("live.noteBadType").with("type", k.as_str()))?;
                 if let Some(b) = doc.get_mut(id) {
                     b.kind = kind;
                     b.edited = true;
@@ -135,15 +136,15 @@ pub fn apply_edit(doc: &mut NoteDoc, edit: &NoteEdit) -> Result<(), String> {
             Ok(())
         }
         NoteEdit::Add { id, r#type, parent, text, after } => {
-            let kind = BlockKind::from_loose(r#type).ok_or_else(|| format!("Unknown type: {}", r#type))?;
+            let kind = BlockKind::from_loose(r#type).ok_or_else(|| UserError::new("live.noteBadType").with("type", r#type.as_str()))?;
             let newid = doc.user_add_with_id(Some(id), kind, parent.as_deref(), text, after.as_deref(), 0);
-            newid.map(|_| ()).ok_or_else(|| "The text is empty".to_string())
+            newid.map(|_| ()).ok_or_else(|| UserError::new("live.noteTextEmpty"))
         }
         NoteEdit::Delete { id } => {
             if doc.user_delete(id) {
                 Ok(())
             } else {
-                Err(format!("There is no note {id}"))
+                Err(UserError::new("live.noteGone"))
             }
         }
     }
@@ -325,7 +326,7 @@ impl Actor {
             tokens_used: st.tokens_used,
             total_tokens: self.engine.sent_tokens_total,
             cap: st.cap,
-            last_error: st.last_error.clone(),
+            last_error: st.last_error.clone().map(UserError::from),
             error_code: self.engine.last_code(),
             finished: self.done,
             user_stopped: self.user_stopped,
@@ -562,7 +563,7 @@ impl Actor {
             self.closing_begun = Some(self.engine.begin_final(true));
         }
         if self.should_yield() {
-            self.conclude(Some(("other_meeting", "Update notes again when it ends".into())));
+            self.conclude(Some(("other_meeting", UserError::new("live.updateAgainWhenEnds").message)));
             return true;
         }
         if self.finish_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
@@ -578,7 +579,7 @@ impl Actor {
             return true;
         }
         if self.yielded {
-            self.conclude(Some(("other_meeting", "Update notes again when it ends".into())));
+            self.conclude(Some(("other_meeting", UserError::new("live.updateAgainWhenEnds").message)));
             return true;
         }
         let failed = ran && self.engine.last_outcome().is_some_and(|o| !o.ok);

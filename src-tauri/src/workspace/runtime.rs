@@ -6,6 +6,7 @@ use crate::llm::cli_agent::manager::SessionScope;
 use crate::sources::config::PersonalSourcesConfig;
 use crate::db::workspace_migrations::TablesState;
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 use super::scope::{scope_for, scope_for_home, EffectiveScope, ScopeOwner};
 use super::store;
@@ -57,20 +58,21 @@ pub(crate) fn policy(available: bool, tables: TablesState) -> Policy {
     }
 }
 
-/// The text shown when a request can't use a workspace's material.
-pub const MATERIAL_UNAVAILABLE: &str = "NexQ couldn't read this workspace's material, so answers don't use it";
-
-/// Event `workspace_material_unavailable` `{ meeting_id: string | null, message: string }`.
+/// Event `workspace_material_unavailable` `{ meeting_id: string | null, message: string, code: string, params: {} }`:
+/// the text when a request can't use a workspace's material, as a code the window translates.
 #[derive(serde::Serialize, Clone)]
 pub struct MaterialUnavailable {
     pub meeting_id: Option<String>,
-    pub message: &'static str,
+    pub message: String,
+    pub code: String,
+    pub params: serde_json::Map<String, serde_json::Value>,
 }
 
 /// Nothing is used, and the user is told, once per meeting.
 /// The event payload, built in one place so the contract test sees the real thing.
 pub fn unavailable_payload(meeting: Option<&str>) -> MaterialUnavailable {
-    MaterialUnavailable { meeting_id: meeting.map(str::to_string), message: MATERIAL_UNAVAILABLE }
+    let text = UserError::new("workspace.materialUnavailable");
+    MaterialUnavailable { meeting_id: meeting.map(str::to_string), message: text.message, code: text.code, params: text.params }
 }
 
 fn fail_closed(state: &AppState, meeting: Option<&str>, why: &str) -> ScopedContext {
@@ -174,11 +176,11 @@ pub fn launch_fingerprint(cfg: &PersonalSourcesConfig, scope: &EffectiveScope) -
 }
 
 /// The saved sources a request's scope may use.
-pub fn sources_for(state: &AppState, scope: &EffectiveScope) -> Result<PersonalSourcesConfig, String> {
+pub fn sources_for(state: &AppState, scope: &EffectiveScope) -> Result<PersonalSourcesConfig, UserError> {
     let cfg = state
         .personal_sources
         .read()
-        .map_err(|_| "Couldn't read your sources".to_string())?
+        .map_err(|_| UserError::new("sources.readFailed"))?
         .clone();
     Ok(scoped_sources(&cfg, scope))
 }

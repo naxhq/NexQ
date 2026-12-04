@@ -33,7 +33,7 @@ pub async fn create_gemini_context_cache(
     };
 
     if context_text.trim().is_empty() {
-        return Err("No context resources loaded. Add documents before creating a cache.".into());
+        return Err(UserError::new("library.noContextForCache"));
     }
 
     // Get Gemini API key and base URL
@@ -47,8 +47,8 @@ pub async fn create_gemini_context_cache(
 
         let key = creds
             .get_key("gemini")
-            .map_err(|e| format!("Credential error: {}", e))?
-            .ok_or("Gemini API key not configured")?;
+            .map_err(|e| UserError::because("credentials.readFailed", e))?
+            .ok_or_else(|| UserError::new("ai.geminiKeyMissing"))?;
 
         let llm = state
             .llm
@@ -74,7 +74,8 @@ pub async fn create_gemini_context_cache(
             &context_text,
             ttl_secs,
         )
-        .await?;
+        .await
+        .map_err(|e| UserError::because("ai.cacheCreateFailed", e))?;
 
     log::info!(
         "Gemini context cache created: {} ({} tokens, expires {})",
@@ -123,14 +124,14 @@ pub async fn delete_gemini_context_cache(
 
         let key = creds
             .get_key("gemini")
-            .map_err(|e| format!("Credential error: {}", e))?
-            .ok_or("Gemini API key not configured")?;
+            .map_err(|e| UserError::because("credentials.readFailed", e))?
+            .ok_or_else(|| UserError::new("ai.geminiKeyMissing"))?;
 
         (key, "https://generativelanguage.googleapis.com".to_string())
     };
 
     let client = GeminiCacheClient::new(&api_key, Some(&base_url));
-    client.delete(&name).await?;
+    client.delete(&name).await.map_err(|e| UserError::because("ai.cacheDeleteFailed", e))?;
 
     // Clear from state
     {

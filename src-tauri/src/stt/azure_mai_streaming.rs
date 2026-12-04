@@ -54,16 +54,14 @@ struct Config {
 }
 
 impl Config {
-    fn new(key: &str, region: &str, language: &str) -> Result<Self, String> {
+    fn new(key: &str, region: &str, language: &str) -> Result<Self, crate::user_error::UserError> {
         let key = key.trim();
         if key.is_empty() {
-            return Err("Add an Azure Speech resource key in Settings → STT Providers.".into());
+            return Err(crate::user_error::UserError::new("stt.maiKeyMissing"));
         }
         let region = region.trim().to_ascii_lowercase();
         if !REGIONS.contains(&region.as_str()) {
-            return Err(
-                "Choose a supported Azure MAI Streaming region in Settings → STT Providers.".into(),
-            );
+            return Err(crate::user_error::UserError::new("stt.maiRegionUnsupported"));
         }
         Ok(Self {
             key: key.to_owned(),
@@ -172,12 +170,10 @@ impl Session {
         app: &AppHandle,
         config: Config,
         probe: bool,
-    ) -> Result<(Self, mpsc::Sender<Vec<u8>>), String> {
+    ) -> Result<(Self, mpsc::Sender<Vec<u8>>), crate::user_error::UserError> {
         let bridge = app.state::<MaiBridge>();
         let host_slot = bridge.host.lock().unwrap();
-        let host = host_slot.clone().ok_or(
-            "Azure MAI Streaming SDK is unavailable in the launcher. Restart NexQ and try again.",
-        )?;
+        let host = host_slot.clone().ok_or_else(|| Failure::Launcher.error())?;
         let host_generation = bridge.host_generation.load(Ordering::Relaxed);
         drop(host_slot);
         let id = Uuid::new_v4();
@@ -204,7 +200,7 @@ impl Session {
             host_generation,
         };
         host.send(request)
-            .map_err(|_| "Azure MAI Streaming SDK is unavailable in the launcher")?;
+            .map_err(|_| Failure::Launcher.error())?;
         Ok((session, pcm_tx))
     }
 }
@@ -323,25 +319,25 @@ pub async fn test_azure_mai_connection(
     app: AppHandle,
     key: String,
     region: String,
-) -> Result<bool, String> {
+) -> Result<bool, crate::user_error::UserError> {
     probe(&app, Config::new(&key, &region, "auto")?).await
 }
 
-async fn probe(app: &AppHandle, config: Config) -> Result<bool, String> {
+async fn probe(app: &AppHandle, config: Config) -> Result<bool, crate::user_error::UserError> {
     let (mut session, _pcm) = Session::open(app, config, true)?;
     timeout(PROBE_LIMIT, async {
         while let Some(event) = session.events.recv().await {
             match event {
                 SdkEvent::Verified => return Ok(true),
-                SdkEvent::Failed { reason } => return Err(reason.message().into()),
+                SdkEvent::Failed { reason } => return Err(reason.error()),
                 SdkEvent::Closed => break,
                 _ => (),
             }
         }
-        Err(Failure::Sdk.message().into())
+        Err(Failure::Sdk.error())
     })
     .await
-    .map_err(|_| Failure::Network.message().to_owned())?
+    .map_err(|_| Failure::Network.error())?
 }
 
 fn status(app: &AppHandle, party: &str, state: &str, message: Option<&str>) {
@@ -543,7 +539,7 @@ impl AzureMaiSTT {
         &mut self,
         config: Config,
         tx: mpsc::Sender<TranscriptResult>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::user_error::UserError> {
         let (session, pcm) = Session::open(&self.app, config, false)?;
         self.host_generation = session.host_generation;
         status(&self.app, &self.party, "connecting", None);
@@ -634,7 +630,7 @@ impl STTProvider for AzureMaiSTT {
                     // The launcher may still be coming back: try again after the
                     // next backoff step rather than leaving this side dead.
                     self.retry.store(true, Ordering::Relaxed);
-                    status(&self.app, &self.party, "error", Some(&error));
+                    status(&self.app, &self.party, "error", Some(&error.message));
                     return Err(error.into());
                 }
             }

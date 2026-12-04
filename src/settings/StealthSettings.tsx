@@ -6,6 +6,7 @@ import { providerReadsImages } from "../lib/imageAttachments";
 import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
 import { hotkeysAsTaken } from "../lib/hotkeys";
 import { useT } from "../i18n";
+import { backendTextNow } from "../lib/backendMessage";
 import { SettingRow, Switch } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 import { ShortcutButton } from "./ShortcutButton";
@@ -56,6 +57,7 @@ export function StealthSettings() {
   }, []);
 
   const unsupported = support?.supported === false;
+  const supportNote = support?.note ? (support.note_code ? backendTextNow({ code: support.note_code, params: {}, message: support.note }) : support.note) : null;
 
   const toggle = async () => {
     setBusy(true);
@@ -74,7 +76,7 @@ export function StealthSettings() {
         label={t("stealth.hide.label")}
         description={t("stealth.hide.description")}
         help={{ term: "hideFromScreenShare", body: t("stealth.hide.help"), defaultValue: t("common:off") }}
-        disabledReason={unsupported ? support?.note ?? t("stealth.hide.unsupported") : undefined}
+        disabledReason={unsupported ? supportNote ?? t("stealth.hide.unsupported") : undefined}
       >
         <Switch checked={stealthMode} onChange={() => void toggle()} disabled={busy || unsupported} aria-label={t("stealth.hide.label")} />
       </SettingRow>
@@ -110,7 +112,7 @@ export function StealthSettings() {
         </SettingRow>
       )}
 
-      {support?.note && !unsupported && <p className="ui-meta text-muted-foreground/70">{support.note}</p>}
+      {supportNote && !unsupported && <p className="ui-meta text-muted-foreground/70">{supportNote}</p>}
     </SettingsSection>
   );
 }

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import i18n from "../i18n";
 import type { DbBackup, DbProblem, DbProblemKind, RetryOpenResult } from "../lib/types";
+import { backendTextNow } from "../lib/backendMessage";
 
 // The recovery calls and types of this screen, in one place.
 export { openDataFolder, restartApp, restoreDatabaseCopy, startWithNewDatabase } from "../lib/ipc";
@@ -16,6 +17,11 @@ export const isMissingCommand = (e: unknown): boolean => /not found|unknown comm
 export type DatabaseProblemKind = DbProblemKind;
 export type DatabaseBackup = DbBackup;
 export type DatabaseProblem = DbProblem;
+
+/** The detail of a problem in the language of the window (the backend sends it as a code with its values, and in English). */
+export function problemDetail(problem: DbProblem): string {
+  return problem.message_code ? backendTextNow({ code: problem.message_code, params: problem.message_params ?? {}, message: problem.message }) : problem.message;
+}
 
 export function copyDate(created_at: number): Date {
   return new Date(created_at < 1e12 ? created_at * 1000 : created_at);

@@ -380,8 +380,29 @@ pub fn prune(conn: &Connection) -> rusqlite::Result<usize> {
 
 /// Why a queued job is not running yet, in a sentence for the list (None: it will start).
 pub fn waiting_reason(job: &Job, meeting_live: bool) -> Option<&'static str> {
-    (job.status == JobStatus::Queued && meeting_live && is_local_provider(job.provider.as_deref()))
-        .then_some("Waiting for your meeting to end")
+    (job.status == JobStatus::Queued && meeting_live && is_local_provider(job.provider.as_deref())).then_some(super::phase::WAITING_FOR_MEETING)
+}
+
+/// What the `error` column holds for a failure: the English text for an error without a code (and for every
+/// row written before errors had codes), else the error as JSON, so the window can translate it.
+pub fn encode_error(error: &crate::user_error::UserError) -> String {
+    if error.code.is_empty() {
+        error.message.clone()
+    } else {
+        serde_json::to_string(error).unwrap_or_else(|_| error.message.clone())
+    }
+}
+
+/// The error a row's `error` text stands for (see [`encode_error`]).
+pub fn decode_error(stored: &str) -> crate::user_error::UserError {
+    if stored.starts_with('{') {
+        if let Ok(error) = serde_json::from_str::<crate::user_error::UserError>(stored) {
+            if !error.code.is_empty() {
+                return error;
+            }
+        }
+    }
+    crate::user_error::UserError::raw(stored)
 }
 
 /// The job to run next: the oldest queued one that may run now. A job that uses a
@@ -539,7 +560,7 @@ mod tests {
 
         assert_eq!(next_runnable(&queued, false).unwrap().id, local.id, "oldest first when nothing is live");
         assert_eq!(next_runnable(&queued, true).unwrap().id, cloud.id, "the cloud job goes past the waiting local one");
-        assert_eq!(waiting_reason(&queued[0], true), Some("Waiting for your meeting to end"));
+        assert_eq!(waiting_reason(&queued[0], true), Some("job.waitingForMeeting"));
         assert_eq!(waiting_reason(&queued[1], true), None);
         assert_eq!(waiting_reason(&queued[0], false), None);
         assert!(next_runnable(&queued[..1], true).is_none(), "only a local job: nothing runs until the meeting ends");

@@ -54,7 +54,7 @@ pub mod sentences {
 pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, UserError> {
     match file_type {
         "pdf" => guard_parser("PDF", || pdf_extractor::extract_text_from_pdf(file_path)),
-        "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path).map_err(UserError::from),
+        "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
         "docx" => guard_parser("Word", || crate::rag::file_processor::extract_docx_text(file_path)),
         _ => Ok(String::new()),
     }
@@ -80,10 +80,10 @@ pub fn lock_library(library: &std::sync::Mutex<ContextManager>) -> std::sync::Mu
 /// Contain an unexpected parser panic (`kind`: "PDF", "Word") before it can unwind through the library mutex.
 fn guard_parser(
     kind: &str,
-    parse: impl FnOnce() -> Result<String, String> + std::panic::UnwindSafe,
+    parse: impl FnOnce() -> Result<String, UserError> + std::panic::UnwindSafe,
 ) -> Result<String, UserError> {
     match std::panic::catch_unwind(parse) {
-        Ok(result) => result.map_err(UserError::from),
+        Ok(result) => result,
         Err(payload) => {
             let what = payload
                 .downcast_ref::<&str>()

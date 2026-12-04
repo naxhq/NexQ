@@ -480,7 +480,7 @@ fn retry_sources_key(app: &AppHandle, key: SessionKey) {
 /// The user asked to try the sources again (from the error state): forget the
 /// failure and restart the with-sources sessions now.
 #[command]
-pub fn retry_sources_session(app: AppHandle) -> Result<(), String> {
+pub fn retry_sources_session(app: AppHandle) -> Result<(), UserError> {
     restart_sources_sessions(&app);
     Ok(())
 }
@@ -814,7 +814,7 @@ pub(crate) fn create_meeting_filed(
     title: &str,
     requested: Option<&str>,
     workspaces: bool,
-) -> Result<(meetings::Meeting, Option<UserError>), String> {
+) -> Result<(meetings::Meeting, Option<UserError>), UserError> {
     use crate::workspace::meetings as ws_meetings;
     use crate::workspace::store::StartHome;
     if !workspaces {
@@ -831,7 +831,7 @@ pub(crate) fn create_meeting_filed(
         Err(first) => {
             log::warn!("The meeting could not be filed in {home}: {first}");
             if asked {
-                let note = UserError::new("workspace.startUnusable");
+                let note = UserError::new("workspace.startUnusable").place("Workspace of this meeting", "workspace:chip.label");
                 return ws_meetings::create_meeting_unfiled(conn, title).map(|m| (m, Some(note))).map_err(|_| first);
             }
             let general = crate::workspace::types::GENERAL_ID;
@@ -1160,8 +1160,8 @@ pub async fn suggest_meeting_title(
     current_title: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<Option<String>, String> {
-    crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
+) -> Result<Option<String>, UserError> {
+    crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await.map_err(UserError::from)
 }
 
 /// The folders an export may never go into: system locations and NexQ's own data.
@@ -1601,7 +1601,7 @@ mod tests {
             let (m, notice) = create_meeting_filed(&conn, title, Some(&asked), true).unwrap();
             assert!(crate::workspace::types::is_unfiled(&m.workspace_id), "{title}: {}", m.workspace_id);
             let notice = notice.unwrap();
-            assert!(notice.message.contains("not filed in a workspace") && notice.message.contains("island"), "{notice}");
+            assert!(notice.message.contains("not filed in a workspace") && notice.message.contains("button to file it"), "{notice}");
             let scope = scope_for(&conn, ScopeOwner::Meeting(&m.id)).unwrap();
             assert!(scope.material_workspaces.is_empty() && scope.document_ids.is_empty() && scope.folder_ids.is_empty());
             assert!(scope.talking_point_ids.is_empty() && scope.instructions.is_empty() && !scope.unrestricted);
@@ -1628,7 +1628,7 @@ mod tests {
         let (b, _) = create_meeting_filed(&conn, "B", Some("gone"), true).unwrap();
         assert_ne!(a.workspace_id, b.workspace_id);
         let err = crate::workspace::meetings::set_meeting_scope(&conn, &a.id, &["general".to_string()]).unwrap_err();
-        assert!(err.contains("File this meeting in a workspace first"));
+        assert!(err.is("workspace.meetingNeedsHome"));
         assert!(crate::workspace::meetings::set_meeting_scope(&conn, &a.id, &[]).is_ok());
         assert!(crate::workspace::access::live_parts(&conn, &a.id).is_some(), "a live meeting without a home can still run its notes");
     }

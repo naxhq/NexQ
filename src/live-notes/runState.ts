@@ -2,6 +2,7 @@
 // and the plain facts the header shows. Pure, so both panels and the tests share it.
 import type { NotCovered, NotetakerState, RunAction, RunEnded } from "../lib/types";
 import i18n from "../i18n";
+import { codedField } from "../lib/codedText";
 import { formatClock } from "./page";
 
 export type RunKind = "notes" | "brief";
@@ -58,7 +59,7 @@ export function endedSentence(ended: RunEnded | null | undefined): string | null
   if (!ended) return null;
   const base = i18n.t(`liveNotes:ended.sentence.${ended.kind}`);
   // The backend's detail is only what the sentence cannot say (an error text, how to go on).
-  const detail = ended.detail?.trim();
+  const detail = codedField(ended, "detail").trim();
   return detail ? `${base} ${/[.!?]$/.test(detail) ? detail : `${detail}.`}` : base;
 }
 

@@ -4,6 +4,7 @@ use serde::Serialize;
 use tauri::{command, AppHandle, Manager};
 
 use crate::logging;
+use crate::user_error::UserError;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LogInfo {
@@ -47,8 +48,8 @@ fn saved_verbose(store_json: &str) -> bool {
 }
 
 #[command]
-pub fn get_log_info() -> Result<LogInfo, String> {
-    let dir = logging::dir().ok_or("Logging hasn't started")?;
+pub fn get_log_info() -> Result<LogInfo, UserError> {
+    let dir = logging::dir().ok_or_else(|| UserError::new("logging.notStarted"))?;
     Ok(LogInfo {
         dir: dir.display().to_string(),
         file: dir.join(logging::LOG_FILE).display().to_string(),
@@ -64,8 +65,8 @@ pub fn set_verbose_logging(enabled: bool) {
 }
 
 #[command]
-pub fn open_log_folder() -> Result<(), String> {
-    let dir = logging::dir().ok_or("Logging hasn't started")?;
+pub fn open_log_folder() -> Result<(), UserError> {
+    let dir = logging::dir().ok_or_else(|| UserError::new("logging.notStarted"))?;
     #[cfg(target_os = "windows")]
     let program = "explorer";
     #[cfg(target_os = "macos")]
@@ -76,13 +77,16 @@ pub fn open_log_folder() -> Result<(), String> {
         .arg(dir)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Couldn't open {}: {e}", dir.display()))
+        .map_err(|e| UserError::because("logging.openFailed", e).with("path", dir.display().to_string()))
 }
 
 /// The end of the current log, for "Copy recent logs".
 #[command]
-pub fn get_recent_logs(max_lines: Option<usize>) -> Result<String, String> {
-    logging::tail(max_lines.unwrap_or(400).clamp(1, 5000))
+pub fn get_recent_logs(max_lines: Option<usize>) -> Result<String, UserError> {
+    if logging::dir().is_none() {
+        return Err(UserError::new("logging.notStarted"));
+    }
+    logging::tail(max_lines.unwrap_or(400).clamp(1, 5000)).map_err(|e| UserError::because("logging.readFailed", e))
 }
 
 /// A frontend error or warning, written to the same log file.

@@ -9,7 +9,7 @@ import { showToast } from "../../stores/toastStore";
 import { jobStatusText } from "../import/importForm";
 import { useT } from "../../i18n";
 import { ActionTip } from "./ActionTip";
-import { shortWhen, versionOrigin, versionSize } from "./versionText";
+import { retranscribeReason, shortWhen, versionOrigin, versionSize } from "./versionText";
 
 /** One transcribe-again job as it stands: working (Cancel), waiting (Cancel), or stopped (the reason, Retry, Remove). */
 function AgainJobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCancel: () => void; onRetry: () => void; onDismiss: () => void }) {
@@ -130,9 +130,9 @@ export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, 
                 {t("retranscribe.action")}
               </Button>
             </ActionTip>
-            {info && !info.available && info.reason && (
+            {retranscribeReason(info) && (
               <p data-testid="retranscribe-reason" className="ui-meta mt-1.5 text-muted-foreground">
-                {info.reason}
+                {retranscribeReason(info)}
               </p>
             )}
           </div>

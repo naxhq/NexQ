@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { invoke } from "./invoke";
+import { codedText } from "./sourcesText";
 import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryAutoFailure, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
@@ -1297,7 +1298,8 @@ export async function closePastMeetingSession(meetingId: string): Promise<void> 
 
 /** Whether a folder exists, how many notes it holds, and why it can't be a notes folder (`problem`). */
 export async function inspectNotesFolder(path: string): Promise<NotesFolderInfo> {
-  return invoke<NotesFolderInfo>("inspect_notes_folder", { path });
+  const info = await invoke<NotesFolderInfo>("inspect_notes_folder", { path });
+  return info?.problem_code ? { ...info, problem: codedText(info.problem_code, null, info.problem ?? "") } : info;
 }
 
 /**
@@ -1323,7 +1325,8 @@ export async function saveMcpServerForm(form: McpServerForm): Promise<McpServer>
 
 /** The user-scope MCP servers in Claude Code's config (read only when called). */
 export async function listClaudeCodeMcpServers(): Promise<ClaudeCodeMcpServer[]> {
-  return invoke<ClaudeCodeMcpServer[]>("list_claude_code_mcp_servers");
+  const servers = await invoke<ClaudeCodeMcpServer[]>("list_claude_code_mcp_servers");
+  return servers?.map((s) => (s.unsupported_code ? { ...s, unsupported: codedText(s.unsupported_code, s.unsupported_params, s.unsupported ?? "") } : s));
 }
 
 /** Copy the named Claude Code servers into NexQ (OAuth ones come back off, `needs_sign_in`). */
@@ -1549,7 +1552,7 @@ export async function revealLibraryFile(folderId: string, subPath: string): Prom
 }
 
 /** Deletes every meeting of a workspace in one call; what went and what did not. */
-export async function deleteWorkspaceMeetings(id: string): Promise<{ deleted: number; failed: Array<{ id: string; reason: string }> }> {
+export async function deleteWorkspaceMeetings(id: string): Promise<{ deleted: number; failed: Array<{ id: string; reason: string; code?: string; params?: Record<string, unknown> }> }> {
   return invoke("delete_workspace_meetings", { id });
 }
 export async function moveMeeting(meetingId: string, workspaceId: string): Promise<void> {

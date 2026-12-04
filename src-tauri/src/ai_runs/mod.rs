@@ -25,6 +25,7 @@ pub mod models;
 pub mod windows;
 
 use crate::credentials::CredentialManager;
+use crate::user_error::UserError;
 use crate::llm::cli_agent::command::SourcesLaunch;
 use crate::llm::cli_agent::manager::{
     AgentSessionManager, SessionInit, SessionKey, SessionOverride, SessionScope, Tier,
@@ -212,7 +213,7 @@ pub enum AiRunError {
     TooLong { needed: u64, window: u64 },
     /// A live answer took the server (or was running for too long): the run did
     /// not start or was stopped for it. Try again later.
-    #[error("a live answer has priority; try again in a moment")]
+    #[error("{}", preempted_text())]
     Preempted,
     #[error("{message}")]
     Other { message: String },
@@ -232,6 +233,26 @@ impl AiRunError {
         }
     }
 
+    /// The error as a message for people, with a code the window translates, for the cases NexQ words itself
+    /// (a prompt that is too long, a live answer that took priority, and its own sentences such as a missing
+    /// key). What a provider said stays English text with no code.
+    pub fn user_error(&self) -> UserError {
+        match self {
+            AiRunError::Cancelled => UserError::new("aiRun.cancelled"),
+            AiRunError::Preempted => UserError::new("aiRun.preempted"),
+            AiRunError::TooLong { needed, window: 0 } => UserError::new("aiRun.tooLongNoWindow").with("needed", *needed),
+            AiRunError::TooLong { needed, window } => UserError::new("aiRun.tooLong").with("needed", *needed).with("window", *window),
+            AiRunError::NoKey { provider, message } => ProviderType::from_str(provider)
+                .ok()
+                .map(|p| UserError::new("ai.noProviderKeySaved").with("provider", p.display_name()))
+                .filter(|own| own.message == *message)
+                .unwrap_or_else(|| UserError::from(message.clone())),
+            AiRunError::RateLimited { message, .. }
+            | AiRunError::Unavailable { message }
+            | AiRunError::Other { message } => UserError::from(message.clone()),
+        }
+    }
+
     /// The plan-limit signal an error carries (a hit limit).
     pub fn plan_limit(&self) -> Option<&PlanLimit> {
         match self {
@@ -242,11 +263,11 @@ impl AiRunError {
 }
 
 fn too_long_text(needed: u64, window: u64) -> String {
-    if window == 0 {
-        format!("the prompt (about {needed} tokens) is too long for this model")
-    } else {
-        format!("the prompt (about {needed} tokens) does not fit this model's window ({window} tokens)")
-    }
+    AiRunError::TooLong { needed, window }.user_error().message
+}
+
+fn preempted_text() -> String {
+    AiRunError::Preempted.user_error().message
 }
 
 /// The size of a run, for a "too long" error the provider reports in words.
@@ -375,13 +396,13 @@ impl ConfigSource for CredentialConfigs {
                 None => {
                     return Err(AiRunError::NoKey {
                         provider: provider.to_string(),
-                        message: format!("No {} key is saved. Add one in Settings.", ptype.display_name()),
+                        message: UserError::new("ai.noProviderKeySaved").with("provider", ptype.display_name()).message,
                     })
                 }
             }
         }
         if matches!(ptype, ProviderType::Custom) && config.base_url.is_none() {
-            return Err(AiRunError::Unavailable { message: "The custom endpoint has no address.".into() });
+            return Err(AiRunError::Unavailable { message: UserError::new("ai.customEndpointNoAddress").message });
         }
         Ok(config)
     }
@@ -964,7 +985,7 @@ impl AiRuns {
                     self.no_tools.lock().unwrap().insert((selection.provider.clone(), selection.model.clone()));
                     Err(ToolRoundError::Unsupported)
                 } else {
-                    Err(run(AiRunError::Other { message: "The model stopped accepting tools in the middle of the answer.".into() }))
+                    Err(run(AiRunError::Other { message: UserError::new("ai.toolsStopped").message }))
                 }
             }
             Err(LLMError::Cancelled) if preempted && !round.cancel.is_cancelled() => Err(run(AiRunError::Preempted)),
@@ -990,7 +1011,7 @@ impl AiRuns {
         let last = req
             .messages
             .last()
-            .ok_or_else(|| AiRunError::Other { message: "A run needs at least one message.".into() })?;
+            .ok_or_else(|| AiRunError::Other { message: UserError::internal("A run needs at least one message.").message })?;
         let history = &req.messages[..req.messages.len() - 1];
         let needed = req.est_input_tokens.unwrap_or_else(|| {
             estimate_tokens(&join_system(&req.system, req.stable_context.as_deref()))
@@ -1058,7 +1079,7 @@ impl AiRuns {
         // session status stuck on "starting". The cancel is checked right after.
         let handle = self.cli.ensure_at(key, init, Some(overrides), Some(expected)).await.map_err(|e| {
             if crate::llm::cli_agent::manager::is_scope_changed(&e) {
-                AiRunError::Unavailable { message: "The workspace changed while this was starting. Try again.".to_string() }
+                AiRunError::Unavailable { message: UserError::new("ai.scopeChanged").message }
             } else {
                 map_agent_error(e, size)
             }

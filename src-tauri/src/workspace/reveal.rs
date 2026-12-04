@@ -10,33 +10,35 @@
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 
+use crate::user_error::UserError;
+
 /// The real path of `sub_path` below the saved folder `root`, or why it is refused.
 /// An empty `sub_path` is the folder itself.
-pub fn resolve_in_folder(root: &Path, sub_path: &str) -> Result<PathBuf, String> {
-    let canonical_root = std::fs::canonicalize(root).map_err(|_| "This folder can't be found".to_string())?;
+pub fn resolve_in_folder(root: &Path, sub_path: &str) -> Result<PathBuf, UserError> {
+    let canonical_root = std::fs::canonicalize(root).map_err(|_| UserError::new("workspace.folderMissing"))?;
     if !canonical_root.is_dir() {
-        return Err("This is not a folder".to_string());
+        return Err(UserError::new("workspace.notAFolder"));
     }
     // A network drive that now leads to another machine than the one saved.
     if is_unc(&canonical_root) && !is_unc(root) {
-        return Err("This folder is on a network location that is not the one saved".to_string());
+        return Err(UserError::new("workspace.folderMovedNetwork"));
     }
     let relative = clean_relative(sub_path)?;
     if relative.as_os_str().is_empty() {
         return Ok(canonical_root);
     }
-    let real = std::fs::canonicalize(canonical_root.join(&relative)).map_err(|_| "This file can't be found".to_string())?;
+    let real = std::fs::canonicalize(canonical_root.join(&relative)).map_err(|_| UserError::new("workspace.fileMissing"))?;
     // Component-wise: a link or junction that leaves the folder resolves outside it.
     if !real.starts_with(&canonical_root) {
-        return Err("This file is outside the folder".to_string());
+        return Err(UserError::new("workspace.fileOutsideFolder"));
     }
     Ok(real)
 }
 
 /// A relative name from the webview: only plain names. No drive, root, UNC
 /// share, `..`, URL-like text or stream suffix (`:`), no control characters.
-fn clean_relative(sub_path: &str) -> Result<PathBuf, String> {
-    let refused = || "This path isn't allowed".to_string();
+fn clean_relative(sub_path: &str) -> Result<PathBuf, UserError> {
+    let refused = || UserError::new("workspace.pathNotAllowed");
     if sub_path.chars().any(|c| c.is_control() || c == ':' || c == '|' || c == '<' || c == '>' || c == '?' || c == '*') {
         return Err(refused());
     }
@@ -142,13 +144,13 @@ mod shell {
 /// Selects `path` (a file) in the file manager through the shell API. A path the
 /// shell cannot take (longer than the classic limit) opens its folder instead.
 #[cfg(windows)]
-pub fn shell_select(path: &Path) -> Result<(), String> {
+pub fn shell_select(path: &Path) -> Result<(), UserError> {
     let shown = display_path(path);
     match shell::select(&shown) {
         Ok(()) => Ok(()),
         Err(first) => match path.parent() {
-            Some(dir) => open_directory(dir).map_err(|_| format!("Couldn't open the file manager: {first}")),
-            None => Err(format!("Couldn't open the file manager: {first}")),
+            Some(dir) => open_directory_coded(dir).map_err(|_| UserError::because("workspace.openFileManagerFailed", &first)),
+            None => Err(UserError::because("workspace.openFileManagerFailed", &first)),
         },
     }
 }
@@ -166,6 +168,11 @@ pub fn linux_argv(path: &Path) -> Vec<OsString> {
 
 /// Opens `dir` itself in the file manager (a folder NexQ chose, never one from the webview).
 pub fn open_directory(dir: &Path) -> Result<(), String> {
+    open_directory_coded(dir).map_err(String::from)
+}
+
+/// [`open_directory`] with an error the window can translate.
+pub fn open_directory_coded(dir: &Path) -> Result<(), UserError> {
     let (program, args) = if cfg!(windows) {
         let root = std::env::var_os("SystemRoot").unwrap_or_else(|| OsString::from(r"C:\Windows"));
         (PathBuf::from(root).join("explorer.exe"), vec![dir.as_os_str().to_os_string()])
@@ -178,14 +185,14 @@ pub fn open_directory(dir: &Path) -> Result<(), String> {
         .args(&args)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Couldn't open the folder: {e}"))
+        .map_err(|e| UserError::because("workspace.openFolderFailed", e))
 }
 
 /// Starts the file manager on `path`: the shell API on Windows, an argument list elsewhere.
-pub fn reveal(path: &Path) -> Result<(), String> {
+pub fn reveal(path: &Path) -> Result<(), UserError> {
     #[cfg(windows)]
     {
-        return if path.is_dir() { open_directory(path) } else { shell_select(path) };
+        return if path.is_dir() { open_directory_coded(path) } else { shell_select(path) };
     }
     #[allow(unreachable_code)]
     let (program, args) = reveal_command(path);
@@ -193,7 +200,7 @@ pub fn reveal(path: &Path) -> Result<(), String> {
         .args(&args)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Couldn't open the file manager: {e}"))
+        .map_err(|e| UserError::because("workspace.openFileManagerFailed", e))
 }
 
 #[cfg(test)]

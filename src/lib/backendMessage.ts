@@ -59,10 +59,15 @@ const SIDES = new Set(["You", "Them", "Room"]);
 
 /** The backend names a side "You", "Them" or "Room"; the text shows it with the label this language uses (Ich, Andere, ...). */
 function localizedParams(params: Record<string, unknown>): Record<string, unknown> {
-  const side = params.side;
-  if (typeof side !== "string" || !SIDES.has(side)) return params;
-  const label = i18n.t(`audio:party.${side.toLowerCase()}`);
-  return { ...params, side: label };
+  const out = { ...params };
+  for (const name of ["side", "otherSide"]) {
+    const side = params[name];
+    if (typeof side === "string" && SIDES.has(side)) out[name] = i18n.t(`audio:party.${side.toLowerCase()}`);
+  }
+  // A place in the window (see `UserError::place`): its name is the label the screen itself shows in this language.
+  const placeKey = params.placeKey;
+  if (typeof placeKey === "string" && i18n.exists(placeKey)) out.place = i18n.t(placeKey);
+  return out;
 }
 
 /** The text of anything a command can reject with, in the user's language. */

@@ -3,6 +3,8 @@
 // All types mirror Rust structs. Other sub-PRDs IMPORT from here only.
 // ============================================================================
 
+import type { Notice } from "./codedText";
+
 // == AUDIO TYPES ==
 
 export type AudioSource = "Mic" | "System" | "SystemReference" | "Room";
@@ -761,6 +763,10 @@ export interface ModelDownloadProgress {
   total_bytes: number;
   percent: number;
   status: "downloading" | "verifying" | "extracting" | "complete" | "error" | "cancelled";
+  /** Why a download failed (status "error"): the English text, its code in backend.json and the values. */
+  message?: string;
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 export interface STTProviderConfig {
@@ -834,6 +840,8 @@ export type ThemAudioSource =
 export interface PerAppSupport {
   supported: boolean;
   reason: string | null;
+  /** The code of `reason` in the backend catalog: the window shows it in its own language. */
+  reason_code?: string | null;
 }
 
 /** A row of the app picker (Rust `AudioApp`): a running call app or an app playing audio. */
@@ -857,6 +865,9 @@ export interface ThemSourceStatus {
   app_name: string | null;
   exe: string | null;
   note: string | null;
+  /** The code and values of `note` in the backend catalog: the window shows it in its own language. */
+  note_code?: string | null;
+  note_params?: Record<string, unknown> | null;
   /** The source was chosen for this meeting only (the quick switcher). */
   meeting_only: boolean;
 }
@@ -1349,6 +1360,9 @@ export interface TranslationConnectionStatus {
   language_count: number;
   response_ms: number;
   error?: string;
+  /** The code of `error` in the "backend" catalog and its values, so the line reads in the user's language. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
 }
 
 export interface BatchTranslationProgress {
@@ -1443,6 +1457,9 @@ export interface ProxyTestResult {
   status: number | null;
   latency_ms: number;
   error: string | null;
+  /** The code of `error` in the backend catalog (with its values), so it shows in the user's language. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
 }
 
 /** One calendar link, without its secret (mirrors `FeedStatus` in calendar/mod.rs). */
@@ -1522,6 +1539,8 @@ export interface StealthSupport {
   supported: boolean;
   /** Caveat to show next to the toggle, if any. */
   note: string | null;
+  /** The code of `note` in the backend catalog, so it shows in the user's language. */
+  note_code?: string | null;
 }
 
 export interface RecentMeeting {
@@ -1672,7 +1691,14 @@ export interface McpTool {
 export interface McpCheckStatus {
   ok: boolean;
   tool_count: number;
+  /** Why the check failed, in English. */
   error: string | null;
+  /** The code of `error` in the backend catalog, and its values; a status saved by an older version has none. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
+  /** What a look at the server alone found, shown after the reason (also a code). */
+  cause_code?: string | null;
+  cause_params?: Record<string, unknown> | null;
   checked_at_ms: number;
 }
 
@@ -1710,6 +1736,8 @@ export interface NotesFolderInfo {
   truncated: boolean;
   /** Why this folder can't be a notes folder (a whole drive, NexQ's private files, the user's home). */
   problem: string | null;
+  /** The code of `problem`, already turned into `problem` in the user's language by `inspectNotesFolder`. */
+  problem_code?: string | null;
 }
 
 /** One name/value row of the server form (an env var or an HTTP header). */
@@ -1742,6 +1770,9 @@ export interface ClaudeCodeMcpServer {
   needs_sign_in: boolean;
   /** Why it can't be imported at all (SSE, a malformed entry). */
   unsupported: string | null;
+  /** The code and values of `unsupported`; `listClaudeCodeMcpServers` already turns them into `unsupported`. */
+  unsupported_code?: string | null;
+  unsupported_params?: Record<string, unknown> | null;
 }
 
 /** Mirrors Rust `sources::activity::SourceKind`. */
@@ -1922,8 +1953,10 @@ export interface Passage {
 
 export interface SkippedFile {
   path: string;
-  /** "too large", "secret-looking name", "hidden", "limit reached" ... */
+  /** "Over 2 MB.", "Looks like a secret." ... (English; `reason_code` and `reason_params` say it in the user's language). */
   reason: string;
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   /** The Library folder it belongs to, when the backend says so (else matched by path). */
   folder_id?: string | null;
 }
@@ -2009,8 +2042,8 @@ export interface ContextReport {
   bars: ContextBar[];
   /** Items left out (not drawn individually when small). */
   omitted: number;
-  /** "Earlier messages condensed", window under 8k, pinned cut ... */
-  notices: string[];
+  /** "Earlier messages condensed", window under 8k, pinned cut ... (a bare string in a report saved by an older version). */
+  notices: Notice[];
   /** true = estimate before sending, false = what was sent. */
   estimate: boolean;
   /**
@@ -2167,6 +2200,9 @@ export type WorkspaceChatErrorKind = "no_key" | "rate_limited" | "unavailable" |
 
 export interface WorkspaceChatErrorEvent extends WorkspaceChatEventBase {
   error: string;
+  /** When `error` is a message NexQ wrote: its code and values, to show it in the user's language (see `backendTextNow`). */
+  code?: string;
+  params?: Record<string, unknown>;
   error_kind?: WorkspaceChatErrorKind;
   /** With `access_changed`: "deleted" (a meeting or file was deleted) or "moved" (taken out of this chat). */
   error_detail?: "deleted" | "moved";
@@ -2197,7 +2233,7 @@ export interface ChatCapabilities {
   /** This CLI can ask the user before it runs a tool. It does NOT say whether the chat can run: Codex, Antigravity, API and local models are false and chat normally. */
   can_ask: boolean;
   tools_off: Array<{ tool: string; reason: string }>;
-  notes: string[];
+  notes: Notice[];
 }
 
 /** `workspace_chat_approval`: a tool that is not read-only asks first (auto-denied after 60 s). */
@@ -2261,6 +2297,9 @@ export type EndedKind = "covered" | "limit" | "error" | "plan_limit" | "paused" 
 export interface RunEnded {
   kind: EndedKind;
   detail: string | null;
+  /** With `detail`, when it is a sentence NexQ wrote (not a provider's text). */
+  detail_code?: string;
+  detail_params?: Record<string, unknown>;
 }
 
 /** The notes or brief moved to another provider (an online one) while the meeting ran. */
@@ -2312,6 +2351,9 @@ export interface NotetakerState {
   total_tokens: number;
   /** Why it paused or stopped (plan limit ...); the final pass adds "Not covered: mm:ss to mm:ss". */
   reason: string | null;
+  /** With `reason`, when it is a sentence NexQ wrote (a provider's own text has none): read it with `codedField`. */
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   error_kind: string | null;
   can: RunAction[];
   model: RunModel | null;
@@ -2372,6 +2414,8 @@ export interface BriefState {
   next_in_ms: number | null;
   total_tokens: number;
   reason: string | null;
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   error_kind: string | null;
   can: RunAction[];
   model: RunModel | null;
@@ -2411,6 +2455,9 @@ export interface MemorySettings {
 export interface MemoryAutoFailure {
   meeting_id: string;
   reason: string;
+  /** With `reason`, when it is a sentence NexQ wrote: read it with `codedField`. */
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   /** RFC 3339. */
   at: string;
 }
@@ -2514,6 +2561,9 @@ export interface DbIntegrityFinding {
 export interface DbProblem {
   kind: DbProblemKind;
   message: string;
+  /** The code and values of `message` in backend.json (absent for text the backend only has in English). */
+  message_code?: string;
+  message_params?: Record<string, unknown>;
   /** Where the file is. */
   path: string;
   backups: DbBackup[];
@@ -2563,6 +2613,9 @@ export interface McpAppStatus {
   method: "cli" | "file";
   /** Why the file can't be changed (not valid JSON or TOML), if so. */
   problem: string | null;
+  /** The code of `problem` in the backend catalog, and its values. */
+  problem_code?: string | null;
+  problem_params?: Record<string, unknown> | null;
   /**
    * What kind of problem `problem` is, so nothing matches on its text: "unparseable" (the file can't be
    * read or isn't valid) or "store_unknown" (the Store build of Claude Desktop, live config folder not found).
@@ -2607,14 +2660,19 @@ export interface JobView {
   /** 0 to 1. */
   progress: number;
   provider: string | null;
+  /** Why it failed, in English. `error_code` and `error_params` name the same text in backend.json. */
   error: string | null;
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
-  /** What is happening now ("Reading the file", "Transcribing"). */
+  /** What is happening now ("Reading the file", "Transcribing"), in English; `phase_code` names it in backend.json. */
   phase: string | null;
-  /** Why a queued job has not started ("Waiting for your meeting to end"). */
+  phase_code?: string | null;
+  /** Why a queued job has not started ("Waiting for your meeting to end"); `waiting_code` names it in backend.json. */
   waiting: string | null;
-  /** The title given, else the file's name. */
+  waiting_code?: string | null;
+  /** The title given, else the file's name (empty when there is neither: the window says "Recording"). */
   title: string;
   /** It runs on this PC; a cloud job sends the audio to its provider. */
   local: boolean;
@@ -2650,6 +2708,11 @@ export interface ImportProviderOption {
   available: boolean;
   unavailable_reason: string | null;
   is_default: boolean;
+  /** The codes and values of `detail` and `unavailable_reason` in backend.json, so the window shows them in its language. */
+  detail_code?: string;
+  detail_params?: Record<string, unknown>;
+  unavailable_code?: string | null;
+  unavailable_params?: Record<string, unknown> | null;
 }
 
 /** The provider last used to add a meeting from a recording (saved in the settings). */
@@ -2724,6 +2787,8 @@ export interface TranscriptEditStatus {
 export interface RetranscribeInfo {
   available: boolean;
   reason: string | null;
+  reason_code?: string | null;
+  reason_params?: Record<string, unknown> | null;
   /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
   layout: string;
   running_job: string | null;

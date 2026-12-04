@@ -140,7 +140,7 @@ fn apply_to_registry(_name: &str, _exe: &Path, _enabled: bool) -> Result<Applied
 
 /// The switch was changed in Settings > General.
 #[tauri::command]
-pub fn set_login_item(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+pub fn set_login_item(app: tauri::AppHandle, enabled: bool) -> Result<(), crate::user_error::UserError> {
     if skipped_in_dev_build() {
         log::info!("Start on Login: a development build leaves the login item alone");
         return Ok(());

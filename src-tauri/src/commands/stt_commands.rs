@@ -368,7 +368,7 @@ pub async fn set_stt_language(app: AppHandle, language: String) -> Result<(), Us
 /// Takes effect immediately for system audio STT (the spawned task reads
 /// the atomic value on each result). Value is in milliseconds.
 #[command]
-pub async fn set_pause_threshold(app: AppHandle, ms: u64) -> Result<(), String> {
+pub async fn set_pause_threshold(app: AppHandle, ms: u64) -> Result<(), UserError> {
     use std::sync::atomic::Ordering;
     let state = app.state::<AppState>();
     state.pause_threshold_ms.store(ms, Ordering::Relaxed);
@@ -378,7 +378,7 @@ pub async fn set_pause_threshold(app: AppHandle, ms: u64) -> Result<(), String> 
 
 /// Get the current pause threshold (ms).
 #[command]
-pub async fn get_pause_threshold(app: AppHandle) -> Result<u64, String> {
+pub async fn get_pause_threshold(app: AppHandle) -> Result<u64, UserError> {
     use std::sync::atomic::Ordering;
     let state = app.state::<AppState>();
     Ok(state.pause_threshold_ms.load(Ordering::Relaxed))

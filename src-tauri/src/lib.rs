@@ -293,6 +293,12 @@ pub fn run() {
             log_commands::start(app.handle());
             // The proxy setting, before any connection is made.
             network_commands::init(app.handle());
+            // The saved UI language, so the tray and Rust-made window titles and dialogs start in it.
+            {
+                use tauri_plugin_store::StoreExt;
+                let saved = app.handle().store("config.json").ok().and_then(|store| store.get("uiLanguage"));
+                tray::catalog::seed_language(saved.as_ref());
+            }
             // Private mcp-config files a crashed run left behind hold secrets.
             let stale = sources::private_files::cleanup_leftovers(&sources::private_files::private_dir());
             if stale > 0 {

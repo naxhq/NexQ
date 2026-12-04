@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, Button } from "../ui";
 import { addWorkspaceItem, getWorkspaceNote, listLibrary } from "../lib/ipc";
 import { messageOf } from "../lib/plainError";
+import { codedField } from "../lib/codedText";
 import i18n, { useT } from "../i18n";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import type { LibraryItem, SkippedFile, WorkspaceItem } from "../lib/types";
@@ -267,7 +268,7 @@ export function SkippedFilesDialog({ folder, files, onClose }: { folder: string;
         {files.map((f) => (
           <li key={f.path} className="py-2">
             <p className="ui-body break-all text-foreground">{f.path}</p>
-            <p className={hintClass}>{f.reason}</p>
+            <p className={hintClass}>{codedField(f, "reason")}</p>
           </li>
         ))}
       </ul>

@@ -1,5 +1,6 @@
 //! Types of the workspace chat: they mirror `src/lib/types.ts` (snake_case).
 
+use crate::workspace_search::Notice;
 use serde::{Deserialize, Deserializer, Serialize};
 
 fn clearable<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
@@ -107,7 +108,7 @@ pub struct ContextReport {
     pub used: usize,
     pub bars: Vec<ContextBar>,
     pub omitted: usize,
-    pub notices: Vec<String>,
+    pub notices: Vec<Notice>,
     pub estimate: bool,
     /// Available against sent, per layer (absent from reports saved by older versions).
     #[serde(default)]
@@ -205,6 +206,11 @@ pub struct SkippedFile {
     pub folder_id: String,
     pub path: String,
     pub reason: String,
+    /// With `reason`: the code and values of NexQ's own sentence (the window shows it in its own language).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason_code: String,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub reason_params: serde_json::Map<String, serde_json::Value>,
 }
 
 /// What the index holds of one Library folder: how many of its files, and when it was last brought up to date.
@@ -284,6 +290,11 @@ pub struct ChatErrorEvent {
     pub chat_id: String,
     pub request_id: String,
     pub error: String,
+    /// Set when `error` is a coded message (`UserError`): the window shows it in its own language.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub code: String,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub params: serde_json::Map<String, serde_json::Value>,
     pub error_kind: String,
     /// With `access_changed`: "deleted" or "moved".
     #[serde(default, skip_serializing_if = "Option::is_none")]

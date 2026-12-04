@@ -50,7 +50,7 @@ pub async fn download_local_stt_model(
         .lock()
         .map_err(|_| UserError::busy())?;
 
-    mgr.download_model(&engine, &model_id, app.clone()).map_err(UserError::from)
+    mgr.download_model(&engine, &model_id, app.clone())
 }
 
 /// Cancel an active model download.
@@ -91,7 +91,7 @@ pub async fn delete_local_stt_model(
         .lock()
         .map_err(|_| UserError::busy())?;
 
-    mgr.delete_model(&engine, &model_id).map_err(UserError::from)
+    mgr.delete_model(&engine, &model_id)
 }
 
 /// What the page is told about a model that was added.
@@ -120,7 +120,7 @@ pub(crate) const NOT_DURING_A_MEETING: &str =
 /// Takes the one slot for a heavy model check, outside meetings.
 fn begin_check(state: &AppState) -> Result<CheckFlag<'_>, UserError> {
     if state.meeting_active.load(Ordering::SeqCst) {
-        return Err(NOT_DURING_A_MEETING.into());
+        return Err(UserError::new("model.notDuringMeeting"));
     }
     if state.speed_check_running.swap(true, Ordering::SeqCst) {
         return Err(UserError::new("model.checkRunning"));
@@ -148,8 +148,7 @@ pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<Imp
 
     let entry = tokio::task::spawn_blocking(move || -> Result<custom_models::CustomModel, UserError> {
         let layout = custom_models::detect_layout(&source)?;
-        validate::check_decodes(&source)
-            .map_err(|e| UserError::new("model.importRejected").with("kind", layout.label()).with("reason", e))?;
+        validate::check_decodes(&source).map_err(|e| e.with("kind", layout.label()))?;
         let name = custom_models::display_name(&source);
         let tag = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -201,11 +200,12 @@ pub async fn check_local_model_speed(
 
     let run = tokio::task::spawn_blocking(move || validate::run_clip(&path, &validate::speed_clip()))
         .await
-        .map_err(|e| UserError::because("model.speedCheckStopped", e))??;
+        .map_err(|e| UserError::because("model.speedCheckStopped", e))?
+        .map_err(|reason| UserError::because("model.speedCheckFailed", reason))?;
     if state.meeting_active.load(Ordering::SeqCst) {
         return Err(UserError::new("model.meetingStartedDuringCheck"));
     }
-    validate::SpeedCheck::from_run(&engine, &model_id, live_capable, &run).map_err(UserError::from)
+    validate::SpeedCheck::from_run(&engine, &model_id, live_capable, &run)
 }
 
 /// Applies the "free models after" setting (minutes; 0 for never).

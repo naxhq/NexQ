@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage } from "../i18n";
+import { BackendError, backendTextNow } from "./backendMessage";
 import type { MeetingAudioConfig } from "./types";
-import { localizeCaptureWarning, localizedRefusalSentences } from "./captureWarnings";
+import { isAutoDetectRefusal, localizedRefusalSentences } from "./captureWarnings";
 
 const config: MeetingAudioConfig = {
   you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "azure_speech" },
@@ -11,56 +12,39 @@ const config: MeetingAudioConfig = {
 };
 const models = { deepgram: "nova-2" };
 
-// What Rust sends when a meeting starts with a side that can't detect the language.
-const START_YOU =
-  "You won't be transcribed: Azure Speech can't detect the language. Change it in Audio & Devices or pick a language.";
-const START_THEM =
-  "Them won't be transcribed: Deepgram Nova 2 can't detect the language. Change it in Audio & Devices or pick a language.";
-const START_ROOM = START_THEM.replace("Them", "Room");
+// What Rust sends when a swap is refused: a code and the side, or both sides.
+const refusedYou = new BackendError({
+  code: "stt.autoDetect.refused",
+  params: { name: "Azure Speech", side: "You" },
+  message: "Auto-detect doesn't work with Azure Speech, used for You. Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language.",
+});
+const refusedBoth = new BackendError({
+  code: "stt.autoDetect.refusedBoth",
+  params: { side: "You", otherSide: "Room" },
+  message: "Auto-detect doesn't work with the speech-to-text providers chosen for You and Room.",
+});
 
-describe("meeting-start Auto-detect refusal", () => {
-  afterEach(async () => {
-    await setLanguage("en");
+describe("a capture warning of the backend", () => {
+  it("is the English text for a code the catalog does not know yet, and a plain string as it is", () => {
+    // Start of a meeting with a side that can't detect the language.
+    const started = {
+      code: "stt.autoDetect.notTranscribed",
+      params: { name: "Azure Speech", side: "You" },
+      message: "You won't be transcribed: Azure Speech can't detect the language. Change it in Audio & Devices or pick a language.",
+    };
+    expect(backendTextNow(started)).toContain("won't be transcribed");
+    expect(backendTextNow("The recording stopped: the disk is full.")).toBe("The recording stopped: the disk is full.");
   });
+});
 
-  it("is word for word what Rust sent, in English", () => {
-    expect(localizeCaptureWarning(START_YOU, config, models)).toBe(START_YOU);
-    expect(localizeCaptureWarning(`${START_YOU} ${START_THEM}`, config, models)).toBe(`${START_YOU} ${START_THEM}`);
-    expect(localizeCaptureWarning(START_ROOM, config, models)).toBe(START_ROOM);
-  });
-
-  it("is built from the catalog in German, a sentence per side", async () => {
-    await setLanguage("de");
-    expect(localizeCaptureWarning(`${START_YOU} ${START_THEM}`, config, models)).toBe(
-      "Die Seite „Ich“ wird nicht transkribiert: Azure Speech kann die Sprache nicht erkennen. Ändern Sie das unter „Audio und Geräte“ oder wählen Sie eine Sprache. " +
-        "Die Seite „Andere“ wird nicht transkribiert: Deepgram Nova 2 kann die Sprache nicht erkennen. Ändern Sie das unter „Audio und Geräte“ oder wählen Sie eine Sprache.",
-    );
-    expect(localizeCaptureWarning(START_ROOM, config, models)).toContain("Die Seite „Raum“");
-  });
-
-  it("is built from the catalog in Japanese", async () => {
-    await setLanguage("ja");
-    expect(localizeCaptureWarning(START_YOU, config, models)).toBe(
-      "自分は文字起こしされません。Azure Speechでは言語を検出できません。「音声とデバイス」で変更するか、言語を選択してください。",
-    );
-    expect(localizeCaptureWarning(START_ROOM, config, models)).toContain("会場は文字起こしされません。");
-    // No space after a Japanese full stop.
-    expect(localizeCaptureWarning(`${START_YOU} ${START_THEM}`, config, models)).toBe(
-      "自分は文字起こしされません。Azure Speechでは言語を検出できません。「音声とデバイス」で変更するか、言語を選択してください。" +
-        "相手は文字起こしされません。Deepgram Nova 2では言語を検出できません。「音声とデバイス」で変更するか、言語を選択してください。",
-    );
-  });
-
-  it("leaves other warnings, translated text and a missing config as they are", async () => {
-    await setLanguage("de");
-    const other = "The recording stopped: the disk is full.";
-    expect(localizeCaptureWarning(other, config, models)).toBe(other);
-    const already = "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich).";
-    expect(localizeCaptureWarning(already, config, models)).toBe(already);
-    expect(localizeCaptureWarning(START_YOU, null, models)).toBe(START_YOU);
-    // The config now allows Auto-detect for that side: Rust's sentence is better than none.
-    const fixed = { ...config, you: { ...config.you, stt_provider: "groq_whisper" as const } };
-    expect(localizeCaptureWarning(START_YOU, fixed, models)).toBe(START_YOU);
+describe("telling a refusal of Auto-detect", () => {
+  it("goes by the code, not by the words", () => {
+    expect(isAutoDetectRefusal(refusedYou)).toBe(true);
+    expect(isAutoDetectRefusal(refusedBoth)).toBe(true);
+    expect(isAutoDetectRefusal(new BackendError({ code: "audio.alreadyCapturing", params: {}, message: "NexQ is already capturing audio." }))).toBe(false);
+    // The words alone are not enough.
+    expect(isAutoDetectRefusal(new Error("Auto-detect doesn't work with Azure Speech, used for You."))).toBe(false);
+    expect(isAutoDetectRefusal("Auto-detect doesn't work with Azure Speech, used for You.")).toBe(false);
   });
 });
 
@@ -69,11 +53,14 @@ describe("refusal sentences of a refused swap", () => {
     await setLanguage("en");
   });
 
-  const rust =
-    "Auto-detect doesn't work with Azure Speech, used for You. Auto-detect doesn't work with Deepgram Nova 2, used for Room. Choose Deepgram Nova-3, or pick a language.";
+  it("are built from the config for the side the error names, without the advice", () => {
+    expect(localizedRefusalSentences(refusedYou, config, models)).toEqual([
+      "Auto-detect doesn't work with Azure Speech, used for You.",
+    ]);
+  });
 
-  it("keep Rust's English wording and leave out the advice", () => {
-    expect(localizedRefusalSentences(rust, config, models)).toEqual([
+  it("name both sides when both are refused", () => {
+    expect(localizedRefusalSentences(refusedBoth, config, models)).toEqual([
       "Auto-detect doesn't work with Azure Speech, used for You.",
       "Auto-detect doesn't work with Deepgram Nova 2, used for Room.",
     ]);
@@ -81,9 +68,15 @@ describe("refusal sentences of a refused swap", () => {
 
   it("are rebuilt in Japanese with the Room label", async () => {
     await setLanguage("ja");
-    expect(localizedRefusalSentences(rust, config, models)).toEqual([
+    expect(localizedRefusalSentences(refusedBoth, config, models)).toEqual([
       "Azure Speechでは自動検出を使用できません（自分用）。",
       "Deepgram Nova 2では自動検出を使用できません（会場用）。",
     ]);
+  });
+
+  it("are none when the config now allows Auto-detect, or the error names no side", () => {
+    const fixed = { ...config, you: { ...config.you, stt_provider: "groq_whisper" as const } };
+    expect(localizedRefusalSentences(refusedYou, fixed, models)).toEqual([]);
+    expect(localizedRefusalSentences(new Error("boom"), config, models)).toEqual([]);
   });
 });

@@ -185,6 +185,7 @@
     "missing": "缺失。文件已被移动或删除。",
     "off": "已在设置中关闭",
     "unreadable": "无法读取",
+    "needsSignIn": "需要登录",
     "reading": "正在读取其文本",
     "indexingOf": "正在索引：{{done}}/{{total}}",
     "indexing": "正在索引",

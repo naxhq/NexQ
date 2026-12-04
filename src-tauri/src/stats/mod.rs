@@ -18,6 +18,7 @@
 use crate::db::transcript::{text_sql_for, visible_sql_for};
 use crate::db::transcript_versions;
 use crate::live_common::{base_ms, parse_start_ms, rel_ms};
+use crate::user_error::UserError;
 use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, Offset, Timelike, Utc};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -41,12 +42,12 @@ pub enum Period {
 }
 
 impl Period {
-    pub fn parse(s: &str) -> Result<Period, String> {
+    pub fn parse(s: &str) -> Result<Period, UserError> {
         match s {
             "month" => Ok(Period::Month),
             "quarter" => Ok(Period::Quarter),
             "year" => Ok(Period::Year),
-            other => Err(format!("Unknown period: {other}")),
+            other => Err(UserError::internal(format!("Unknown period: {other}"))),
         }
     }
 
@@ -617,8 +618,8 @@ fn length_stats(in_period: &[&MeetingRow]) -> LengthStats {
 }
 
 /// Everything the Stats view shows. `tz` is the person's time zone, `today` their local date.
-pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZone, today: NaiveDate) -> Result<MeetingStats, String> {
-    let q = |e: rusqlite::Error| e.to_string();
+pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZone, today: NaiveDate) -> Result<MeetingStats, UserError> {
+    let q = UserError::db_read;
     let mut meetings = load_meetings(conn, scope, &tz).map_err(q)?;
     // One order for every tie ("the longest", "the first"): by start, then id.
     meetings.sort_by(|a, b| a.start_ms.cmp(&b.start_ms).then_with(|| a.id.cmp(&b.id)));
@@ -772,8 +773,8 @@ pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZ
 
 /// The home's card: this month's meetings, hours and open action items, and the 12 weeks for the
 /// sparkline. No line is read.
-pub fn compute_line(conn: &Connection, scope: &Scope, tz: impl LocalZone, today: NaiveDate) -> Result<StatsLine, String> {
-    let q = |e: rusqlite::Error| e.to_string();
+pub fn compute_line(conn: &Connection, scope: &Scope, tz: impl LocalZone, today: NaiveDate) -> Result<StatsLine, UserError> {
+    let q = UserError::db_read;
     let meetings = load_meetings(conn, scope, &tz).map_err(q)?;
     let start = Period::Month.start(today);
     let first_week = monday_of(today) - Duration::weeks(SPARKLINE_WEEKS as i64 - 1);

@@ -1593,15 +1593,15 @@ pub async fn cancel_generation(
     request_id: Option<String>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Only sets the flag: providers stop at the next chunk and the generation guard is
     // released when `generate_assist` returns. The cancelled end event is emitted here so
@@ -1632,15 +1632,15 @@ pub async fn cancel_generation(
 pub async fn set_auto_trigger(
     enabled: bool,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     engine.set_auto_trigger(enabled);
     log::info!("Auto-trigger set to: {}", enabled);
@@ -1651,15 +1651,15 @@ pub async fn set_auto_trigger(
 pub async fn set_context_window_seconds(
     seconds: u64,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     engine.set_context_window(seconds);
     log::info!("Context window set to: {}s", seconds);
@@ -1676,15 +1676,15 @@ pub async fn push_transcript(
     is_final: bool,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Clone text and speaker before they are moved into push_transcript
     let text_clone = text.clone();
@@ -1729,18 +1729,18 @@ pub async fn push_transcript(
 pub async fn update_action_configs(
     configs_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let configs: AllActionConfigs = serde_json::from_str(&configs_json)
-        .map_err(|e| format!("Failed to parse action configs: {}", e))?;
+        .map_err(|e| UserError::because("ai.actionConfigsInvalid", e))?;
 
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Also sync global defaults to intelligence engine settings
     engine.set_auto_trigger(configs.global_defaults.auto_trigger);
@@ -1760,9 +1760,9 @@ pub async fn set_active_scenario(
     summary_prompt: String,
     question_detection_prompt: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
-        .map_err(|e| format!("Failed to lock active scenario: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     scenario.system_prompt = system_prompt;
     scenario.summary_prompt = summary_prompt;
     scenario.question_detection_prompt = question_detection_prompt;
@@ -1777,9 +1777,9 @@ pub async fn set_active_scenario(
 pub async fn update_speaker_context(
     speaker_context: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
-        .map_err(|e| format!("Failed to lock active scenario: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     scenario.speaker_context = speaker_context;
     log::info!("Speaker context updated (len={})", scenario.speaker_context.len());
     Ok(())
@@ -1789,19 +1789,19 @@ pub async fn update_speaker_context(
 #[command]
 pub async fn get_action_configs(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let configs = engine.get_action_configs();
     serde_json::to_string(configs)
-        .map_err(|e| format!("Failed to serialize action configs: {}", e))
+        .map_err(UserError::internal)
 }
 
 /// The meeting-view actions (summary, action items, bookmark suggestions)

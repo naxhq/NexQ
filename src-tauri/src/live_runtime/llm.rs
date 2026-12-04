@@ -3,6 +3,7 @@
 
 use crate::ai_runs::{AiPurpose, AiRunError, AiRunRequest, AiRuns, ModelSelection};
 use crate::live_common::{LlmCall, LlmError, LlmErrorKind, LlmReply, LlmRequest};
+use crate::user_error::UserError;
 use crate::llm::cli_agent::manager::{SessionKey, SessionScope, Tier};
 use crate::llm::provider::CancelToken;
 use crate::live_runtime::cheapest::{explicit_label, CheapestChoice};
@@ -165,7 +166,7 @@ impl AiRunsFactory {
         match (provider, model) {
             (Some(p), Some(m)) => Ok(ModelSelection::new(p, m, effort)),
             _ => {
-                let c = (self.resolver)(provider).ok_or_else(|| "No AI provider is set up".to_string())?;
+                let c = (self.resolver)(provider).ok_or_else(|| UserError::new("ai.noProviderSelected").message)?;
                 let model = model.map(str::to_string).unwrap_or(c.model);
                 Ok(ModelSelection::new(&c.provider, &model, effort.or(c.effort.as_deref())))
             }

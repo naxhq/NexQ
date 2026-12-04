@@ -347,7 +347,7 @@ impl<L: LlmCall, C: Clock> NotesEngine<L, C> {
                 if parsed.ops.is_empty() && !parsed.explicit_empty && !text_empty {
                     self.trigger.end_err(LlmErrorKind::Failed, p.taken, counted);
                     self.restore(p.lines);
-                    let msg = "The model's answer could not be read as notes".to_string();
+                    let msg = crate::user_error::UserError::new("live.answerUnreadableNotes").message;
                     self.last_error = Some(msg.clone());
                     RunOutcome { reason: p.reason, ok: false, mode: ParseMode::None, report: None, counted_tokens: counted, sent_tokens: sent, error: Some(msg), cap_reached: false }
                 } else {

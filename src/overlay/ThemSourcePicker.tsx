@@ -12,6 +12,7 @@ import {
   chipDescription,
   chipLabel,
   sourceEquals,
+  statusNote,
 } from "../lib/themSource";
 import { Tooltip, TruncatedText } from "../ui";
 import type { AudioApp, ThemAudioSource, ThemSourceStatus } from "../lib/types";
@@ -276,9 +277,9 @@ export function ThemSourcePicker() {
               )}
             </div>
             )}
-            {status?.state === "all" && status.note && (
+            {status?.state === "all" && statusNote(status) && (
               <p role="note" className="px-2 pt-1.5 text-meta leading-snug text-muted-foreground/70">
-                {status.note}
+                {statusNote(status)}
               </p>
             )}
           </div>,

@@ -19,6 +19,7 @@ import { OpusMtModelManager } from "./OpusMtModelManager";
 import { listOpusMtModels } from "../lib/ipc";
 import type { OpusMtModelStatus } from "../lib/types";
 import { opusMtDescription } from "../lib/opusMt";
+import { backendTextNow } from "../lib/backendMessage";
 import { useT } from "../i18n";
 import { Button, IconButton, Select, SettingRow, Switch, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
@@ -115,6 +116,12 @@ const DOT_COLORS: Record<BadgeVariant, string> = {
 };
 
 type ConnectionStatus = "idle" | "testing" | "success" | "error";
+
+/** Why a connection test failed, in the UI language. */
+function connectionErrorText(result: TranslationConnectionStatus): string {
+  if (!result.error) return "";
+  return backendTextNow({ code: result.error_code ?? "", params: result.error_params ?? {}, message: result.error });
+}
 
 /** Brand names, never translated. The LLM provider's name is in the catalog. */
 const PROVIDER_NAMES: Record<string, string> = {
@@ -356,7 +363,7 @@ export function TranslationSettings() {
           await setTranslationProvider(previousProvider).catch(() => {});
         }
         setConnectionStatus("error");
-        setStatusMessage(result.error || t("status.connectionFailed"));
+        setStatusMessage(connectionErrorText(result) || t("status.connectionFailed"));
       }
     } catch (e) {
       setConnectionStatus("error");
@@ -387,7 +394,7 @@ export function TranslationSettings() {
           await setTranslationProvider(previousProvider).catch(() => {});
         }
         setConnectionStatus("error");
-        setStatusMessage(result.error || t("status.connectionFailed"));
+        setStatusMessage(connectionErrorText(result) || t("status.connectionFailed"));
       }
     } catch (e) {
       // Restore previous provider on exception

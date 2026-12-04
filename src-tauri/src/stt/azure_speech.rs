@@ -16,6 +16,7 @@ use tokio::sync::mpsc;
 
 use crate::audio::AudioChunk;
 use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult};
+use crate::user_error::UserError;
 
 /// Target segment duration in seconds before sending a batch to the API.
 const SEGMENT_DURATION_SECS: f32 = 5.0;
@@ -229,11 +230,11 @@ impl STTProvider for AzureSpeechSTT {
         }
 
         if self.subscription_key.is_empty() {
-            return Err("Azure subscription key not configured".into());
+            return Err(UserError::new("stt.keyMissing").with("provider", "Azure Speech").into());
         }
 
         if self.region.is_empty() {
-            return Err("Azure region not configured".into());
+            return Err(UserError::new("stt.regionMissing").with("provider", "Azure Speech").into());
         }
 
         log::info!(
@@ -374,11 +375,11 @@ impl STTProvider for AzureSpeechSTT {
 
     async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
         if self.subscription_key.is_empty() {
-            return Err("No subscription key configured".into());
+            return Err(UserError::new("stt.keyMissing").with("provider", "Azure Speech").into());
         }
 
         if self.region.is_empty() {
-            return Err("No region configured".into());
+            return Err(UserError::new("stt.regionMissing").with("provider", "Azure Speech").into());
         }
 
         log::info!(

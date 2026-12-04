@@ -7,6 +7,9 @@ import { useSourcesStore } from "../stores/sourcesStore";
 /** `detail` of a document whose text is still being read (the context list says `loading`). */
 export const READING = "reading";
 
+/** `detail` of a tool that needs signing in first (the backend sends the word, the window says it). */
+export const NEEDS_SIGN_IN = "needs_sign_in";
+
 export type StatusTone = "ok" | "busy" | "warn" | "error" | "quiet";
 
 export interface ItemStatus {
@@ -34,7 +37,7 @@ export function itemStatus(item: WorkspaceItem, progress?: IndexProgress | null,
     case "off":
       return { text: i18n.t("workspace:status.off"), tone: "warn" };
     case "error":
-      return { text: item.detail ?? i18n.t("workspace:status.unreadable"), tone: "error" };
+      return { text: item.detail === NEEDS_SIGN_IN ? i18n.t("workspace:status.needsSignIn") : (item.detail ?? i18n.t("workspace:status.unreadable")), tone: "error" };
     case "indexing":
       if (item.detail === READING) return { text: i18n.t("workspace:status.reading"), tone: "busy" };
       return {

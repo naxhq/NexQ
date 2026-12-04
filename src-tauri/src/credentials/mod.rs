@@ -16,6 +16,17 @@ use self::macos_keychain as backend;
 #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
 use self::fallback_cred as backend;
 
+/// A failure of the credential store as a message for the user: a sentence of the manager's own (a bad
+/// name) keeps its code, anything else is the system's reason inside `fallback`.
+pub(crate) fn coded(e: String, fallback: impl FnOnce(String) -> crate::user_error::UserError) -> crate::user_error::UserError {
+    let known = crate::user_error::UserError::from(e.clone());
+    if known.code.is_empty() {
+        fallback(e)
+    } else {
+        known
+    }
+}
+
 /// Credential manager for secure API key storage.
 /// Delegates to the platform-specific credential backend
 /// (Windows Credential Manager, macOS Keychain, or a stub on other platforms).
@@ -72,7 +83,7 @@ impl CredentialManager {
         if ok {
             Ok(name)
         } else {
-            Err("Invalid credential name".to_string())
+            Err("That credential name isn't valid.".to_string())
         }
     }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { JobView } from "./types";
-import { onJobReported, resetHandledJobs, type JobDoneDeps } from "./jobs";
+import { jobTitle, onJobReported, resetHandledJobs, type JobDoneDeps } from "./jobs";
 
 function job(over: Partial<JobView> = {}): JobView {
   return {
@@ -33,6 +33,13 @@ function deps(): JobDoneDeps & { calls: string[] } {
 }
 
 beforeEach(() => resetHandledJobs());
+
+describe("what a job is called", () => {
+  it("is its title, and Recording when the backend found neither a title nor a file name", () => {
+    expect(jobTitle(job())).toBe("Budget call");
+    expect(jobTitle(job({ title: "  " }))).toBe("Recording");
+  });
+});
 
 describe("what the launcher does when a job reports in", () => {
   it("a finished import refreshes the lists, says so and runs the after-meeting steps for the new meeting", async () => {

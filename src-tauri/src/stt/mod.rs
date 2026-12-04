@@ -30,6 +30,44 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc;
 
 use crate::audio::{AudioChunk, AudioSource};
+use crate::user_error::UserError;
+
+/// The error a provider returned as a `UserError`: the one it boxed (a coded message of the
+/// provider), else its text (a known sentence gets its code there, anything else stays raw English).
+pub fn user_error_of(error: &(dyn std::error::Error + 'static)) -> UserError {
+    match error.downcast_ref::<UserError>() {
+        Some(coded) => coded.clone(),
+        None => UserError::from(error.to_string()),
+    }
+}
+
+/// Like `user_error_of`, but an error without a code of its own becomes `code` with its text as the `{{reason}}`.
+pub fn user_error_or(error: &(dyn std::error::Error + 'static), code: &str) -> UserError {
+    let found = user_error_of(error);
+    if found.code.is_empty() {
+        UserError::because(code, found.message)
+    } else {
+        found
+    }
+}
+
+/// A `stt_connection_status` payload (what the status indicators and the start toast read): the
+/// provider, the side, the status and the message with its code and values.
+pub fn status_json(provider: &str, party: &str, status: &str, error: &UserError) -> serde_json::Value {
+    let mut payload = serde_json::json!({
+        "provider": provider,
+        "party": party,
+        "status": status,
+        "message": error.message,
+    });
+    if !error.code.is_empty() {
+        payload["code"] = serde_json::json!(error.code);
+        if !error.params.is_empty() {
+            payload["params"] = serde_json::Value::Object(error.params.clone());
+        }
+    }
+    payload
+}
 
 /// Emit an STT debug event to the frontend and log it.
 /// Use this for pipeline diagnostics that should appear in the DevLog panel.
@@ -171,7 +209,7 @@ impl STTRouter {
     pub async fn set_provider(
         &mut self,
         provider_type: STTProviderType,
-    ) -> Result<(), String> {
+    ) -> Result<(), UserError> {
         // If same provider is already active, no-op
         if self.active_type.as_ref() == Some(&provider_type) {
             return Ok(());
@@ -277,15 +315,15 @@ impl STTRouter {
 
     /// Start processing audio chunks through the active STT provider.
     /// After calling this, use `feed_audio()` to send audio chunks to the provider.
-    pub async fn start_processing(&mut self) -> Result<(), String> {
+    pub async fn start_processing(&mut self) -> Result<(), UserError> {
         if self.is_processing {
-            return Err("STT processing already active".to_string());
+            return Err(UserError::internal("STT processing already active"));
         }
 
         let provider = self
             .active_provider
             .as_mut()
-            .ok_or("No STT provider configured")?;
+            .ok_or_else(|| UserError::new("stt.notReady"))?;
 
         // Create the result channel (provider -> router)
         let (result_tx, mut result_rx) = mpsc::channel::<TranscriptResult>(256);
@@ -294,7 +332,7 @@ impl STTRouter {
         provider
             .start_stream(result_tx)
             .await
-            .map_err(|e| format!("Failed to start STT stream: {}", e))?;
+            .map_err(|e| user_error_or(e.as_ref(), "stt.startFailed"))?;
 
         // Spawn the result processing task that emits IPC events
         // TranscriptResults from the provider are forwarded as Tauri events
@@ -355,7 +393,7 @@ impl STTRouter {
     }
 
     /// Stop processing and clean up.
-    pub async fn stop_processing(&mut self) -> Result<(), String> {
+    pub async fn stop_processing(&mut self) -> Result<(), UserError> {
         if !self.is_processing {
             return Ok(());
         }
@@ -370,7 +408,7 @@ impl STTRouter {
             provider
                 .stop_stream()
                 .await
-                .map_err(|e| format!("Failed to stop STT stream: {}", e))?;
+                .map_err(|e| UserError::internal(format!("Failed to stop STT stream: {}", e)))?;
         }
 
         self.is_processing = false;
@@ -380,14 +418,14 @@ impl STTRouter {
 
     /// Feed an audio chunk directly to the active provider.
     /// This is used when the processing loop is managed externally.
-    pub async fn feed_audio(&mut self, chunk: AudioChunk) -> Result<(), String> {
+    pub async fn feed_audio(&mut self, chunk: AudioChunk) -> Result<(), UserError> {
         if let Some(ref mut provider) = self.active_provider {
             provider
                 .feed_audio(chunk)
                 .await
-                .map_err(|e| format!("Failed to feed audio: {}", e))
+                .map_err(|e| UserError::internal(format!("Failed to feed audio: {}", e)))
         } else {
-            Err("No STT provider active".to_string())
+            Err(UserError::new("stt.notReady"))
         }
     }
 
@@ -532,7 +570,11 @@ impl STTRouter {
     pub async fn test_provider_connection(
         &self,
         provider_type: &STTProviderType,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, UserError> {
+        // A provider's own coded message (key refused, rate limited) shows as it is; any other failure
+        // is "The connection test failed: <reason>".
+        let failed = |e: Box<dyn std::error::Error + Send + Sync>| user_error_or(e.as_ref(), "stt.connectionTestFailed");
+        let key_missing = |provider: &str| UserError::new("stt.keyMissing").with("provider", provider);
         match provider_type {
             STTProviderType::WebSpeech => {
                 // WebSpeech is always available in Chromium-based WebView
@@ -548,18 +590,18 @@ impl STTRouter {
                 provider
                     .test_connection()
                     .await
-                    .map_err(|e| format!("Connection test failed: {}", e))
+                    .map_err(failed)
             }
             STTProviderType::Deepgram => {
                 let key = self
                     .deepgram_api_key
                     .as_deref()
-                    .ok_or("No Deepgram API key configured")?;
+                    .ok_or_else(|| key_missing("Deepgram"))?;
                 let provider = deepgram::DeepgramSTT::with_api_key(key);
                 provider
                     .test_connection()
                     .await
-                    .map_err(|e| format!("Connection test failed: {}", e))
+                    .map_err(failed)
             }
             STTProviderType::WhisperApi => {
                 // The provider requires a key unless a custom endpoint is set, and
@@ -568,49 +610,49 @@ impl STTRouter {
                 provider
                     .test_connection()
                     .await
-                    .map_err(|e| e.to_string())
+                    .map_err(|e| user_error_of(e.as_ref()))
             }
             STTProviderType::AzureSpeech => {
                 let key = self
                     .azure_speech_key
                     .as_deref()
-                    .ok_or("No Azure subscription key configured")?;
+                    .ok_or_else(|| key_missing("Azure Speech"))?;
                 let region = self
                     .azure_speech_region
                     .as_deref()
-                    .ok_or("No Azure region configured")?;
+                    .ok_or_else(|| UserError::new("stt.regionMissing").with("provider", "Azure Speech"))?;
                 let provider = azure_speech::AzureSpeechSTT::with_config(key, region);
                 provider
                     .test_connection()
                     .await
-                    .map_err(|e| format!("Connection test failed: {}", e))
+                    .map_err(failed)
             }
-            STTProviderType::AzureMaiStreaming => Err(
-                "Azure MAI Streaming connection tests require app-scoped credentials".to_string(),
-            ),
+            STTProviderType::AzureMaiStreaming => Err(UserError::internal(
+                "Azure MAI Streaming connection tests require app-scoped credentials",
+            )),
             STTProviderType::GroqWhisper => {
                 let key = self
                     .groq_whisper_api_key
                     .as_deref()
-                    .ok_or("No Groq API key configured")?;
+                    .ok_or_else(|| key_missing("Groq"))?;
                 let provider = groq_whisper::GroqWhisperSTT::with_api_key(key);
                 provider
                     .test_connection()
                     .await
-                    .map_err(|e| format!("Connection test failed: {}", e))
+                    .map_err(failed)
             }
             STTProviderType::Cartesia => {
                 let key = self
                     .cartesia_api_key
                     .as_deref()
-                    .ok_or("No Cartesia API key configured")?;
+                    .ok_or_else(|| key_missing("Cartesia"))?;
                 let provider = cartesia::CartesiaSTT::with_api_key(key);
                 provider
                     .test_connection()
                     .await
-                    .map_err(|e| format!("Connection test failed: {}", e))
+                    .map_err(failed)
             }
-            STTProviderType::GigaAm => gigaam::GigaAmSTT::new().test_connection().await.map_err(|e| e.to_string()),
+            STTProviderType::GigaAm => gigaam::GigaAmSTT::new().test_connection().await.map_err(|e| user_error_of(e.as_ref())),
             STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
                 // Local engines — always "available" if a model is downloaded.
                 // Model availability is checked at capture time in create_stt_provider_for_party.

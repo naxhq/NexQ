@@ -200,19 +200,6 @@ export const DEEPGRAM_MODEL_LABELS: Record<string, string> = {
   base: "Base",
 };
 
-/**
- * English mirrors of what Rust sends when it refuses Auto-detect for a side (AUTO_DETECT_REFUSAL in
- * src-tauri/src/commands/audio_commands.rs). They are only for recognising and splitting those messages
- * (autoDetectRefusalSentences); the text the screens show comes from the catalog (audio:autoDetect.*),
- * which says the same in English.
- */
-export const AUTO_DETECT_REFUSAL_PREFIX = "Auto-detect doesn't work with";
-
-export const AUTO_DETECT_ADVICE =
-  "Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language.";
-export const AUTO_DETECT_WHISPER_ADVICE =
-  "Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo), or pick a language.";
-
 /** What a side's provider is called in an Auto-detect message, or null when Auto-detect works for it. */
 function autoDetectProviderName(side: AutoDetectSide, models: AutoDetectModels): string | null {
   const model = autoDetectModelFor(side, models);
@@ -249,16 +236,6 @@ export function autoDetectProblem(
       ? ""
       : i18n.t(side.provider === "whisper_cpp" ? "audio:autoDetect.adviceWhisper" : "audio:autoDetect.adviceDefault");
   return i18n.t("audio:autoDetect.refusal", { name, side: label, advice }).trim();
-}
-
-/** The toast sentence for a side that starts without speech-to-text because Auto-detect can't work; null when it can. */
-export function autoDetectNotTranscribed(
-  side: AutoDetectSide,
-  models: AutoDetectModels,
-  label: string,
-): string | null {
-  const name = autoDetectProviderName(side, models);
-  return name === null ? null : i18n.t("audio:autoDetect.notTranscribed", { name, side: label });
 }
 
 /**
@@ -407,16 +384,6 @@ export function sideLanguageHint(
     default:
       return null;
   }
-}
-
-const REFUSAL_SENTENCE = new RegExp(
-  `${AUTO_DETECT_REFUSAL_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} .+?, used for (?:You|Them|Room)\\.`,
-  "g",
-);
-
-/** The "Auto-detect doesn't work with X, used for Y." sentences of a refusal (without the advice). */
-export function autoDetectRefusalSentences(message: string): string[] {
-  return message.match(REFUSAL_SENTENCE) ?? [];
 }
 
 /** Languages Cartesia ink-2 detects on its own (it has no language setting). */

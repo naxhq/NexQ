@@ -3,6 +3,7 @@ import { MoreHorizontal, Play, RefreshCw, Undo2 } from "lucide-react";
 import { Dialog, Kbd, Menu, Segmented, Tooltip, type MenuItemSpec, Button } from "../ui";
 import { useT } from "../i18n";
 import { cn } from "../lib/utils";
+import { codedField } from "../lib/codedText";
 import type { NotetakerSettings, NotetakerState } from "../lib/types";
 import { onNotesUpdateRequested } from "../lib/events";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -204,7 +205,7 @@ export function NotesPanel() {
       {failed && !capped && (
         <div className="rs-notice" role="alert">
           <div className="rs-notice-title">{run?.status === "error" ? t("failed.stopped") : t("failed.paused")}</div>
-          <p>{run?.reason || t("failed.noAnswer")}</p>
+          <p>{codedField(run, "reason") || t("failed.noAnswer")}</p>
           <div className="rs-notice-actions">
             <button type="button" className="rs-tool rs-tool-solid" onClick={() => setDialog(true)}>{t("actions.changeModel")}</button>
             {can(run, "try_again") && <button type="button" className="rs-tool" onClick={() => void store.getState().tryAgain()}>{t("actions.tryAgain")}</button>}

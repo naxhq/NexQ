@@ -4,6 +4,7 @@ import type { McpServer } from "../lib/types";
 import { useT } from "../i18n";
 import { Button, Switch, Tooltip } from "../ui";
 import { TruncatedText } from "../ui/TruncatedText";
+import { checkErrorText } from "../lib/sourcesText";
 
 interface McpServerCardProps {
   server: McpServer;
@@ -38,7 +39,7 @@ export function McpServerCard({ server, checking, onToggle, onCheck, onEdit, onR
     const c = server.last_check;
     if (!c) return { text: server.enabled ? t("server.notChecked") : t("server.notCheckedYet"), tone: "quiet" };
     if (c.ok) return { text: t("server.ready", { count: c.tool_count }), tone: "ok" };
-    return { text: t("server.failed", { error: c.error ?? t("server.didNotStart") }), tone: "bad" };
+    return { text: t("server.failed", { error: checkErrorText(c) ?? t("server.didNotStart") }), tone: "bad" };
   })();
   const ready = !!server.last_check?.ok && !server.needs_sign_in;
   // Off until a Check works; one that is on can always be switched off.

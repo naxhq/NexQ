@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter};
 
 use super::opus_mt_registry::{self, OpusMtModelDefinition};
 use crate::stt::local_engines::downloader::DownloadProgress;
+use crate::user_error::UserError;
 
 /// Manages OPUS-MT model downloads, storage, and activation.
 ///
@@ -90,12 +91,12 @@ impl OpusMtManager {
     }
 
     /// Activate a downloaded model. Persists the choice to active_model.txt.
-    pub fn activate_model(&mut self, model_id: &str) -> Result<(), String> {
+    pub fn activate_model(&mut self, model_id: &str) -> Result<(), UserError> {
         if !self.is_downloaded(model_id) {
-            return Err(format!("Model {} is not downloaded", model_id));
+            return Err(UserError::new("translation.modelNotDownloaded"));
         }
         if opus_mt_registry::get_model(model_id).is_none() {
-            return Err(format!("Unknown model: {}", model_id));
+            return Err(UserError::new("translation.modelUnknown").with("model", model_id));
         }
 
         self.active_model_id = Some(model_id.to_string());
@@ -120,22 +121,22 @@ impl OpusMtManager {
         &mut self,
         model_id: &str,
         app_handle: AppHandle,
-    ) -> Result<(), String> {
+    ) -> Result<(), UserError> {
         let def = opus_mt_registry::get_model(model_id)
-            .ok_or_else(|| format!("Unknown model: {}", model_id))?;
+            .ok_or_else(|| UserError::new("translation.modelUnknown").with("model", model_id))?;
 
         // Check for existing download
         if self.active_downloads.contains_key(model_id) {
             let staging = self.models_dir.join(format!(".staging-{}", model_id));
             if staging.exists() {
-                return Err("Download already in progress".to_string());
+                return Err(UserError::new("translation.downloadRunning"));
             }
             self.active_downloads.remove(model_id);
         }
 
         // Already downloaded?
         if self.is_downloaded(model_id) {
-            return Err("Model already downloaded".to_string());
+            return Err(UserError::new("translation.modelAlreadyDownloaded"));
         }
 
         let cancel_flag = Arc::new(AtomicBool::new(false));
@@ -286,11 +287,11 @@ impl OpusMtManager {
     }
 
     /// Delete a downloaded model from disk.
-    pub fn delete_model(&mut self, model_id: &str) -> Result<(), String> {
+    pub fn delete_model(&mut self, model_id: &str) -> Result<(), UserError> {
         let dir = self.model_dir(model_id);
         if dir.is_dir() {
             std::fs::remove_dir_all(&dir)
-                .map_err(|e| format!("Failed to delete model: {}", e))?;
+                .map_err(|e| UserError::because("translation.deleteModelFailed", e))?;
         }
 
         // If this was the active model, deactivate

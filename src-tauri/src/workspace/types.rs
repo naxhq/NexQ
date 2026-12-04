@@ -206,7 +206,18 @@ pub struct WorkspacePatch {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FailedMeeting {
     pub id: String,
+    /// The English text; `code` and `params` say it in the user's language (see `UserError`).
     pub reason: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub code: String,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub params: serde_json::Map<String, serde_json::Value>,
+}
+
+impl FailedMeeting {
+    pub fn new(id: &str, why: crate::user_error::UserError) -> Self {
+        Self { id: id.to_string(), reason: why.message, code: why.code, params: why.params }
+    }
 }
 
 /// The outcome of `delete_workspace_meetings`.

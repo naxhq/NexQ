@@ -124,6 +124,13 @@ impl UserError {
         Self { code: String::new(), params: Map::new(), message: message.into() }
     }
 
+    /// Names a place in the window (a button, a tab) in `{{place}}`: the English label for the message here, and
+    /// the key of its label in the window's catalogs (`placeKey`, "workspace:chip.label"), so the window shows the
+    /// name the screen itself uses in the user's language.
+    pub fn place(self, english_label: &str, catalog_key: &str) -> Self {
+        self.with("place", english_label).with("placeKey", catalog_key)
+    }
+
     /// Is this the error with that code?
     pub fn is(&self, code: &str) -> bool {
         self.code == code
@@ -322,13 +329,16 @@ mod tests {
                 continue;
             }
             let text = fs::read_to_string(&file).unwrap();
-            let mut rest = text.as_str();
-            while let Some(at) = rest.find("UserError::new(") {
-                rest = &rest[at + "UserError::new(".len()..];
-                let trimmed = rest.trim_start();
-                if let Some(quoted) = trimmed.strip_prefix('"') {
-                    if let Some(end) = quoted.find('"') {
-                        found.push((quoted[..end].to_string(), file.display().to_string()));
+            // `UserError::new("code")`, `UserError::because("code", reason)` and a code string handed to a helper of this file's type.
+            for opener in ["UserError::new(", "UserError::because("] {
+                let mut rest = text.as_str();
+                while let Some(at) = rest.find(opener) {
+                    rest = &rest[at + opener.len()..];
+                    let trimmed = rest.trim_start();
+                    if let Some(quoted) = trimmed.strip_prefix('"') {
+                        if let Some(end) = quoted.find('"') {
+                            found.push((quoted[..end].to_string(), file.display().to_string()));
+                        }
                     }
                 }
             }

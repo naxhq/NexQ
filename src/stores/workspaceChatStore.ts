@@ -27,6 +27,7 @@ import {
 import { showToast } from "./toastStore";
 import { stripHidden } from "../workspace/chat/instructionText";
 import { plainError } from "../lib/plainError";
+import { backendTextNow } from "../lib/backendMessage";
 import i18n from "../i18n";
 
 // Workspace chat state. One store for the launcher window: streams are held here (not in a
@@ -902,7 +903,7 @@ function internal(
     },
     error: (e) => {
       if (e.error_kind === "access_changed") return h.revokeAnswer(e.chat_id, e.request_id, e.error_detail === "deleted" || e.error_detail === "moved" ? e.error_detail : null);
-      h.failTurn(e.chat_id, e.request_id, e.error, e.error_kind ?? null);
+      h.failTurn(e.chat_id, e.request_id, e.code ? backendTextNow({ code: e.code, params: e.params ?? {}, message: e.error }) : e.error, e.error_kind ?? null);
     },
     approvalRefused: (e) => {
       const turn = get().sessions[e.chat_id]?.turn;

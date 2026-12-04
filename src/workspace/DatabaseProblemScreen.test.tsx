@@ -53,6 +53,15 @@ describe("what every kind says", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("shows the detail from its code in the language of the window, and as sent when it has none", () => {
+    mockBackend();
+    render(<DatabaseProblemScreen problem={problem("unreadable", { message: "The file is empty.", message_code: "database.empty", message_params: {} })} />);
+    expect(screen.getByText("The file is empty.")).toBeInTheDocument();
+    cleanup();
+    render(<DatabaseProblemScreen problem={problem("unreadable", { message: "The file can't be read: it is not there.", message_code: "database.readOther", message_params: { reason: "no access" } })} />);
+    expect(screen.getByText("The file can't be read: no access.")).toBeInTheDocument();
+  });
+
   it("each kind offers only the choices that fit", () => {
     mockBackend();
     const names = () => screen.queryAllByRole("button").map((b) => b.textContent);

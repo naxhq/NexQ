@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ChevronRight, Info } from "lucide-react";
 import { useT } from "../../i18n";
+import { noticeText } from "../../lib/codedText";
 import type { ChatCapabilities } from "../../lib/types";
 import { cn } from "../../lib/utils";
 
@@ -41,7 +42,7 @@ export function CapabilityNotes({ caps }: { caps: ChatCapabilities }) {
           )}
         </div>
       )}
-      {notes.map((n) => (
+      {notes.map(noticeText).map((n) => (
         <p key={n} className="ui-meta flex items-start gap-1.5 text-muted-foreground">
           <Info className="mt-[0.2em] h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{n}</span>

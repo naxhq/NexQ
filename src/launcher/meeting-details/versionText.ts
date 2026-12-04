@@ -1,5 +1,12 @@
 import i18n, { formatDate, formatNumber } from "../../i18n";
-import type { TranscriptVersion } from "../../lib/types";
+import { backendTextNow } from "../../lib/backendMessage";
+import type { RetranscribeInfo, TranscriptVersion } from "../../lib/types";
+
+/** Why "Transcribe again" is off, in the UI language (null when it is on). */
+export function retranscribeReason(info: RetranscribeInfo | null): string | null {
+  if (!info || info.available || !info.reason) return null;
+  return backendTextNow({ code: info.reason_code ?? "", params: info.reason_params ?? {}, message: info.reason });
+}
 
 const PROVIDER_NAMES: Record<string, string> = {
   deepgram: "Deepgram",

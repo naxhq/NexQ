@@ -9,6 +9,7 @@
 //! committed since the last look (`PRAGMA data_version`), so it can run for
 //! every streamed token. Any read that fails counts as "not allowed".
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -40,7 +41,7 @@ pub struct Reuse {
 }
 
 impl Reuse {
-    pub fn new(conn: &Connection, chat_id: &str) -> Result<Reuse, String> {
+    pub fn new(conn: &Connection, chat_id: &str) -> Result<Reuse, UserError> {
         let (_, universe) = universe_now(conn, chat_id).ok_or_else(|| "Couldn't read what this chat may use".to_string())?;
         Ok(Reuse { universe, prov: store::provenance_of_chat(conn, chat_id)? })
     }
@@ -89,7 +90,7 @@ fn data_version(conn: &Connection) -> Option<i64> {
 pub enum WriteError {
     /// What it was made from is no longer allowed: nothing was written.
     Revoked,
-    Failed(String),
+    Failed(UserError),
 }
 
 /// `check` and `write` on one connection inside `BEGIN IMMEDIATE`: nobody else
@@ -98,9 +99,9 @@ pub enum WriteError {
 pub fn atomically<T>(
     conn: &Connection,
     check: impl FnOnce(&Connection) -> bool,
-    write: impl FnOnce(&Connection) -> Result<T, String>,
+    write: impl FnOnce(&Connection) -> Result<T, UserError>,
 ) -> Result<T, WriteError> {
-    conn.execute_batch("BEGIN IMMEDIATE").map_err(|e| WriteError::Failed(format!("Couldn't save: {e}")))?;
+    conn.execute_batch("BEGIN IMMEDIATE").map_err(|e| WriteError::Failed(UserError::db_write(e)))?;
     if !check(conn) {
         let _ = conn.execute_batch("ROLLBACK");
         return Err(WriteError::Revoked);
@@ -110,7 +111,7 @@ pub fn atomically<T>(
             Ok(()) => Ok(v),
             Err(e) => {
                 let _ = conn.execute_batch("ROLLBACK");
-                Err(WriteError::Failed(format!("Couldn't save: {e}")))
+                Err(WriteError::Failed(UserError::db_write(e)))
             }
         },
         Err(e) => {
@@ -141,9 +142,9 @@ impl AccessGuard {
 
     /// Write something the answer produced, only if everything it used is still
     /// allowed at the moment of writing (one transaction, see [`atomically`]).
-    pub fn check_and_write<T>(&self, write: impl FnOnce(&Connection) -> Result<T, String>) -> Result<T, WriteError> {
-        let inner = self.inner.lock().map_err(|_| WriteError::Failed("busy".into()))?;
-        let prov = self.prov.lock().map_err(|_| WriteError::Failed("busy".into()))?.clone();
+    pub fn check_and_write<T>(&self, write: impl FnOnce(&Connection) -> Result<T, UserError>) -> Result<T, WriteError> {
+        let inner = self.inner.lock().map_err(|_| WriteError::Failed(UserError::busy()))?;
+        let prov = self.prov.lock().map_err(|_| WriteError::Failed(UserError::busy()))?.clone();
         let r = atomically(&inner.conn, |c| still_allowed(c, &self.chat_id, &prov), write);
         if matches!(r, Err(WriteError::Revoked)) {
             self.revoked.store(true, Ordering::SeqCst);
@@ -219,14 +220,8 @@ impl AccessGuard {
     }
 }
 
-/// The message shown when an answer was stopped for this reason.
-pub const STOPPED: &str =
-    "Something this answer was using was taken away from the chat (a meeting was moved or deleted, or a source was removed), so the answer was stopped and nothing was saved. Ask again.";
-
-/// The same, when what the answer was using was deleted.
-pub const STOPPED_DELETED: &str =
-    "Something this answer was using (a meeting or a file) was deleted, so the answer was stopped and nothing was saved. Ask again.";
-
-/// The same, when what the answer was using is still there but no longer part of this chat.
-pub const STOPPED_MOVED: &str =
-    "Something this answer was using (a meeting or a file) was moved out of this chat or switched off, so the answer was stopped and nothing was saved. Ask again.";
+/// The message shown when an answer was stopped because what it used was deleted ("deleted"),
+/// or is still there but no longer part of this chat (anything else: moved or switched off).
+pub fn stopped(detail: &str) -> UserError {
+    UserError::new(if detail == "deleted" { "chat.stoppedDeleted" } else { "chat.stoppedMoved" })
+}

@@ -17,6 +17,8 @@ use super::providers::{self, Inventory};
 use super::transcribe::{transcribe, FileProvider};
 use super::{FileSegment, ImportParams, ProviderChoice};
 use crate::jobs::engine::{query, JobCtx, JobDb, JobError};
+use crate::jobs::phase;
+use crate::user_error::UserError;
 
 /// Where the job's progress goes, as a share of the whole.
 const READ_SHARE: f64 = 0.10;
@@ -31,7 +33,7 @@ pub trait ImportHost: Send + Sync {
     /// The names and terms of the workspace (and the global list), for the providers that take them.
     fn vocabulary(&self, workspace_id: Option<&str>) -> Vec<String>;
     /// The provider to run: the app resolves the choice from what is set up.
-    fn provider(&self, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, String> {
+    fn provider(&self, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, UserError> {
         providers::resolve(&self.inventory(), choice, language, vocabulary)
     }
     fn recordings_dir(&self) -> PathBuf;
@@ -42,7 +44,7 @@ pub trait ImportHost: Send + Sync {
 }
 
 fn bad_settings() -> JobError {
-    JobError::Failed("This job's settings could not be read. Add the recording again.".to_string())
+    JobError::Failed(UserError::new("import.jobSettings"))
 }
 
 /// Lines in time order, empty ones gone, each ending no earlier than it starts. Without
@@ -75,7 +77,7 @@ pub fn run_import(host: &dyn ImportHost, ctx: &JobCtx) -> Result<String, JobErro
     let params: ImportParams = serde_json::from_value(ctx.job.params.clone()).map_err(|_| bad_settings())?;
     let path = PathBuf::from(&params.source_path);
     if !path.is_file() {
-        return Err(JobError::Failed(format!("The file is not there any more: {}", path.display())));
+        return Err(JobError::Failed(UserError::new("import.sourceGone").with("path", path.display().to_string())));
     }
     ctx.check()?;
 
@@ -83,10 +85,10 @@ pub fn run_import(host: &dyn ImportHost, ctx: &JobCtx) -> Result<String, JobErro
     let vocabulary = host.vocabulary(params.workspace_id.as_deref());
     let provider = host.provider(&params.provider, &params.language, &vocabulary).map_err(JobError::Failed)?;
 
-    ctx.progress(0.0, "Reading the file");
+    ctx.progress(0.0, phase::READING_FILE);
     let decoded = decode::decode_file(&path, &mut |fraction| {
         if let Some(f) = fraction {
-            ctx.progress(f * READ_SHARE, "Reading the file");
+            ctx.progress(f * READ_SHARE, phase::READING_FILE);
         }
         ctx.check().is_ok()
     })
@@ -95,26 +97,25 @@ pub fn run_import(host: &dyn ImportHost, ctx: &JobCtx) -> Result<String, JobErro
         DecodeError::Cancelled => ctx.check().err().unwrap_or(JobError::Cancelled),
         DecodeError::Failed(message) => JobError::Failed(message),
     })?;
-    ctx.progress(READ_SHARE, "Reading the file");
+    ctx.progress(READ_SHARE, phase::READING_FILE);
 
-    let phase = if provider.sends_audio_away() { "Transcribing in the cloud" } else { "Transcribing" };
-    ctx.progress(READ_SHARE, phase);
+    ctx.progress(READ_SHARE, phase::TRANSCRIBING);
     let transcribed = transcribe(&host.runtime(), &provider, &decoded.samples, &params.language, &vocabulary, &|| ctx.check(), &|f| {
-        ctx.progress(READ_SHARE + f.clamp(0.0, 1.0) * TRANSCRIBE_SHARE, phase)
+        ctx.progress(READ_SHARE + f.clamp(0.0, 1.0) * TRANSCRIBE_SHARE, phase::TRANSCRIBING)
     })?;
     let lines = tidy(transcribed.lines, transcribed.diarized);
     if lines.is_empty() {
-        return Err(JobError::Failed("No speech was found in this recording. If it is quiet or in another language, try the language or the provider again.".to_string()));
+        return Err(JobError::Failed(UserError::new("import.noSpeech")));
     }
 
     // The last moment to stop: from here on the meeting is made.
     ctx.check()?;
-    ctx.progress(SAVING_AT, "Saving the meeting");
+    ctx.progress(SAVING_AT, phase::SAVING_MEETING);
     let start_time = DateTime::parse_from_rfc3339(&params.start_time).map(|t| t.with_timezone(&Utc)).unwrap_or_else(|_| Utc::now());
     let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     let new = NewImport { title: params.title.as_deref(), file_stem: &stem, start_time, duration_ms: decoded.duration_ms, workspace_id: params.workspace_id.as_deref(), workspaces: crate::workspace::available() };
     let meeting_id = query(host.db().as_ref(), |conn| create_imported_meeting(conn, &new, &lines))
-        .ok_or_else(|| JobError::Failed("The meetings file is not open.".to_string()))?
+        .ok_or_else(|| JobError::Failed(UserError::db_not_ready()))?
         .map_err(JobError::Failed)?;
 
     // The audio, so the meeting plays back like any other. A failure here keeps the transcript.
@@ -125,7 +126,7 @@ pub fn run_import(host: &dyn ImportHost, ctx: &JobCtx) -> Result<String, JobErro
         let _ = std::fs::remove_file(&wav);
     }
     host.meeting_saved(&meeting_id);
-    ctx.progress(1.0, "Done");
+    ctx.progress(1.0, phase::DONE);
     Ok(meeting_id)
 }
 

@@ -63,7 +63,7 @@ impl Cli for NoCli {
     fn find(&self, _: App) -> Option<(PathBuf, Vec<String>)> {
         None
     }
-    fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), String> {
+    fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), CliFailed> {
         panic!("no CLI should run")
     }
 }
@@ -162,7 +162,7 @@ fn an_unreadable_file_is_refused_and_left_alone() {
         let broken = "{ \"mcpServers\": { \"a\": ";
         sb.put(app, broken);
         let err = install(app, &sb.env, &NoCli, &exe(), "T1").unwrap_err();
-        assert!(err.contains("Copy the config"), "{err}");
+        assert!(err.is("mcp.unreadable") && err.message.contains("Copy the config"), "{err}");
         assert_eq!(sb.text(app), broken);
         assert!(sb.backups(app).is_empty());
         assert!(remove(app, &sb.env, &NoCli, &exe(), "T2").is_err());
@@ -288,10 +288,10 @@ impl Cli for FakeCli {
         (app == self.app).then(|| (PathBuf::from("fake-cli"), Vec::new()))
     }
 
-    fn run(&self, _: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), String> {
+    fn run(&self, _: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), CliFailed> {
         self.calls.borrow_mut().push(args.to_vec());
         if self.fail {
-            return Err("boom".into());
+            return Err(CliFailed::Output("boom".into()));
         }
         let old = std::fs::read_to_string(&self.path).unwrap_or_default();
         let adding = args.get(1).map(String::as_str) == Some("add");
@@ -358,7 +358,7 @@ fn a_failing_cli_or_one_that_changes_nothing_is_an_error_and_the_backup_is_kept(
     let mut cli = FakeCli::new(App::ClaudeCode, sb.path(App::ClaudeCode));
     cli.fail = true;
     let err = install(App::ClaudeCode, &sb.env, &cli, &exe(), "T1").unwrap_err();
-    assert!(err.contains("boom"), "{err}");
+    assert!(err.is("mcp.appRejected") && err.message.contains("boom"), "{err}");
     assert_eq!(sb.text(App::ClaudeCode), "{ \"a\": 1 }");
     assert_eq!(sb.backups(App::ClaudeCode).len(), 1);
 
@@ -368,11 +368,11 @@ fn a_failing_cli_or_one_that_changes_nothing_is_an_error_and_the_backup_is_kept(
         fn find(&self, app: App) -> Option<(PathBuf, Vec<String>)> {
             (app == App::ClaudeCode).then(|| (PathBuf::from("x"), Vec::new()))
         }
-        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), String> {
+        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), CliFailed> {
             Ok(())
         }
     }
-    assert!(install(App::ClaudeCode, &sb.env, &Silent, &exe(), "T2").unwrap_err().contains("doesn't show the change"));
+    assert!(install(App::ClaudeCode, &sb.env, &Silent, &exe(), "T2").unwrap_err().is("mcp.noChange"));
 }
 
 #[test]
@@ -585,11 +585,12 @@ fn a_store_build_with_no_live_folder_is_copy_only_and_nothing_is_written() {
     assert!(matches!(place(&sb), ClaudeDesktopPlace::StoreUnknown { .. }));
 
     let reason = sb.env.manual_only_reason(App::ClaudeDesktop).unwrap();
-    assert!(reason.contains("Microsoft Store") && reason.contains("Copy the config"), "{reason}");
+    assert!(reason.is("mcp.storeUnknown") && reason.message.contains("Microsoft Store") && reason.message.contains("Copy the config"), "{reason}");
     assert!(sb.env.manual_only_reason(App::Cursor).is_none(), "only Claude Desktop is affected");
     let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
     assert_eq!(st.state, EntryState::NotInstalled);
-    assert_eq!(st.problem.as_deref(), Some(reason.as_str()));
+    assert_eq!(st.problem.as_deref(), Some(reason.message.as_str()));
+    assert_eq!(st.problem_code.as_deref(), Some("mcp.storeUnknown"));
     assert_eq!(st.problem_kind, Some(ProblemKind::StoreUnknown));
     assert_eq!(serde_json::to_value(&st).unwrap()["problem_kind"], "store_unknown");
     assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").is_err());
@@ -680,7 +681,7 @@ fn status_says_when_claude_desktop_is_running() {
         fn find(&self, _: App) -> Option<(PathBuf, Vec<String>)> {
             None
         }
-        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), String> {
+        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), CliFailed> {
             unreachable!()
         }
     }

@@ -130,6 +130,14 @@ pub fn set_language(code: &str) -> String {
     next.to_string()
 }
 
+/// Sets the language from the saved `uiLanguage` setting (`config.json`) when the app starts, so the tray, the
+/// window titles and the dialogs are in the right language before any window has loaded and called
+/// `set_ui_language`. A config saved before the setting existed has no such key, and a missing, unknown or
+/// non-text value is English, as it is in the window.
+pub fn seed_language(saved: Option<&serde_json::Value>) -> String {
+    set_language(saved.and_then(|v| v.as_str()).unwrap_or(""))
+}
+
 /// The language in effect ("en" until the window says otherwise).
 pub fn language() -> String {
     LANGUAGE
@@ -197,6 +205,25 @@ mod tests {
 
     /// The languages that shipped with a complete table. A new language may be partial.
     const SHIPPED_COMPLETE: &[&str] = &["de", "es", "fr", "pt-BR", "zh-CN", "ja", "ru"];
+
+    #[test]
+    fn the_saved_language_is_used_at_startup_and_an_old_config_means_english() {
+        let _g = LOCK.lock().unwrap();
+        // A config saved by an older version: no `uiLanguage` key at all.
+        let old: serde_json::Value = serde_json::from_str(r#"{"theme":"dark","modelIdleMinutes":10}"#).unwrap();
+        assert_eq!(seed_language(old.get("uiLanguage")), "en");
+        assert_eq!(text(Msg::Settings), "Settings");
+        assert_eq!(text(Msg::WindowMeetingDetected), "NexQ: meeting detected");
+        // A config saved with German.
+        let german: serde_json::Value = serde_json::from_str(r#"{"theme":"dark","uiLanguage":"de"}"#).unwrap();
+        assert_eq!(seed_language(german.get("uiLanguage")), "de");
+        assert_eq!(text(Msg::Settings), "Einstellungen");
+        assert_eq!(text(Msg::WindowMeetingDetected), "NexQ: Meeting erkannt");
+        // A value that is not a language NexQ has, or not text, falls back to English.
+        assert_eq!(seed_language(Some(&serde_json::json!("xx"))), "en");
+        assert_eq!(seed_language(Some(&serde_json::json!(5))), "en");
+        set_language("en");
+    }
 
     #[test]
     fn english_is_the_text_the_tray_always_had() {

@@ -1,15 +1,16 @@
 //! The rules of sharing between workspaces, in one place. Scope, borrowing
 //! and the settings of a workspace all ask here.
 
+use crate::user_error::UserError;
 use super::types::{Workspace, GENERAL_ID};
 
 /// `include_general` and `keep_separate` of a workspace as they may be
 /// stored: a keep-separate workspace never includes General, and General
 /// itself is never kept separate.
-pub fn normalize_flags(id: &str, include_general: bool, keep_separate: bool) -> Result<(bool, bool), String> {
+pub fn normalize_flags(id: &str, include_general: bool, keep_separate: bool) -> Result<(bool, bool), UserError> {
     if id == GENERAL_ID {
         if keep_separate {
-            return Err("General is shared with the other workspaces, so it can't be kept separate".to_string());
+            return Err(UserError::new("workspace.generalCantBeSeparate"));
         }
         return Ok((true, false));
     }
@@ -23,18 +24,18 @@ pub fn includes_general(home: &Workspace) -> bool {
 
 /// Whether `other` may be borrowed by a meeting homed in `home`: neither side
 /// may be kept separate.
-pub fn may_borrow(home: &Workspace, other: &Workspace) -> Result<(), String> {
+pub fn may_borrow(home: &Workspace, other: &Workspace) -> Result<(), UserError> {
     if other.id == home.id {
-        return Err("A meeting already uses its own workspace".to_string());
+        return Err(UserError::new("workspace.meetingOwnWorkspace"));
     }
     if home.keep_separate {
-        return Err(format!("\"{}\" is kept separate, so it can't use other workspaces", home.name));
+        return Err(UserError::new("workspace.separateCantUseOthers").with("name", home.name.as_str()));
     }
     if other.keep_separate {
-        return Err(format!("\"{}\" is kept separate, so other workspaces can't use it", other.name));
+        return Err(UserError::new("workspace.separateCantBeUsed").with("name", other.name.as_str()));
     }
     if other.archived {
-        return Err(format!("\"{}\" is archived", other.name));
+        return Err(UserError::new("workspace.isArchived").with("name", other.name.as_str()));
     }
     Ok(())
 }
@@ -94,11 +95,11 @@ mod tests {
     fn borrowing_is_refused_when_either_side_is_separate() {
         let home = ws("a", false, false);
         assert!(may_borrow(&home, &ws("b", false, false)).is_ok());
-        assert!(may_borrow(&home, &ws("b", false, true)).unwrap_err().contains("kept separate"));
-        assert!(may_borrow(&ws("a", false, true), &ws("b", false, false)).unwrap_err().contains("kept separate"));
+        assert!(may_borrow(&home, &ws("b", false, true)).unwrap_err().message.contains("kept separate"));
+        assert!(may_borrow(&ws("a", false, true), &ws("b", false, false)).unwrap_err().message.contains("kept separate"));
         assert!(may_borrow(&home, &ws("a", false, false)).is_err());
         let mut archived = ws("c", false, false);
         archived.archived = true;
-        assert!(may_borrow(&home, &archived).unwrap_err().contains("archived"));
+        assert!(may_borrow(&home, &archived).unwrap_err().message.contains("archived"));
     }
 }

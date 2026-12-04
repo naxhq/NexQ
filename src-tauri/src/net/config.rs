@@ -11,6 +11,8 @@ use std::net::IpAddr;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+use crate::user_error::UserError;
+
 /// How NexQ reaches the network.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -122,31 +124,31 @@ pub struct ManualProxy {
 }
 
 /// Checks and splits a manual proxy URL. A bare `host:port` means http.
-pub fn parse_proxy_url(input: &str) -> Result<(ProxyScheme, String, u16), String> {
+pub fn parse_proxy_url(input: &str) -> Result<(ProxyScheme, String, u16), UserError> {
     let input = input.trim();
     if input.is_empty() {
-        return Err("Enter the proxy address, like http://proxy.company.com:8080".into());
+        return Err(UserError::new("network.proxyAddressEmpty"));
     }
     let with_scheme = if input.contains("://") { input.to_string() } else { format!("http://{input}") };
     let url = Url::parse(&with_scheme)
-        .map_err(|_| "That doesn't look like a proxy address. Try http://host:port".to_string())?;
+        .map_err(|_| UserError::new("network.proxyAddressInvalid"))?;
     let scheme = match url.scheme() {
         "http" => ProxyScheme::Http,
         "https" => ProxyScheme::Https,
         "socks5" | "socks5h" => ProxyScheme::Socks5,
-        other => return Err(format!("\"{other}\" proxies are not supported. Use http, https or socks5.")),
+        other => return Err(UserError::new("network.proxySchemeUnsupported").with("scheme", other)),
     };
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("Put the user name and password in their own fields, not in the address.".into());
+        return Err(UserError::new("network.proxyAuthInAddress"));
     }
     if url.query().is_some() || url.fragment().is_some() || !(url.path().is_empty() || url.path() == "/") {
-        return Err("The proxy address is only host and port, like http://host:8080".into());
+        return Err(UserError::new("network.proxyAddressOnlyHostPort"));
     }
     let host = match url.host() {
         Some(url::Host::Domain(d)) => d.to_string(),
         Some(url::Host::Ipv4(ip)) => ip.to_string(),
         Some(url::Host::Ipv6(ip)) => ip.to_string(),
-        None => return Err("The proxy address needs a host name.".into()),
+        None => return Err(UserError::new("network.proxyNeedsHost")),
     };
     let port = url.port().unwrap_or(match scheme {
         ProxyScheme::Http => 80,
@@ -158,7 +160,7 @@ pub fn parse_proxy_url(input: &str) -> Result<(ProxyScheme, String, u16), String
 
 impl ManualProxy {
     /// `password` comes from the credential store.
-    pub fn from_config(config: &ProxyConfig, password: Option<&str>) -> Result<Self, String> {
+    pub fn from_config(config: &ProxyConfig, password: Option<&str>) -> Result<Self, UserError> {
         let (scheme, host, port) = parse_proxy_url(&config.url)?;
         let username = config.username.trim();
         let auth = (!username.is_empty()).then(|| ProxyAuth {

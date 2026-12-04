@@ -25,6 +25,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
 import { AddMcpServerDialog } from "./AddMcpServerDialog";
 import { DEFAULT_SOURCES_CONFIG, useSourcesStore } from "../stores/sourcesStore";
 import { useToastStore } from "../stores/toastStore";
+import { BackendError } from "../lib/backendMessage";
 
 const server = (over: Partial<McpServer> = {}): McpServer => ({
   id: "s1",
@@ -151,7 +152,9 @@ describe("AddMcpServerDialog", () => {
   });
 
   it("an edit that needs the secrets again shows the reason next to the secret fields and keeps the dialog open", async () => {
-    ipc.saveMcpServerForm.mockRejectedValue("Enter the secrets again: API_TOKEN");
+    ipc.saveMcpServerForm.mockRejectedValue(
+      new BackendError({ code: "sources.formSecretsReset", params: {}, message: "Enter the secrets again: the server's command, URL, environment or secret names changed." }),
+    );
     const onClose = vi.fn();
     const editing = server({ env: [{ name: "API_TOKEN", value: null, secret: true }] });
     useSourcesStore.setState({ config: { ...DEFAULT_SOURCES_CONFIG, mcp_servers: [editing] } });
@@ -162,7 +165,7 @@ describe("AddMcpServerDialog", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Arguments/ }), { target: { value: "other.js" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the secrets again: API_TOKEN");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the secrets again");
     expect(screen.getByLabelText("Environment variables value 1")).toHaveAttribute("aria-invalid", "true");
     expect(ipc.saveMcpServerForm.mock.calls[0][0]).toMatchObject({ id: "s1", key: "mira" });
     expect(onClose).not.toHaveBeenCalled();

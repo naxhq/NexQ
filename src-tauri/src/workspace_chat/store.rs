@@ -1,5 +1,6 @@
 //! Chats, messages and the per-meeting "include" choices in the database.
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 
 use rusqlite::{params, Connection, OptionalExtension};
@@ -7,10 +8,6 @@ use rusqlite::{params, Connection, OptionalExtension};
 use super::provenance::Provenance;
 use super::types::*;
 use crate::db::workspace_migrations::now_ms;
-
-fn err(what: &str, e: impl std::fmt::Display) -> String {
-    format!("{what}: {e}")
-}
 
 /// A chat with what is stored beside its public fields.
 #[derive(Debug, Clone)]
@@ -63,7 +60,7 @@ pub fn create_chat(
     provider: Option<&str>,
     model: Option<&str>,
     effort: Option<&str>,
-) -> Result<WorkspaceChat, String> {
+) -> Result<WorkspaceChat, UserError> {
     crate::workspace::store::get_workspace(conn, workspace_id)?;
     let id = uuid::Uuid::new_v4().to_string();
     let now = now_ms();
@@ -72,29 +69,29 @@ pub fn create_chat(
          VALUES (?1, ?2, '', ?3, ?4, ?5, 'balanced', 1, ?6, ?7, ?7)",
         params![id, workspace_id, provider, model, effort, crate::workspace_search::context_plan::new_nonce(), now],
     )
-    .map_err(|e| err("Couldn't start the chat", e))?;
+    .map_err(UserError::db_write)?;
     Ok(get_chat(conn, &id)?.expect("just inserted").chat)
 }
 
-pub fn get_chat(conn: &Connection, id: &str) -> Result<Option<ChatRow>, String> {
+pub fn get_chat(conn: &Connection, id: &str) -> Result<Option<ChatRow>, UserError> {
     conn.query_row(&format!("SELECT {CHAT_COLS} FROM workspace_chats WHERE id = ?1"), params![id], read_chat)
         .optional()
-        .map_err(|e| err("Couldn't read the chat", e))
+        .map_err(UserError::db_read)
 }
 
-pub fn require_chat(conn: &Connection, id: &str) -> Result<ChatRow, String> {
-    get_chat(conn, id)?.ok_or_else(|| "This chat no longer exists".to_string())
+pub fn require_chat(conn: &Connection, id: &str) -> Result<ChatRow, UserError> {
+    get_chat(conn, id)?.ok_or_else(|| UserError::new("workspace.chatGone"))
 }
 
-pub fn list_chats(conn: &Connection, workspace_id: &str) -> Result<Vec<WorkspaceChat>, String> {
+pub fn list_chats(conn: &Connection, workspace_id: &str) -> Result<Vec<WorkspaceChat>, UserError> {
     let mut stmt = conn
         .prepare(&format!("SELECT {CHAT_COLS} FROM workspace_chats WHERE workspace_id = ?1 ORDER BY updated_at DESC, id"))
-        .map_err(|e| err("Couldn't list the chats", e))?;
-    let rows = stmt.query_map(params![workspace_id], read_chat).map_err(|e| err("Couldn't list the chats", e))?;
-    rows.map(|r| r.map(|c| c.chat)).collect::<Result<_, _>>().map_err(|e| err("Couldn't list the chats", e))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![workspace_id], read_chat).map_err(UserError::db_read)?;
+    rows.map(|r| r.map(|c| c.chat)).collect::<Result<_, _>>().map_err(UserError::db_read)
 }
 
-pub fn update_chat(conn: &Connection, id: &str, patch: WorkspaceChatPatch) -> Result<WorkspaceChat, String> {
+pub fn update_chat(conn: &Connection, id: &str, patch: WorkspaceChatPatch) -> Result<WorkspaceChat, UserError> {
     let mut row = require_chat(conn, id)?;
     let c = &mut row.chat;
     if let Some(t) = patch.title {
@@ -119,19 +116,19 @@ pub fn update_chat(conn: &Connection, id: &str, patch: WorkspaceChatPatch) -> Re
         "UPDATE workspace_chats SET title = ?2, provider = ?3, model = ?4, effort = ?5, depth = ?6, include_meetings = ?7, updated_at = ?8 WHERE id = ?1",
         params![id, c.title, c.provider, c.model, c.effort, c.depth, c.include_meetings as i64, now_ms()],
     )
-    .map_err(|e| err("Couldn't save the chat", e))?;
+    .map_err(UserError::db_write)?;
     Ok(get_chat(conn, id)?.expect("exists").chat)
 }
 
 /// Delete a chat with its messages and its meeting choices.
-pub fn delete_chat(conn: &Connection, id: &str) -> Result<(), String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| err("Couldn't delete the chat", e))?;
-    tx.execute("DELETE FROM workspace_provenance WHERE chat_id = ?1", params![id]).map_err(|e| err("Couldn't delete the chat", e))?;
-    tx.execute("DELETE FROM workspace_messages WHERE chat_id = ?1", params![id]).map_err(|e| err("Couldn't delete the chat", e))?;
-    tx.execute("DELETE FROM workspace_meeting_prefs WHERE chat_id = ?1", params![id]).map_err(|e| err("Couldn't delete the chat", e))?;
-    tx.execute("DELETE FROM workspace_chat_item_prefs WHERE chat_id = ?1", params![id]).map_err(|e| err("Couldn't delete the chat", e))?;
-    tx.execute("DELETE FROM workspace_chats WHERE id = ?1", params![id]).map_err(|e| err("Couldn't delete the chat", e))?;
-    tx.commit().map_err(|e| err("Couldn't delete the chat", e))
+pub fn delete_chat(conn: &Connection, id: &str) -> Result<(), UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
+    tx.execute("DELETE FROM workspace_provenance WHERE chat_id = ?1", params![id]).map_err(UserError::db_write)?;
+    tx.execute("DELETE FROM workspace_messages WHERE chat_id = ?1", params![id]).map_err(UserError::db_write)?;
+    tx.execute("DELETE FROM workspace_meeting_prefs WHERE chat_id = ?1", params![id]).map_err(UserError::db_write)?;
+    tx.execute("DELETE FROM workspace_chat_item_prefs WHERE chat_id = ?1", params![id]).map_err(UserError::db_write)?;
+    tx.execute("DELETE FROM workspace_chats WHERE id = ?1", params![id]).map_err(UserError::db_write)?;
+    tx.commit().map_err(UserError::db_write)
 }
 
 fn read_message(row: &rusqlite::Row) -> rusqlite::Result<WorkspaceMessage> {
@@ -153,18 +150,18 @@ fn read_message(row: &rusqlite::Row) -> rusqlite::Result<WorkspaceMessage> {
 
 const MSG_COLS: &str = "id, chat_id, role, content, model, citations_json, context_json, input_tokens, output_tokens, created_at";
 
-pub fn list_messages(conn: &Connection, chat_id: &str) -> Result<Vec<WorkspaceMessage>, String> {
+pub fn list_messages(conn: &Connection, chat_id: &str) -> Result<Vec<WorkspaceMessage>, UserError> {
     let mut stmt = conn
         .prepare(&format!("SELECT {MSG_COLS} FROM workspace_messages WHERE chat_id = ?1 ORDER BY id"))
-        .map_err(|e| err("Couldn't read the messages", e))?;
-    let rows = stmt.query_map(params![chat_id], read_message).map_err(|e| err("Couldn't read the messages", e))?;
-    rows.collect::<Result<_, _>>().map_err(|e| err("Couldn't read the messages", e))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![chat_id], read_message).map_err(UserError::db_read)?;
+    rows.collect::<Result<_, _>>().map_err(UserError::db_read)
 }
 
-pub fn get_message(conn: &Connection, id: i64) -> Result<Option<WorkspaceMessage>, String> {
+pub fn get_message(conn: &Connection, id: i64) -> Result<Option<WorkspaceMessage>, UserError> {
     conn.query_row(&format!("SELECT {MSG_COLS} FROM workspace_messages WHERE id = ?1"), params![id], read_message)
         .optional()
-        .map_err(|e| err("Couldn't read the message", e))
+        .map_err(UserError::db_read)
 }
 
 /// An answered question: both messages are saved together or not at all.
@@ -181,22 +178,22 @@ pub struct Answer<'a> {
 }
 
 /// An answered pair, saved in one transaction of its own.
-pub fn save_answer(conn: &Connection, chat_id: &str, a: Answer) -> Result<WorkspaceMessage, String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| err("Couldn't save the answer", e))?;
+pub fn save_answer(conn: &Connection, chat_id: &str, a: Answer) -> Result<WorkspaceMessage, UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let saved = save_answer_in_tx(&tx, chat_id, a)?;
-    tx.commit().map_err(|e| err("Couldn't save the answer", e))?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(saved)
 }
 
 /// The pair, written on a connection whose caller owns the transaction (see
 /// `guard::atomically`).
-pub fn save_answer_in_tx(conn: &Connection, chat_id: &str, a: Answer) -> Result<WorkspaceMessage, String> {
+pub fn save_answer_in_tx(conn: &Connection, chat_id: &str, a: Answer) -> Result<WorkspaceMessage, UserError> {
     let now = now_ms();
     conn.execute(
         "INSERT INTO workspace_messages (chat_id, role, content, created_at) VALUES (?1, 'user', ?2, ?3)",
         params![chat_id, a.question, now],
     )
-    .map_err(|e| err("Couldn't save the answer", e))?;
+    .map_err(UserError::db_write)?;
     conn.execute(
         "INSERT INTO workspace_messages (chat_id, role, content, model, citations_json, context_json, input_tokens, output_tokens, created_at)
          VALUES (?1, 'assistant', ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -211,24 +208,24 @@ pub fn save_answer_in_tx(conn: &Connection, chat_id: &str, a: Answer) -> Result<
             now
         ],
     )
-    .map_err(|e| err("Couldn't save the answer", e))?;
+    .map_err(UserError::db_write)?;
     let id = conn.last_insert_rowid();
     let prov = a.provenance.cloned().unwrap_or_default();
     conn.execute(
         "INSERT INTO workspace_provenance (message_id, chat_id, prov_json) VALUES (?1, ?2, ?3)",
-        params![id, chat_id, serde_json::to_string(&prov).map_err(|e| err("Couldn't save the answer", e))?],
+        params![id, chat_id, serde_json::to_string(&prov).map_err(UserError::db_write)?],
     )
-    .map_err(|e| err("Couldn't save the answer", e))?;
+    .map_err(UserError::db_write)?;
     // the title comes from the first question, locally
     let title: String = conn
         .query_row("SELECT title FROM workspace_chats WHERE id = ?1", params![chat_id], |r| r.get(0))
-        .map_err(|e| err("Couldn't save the answer", e))?;
+        .map_err(UserError::db_write)?;
     if title.trim().is_empty() {
         conn.execute("UPDATE workspace_chats SET title = ?2 WHERE id = ?1", params![chat_id, title_from(a.question)])
-            .map_err(|e| err("Couldn't save the answer", e))?;
+            .map_err(UserError::db_write)?;
     }
     conn.execute("UPDATE workspace_chats SET updated_at = ?2 WHERE id = ?1", params![chat_id, now])
-        .map_err(|e| err("Couldn't save the answer", e))?;
+        .map_err(UserError::db_write)?;
     Ok(get_message(conn, id)?.expect("just inserted"))
 }
 
@@ -248,16 +245,16 @@ pub fn title_from(question: &str) -> String {
 }
 
 /// The provenance of every answer of a chat, by message id.
-pub fn provenance_of_chat(conn: &Connection, chat_id: &str) -> Result<HashMap<i64, Provenance>, String> {
+pub fn provenance_of_chat(conn: &Connection, chat_id: &str) -> Result<HashMap<i64, Provenance>, UserError> {
     let mut stmt = conn
         .prepare("SELECT message_id, prov_json FROM workspace_provenance WHERE chat_id = ?1")
-        .map_err(|e| err("Couldn't read what the answers rest on", e))?;
+        .map_err(UserError::db_read)?;
     let rows = stmt
         .query_map(params![chat_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
-        .map_err(|e| err("Couldn't read what the answers rest on", e))?;
+        .map_err(UserError::db_read)?;
     let mut out = HashMap::new();
     for r in rows {
-        let (id, json) = r.map_err(|e| err("Couldn't read what the answers rest on", e))?;
+        let (id, json) = r.map_err(UserError::db_read)?;
         // a record that can't be read is left out: the answer then has none and is not reused
         if let Ok(p) = serde_json::from_str::<Provenance>(&json) {
             out.insert(id, p);
@@ -267,20 +264,20 @@ pub fn provenance_of_chat(conn: &Connection, chat_id: &str) -> Result<HashMap<i6
 }
 
 /// Forget the condensed history (what it was made from changed).
-pub fn clear_condensed(conn: &Connection, chat_id: &str) -> Result<(), String> {
+pub fn clear_condensed(conn: &Connection, chat_id: &str) -> Result<(), UserError> {
     conn.execute("UPDATE workspace_chats SET condensed = NULL, condensed_upto = NULL, condensed_prov = NULL WHERE id = ?1", params![chat_id])
         .map(|_| ())
-        .map_err(|e| err("Couldn't clear the condensed history", e))
+        .map_err(UserError::db_write)
 }
 
-pub fn set_condensed(conn: &Connection, chat_id: &str, text: &str, upto: i64, prov: Option<&Provenance>) -> Result<(), String> {
-    let prov_json = serde_json::to_string(&prov.cloned().unwrap_or_default()).map_err(|e| err("Couldn't save the condensed history", e))?;
+pub fn set_condensed(conn: &Connection, chat_id: &str, text: &str, upto: i64, prov: Option<&Provenance>) -> Result<(), UserError> {
+    let prov_json = serde_json::to_string(&prov.cloned().unwrap_or_default()).map_err(UserError::db_write)?;
     conn.execute(
         "UPDATE workspace_chats SET condensed = ?2, condensed_upto = ?3, condensed_prov = ?4 WHERE id = ?1",
         params![chat_id, text, upto, prov_json],
     )
     .map(|_| ())
-    .map_err(|e| err("Couldn't save the condensed history", e))
+    .map_err(UserError::db_write)
 }
 
 // ── which meetings a chat includes ───────────────────────────────────────────
@@ -293,30 +290,30 @@ pub fn set_meeting_included(
     chat_id: Option<&str>,
     meeting_id: &str,
     included: bool,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     conn.execute(
         "INSERT INTO workspace_meeting_prefs (workspace_id, chat_id, meeting_id, included) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(workspace_id, chat_id, meeting_id) DO UPDATE SET included = excluded.included",
         params![workspace_id, chat_id.unwrap_or(""), meeting_id, included as i64],
     )
     .map(|_| ())
-    .map_err(|e| err("Couldn't save the choice", e))
+    .map_err(UserError::db_write)
 }
 
 /// Explicit choices for a chat: the workspace's, overridden by the chat's.
-pub fn meeting_choices(conn: &Connection, workspace_id: &str, chat_id: &str) -> Result<HashMap<String, bool>, String> {
+pub fn meeting_choices(conn: &Connection, workspace_id: &str, chat_id: &str) -> Result<HashMap<String, bool>, UserError> {
     let mut stmt = conn
         .prepare(
             "SELECT meeting_id, included, chat_id FROM workspace_meeting_prefs
              WHERE workspace_id = ?1 AND (chat_id = '' OR chat_id = ?2) ORDER BY chat_id",
         )
-        .map_err(|e| err("Couldn't read the choices", e))?;
+        .map_err(UserError::db_read)?;
     let rows = stmt
         .query_map(params![workspace_id, chat_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? != 0)))
-        .map_err(|e| err("Couldn't read the choices", e))?;
+        .map_err(UserError::db_read)?;
     let mut out = HashMap::new();
     for r in rows {
-        let (m, inc) = r.map_err(|e| err("Couldn't read the choices", e))?;
+        let (m, inc) = r.map_err(UserError::db_read)?;
         out.insert(m, inc); // '' sorts first, the chat's own row wins
     }
     Ok(out)
@@ -324,16 +321,16 @@ pub fn meeting_choices(conn: &Connection, workspace_id: &str, chat_id: &str) -> 
 
 /// The explicit include/exclude choices for a chat (workspace-wide ones
 /// overridden by the chat's own).
-pub fn list_meeting_prefs(conn: &Connection, workspace_id: &str, chat_id: Option<&str>) -> Result<Vec<MeetingPref>, String> {
+pub fn list_meeting_prefs(conn: &Connection, workspace_id: &str, chat_id: Option<&str>) -> Result<Vec<MeetingPref>, UserError> {
     let map = match chat_id {
         Some(c) => meeting_choices(conn, workspace_id, c)?,
         None => {
             let mut stmt = conn
                 .prepare("SELECT meeting_id, included FROM workspace_meeting_prefs WHERE workspace_id = ?1 AND chat_id = ''")
-                .map_err(|e| err("Couldn't read the choices", e))?;
+                .map_err(UserError::db_read)?;
             let rows = stmt
                 .query_map(params![workspace_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? != 0)))
-                .map_err(|e| err("Couldn't read the choices", e))?;
+                .map_err(UserError::db_read)?;
             rows.filter_map(|r| r.ok()).collect()
         }
     };
@@ -343,9 +340,9 @@ pub fn list_meeting_prefs(conn: &Connection, workspace_id: &str, chat_id: Option
 }
 
 /// Pin or exclude one item for one chat (`None` clears the choice).
-pub fn set_item_pref(conn: &Connection, chat_id: &str, kind: &str, ref_id: &str, pref: Option<&str>) -> Result<(), String> {
+pub fn set_item_pref(conn: &Connection, chat_id: &str, kind: &str, ref_id: &str, pref: Option<&str>) -> Result<(), UserError> {
     if !matches!(kind, "meeting" | "document" | "folder" | "talking_point") {
-        return Err("That kind of item can't be pinned or excluded.".into());
+        return Err(UserError::new("chat.itemCantBePinned"));
     }
     match pref {
         None => conn
@@ -361,19 +358,19 @@ pub fn set_item_pref(conn: &Connection, chat_id: &str, kind: &str, ref_id: &str,
                 params![chat_id, kind, ref_id, p],
             )
             .map(|_| ()),
-        Some(_) => return Err("Choose pin or exclude.".into()),
+        Some(_) => return Err(UserError::internal("choose pin or exclude")),
     }
-    .map_err(|e| err("Couldn't save the choice", e))
+    .map_err(UserError::db_write)
 }
 
-pub fn list_item_prefs(conn: &Connection, chat_id: &str) -> Result<Vec<ItemPref>, String> {
+pub fn list_item_prefs(conn: &Connection, chat_id: &str) -> Result<Vec<ItemPref>, UserError> {
     let mut stmt = conn
         .prepare("SELECT kind, ref_id, pref FROM workspace_chat_item_prefs WHERE chat_id = ?1 ORDER BY kind, ref_id")
-        .map_err(|e| err("Couldn't read the choices", e))?;
+        .map_err(UserError::db_read)?;
     let rows = stmt
         .query_map(params![chat_id], |r| Ok(ItemPref { kind: r.get(0)?, ref_id: r.get(1)?, pref: r.get(2)?, title: String::new() }))
-        .map_err(|e| err("Couldn't read the choices", e))?;
-    let mut prefs: Vec<ItemPref> = rows.collect::<Result<_, _>>().map_err(|e| err("Couldn't read the choices", e))?;
+        .map_err(UserError::db_read)?;
+    let mut prefs: Vec<ItemPref> = rows.collect::<Result<_, _>>().map_err(UserError::db_read)?;
     for p in &mut prefs {
         p.title = item_title(conn, &p.kind, &p.ref_id);
     }
@@ -393,7 +390,7 @@ fn item_title(conn: &Connection, kind: &str, ref_id: &str) -> String {
 }
 
 /// Remove chats that were created and never used, untouched for `older_than_ms`.
-pub fn prune_empty_chats(conn: &Connection, older_than_ms: i64) -> Result<usize, String> {
+pub fn prune_empty_chats(conn: &Connection, older_than_ms: i64) -> Result<usize, UserError> {
     let cutoff = now_ms() - older_than_ms;
     let ids: Vec<String> = conn
         .prepare(
@@ -401,7 +398,7 @@ pub fn prune_empty_chats(conn: &Connection, older_than_ms: i64) -> Result<usize,
              AND NOT EXISTS (SELECT 1 FROM workspace_messages m WHERE m.chat_id = workspace_chats.id)",
         )
         .and_then(|mut s| s.query_map(params![cutoff], |r| r.get::<_, String>(0)).map(|rows| rows.filter_map(|r| r.ok()).collect()))
-        .map_err(|e| err("Couldn't tidy the chats", e))?;
+        .map_err(UserError::db_write)?;
     for id in &ids {
         delete_chat(conn, id)?;
     }
@@ -412,7 +409,7 @@ pub fn prune_empty_chats(conn: &Connection, older_than_ms: i64) -> Result<usize,
 
 const GONE: &str = "Deleted meeting";
 
-fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str>) -> Result<(), String> {
+fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str>) -> Result<(), UserError> {
     let has_tables: i64 = conn
         .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('workspace_messages', 'workspace_chats')", [], |r| r.get(0))
         .unwrap_or(0);
@@ -426,10 +423,10 @@ fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str
              JOIN workspace_chats c ON c.id = m.chat_id
              WHERE (m.citations_json LIKE ?1 OR m.context_json LIKE ?1)",
         )
-        .map_err(|e| err("Couldn't clean up the chats", e))?;
+        .map_err(UserError::db_write)?;
     let rows: Vec<(i64, String, Option<String>, String)> = stmt
         .query_map(params![like], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
-        .map_err(|e| err("Couldn't clean up the chats", e))?
+        .map_err(UserError::db_write)?
         .filter_map(|r| r.ok())
         .collect();
     for (id, cites, ctx, ws) in rows {
@@ -463,7 +460,7 @@ fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str
                     context.as_ref().and_then(|c| serde_json::to_string(c).ok())
                 ],
             )
-            .map_err(|e| err("Couldn't clean up the chats", e))?;
+            .map_err(UserError::db_write)?;
         }
     }
     Ok(())
@@ -471,19 +468,19 @@ fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str
 
 /// A meeting was deleted: every citation and context bar of it in any chat
 /// becomes "Deleted meeting" without text or location.
-pub fn redact_deleted_meeting(conn: &Connection, meeting_id: &str) -> Result<(), String> {
+pub fn redact_deleted_meeting(conn: &Connection, meeting_id: &str) -> Result<(), UserError> {
     redact_text_of(conn, meeting_id, None)
 }
 
 /// A meeting left a workspace: the same for that workspace's chats.
-pub fn redact_meeting_in_workspace(conn: &Connection, meeting_id: &str, workspace_id: &str) -> Result<(), String> {
+pub fn redact_meeting_in_workspace(conn: &Connection, meeting_id: &str, workspace_id: &str) -> Result<(), UserError> {
     redact_text_of(conn, meeting_id, Some(workspace_id))
 }
 
 /// Material (kind, ref id) a workspace no longer uses: its chats' citations and
 /// context bars of it lose their title, text and place, and say why in plain
 /// words. Returns how many messages changed.
-pub fn redact_material_in_workspace(conn: &Connection, workspace_id: &str, refs: &[(String, String)], why: &str) -> Result<usize, String> {
+pub fn redact_material_in_workspace(conn: &Connection, workspace_id: &str, refs: &[(String, String)], why: &str) -> Result<usize, UserError> {
     const REMOVED: &str = "Removed source";
     if refs.is_empty() {
         return Ok(0);
@@ -500,10 +497,10 @@ pub fn redact_material_in_workspace(conn: &Connection, workspace_id: &str, refs:
             "SELECT m.id, m.citations_json, m.context_json FROM workspace_messages m
              JOIN workspace_chats c ON c.id = m.chat_id WHERE c.workspace_id = ?1",
         )
-        .map_err(|e| err("Couldn't clean up the chats", e))?;
+        .map_err(UserError::db_write)?;
     let rows: Vec<(i64, String, Option<String>)> = stmt
         .query_map(params![workspace_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .map_err(|e| err("Couldn't clean up the chats", e))?
+        .map_err(UserError::db_write)?
         .filter_map(|r| r.ok())
         .collect();
     let mut changed_messages = 0;
@@ -539,7 +536,7 @@ pub fn redact_material_in_workspace(conn: &Connection, workspace_id: &str, refs:
                     context.as_ref().and_then(|c| serde_json::to_string(c).ok())
                 ],
             )
-            .map_err(|e| err("Couldn't clean up the chats", e))?;
+            .map_err(UserError::db_write)?;
             changed_messages += 1;
         }
     }

@@ -21,13 +21,11 @@ impl TranslationProvider for LlmTranslator {
     ) -> Result<String, TranslationError> {
         // LLM translation is handled at the command level where we have AppHandle
         // to access the LLMRouter. This provider serves as a marker/type identifier.
-        Err(TranslationError::NotConfigured(
-            "LLM translation is invoked through the command layer".into()
-        ))
+        Err(TranslationError::Coded(UserError::internal("LLM translation is invoked through the command layer")))
     }
 
     async fn detect_language(&self, _text: &str) -> Result<DetectedLanguage, TranslationError> {
-        Err(TranslationError::NotConfigured("Use cloud provider for detection".into()))
+        Err(TranslationError::Coded(UserError::new("translation.detectNeedsCloud")))
     }
 
     async fn supported_languages(&self) -> Result<Vec<Language>, TranslationError> {
@@ -49,11 +47,6 @@ impl TranslationProvider for LlmTranslator {
 
     async fn test_connection(&self) -> Result<ConnectionStatus, TranslationError> {
         // LLM provider availability is checked through LLMRouter
-        Ok(ConnectionStatus {
-            connected: true,
-            language_count: 11,
-            response_ms: 0,
-            error: None,
-        })
+        Ok(ConnectionStatus::working(11, 0))
     }
 }

@@ -91,12 +91,18 @@ function normalizeTools(raw: unknown): McpTool[] {
 
 function normalizeCheck(raw: unknown): McpCheckStatus | null {
   if (!isObject(raw)) return null;
-  return {
+  const out: McpCheckStatus = {
     ok: raw.ok === true,
     tool_count: typeof raw.tool_count === "number" ? raw.tool_count : 0,
     error: typeof raw.error === "string" ? raw.error : null,
     checked_at_ms: typeof raw.checked_at_ms === "number" ? raw.checked_at_ms : 0,
   };
+  // The code of a failure (and its values), only when the backend sent one.
+  if (typeof raw.error_code === "string") out.error_code = raw.error_code;
+  if (isObject(raw.error_params)) out.error_params = raw.error_params;
+  if (typeof raw.cause_code === "string") out.cause_code = raw.cause_code;
+  if (isObject(raw.cause_params)) out.cause_params = raw.cause_params;
+  return out;
 }
 
 function normalizeServer(raw: unknown): McpServer | null {

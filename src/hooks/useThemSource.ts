@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { getPerAppSupport, getThemSourceStatus, listAudioApps, setThemAudioSource } from "../lib/ipc";
 import { onAudioCaptureStopped, onThemSourceStatus } from "../lib/events";
 import i18n from "../i18n";
-import { ALL_SYSTEM_AUDIO, needsWindows11 } from "../lib/themSource";
+import { ALL_SYSTEM_AUDIO, needsWindows11, perAppReason } from "../lib/themSource";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import type { AudioApp, PerAppSupport, ThemAudioSource, ThemSourceStatus } from "../lib/types";
@@ -88,7 +88,7 @@ export function useThemSource(): ThemSource {
   return {
     saved,
     status,
-    perApp: { ready: support !== null, supported: support?.supported ?? false, reason: support?.reason ?? null },
+    perApp: { ready: support !== null, supported: support?.supported ?? false, reason: perAppReason(support) },
     switchForMeeting,
     allAudioForMeeting,
   };

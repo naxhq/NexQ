@@ -18,6 +18,7 @@ import { ModelField, describeModel } from "../models/ModelField";
 import { useAutomaticModel } from "../models/useAutomaticModel";
 import { useMemoryModel } from "./useMemoryModel";
 import { messageOf } from "../lib/plainError";
+import { codedField } from "../lib/codedText";
 import { useT } from "../i18n";
 import { TruncatedText } from "../ui/TruncatedText";
 
@@ -441,7 +442,7 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
               className="block font-medium text-foreground"
               text={t("memory.section.autoFailed", { meeting: meetings.find((m) => m.id === autoFailure.meeting_id)?.title ?? t("memory.provenance.theMeeting") })}
             />
-            <TruncatedText as="p" lines={2} className="block" text={autoFailure.reason} />
+            <TruncatedText as="p" lines={2} className="block" text={codedField(autoFailure, "reason")} />
           </div>
           <HelpTip label={t("memory.section.autoFailedAbout")}>{t("memory.section.autoFailedInfo")}</HelpTip>
           <Tooltip content={t("memory.section.autoFailedDismissHelp")}>

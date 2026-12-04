@@ -17,6 +17,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::workspace_migrations::add_column_if_missing;
+use crate::user_error::UserError;
 
 pub const LABEL_LIVE: &str = "Live";
 pub const LABEL_IMPORT: &str = "Imported";
@@ -257,28 +258,28 @@ pub fn add_retranscribed(conn: &Connection, new: &NewVersion<'_>, lines: &[NewLi
 }
 
 /// Makes `version_id` the one the app reads. The old one is kept.
-pub fn set_active(conn: &Connection, meeting_id: &str, version_id: &str) -> Result<(), String> {
-    let found = get(conn, meeting_id, version_id).map_err(|e| e.to_string())?.ok_or("That transcript is not part of this meeting.")?;
+pub fn set_active(conn: &Connection, meeting_id: &str, version_id: &str) -> Result<(), UserError> {
+    let found = get(conn, meeting_id, version_id).map_err(UserError::db_read)?.ok_or_else(|| UserError::new("transcript.versionNotInMeeting"))?;
     if found.status != "ready" {
-        return Err("That transcript did not finish, so it can not be used.".to_string());
+        return Err(UserError::new("transcript.versionUnfinished"));
     }
-    let tx = super::immediate_tx(conn).map_err(|e| e.to_string())?;
+    let tx = super::immediate_tx(conn).map_err(UserError::db_write)?;
     // The unique index allows one active version: the old one goes first.
-    tx.execute("UPDATE transcript_versions SET is_active = 0 WHERE meeting_id = ?1 AND is_active = 1", params![meeting_id]).map_err(|e| e.to_string())?;
-    tx.execute("UPDATE transcript_versions SET is_active = 1 WHERE meeting_id = ?1 AND id = ?2", params![meeting_id, version_id]).map_err(|e| e.to_string())?;
-    tx.commit().map_err(|e| e.to_string())
+    tx.execute("UPDATE transcript_versions SET is_active = 0 WHERE meeting_id = ?1 AND is_active = 1", params![meeting_id]).map_err(UserError::db_write)?;
+    tx.execute("UPDATE transcript_versions SET is_active = 1 WHERE meeting_id = ?1 AND id = ?2", params![meeting_id, version_id]).map_err(UserError::db_write)?;
+    tx.commit().map_err(UserError::db_write)
 }
 
 /// Deletes a version and its lines. The active one stays: switch first.
-pub fn delete(conn: &Connection, meeting_id: &str, version_id: &str) -> Result<usize, String> {
-    let found = get(conn, meeting_id, version_id).map_err(|e| e.to_string())?.ok_or("That transcript is already gone.")?;
+pub fn delete(conn: &Connection, meeting_id: &str, version_id: &str) -> Result<usize, UserError> {
+    let found = get(conn, meeting_id, version_id).map_err(UserError::db_read)?.ok_or_else(|| UserError::new("transcript.versionGone"))?;
     if found.is_active {
-        return Err("This is the transcript the meeting uses. Switch to another one before deleting it.".to_string());
+        return Err(UserError::new("transcript.versionIsActive"));
     }
-    let tx = super::immediate_tx(conn).map_err(|e| e.to_string())?;
-    let lines = tx.execute("DELETE FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2", params![meeting_id, version_id]).map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM transcript_versions WHERE meeting_id = ?1 AND id = ?2", params![meeting_id, version_id]).map_err(|e| e.to_string())?;
-    tx.commit().map_err(|e| e.to_string())?;
+    let tx = super::immediate_tx(conn).map_err(UserError::db_write)?;
+    let lines = tx.execute("DELETE FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2", params![meeting_id, version_id]).map_err(UserError::db_write)?;
+    tx.execute("DELETE FROM transcript_versions WHERE meeting_id = ?1 AND id = ?2", params![meeting_id, version_id]).map_err(UserError::db_write)?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(lines)
 }
 
@@ -444,7 +445,7 @@ mod tests {
         let live = create_initial(&conn, "a", SOURCE_LIVE).unwrap().unwrap();
         let lines = [NewLine { speaker: "Them".into(), speaker_id: Some("them".into()), speaker_tag: None, text: "again".into(), timestamp_ms: 5, confidence: 0.9 }];
         let new = add_retranscribed(&conn, &NewVersion { meeting_id: "a", label: "x", provider: None, model: None, language: None }, &lines).unwrap();
-        assert!(delete(&conn, "a", &live).unwrap_err().contains("Switch to another"));
+        assert!(delete(&conn, "a", &live).unwrap_err().is("transcript.versionIsActive"));
         assert_eq!(delete(&conn, "a", &new).unwrap(), 1);
         assert_eq!(list(&conn, "a").unwrap().len(), 1);
         let left: i64 = conn.query_row("SELECT COUNT(*) FROM transcript_segments WHERE version_id = ?1", [&new], |r| r.get(0)).unwrap();

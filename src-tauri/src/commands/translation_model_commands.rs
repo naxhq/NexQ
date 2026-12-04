@@ -3,22 +3,23 @@
 use tauri::{command, AppHandle, Manager};
 
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// List all OPUS-MT models with their download and activation status.
 #[command]
-pub async fn list_opus_mt_models(app: AppHandle) -> Result<String, String> {
+pub async fn list_opus_mt_models(app: AppHandle) -> Result<String, UserError> {
     let state = app.state::<AppState>();
     let mgr = state
         .opus_mt_manager
         .as_ref()
-        .ok_or("OPUS-MT manager not initialized")?;
+        .ok_or_else(|| UserError::new("translation.offlineNotReady"))?;
     let mgr = mgr
         .lock()
-        .map_err(|_| "OPUS-MT manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     let models = mgr.list_models();
     serde_json::to_string(&models)
-        .map_err(|e| format!("Failed to serialize models: {}", e))
+        .map_err(UserError::internal)
 }
 
 /// Start downloading an OPUS-MT model. Progress emitted via `model_download_progress` events.
@@ -26,16 +27,16 @@ pub async fn list_opus_mt_models(app: AppHandle) -> Result<String, String> {
 pub async fn download_opus_mt_model(
     app: AppHandle,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let mgr = state
         .opus_mt_manager
         .as_ref()
-        .ok_or("OPUS-MT manager not initialized")?;
+        .ok_or_else(|| UserError::new("translation.offlineNotReady"))?;
 
     let mut mgr = mgr
         .lock()
-        .map_err(|_| "OPUS-MT manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     mgr.download_model(&model_id, app.clone())
 }
@@ -45,16 +46,16 @@ pub async fn download_opus_mt_model(
 pub async fn cancel_opus_mt_download(
     app: AppHandle,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let mgr = state
         .opus_mt_manager
         .as_ref()
-        .ok_or("OPUS-MT manager not initialized")?;
+        .ok_or_else(|| UserError::new("translation.offlineNotReady"))?;
 
     let mut mgr = mgr
         .lock()
-        .map_err(|_| "OPUS-MT manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     mgr.cancel_download(&model_id);
     Ok(())
@@ -65,16 +66,16 @@ pub async fn cancel_opus_mt_download(
 pub async fn delete_opus_mt_model(
     app: AppHandle,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let mgr = state
         .opus_mt_manager
         .as_ref()
-        .ok_or("OPUS-MT manager not initialized")?;
+        .ok_or_else(|| UserError::new("translation.offlineNotReady"))?;
 
     let mut mgr = mgr
         .lock()
-        .map_err(|_| "OPUS-MT manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     mgr.delete_model(&model_id)
 }
@@ -84,7 +85,7 @@ pub async fn delete_opus_mt_model(
 pub async fn activate_opus_mt_model(
     app: AppHandle,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
 
     // Activate in the manager (persists to active_model.txt)
@@ -92,10 +93,10 @@ pub async fn activate_opus_mt_model(
         let mgr = state
             .opus_mt_manager
             .as_ref()
-            .ok_or("OPUS-MT manager not initialized")?;
+            .ok_or_else(|| UserError::new("translation.offlineNotReady"))?;
         let mut mgr = mgr
             .lock()
-            .map_err(|_| "OPUS-MT manager lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         mgr.activate_model(&model_id)?;
     }
 
@@ -105,7 +106,7 @@ pub async fn activate_opus_mt_model(
     if let Some(translation) = &state.translation {
         let mut router = translation
             .lock()
-            .map_err(|_| "Translation router lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
 
         router.set_opus_mt_active_model(Some(model_id.clone()));
 

@@ -193,6 +193,7 @@
     "missing": "Fehlt. Die Datei wurde verschoben oder gelöscht.",
     "off": "In den Einstellungen aus",
     "unreadable": "Konnte nicht gelesen werden",
+    "needsSignIn": "Anmeldung nötig",
     "reading": "Der Text wird gelesen",
     "indexingOf": "Es werden {{done}} von {{total}} indexiert",
     "indexing": "Wird indexiert",

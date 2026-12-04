@@ -15,7 +15,7 @@ pub async fn rebuild_rag_index(
         .ok_or_else(UserError::not_ready)?;
 
     {
-        let mut mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mut mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         if !mgr.config().enabled {
             let mut config = mgr.config().clone();
             config.enabled = true;
@@ -37,7 +37,7 @@ pub async fn rebuild_rag_index(
 
     // Clear existing index
     {
-        let db = db_arc.lock().map_err(|e| e.to_string())?;
+        let db = db_arc.lock().map_err(|_| UserError::busy())?;
         RagManager::clear_index(db.connection())?;
     }
 
@@ -49,7 +49,7 @@ pub async fn rebuild_rag_index(
         if !text.is_empty() {
             // Extract config under brief lock, then drop guard before await
             let (config, embedder_url) = {
-                let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+                let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
                 (mgr.config().clone(), mgr.embedder_url())
             };
             RagManager::index_file_async(
@@ -87,7 +87,7 @@ pub async fn rebuild_file_index(
 
     // Remove existing index for this file
     {
-        let db = db_arc.lock().map_err(|e| e.to_string())?;
+        let db = db_arc.lock().map_err(|_| UserError::busy())?;
         RagManager::remove_file_index(db.connection(), &resource_id)?;
     }
 
@@ -99,7 +99,7 @@ pub async fn rebuild_file_index(
         let resources = ctx_mgr.list_resources();
         let resource = resources.iter()
             .find(|r| r.id == resource_id)
-            .ok_or_else(|| format!("Resource {} not found", resource_id))?;
+            .ok_or_else(|| UserError::new("library.documentNotFound"))?;
         (resource.file_path.clone(), resource.file_type.clone(), resource.name.clone())
     };
 
@@ -109,7 +109,7 @@ pub async fn rebuild_file_index(
 
     if !text.is_empty() {
         let (config, embedder_url) = {
-            let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+            let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
             (mgr.config().clone(), mgr.embedder_url())
         };
         RagManager::index_file_async(
@@ -139,7 +139,7 @@ pub async fn clear_rag_index(
     let db_arc = state.database.as_ref()
         .ok_or_else(UserError::db_not_ready)?;
 
-    let db = db_arc.lock().map_err(|e| e.to_string())?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
     RagManager::clear_index(db.connection())?;
 
     log::info!("RAG index cleared");
@@ -159,7 +159,7 @@ pub async fn get_rag_status(
         .map(|c| c.list_resources().len())
         .unwrap_or(0);
 
-    let db = db_arc.lock().map_err(|e| e.to_string())?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
     let mut status = RagManager::get_status(db.connection())?;
 
     // Use context manager count as total_files (context_resources DB table may be empty)
@@ -180,7 +180,7 @@ pub async fn test_rag_search(
         .ok_or_else(UserError::db_not_ready)?;
 
     let (config, embedder_url, model) = {
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         (mgr.config().clone(), mgr.embedder_url(), mgr.embedding_model())
     };
 
@@ -197,7 +197,7 @@ pub async fn get_rag_config(
     let rag_arc = state.rag.as_ref()
         .ok_or_else(UserError::not_ready)?;
 
-    let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+    let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
     let config = mgr.config();
 
     serde_json::to_string(config)
@@ -215,7 +215,7 @@ pub async fn update_rag_config(
     let new_config: RagConfig = serde_json::from_str(&config_json)
         .map_err(UserError::internal)?;
 
-    let mut mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+    let mut mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
     mgr.update_config(new_config);
 
     log::info!("RAG config updated");
@@ -229,7 +229,7 @@ pub async fn test_ollama_embedding_connection(
     let base_url = {
         let rag_arc = state.rag.as_ref()
             .ok_or_else(UserError::not_ready)?;
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         mgr.embedder_url()
     };
 
@@ -248,11 +248,11 @@ pub async fn pull_embedding_model(
     let base_url = {
         let rag_arc = state.rag.as_ref()
             .ok_or_else(UserError::not_ready)?;
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         mgr.embedder_url()
     };
 
-    OllamaEmbedder::pull_model(&base_url, &model, app_handle).await.map_err(UserError::from)
+    OllamaEmbedder::pull_model(&base_url, &model, app_handle).await
 }
 
 /// Remove the RAG index for a single file without touching other files.
@@ -265,7 +265,7 @@ pub async fn remove_file_rag_index(
     let db_arc = state.database.as_ref()
         .ok_or_else(UserError::db_not_ready)?;
 
-    let db = db_arc.lock().map_err(|e| e.to_string())?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
     RagManager::remove_file_index(db.connection(), &resource_id)?;
 
     log::info!("RAG index removed for resource {}", resource_id);
@@ -299,7 +299,7 @@ pub async fn test_rag_answer(
         .ok_or_else(UserError::db_not_ready)?;
 
     let (config, embedder_url, emb_model) = {
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         (mgr.config().clone(), mgr.embedder_url(), mgr.embedding_model())
     };
 
@@ -330,7 +330,7 @@ pub async fn test_rag_answer(
     if let Some(ref provider_str) = llm_provider {
         let requested = provider_str.to_lowercase();
         let current_type = {
-            let router = llm_arc.lock().map_err(|e| e.to_string())?;
+            let router = llm_arc.lock().map_err(|_| UserError::busy())?;
             router.active_provider_type().map(|pt| pt.as_str().to_string())
         };
 
@@ -365,7 +365,7 @@ pub async fn test_rag_answer(
     }
 
     let (provider_arc, model_name, provider_name) = {
-        let router = llm_arc.lock().map_err(|e| e.to_string())?;
+        let router = llm_arc.lock().map_err(|_| UserError::busy())?;
         let model_name = llm_model.clone()
             .unwrap_or_else(|| router.active_model().to_string());
         let model_ok = match &temp_provider {
@@ -379,7 +379,7 @@ pub async fn test_rag_answer(
             Some((provider, display)) => (provider, model_name, display),
             None => {
                 let provider = router.get_provider()
-                    .map_err(|e| format!("No active LLM provider: {}", e))?;
+                    .map_err(|e| UserError::new("ai.noActiveProvider").with("reason", e.to_string()))?;
                 let ptype = router.active_provider_type()
                     .map(|pt| pt.display_name().to_string())
                     .unwrap_or_else(|| "Unknown".to_string());

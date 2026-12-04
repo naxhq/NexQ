@@ -7,6 +7,8 @@ use tauri::{AppHandle, Emitter};
 use thiserror::Error;
 use tokio::sync::Notify;
 
+use crate::user_error::UserError;
+
 pub use super::thinking::ThinkingSetting;
 
 /// Per-request generation parameters.
@@ -354,6 +356,54 @@ pub enum LLMError {
     ProviderError(String),
 }
 
+impl LLMError {
+    /// The text of the failure without the lead-in of its kind ("Authentication failed: ").
+    pub fn detail(&self) -> String {
+        match self {
+            LLMError::HttpError(e) => error_text(e),
+            LLMError::JsonError(e) => e.to_string(),
+            LLMError::NotConfigured(s)
+            | LLMError::AuthError(s)
+            | LLMError::ConnectionFailed(s)
+            | LLMError::InvalidResponse(s)
+            | LLMError::ProviderError(s) => s.clone(),
+            LLMError::Cancelled => self.to_string(),
+        }
+    }
+
+    /// A sentence of NexQ's own the error carries (one with a code of its own), if it has one.
+    pub fn coded(&self) -> Option<UserError> {
+        match self {
+            LLMError::NotConfigured(s) | LLMError::AuthError(s) | LLMError::ConnectionFailed(s) | LLMError::InvalidResponse(s) | LLMError::ProviderError(s) => {
+                Some(UserError::from(s.clone())).filter(|u| !u.code.is_empty())
+            }
+            _ => None,
+        }
+    }
+
+    /// The message for the user: NexQ's own sentence when the error carries one, else `wrap` of the provider's text.
+    pub fn user_error(&self, wrap: impl FnOnce(String) -> UserError) -> UserError {
+        self.coded().unwrap_or_else(|| wrap(self.detail()))
+    }
+}
+
+/// A provider failure as a message for the user: NexQ's own sentence keeps its code, the provider's
+/// own text goes in as the reason.
+impl From<LLMError> for UserError {
+    fn from(e: LLMError) -> Self {
+        match &e {
+            LLMError::NotConfigured(_) => e.user_error(|r| UserError::because("ai.notConfigured", r)),
+            LLMError::AuthError(_) => e.user_error(|r| UserError::because("ai.authFailed", r)),
+            LLMError::ConnectionFailed(_) => e.user_error(|r| UserError::because("ai.connectionFailed", r)),
+            LLMError::InvalidResponse(_) => e.user_error(|r| UserError::because("ai.invalidResponse", r)),
+            LLMError::ProviderError(_) => e.user_error(|r| UserError::because("ai.providerError", r)),
+            LLMError::HttpError(_) => UserError::because("ai.requestFailed", e.detail()),
+            LLMError::JsonError(_) => UserError::because("ai.invalidResponse", e.detail()),
+            LLMError::Cancelled => UserError::new("ai.cancelled"),
+        }
+    }
+}
+
 impl Serialize for LLMError {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -498,6 +548,11 @@ pub trait LLMProvider: Send + Sync {
 
     /// Tests whether the provider is reachable and properly configured
     async fn test_connection(&self) -> Result<bool, LLMError>;
+
+    /// [`test_connection`](Self::test_connection) with a failure the window shows in its own language.
+    async fn test_connection_coded(&self) -> Result<bool, UserError> {
+        self.test_connection().await.map_err(UserError::from)
+    }
 
     /// Streams a completion response. Tokens, end and errors go through
     /// `emit_token` / `emit_end` / `emit_error`, which tag events with

@@ -8,6 +8,7 @@ use serde::Serialize;
 use tauri::{command, State};
 
 use crate::state::AppState;
+use crate::user_error::UserError;
 use crate::stt::local_engines::model_registry::{get_model, SPEAKER_ENGINE, SPEAKER_MODEL_ID};
 
 /// What the setting shows about the speaker model.
@@ -22,7 +23,7 @@ pub struct SpeakerModelStatus {
 
 /// Turns the feature on or off for meetings that start from now on.
 #[command]
-pub async fn set_local_diarization(enabled: bool, state: State<'_, AppState>) -> Result<(), String> {
+pub async fn set_local_diarization(enabled: bool, state: State<'_, AppState>) -> Result<(), UserError> {
     state.local_diarization.store(enabled, Ordering::Relaxed);
     log::info!("Tell speakers apart on this PC: {}", if enabled { "on" } else { "off" });
     Ok(())
@@ -30,8 +31,8 @@ pub async fn set_local_diarization(enabled: bool, state: State<'_, AppState>) ->
 
 /// The speaker model and whether it is on this PC.
 #[command]
-pub async fn get_speaker_model_status(state: State<'_, AppState>) -> Result<SpeakerModelStatus, String> {
-    let def = get_model(SPEAKER_ENGINE, SPEAKER_MODEL_ID).ok_or("The speaker model is not registered")?;
+pub async fn get_speaker_model_status(state: State<'_, AppState>) -> Result<SpeakerModelStatus, UserError> {
+    let def = get_model(SPEAKER_ENGINE, SPEAKER_MODEL_ID).ok_or_else(|| UserError::internal("The speaker model is not registered"))?;
     Ok(SpeakerModelStatus {
         engine: def.engine.to_string(),
         model_id: def.model_id.to_string(),

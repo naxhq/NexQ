@@ -919,8 +919,18 @@ async fn closing_a_chat_waits_for_its_turn_in_flight_and_keeps_usage() {
 fn error_kinds_and_texts() {
     assert_eq!(AiRunError::Preempted.kind(), "preempted");
     assert_eq!(AiRunError::Cancelled.kind(), "cancelled");
-    assert!(AiRunError::TooLong { needed: 10, window: 5 }.to_string().contains("window (5 tokens)"));
+    assert!(AiRunError::TooLong { needed: 10, window: 5 }.to_string().contains("window of 5 tokens"));
     assert!(AiRunError::TooLong { needed: 10, window: 0 }.to_string().contains("too long"));
+    // the errors NexQ words itself carry a code the window translates
+    let long = AiRunError::TooLong { needed: 10, window: 5 }.user_error();
+    assert_eq!((long.code.as_str(), long.params.get("window").and_then(|v| v.as_u64())), ("aiRun.tooLong", Some(5)));
+    assert_eq!(AiRunError::TooLong { needed: 10, window: 0 }.user_error().code, "aiRun.tooLongNoWindow");
+    assert_eq!(AiRunError::Preempted.user_error().code, "aiRun.preempted");
+    let own = AiRunError::Unavailable { message: crate::user_error::UserError::new("ai.customEndpointNoAddress").message };
+    assert_eq!(own.user_error().code, "ai.customEndpointNoAddress");
+    assert_eq!(AiRunError::Other { message: "a provider said this".into() }.user_error().code, "");
+    let no_key = AiRunError::NoKey { provider: "openai".into(), message: crate::user_error::UserError::new("ai.noProviderKeySaved").with("provider", "OpenAI").message };
+    assert_eq!(no_key.user_error().code, "ai.noProviderKeySaved");
     let u = AiUsage { input_tokens: 5, output_tokens: 3, cache_read_tokens: 10, cache_write_tokens: 1, ..Default::default() };
     assert_eq!((u.prompt_tokens(), u.billable_new_tokens()), (16, 8));
     assert_eq!(thinking_for_effort(Some("xhigh")), ThinkingSetting::High);

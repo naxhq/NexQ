@@ -10,6 +10,8 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use crate::user_error::UserError;
+
 /// Extensions an export may have.
 pub const EXTENSIONS: &[&str] = &["md", "srt", "vtt", "json"];
 /// Largest export accepted, in bytes.
@@ -55,23 +57,23 @@ pub fn numbered_name(stem: &str, ext: &str, exists: &dyn Fn(&str) -> bool) -> St
 }
 
 /// The extension (lower case, no dot) when it is allowed and the content is not too large.
-fn check_input(ext: &str, content: &str) -> Result<String, String> {
+fn check_input(ext: &str, content: &str) -> Result<String, UserError> {
     let ext = ext.trim_start_matches('.').to_lowercase();
     if !EXTENSIONS.contains(&ext.as_str()) {
-        return Err(format!("Can't export as .{ext}"));
+        return Err(format!("Can't export as .{ext}").into());
     }
     if content.len() > MAX_CONTENT_BYTES {
-        return Err(format!("The export is too large ({} MB at most)", MAX_CONTENT_BYTES / (1024 * 1024)));
+        return Err(UserError::new("export.tooLarge").with("megabytes", (MAX_CONTENT_BYTES / (1024 * 1024)) as u64));
     }
     Ok(ext)
 }
 
 /// Writes `content` to `folder/<stem>.<ext>` without overwriting anything and
 /// returns the path written.
-pub fn write_unique(folder: &Path, stem: &str, ext: &str, content: &str) -> Result<PathBuf, String> {
+pub fn write_unique(folder: &Path, stem: &str, ext: &str, content: &str) -> Result<PathBuf, UserError> {
     let ext = check_input(ext, content)?;
     if folder.as_os_str().is_empty() {
-        return Err("No export folder is chosen".to_string());
+        return Err("No export folder is chosen".into());
     }
     std::fs::create_dir_all(folder).map_err(|e| format!("Can't use the export folder: {e}"))?;
     let stem = safe_stem(stem);
@@ -84,16 +86,16 @@ pub fn write_unique(folder: &Path, stem: &str, ext: &str, content: &str) -> Resu
                 if path.parent() != Some(folder) {
                     drop(file);
                     let _ = std::fs::remove_file(&path);
-                    return Err("The export name is not valid".to_string());
+                    return Err("The export name is not valid".into());
                 }
                 file.write_all(content.as_bytes()).map_err(|e| format!("Couldn't write the export: {e}"))?;
                 return Ok(path);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(format!("Couldn't write the export: {e}")),
+            Err(e) => return Err(format!("Couldn't write the export: {e}").into()),
         }
     }
-    Err("Couldn't find a free file name".to_string())
+    Err("Couldn't find a free file name".into())
 }
 
 /// Credential name the export folder is kept under. It is in the backend-only list of
@@ -247,11 +249,11 @@ pub fn protected_folders(app_dirs: &[PathBuf]) -> Vec<PathBuf> {
 /// extension outside [`EXTENSIONS`], a too large content and a folder that is (or
 /// is inside) one of `protected`, checked again after the folder is created and
 /// resolved (symlinks, `..`). The file name never leaves the folder.
-pub fn write_export(configured: &Path, protected: &[PathBuf], stem: &str, ext: &str, content: &str) -> Result<PathBuf, String> {
+pub fn write_export(configured: &Path, protected: &[PathBuf], stem: &str, ext: &str, content: &str) -> Result<PathBuf, UserError> {
     let refused = || "That folder can't be used for exports".to_string();
     check_folder_path(configured)?;
     if is_protected(configured, protected) {
-        return Err(refused());
+        return Err(refused().into());
     }
     // before the folder is touched
     check_input(ext, content)?;
@@ -260,7 +262,7 @@ pub fn write_export(configured: &Path, protected: &[PathBuf], stem: &str, ext: &
     // where it really is (a link into .ssh, a share) is checked again
     check_folder_path(&plain_path(&canonical))?;
     if is_protected(&canonical, protected) {
-        return Err(refused());
+        return Err(refused().into());
     }
     write_unique(&canonical, stem, ext, content)
 }
@@ -470,7 +472,7 @@ mod tests {
         assert!(write_export(Path::new("exports"), &[], "x", "md", "x").is_err());
         // too large
         let big = "x".repeat(MAX_CONTENT_BYTES + 1);
-        assert!(write_export(&out, &[], "big", "md", &big).unwrap_err().contains("too large"));
+        assert!(write_export(&out, &[], "big", "md", &big).unwrap_err().is("export.tooLarge"));
         assert!(!canonical_out.join("big.md").exists());
         let at_cap = "x".repeat(MAX_CONTENT_BYTES);
         assert!(write_export(&out, &[], "cap", "md", &at_cap).is_ok());

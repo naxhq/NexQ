@@ -18,9 +18,9 @@
 //! `AppHandle` every `stream_completion` call already receives, so
 //! `create_provider` needs no access to `AppState`.
 
-use super::detect::{claude_status, find_current_claude, ClaudeBinaryError, ClaudeLogin, API_BILLED_NOTE};
+use super::detect::{claude_status, find_current_claude, outdated_error, ClaudeBinaryError, ClaudeLogin};
 use super::models::ModelCatalog;
-use super::status::{probe_kind, CODEX_API_KEY_NOTE};
+use super::status::probe_kind;
 use super::CliAgentKind;
 use super::manager::{AgentSessionManager, OnDelta, SessionInit, SessionKey, SessionScope, Tier};
 use super::protocol::{AgentErrorKind, TurnResult};
@@ -31,6 +31,7 @@ use crate::llm::provider::{
     StreamUsage, TokenSink,
 };
 use crate::state::AppState;
+use crate::user_error::UserError;
 use std::sync::Arc;
 use std::time::Instant;
 use tauri::Manager;
@@ -77,20 +78,76 @@ impl CliAgentProvider {
     pub fn kind(&self) -> CliAgentKind {
         self.kind
     }
+
+    /// Is the CLI installed, current and logged in to a subscription? No model call.
+    async fn check(&self) -> Result<(), Refusal> {
+        let kind = self.kind;
+        let agent = kind.short_name();
+        if kind != CliAgentKind::Claude {
+            return match probe_kind(kind).await {
+                Ok(()) => Ok(()),
+                Err(AgentErrorKind::NotInstalled) => Err(Refusal::NotConfigured(UserError::new("cliAgent.notInstalled").with("agent", agent))),
+                Err(AgentErrorKind::Outdated) => Err(Refusal::NotConfigured(
+                    UserError::new("cliAgent.notTested")
+                        .with("agent", agent)
+                        .with("release", super::acp::opencode::tested_line())
+                        .with("command", super::acp::opencode::install_command()),
+                )),
+                // An API-key login reads the same here; the status card tells them apart.
+                Err(AgentErrorKind::NotLoggedIn) if kind == CliAgentKind::Codex => Err(Refusal::Auth(UserError::new("cliAgent.codexApiKey"))),
+                Err(AgentErrorKind::NotLoggedIn) => Err(Refusal::Auth(login_hint(kind))),
+                Err(_) => Err(Refusal::Connection(UserError::new("cliAgent.checkFailed").with("agent", agent))),
+            };
+        }
+        let bin = match tokio::task::spawn_blocking(find_current_claude).await.ok() {
+            Some(Ok(bin)) => bin,
+            // Too old to launch: said plainly, never as connected.
+            Some(Err(ClaudeBinaryError::TooOld(message))) => return Err(Refusal::NotConfigured(outdated_error(&message))),
+            Some(Err(ClaudeBinaryError::NotFound)) | None => {
+                return Err(Refusal::NotConfigured(UserError::new("cliAgent.notInstalled").with("agent", agent)))
+            }
+        };
+        let (_version, auth) = claude_status(&bin)
+            .await
+            .map_err(|reason| Refusal::Connection(UserError::because("cliAgent.checkFailedWith", reason).with("agent", agent)))?;
+        match auth.login {
+            ClaudeLogin::Subscription => Ok(()),
+            ClaudeLogin::LoggedOut => Err(Refusal::Auth(login_hint(kind))),
+            // Usable, but never reported as connected to the subscription.
+            ClaudeLogin::ApiBilled => Err(Refusal::Auth(UserError::new("cliAgent.claudeApiBilled"))),
+        }
+    }
 }
 
 /// What a missing login is told to do, per CLI.
-fn login_hint(kind: CliAgentKind) -> String {
+fn login_hint(kind: CliAgentKind) -> UserError {
     match kind {
-        CliAgentKind::Claude => "Claude CLI is not logged in. Run `claude` in a terminal to log in.".into(),
-        CliAgentKind::Codex => {
-            "Codex CLI is not logged in. Run `codex login` in a terminal and choose Sign in with ChatGPT.".into()
+        CliAgentKind::Claude => UserError::new("cliAgent.claudeLoggedOut"),
+        CliAgentKind::Codex => UserError::new("cliAgent.codexLoggedOut"),
+        CliAgentKind::Antigravity => UserError::new("cliAgent.antigravityLoggedOut"),
+        CliAgentKind::OpenCode => UserError::new("cliAgent.openCodeLoggedOut"),
+    }
+}
+
+/// Why a CLI agent is not connected, with the kind of provider error callers handle.
+enum Refusal {
+    NotConfigured(UserError),
+    Auth(UserError),
+    Connection(UserError),
+}
+
+impl Refusal {
+    fn into_llm(self) -> LLMError {
+        match self {
+            Refusal::NotConfigured(e) => LLMError::NotConfigured(e.message),
+            Refusal::Auth(e) => LLMError::AuthError(e.message),
+            Refusal::Connection(e) => LLMError::ConnectionFailed(e.message),
         }
-        CliAgentKind::Antigravity => {
-            "Antigravity CLI is not logged in. Run `agy` in a terminal and sign in with Google.".into()
-        }
-        CliAgentKind::OpenCode => {
-            "OpenCode has no provider signed in. Run `opencode auth login` in a terminal and pick a provider.".into()
+    }
+
+    fn user(self) -> UserError {
+        match self {
+            Refusal::NotConfigured(e) | Refusal::Auth(e) | Refusal::Connection(e) => e,
         }
     }
 }
@@ -283,49 +340,11 @@ impl LLMProvider for CliAgentProvider {
     /// A Claude login that bills an API account still works for requests, but
     /// is reported as an error here, never as connected. No model call.
     async fn test_connection(&self) -> Result<bool, LLMError> {
-        let kind = self.kind;
-        if kind != CliAgentKind::Claude {
-            return match probe_kind(kind).await {
-                Ok(()) => Ok(true),
-                Err(AgentErrorKind::NotInstalled) => {
-                    Err(LLMError::NotConfigured(format!("{} CLI is not installed", kind.short_name())))
-                }
-                Err(AgentErrorKind::Outdated) => Err(LLMError::NotConfigured(format!(
-                    "The {} on this PC is not a release NexQ is tested with ({}). Install that one with {}, then check again.",
-                    kind.short_name(),
-                    super::acp::opencode::tested_line(),
-                    super::acp::opencode::install_command()
-                ))),
-                Err(AgentErrorKind::NotLoggedIn) if kind == CliAgentKind::Codex => {
-                    // An API-key login reads the same here; the status card tells them apart.
-                    Err(LLMError::AuthError(format!("{} {CODEX_API_KEY_NOTE}", login_hint(kind))))
-                }
-                Err(AgentErrorKind::NotLoggedIn) => Err(LLMError::AuthError(login_hint(kind))),
-                Err(other) => Err(LLMError::ConnectionFailed(format!(
-                    "Could not check {} ({other:?})",
-                    kind.short_name()
-                ))),
-            };
-        }
-        let bin = match tokio::task::spawn_blocking(find_current_claude).await.ok() {
-            Some(Ok(bin)) => bin,
-            // Too old to launch: said plainly, never as connected.
-            Some(Err(ClaudeBinaryError::TooOld(message))) => return Err(LLMError::NotConfigured(message)),
-            Some(Err(ClaudeBinaryError::NotFound)) | None => {
-                return Err(LLMError::NotConfigured("Claude CLI is not installed".to_string()))
-            }
-        };
-        let (_version, auth) = claude_status(&bin)
-            .await
-            .map_err(LLMError::ConnectionFailed)?;
-        match auth.login {
-            ClaudeLogin::Subscription => Ok(true),
-            ClaudeLogin::LoggedOut => Err(LLMError::AuthError(
-                "Claude CLI is not logged in. Run `claude` in a terminal to log in.".to_string(),
-            )),
-            // Usable, but never reported as connected to the subscription.
-            ClaudeLogin::ApiBilled => Err(LLMError::AuthError(API_BILLED_NOTE.to_string())),
-        }
+        self.check().await.map(|_| true).map_err(Refusal::into_llm)
+    }
+
+    async fn test_connection_coded(&self) -> Result<bool, UserError> {
+        self.check().await.map(|_| true).map_err(Refusal::user)
     }
 
     async fn stream_completion(
