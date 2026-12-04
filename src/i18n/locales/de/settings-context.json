@@ -65,8 +65,8 @@
       "label": "Download des Embedding-Modells",
       "description": "Das ausgewählte Modell in Ollama laden.",
       "button": "Modell laden",
-      "pulling": "Wird geladen...",
-      "connecting": "Verbindung wird hergestellt...",
+      "pulling": "Wird geladen…",
+      "connecting": "Verbindung wird hergestellt…",
       "help": "Lädt das ausgewählte Embedding-Modell in Ollama. Dafür sind einmalig eine Internetverbindung und etwas Speicherplatz nötig."
     }
   },

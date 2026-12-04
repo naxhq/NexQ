@@ -20,7 +20,7 @@
     "nowIs": "{{action}} ahora es {{keys}}",
     "resetDone": "Atajos restablecidos a sus valores predeterminados",
     "pressFor": "Pulsa una tecla para {{action}}. Esc cancela.",
-    "pressKey": "Pulsa una tecla...",
+    "pressKey": "Pulsa una tecla…",
     "changeFor": "Cambiar el atajo de {{action}}, actualmente {{keys}}",
     "cancel": "Cancelar",
     "footer": "Los cambios se guardan automáticamente. Las teclas de acción no se activan mientras escribes en un cuadro de texto.",

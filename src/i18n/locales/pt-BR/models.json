@@ -11,7 +11,7 @@
       "description": "Dicas de grafia ou estilo, até cerca de {{tokens}} tokens. Seu Vocabulário é adicionado depois dele.",
       "help": "Dicas enviadas ao Groq a cada solicitação, como grafias ou o assunto, no idioma do áudio. Seu Vocabulário é adicionado depois deste texto, dentro do mesmo limite de {{tokens}} tokens.",
       "default": "Vazio",
-      "placeholder": "ex.: NexQ, Tauri, WASAPI, transcrição...",
+      "placeholder": "ex.: NexQ, Tauri, WASAPI, transcrição…",
       "count": "~{{n}} tokens (máx. {{max}})"
     }
   },
@@ -34,7 +34,7 @@
     "licenseLabel": "Licença"
   },
   "manager": {
-    "loading": "Carregando modelos locais...",
+    "loading": "Carregando modelos locais…",
     "addFile": "Adicionar arquivo de modelo…",
     "addFileHelp": "Adiciona um arquivo de modelo do whisper.cpp (.bin). O NexQ o testa em um trecho de exemplo e depois guarda uma cópia.",
     "addFolder": "Adicionar pasta de modelo…",
@@ -120,7 +120,7 @@
     "filter": "Filtrar por idioma de origem",
     "filterHelp": "Mostra só os modelos de tradução que partem deste idioma.",
     "none": "Nenhum modelo encontrado para este filtro.",
-    "loading": "Carregando modelos...",
+    "loading": "Carregando modelos…",
     "activeBanner": "Ativo: {{name}}",
     "size": "~{{size}} MB",
     "downloadFailedFor": "Falha no download de {{model}}",

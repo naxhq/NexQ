@@ -1,6 +1,6 @@
 {
   "app": {
-    "starting": "Iniciando o NexQ...",
+    "starting": "Iniciando o NexQ…",
     "couldntEndMeeting": "Não foi possível encerrar a reunião",
     "errorApp": "O NexQ encontrou um erro",
     "errorOverlay": "Falha ao carregar a sobreposição",
@@ -22,7 +22,7 @@
     "volumeValue": "Volume: {{percent}}%",
     "cycleSpeed": "Alternar velocidade de reprodução",
     "download": "Baixar gravação",
-    "processing": "Processando áudio...",
+    "processing": "Processando áudio…",
     "help": {
       "play": "Reproduz a gravação.",
       "pause": "Pausa a gravação.",
@@ -70,7 +70,7 @@
     "openSeparate": "Abrir em janela separada",
     "closeEsc": "Fechar (Esc)",
     "closeLabel": "Fechar o log de desenvolvimento",
-    "waiting": "Aguardando eventos de fala...",
+    "waiting": "Aguardando eventos de fala…",
     "noEntries": "Nenhuma entrada de {{category}}"
   },
   "errorBoundary": {
@@ -312,7 +312,7 @@
     "ollamaConnectFailed": "Falha ao conectar ao Ollama",
     "indexRebuilt": "Índice recriado com êxito",
     "indexCleared": "Índice limpo",
-    "pulling": "Baixando o modelo \"{{model}}\"...",
+    "pulling": "Baixando o modelo \"{{model}}\"…",
     "pulled": "Modelo \"{{model}}\" baixado com êxito",
     "pullFailed": "Falha ao baixar o modelo: {{error}}"
   },

@@ -1,6 +1,6 @@
 {
   "container": {
-    "loading": "Carregando dados da reunião...",
+    "loading": "Carregando dados da reunião…",
     "notFound": "Reunião não encontrada",
     "demoNotFound": "Reunião de demonstração não encontrada",
     "loadFailed": "Falha ao carregar a reunião",
@@ -125,7 +125,7 @@
     }
   },
   "summary": {
-    "generating": "Gerando resumo...",
+    "generating": "Gerando resumo…",
     "cancel": "Cancelar",
     "regenerate": "Gerar resumo de novo",
     "aiGenerated": "Gerado por IA",
@@ -192,7 +192,7 @@
   "bookmarks": {
     "none": "Ainda sem marcadores",
     "noneHint": "Você pode adicionar marcadores na aba Transcrição",
-    "analyzing": "Analisando...",
+    "analyzing": "Analisando…",
     "suggestAll": "Sugerir marcadores",
     "suggest": "Sugerir",
     "count_one": "{{count}} marcador",
@@ -203,7 +203,7 @@
     "accept": "Aceitar sugestão",
     "dismiss": "Dispensar sugestão",
     "goTo": "Ir para este momento na transcrição",
-    "notePlaceholder": "Adicione uma nota...",
+    "notePlaceholder": "Adicione uma nota…",
     "clickToEdit": "Clique para editar a nota",
     "noNote": "Sem nota. Clique para adicionar",
     "editNote": "Editar nota",
@@ -230,7 +230,7 @@
     "confirmReplace_other": "Isto vai substituir {{count}} tarefas existentes. Continuar?",
     "replaceTitle": "Substituir as tarefas?",
     "replaceConfirm": "Substituir",
-    "analyzing": "Analisando a transcrição...",
+    "analyzing": "Analisando a transcrição…",
     "extractingHint": "Extraindo tarefas, atribuições e acompanhamentos",
     "cancel": "Cancelar",
     "tryAgain": "Tentar novamente",

@@ -20,7 +20,7 @@
     "nowIs": "{{action}} agora é {{keys}}",
     "resetDone": "Atalhos redefinidos para os padrões",
     "pressFor": "Pressione uma tecla para {{action}}. Esc cancela.",
-    "pressKey": "Pressione uma tecla...",
+    "pressKey": "Pressione uma tecla…",
     "changeFor": "Alterar o atalho de {{action}}, atualmente {{keys}}",
     "cancel": "Cancelar",
     "footer": "As alterações são salvas automaticamente. As teclas de ação não disparam enquanto você digita em uma caixa de texto.",

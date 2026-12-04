@@ -91,8 +91,8 @@
       "bearerLabel": "Token",
       "apiKeyLabel": "Clave de API",
       "help": "Se guarda en el llavero del sistema y solo se envía a la dirección de arriba. Se quitan los espacios alrededor.",
-      "bearerPlaceholder": "Token Bearer...",
-      "apiKeyPlaceholder": "Clave de API..."
+      "bearerPlaceholder": "Token Bearer…",
+      "apiKeyPlaceholder": "Clave de API…"
     }
   },
   "local": {
@@ -121,9 +121,9 @@
     "label": "Modelo",
     "help": "El modelo que escribe las respuestas. Los modelos más grandes responden mejor, pero son más lentos y cuestan más.",
     "default": "El último que se usó con este proveedor",
-    "placeholder": "Selecciona un modelo...",
+    "placeholder": "Selecciona un modelo…",
     "filterEmpty": "Ningún modelo coincide",
-    "loading": "Cargando modelos...",
+    "loading": "Cargando modelos…",
     "loadHint": "Haz clic en \"Cargar modelos\" para obtener los modelos disponibles",
     "noTextModels": "No se encontraron modelos de texto",
     "noChatModels": "No se encontraron modelos de chat (se filtraron los modelos solo de embeddings)",
@@ -146,7 +146,7 @@
       "search": {
         "label": "Buscar",
         "help": "Encuentra modelos por nombre, fabricante o descripción mientras escribes.",
-        "placeholder": "Buscar modelos..."
+        "placeholder": "Buscar modelos…"
       },
       "sort": {
         "label": "Ordenar por",

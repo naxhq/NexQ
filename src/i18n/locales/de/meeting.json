@@ -1,6 +1,6 @@
 {
   "container": {
-    "loading": "Meeting-Daten werden geladen...",
+    "loading": "Meeting-Daten werden geladen…",
     "notFound": "Meeting nicht gefunden",
     "demoNotFound": "Demo-Meeting nicht gefunden",
     "loadFailed": "Das Meeting konnte nicht geladen werden",
@@ -124,7 +124,7 @@
     }
   },
   "summary": {
-    "generating": "Zusammenfassung wird erstellt...",
+    "generating": "Zusammenfassung wird erstellt…",
     "cancel": "Abbrechen",
     "regenerate": "Zusammenfassung neu erstellen",
     "aiGenerated": "KI-generiert",
@@ -191,7 +191,7 @@
   "bookmarks": {
     "none": "Noch keine Lesezeichen",
     "noneHint": "Sie können Lesezeichen auf der Registerkarte Transkript hinzufügen",
-    "analyzing": "Wird analysiert...",
+    "analyzing": "Wird analysiert…",
     "suggestAll": "Lesezeichen vorschlagen",
     "suggest": "Vorschlagen",
     "count_one": "{{count}} Lesezeichen",
@@ -201,7 +201,7 @@
     "accept": "Vorschlag übernehmen",
     "dismiss": "Vorschlag ausblenden",
     "goTo": "Zu diesem Moment im Transkript gehen",
-    "notePlaceholder": "Notiz hinzufügen...",
+    "notePlaceholder": "Notiz hinzufügen…",
     "clickToEdit": "Zum Bearbeiten der Notiz klicken",
     "noNote": "Keine Notiz. Zum Hinzufügen klicken",
     "editNote": "Notiz bearbeiten",
@@ -227,7 +227,7 @@
     "confirmReplace_other": "Dadurch werden {{count}} vorhandene Aufgaben ersetzt. Fortfahren?",
     "replaceTitle": "Die Aufgaben ersetzen?",
     "replaceConfirm": "Ersetzen",
-    "analyzing": "Transkript wird analysiert...",
+    "analyzing": "Transkript wird analysiert…",
     "extractingHint": "Aufgaben, Zuweisungen und Nachfassaktionen werden extrahiert",
     "cancel": "Abbrechen",
     "tryAgain": "Erneut versuchen",

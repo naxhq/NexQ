@@ -68,7 +68,7 @@ describe("useAskImages with OpenCode", () => {
     useOpenCode("deepseek/deepseek-chat", [model("deepseek/deepseek-chat", false)]);
     const { result } = renderHook(() => useAskImages());
     expect(result.current.canAttach).toBe(false);
-    expect(askPlaceholder(result.current.canAttach)).toBe("Ask about the meeting...");
+    expect(askPlaceholder(result.current.canAttach)).toBe("Ask about the meeting…");
     await act(async () => result.current.onPaste(paste([png("a")]).event));
     await new Promise((r) => setTimeout(r, 50));
     expect(result.current.images).toHaveLength(0);
@@ -137,7 +137,7 @@ describe("useAskImages", () => {
   it("mentions screenshots in the placeholder only when images can be attached", () => {
     expect(askPlaceholder(true)).toBe("Ask or paste a screenshot");
     expect(askPlaceholder(true).length).toBeLessThanOrEqual(26);
-    expect(askPlaceholder(false)).toBe("Ask about the meeting...");
+    expect(askPlaceholder(false)).toBe("Ask about the meeting…");
   });
 
   it("lets text through when the clipboard has text and a picture (Excel, Word, web)", async () => {

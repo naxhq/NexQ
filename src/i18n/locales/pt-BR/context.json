@@ -29,7 +29,7 @@
       "approxTokens_one": "~{{count}} token",
       "approxTokens_many": "~{{count}} de tokens",
       "approxTokens_other": "~{{count}} tokens",
-      "placeholder": "Adicione instruções personalizadas para as respostas da IA..."
+      "placeholder": "Adicione instruções personalizadas para as respostas da IA…"
     },
     "upload": {
       "choose": "Escolher arquivos",
@@ -114,19 +114,19 @@
           "query": "Faça um breve resumo dos documentos enviados"
         }
       },
-      "placeholder": "Faça uma pergunta sobre seus documentos...",
+      "placeholder": "Faça uma pergunta sobre seus documentos…",
       "ask": "Perguntar",
-      "searching": "Pesquisando...",
-      "generating": "Gerando...",
+      "searching": "Pesquisando…",
+      "generating": "Gerando…",
       "help": {
         "ask": "Perguntar. Pesquisa nos seus documentos os trechos que mais combinam e depois faz a IA responder com base neles. Nada deste teste é salvo."
       },
       "errorTitle": "Erro",
       "emptyHint": "Faça uma pergunta para pesquisar seus documentos e receber uma resposta da IA",
-      "searchingKnowledgeBase": "Pesquisando na base de conhecimento...",
+      "searchingKnowledgeBase": "Pesquisando na base de conhecimento…",
       "aiAnswer": "Resposta da IA",
       "copyResponse": "Copiar resposta",
-      "thinking": "Pensando...",
+      "thinking": "Pensando…",
       "noResults": "Nenhum resultado encontrado",
       "noResultsHint": "Tente outra consulta ou confira se seus documentos estão indexados",
       "retrieved_one": "{{count}} trecho recuperado",

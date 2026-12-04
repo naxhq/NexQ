@@ -1,7 +1,7 @@
 {
   "title": "Statistiken",
   "back": "Zurück zu {{name}}",
-  "counting": "Wird gezählt...",
+  "counting": "Wird gezählt…",
   "noMeetings": "In diesem Zeitraum gibt es keine Meetings. Das Diagramm unten zeigt trotzdem das Jahr.",
   "how": "Wie gezählt wird",
   "openMeeting": "Dieses Meeting öffnen",

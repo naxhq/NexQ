@@ -60,7 +60,7 @@
       "label": "Additional Instructions",
       "chars": "{{n}} chars",
       "tokens": "~{{n}} tokens",
-      "placeholder": "Add extra instructions beyond the presets above...",
+      "placeholder": "Add extra instructions beyond the presets above…",
       "help": "Free text added to every AI prompt: your role, terms to know, style rules. It costs tokens on every answer, so keep it short and clear it if it repeats a preset.",
       "default": "Empty"
     }
@@ -189,7 +189,7 @@
       },
       "prompt": {
         "label": "System prompt",
-        "placeholder": "System prompt for this action...",
+        "placeholder": "System prompt for this action…",
         "help": "What the AI should do each time this action runs, in plain words. You can change it later."
       },
       "add": "Add",

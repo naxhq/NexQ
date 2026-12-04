@@ -1,6 +1,6 @@
 {
   "container": {
-    "loading": "Cargando datos de la reunión...",
+    "loading": "Cargando datos de la reunión…",
     "notFound": "Reunión no encontrada",
     "demoNotFound": "Reunión de demostración no encontrada",
     "loadFailed": "No se pudo cargar la reunión",
@@ -125,7 +125,7 @@
     }
   },
   "summary": {
-    "generating": "Generando resumen...",
+    "generating": "Generando resumen…",
     "cancel": "Cancelar",
     "regenerate": "Regenerar resumen",
     "aiGenerated": "Generado por IA",
@@ -192,7 +192,7 @@
   "bookmarks": {
     "none": "Todavía no hay marcadores",
     "noneHint": "Puedes agregar marcadores desde la pestaña Transcripción",
-    "analyzing": "Analizando...",
+    "analyzing": "Analizando…",
     "suggestAll": "Sugerir marcadores",
     "suggest": "Sugerir",
     "count_one": "{{count}} marcador",
@@ -203,7 +203,7 @@
     "accept": "Aceptar sugerencia",
     "dismiss": "Descartar sugerencia",
     "goTo": "Ir a este momento de la transcripción",
-    "notePlaceholder": "Agrega una nota...",
+    "notePlaceholder": "Agrega una nota…",
     "clickToEdit": "Haz clic para editar la nota",
     "noNote": "Sin nota. Haz clic para agregar una",
     "editNote": "Editar nota",
@@ -230,7 +230,7 @@
     "confirmReplace_other": "Esto reemplazará {{count}} tareas existentes. ¿Continuar?",
     "replaceTitle": "¿Reemplazar las tareas?",
     "replaceConfirm": "Reemplazar",
-    "analyzing": "Analizando la transcripción...",
+    "analyzing": "Analizando la transcripción…",
     "extractingHint": "Extrayendo tareas, asignaciones y seguimientos",
     "cancel": "Cancelar",
     "tryAgain": "Reintentar",

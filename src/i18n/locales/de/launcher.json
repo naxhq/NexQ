@@ -123,7 +123,7 @@
   },
   "details": {
     "loadFailed": "Das Meeting konnte nicht geladen werden",
-    "loading": "Meeting wird geladen...",
+    "loading": "Meeting wird geladen…",
     "notFound": "Meeting nicht gefunden",
     "goBack": "Zurück",
     "inProgress": "In Bearbeitung",

@@ -138,8 +138,8 @@
       "enter": "API-Schlüssel für {{provider}} eingeben"
     },
     "status": {
-      "loading": "Gespeicherte Zugangsdaten werden geprüft...",
-      "testing": "Verbindung wird getestet...",
+      "loading": "Gespeicherte Zugangsdaten werden geprüft…",
+      "testing": "Verbindung wird getestet…",
       "maiStored": "API-Schlüssel eingerichtet und sicher gespeichert",
       "storedUntested": "API-Schlüssel sicher gespeichert",
       "verified": "API-Schlüssel geprüft und sicher gespeichert",
@@ -205,7 +205,7 @@
     "description": "Prüft, ob diese Engine zum Zuhören bereit ist.",
     "help": "Prüft, ob die Engine starten kann, und bei lokalen Engines, ob ein Modell heruntergeladen ist. Es ändert keine Einstellung.",
     "button": "Verbindung testen",
-    "testing": "Wird getestet...",
+    "testing": "Wird getestet…",
     "noModel": "Kein Modell heruntergeladen. Laden Sie zuerst unten ein Modell herunter.",
     "readyModels_one": "Bereit: {{count}} Modell verfügbar",
     "readyModels_other": "Bereit: {{count}} Modelle verfügbar",

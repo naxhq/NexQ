@@ -1,6 +1,6 @@
 {
   "container": {
-    "loading": "Loading meeting data...",
+    "loading": "Loading meeting data…",
     "notFound": "Meeting not found",
     "demoNotFound": "Demo meeting not found",
     "loadFailed": "Failed to load meeting",
@@ -124,7 +124,7 @@
     }
   },
   "summary": {
-    "generating": "Generating summary...",
+    "generating": "Generating summary…",
     "cancel": "Cancel",
     "regenerate": "Regenerate Summary",
     "aiGenerated": "AI Generated",
@@ -191,7 +191,7 @@
   "bookmarks": {
     "none": "No bookmarks yet",
     "noneHint": "You can add bookmarks from the Transcript tab",
-    "analyzing": "Analyzing...",
+    "analyzing": "Analyzing…",
     "suggestAll": "Suggest Bookmarks",
     "suggest": "Suggest",
     "count_one": "{{count}} bookmark",
@@ -201,7 +201,7 @@
     "accept": "Accept suggestion",
     "dismiss": "Dismiss suggestion",
     "goTo": "Go to this moment in transcript",
-    "notePlaceholder": "Add a note...",
+    "notePlaceholder": "Add a note…",
     "clickToEdit": "Click to edit note",
     "noNote": "No note. Click to add",
     "editNote": "Edit note",
@@ -227,7 +227,7 @@
     "confirmReplace_other": "This will replace {{count}} existing action items. Continue?",
     "replaceTitle": "Replace the action items?",
     "replaceConfirm": "Replace",
-    "analyzing": "Analyzing transcript...",
+    "analyzing": "Analyzing transcript…",
     "extractingHint": "Extracting action items, assignments, and follow-ups",
     "cancel": "Cancel",
     "tryAgain": "Try Again",

@@ -83,8 +83,8 @@
     "setActive": "{{provider}} als aktiven Übersetzungsanbieter festlegen"
   },
   "status": {
-    "testing": "Wird getestet...",
-    "testingConnection": "Verbindung wird getestet...",
+    "testing": "Wird getestet…",
+    "testingConnection": "Verbindung wird getestet…",
     "connectedAvailable": "Verbunden, {{languages}} Sprachen verfügbar ({{ms}} ms)",
     "connectedLanguages": "Verbunden, {{languages}} Sprachen ({{ms}} ms)",
     "connectionFailed": "Verbindung fehlgeschlagen",

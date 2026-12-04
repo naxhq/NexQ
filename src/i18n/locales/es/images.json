@@ -10,7 +10,7 @@
   "tooLarge": "Esa imagen es demasiado grande. Pega un área más pequeña.",
   "ask": {
     "attachPlaceholder": "Pregunta o pega una captura de pantalla",
-    "placeholder": "Pregunta sobre la reunión...",
+    "placeholder": "Pregunta sobre la reunión…",
     "readFailed": "No se pudo leer la imagen",
     "attached": "Imagen adjunta ({{count}} de {{max}})",
     "removed": "Imagen quitada",

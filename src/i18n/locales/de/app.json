@@ -1,6 +1,6 @@
 {
   "app": {
-    "starting": "NexQ wird gestartet...",
+    "starting": "NexQ wird gestartet…",
     "couldntEndMeeting": "Das Meeting konnte nicht beendet werden",
     "errorApp": "In NexQ ist ein Fehler aufgetreten",
     "errorOverlay": "Das Overlay konnte nicht geladen werden",
@@ -21,7 +21,7 @@
     "volumeValue": "Lautstärke: {{percent}} %",
     "cycleSpeed": "Wiedergabegeschwindigkeit wechseln",
     "download": "Aufnahme herunterladen",
-    "processing": "Audio wird verarbeitet...",
+    "processing": "Audio wird verarbeitet…",
     "help": {
       "play": "Spielt die Aufnahme ab.",
       "pause": "Hält die Aufnahme an.",
@@ -68,7 +68,7 @@
     "openSeparate": "In separatem Fenster öffnen",
     "closeEsc": "Schließen (Esc)",
     "closeLabel": "Dev-Protokoll schließen",
-    "waiting": "Warten auf Sprachereignisse...",
+    "waiting": "Warten auf Sprachereignisse…",
     "noEntries": "Keine Einträge für {{category}}"
   },
   "errorBoundary": {

@@ -16,8 +16,8 @@ describe("feedStatusLine", () => {
   });
 
   it("waits quietly before the first read", () => {
-    expect(feedStatusLine({ last_updated: null, error: null })).toBe("Reading the calendar...");
-    expect(feedStatusLine({ last_updated: "garbage", error: null })).toBe("Reading the calendar...");
+    expect(feedStatusLine({ last_updated: null, error: null })).toBe("Reading the calendar…");
+    expect(feedStatusLine({ last_updated: "garbage", error: null })).toBe("Reading the calendar…");
   });
 });
 

@@ -97,7 +97,7 @@ afterEach(() => {
 
 /** Wait for the credential check that every cloud engine does on first render. */
 async function settled() {
-  await waitFor(() => expect(screen.queryByText("Checking saved credentials...")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Checking saved credentials…")).toBeNull());
 }
 
 describe("STT settings: help on every control (no allowlist)", () => {

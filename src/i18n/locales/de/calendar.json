@@ -14,12 +14,12 @@
     "default": "Kein Kalender"
   },
   "add": "Hinzufügen",
-  "adding": "Wird hinzugefügt...",
+  "adding": "Wird hinzugefügt…",
   "refresh": {
     "label": "Nach neuen Terminen suchen",
     "description": "NexQ liest außerdem alle 15 Minuten selbst jeden Link.",
     "button": "Jetzt aktualisieren",
-    "updating": "Wird aktualisiert...",
+    "updating": "Wird aktualisiert…",
     "help": "Liest jeden Kalenderlink sofort noch einmal, zum Beispiel nachdem Sie einen Termin hinzugefügt haben. Dabei werden Ihre Netzwerkeinstellungen verwendet, und es werden keine Angaben zu Ihnen gesendet."
   },
   "where": {
@@ -32,7 +32,7 @@
   },
   "status": {
     "updated": "Zuletzt aktualisiert: {{time}}",
-    "reading": "Kalender wird gelesen...",
+    "reading": "Kalender wird gelesen…",
     "withError": "{{error}}. {{updated}}"
   },
   "next": {

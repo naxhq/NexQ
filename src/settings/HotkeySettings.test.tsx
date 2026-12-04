@@ -57,19 +57,19 @@ it("refuses a key another action already has, and keeps listening", async () => 
   });
   expect(store.getState().hotkeys.mode_say).toBe("1");
   expect(store.getState().hotkeys.mode_shorten).toBe("2");
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
 });
 
 it("Tab ends the recording, moves focus on and changes nothing", async () => {
   const store = await mount();
   fireEvent.click(row("What to Say"));
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
   const tab = new KeyboardEvent("keydown", { code: "Tab", cancelable: true });
   await act(async () => {
     window.dispatchEvent(tab);
   });
   expect(tab.defaultPrevented).toBe(false);
-  expect(screen.queryByText("Press a key...")).toBeNull();
+  expect(screen.queryByText("Press a key…")).toBeNull();
   expect(store.getState().hotkeys.mode_say).toBe("1");
 });
 
@@ -80,7 +80,7 @@ it("refuses the editing keys such as Ctrl+C and keeps listening", async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC", ctrlKey: true }));
   });
   expect(store.getState().hotkeys.mode_say).toBe("1");
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
 });
 
 it("announces the recording to screen readers", async () => {
@@ -113,7 +113,7 @@ it("lists the capture shortcut and treats its key as taken where capturing is su
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyS", ctrlKey: true, shiftKey: true }));
   });
   expect(store.getState().hotkeys.mode_say).toBe("1");
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
 });
 
 it("on macOS neither lists the capture shortcut nor treats its key as taken", async () => {

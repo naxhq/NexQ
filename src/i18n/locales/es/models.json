@@ -11,7 +11,7 @@
       "description": "Pistas de ortografía o estilo, hasta unos {{tokens}} tokens. Tu Vocabulario se agrega después.",
       "help": "Pistas que se envían a Groq con cada solicitud, como grafías o el tema, en el idioma del audio. Tu Vocabulario se agrega después de este texto, dentro del mismo límite de {{tokens}} tokens.",
       "default": "Vacío",
-      "placeholder": "p. ej., NexQ, Tauri, WASAPI, transcripción...",
+      "placeholder": "p. ej., NexQ, Tauri, WASAPI, transcripción…",
       "count": "~{{n}} tokens (máx. {{max}})"
     }
   },
@@ -34,7 +34,7 @@
     "licenseLabel": "Licencia"
   },
   "manager": {
-    "loading": "Cargando modelos locales...",
+    "loading": "Cargando modelos locales…",
     "addFile": "Agregar archivo de modelo…",
     "addFileHelp": "Agrega un archivo de modelo de whisper.cpp (.bin). NexQ lo prueba con un clip de muestra y luego guarda una copia.",
     "addFolder": "Agregar carpeta de modelo…",
@@ -120,7 +120,7 @@
     "filter": "Filtrar por idioma de origen",
     "filterHelp": "Muestra solo los modelos de traducción que parten de este idioma.",
     "none": "No se encontraron modelos para este filtro.",
-    "loading": "Cargando modelos...",
+    "loading": "Cargando modelos…",
     "activeBanner": "Activo: {{name}}",
     "size": "~{{size}} MB",
     "downloadFailedFor": "Error de descarga de {{model}}",

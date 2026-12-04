@@ -132,7 +132,7 @@ describe("Settings ↔ footer sync of the active LLM", () => {
     // the old one (401) until NexQ restarted; the pasted key had spaces too.
     it("a token changed while Custom is in use applies at once, without spaces around it", async () => {
       render(<LLMSettings />);
-      const token = await screen.findByPlaceholderText("Bearer token...");
+      const token = await screen.findByPlaceholderText("Bearer token…");
       fireEvent.change(token, { target: { value: "  the-key \t" } });
       fireEvent.blur(token);
       await waitFor(() =>
@@ -146,7 +146,7 @@ describe("Settings ↔ footer sync of the active LLM", () => {
 
     it("a changed auth type applies at once", async () => {
       render(<LLMSettings />);
-      await screen.findByPlaceholderText("Bearer token...");
+      await screen.findByPlaceholderText("Bearer token…");
       fireEvent.click(screen.getByRole("combobox", { name: "Auth Type" }));
       fireEvent.click(await screen.findByRole("option", { name: "None" }));
       await waitFor(() => expect(ipc.setLLMProvider).toHaveBeenLastCalledWith(JSON.stringify(OLLAMA_CLOUD)));
@@ -156,7 +156,7 @@ describe("Settings ↔ footer sync of the active LLM", () => {
       useConfigStore.setState({ llmProvider: "ollama", llmModel: "llama3.2" });
       render(<LLMSettings />);
       fireEvent.click(screen.getByRole("button", { name: /^Custom\b/ }));
-      const token = await screen.findByPlaceholderText("Bearer token...");
+      const token = await screen.findByPlaceholderText("Bearer token…");
       fireEvent.change(token, { target: { value: "the-key" } });
       fireEvent.blur(token);
       await waitFor(() => expect(ipc.storeApiKey).toHaveBeenCalledWith("custom", "the-key"));

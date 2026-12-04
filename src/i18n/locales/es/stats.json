@@ -1,7 +1,7 @@
 {
   "title": "Estadísticas",
   "back": "Volver a {{name}}",
-  "counting": "Contando...",
+  "counting": "Contando…",
   "noMeetings": "No hay reuniones en este periodo. El gráfico de abajo sigue mostrando el año.",
   "how": "Cómo se cuenta",
   "openMeeting": "Abrir esa reunión",

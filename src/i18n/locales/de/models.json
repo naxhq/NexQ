@@ -11,7 +11,7 @@
       "description": "Hinweise zu Schreibweise oder Stil, bis zu etwa {{tokens}} Tokens. Ihr Vokabular wird danach angehängt.",
       "help": "Hinweise, die mit jeder Anfrage an Groq gesendet werden, etwa Schreibweisen oder das Thema, in der Sprache des Audios. Ihr Vokabular wird nach diesem Text angehängt, innerhalb desselben Limits von {{tokens}} Tokens.",
       "default": "Leer",
-      "placeholder": "z. B. NexQ, Tauri, WASAPI, Transkription...",
+      "placeholder": "z. B. NexQ, Tauri, WASAPI, Transkription…",
       "count": "~{{n}} Tokens (max. {{max}})"
     }
   },
@@ -34,7 +34,7 @@
     "licenseLabel": "Lizenz"
   },
   "manager": {
-    "loading": "Lokale Modelle werden geladen...",
+    "loading": "Lokale Modelle werden geladen…",
     "addFile": "Modelldatei hinzufügen…",
     "addFileHelp": "Fügt eine whisper.cpp-Modelldatei (.bin) hinzu. NexQ testet sie an einem Beispielclip und behält dann eine Kopie.",
     "addFolder": "Modellordner hinzufügen…",
@@ -120,7 +120,7 @@
     "filter": "Nach Ausgangssprache filtern",
     "filterHelp": "Zeigt nur die Übersetzungsmodelle, die von dieser Sprache ausgehen.",
     "none": "Für diesen Filter wurden keine Modelle gefunden.",
-    "loading": "Modelle werden geladen...",
+    "loading": "Modelle werden geladen…",
     "activeBanner": "Aktiv: {{name}}",
     "size": "~{{size}} MB",
     "downloadFailedFor": "Download für {{model}} fehlgeschlagen",

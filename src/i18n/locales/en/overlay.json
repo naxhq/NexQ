@@ -35,14 +35,14 @@
     "empty": "No bookmarks yet. Right-click a line or press B to bookmark.",
     "saved": "{{count}} saved",
     "jumpToLine": "Jump to line",
-    "addNote": "Add note...",
+    "addNote": "Add note…",
     "remove": "Remove bookmark"
   },
   "bookmarkToast": {
     "bookmarked": "Bookmarked",
     "addNote": "+ Note",
     "dismiss": "Dismiss",
-    "notePlaceholder": "Add a note...",
+    "notePlaceholder": "Add a note…",
     "save": "Save"
   },
   "transcriptMenu": {
@@ -297,7 +297,7 @@
     "inline": "Inline",
     "hover": "Hover",
     "translateAll": "Translate All",
-    "translating": "Translating...",
+    "translating": "Translating…",
     "translateAllAria": "Translate all past transcript segments",
     "endMeeting": "End meeting",
     "end": "End",
@@ -422,7 +422,7 @@
     "selectLine": "Select line by {{speaker}} at {{time}}",
     "clickToRename": "Click to rename",
     "confidence": "Confidence: {{percent}}%",
-    "translating": "Translating...",
+    "translating": "Translating…",
     "bookmarkLine": "Bookmark this line by {{speaker}} at {{time}}",
     "removeBookmarkLine": "Remove bookmark by {{speaker}} at {{time}}",
     "help": {
@@ -445,7 +445,7 @@
     "unmute": "Unmute {{who}}",
     "needsSetupAria": "{{tooltip}}. {{short}}: {{reason}}. {{action}}",
     "needsSetupTip": "{{tooltip}} · {{short}}: {{reason}}. {{action}}.",
-    "loadingProviders": "Loading providers...",
+    "loadingProviders": "Loading providers…",
     "noProviders": "No providers available. Configure one in Settings.",
     "local": "Local",
     "cloud": "Cloud",
@@ -457,7 +457,7 @@
     "using": "Using {{name}}",
     "tiers": "Fast {{fast}}, Deep {{deep}}",
     "modelHeading": "Model: {{provider}}",
-    "loadingModels": "loading...",
+    "loadingModels": "loading…",
     "noModels": "No models available"
   },
   "speakerNaming": {
@@ -467,13 +467,13 @@
     "nameThis": "Name this speaker",
     "placeholder": "e.g. Professor Smith",
     "save": "Save",
-    "actuallyThis": "Actually this is..."
+    "actuallyThis": "Actually this is…"
   },
   "transcriptPanel": {
     "capturing": "Capturing audio",
     "capturingHint": "Speech will appear as it's detected",
     "empty": "Start a meeting to see the transcript",
-    "searchPlaceholder": "Search transcript...",
+    "searchPlaceholder": "Search transcript…",
     "search": "Search transcript",
     "matches_one": "{{count}} match",
     "matches_other": "{{count}} matches",

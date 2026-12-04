@@ -9,7 +9,7 @@
   "tooLarge": "Dieses Bild ist zu groß. Fügen Sie einen kleineren Bereich ein.",
   "ask": {
     "attachPlaceholder": "Fragen oder Screenshot einfügen",
-    "placeholder": "Frage zum Meeting...",
+    "placeholder": "Frage zum Meeting…",
     "readFailed": "Das Bild konnte nicht gelesen werden",
     "attached": "Bild angehängt ({{count}} von {{max}})",
     "removed": "Bild entfernt",

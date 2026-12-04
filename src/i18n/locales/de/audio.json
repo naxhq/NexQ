@@ -70,7 +70,7 @@
     "gigaamInterval640": "640 ms (seltenste Updates)"
   },
   "device": {
-    "loading": "Wird geladen...",
+    "loading": "Wird geladen…",
     "defaultMic": "Standardmikrofon",
     "defaultOutput": "Standardausgabe",
     "defaultMark": "Standard",

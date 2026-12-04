@@ -20,7 +20,7 @@
     "nowIs": "{{action}} is now {{keys}}",
     "resetDone": "Hotkeys reset to defaults",
     "pressFor": "Press a key for {{action}}. Escape cancels.",
-    "pressKey": "Press a key...",
+    "pressKey": "Press a key…",
     "changeFor": "Change hotkey for {{action}}, currently {{keys}}",
     "cancel": "Cancel",
     "footer": "Changes are saved automatically. Action keys don't fire while you type in a text box.",

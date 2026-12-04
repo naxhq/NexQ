@@ -1,6 +1,6 @@
 {
   "app": {
-    "starting": "Starting NexQ...",
+    "starting": "Starting NexQ…",
     "couldntEndMeeting": "Couldn't end meeting",
     "errorApp": "NexQ encountered an error",
     "errorOverlay": "Failed to load overlay",
@@ -21,7 +21,7 @@
     "volumeValue": "Volume: {{percent}}%",
     "cycleSpeed": "Cycle playback speed",
     "download": "Download recording",
-    "processing": "Processing audio...",
+    "processing": "Processing audio…",
     "help": {
       "play": "Play the recording.",
       "pause": "Pause the recording.",
@@ -68,7 +68,7 @@
     "openSeparate": "Open in separate window",
     "closeEsc": "Close (Esc)",
     "closeLabel": "Close Dev Log",
-    "waiting": "Waiting for speech events...",
+    "waiting": "Waiting for speech events…",
     "noEntries": "No {{category}} entries"
   },
   "errorBoundary": {
@@ -305,7 +305,7 @@
     "ollamaConnectFailed": "Failed to connect to Ollama",
     "indexRebuilt": "Index rebuilt successfully",
     "indexCleared": "Index cleared",
-    "pulling": "Pulling model \"{{model}}\"...",
+    "pulling": "Pulling model \"{{model}}\"…",
     "pulled": "Model \"{{model}}\" pulled successfully",
     "pullFailed": "Failed to pull model: {{error}}"
   },

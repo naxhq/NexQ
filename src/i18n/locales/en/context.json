@@ -24,7 +24,7 @@
       "chars_other": "{{count}} chars",
       "approxTokens_one": "~{{count}} token",
       "approxTokens_other": "~{{count}} tokens",
-      "placeholder": "Add custom instructions for AI responses..."
+      "placeholder": "Add custom instructions for AI responses…"
     },
     "upload": {
       "choose": "Choose files",
@@ -107,19 +107,19 @@
           "query": "Give a brief summary of the uploaded documents"
         }
       },
-      "placeholder": "Ask a question about your documents...",
+      "placeholder": "Ask a question about your documents…",
       "ask": "Ask",
-      "searching": "Searching...",
-      "generating": "Generating...",
+      "searching": "Searching…",
+      "generating": "Generating…",
       "help": {
         "ask": "Ask. Searches your documents for the best matching pieces, then has the AI answer from them. Nothing is saved from this test."
       },
       "errorTitle": "Error",
       "emptyHint": "Ask a question to search your documents and get an AI answer",
-      "searchingKnowledgeBase": "Searching knowledge base...",
+      "searchingKnowledgeBase": "Searching knowledge base…",
       "aiAnswer": "AI Answer",
       "copyResponse": "Copy response",
-      "thinking": "Thinking...",
+      "thinking": "Thinking…",
       "noResults": "No results found",
       "noResultsHint": "Try a different query or check that your documents are indexed",
       "retrieved_one": "{{count}} chunk retrieved",

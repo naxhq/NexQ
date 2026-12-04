@@ -138,8 +138,8 @@
       "enter": "Digite a chave de API de {{provider}}"
     },
     "status": {
-      "loading": "Verificando credenciais salvas...",
-      "testing": "Testando a conexão...",
+      "loading": "Verificando credenciais salvas…",
+      "testing": "Testando a conexão…",
       "maiStored": "Chave de API configurada e guardada com segurança",
       "storedUntested": "Chave de API guardada com segurança",
       "verified": "Chave de API verificada e guardada com segurança",
@@ -205,7 +205,7 @@
     "description": "Verifica se este mecanismo está pronto para ouvir.",
     "help": "Verifica se o mecanismo consegue iniciar e, nos mecanismos locais, se um modelo foi baixado. Não altera nenhuma configuração.",
     "button": "Testar conexão",
-    "testing": "Testando...",
+    "testing": "Testando…",
     "noModel": "Nenhum modelo baixado. Baixe um modelo abaixo primeiro.",
     "readyModels_one": "Pronto: {{count}} modelo disponível",
     "readyModels_many": "Pronto: {{count}} de modelos disponíveis",

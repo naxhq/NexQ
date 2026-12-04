@@ -24,7 +24,7 @@
       "chars_other": "{{count}} Zeichen",
       "approxTokens_one": "~{{count}} Token",
       "approxTokens_other": "~{{count}} Tokens",
-      "placeholder": "Benutzerdefinierte Anweisungen für KI-Antworten hinzufügen..."
+      "placeholder": "Benutzerdefinierte Anweisungen für KI-Antworten hinzufügen…"
     },
     "upload": {
       "choose": "Dateien auswählen",
@@ -107,19 +107,19 @@
           "query": "Die hochgeladenen Dokumente kurz zusammenfassen"
         }
       },
-      "placeholder": "Stellen Sie eine Frage zu Ihren Dokumenten...",
+      "placeholder": "Stellen Sie eine Frage zu Ihren Dokumenten…",
       "ask": "Fragen",
-      "searching": "Suche läuft...",
-      "generating": "Wird erstellt...",
+      "searching": "Suche läuft…",
+      "generating": "Wird erstellt…",
       "help": {
         "ask": "Fragen. Durchsucht Ihre Dokumente nach den am besten passenden Teilen und lässt die KI daraus antworten. Von diesem Test wird nichts gespeichert."
       },
       "errorTitle": "Fehler",
       "emptyHint": "Stellen Sie eine Frage, um Ihre Dokumente zu durchsuchen und eine KI-Antwort zu erhalten",
-      "searchingKnowledgeBase": "Wissensdatenbank wird durchsucht...",
+      "searchingKnowledgeBase": "Wissensdatenbank wird durchsucht…",
       "aiAnswer": "KI-Antwort",
       "copyResponse": "Antwort kopieren",
-      "thinking": "Denkt nach...",
+      "thinking": "Denkt nach…",
       "noResults": "Keine Ergebnisse gefunden",
       "noResultsHint": "Versuchen Sie eine andere Abfrage oder prüfen Sie, ob Ihre Dokumente indiziert sind",
       "retrieved_one": "{{count}} Abschnitt abgerufen",

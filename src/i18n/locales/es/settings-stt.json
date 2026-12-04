@@ -138,8 +138,8 @@
       "enter": "Escribe la clave de API de {{provider}}"
     },
     "status": {
-      "loading": "Comprobando las credenciales guardadas...",
-      "testing": "Probando la conexión...",
+      "loading": "Comprobando las credenciales guardadas…",
+      "testing": "Probando la conexión…",
       "maiStored": "Clave de API configurada y guardada de forma segura",
       "storedUntested": "Clave de API guardada de forma segura",
       "verified": "Clave de API verificada y guardada de forma segura",
@@ -205,7 +205,7 @@
     "description": "Comprueba que este motor está listo para escuchar.",
     "help": "Comprueba que el motor puede iniciarse y, en los motores locales, que hay un modelo descargado. No cambia ningún ajuste.",
     "button": "Probar conexión",
-    "testing": "Probando...",
+    "testing": "Probando…",
     "noModel": "No hay ningún modelo descargado. Descarga primero un modelo más abajo.",
     "readyModels_one": "Listo: {{count}} modelo disponible",
     "readyModels_many": "Listo: {{count}} de modelos disponibles",

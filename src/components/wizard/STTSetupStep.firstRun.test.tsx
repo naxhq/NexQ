@@ -223,7 +223,7 @@ describe("the download: progress, cancel, try again", () => {
     expect(screen.queryByRole("button", { name: /^Download/ })).toBeNull();
 
     await emit(progress({ status: "extracting", percent: 100 }));
-    expect(screen.getByText("Unpacking...")).toBeInTheDocument();
+    expect(screen.getByText("Unpacking…")).toBeInTheDocument();
 
     net.engines = engines([LARGE]);
     await emit(progress({ status: "complete", percent: 100 }));
@@ -240,7 +240,7 @@ describe("the download: progress, cancel, try again", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(net.cancel).toHaveBeenCalledWith("parakeet_tdt", LARGE));
-    expect(await screen.findByText("Cancelling...")).toBeInTheDocument();
+    expect(await screen.findByText("Cancelling…")).toBeInTheDocument();
 
     await emit(progress({ status: "cancelled" }));
     expect(await screen.findByText("The download was cancelled. Nothing was kept.")).toBeInTheDocument();

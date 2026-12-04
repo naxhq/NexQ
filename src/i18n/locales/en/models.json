@@ -11,7 +11,7 @@
       "description": "Spelling or style hints, up to about {{tokens}} tokens. Your Vocabulary is added after it.",
       "help": "Hints sent to Groq with every request, such as spellings or the topic, in the language of the audio. Your Vocabulary is added after this text, inside the same {{tokens}}-token limit.",
       "default": "Empty",
-      "placeholder": "e.g., NexQ, Tauri, WASAPI, transcription...",
+      "placeholder": "e.g., NexQ, Tauri, WASAPI, transcription…",
       "count": "~{{n}} tokens (max {{max}})"
     }
   },
@@ -34,7 +34,7 @@
     "licenseLabel": "License"
   },
   "manager": {
-    "loading": "Loading local models...",
+    "loading": "Loading local models…",
     "addFile": "Add model file…",
     "addFileHelp": "Adds a whisper.cpp model file (.bin). NexQ tests it on a sample clip, then keeps a copy.",
     "addFolder": "Add model folder…",
@@ -120,7 +120,7 @@
     "filter": "Filter by source language",
     "filterHelp": "Shows only the translation models that start from this language.",
     "none": "No models found for this filter.",
-    "loading": "Loading models...",
+    "loading": "Loading models…",
     "activeBanner": "Active: {{name}}",
     "size": "~{{size}} MB",
     "downloadFailedFor": "Download failed for {{model}}",

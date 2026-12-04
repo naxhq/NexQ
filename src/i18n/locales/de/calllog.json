@@ -14,7 +14,7 @@
     "copied": "In die Zwischenablage kopiert",
     "exportDownloaded": "Export heruntergeladen",
     "exportFailed": "Export fehlgeschlagen: {{error}}",
-    "translating": "Wird übersetzt nach {{lang}}...",
+    "translating": "Wird übersetzt nach {{lang}}…",
     "empty": "Noch keine KI-Aufrufe",
     "noMatch": "Keine Aufrufe entsprechen dem Filter",
     "pickEntry": "Klicken Sie auf einen Eintrag, um die Prompt-Details anzuzeigen"
@@ -119,7 +119,7 @@
       "systemPrompt": "SYSTEMPROMPT",
       "userMessage": "BENUTZERNACHRICHT",
       "response": "ANTWORT",
-      "responseStreaming": "ANTWORT (wird gestreamt...)"
+      "responseStreaming": "ANTWORT (wird gestreamt…)"
     },
     "badge": {
       "system": "System",
@@ -141,7 +141,7 @@
       "system": "Systemnachricht",
       "user": "Benutzernachricht",
       "response": "Antwort",
-      "streaming": "wird gestreamt..."
+      "streaming": "wird gestreamt…"
     },
     "empty": "(leer)",
     "copySection": "Abschnitt kopieren",

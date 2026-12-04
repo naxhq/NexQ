@@ -14,7 +14,7 @@
     "copied": "Copiado al portapapeles",
     "exportDownloaded": "Exportación descargada",
     "exportFailed": "Error al exportar: {{error}}",
-    "translating": "Traduciendo a {{lang}}...",
+    "translating": "Traduciendo a {{lang}}…",
     "empty": "Aún no hay llamadas de IA",
     "noMatch": "Ninguna llamada coincide con el filtro",
     "pickEntry": "Haz clic en una entrada para ver los detalles del prompt"
@@ -122,7 +122,7 @@
       "systemPrompt": "PROMPT DEL SISTEMA",
       "userMessage": "MENSAJE DEL USUARIO",
       "response": "RESPUESTA",
-      "responseStreaming": "RESPUESTA (en curso...)"
+      "responseStreaming": "RESPUESTA (en curso…)"
     },
     "badge": {
       "system": "Sistema",
@@ -145,7 +145,7 @@
       "system": "Mensaje del sistema",
       "user": "Mensaje del usuario",
       "response": "Respuesta",
-      "streaming": "en curso..."
+      "streaming": "en curso…"
     },
     "empty": "(vacío)",
     "copySection": "Copiar sección",

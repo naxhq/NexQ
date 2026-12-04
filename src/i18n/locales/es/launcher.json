@@ -123,7 +123,7 @@
   },
   "details": {
     "loadFailed": "No se pudo cargar la reunión",
-    "loading": "Cargando reunión...",
+    "loading": "Cargando reunión…",
     "notFound": "Reunión no encontrada",
     "goBack": "Volver",
     "inProgress": "En curso",

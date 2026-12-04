@@ -123,7 +123,7 @@
   },
   "details": {
     "loadFailed": "Failed to load meeting",
-    "loading": "Loading meeting...",
+    "loading": "Loading meeting…",
     "notFound": "Meeting not found",
     "goBack": "Go back",
     "inProgress": "In progress",

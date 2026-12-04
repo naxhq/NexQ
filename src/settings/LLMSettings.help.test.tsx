@@ -118,7 +118,7 @@ describe("LLM providers: help on every control", () => {
   it("Custom, with a token", async () => {
     const { container } = render(<LLMSettings />);
     pick(/^Custom\b/);
-    await screen.findByPlaceholderText("Bearer token...");
+    await screen.findByPlaceholderText("Bearer token…");
     expectHelpOnEveryControl(container, {});
     // Auth type None hides the token box and stays covered.
     fireEvent.click(screen.getByRole("combobox", { name: "Auth Type" }));
@@ -131,7 +131,7 @@ describe("LLM providers: help on every control", () => {
     pick(/^OpenRouter\b/);
     await screen.findByPlaceholderText(/API key$/);
     fireEvent.click(screen.getByRole("button", { name: /Load Models/ }));
-    await screen.findByPlaceholderText("Search models...");
+    await screen.findByPlaceholderText("Search models…");
     expectHelpOnEveryControl(container, {});
   });
 });
@@ -149,7 +149,7 @@ describe("OpenRouter catalog: help on every control", () => {
 
   it("the empty state offers a Reset filters button with help", async () => {
     const { container } = render(<OpenRouterModelCatalog models={models} />);
-    fireEvent.change(screen.getByPlaceholderText("Search models..."), { target: { value: "zzz-no-such-model" } });
+    fireEvent.change(screen.getByPlaceholderText("Search models…"), { target: { value: "zzz-no-such-model" } });
     await waitFor(() => expect(screen.getByText("No models match your filters")).toBeInTheDocument());
     expectHelpOnEveryControl(container, {});
   });

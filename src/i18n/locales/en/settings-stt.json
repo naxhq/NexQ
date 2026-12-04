@@ -138,8 +138,8 @@
       "enter": "Enter {{provider}} API key"
     },
     "status": {
-      "loading": "Checking saved credentials...",
-      "testing": "Testing connection...",
+      "loading": "Checking saved credentials…",
+      "testing": "Testing connection…",
       "maiStored": "API key configured and stored securely",
       "storedUntested": "API key stored securely",
       "verified": "API key verified and stored securely",
@@ -205,7 +205,7 @@
     "description": "Checks that this engine is ready to listen.",
     "help": "Checks that the engine can start, and for local engines that a model is downloaded. It does not change any setting.",
     "button": "Test Connection",
-    "testing": "Testing...",
+    "testing": "Testing…",
     "noModel": "No model downloaded. Download a model below first.",
     "readyModels_one": "Ready: {{count}} model available",
     "readyModels_other": "Ready: {{count}} models available",

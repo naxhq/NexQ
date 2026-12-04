@@ -65,8 +65,8 @@
       "label": "Embedding model download",
       "description": "Get the selected model into Ollama.",
       "button": "Pull Model",
-      "pulling": "Pulling...",
-      "connecting": "Connecting...",
+      "pulling": "Pulling…",
+      "connecting": "Connecting…",
       "help": "Downloads the selected embedding model into Ollama. It needs an internet connection once and some disk space."
     }
   },

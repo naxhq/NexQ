@@ -20,7 +20,7 @@
     "nowIs": "{{action}} ist jetzt {{keys}}",
     "resetDone": "Hotkeys auf Standard zurückgesetzt",
     "pressFor": "Drücken Sie eine Taste für {{action}}. Esc bricht ab.",
-    "pressKey": "Taste drücken...",
+    "pressKey": "Taste drücken…",
     "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
     "cancel": "Abbrechen",
     "footer": "Änderungen werden automatisch gespeichert. Aktionstasten reagieren nicht, während Sie in ein Textfeld tippen.",

@@ -254,7 +254,7 @@ describe("ModeButtons Ask box with a pasted image", () => {
     useConfigStore.setState({ llmProvider: "openai" });
     render(<ModeButtons />);
     openAsk();
-    expect(input().placeholder).toBe("Ask about the meeting...");
+    expect(input().placeholder).toBe("Ask about the meeting…");
   });
 });
 

@@ -36,14 +36,14 @@
     "empty": "Ainda sem marcadores. Clique com o botão direito em uma linha ou pressione B para marcar.",
     "saved": "{{count}} salvos",
     "jumpToLine": "Ir para a linha",
-    "addNote": "Adicionar nota...",
+    "addNote": "Adicionar nota…",
     "remove": "Remover marcador"
   },
   "bookmarkToast": {
     "bookmarked": "Marcado",
     "addNote": "+ Nota",
     "dismiss": "Dispensar",
-    "notePlaceholder": "Adicione uma nota...",
+    "notePlaceholder": "Adicione uma nota…",
     "save": "Salvar"
   },
   "transcriptMenu": {
@@ -300,7 +300,7 @@
     "inline": "Em linha",
     "hover": "Ao passar o mouse",
     "translateAll": "Traduzir tudo",
-    "translating": "Traduzindo...",
+    "translating": "Traduzindo…",
     "translateAllAria": "Traduzir todos os segmentos anteriores da transcrição",
     "endMeeting": "Encerrar reunião",
     "end": "Encerrar",
@@ -427,7 +427,7 @@
     "selectLine": "Selecionar a linha de {{speaker}} em {{time}}",
     "clickToRename": "Clique para renomear",
     "confidence": "Confiança: {{percent}}%",
-    "translating": "Traduzindo...",
+    "translating": "Traduzindo…",
     "bookmarkLine": "Marcar esta linha de {{speaker}} em {{time}}",
     "removeBookmarkLine": "Remover o marcador de {{speaker}} em {{time}}",
     "help": {
@@ -451,7 +451,7 @@
     "unmute": "Reativar: {{who}}",
     "needsSetupAria": "{{tooltip}}. {{short}}: {{reason}}. {{action}}",
     "needsSetupTip": "{{tooltip}} · {{short}}: {{reason}}. {{action}}.",
-    "loadingProviders": "Carregando provedores...",
+    "loadingProviders": "Carregando provedores…",
     "noProviders": "Nenhum provedor disponível. Configure um nas Configurações.",
     "local": "Local",
     "cloud": "Nuvem",
@@ -463,7 +463,7 @@
     "using": "Usando {{name}}",
     "tiers": "Rápido {{fast}}, Profundo {{deep}}",
     "modelHeading": "Modelo: {{provider}}",
-    "loadingModels": "carregando...",
+    "loadingModels": "carregando…",
     "noModels": "Nenhum modelo disponível"
   },
   "speakerNaming": {
@@ -473,13 +473,13 @@
     "nameThis": "Dê um nome a este falante",
     "placeholder": "ex.: Professor Silva",
     "save": "Salvar",
-    "actuallyThis": "Na verdade, este é..."
+    "actuallyThis": "Na verdade, este é…"
   },
   "transcriptPanel": {
     "capturing": "Capturando áudio",
     "capturingHint": "A fala aparecerá conforme for detectada",
     "empty": "Inicie uma reunião para ver a transcrição",
-    "searchPlaceholder": "Pesquisar na transcrição...",
+    "searchPlaceholder": "Pesquisar na transcrição…",
     "search": "Pesquisar na transcrição",
     "matches_one": "{{count}} correspondência",
     "matches_many": "{{count}} de correspondências",

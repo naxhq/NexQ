@@ -29,7 +29,7 @@
       "approxTokens_one": "~{{count}} token",
       "approxTokens_many": "~{{count}} de tokens",
       "approxTokens_other": "~{{count}} tokens",
-      "placeholder": "Agrega instrucciones personalizadas para las respuestas de la IA..."
+      "placeholder": "Agrega instrucciones personalizadas para las respuestas de la IA…"
     },
     "upload": {
       "choose": "Elegir archivos",
@@ -114,19 +114,19 @@
           "query": "Haz un breve resumen de los documentos subidos"
         }
       },
-      "placeholder": "Haz una pregunta sobre tus documentos...",
+      "placeholder": "Haz una pregunta sobre tus documentos…",
       "ask": "Preguntar",
-      "searching": "Buscando...",
-      "generating": "Generando...",
+      "searching": "Buscando…",
+      "generating": "Generando…",
       "help": {
         "ask": "Preguntar. Busca en tus documentos los fragmentos que mejor coinciden y luego hace que la IA responda a partir de ellos. De esta prueba no se guarda nada."
       },
       "errorTitle": "Error",
       "emptyHint": "Haz una pregunta para buscar en tus documentos y obtener una respuesta de IA",
-      "searchingKnowledgeBase": "Buscando en la base de conocimiento...",
+      "searchingKnowledgeBase": "Buscando en la base de conocimiento…",
       "aiAnswer": "Respuesta de IA",
       "copyResponse": "Copiar respuesta",
-      "thinking": "Pensando...",
+      "thinking": "Pensando…",
       "noResults": "No se encontraron resultados",
       "noResultsHint": "Prueba otra consulta o comprueba que tus documentos estén indexados",
       "retrieved_one": "{{count}} fragmento recuperado",

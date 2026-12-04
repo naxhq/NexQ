@@ -60,7 +60,7 @@
       "label": "Instrucciones adicionales",
       "chars": "{{n}} caracteres",
       "tokens": "~{{n}} tokens",
-      "placeholder": "Agrega instrucciones adicionales a los ajustes de arriba...",
+      "placeholder": "Agrega instrucciones adicionales a los ajustes de arriba…",
       "help": "Texto libre que se agrega a cada prompt de IA: tu rol, términos que conocer, reglas de estilo. Cuesta tokens en cada respuesta, así que mantenlo corto y bórralo si repite algo de un ajuste predefinido.",
       "default": "Vacío"
     }
@@ -189,7 +189,7 @@
       },
       "prompt": {
         "label": "Prompt del sistema",
-        "placeholder": "Prompt del sistema para esta acción...",
+        "placeholder": "Prompt del sistema para esta acción…",
         "help": "Lo que debe hacer la IA cada vez que se ejecuta esta acción, en palabras sencillas. Puedes cambiarlo más tarde."
       },
       "add": "Agregar",

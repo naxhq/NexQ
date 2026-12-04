@@ -14,12 +14,12 @@
     "default": "Ningún calendario"
   },
   "add": "Agregar",
-  "adding": "Agregando...",
+  "adding": "Agregando…",
   "refresh": {
     "label": "Buscar eventos nuevos",
     "description": "NexQ también lee cada enlace por su cuenta cada 15 minutos.",
     "button": "Actualizar ahora",
-    "updating": "Actualizando...",
+    "updating": "Actualizando…",
     "help": "Vuelve a leer ahora todos los enlaces de calendario, por ejemplo después de agregar un evento. Usa la configuración de red y no envía nada sobre ti."
   },
   "where": {
@@ -32,7 +32,7 @@
   },
   "status": {
     "updated": "Última actualización: {{time}}",
-    "reading": "Leyendo el calendario...",
+    "reading": "Leyendo el calendario…",
     "withError": "{{error}}. {{updated}}"
   },
   "next": {

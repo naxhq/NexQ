@@ -107,7 +107,7 @@ afterEach(() => {
 
 async function open() {
   const view = render(<MeetingAudioSettings />);
-  await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
   await waitFor(() => expect(useThemSourceStore.getState().support).not.toBeNull());
   const box = await screen.findByRole("region", { name: "Levels" });
   await within(box).findByRole("button", { name: "Them: Zoom" });
@@ -280,7 +280,7 @@ describe("a click that changes nothing never restarts the capture (mid-meeting)"
   async function openInMeeting() {
     useMeetingStore.setState({ audioMode: "online", isRecording: true });
     render(<Meeting />);
-    await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
     await waitFor(() => expect(useThemSourceStore.getState().support).not.toBeNull());
     const box = await screen.findByRole("region", { name: "Levels" });
     await within(box).findByRole("button", { name: "Them: Zoom" });
@@ -336,7 +336,7 @@ describe("auto mode with no call app found", () => {
     bridge.apps = BROWSERS;
     useConfigStore.setState({ themAudioSource: { mode: "call_app_auto" }, meetingAudioConfig: audio(you("USB Mic"), them("default")) });
     const view = render(<MeetingAudioSettings />);
-    await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
     const box = await screen.findByRole("region", { name: "Levels" });
     await waitFor(() => expect(pressed(box)).toEqual(["You: USB Mic", "Them: Speakers"]));
     emit("device_levels", [{ device_id: "Speakers", level: 0.1 }]);
@@ -415,7 +415,7 @@ describe("Levels box: help and accessibility", () => {
     bridge.support = { supported: false, reason: null };
     bridge.apps = [];
     const view = render(<MeetingAudioSettings />);
-    await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
     await waitFor(() => expect(useThemSourceStore.getState().support).not.toBeNull());
     await screen.findByText(/No call app is running/);
     expectHelpOnEveryControl(view.container, {});

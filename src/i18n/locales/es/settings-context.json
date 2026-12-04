@@ -66,8 +66,8 @@
       "label": "Descarga del modelo de embeddings",
       "description": "Descarga el modelo seleccionado en Ollama.",
       "button": "Descargar modelo",
-      "pulling": "Descargando...",
-      "connecting": "Conectando...",
+      "pulling": "Descargando…",
+      "connecting": "Conectando…",
       "help": "Descarga el modelo de embeddings seleccionado en Ollama. Necesita conexión a internet una vez y algo de espacio en disco."
     }
   },

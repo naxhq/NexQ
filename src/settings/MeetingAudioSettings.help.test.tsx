@@ -114,7 +114,7 @@ afterEach(() => {
 
 /** Everything on the screen has loaded (devices, support, engines). */
 async function settled() {
-  await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
   await waitFor(() => expect(useThemSourceStore.getState().support).not.toBeNull());
 }
 

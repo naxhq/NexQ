@@ -14,7 +14,7 @@
     "copied": "Copied to clipboard",
     "exportDownloaded": "Export downloaded",
     "exportFailed": "Export failed: {{error}}",
-    "translating": "Translating to {{lang}}...",
+    "translating": "Translating to {{lang}}…",
     "empty": "No AI calls yet",
     "noMatch": "No calls match filter",
     "pickEntry": "Click an entry to view prompt details"
@@ -119,7 +119,7 @@
       "systemPrompt": "SYSTEM PROMPT",
       "userMessage": "USER MESSAGE",
       "response": "RESPONSE",
-      "responseStreaming": "RESPONSE (streaming...)"
+      "responseStreaming": "RESPONSE (streaming…)"
     },
     "badge": {
       "system": "System",
@@ -141,7 +141,7 @@
       "system": "System Message",
       "user": "User Message",
       "response": "Response",
-      "streaming": "streaming..."
+      "streaming": "streaming…"
     },
     "empty": "(empty)",
     "copySection": "Copy section",

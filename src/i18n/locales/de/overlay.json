@@ -35,14 +35,14 @@
     "empty": "Noch keine Lesezeichen. Klicken Sie mit der rechten Maustaste auf eine Zeile oder drücken Sie B, um ein Lesezeichen zu setzen.",
     "saved": "{{count}} gespeichert",
     "jumpToLine": "Zur Zeile springen",
-    "addNote": "Notiz hinzufügen...",
+    "addNote": "Notiz hinzufügen…",
     "remove": "Lesezeichen entfernen"
   },
   "bookmarkToast": {
     "bookmarked": "Lesezeichen gesetzt",
     "addNote": "+ Notiz",
     "dismiss": "Ausblenden",
-    "notePlaceholder": "Notiz hinzufügen...",
+    "notePlaceholder": "Notiz hinzufügen…",
     "save": "Speichern"
   },
   "transcriptMenu": {
@@ -297,7 +297,7 @@
     "inline": "Inline",
     "hover": "Beim Zeigen",
     "translateAll": "Alle übersetzen",
-    "translating": "Wird übersetzt...",
+    "translating": "Wird übersetzt…",
     "translateAllAria": "Alle bisherigen Transkriptsegmente übersetzen",
     "endMeeting": "Meeting beenden",
     "end": "Beenden",
@@ -422,7 +422,7 @@
     "selectLine": "Zeile von {{speaker}} um {{time}} auswählen",
     "clickToRename": "Zum Umbenennen klicken",
     "confidence": "Sicherheit: {{percent}} %",
-    "translating": "Wird übersetzt...",
+    "translating": "Wird übersetzt…",
     "bookmarkLine": "Lesezeichen für diese Zeile von {{speaker}} um {{time}} setzen",
     "removeBookmarkLine": "Lesezeichen von {{speaker}} um {{time}} entfernen",
     "help": {
@@ -445,7 +445,7 @@
     "unmute": "Stummschaltung aufheben: {{who}}",
     "needsSetupAria": "{{tooltip}}. {{short}}: {{reason}}. {{action}}",
     "needsSetupTip": "{{tooltip}} · {{short}}: {{reason}}. {{action}}.",
-    "loadingProviders": "Anbieter werden geladen...",
+    "loadingProviders": "Anbieter werden geladen…",
     "noProviders": "Kein Anbieter verfügbar. Richten Sie einen in den Einstellungen ein.",
     "local": "Lokal",
     "cloud": "Cloud",
@@ -457,7 +457,7 @@
     "using": "{{name}} wird verwendet",
     "tiers": "Schnell {{fast}}, Gründlich {{deep}}",
     "modelHeading": "Modell: {{provider}}",
-    "loadingModels": "wird geladen...",
+    "loadingModels": "wird geladen…",
     "noModels": "Keine Modelle verfügbar"
   },
   "speakerNaming": {
@@ -467,13 +467,13 @@
     "nameThis": "Diesen Sprecher benennen",
     "placeholder": "z. B. Professor Schmidt",
     "save": "Speichern",
-    "actuallyThis": "Eigentlich ist das..."
+    "actuallyThis": "Eigentlich ist das…"
   },
   "transcriptPanel": {
     "capturing": "Audio wird aufgenommen",
     "capturingHint": "Sprache erscheint, sobald sie erkannt wird",
     "empty": "Starten Sie ein Meeting, um das Transkript zu sehen",
-    "searchPlaceholder": "Transkript durchsuchen...",
+    "searchPlaceholder": "Transkript durchsuchen…",
     "search": "Transkript durchsuchen",
     "matches_one": "{{count}} Treffer",
     "matches_other": "{{count}} Treffer",

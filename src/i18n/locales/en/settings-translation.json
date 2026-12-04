@@ -83,8 +83,8 @@
     "setActive": "Set {{provider}} as Active Translation Provider"
   },
   "status": {
-    "testing": "Testing...",
-    "testingConnection": "Testing connection...",
+    "testing": "Testing…",
+    "testingConnection": "Testing connection…",
     "connectedAvailable": "Connected, {{languages}} languages available ({{ms}}ms)",
     "connectedLanguages": "Connected, {{languages}} languages ({{ms}}ms)",
     "connectionFailed": "Connection failed",

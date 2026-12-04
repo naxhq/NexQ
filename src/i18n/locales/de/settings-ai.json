@@ -60,7 +60,7 @@
       "label": "Zusätzliche Anweisungen",
       "chars": "{{n}} Zeichen",
       "tokens": "~{{n}} Tokens",
-      "placeholder": "Fügen Sie über die Voreinstellungen oben hinaus zusätzliche Anweisungen hinzu...",
+      "placeholder": "Fügen Sie über die Voreinstellungen oben hinaus zusätzliche Anweisungen hinzu…",
       "help": "Freier Text, der jedem KI-Prompt hinzugefügt wird: Ihre Rolle, bekannte Begriffe, Stilregeln. Er kostet bei jeder Antwort Tokens, halten Sie ihn also kurz und löschen Sie ihn, wenn er eine Voreinstellung wiederholt.",
       "default": "Leer"
     }
@@ -189,7 +189,7 @@
       },
       "prompt": {
         "label": "Systemprompt",
-        "placeholder": "Systemprompt für diese Aktion...",
+        "placeholder": "Systemprompt für diese Aktion…",
         "help": "Was die KI bei jeder Ausführung dieser Aktion tun soll, in einfachen Worten. Sie können es später ändern."
       },
       "add": "Hinzufügen",
