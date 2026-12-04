@@ -349,6 +349,7 @@ export async function generateAssist(
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
     ...(opts.background ? { background: true } : {}),
+    ...(opts.confirmPrivate ? { confirmPrivate: true } : {}),
   });
 }
 

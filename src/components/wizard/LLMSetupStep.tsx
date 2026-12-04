@@ -359,7 +359,7 @@ export function LLMSetupStep({
               <p className="text-xs font-medium text-warning">
                 {needsReleaseLine(agentStatus, agent.id)
                   ? outdatedNote(agentStatus, agent.id)
-                  : t("app:agentChip.note.outdated", { line: outdatedLine(agentStatus, agent.id), note: outdatedNote(agentStatus, agent.id) })}
+                  : t("models:agentChip.note.outdated", { line: outdatedLine(agentStatus, agent.id), note: outdatedNote(agentStatus, agent.id) })}
               </p>
             )}
             {isApiBilled(agentStatus) && !agentOutdated && (

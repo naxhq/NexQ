@@ -8,13 +8,13 @@ import {
 import { generateAssist, updateMeetingSummary } from "../lib/ipc";
 import { assistSegments } from "../lib/assistSegments";
 import { useMeetingStore, pastMeetingIdFor } from "../stores/meetingStore";
-import type { Meeting } from "../lib/types";
+import type { Meeting, PrivateRunOptions } from "../lib/types";
 
 export interface SummaryGenerationState {
   isGenerating: boolean;
   streamedContent: string;
   error: string | null;
-  generate: () => Promise<void>;
+  generate: (opts?: PrivateRunOptions) => Promise<void>;
   cancel: () => void;
 }
 
@@ -38,7 +38,7 @@ export function useSummaryGeneration(
     };
   }, []);
 
-  const generate = useCallback(async () => {
+  const generate = useCallback(async (opts?: PrivateRunOptions) => {
     if (!meeting || isGenerating) return;
 
     setIsGenerating(true);
@@ -113,6 +113,7 @@ export function useSummaryGeneration(
         requestId,
         transcriptSegments: segments,
         pastMeetingId: pastMeetingIdFor(meeting),
+        confirmPrivate: opts?.confirmPrivate === true,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

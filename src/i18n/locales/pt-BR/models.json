@@ -155,5 +155,91 @@
       "filesFaster": "Lê uma gravação {{factor}}× mais rápido que o tempo real (RTF {{rtf}})",
       "filesSlower": "Lê uma gravação {{factor}}× mais devagar que o tempo real (RTF {{rtf}})"
     }
+  },
+  "agentChip": {
+    "aria": "Provedor de IA: {{name}}",
+    "ariaWithState": "Provedor de IA: {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "iniciando",
+      "ready": "pronto",
+      "busy": "respondendo",
+      "error": "erro",
+      "closed": "fechado"
+    },
+    "label": {
+      "usageLimit": "Limite de uso",
+      "sessionError": "Erro de sessão",
+      "thinking": "Pensando…",
+      "starting": "Iniciando…",
+      "sessionReady": "Sessão pronta",
+      "checking": "Verificando…",
+      "needsNativeInstall": "Requer instalação nativa",
+      "notInstalled": "Não instalado",
+      "needsUpdate": "Requer atualização",
+      "notLoggedIn": "Sem login",
+      "apiAccount": "Conta de API",
+      "pickModel": "Escolha um modelo",
+      "ready": "Pronto"
+    },
+    "note": {
+      "notInstalled": "{{product}} não está instalado neste PC",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Sem login: entre pelas Configurações",
+      "pickModel": "Escolha um modelo para cada nível em Configurações > Provedores de LLM",
+      "npmOnly": "Foi encontrada uma instalação do Claude Code via npm. O NexQ precisa do instalador nativo."
+    },
+    "login": {
+      "notLoggedIn": "Sem login",
+      "signedIn": "Conectado",
+      "signedInPlan": "Conectado · plano {{plan}}"
+    },
+    "tier": {
+      "fast": "Rápido",
+      "deep": "Profundo"
+    },
+    "thinkingOn": "raciocínio ativado",
+    "thinkingOff": "raciocínio desativado",
+    "cardTitleApi": "{{name}} (conta de API)",
+    "cardTitleSubscription": "{{name}} (assinatura)",
+    "row": {
+      "requests": "Solicitações nesta reunião",
+      "lastRequest": "Última solicitação",
+      "avgResponse": "Resposta média",
+      "firstWords": "primeiras palavras em {{duration}}",
+      "tokens": "Tokens"
+    },
+    "apiBilled": "Este login do {{name}} cobra de uma conta de API, não da sua assinatura."
+  },
+  "usage": {
+    "neutralAgent": "IA por assinatura",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Última resposta: {{total}} no total",
+    "lastAnswerFirst": "Última resposta: {{total}} no total, primeiras palavras após {{first}}",
+    "ago": {
+      "now": "agora há pouco",
+      "seconds": "há {{value}} s",
+      "minutes": "há {{value}} min",
+      "hours": "há {{value}} h"
+    },
+    "promptIn": "{{tokens}} de entrada",
+    "promptInCached": "{{tokens}} de entrada ({{cached}} em cache)",
+    "tokensIn": "entrada {{tokens}}",
+    "tokensInCached": "entrada {{tokens}} ({{cached}} em cache)",
+    "tokensOut": "saída {{tokens}}",
+    "tokensOutThinking": "saída {{tokens}} (pensando {{thinking}})",
+    "requests_one": "{{count}} solicitação",
+    "requests_many": "{{count}} solicitações",
+    "requests_other": "{{count}} solicitações",
+    "promptOut": "{{prompt}} / {{out}} de saída",
+    "avg": "média {{duration}}",
+    "costEstimate": "≈ {{cost}} estimados",
+    "costEstimateApi": "≈ {{cost}} estimados, cobrados na sua conta de API",
+    "costEstimateSubscription": "≈ {{cost}} estimados, incluídos na sua assinatura"
   }
 }

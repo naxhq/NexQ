@@ -156,7 +156,7 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
         </div>
         <Tooltip content={<KeyActionTip name={t("summary.tryAgain")} effect={t("help.tryAgainSummary")} />}>
           <button
-            onClick={generation.generate}
+            onClick={() => void generation.generate()}
             className="rounded-xl bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 cursor-pointer"
           >
             {t("summary.tryAgain")}
@@ -211,7 +211,7 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
       <p className="mb-5 text-xs text-muted-foreground/40">{t("summary.noneHint")}</p>
       <Tooltip content={<KeyActionTip name={t("summary.summarize")} effect={t("help.generateSummary")} />}>
         <button
-          onClick={generation.generate}
+          onClick={() => void generation.generate()}
           disabled={isOtherStreaming || meeting.transcript.length === 0}
           className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/10 transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >

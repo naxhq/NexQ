@@ -96,7 +96,7 @@ describe("the Keep out of AI switch", () => {
     render(<MeetingHeader meeting={meeting} stats={stats} onBack={() => {}} onTitleChanged={() => {}} />);
     fireEvent.click(screen.getByRole("switch", { name: "Keep out of AI" }));
     await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
-    expect(useToastStore.getState().toasts[0].message).toBe("Couldn't change Keep out of AI. Try again.");
+    expect(useToastStore.getState().toasts[0].message).toBe("Couldn't change Keep out of AI: db locked");
     expect(screen.getByRole("switch", { name: "Keep out of AI" })).toHaveAttribute("aria-checked", "false");
   });
 });

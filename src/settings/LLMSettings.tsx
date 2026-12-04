@@ -55,10 +55,10 @@ const PROVIDER_DISPLAY: Record<LLMProviderType, { label: string; requiresKey: bo
   custom: { get label() { return i18n.t("common:llm.custom"); }, requiresKey: false, isLocal: false },
   // Not in ALL_PROVIDERS: it gets its own "Subscription (local CLI)" group.
   // isLocal is false here because that flag drives the local-server hints below.
-  claude_cli: { get label() { return i18n.t("app:agentChip.cardTitleSubscription", { name: "Claude" }); }, requiresKey: false, isLocal: false },
+  claude_cli: { get label() { return i18n.t("models:agentChip.cardTitleSubscription", { name: "Claude" }); }, requiresKey: false, isLocal: false },
   // Subscription CLI agents (cards in CliAgentSettings).
-  antigravity_cli: { get label() { return i18n.t("app:agentChip.cardTitleSubscription", { name: "Antigravity" }); }, requiresKey: false, isLocal: false },
-  codex_cli: { get label() { return i18n.t("app:agentChip.cardTitleSubscription", { name: "Codex" }); }, requiresKey: false, isLocal: false },
+  antigravity_cli: { get label() { return i18n.t("models:agentChip.cardTitleSubscription", { name: "Antigravity" }); }, requiresKey: false, isLocal: false },
+  codex_cli: { get label() { return i18n.t("models:agentChip.cardTitleSubscription", { name: "Codex" }); }, requiresKey: false, isLocal: false },
   opencode_cli: { label: "OpenCode", requiresKey: false, isLocal: false },
 };
 
