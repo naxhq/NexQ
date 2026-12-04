@@ -91,9 +91,9 @@
     "transcriptWindow": {
       "label": "Fenêtre de transcription",
       "help": "Le nombre de minutes de conversation récente que l'IA lit avant de répondre. Court est plus rapide et ciblé, long garde les points précédents en vue.",
-      "value": "{{n}} min",
-      "scaleMin": "1 min",
-      "scaleMax": "30 min"
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
     },
     "ragChunks": {
       "label": "Segments RAG",
@@ -165,7 +165,7 @@
         "label": "Fenêtre de transcription",
         "switch": "Remplacer la fenêtre de transcription",
         "help": "Utilise une autre longueur de transcription pour cette action seulement. Désactivé, la fenêtre de transcription globale s'applique.",
-        "scaleMax": "30 min"
+        "scaleMax": "30 min"
       },
       "topK": {
         "label": "Top-K RAG",
@@ -213,7 +213,7 @@
     "ragChunks": "Segments RAG",
     "customInstructions": "Instructions personnalisées",
     "detectedQuestion": "Question détectée",
-    "windowSeconds": "fenêtre de {{n}} s",
+    "windowSeconds": "fenêtre de {{n}} s",
     "defaultWindow": "fenêtre par défaut",
     "topK": "top {{k}}",
     "defaultK": "par défaut",

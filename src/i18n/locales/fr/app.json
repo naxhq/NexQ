@@ -56,7 +56,7 @@
     "title": "Votre fichier de réunions est endommagé",
     "keepsWorking": "NexQ continue de l'utiliser et n'a rien modifié.",
     "copies_one": "{{count}} copie de vos réunions existe dans le dossier de données de l'application : {{folder}}",
-    "copies_many": "{{count}} copies de vos réunions existent dans le dossier de données de l'application : {{folder}}",
+    "copies_many": "{{count}} de copies de vos réunions existent dans le dossier de données de l'application : {{folder}}",
     "copies_other": "{{count}} copies de vos réunions existent dans le dossier de données de l'application : {{folder}}",
     "noCopy": "Aucune copie de vos réunions n'a encore été trouvée. Le fichier se trouve dans le dossier de données de l'application : {{folder}}"
   },
@@ -103,8 +103,8 @@
     "titleReset": "Certains paramètres ont été réinitialisés"
   },
   "streamLatency": {
-    "thinking": "Réflexion {{seconds}} s",
-    "writing": "Rédaction {{seconds}} s",
+    "thinking": "Réflexion {{seconds}} s",
+    "writing": "Rédaction {{seconds}} s",
     "answering": "Réponse en cours…"
   },
   "toast": {
@@ -475,7 +475,7 @@
       },
       "oral_exam": {
         "name": "Entraînement à l'oral",
-        "description": "Examen oral fictif : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
+        "description": "Examen oral blanc : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
       }
     }
   },

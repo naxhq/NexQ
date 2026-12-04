@@ -172,7 +172,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Envoyez vos documents de contexte une seule fois sur les serveurs de Gemini. Chaque requête évite totalement les embeddings locaux, soit environ 3 à 5 s de gain par réponse sur les machines qui n'ont qu'un CPU.",
+    "description": "Envoyez vos documents de contexte une seule fois sur les serveurs de Gemini. Chaque requête évite totalement les embeddings locaux, soit environ 3 à 5 s de gain par réponse sur les machines qui n'ont qu'un CPU.",
     "active": "Actif · expire à {{time}}",
     "created": "Cache créé, {{tokens}} jetons mis en cache",
     "cleared": "Cache Gemini effacé",
@@ -182,7 +182,7 @@
     },
     "ttl": {
       "label": "TTL",
-      "min30": "30 min",
+      "min30": "30 min",
       "hour1": "1 heure",
       "hour2": "2 heures",
       "hour24": "24 heures",

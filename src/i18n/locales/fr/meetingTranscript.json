@@ -26,7 +26,7 @@
     "removedCount_other": "{{count}} lignes retirées",
     "restore": "Restaurer",
     "restoreTarget_one": "{{count}} ligne",
-    "restoreTarget_many": "ces {{count}} lignes",
+    "restoreTarget_many": "ces {{count}} de lignes",
     "restoreTarget_other": "ces {{count}} lignes",
     "removedChip": "Retirée",
     "editedHoverEdited": "Ligne modifiée. Survolez pour voir le texte modifié.",

@@ -504,7 +504,7 @@
       },
       "oral_exam": {
         "name": "Entraînement à l'oral",
-        "description": "Examen oral fictif : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
+        "description": "Examen oral blanc : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
       }
     },
     "custom": {

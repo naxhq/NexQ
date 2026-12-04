@@ -63,11 +63,11 @@
     "overrideBody": "{{engine}} utilise toujours le micro par défaut du système. Pendant les réunions, votre micro par défaut sera temporairement remplacé par l'appareil sélectionné, puis rétabli à la fin de la réunion.",
     "gigaamInterval": "Intervalle de traitement",
     "gigaamIntervalHelp": "La quantité d'audio que GigaAM lit à chaque étape. Une étape plus courte met le texte à jour plus tôt, une étape plus longue moins souvent. Le délai réel dépend aussi de la vitesse de ce PC. Le modifier pendant une réunion redémarre la capture audio.",
-    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalDefault": "160 ms",
     "gigaamIntervalLabel": "Intervalle de traitement de GigaAM : {{side}}",
-    "gigaamInterval160": "160 ms (mises à jour les plus rapides)",
-    "gigaamInterval320": "320 ms",
-    "gigaamInterval640": "640 ms (mises à jour les moins fréquentes)"
+    "gigaamInterval160": "160 ms (mises à jour les plus rapides)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (mises à jour les moins fréquentes)"
   },
   "device": {
     "loading": "Chargement…",

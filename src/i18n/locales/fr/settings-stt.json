@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "Russe et anglais, en direct, hors ligne",
-      "help": "Un modèle de streaming pour le russe et l'anglais qui fonctionne sur ce PC : l'audio reste ici et les mots apparaissent pendant que l'on parle. Gratuit, mais vous devez d'abord télécharger le modèle (environ 250 Mo)."
+      "help": "Un modèle de streaming pour le russe et l'anglais qui fonctionne sur ce PC : l'audio reste ici et les mots apparaissent pendant que l'on parle. Gratuit, mais vous devez d'abord télécharger le modèle (environ 250 Mo)."
     }
   },
   "models": {
