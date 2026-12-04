@@ -200,7 +200,7 @@
       "name": "日本語",
       "register": "Polite です and ます form in sentences and help text. Do not use あなた: leave the subject out. Buttons and menu items are plain nouns or dictionary-form verbs (保存, 削除, 開く) as in Windows.",
       "casing": "There is no casing. Keep Latin product names, acronyms and key names in their original casing.",
-      "punctuation": "Use full-width 。 and 、 and 「」 quotation marks. Use full-width parentheses （） with no space before them. No space between Japanese and Latin letters or digits anywhere (このPC, 5分, APIキー, ICSフィード). Use the long vowel mark ー at the end of katakana words, as Microsoft does (フォルダー, サーバー, プロバイダー). Use … for the ellipsis.",
+      "punctuation": "Use full-width 。 and 、 and 「」 quotation marks. A colon or question mark after Japanese text is full-width ： or ？ with no space after it (保存できませんでした：{{error}}, 削除しますか？). Use full-width parentheses （） with no space before them. No space between Japanese and Latin letters or digits anywhere (このPC, 5分, APIキー, ICSフィード). Use the long vowel mark ー at the end of katakana words, as Microsoft does (フォルダー, サーバー, プロバイダー). Use … for the ellipsis.",
       "length": "Japanese is shorter than English in most strings but loanwords can be long. Keep buttons to two to six characters.",
       "gender": "Not needed.",
       "sides": "Labels 自分 and 相手."

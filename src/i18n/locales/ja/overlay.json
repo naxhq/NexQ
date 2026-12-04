@@ -69,8 +69,8 @@
       "since_last_same": "このアクションの実行以降の新しい発言",
       "all": "これまでに話されたすべて"
     },
-    "chipLabel": "文字起こしの範囲: {{label}}",
-    "chipLabelOnce": "文字起こしの範囲: {{label}}（次のアクションのみ）",
+    "chipLabel": "文字起こしの範囲：{{label}}",
+    "chipLabelOnce": "文字起こしの範囲：{{label}}（次のアクションのみ）",
     "once": " · 1回のみ",
     "dialog": "文字起こしの範囲",
     "heading": "次の回答で重視する範囲",
@@ -211,7 +211,7 @@
     "clickToRename": "{{name}}（クリックで名前を変更）"
   },
   "chapter": {
-    "separator": "{{time}}の章: {{title}}"
+    "separator": "{{time}}の章：{{title}}"
   },
   "modeButtons": {
     "ask": "質問する",
@@ -258,8 +258,8 @@
     "withKey": "{{name}}（{{key}}）",
     "muteYou": "マイクをミュート（自分）",
     "unmuteYou": "マイクのミュートを解除（自分）",
-    "muteThem": "ミュート: 相手",
-    "unmuteThem": "ミュート解除: 相手",
+    "muteThem": "ミュート：相手",
+    "unmuteThem": "ミュート解除：相手",
     "more": "その他の表示オプション",
     "stats": "話者の統計",
     "bookmarks": "ブックマーク",
@@ -270,7 +270,7 @@
       "bookmarks": "ブックマーク",
       "callLog": "AI呼び出しログ",
       "devLog": "開発ログ",
-      "transparency": "透明度: {{percent}}%（クリックで切り替え）"
+      "transparency": "透明度：{{percent}}%（クリックで切り替え）"
     },
     "stealth": {
       "hiddenName": "画面共有で非表示",
@@ -279,8 +279,8 @@
       "visibleAria": "画面共有で表示中。クリックで非表示（{{shortcut}}）"
     },
     "transparency": {
-      "name": "透明度: {{percent}}%",
-      "aria": "透明度: {{percent}}%（クリックで切り替え）"
+      "name": "透明度：{{percent}}%",
+      "aria": "透明度：{{percent}}%（クリックで切り替え）"
     },
     "settings": "設定",
     "minimize": {
@@ -328,7 +328,7 @@
     "alreadyTranslated": "{{total}}個のセグメントすべてが翻訳済みです",
     "translatedSome": "新しいセグメント{{newlyTranslated}}個を翻訳しました（キャッシュ済み{{alreadyDone}}個、合計{{total}}個）",
     "translatedAll": "{{total}}個のセグメントすべてを翻訳しました",
-    "batchFailed": "一括翻訳に失敗しました: {{error}}"
+    "batchFailed": "一括翻訳に失敗しました：{{error}}"
   },
   "pointsPanel": {
     "anotherWorkspace": "別のワークスペース",
@@ -340,15 +340,15 @@
     "editNote": "このノートを編集",
     "readingSettings": "表示設定",
     "notes": "ノート",
-    "region": "話すポイント: {{title}}",
+    "region": "話すポイント：{{title}}",
     "readerHelp": "Enterキーで現在の行にチェックを付けるか、提案されたポイントに移動します。大きく移動した後は、Backspaceキーで戻ります。プラスとマイナスのキーで、文字サイズを変更します。スペースキーで、自動スクロールの再生と一時停止を切り替えます。",
     "saveFailed": "最後の変更はまだ保存されていません。保存を再試行し続けます。",
     "empty": "このノートは空です"
   },
   "questions": {
     "region": "検出された質問",
-    "cardAnswered": "質問: {{text}}。回答済み",
-    "cardAssist": "質問: {{text}}。クリックしてアシスト",
+    "cardAnswered": "質問：{{text}}。回答済み",
+    "cardAssist": "質問：{{text}}。クリックしてアシスト",
     "listening": "相手側からの質問を待っています",
     "alreadyAnswered": "回答済み",
     "getAssistance": "この質問についてAIのサポートを受ける",
@@ -391,7 +391,7 @@
     "inputLabel": "選択した行について質問",
     "send": "選択した行についての質問を送信",
     "selected": "{{count}}件選択中",
-    "modeAria": "選択した行について: {{name}}",
+    "modeAria": "選択した行について：{{name}}",
     "askAria": "選択した行について{{name}}",
     "askName": "質問する",
     "clear": "選択を解除",
@@ -403,20 +403,20 @@
     }
   },
   "sideLanguage": {
-    "default": "既定: {{language}}",
-    "name": "言語: {{label}}",
+    "default": "既定：{{language}}",
+    "name": "言語：{{label}}",
     "summary": "{{name}}: {{language}}",
     "summaryNotice": "{{name}}: {{language}}。{{text}}",
     "summaryRestarting": "{{name}}: {{language}}。再起動中",
     "summaryNoticeRestarting": "{{name}}: {{language}}。{{text}}。再起動中",
     "restartingShort": "再起動中…",
-    "speaks": "話す言語: {{label}}",
-    "restarting": "再起動中: {{label}}…"
+    "speaks": "話す言語：{{label}}",
+    "restarting": "再起動中：{{label}}…"
   },
   "transcriptLine": {
     "selectLine": "{{time}}の{{speaker}}の行を選択",
     "clickToRename": "クリックして名前を変更",
-    "confidence": "信頼度: {{percent}}%",
+    "confidence": "信頼度：{{percent}}%",
     "translating": "翻訳しています…",
     "bookmarkLine": "{{time}}の{{speaker}}の行をブックマーク",
     "removeBookmarkLine": "{{time}}の{{speaker}}のブックマークを外す",
@@ -427,16 +427,16 @@
   },
   "statusBar": {
     "llmTooltip": "LLM: {{provider}} / {{model}}",
-    "youTooltip": "STT（自分）: {{engine}}",
-    "themTooltip": "STT（相手）: {{engine}}",
-    "roomTooltip": "STT（会場）: {{engine}}",
-    "switchFailed": "AIプロバイダーを切り替えられませんでした: {{error}}",
+    "youTooltip": "STT（自分）：{{engine}}",
+    "themTooltip": "STT（相手）：{{engine}}",
+    "roomTooltip": "STT（会場）：{{engine}}",
+    "switchFailed": "AIプロバイダーを切り替えられませんでした：{{error}}",
     "speakersDetected_other": "話者を{{count}}人検出しました",
     "updateAria": "v{{version}}の新機能を確認してインストール",
     "updateReady": "更新の準備完了 · v{{version}}",
     "whatsNew": "新機能",
-    "mute": "ミュート: {{who}}",
-    "unmute": "ミュート解除: {{who}}",
+    "mute": "ミュート：{{who}}",
+    "unmute": "ミュート解除：{{who}}",
     "needsSetupAria": "{{tooltip}}。{{short}}: {{reason}}。{{action}}",
     "needsSetupTip": "{{tooltip}} · {{short}}: {{reason}}。{{action}}。",
     "loadingProviders": "プロバイダーを読み込んでいます…",
@@ -449,17 +449,17 @@
     "noVerified": "確認済みのプロバイダーがありません。先に設定で接続をテストしてください。",
     "use": "{{name}}を使用",
     "using": "{{name}}を使用中",
-    "tiers": "高速: {{fast}}、高精度: {{deep}}",
-    "modelHeading": "モデル: {{provider}}",
+    "tiers": "高速：{{fast}}、高精度：{{deep}}",
+    "modelHeading": "モデル：{{provider}}",
     "loadingModels": "読み込み中…",
     "noModels": "利用できるモデルがありません"
   },
   "speakerNaming": {
-    "detected": "新しい話者を検出しました:",
+    "detected": "新しい話者を検出しました：",
     "dismiss": "閉じる",
     "dismissHelp": "このカードを閉じて、既定の名前のままにします。",
     "nameThis": "この話者に名前を付ける",
-    "placeholder": "例: 山田教授",
+    "placeholder": "例：山田教授",
     "save": "保存",
     "actuallyThis": "実際は次の人です…"
   },
@@ -481,7 +481,7 @@
     "translationColor": "翻訳の色",
     "scrollLatest": "最新までスクロール",
     "muted": "ミュート中",
-    "level": "音声レベル: {{who}}",
+    "level": "音声レベル：{{who}}",
     "levels": "音声レベル"
   }
 }

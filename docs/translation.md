@@ -20,7 +20,7 @@
 7. Speaker and loudspeakers are different words. A speaker is a voice in a meeting; loudspeakers are the output device (the Speakers card and "Speakers or headphones"). Check every "speaker" string against both entries.
 8. You, Them and Room are labels, not pronouns. Where they fill a placeholder such as {{who}}, {{side}}, {{label}}, {{you}} or {{them}}, write label + colon + text, or quote the label. Never inflect it or make it the subject or object of a sentence (de „Ich“ stummschalten; es "Silenciar: {{who}}"). In running text use the other_side entry.
 9. The built-in AI action names (Assist, Say, Short, F/U, Recap, Ask) translate with action_assist, action_say, action_shorten, action_followup, recap and action_ask. Never copy Short or F/U.
-10. ru uses formal lower-case вы, sentence case, «ёлочки» quotes, and a no-break space before % and units (50 %). ja writes no space between Latin letters or digits and Japanese (APIキー, ICSフィード) and uses full-width （）. zh-CN uses full-width （） with no space before, and a space between Chinese and Latin. pt-BR has no space before % (50%).
+10. ru uses formal lower-case вы, sentence case, «ёлочки» quotes, and a no-break space before % and units (50 %). ja writes no space between Latin letters or digits and Japanese (APIキー, ICSフィード), uses full-width （） and writes ： and ？ full-width after Japanese text. zh-CN uses full-width （） and ：？ with no space before, and a space between Chinese and Latin. pt-BR has no space before % (50%).
 
 If a machine translation tool or an AI model does the first pass, give it the `terms`, `doNotTranslate` and the `style` block for that language as part of the prompt, then review the result against them.
 

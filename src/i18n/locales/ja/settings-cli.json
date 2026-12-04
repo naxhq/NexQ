@@ -45,11 +45,11 @@
     "noteRelease": "NexQはOpenCode {{line}}でテストされています。`{{command}}`でインストールしてから、接続を確認してください。",
     "noteMinimum": "NexQにはClaude Code {{version}}以降が必要です。更新してから、接続を確認してください。",
     "noteNewer": "NexQにはより新しいClaude Codeが必要です。更新してから、接続を確認してください。",
-    "in": "{{where}}で:",
+    "in": "{{where}}で：",
     "terminal": "ターミナル"
   },
   "result": {
-    "couldntCheckWhy": "確認できませんでした: {{error}}",
+    "couldntCheckWhy": "確認できませんでした：{{error}}",
     "couldntCheck": "確認できませんでした",
     "connected": "✓ 接続済み",
     "notSubscription": "サブスクリプションではありません",
@@ -59,7 +59,7 @@
     "updateNeeded": "更新が必要です",
     "pickModel": "モデルを選択",
     "notInstalled": "未インストール",
-    "checked": "確認: {{ago}}"
+    "checked": "確認：{{ago}}"
   },
   "ago": {
     "justNow": "たった今",
@@ -69,14 +69,14 @@
   },
   "binary": {
     "version": "v{{version}}",
-    "help": "NexQがこのPC上でプログラムを見つけた場所: {{path}}"
+    "help": "NexQがこのPC上でプログラムを見つけた場所：{{path}}"
   },
   "viewing": {
     "line": "{{name}}を表示中です。NexQは{{inUse}}を使用しています。",
     "anotherProvider": "別のプロバイダー",
     "use": "{{name}}を使用",
     "useHelp": "{{name}}を、NexQで回答するAIにします。{{name}}がインストールされ、ログインされるまでは、オフのままです。",
-    "switchFailed": "{{name}}に切り替えられませんでした: {{message}}"
+    "switchFailed": "{{name}}に切り替えられませんでした：{{message}}"
   },
   "check": {
     "button": "接続を確認",
@@ -87,13 +87,13 @@
     "npmNote": "NexQは、npmパッケージではなく、Claude Codeのネイティブアプリを使用します。ネイティブ版のインストーラーでインストールし、1回ログインしてから、接続を確認してください。",
     "linkHelp": "ブラウザーで{{name}}のインストールページを開きます。",
     "linkDefault": "{{name}}をインストール",
-    "openFailed": "ブラウザーを開けませんでした: {{message}}"
+    "openFailed": "ブラウザーを開けませんでした：{{message}}"
   },
   "login": {
     "open": "ターミナルを開いてログイン",
     "help": "{{name}}にログインするターミナルを開きます。NexQは、そこで入力した内容を見ることはありません。",
     "waiting": "ログインを待っています…",
-    "openFailed": "ターミナルを開けませんでした: {{message}}"
+    "openFailed": "ターミナルを開けませんでした：{{message}}"
   },
   "apiBilled": {
     "note": "この{{name}}のログインは、サブスクリプションではなくAPIアカウントに課金されます。",
@@ -178,20 +178,20 @@
         "help": "高精度モデルが、回答の前に段階を追って推論できるようにします。オフだと最速で応答し、オンだとより深い回答になりますが、少し遅くなります。"
       }
     },
-    "thinkingHint": "オフ: 最速の応答 · オン: より深い推論、やや遅い"
+    "thinkingHint": "オフ：最速の応答 · オン：より深い推論、やや遅い"
   },
   "effort": {
     "low": "低",
     "medium": "中",
     "high": "高",
-    "xhigh": "非常に高",
+    "xhigh": "非常に高い",
     "max": "最大",
     "ultra": "ウルトラ"
   },
   "opencode": {
     "privacy": "OpenCodeは、会議の内容を一切保持しません。セッションはメモリー内にのみ存在します。",
     "noProvider": "接続されているプロバイダーがまだありません。`opencode auth login`を実行してから、接続を確認してください。",
-    "connected": "接続済み: {{providers}}。各レベルのモデルを選択してください。NexQが勝手に選ぶことはありません。",
+    "connected": "接続済み：{{providers}}。各レベルのモデルを選択してください。NexQが勝手に選ぶことはありません。",
     "perUseKey": "{{label}}（このPCのキー、従量課金）"
   },
   "fallback": {

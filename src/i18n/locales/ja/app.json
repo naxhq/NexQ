@@ -17,7 +17,7 @@
     "play": "再生",
     "pause": "一時停止",
     "volume": "音量",
-    "volumeValue": "音量: {{percent}}%",
+    "volumeValue": "音量：{{percent}}%",
     "cycleSpeed": "再生速度を切り替え",
     "download": "録音をダウンロード",
     "processing": "音声を処理しています…",
@@ -53,8 +53,8 @@
   "databaseDamage": {
     "title": "会議のファイルが一部破損しています",
     "keepsWorking": "NexQは、このファイルをそのまま使い続けており、何も変更していません。",
-    "copies_other": "会議のコピーが{{count}}件、アプリのデータフォルダーにあります: {{folder}}",
-    "noCopy": "会議のコピーはまだ見つかっていません。ファイルはアプリのデータフォルダーにあります: {{folder}}"
+    "copies_other": "会議のコピーが{{count}}件、アプリのデータフォルダーにあります：{{folder}}",
+    "noCopy": "会議のコピーはまだ見つかっていません。ファイルはアプリのデータフォルダーにあります：{{folder}}"
   },
   "devLog": {
     "windowTitle": "NexQ開発ログ",
@@ -78,7 +78,7 @@
     "label": "通知"
   },
   "starPrompt": {
-    "title": "NexQはお役に立っていますか?",
+    "title": "NexQはお役に立っていますか？",
     "body": "NexQは無料のオープンソースです。GitHubでスターを付けていただくと、他の人が見つけやすくなります。",
     "thanks": "ありがとうございます。GitHubをブラウザーで開きました。",
     "openFailed": "ブラウザーを開けませんでした。",
@@ -125,8 +125,8 @@
     "nothingToCallOut": "小さな改善のみで、特に紹介する新機能はありません。",
     "showOlder_other": "以前のリリースを{{count}}件表示",
     "youreOn": "現在のバージョンは{{version}}です",
-    "releasesSince_other": "お使いのバージョン以降のリリース: {{count}}件",
-    "released": "リリース日: {{date}}",
+    "releasesSince_other": "お使いのバージョン以降のリリース：{{count}}件",
+    "released": "リリース日：{{date}}",
     "installAndRestart": "インストールして再起動",
     "restarting": "再起動しています…",
     "checkingNewer": "新しいバージョンを確認しています…",
@@ -146,12 +146,12 @@
     "filterLabel": "{{label}}を絞り込み"
   },
   "answerLink": {
-    "title": "このリンクをブラウザーで開きますか?",
+    "title": "このリンクをブラウザーで開きますか？",
     "cancel": "キャンセル",
     "open": "リンクを開く"
   },
   "answerImage": {
-    "withAlt": "［画像: {{alt}}］",
+    "withAlt": "［画像：{{alt}}］",
     "plain": "［画像］"
   },
   "models": {
@@ -175,7 +175,7 @@
   "modelField": {
     "model": "モデル",
     "automatic": "自動",
-    "automaticWith": "自動: {{label}}",
+    "automaticWith": "自動：{{label}}",
     "defaultModelOf": "{{provider}}の既定のモデル",
     "chooseAutomatically": "モデルを自動的に選択",
     "effort": "思考レベル",
@@ -195,7 +195,7 @@
       "low": "低",
       "medium": "中",
       "high": "高",
-      "xhigh": "非常に高",
+      "xhigh": "非常に高い",
       "max": "最大",
       "ultra": "ウルトラ"
     },
@@ -228,15 +228,15 @@
     "saveFailed": "会議の保存を完了できませんでした",
     "stealthOn": "画面共有で非表示中",
     "stealthOff": "画面共有で表示中",
-    "stealthFailed": "画面共有での表示を変更できませんでした: {{error}}",
+    "stealthFailed": "画面共有での表示を変更できませんでした：{{error}}",
     "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。"
   },
   "modelDownload": {
     "unknownError": "不明なエラー",
-    "failed": "ダウンロードに失敗しました: {{error}}"
+    "failed": "ダウンロードに失敗しました：{{error}}"
   },
   "sttStatus": {
-    "error": "STT（{{party}}）: {{message}}",
+    "error": "STT（{{party}}）：{{message}}",
     "connected": "STT: {{provider}}に接続しました（{{party}}）"
   },
   "transcriptEdit": {
@@ -246,10 +246,10 @@
   "updater": {
     "unknownError": "不明なエラー",
     "endMeetingBody": "会議は保存され、その後NexQが新しいバージョンで再起動します。",
-    "endMeetingTitle": "会議を終了して更新しますか?",
+    "endMeetingTitle": "会議を終了して更新しますか？",
     "endMeetingOk": "終了して更新",
     "saveFailed": "会議の保存を完了できませんでした。更新は延期されました。",
-    "notInstalled": "更新はインストールされませんでした: {{error}}"
+    "notInstalled": "更新はインストールされませんでした：{{error}}"
   },
   "screenshot": {
     "notAttached": "スクリーンショットを添付できませんでした。「質問する」を開いて、もう一度お試しください。",
@@ -273,7 +273,7 @@
   },
   "postMeeting": {
     "unknownError": "不明なエラー",
-    "exportFailed": "「{{title}}」を{{folder}}に保存できませんでした: {{reason}}",
+    "exportFailed": "「{{title}}」を{{folder}}に保存できませんでした：{{reason}}",
     "chooseFolder": "フォルダーを選択",
     "summaryFailed": "要約を作成できませんでした",
     "tryAgain": "再試行"
@@ -286,25 +286,25 @@
     "stalled": "まだ応答がありません"
   },
   "meeting": {
-    "extraWorkspacesFailed": "追加のワークスペースなしで開始しました: {{error}}",
+    "extraWorkspacesFailed": "追加のワークスペースなしで開始しました：{{error}}",
     "openSttSettings": "STT設定を開く",
-    "captureFailed": "音声のキャプチャに失敗しました: {{error}}",
+    "captureFailed": "音声のキャプチャに失敗しました：{{error}}",
     "drainFailed": "Azure MAI Streamingが文字起こしの処理を完了できませんでした。会議はまだ開いています。もう一度「終了」を押してください。",
     "closeFailed": "データベースで会議を閉じることができませんでした。会議はまだ開いています。もう一度「終了」を押してください。"
   },
   "rag": {
-    "ollamaConnected_other": "Ollamaに接続しました。利用可能なモデル: {{count}}個",
+    "ollamaConnected_other": "Ollamaに接続しました。利用可能なモデル：{{count}}個",
     "ollamaUnreachable": "Ollamaに接続できません",
     "ollamaConnectFailed": "Ollamaへの接続に失敗しました",
     "indexRebuilt": "インデックスを再構築しました",
     "indexCleared": "インデックスをクリアしました",
     "pulling": "モデル「{{model}}」を取得しています…",
     "pulled": "モデル「{{model}}」を取得しました",
-    "pullFailed": "モデルの取得に失敗しました: {{error}}"
+    "pullFailed": "モデルの取得に失敗しました：{{error}}"
   },
   "config": {
-    "cliNotApplied": "{{agent}}の設定が適用されませんでした: {{error}}",
-    "aiSettingNotApplied": "AIの設定を適用できませんでした: {{error}}",
+    "cliNotApplied": "{{agent}}の設定が適用されませんでした：{{error}}",
+    "aiSettingNotApplied": "AIの設定を適用できませんでした：{{error}}",
     "exportFolderUnusable": "そのフォルダーはエクスポートに使用できません"
   },
   "liveBriefStore": {
@@ -324,7 +324,7 @@
       "them": "相手側の音声が復旧しました。"
     },
     "keepsSetup": "会議は現在の設定のまま続行します。",
-    "switchFailed": "音声認識を切り替えられませんでした: {{error}}",
+    "switchFailed": "音声認識を切り替えられませんでした：{{error}}",
     "side": {
       "you": "自分",
       "them": "相手",
@@ -375,7 +375,7 @@
     "serverTools": "{{label}}（{{total}}個中{{allowed}}個のツール）",
     "knowledge": {
       "title": "ナレッジ",
-      "includesOff": "{{includes}}。設定でオフ: {{labels}}",
+      "includesOff": "{{includes}}。設定でオフ：{{labels}}",
       "on": "次の回答で、これらを使用できます。",
       "off": "次の回答には、これらの内容は送信されません。"
     },
@@ -398,8 +398,8 @@
     "demoMode": "デモモード"
   },
   "requestJson": {
-    "notValid": "有効なJSONではありません: {{reason}}",
-    "notObject": "JSONオブジェクトである必要があります。例: {\"top_p\": 0.9}"
+    "notValid": "有効なJSONではありません：{{reason}}",
+    "notObject": "JSONオブジェクトである必要があります。例：{\"top_p\": 0.9}"
   },
   "hotkeys": {
     "keyCantBeUsed": "そのキーは使用できません",
@@ -455,7 +455,7 @@
       },
       "oral_exam": {
         "name": "口頭試問の練習",
-        "description": "模擬の口頭試問: 練習問題、回答へのフィードバック、知識のギャップ"
+        "description": "模擬の口頭試問：練習問題、回答へのフィードバック、知識のギャップ"
       }
     }
   },

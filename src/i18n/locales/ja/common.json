@@ -1,7 +1,7 @@
 {
   "help": {
     "about": "{{label}}について",
-    "default": "既定: {{value}}",
+    "default": "既定：{{value}}",
     "learnMore": "詳細を見る",
     "learnMoreAbout": "{{label}}の詳細を見る"
   },

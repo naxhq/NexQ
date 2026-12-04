@@ -46,7 +46,7 @@
     },
     "summary": {
       "label": "有効な設定",
-      "tone": "トーン: {{tone}}。",
+      "tone": "トーン：{{tone}}。",
       "bullets": "箇条書きを使用。",
       "paragraphs": "段落を使用。",
       "numbered": "番号付きリストを使用。",

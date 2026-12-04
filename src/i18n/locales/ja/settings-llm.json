@@ -1,7 +1,7 @@
 {
   "banner": {
-    "inUse": "使用中: {{provider}}",
-    "fastDeep": "高速: {{fast}} · 高精度: {{deep}}",
+    "inUse": "使用中：{{provider}}",
+    "fastDeep": "高速：{{fast}} · 高精度：{{deep}}",
     "noModel": "モデル未選択",
     "setupHint": "下でプロバイダーを選択し、接続をテストして、モデルを読み込んでください",
     "usingThis": "NexQはこのプロバイダーで回答します"
@@ -132,9 +132,9 @@
     "optionWithContext": "{{name}}（コンテキスト{{k}}K）"
   },
   "toast": {
-    "customApplyFailed": "カスタムエンドポイントを適用できませんでした: {{error}}",
+    "customApplyFailed": "カスタムエンドポイントを適用できませんでした：{{error}}",
     "keySaveFailed": "APIキーを保存できませんでした",
-    "switchFailed": "AIプロバイダーを切り替えられませんでした: {{error}}"
+    "switchFailed": "AIプロバイダーを切り替えられませんでした：{{error}}"
   },
   "openrouter": {
     "legend": {
@@ -152,9 +152,9 @@
         "label": "並べ替え",
         "help": "下の一覧の順序です。「新しい順」は、新しく公開されたものを先頭に表示します。",
         "newest": "新しい順",
-        "priceAsc": "価格: 低 → 高",
-        "priceDesc": "価格: 高 → 低",
-        "contextDesc": "コンテキスト: 大 → 小"
+        "priceAsc": "価格：低 → 高",
+        "priceDesc": "価格：高 → 低",
+        "contextDesc": "コンテキスト：大 → 小"
       },
       "show": {
         "label": "絞り込み",
@@ -186,7 +186,7 @@
     },
     "all": "すべてのモデル",
     "count_other": "{{count}}個のモデル",
-    "filteredBy": "絞り込み: {{filters}}",
+    "filteredBy": "絞り込み：{{filters}}",
     "noMatch": "絞り込みに一致するモデルはありません",
     "reset": "絞り込みをリセット",
     "resetHelp": "検索、絞り込み、並べ替えをクリアします。",

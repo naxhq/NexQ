@@ -77,23 +77,23 @@
       "llmModel": "LLMモデル",
       "noModel": "モデルなし",
       "topK": "上位{{count}}件",
-      "try": "例:",
+      "try": "例：",
       "templates": {
         "background": {
           "label": "経歴",
-          "query": "候補者の学歴は何ですか?"
+          "query": "候補者の学歴は何ですか？"
         },
         "experience": {
           "label": "職務経験",
-          "query": "関連する職務経験は何ですか?"
+          "query": "関連する職務経験は何ですか？"
         },
         "skills": {
           "label": "スキル",
-          "query": "主な技術スキルは何ですか?"
+          "query": "主な技術スキルは何ですか？"
         },
         "strengths": {
           "label": "強み",
-          "query": "主な強みは何ですか?"
+          "query": "主な強みは何ですか？"
         },
         "summary": {
           "label": "要約",
@@ -160,8 +160,8 @@
     "provenance": {
       "addedByYou": "手動で追加",
       "theMeeting": "会議",
-      "from": "出典: {{title}}",
-      "fromAt": "出典: {{title}} · {{time}}"
+      "from": "出典：{{title}}",
+      "fromAt": "出典：{{title}} · {{time}}"
     },
     "dialog": {
       "addTitle": "記憶に追加",
@@ -171,13 +171,13 @@
     },
     "suggestion": {
       "reviewed": "確認済み",
-      "reviewedFor": "確認済み: {{title}}",
+      "reviewedFor": "確認済み：{{title}}",
       "dismiss": "閉じる",
       "edit": "編集",
       "save": "保存",
-      "couldntDismiss": "閉じられませんでした: {{error}}",
-      "couldntSave": "保存できませんでした: {{error}}",
-      "couldntSaveNamed": "{{title}}を保存できませんでした: {{error}}"
+      "couldntDismiss": "閉じられませんでした：{{error}}",
+      "couldntSave": "保存できませんでした：{{error}}",
+      "couldntSaveNamed": "{{title}}を保存できませんでした：{{error}}"
     },
     "row": {
       "edit": "編集",
@@ -191,7 +191,7 @@
       "infoLabel": "記憶",
       "add": "記憶に追加",
       "reading": "会議から記憶する価値のある内容を探しています",
-      "suggestFailed": "提案を取得できませんでした: {{error}}",
+      "suggestFailed": "提案を取得できませんでした：{{error}}",
       "suggestFailedHint": "設定でAIモデルを確認してから、会議からもう一度お試しください。",
       "autoFailed": "{{meeting}}の後の自動提案がうまくいきませんでした",
       "autoFailedAbout": "失敗した自動提案",
@@ -204,7 +204,7 @@
       "suggestionCountFrom_other": "{{meeting}}からの提案{{count}}件",
       "saveAllReviewed": "確認済みをすべて保存",
       "saveAllReviewedCount": "確認済みをすべて保存（{{count}}）",
-      "loadFailed": "記憶を読み込めませんでした: {{error}}",
+      "loadFailed": "記憶を読み込めませんでした：{{error}}",
       "empty": "まだ記憶したものはありません。",
       "listLabel": "記憶の項目",
       "listNoun": "記憶の項目",
@@ -212,10 +212,10 @@
       "aboutSuggesting": "会議後の提案",
       "suggestingInfo": "ここでの会議が終わると、その文字起こしが最大4回の呼び出しで{{model}}に送られます（非常に長い会議では、最初と最後が使われます）。提案は最大8項目で、保存するまで何も保持されません。",
       "model": "モデル",
-      "modelFor": "提案用のモデル: {{model}}",
-      "changeFailed": "変更できませんでした: {{error}}",
-      "forgetFailed": "忘れることができませんでした: {{error}}",
-      "forgetTitle": "{{title}}を忘れますか?",
+      "modelFor": "提案用のモデル：{{model}}",
+      "changeFailed": "変更できませんでした：{{error}}",
+      "forgetFailed": "忘れることができませんでした：{{error}}",
+      "forgetTitle": "{{title}}を忘れますか？",
       "forgetBody": "このワークスペースの記憶から削除され、AIは使わなくなります。",
       "forgetConfirm": "忘れる",
       "forgetKeep": "保持",
@@ -233,10 +233,10 @@
       "reading": "会議を読み取っています",
       "fileFirst": "先にこの会議をワークスペースに入れてください。",
       "model": "モデル",
-      "modelFor": "提案用のモデル: {{model}}",
+      "modelFor": "提案用のモデル：{{model}}",
       "waiting_other": "このワークスペースの記憶に、提案が{{count}}件あります",
       "nothingNew": "この会議には、新しく記憶する内容は見つかりませんでした",
-      "failed": "提案を取得できませんでした: {{error}}",
+      "failed": "提案を取得できませんでした：{{error}}",
       "help": "AIモデルでこの会議を読み、このワークスペースで覚えておく内容を提案します。提案は、保存するか却下するまでワークスペースの記憶に残ります。会議がAIに使わせない設定なら、先にNexQが確認します。",
       "modelHelp": "記憶の提案のために会議を読むAIモデルを選びます。"
     }

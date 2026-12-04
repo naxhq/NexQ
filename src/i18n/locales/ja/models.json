@@ -11,7 +11,7 @@
       "description": "綴りや文体のヒントを、最大約{{tokens}}トークンまで入力できます。語彙は、この後ろに追加されます。",
       "help": "綴りやトピックなどのヒントを、音声と同じ言語で、リクエストのたびにGroqに送信します。語彙はこのテキストの後ろに、同じ{{tokens}}トークンの上限内で追加されます。",
       "default": "空",
-      "placeholder": "例: NexQ、Tauri、WASAPI、文字起こし…",
+      "placeholder": "例：NexQ、Tauri、WASAPI、文字起こし…",
       "count": "約{{n}}トークン（最大{{max}}）"
     }
   },
@@ -26,7 +26,7 @@
     "filesOnlyMostPcs": "ほとんどのPCではファイル専用",
     "filesOnlyMostPcsHelp": "{{reason}}。録音済みのファイルの読み取りには向いていますが、会議への追従には、より高速なモデルのほうが適しています。",
     "memoryPerSide": "側ごとに{{size}}のメモリー",
-    "languagesUnknown": "言語: 不明",
+    "languagesUnknown": "言語：不明",
     "languageCount": "{{count}}言語",
     "englishOnly": "英語のみ",
     "languages": "言語",
@@ -69,7 +69,7 @@
       "addedLive": "「{{name}}」（ライブ）を追加しました。会議で使うには、有効にしてください。",
       "addedFilesOnly": "「{{name}}」（ファイル専用）を追加しました。録音の読み取り用で、ライブでは使用できません。",
       "deleted": "{{name}}を削除しました",
-      "deleteFailed": "削除に失敗しました: {{error}}",
+      "deleteFailed": "削除に失敗しました：{{error}}",
       "activated": "{{engine}}で「{{name}}」を有効にしました"
     },
     "pickFolderTitle": "ONNXモデルのフォルダーを選択",
@@ -121,15 +121,15 @@
     "filterHelp": "この言語から始まる翻訳モデルだけを表示します。",
     "none": "この絞り込みに該当するモデルはありません。",
     "loading": "モデルを読み込んでいます…",
-    "activeBanner": "有効: {{name}}",
+    "activeBanner": "有効：{{name}}",
     "size": "約{{size}} MB",
     "downloadFailedFor": "{{model}}のダウンロードに失敗しました",
-    "downloadFailed": "ダウンロードに失敗しました: {{message}}",
+    "downloadFailed": "ダウンロードに失敗しました：{{message}}",
     "unknownError": "不明なエラー",
     "deleted": "モデルを削除しました",
-    "deleteFailed": "削除に失敗しました: {{error}}",
+    "deleteFailed": "削除に失敗しました：{{error}}",
     "activated": "モデルを有効にしました。翻訳は、初回の使用時に読み込まれます。",
-    "activationFailed": "有効化に失敗しました: {{error}}"
+    "activationFailed": "有効化に失敗しました：{{error}}"
   },
   "picker": {
     "sort": {
@@ -145,7 +145,7 @@
       "minutes30": "30分",
       "never": "解放しない"
     },
-    "filesOnlyReason": "ファイル専用: 録音済みのファイルを読み取るもので、会議の進行にはついていけません。",
+    "filesOnlyReason": "ファイル専用：録音済みのファイルを読み取るもので、会議の進行にはついていけません。",
     "speedResult": {
       "keepsUp": "ライブに追いつけます",
       "tooSlow": "ここではライブには遅すぎます",
@@ -157,8 +157,8 @@
     }
   },
   "agentChip": {
-    "aria": "AIプロバイダー: {{name}}",
-    "ariaWithState": "AIプロバイダー: {{name}}（{{state}}）",
+    "aria": "AIプロバイダー：{{name}}",
+    "ariaWithState": "AIプロバイダー：{{name}}（{{state}}）",
     "sessionState": {
       "starting": "起動中",
       "ready": "準備完了",
@@ -219,8 +219,8 @@
       "minutes": "{{min}}分",
       "minutesSeconds": "{{min}}分{{sec}}秒"
     },
-    "lastAnswer": "直前の回答: 合計{{total}}",
-    "lastAnswerFirst": "直前の回答: 合計{{total}}、最初の応答まで{{first}}",
+    "lastAnswer": "直前の回答：合計{{total}}",
+    "lastAnswerFirst": "直前の回答：合計{{total}}、最初の応答まで{{first}}",
     "ago": {
       "now": "たった今",
       "seconds": "{{value}}秒前",

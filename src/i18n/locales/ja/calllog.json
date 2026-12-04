@@ -13,7 +13,7 @@
     "copyToClipboard": "クリップボードにコピー",
     "copied": "クリップボードにコピーしました",
     "exportDownloaded": "エクスポートをダウンロードしました",
-    "exportFailed": "エクスポートに失敗しました: {{error}}",
+    "exportFailed": "エクスポートに失敗しました：{{error}}",
     "translating": "{{lang}}に翻訳しています…",
     "empty": "AI呼び出しはまだありません",
     "noMatch": "フィルターに一致する呼び出しはありません",
@@ -74,7 +74,7 @@
   "entry": {
     "answeredIn": "{{total}}で回答",
     "answeredInFirst": "{{total}}で回答（最初の応答まで{{first}}）",
-    "temperature": "温度: {{value}}"
+    "temperature": "温度：{{value}}"
   },
   "usage": {
     "cached": "キャッシュ{{tokens}}",
@@ -90,13 +90,13 @@
       "raw": "生データ"
     },
     "budget": {
-      "actual": "実測:",
-      "scope": "範囲:",
+      "actual": "実測：",
+      "scope": "範囲：",
       "sessionPrompt": "セッションのプロンプト",
       "sessionPromptNote": "（セッション開始時に1回送信）",
       "sentThisRequest": "このリクエストで送信",
       "approx": "約{{n}}",
-      "tokens": "トークン:",
+      "tokens": "トークン：",
       "system": "システム",
       "transcript": "文字起こし",
       "rag": "RAG",
@@ -106,11 +106,11 @@
       "chunkCount_other": "{{count}}個のチャンク",
       "noneRelevant": "関連0件",
       "title": "RAGチャンク",
-      "query": "クエリ:",
+      "query": "クエリ：",
       "chunkOf": "{{source}}（チャンク{{index}}）",
       "filtered_other": "{{count}}個のチャンクを除外（しきい値未満）",
       "noneFound": "関連するチャンクが見つかりません",
-      "belowThreshold_other": "しきい値未満の候補: {{count}}件"
+      "belowThreshold_other": "しきい値未満の候補：{{count}}件"
     },
     "section": {
       "systemPrompt": "システムプロンプト",

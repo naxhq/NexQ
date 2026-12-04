@@ -1,6 +1,6 @@
 {
   "banner": {
-    "active": "有効: {{provider}} · {{language}}",
+    "active": "有効：{{provider}} · {{language}}",
     "usedFor": "このプロバイダーが、文字起こしの翻訳に使われます",
     "connected": "接続済み"
   },

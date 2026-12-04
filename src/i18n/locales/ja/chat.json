@@ -1,17 +1,17 @@
 {
   "pane": {
     "region": "ワークスペースのチャット",
-    "chatsLoadFailed": "チャットを読み込めませんでした: {{error}}",
-    "chatOpenFailed": "このチャットを開けませんでした: {{error}}",
+    "chatsLoadFailed": "チャットを読み込めませんでした：{{error}}",
+    "chatOpenFailed": "このチャットを開けませんでした：{{error}}",
     "tryAgain": "再試行"
   },
   "start": {
-    "decided": "「{{title}}」で何を決めましたか?",
-    "promised": "{{name}}に何を約束しましたか?",
-    "stillOpen": "{{title}}で未解決のことは何ですか?",
+    "decided": "「{{title}}」で何を決めましたか？",
+    "promised": "{{name}}に何を約束しましたか？",
+    "stillOpen": "{{title}}で未解決のことは何ですか？",
     "summarize": "「{{title}}」を5行で要約してください。",
-    "lastAsked": "{{name}}から最後に何を頼まれましたか?",
-    "cameUp": "「{{title}}」で出た話題のうち、まだフォローアップしていないものは何ですか?",
+    "lastAsked": "{{name}}から最後に何を頼まれましたか？",
+    "cameUp": "「{{title}}」で出た話題のうち、まだフォローアップしていないものは何ですか？",
     "workspaceFallback": "ワークスペース",
     "tryAsking": "質問の例"
   },
@@ -20,7 +20,7 @@
     "stopping": "停止中",
     "ready": "回答の準備ができました。",
     "readyWithTools_other": "回答の準備ができました。ツールを{{count}}個使用しました。",
-    "toolNeedsAnswer": "ツールが確認を求めています: {{server}}の{{tool}}。1回だけ許可するか、拒否してください。"
+    "toolNeedsAnswer": "ツールが確認を求めています：{{server}}の{{tool}}。1回だけ許可するか、拒否してください。"
   },
   "notices": {
     "label": "この回答に関する注記"
@@ -100,14 +100,14 @@
   },
   "options": {
     "name": "回答オプション",
-    "triggerLabel": "回答オプション: {{summary}}",
+    "triggerLabel": "回答オプション：{{summary}}",
     "summary": "{{depth}}、{{scope}}",
     "howMuch": "参照する量"
   },
   "composer": {
     "depth": "深さ",
     "effort": "思考レベル",
-    "effortColon": "思考レベル:",
+    "effortColon": "思考レベル：",
     "model": "モデル",
     "defaultModel": "既定",
     "estimate": "{{budget}}トークン中、約{{used}}トークン",
@@ -169,7 +169,7 @@
     "writing": "回答を作成中",
     "noMatch": "一致するチャットはありません。",
     "none": "チャットはまだありません。",
-    "deleteTitle": "このチャットを削除しますか?",
+    "deleteTitle": "このチャットを削除しますか？",
     "deleteBody": "「{{title}}」とその回答が削除されます。この操作は元に戻せません。",
     "deleteConfirm": "チャットを削除"
   },
@@ -200,10 +200,10 @@
     "length": "{{length}}文字。"
   },
   "instructions": {
-    "removed": "削除したもの: {{what}}。もう一度確認してから追加してください。",
+    "removed": "削除したもの：{{what}}。もう一度確認してから追加してください。",
     "extraSpaces": "余分なスペース",
     "undone": "指示から取り除きました。",
-    "title": "これを指示に追加しますか?",
+    "title": "これを指示に追加しますか？",
     "titleDone": "指示に追加しました",
     "description": "この文章は、このワークスペースのすべての質問でAIが従う指示になります。内容を編集し、従わせたいものだけを残してください。",
     "undo": "元に戻す",
@@ -303,15 +303,15 @@
     "addToInstructions": "この回答を、このワークスペースのすべての質問でAIが従う指示に追加します。先にテキストを確認でき、元に戻すこともできます。"
   },
   "store": {
-    "startFailed": "チャットを開始できませんでした: {{error}}",
-    "renameFailed": "チャットの名前を変更できませんでした: {{error}}",
-    "deleteFailed": "チャットを削除できませんでした: {{error}}",
-    "changeFailed": "チャットを変更できませんでした: {{error}}",
+    "startFailed": "チャットを開始できませんでした：{{error}}",
+    "renameFailed": "チャットの名前を変更できませんでした：{{error}}",
+    "deleteFailed": "チャットを削除できませんでした：{{error}}",
+    "changeFailed": "チャットを変更できませんでした：{{error}}",
     "settingNotSaved": "設定が保存されなかったため、質問は送信されませんでした。設定を確認して、もう一度質問してください。",
-    "stopFailed": "回答を停止できませんでした: {{error}}",
-    "itemFailed": "その項目を変更できませんでした: {{error}}",
-    "meetingUseFailed": "その会議を使用できませんでした: {{error}}",
-    "meetingLeaveOutFailed": "その会議を除外できませんでした: {{error}}",
-    "toolNotRun": "{{server}}: {{tool}}は実行されませんでした: {{reason}}"
+    "stopFailed": "回答を停止できませんでした：{{error}}",
+    "itemFailed": "その項目を変更できませんでした：{{error}}",
+    "meetingUseFailed": "その会議を使用できませんでした：{{error}}",
+    "meetingLeaveOutFailed": "その会議を除外できませんでした：{{error}}",
+    "toolNotRun": "{{server}}: {{tool}}は実行されませんでした：{{reason}}"
   }
 }

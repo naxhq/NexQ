@@ -16,7 +16,7 @@
     "newNote": "新しいノート",
     "searchNotes": "ノートを検索",
     "sortNotes": "ノートを並べ替え",
-    "sortButton": "ノートを並べ替え: {{sort}}",
+    "sortButton": "ノートを並べ替え：{{sort}}",
     "noMatch": "「{{query}}」に一致するノートはありません。",
     "emptyTitle": "最初の話すポイントを書きましょう",
     "emptyBody": "通話中に、話したい内容を目の前に置けます。",
@@ -29,7 +29,7 @@
     "chooseWorkspace": "ワークスペースを選択"
   },
   "delete": {
-    "title": "「{{title}}」を削除しますか?",
+    "title": "「{{title}}」を削除しますか？",
     "titleFallback": "ノートを削除",
     "body": "ワークスペースからこのノートを削除します。このノートを使った会議は、保存した内容をそのまま保持します。",
     "confirm": "ノートを削除"
@@ -83,7 +83,7 @@
     "unsaved": "未保存の変更があります",
     "saved": "保存済み",
     "failed": "保存されていません。保存を再試行し続けます。",
-    "failedWith": "保存されていません: {{error}}。保存を再試行し続けます。",
+    "failedWith": "保存されていません：{{error}}。保存を再試行し続けます。",
     "failedShort": "未保存",
     "needsLook": "確認が必要です",
     "tryNow": "今すぐ再試行"
@@ -119,7 +119,7 @@
     "info": "通話中に目の前に置いておきたいノートです。「AIのコンテキストとして使用」をオンにすると、回答にも使われます。",
     "infoLabel": "話すポイント",
     "newNote": "新しいノート",
-    "loadFailed": "話すポイントを読み込めませんでした: {{error}}",
+    "loadFailed": "話すポイントを読み込めませんでした：{{error}}",
     "none": "ノートはまだありません。",
     "notes": "ノート",
     "noun": "ノート",
@@ -205,7 +205,7 @@
     "paused": "待機中"
   },
   "offers": {
-    "goTo": "移動: {{text}}",
+    "goTo": "移動：{{text}}",
     "back": "元の位置に戻る",
     "resume": "再開",
     "nextPoint": "次のポイント"
@@ -229,7 +229,7 @@
     "suggest": "現在位置を提案",
     "suggestHint": "別のポイントに移ったとき、自動で動かずに、移動を提案します。",
     "textStyle": "テキストのスタイル",
-    "textStyleHint": "進むにつれて、行がどう見えるか: 残りの行、通過した行、話した行です。"
+    "textStyleHint": "進むにつれて、行がどう見えるか：残りの行、通過した行、話した行です。"
   },
   "textStyle": {
     "selected": "選択中",
@@ -288,8 +288,8 @@
     "noEngine": "自分側に音声認識エンジンがありません。設定の「STTプロバイダー」で選択してください。"
   },
   "doc": {
-    "saidIt": "話しました: {{text}}",
-    "saidItVoice": "話しました: {{text}}（声で検出）",
+    "saidIt": "話しました：{{text}}",
+    "saidItVoice": "話しました：{{text}}（声で検出）",
     "emptyLine": "空の行",
     "tickName": "話した"
   },

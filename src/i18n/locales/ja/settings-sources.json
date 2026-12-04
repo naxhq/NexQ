@@ -87,14 +87,14 @@
     "notes_other": "ノート{{shown}}件",
     "nameHelp": "このフォルダーの表示名です。Enterで保存、Escで元に戻します。",
     "nameOf": "{{path}}の名前",
-    "switchHelp": "オン: 会議の「ナレッジ」ボタンがオンのとき、AIはこのフォルダーを検索できます。オフ: 読み取られることはありません。",
+    "switchHelp": "オン：会議の「ナレッジ」ボタンがオンのとき、AIはこのフォルダーを検索できます。オフ：読み取られることはありません。",
     "switchBlocked": "このフォルダーは現在使用できないため、オンにできません。",
     "use": "{{name}}を使用",
     "removeHelp": "このフォルダーをNexQから外します。ファイルには影響しません。",
     "removeConfirmHelp": "もう一度押すと外します。ファイルには影響しません。",
     "remove": "{{name}}を外す",
     "confirmRemove": "{{name}}を外すことを確定",
-    "removeAsk": "外しますか?"
+    "removeAsk": "外しますか？"
   },
   "server": {
     "checking": "確認しています…",
@@ -102,9 +102,9 @@
     "notChecked": "未チェック",
     "notCheckedYet": "まだチェックされていません。オンにするには、チェックしてください",
     "ready_other": "ツール{{count}}個で準備完了",
-    "failed": "失敗しました: {{error}}",
+    "failed": "失敗しました：{{error}}",
     "didNotStart": "サーバーが起動しませんでした",
-    "switchHelp": "オン: 会議の「ツール」ボタンがオンのとき、AIはこのサーバーの許可されたツールを使えます。オフ: 起動されることはありません。",
+    "switchHelp": "オン：会議の「ツール」ボタンがオンのとき、AIはこのサーバーの許可されたツールを使えます。オフ：起動されることはありません。",
     "switchBlocked": "先にチェックを実行してください。サーバーは、チェックに合格した後でのみ、オンにできます。",
     "use": "{{name}}を使用",
     "checkHelp": "サーバーを起動して、ツールを一覧表示します。何も変更されません。",
@@ -116,11 +116,11 @@
     "removeConfirmHelp": "もう一度押すと、外してシークレットを忘れます。",
     "remove": "{{name}}を外す",
     "confirmRemove": "{{name}}を外すことを確定",
-    "removeAsk": "外しますか?",
+    "removeAsk": "外しますか？",
     "removeLabel": "外す",
     "toolsHelp": "このサーバーのツールを表示または非表示にします。AIに使わせたくないツールは、オフにしてください。",
     "toolsAllowed_other": "{{count}}個のツールのうち{{allowed}}個を許可",
-    "toolHelp": "オン: AIはこのツールを呼び出せます。オフ: 呼び出されることはありません。",
+    "toolHelp": "オン：AIはこのツールを呼び出せます。オフ：呼び出されることはありません。",
     "allow": "{{name}}を許可"
   },
   "dialog": {
@@ -215,9 +215,9 @@
   },
   "toast": {
     "alreadyInSettings": "すでに設定に追加されているため、このワークスペースに追加しました",
-    "checkFailed": "{{name}}をチェックできませんでした: {{error}}",
-    "forgetFailed": "{{name}}の保存済みシークレットを削除できませんでした: {{error}}",
-    "removeFailed": "{{name}}を外せませんでした: {{error}}"
+    "checkFailed": "{{name}}をチェックできませんでした：{{error}}",
+    "forgetFailed": "{{name}}の保存済みシークレットを削除できませんでした：{{error}}",
+    "removeFailed": "{{name}}を外せませんでした：{{error}}"
   },
   "pills": {
     "inWorkspace": "（{{name}}内）",
@@ -231,7 +231,7 @@
   "chips": {
     "group": "使用したソース",
     "opensFile": "{{label}}、{{path}}を開く",
-    "openFailed": "{{name}}を開けませんでした: {{reason}}",
+    "openFailed": "{{name}}を開けませんでした：{{reason}}",
     "openReason": "開けませんでした"
   },
   "activity": {

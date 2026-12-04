@@ -2,7 +2,7 @@
   "setup": {
     "title": "設定が必要です。",
     "body": "モデルをダウンロードするか、プロバイダーを選択してください。各側が実行できるようになるまで、会議は開始されません。",
-    "item": "{{side}}（{{provider}}）: {{issue}}",
+    "item": "{{side}}（{{provider}}）：{{issue}}",
     "side": {
       "you": "自分",
       "them": "相手",
@@ -113,7 +113,7 @@
       "default": "whisper-1",
       "placeholder": "whisper-1"
     },
-    "endpointError": "エンドポイントは、http://またはhttps://で始まる必要があります（例: http://127.0.0.1:8000/v1）",
+    "endpointError": "エンドポイントは、http://またはhttps://で始まる必要があります（例：http://127.0.0.1:8000/v1）",
     "needKey": "OpenAIのAPIキーを入力するか、自分のサーバーのエンドポイントを設定してください。",
     "insecure": "このエンドポイントは、別のマシンでhttp://を使用しているため、キーが暗号化されずに送信されます。"
   },
@@ -152,7 +152,7 @@
       "notSavedCreds": "接続に失敗しました。認証情報は保存されませんでした",
       "success": "接続に成功しました。プロバイダーの準備ができました",
       "keyNotSaved": "接続に失敗しました。キーは保存されませんでした",
-      "testFailed": "テストに失敗しました: {{error}}",
+      "testFailed": "テストに失敗しました：{{error}}",
       "successDot": "接続に成功しました。プロバイダーの準備ができました。",
       "connectionFailed": "接続に失敗しました",
       "chooseRegion": "テストの前に、Speechリソースのリージョンを選択してください。"
@@ -166,7 +166,7 @@
     "defaultMai": "スウェーデン中部（swedencentral）",
     "defaultAzure": "eastus",
     "descriptionMai": "Speechリソースを作成したリージョンを選びます。APIキーとリージョンは、接続テストに成功した後にのみ保存されます。",
-    "descriptionAzure": "Speech ServicesリソースのAzureリージョン（例: eastus、westeurope、southeastasia）",
+    "descriptionAzure": "Speech ServicesリソースのAzureリージョン（例：eastus、westeurope、southeastasia）",
     "placeholder": "eastus",
     "option": "{{label}}（{{value}}）",
     "swedencentral": "スウェーデン中部",
@@ -207,7 +207,7 @@
     "button": "接続をテスト",
     "testing": "テストしています…",
     "noModel": "モデルがダウンロードされていません。先に下でモデルをダウンロードしてください。",
-    "readyModels_other": "準備完了。利用可能なモデル: {{count}}個",
+    "readyModels_other": "準備完了。利用可能なモデル：{{count}}個",
     "ready": "準備完了",
     "failed": "接続に失敗しました"
   },
@@ -222,7 +222,7 @@
   },
   "dualPass": {
     "title": "文字起こしの調整",
-    "description": "2パス方式: 高速パスで単語をすぐに表示し、その後に補正パスで精度を高めます。変更はすぐに反映されます。",
+    "description": "2パス方式：高速パスで単語をすぐに表示し、その後に補正パスで精度を高めます。変更はすぐに反映されます。",
     "fast": {
       "label": "高速パスの間隔",
       "description": "短いほど単語は速く表示されますが、精度が下がります",
@@ -432,7 +432,7 @@
     "presets": {
       "default": {
         "label": "既定",
-        "description": "バランス型: 高速モデル、5秒のバッチ"
+        "description": "バランス型：高速モデル、5秒のバッチ"
       },
       "low_latency": {
         "label": "低遅延",

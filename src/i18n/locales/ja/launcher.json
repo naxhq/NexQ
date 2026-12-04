@@ -2,14 +2,14 @@
   "card": {
     "inProgress": "進行中",
     "inPerson": "対面",
-    "label": "会議: {{title}}、{{when}}",
+    "label": "会議：{{title}}、{{when}}",
     "titleField": "会議のタイトル",
     "saveTitle": "タイトルを保存",
     "cancelRename": "名前の変更をキャンセル",
     "live": "ライブ",
     "kept": "保持しました。{{text}}",
     "summary": "要約",
-    "deleteQuestion": "削除しますか?",
+    "deleteQuestion": "削除しますか？",
     "confirmDelete": "削除を確定",
     "cancelDelete": "削除をキャンセル",
     "rename": "名前の変更",
@@ -24,7 +24,7 @@
     "help": {
       "when": "会議が始まった時刻です。",
       "duration": "会議の長さです。",
-      "people": "発言した人数: {{count}}。",
+      "people": "発言した人数：{{count}}。",
       "live": "この会議は現在録音中です。選ぶと会議に戻ります。",
       "summary": "この会議には要約があります。開くと、読んだり、コピーしたり、エクスポートしたりできます。",
       "inPerson": "1本のマイクで部屋の音を録音したもので、このPCの通話ではありません。",
@@ -78,7 +78,7 @@
     "drop": {
       "oneAtATime": "録音は1つずつ追加できます。最初の1つを開いています。残りは、その後に追加してください。",
       "title": "ドロップして会議を追加",
-      "hint": "音声または動画: 文字起こし付きの過去の会議になります"
+      "hint": "音声または動画：文字起こし付きの過去の会議になります"
     },
     "provider": {
       "suggested": "おすすめ",
@@ -95,7 +95,7 @@
       "change": "変更",
       "reading": "ファイルを読み取っています",
       "choose": "録音を選択",
-      "formats": "音声または動画: MP3、M4A、WAV、FLAC、Ogg、Opus、MP4、MKV、WebM。ウィンドウにファイルをドロップすることもできます。",
+      "formats": "音声または動画：MP3、M4A、WAV、FLAC、Ogg、Opus、MP4、MKV、WebM。ウィンドウにファイルをドロップすることもできます。",
       "titleLabel": "タイトル",
       "optional": "（省略可）",
       "titlePlaceholder": "ファイル名",
@@ -171,8 +171,8 @@
     "namePlaceholder": "この会議に名前を付ける（{{app}}）",
     "nameLabel": "会議名",
     "start": "NexQを開始",
-    "meetingTypeIs": "会議の種類: {{name}}",
-    "workspaceIs": "ワークスペース: {{name}}",
+    "meetingTypeIs": "会議の種類：{{name}}",
+    "workspaceIs": "ワークスペース：{{name}}",
     "notice": "この会議が文字起こしされていることを、参加者全員に伝えてください。",
     "workspace": "ワークスペース",
     "meetingType": "会議の種類",
@@ -182,7 +182,7 @@
   "setup": {
     "dialog": "会議の設定",
     "title": "会議を開始",
-    "goesTo": "保存先: {{name}}",
+    "goesTo": "保存先：{{name}}",
     "configure": "音声モードとシナリオを設定",
     "cancel": "キャンセル",
     "archivedNote": "「{{name}}」はアーカイブ済みのため、この会議は{{target}}に保存されます。",
@@ -192,7 +192,7 @@
     "forget": "忘れる",
     "online": "オンライン",
     "inPerson": "対面",
-    "workspaceChange": "ワークスペース: {{name}}。変更",
+    "workspaceChange": "ワークスペース：{{name}}。変更",
     "change": "変更",
     "rec": "REC",
     "changeSettings": "設定を変更",
