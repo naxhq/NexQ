@@ -482,11 +482,11 @@ pub async fn start_capture(
             let should_emit = match chunk.source {
                 AudioSource::Mic | AudioSource::Room => {
                     mic_emit_counter += 1;
-                    mic_emit_counter % 3 == 0
+                    mic_emit_counter.is_multiple_of(3)
                 }
                 AudioSource::System | AudioSource::SystemReference => {
                     system_emit_counter += 1;
-                    system_emit_counter % 3 == 0
+                    system_emit_counter.is_multiple_of(3)
                 }
             };
             if should_emit {
@@ -986,7 +986,7 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
                 let _ = app.emit("device_levels", &levels);
             }
             tick = tick.wrapping_add(1);
-            if tick % 3 == 0 {
+            if tick.is_multiple_of(3) {
                 let readings = session_meters.read();
                 // A pid we have not met means a new process: look at the list again, at most twice a second.
                 let unknown = readings.iter().any(|(pid, _)| !procs.iter().any(|p| p.pid == *pid));
@@ -1843,11 +1843,11 @@ pub async fn start_capture_per_party(
             let should_emit = match chunk.source {
                 AudioSource::Mic | AudioSource::Room => {
                     mic_emit_ctr += 1;
-                    mic_emit_ctr % 3 == 0
+                    mic_emit_ctr.is_multiple_of(3)
                 }
                 AudioSource::System | AudioSource::SystemReference => {
                     sys_emit_ctr += 1;
-                    sys_emit_ctr % 3 == 0
+                    sys_emit_ctr.is_multiple_of(3)
                 }
             };
             if should_emit {

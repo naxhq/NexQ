@@ -63,7 +63,7 @@ impl LlmCall for SynthNotesLlm {
         };
         let kinds = ["bullet", "bullet", "decision", "task", "question", "bullet"];
         let mut ops = Vec::new();
-        if k % 4 == 0 {
+        if k.is_multiple_of(4) {
             if let Some((t, text)) = lines.first() {
                 let title: String = text.split_whitespace().take(5).collect::<Vec<_>>().join(" ");
                 ops.push(serde_json::json!({"op":"add","id":"nt","type":"topic","text":title,"t":t}));

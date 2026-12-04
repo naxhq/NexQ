@@ -780,7 +780,7 @@ fn run_windows_speech_recognizer(
             // ~5 seconds in
             log::info!("WindowsNativeSTT: COM message pump running (5s mark, still waiting for speech)");
         }
-        if pump_iterations % 600 == 0 {
+        if pump_iterations.is_multiple_of(600) {
             // Every ~30 seconds
             log::info!("WindowsNativeSTT: COM pump alive at {}s", pump_iterations * 50 / 1000);
         }

@@ -620,7 +620,7 @@ impl STTProvider for GroqWhisperSTT {
         if self.chunks_fed == 1 {
             self.emit_debug("info", "First audio chunk received");
         }
-        if self.chunks_fed % 500 == 0 {
+        if self.chunks_fed.is_multiple_of(500) {
             let config = self.current_config();
             let buf_secs = self.audio_buffer.len() as f32 / SAMPLE_RATE as f32;
             self.emit_debug(

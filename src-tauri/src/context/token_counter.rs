@@ -8,7 +8,7 @@ pub fn count_tokens(text: &str) -> usize {
     }
     // chars / 4 heuristic — roughly matches GPT-style tokenizers
     let char_count = text.chars().count();
-    (char_count + 3) / 4 // round up
+    char_count.div_ceil(4) // round up
 }
 
 /// A single segment in the token budget breakdown.
