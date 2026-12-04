@@ -267,7 +267,10 @@
       "documents": "Documents",
       "folders": "Dossiers",
       "conversation": "Conversation",
-      "tools": "Outils"
+      "tools": "Outils",
+      "meetingRecap": "Récapitulatif de réunion",
+      "recaps": "Récapitulatifs de réunions",
+      "transcripts": "Transcriptions de réunions"
     },
     "legend": {
       "none": "aucun",
@@ -279,9 +282,12 @@
       "groupSearched": "Recherché à la demande",
       "groupSentHelp": "Part vers l'IA avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les notes et fichiers assez petits pour être envoyés en entier, la conversation jusqu'ici et, quand l'espace de travail ne tient pas en entier, les récapitulatifs des 10 réunions les plus récentes. Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
       "groupSearchedHelp": "Quand l'espace de travail ne tient pas en entier, les transcriptions des réunions, les dossiers et les notes et fichiers plus volumineux sont recherchés à chaque question, et seul ce qui correspond est envoyé. Les cases en pointillés montrent ce qui peut être trouvé ; elles ne consomment pas de budget de jetons tant que rien n'est trouvé. Un outil n'est utilisé que lorsque l'IA en a besoin.",
-      "recapsSent_one": "{{count}} récapitulatif envoyé",
-      "recapsSent_many": "{{count}} de récapitulatifs envoyés",
-      "recapsSent_other": "{{count}} récapitulatifs envoyés",
+      "recapsSize": "{{count}} · {{tokens}}",
+      "recapsUpTo": "jusqu'à {{count}}",
+      "recapsTip": "Un court récapitulatif de chacune de vos 10 réunions les plus récentes et des réunions qui correspondent à la question, envoyé avec chaque question.",
+      "recapsHelp": "Quand l'espace de travail est trop grand pour être envoyé en entier, chaque question inclut un court récapitulatif de vos 10 réunions les plus récentes et de toute réunion qui correspond à la question. Les transcriptions complètes sont recherchées à la place. Pour garder la main, choisissez des réunions avec le sélecteur de réunions à côté du modèle, réglez Léger, Équilibré ou Approfondi, ou cliquez sur Récapitulatifs de réunions et épinglez une réunion ou excluez-la de ce chat.",
+      "transcriptsTip": "Le texte complet de vos réunions. Il est recherché à chaque question, et seuls les passages qui correspondent sont envoyés.",
+      "transcriptsHelp": "Les transcriptions complètes de vos réunions sont recherchées à chaque question, et seuls les passages qui correspondent sont envoyés. Tant que rien ne correspond, elles n'utilisent rien du budget de jetons. Le nombre indique la quantité de texte indexée.",
       "poolMeetings_one": "{{count}} réunion",
       "poolMeetings_many": "{{count}} de réunions",
       "poolMeetings_other": "{{count}} réunions",
@@ -294,9 +300,7 @@
     },
     "context": {
       "label": "Ce que la réponse a vu",
-      "describeGroup_one": "{{layer}} : {{count}} petit élément, {{tokens}} jetons",
-      "describeGroup_many": "{{layer}} : {{count}} de petits éléments, {{tokens}} jetons",
-      "describeGroup_other": "{{layer}} : {{count}} petits éléments, {{tokens}} jetons",
+      "describeGroup": "{{what}}, {{tokens}} jetons",
       "describeItem": "{{layer}} : {{title}}, {{tokens}} jetons, pertinence {{percent}} pour cent",
       "describeItemPinned": "{{layer}} : {{title}}, {{tokens}} jetons, pertinence {{percent}} pour cent, épinglé",
       "summary": "{{used}} jetons utilisés sur {{budget}}",
@@ -329,7 +333,27 @@
       "hintTipPool": "{{layer}} : recherché à la demande, {{pool}}",
       "searchedPool": "{{layer}} : recherché à la demande, {{pool}}",
       "viewAsListHelp": "Affiche chaque élément en liste au lieu du graphique.",
-      "viewAsGraphHelp": "Revient au graphique."
+      "viewAsGraphHelp": "Revient au graphique.",
+      "nouns": {
+        "meetingRecaps_one": "{{count}} récapitulatif de réunion",
+        "meetingRecaps_many": "{{count}} de récapitulatifs de réunions",
+        "meetingRecaps_other": "{{count}} récapitulatifs de réunions",
+        "meetings_one": "{{count}} réunion",
+        "meetings_many": "{{count}} de réunions",
+        "meetings_other": "{{count}} réunions",
+        "documents_one": "{{count}} document",
+        "documents_many": "{{count}} de documents",
+        "documents_other": "{{count}} documents",
+        "files_one": "{{count}} fichier de dossier",
+        "files_many": "{{count}} de fichiers de dossiers",
+        "files_other": "{{count}} fichiers de dossiers",
+        "instructionItems_one": "{{count}} instruction ou élément de mémoire",
+        "instructionItems_many": "{{count}} d'instructions et d'éléments de mémoire",
+        "instructionItems_other": "{{count}} instructions et éléments de mémoire",
+        "items_one": "{{count}} élément",
+        "items_many": "{{count}} d'éléments",
+        "items_other": "{{count}} éléments"
+      }
     },
     "meetings": {
       "groupLabel_one": "{{count}} réunion, de la plus ancienne à la plus récente. Utilisez les flèches gauche et droite.",

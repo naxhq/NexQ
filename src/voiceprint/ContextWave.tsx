@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "../lib/utils";
 import i18n, { formatNumber, useT } from "../i18n";
-import { HelpTip, Tooltip } from "../ui";
+import { HelpTip, Tooltip, TooltipBubble } from "../ui";
+import { anchorOf, type Anchor } from "../ui/portal";
 import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
 import {
   CONTEXT_LAYERS,
-  CONTEXT_LAYER_NAMES,
-  SEARCHED_LAYERS,
-  SENT_LAYERS,
   STROKE,
   STROKE_GAP,
+  contextLayerLabel,
   formatTokens,
+  groupNoun,
   layerColor,
   layoutContextBars,
+  legendEntryText,
+  legendGroups,
+  legendLabel,
   legendText,
+  searchedLabel,
   strokeHeights,
+  type ContextStrategy,
+  type LegendEntry,
   type WaveSegment,
 } from "./contextLayout";
 
@@ -42,6 +48,11 @@ export interface ContextWaveProps {
    * says so in the legend and shows a faint outline in the room left; the outline is never counted as used.
    */
   layers?: ContextLayerInfo[];
+  /**
+   * "full": the whole workspace fits and goes in whole, so the meetings are one entry under Always sent and
+   * nothing is searched. "ladder" (the default): the meetings send recaps and their transcripts are searched.
+   */
+  strategy?: ContextStrategy;
   /** Click or Enter on a bar, a group, or a layer in the legend. */
   onSelect?: (selection: ContextSelection) => void;
   /** Height of the wave in px. */
@@ -49,10 +60,11 @@ export interface ContextWaveProps {
   className?: string;
 }
 
-function describe(seg: WaveSegment): string {
-  const layer = CONTEXT_LAYER_NAMES[seg.layer];
+/** What a bar says in plain words, on hover, on focus and to a screen reader: "10 meeting recaps, 1,351 tokens". */
+function describe(seg: WaveSegment, strategy: ContextStrategy): string {
+  const layer = contextLayerLabel(seg.layer, strategy);
   const tokens = formatNumber(seg.tokens);
-  if (seg.count > 1) return i18n.t("context:voiceprint.context.describeGroup", { layer, count: seg.count, tokens });
+  if (seg.count > 1) return i18n.t("context:voiceprint.context.describeGroup", { what: groupNoun(seg.layer, seg.count, strategy), tokens });
   return i18n.t(seg.pinned ? "context:voiceprint.context.describeItemPinned" : "context:voiceprint.context.describeItem", {
     layer,
     title: seg.title,
@@ -85,16 +97,21 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback = 640) {
  * room left. Bars move only when the data changes. Everything is also a list
  * ("View as list"), and the bars are reachable with the arrow keys.
  */
-export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, onSelect, height = 64, className }: ContextWaveProps) {
+export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, strategy = "ladder", onSelect, height = 64, className }: ContextWaveProps) {
   const t = useT("context");
   const box = useRef<HTMLElement | null>(null);
   const width = useWidth(box);
   const [asList, setAsList] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
+  // One bubble for every bar, anchored to the bar under the pointer or the focus (the strip has no readout line).
+  const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const items = useRef<Array<HTMLButtonElement | null>>([]);
 
   const layout = useMemo(() => layoutContextBars(bars, { budget, widthPx: width, layers, total: used }), [bars, budget, width, layers, used]);
+  // A workspace with no meetings keeps the same two entries (recaps, transcripts) as one with some, so the legend does not change shape.
+  const hasMeetings = bars.some((b) => b.layer === "meetings") || (layers ?? []).some((l) => l.layer === "meetings");
+  const groups = useMemo(() => legendGroups(strategy === "full" && hasMeetings ? "full" : "ladder"), [strategy, hasMeetings]);
   const { segments, free, hints } = layout;
   const at = Math.min(focusIdx, Math.max(segments.length - 1, 0));
   const readoutSeg = segments.find((s) => s.id === hovered) ?? null;
@@ -152,7 +169,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
       </div>
 
       {asList ? (
-        <ContextList bars={bars} layers={layers} onSelect={select} />
+        <ContextList bars={bars} layers={layers} strategy={strategy} onSelect={select} />
       ) : (
         <>
           <div
@@ -174,8 +191,8 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
             {hints.map((h) => (
               <Tooltip key={h.layer} content={
                   h.available > 0
-                    ? t("voiceprint.context.hintTip", { layer: CONTEXT_LAYER_NAMES[h.layer], tokens: formatTokens(h.available) })
-                    : t("voiceprint.context.hintTipPool", { layer: CONTEXT_LAYER_NAMES[h.layer], pool: legendText(h.layer, 0, { layer: h.layer, available: 0, sources: h.sources, searched: true }) })
+                    ? t("voiceprint.context.hintTip", { layer: searchedLabel(h.layer), tokens: formatTokens(h.available) })
+                    : t("voiceprint.context.hintTipPool", { layer: searchedLabel(h.layer), pool: legendText(h.layer, 0, { layer: h.layer, available: 0, sources: h.sources, searched: true }) })
                 }>
                 <div
                   aria-hidden
@@ -199,15 +216,25 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                   }}
                   type="button"
                   tabIndex={i === at ? 0 : -1}
-                  aria-label={describe(seg)}
+                  aria-label={describe(seg, strategy)}
                   onClick={() => select(seg.layer, seg.members)}
-                  onFocus={() => {
+                  onFocus={(e) => {
                     setFocusIdx(i);
                     setHovered(seg.id);
+                    setTip({ id: seg.id, anchor: anchorOf(e.currentTarget) });
                   }}
-                  onBlur={() => setHovered((h) => (h === seg.id ? null : h))}
-                  onMouseEnter={() => setHovered(seg.id)}
-                  onMouseLeave={() => setHovered((h) => (h === seg.id ? null : h))}
+                  onBlur={() => {
+                    setHovered((h) => (h === seg.id ? null : h));
+                    setTip((c) => (c?.id === seg.id ? null : c));
+                  }}
+                  onMouseEnter={(e) => {
+                    setHovered(seg.id);
+                    setTip({ id: seg.id, anchor: anchorOf(e.currentTarget) });
+                  }}
+                  onMouseLeave={() => {
+                    setHovered((h) => (h === seg.id ? null : h));
+                    setTip((c) => (c?.id === seg.id ? null : c));
+                  }}
                   className="ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"
                   style={{ left: seg.x, width: Math.max(seg.w, STROKE) }}
                 >
@@ -241,14 +268,16 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
             })}
           </div>
 
+          {tip && readoutSeg ? <TooltipBubble anchor={tip.anchor}>{describe(readoutSeg, strategy)}</TooltipBubble> : null}
+
           <p role="status" aria-live="polite" className="ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground">
-            {readoutSeg ? describe(readoutSeg) : segments.length === 0 ? t("voiceprint.context.nothingYet") : " "}
+            {readoutSeg ? describe(readoutSeg, strategy) : segments.length === 0 ? t("voiceprint.context.nothingYet") : " "}
           </p>
 
           <div data-wave-legend className="mt-1.5 flex flex-wrap gap-x-6 gap-y-2">
             {([
-              ["sent", SENT_LAYERS],
-              ["searched", SEARCHED_LAYERS],
+              ["sent", groups.sent],
+              ["searched", groups.searched],
             ] as const).map(([group, members]) => {
               const name = t(group === "sent" ? "voiceprint.legend.groupSent" : "voiceprint.legend.groupSearched");
               return (
@@ -262,36 +291,9 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                     <HelpTip label={name} body={t(group === "sent" ? "voiceprint.legend.groupSentHelp" : "voiceprint.legend.groupSearchedHelp")} />
                   </p>
                   <ul aria-label={name} className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
-                    {layout.layers
-                      .filter((l) => members.includes(l.layer))
-                      .map((l) => {
-                        const info = layers?.find((i) => i.layer === l.layer);
-                        const empty = l.count === 0;
-                        const dashed = group === "searched" && empty;
-                        return (
-                          <li key={l.layer}>
-                            <Tooltip content={t(`voiceprint.layerHelp.${l.layer}`)}>
-                              <button
-                                type="button"
-                                aria-disabled={empty || undefined}
-                                onClick={() => !empty && select(l.layer, bars.filter((b) => b.layer === l.layer && b.included))}
-                                className={cn(
-                                  "ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus",
-                                  empty ? "cursor-default" : "hover:bg-accent",
-                                )}
-                              >
-                                <span
-                                  aria-hidden
-                                  className={cn("h-2 w-2 rounded-[2px]", dashed && "border border-dashed bg-transparent")}
-                                  style={dashed ? { borderColor: layerColor(l.layer) } : { background: layerColor(l.layer) }}
-                                />
-                                <span>{CONTEXT_LAYER_NAMES[l.layer]}</span>
-                                <span className="text-muted-foreground">{legendText(l.layer, l.tokens, info)}</span>
-                              </button>
-                            </Tooltip>
-                          </li>
-                        );
-                      })}
+                    {members.map((entry) => (
+                      <LegendItem key={entry.key} entry={entry} group={group} layout={layout} bars={bars} info={layers?.find((i) => i.layer === entry.layer)} onSelect={select} />
+                    ))}
                   </ul>
                 </div>
               );
@@ -303,7 +305,66 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
   );
 }
 
-function ContextList({ bars, layers, onSelect }: { bars: ContextBar[]; layers?: ContextLayerInfo[]; onSelect: (layer: ContextLayer, bars: ContextBar[]) => void }) {
+/**
+ * One entry of the legend. The meetings have two: their recaps (solid, always sent) and their transcripts (dotted,
+ * searched). Those two explain themselves with a help bubble, since "why are some meetings always sent" is the
+ * question people ask; the other layers keep their hover line.
+ */
+function LegendItem({
+  entry,
+  group,
+  layout,
+  bars,
+  info,
+  onSelect,
+}: {
+  entry: LegendEntry;
+  group: "sent" | "searched";
+  layout: ReturnType<typeof layoutContextBars>;
+  bars: ContextBar[];
+  info: ContextLayerInfo | undefined;
+  onSelect: (layer: ContextLayer, members: ContextBar[]) => void;
+}) {
+  const t = useT("context");
+  const span = layout.layers.find((l) => l.layer === entry.layer) ?? { layer: entry.layer, tokens: 0, count: 0 };
+  // The transcripts of the meetings are only ever searched: no bar of theirs is drawn as such.
+  const searchedOnly = entry.key === "transcripts";
+  const empty = searchedOnly || span.count === 0;
+  const dashed = searchedOnly || (group === "searched" && empty);
+  const name = legendLabel(entry.key, entry.layer);
+  const helpKey = entry.key === "recaps" ? "recaps" : entry.key === "transcripts" ? "transcripts" : null;
+  const button = (
+    <button
+      type="button"
+      aria-disabled={empty || undefined}
+      onClick={() => !empty && onSelect(entry.layer, bars.filter((b) => b.layer === entry.layer && b.included))}
+      className={cn("ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus", empty ? "cursor-default" : "hover:bg-accent")}
+    >
+      <span
+        aria-hidden
+        data-legend-swatch={dashed ? "dotted" : "solid"}
+        className={cn("h-2 w-2 rounded-[2px]", dashed && "border border-dashed bg-transparent")}
+        style={dashed ? { borderColor: layerColor(entry.layer) } : { background: layerColor(entry.layer) }}
+      />
+      <span>{name}</span>
+      <span className="text-muted-foreground">{legendEntryText(entry.key, entry.layer, span.tokens, span.count, info)}</span>
+    </button>
+  );
+  return (
+    <li data-legend-entry={entry.key} className={helpKey ? "inline-flex items-center gap-0.5" : undefined}>
+      {helpKey ? (
+        <>
+          <Tooltip content={t(`voiceprint.legend.${helpKey}Tip`)}>{button}</Tooltip>
+          <HelpTip label={name} title={name} body={t(`voiceprint.legend.${helpKey}Help`)} />
+        </>
+      ) : (
+        <Tooltip content={t(`voiceprint.layerHelp.${entry.layer}`)}>{button}</Tooltip>
+      )}
+    </li>
+  );
+}
+
+function ContextList({ bars, layers, strategy, onSelect }: { bars: ContextBar[]; layers?: ContextLayerInfo[]; strategy: ContextStrategy; onSelect: (layer: ContextLayer, bars: ContextBar[]) => void }) {
   const t = useT("context");
   const rows = useMemo(
     () =>
@@ -337,7 +398,7 @@ function ContextList({ bars, layers, onSelect }: { bars: ContextBar[]; layers?: 
                   {b.title}
                 </button>
               </td>
-              <td className="py-1 pr-3">{CONTEXT_LAYER_NAMES[b.layer]}</td>
+              <td className="py-1 pr-3">{contextLayerLabel(b.layer, strategy)}</td>
               <td className="py-1 pr-3 text-right">{formatNumber(b.tokens)}</td>
               <td className="py-1 pr-3 text-right">{Math.round(b.relevance * 100)}%</td>
               <td className="py-1">{t(b.included ? (b.pinned ? "voiceprint.context.includedPinned" : "voiceprint.context.included") : b.pinned ? "voiceprint.context.cutPinned" : "voiceprint.context.cut")}</td>
@@ -350,8 +411,8 @@ function ContextList({ bars, layers, onSelect }: { bars: ContextBar[]; layers?: 
           {searched.map((l) => (
             <li key={l.layer}>
               {l.available > 0
-                ? t(l.layer === "documents" ? "voiceprint.context.searchedAll" : "voiceprint.context.searchedIndexed", { layer: CONTEXT_LAYER_NAMES[l.layer], tokens: formatTokens(l.available) })
-                : t("voiceprint.context.searchedPool", { layer: CONTEXT_LAYER_NAMES[l.layer], pool: legendText(l.layer, 0, l) })}
+                ? t(l.layer === "documents" ? "voiceprint.context.searchedAll" : "voiceprint.context.searchedIndexed", { layer: searchedLabel(l.layer), tokens: formatTokens(l.available) })
+                : t("voiceprint.context.searchedPool", { layer: searchedLabel(l.layer), pool: legendText(l.layer, 0, l) })}
             </li>
           ))}
         </ul>

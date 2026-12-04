@@ -243,7 +243,10 @@
       "documents": "文档",
       "folders": "文件夹",
       "conversation": "对话",
-      "tools": "工具"
+      "tools": "工具",
+      "meetingRecap": "会议回顾",
+      "recaps": "会议回顾",
+      "transcripts": "会议转录文本"
     },
     "legend": {
       "none": "无",
@@ -255,14 +258,19 @@
       "groupSearched": "提问时搜索",
       "groupSentHelp": "每次提问都会发送给 AI：指令、已保存的记忆、已固定的项目、小到可以整份发送的笔记和文件、到目前为止的对话，以及在整个工作区放不下时最近 10 个会议的回顾。如果所有内容都在 Token 预算之内，则全部整份发送，包括转录文本。这些都会占用 Token 预算。",
       "groupSearchedHelp": "整个工作区放不下时，会议的转录文本、文件夹以及较大的笔记和文件会在每次提问时搜索，只发送与问题相符的内容。虚线框表示可以找到的内容；在找到之前，它们不占用 Token 预算。工具只有在 AI 需要时才会使用。",
-      "recapsSent_other": "已发送 {{count}} 个回顾",
+      "recapsSize": "{{count}} · {{tokens}}",
+      "recapsUpTo": "最多 {{count}} 个",
+      "recapsTip": "每次提问都会附上最近 10 个会议以及与问题相符的会议的简短回顾。",
+      "recapsHelp": "当工作区太大、无法整份发送时，每次提问都会附上最近 10 个会议以及与问题相符的会议的简短回顾，同时会搜索完整的转录文本。如需控制，可在模型旁的会议选择器中选择会议，使用轻量、均衡或深入，或点击会议回顾后固定某个会议，或在此聊天中不使用它。",
+      "transcriptsTip": "各会议的完整文本。每次提问都会搜索，只发送相符的片段。",
+      "transcriptsHelp": "每次提问都会搜索各会议的完整转录文本，只发送相符的片段。在有内容相符之前，不会占用 Token 预算。数字表示已索引的文本量。",
       "poolMeetings_other": "{{count}} 个会议",
       "poolFolders_other": "{{count}} 个文件夹",
       "poolTools_other": "{{count}} 个工具"
     },
     "context": {
       "label": "回答看到了什么",
-      "describeGroup_other": "{{layer}}：{{count}} 个较小的项目，{{tokens}} 个 Token",
+      "describeGroup": "{{what}}，{{tokens}} 个 Token",
       "describeItem": "{{layer}}：{{title}}，{{tokens}} 个 Token，相关度 {{percent}}%",
       "describeItemPinned": "{{layer}}：{{title}}，{{tokens}} 个 Token，相关度 {{percent}}%，已固定",
       "summary": "已使用 {{used}}/{{budget}} 个 Token",
@@ -293,7 +301,15 @@
       "hintTipPool": "{{layer}}：提问时搜索，{{pool}}",
       "searchedPool": "{{layer}}：提问时搜索，{{pool}}",
       "viewAsListHelp": "以列表而不是图表显示每个项目。",
-      "viewAsGraphHelp": "返回图表。"
+      "viewAsGraphHelp": "返回图表。",
+      "nouns": {
+        "meetingRecaps_other": "{{count}} 个会议回顾",
+        "meetings_other": "{{count}} 个会议",
+        "documents_other": "{{count}} 个文档",
+        "files_other": "{{count}} 个文件夹文件",
+        "instructionItems_other": "{{count}} 个指令或记忆项目",
+        "items_other": "{{count}} 个项目"
+      }
     },
     "meetings": {
       "groupLabel_other": "{{count}} 场会议，从最早到最新。请使用左右方向键。",

@@ -858,6 +858,21 @@
       "note": "Different from Summary, which is written after the meeting."
     },
     {
+      "id": "meeting_recap",
+      "en": "Meeting recap",
+      "pos": "noun",
+      "meaning": "The short summary of one meeting that goes with every question in a workspace chat, for the 10 newest meetings and for meetings that match the question, when the whole workspace is too big to send. The full transcripts are searched instead.",
+      "tr": {
+        "de": "Meeting-Rückblick",
+        "es": "Recapitulación de la reunión",
+        "fr": "Récapitulatif de réunion",
+        "pt-BR": "Recapitulação da reunião",
+        "zh-CN": "会议回顾",
+        "ja": "会議の振り返り"
+      },
+      "note": "Built from the saved summary, or from a local extract. Reuses the wording of recap in each language. Different from Summary and from Transcript."
+    },
+    {
       "id": "live_notes",
       "en": "Live notes",
       "pos": "noun",

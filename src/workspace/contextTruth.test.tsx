@@ -269,12 +269,12 @@ describe("the pre-chat numbers say they are an estimate", () => {
 });
 
 describe("the legend says what is really sent", () => {
-  it("names the recaps of the 10 newest meetings on the Meetings row before the first question", async () => {
+  it("names the recaps of the 10 newest meetings (always sent) and the transcripts (searched) as two entries before the first question", async () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/About 764/);
-    const row = within(legend(container)).getByRole("button", { name: /^Meetings/ });
-    expect(row).toHaveTextContent("10 recaps sent · 25 meetings");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("up to 10");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting transcripts/ })).toHaveTextContent("25 meetings");
   });
 
   it("explains it in the group help: recaps when it does not all fit, searched passages, everything whole when it fits", async () => {
@@ -297,7 +297,8 @@ describe("the legend says what is really sent", () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/Etwa 764 von 24k Tokens \(Schätzung\)/);
-    expect(within(legend(container)).getByRole("button", { name: /^Meetings/ })).toHaveTextContent("10 Rückblicke gesendet · 25 Meetings");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting-Rückblicke/ })).toHaveTextContent("bis zu 10");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("25 Meetings");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Immer gesendet" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
     expect(sent).toContain("Rückblicke der 10 neuesten Meetings");
@@ -316,7 +317,8 @@ describe("the legend says what is really sent", () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/24kトークン中およそ764トークン（見積もり）/);
-    expect(within(legend(container)).getByRole("button", { name: /^会議/ })).toHaveTextContent("振り返り10件を送信 · 25件の会議");
+    expect(within(legend(container)).getByRole("button", { name: /^会議の振り返り(?!について)/ })).toHaveTextContent("最大10件");
+    expect(within(legend(container)).getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("25件の会議");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "常に送信について" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
     expect(sent).toContain("新しい10件の会議の振り返り");

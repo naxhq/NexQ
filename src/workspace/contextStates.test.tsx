@@ -72,7 +72,7 @@ function setup(state: State) {
 
 const legend = (c: HTMLElement) => within(c.querySelector<HTMLElement>("[data-wave-legend]")!);
 /** "Instructions and memory none" -> ["Instructions and memory", "none"] by the layer names the legend always has. */
-const NAMES = ["Instructions and memory", "Documents", "Conversation", "Meetings", "Folders", "Tools"];
+const NAMES = ["Instructions and memory", "Meeting recaps", "Documents", "Conversation", "Meeting transcripts", "Folders", "Tools"];
 function row(c: HTMLElement, name: string): string {
   const b = legend(c).getByRole("button", { name: new RegExp(`^${name}`) });
   return (b.textContent ?? "").replace(name, "").trim();
@@ -107,7 +107,8 @@ describe("the context graphic in the Library panel, in every state", () => {
     expect(row(container, "Instructions and memory")).toBe("none");
     expect(row(container, "Documents")).toBe("none");
     expect(row(container, "Conversation")).toBe("none");
-    expect(row(container, "Meetings")).toBe("none"); // the workspace has none
+    expect(row(container, "Meeting recaps")).toBe("none"); // the workspace has no meetings
+    expect(row(container, "Meeting transcripts")).toBe("none");
     expect(hints(container)).toEqual(["folders", "tools"]);
   });
 
@@ -126,7 +127,8 @@ describe("the context graphic in the Library panel, in every state", () => {
     expect(await screen.findByText(/About 764 of 24k tokens [(]estimate[)]/)).toBeInTheDocument(); // 100 for the instructions, 640 and a 24 token wrapper for the note
     expect(row(container, "Instructions and memory")).toBe("100");
     expect(row(container, "Documents")).toBe("664");
-    expect(row(container, "Meetings")).toBe("3 recaps sent · 3 meetings");
+    expect(row(container, "Meeting recaps")).toBe("up to 3"); // their sizes come with the first question
+    expect(row(container, "Meeting transcripts")).toBe("3 meetings");
     expect(row(container, "Folders")).toBe("1.2M indexed");
     expect(row(container, "Tools")).toBe("1 tool");
     expect(row(container, "Conversation")).toBe("none");
@@ -139,7 +141,8 @@ describe("the context graphic in the Library panel, in every state", () => {
     expect(await screen.findByText(/Using 3.1k of 60k tokens/)).toBeInTheDocument();
     expect(row(container, "Instructions and memory")).toBe("90");
     expect(row(container, "Documents")).toBe("640");
-    expect(row(container, "Meetings")).toBe("1.1k sent · 9.4k indexed");
+    expect(row(container, "Meeting recaps")).toBe("1 · 1.1k");
+    expect(row(container, "Meeting transcripts")).toBe("9.4k indexed");
     expect(row(container, "Folders")).toBe("1.2M indexed");
     expect(row(container, "Conversation")).toBe("360");
     expect(row(container, "Tools")).toBe("1 tool");
@@ -153,7 +156,10 @@ describe("the context graphic in the Library panel, in every state", () => {
       await waitFor(() => expect(container.querySelector("[data-wave-legend]")).not.toBeNull());
       const l = legend(container);
       expect(l.getAllByRole("list").map((u) => u.getAttribute("aria-label"))).toEqual(["Always sent", "Searched when you ask"]);
-      expect(l.getAllByRole("list").flatMap((u) => within(u).getAllByRole("button")).map((b) => NAMES.find((n) => (b.textContent ?? "").startsWith(n)))).toEqual(NAMES);
+      // the two meeting entries are in different groups: the recaps are always sent, the transcripts are searched
+      expect(l.getAllByRole("list").flatMap((u) => within(u).getAllByRole("button")).map((b) => NAMES.find((n) => (b.textContent ?? "").startsWith(n))).filter(Boolean)).toEqual(NAMES);
+      expect(within(l.getByRole("list", { name: "Always sent" })).getByRole("button", { name: /^Meeting recaps/ })).toBeInTheDocument();
+      expect(within(l.getByRole("list", { name: "Searched when you ask" })).getByRole("button", { name: /^Meeting transcripts/ })).toBeInTheDocument();
       unmount();
     }
   });
@@ -165,6 +171,9 @@ describe("the context graphic in the Library panel, in every state", () => {
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
     expect(screen.getByRole("button", { name: "About Always sent" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "About Searched when you ask" })).toBeInTheDocument();
+    // the two meeting entries explain themselves with the shared help bubble
+    expect(screen.getByRole("button", { name: "About Meeting recaps" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About Meeting transcripts" })).toBeInTheDocument();
   });
 });
 
