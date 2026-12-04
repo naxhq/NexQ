@@ -65,11 +65,11 @@ export function useTauriFileDrop(
 
 /**
  * What to do about the first file that could not be read, when the backend's
- * error is one we know (the backend's messages are English text).
+ * error is one we know (by its code).
  */
 function failureHint(first?: string | FirstFailure): string | null {
-  if (!first) return null;
-  // A plain string has no code: no hint (the old test of its English text is gone with the codes).
+  // A plain string has no code, so no hint: the hints follow the code of the error, never its English text.
+  if (!first || typeof first === "string") return null;
   if (first.code === "app.busy") return i18n.t("context:context.upload.restartHint");
   if (first.code === "library.parserStopped" && first.kind === "PDF") return i18n.t("context:context.upload.pdfHint");
   return null;
