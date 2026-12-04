@@ -18,7 +18,7 @@ vi.mock("@tauri-apps/api/webview", () => ({
 const picked = vi.hoisted(() => ({ paths: [] as string[] }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: async () => picked.paths }));
 
-import { FileUpload, useTauriFileDrop } from "./FileUpload";
+import { FileUpload, useTauriFileDrop, describeAdd } from "./FileUpload";
 import { addFilesToWorkspace } from "../workspace/addMaterial";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
@@ -84,5 +84,17 @@ describe("adding files to a workspace", () => {
     await waitFor(() => expect(b.called("load_context_file")).toHaveLength(1));
     expect(b.called("load_context_file")[0].args).toMatchObject({ workspaceId: useWorkspaceStore.getState().openId });
     expect(await screen.findByRole("status")).toHaveTextContent(/isn't a PDF/);
+  });
+});
+
+
+describe("file import diagnostic messages", () => {
+  it("tells the user how to restart a poisoned context manager", () => {
+    expect(describeAdd(0, 1, 0, "Failed to lock context manager: poisoned lock: another task failed inside"))
+      .toMatch(/Quit NexQ from the system tray/);
+  });
+  it("suggests a fresh export when the PDF parser reports a failure", () => {
+    expect(describeAdd(0, 1, 0, "The PDF parser stopped unexpectedly. Try a new export or a text file."))
+      .toMatch(/Try a new export or a text file/);
   });
 });

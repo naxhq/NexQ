@@ -86,7 +86,7 @@ export function WorkspaceHome({
         const skipped = allSkipped.filter((p) => !isMediaPath(p));
         if (paths.length === 0 && skipped.length === 0) return;
         addFilesToWorkspace(paths, open.id).then((r) => {
-          const said = describeAdd(r.added, r.failed.length, skipped.length);
+          const said = describeAdd(r.added, r.failed.length, skipped.length, r.failed[0]?.error);
           if (r.added > 0) showToast(`Added ${r.added} ${r.added === 1 ? "file" : "files"} to ${open.name}`, "success");
           if (said) showToast(said, "warning");
         });

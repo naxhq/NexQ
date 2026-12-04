@@ -519,6 +519,17 @@ mod tests {
     }
 
     #[test]
+    fn ordinary_pdf_extracts_through_context_boundary() {
+        let path = sample_path("context-boundary");
+        write_sample_pdf(&path);
+        let result = super::super::extract_text("pdf", path.to_str().unwrap());
+        let _ = std::fs::remove_file(&path);
+        let text = result.unwrap();
+        assert!(text.contains("Hello NexQ"));
+        assert!(text.contains("upgrade"));
+    }
+
+    #[test]
     fn extracts_text_with_lopdf_fallback() {
         let path = sample_path("fallback");
         write_sample_pdf(&path);

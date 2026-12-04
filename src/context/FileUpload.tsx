@@ -63,11 +63,18 @@ export function useTauriFileDrop(
 }
 
 /** Says what a drop or a pick did, in one line (null when nothing needs saying). */
-export function describeAdd(added: number, failed: number, skipped: number): string | null {
+export function describeAdd(added: number, failed: number, skipped: number, firstError?: string): string | null {
   const parts: string[] = [];
   if (failed > 0) parts.push(`${failed} couldn't be read`);
   if (skipped > 0) parts.push(`${skipped} ${skipped === 1 ? "isn't" : "aren't"} a PDF, text, Markdown or Word file`);
-  return parts.length ? parts.join(", ") + "." : added > 0 ? null : "Nothing was added.";
+  const summary = parts.length ? parts.join(", ") + "." : added > 0 ? null : "Nothing was added.";
+  if (failed > 0 && firstError?.includes("poisoned lock")) {
+    return summary + " The library needs a restart. Quit NexQ from the system tray, then reopen it.";
+  }
+  if (failed > 0 && firstError?.includes("PDF parser stopped unexpectedly")) {
+    return summary + " The PDF could not be parsed. Try a new export or a text file.";
+  }
+  return summary;
 }
 
 /**
@@ -93,7 +100,7 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
       const { ok, skipped } = supportedPaths(paths);
       setBusy(true);
       const result = await addFilesToWorkspace(ok, workspaceId);
-      setMessage(describeAdd(result.added, result.failed.length, skipped.length) ?? (result.failed[0]?.error ?? null));
+      setMessage(describeAdd(result.added, result.failed.length, skipped.length, result.failed[0]?.error));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
