@@ -15,7 +15,11 @@
   "noEstimate": "Sem estimativa",
   "strategy": {
     "full": "O espaço de trabalho inteiro cabe, então tudo é enviado.",
-    "ladder": "Itens pequenos entram inteiros. Cada uma das 10 reuniões mais recentes, e as mais antigas que correspondem, envia o seu resumo ou, se não tiver, um extrato curto da transcrição. No restante, busca-se o que serve à sua pergunta."
+    "ladder": {
+      "tools": "Um agente de assinatura começa com suas instruções, os itens fixados e uma lista das suas reuniões com a data e uma linha de resumo. Depois ele mesmo busca e lê as transcrições completas e suas pastas antes de responder.",
+      "ask": "Este modelo começa com os resumos das 10 reuniões mais recentes e com o que combina com a sua pergunta. Ele pode pedir mais enquanto responde: buscar, listar reuniões e ler transcrições e arquivos inteiros. Cada etapa aparece sob a resposta.",
+      "passages": "Itens pequenos entram inteiros. Cada uma das 10 reuniões mais recentes, e as mais antigas que correspondem, envia o seu resumo ou, se não tiver, um extrato curto da transcrição. O restante é buscado com a sua pergunta e com as palavras relacionadas que o modelo sugere."
+    }
   },
   "omitted_one": "{{count}} item menor ficou de fora.",
   "omitted_many": "{{count}} itens menores ficaram de fora.",
@@ -50,7 +54,11 @@
     "keptOutOfAiHelp": "Esta reunião é privada, então nunca é enviada à IA. Você pode mudar isso na página da reunião.",
     "summariesTitle": "Resumos de reuniões enviados com esta pergunta",
     "summariesLabel": "Resumos de reuniões enviados com esta pergunta",
-    "summariesHelp": "Cada reunião envia o seu resumo ou, se não tiver, um extrato curto da transcrição (título, data, termos-chave e algumas linhas). As 10 reuniões mais recentes sempre enviam um; uma reunião mais antiga envia um quando a transcrição tem palavras da sua pergunta. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA.",
+    "summariesHelp": {
+      "tools": "Cada reunião aparece na lista com a data, a duração e uma linha do resumo. A transcrição completa é um arquivo que o agente abre por conta própria quando a sua pergunta precisa. Fixe uma reunião para enviar a transcrição inteira desde o início, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para que nunca vá para a IA.",
+      "ask": "Cada reunião envia o seu resumo ou, se não tiver, um extrato curto da transcrição (título, data, termos-chave e algumas linhas). As 10 reuniões mais recentes sempre enviam um; uma reunião mais antiga envia um quando a transcrição tem palavras da sua pergunta. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA.",
+      "passages": "Cada reunião envia o seu resumo ou, se não tiver, um extrato curto da transcrição (título, data, termos-chave e algumas linhas). As 10 reuniões mais recentes sempre enviam um; uma reunião mais antiga envia um quando a transcrição tem palavras da sua pergunta. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA."
+    },
     "kind": {
       "summary": "resumo",
       "extract": "extrato"

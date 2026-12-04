@@ -37,6 +37,9 @@ struct FakeApi {
     list_calls: AtomicUsize,
     ollama_window: Mutex<Option<u64>>,
     show_calls: AtomicUsize,
+    /// What a tool round answers (None: the model cannot call tools) and how many were asked.
+    tool_answer: Mutex<Option<ToolTurn>>,
+    tool_calls: AtomicUsize,
 }
 
 impl FakeApi {
@@ -51,6 +54,8 @@ impl FakeApi {
             list_calls: AtomicUsize::new(0),
             ollama_window: Mutex::new(None),
             show_calls: AtomicUsize::new(0),
+            tool_answer: Mutex::new(None),
+            tool_calls: AtomicUsize::new(0),
         })
     }
 
@@ -130,6 +135,63 @@ impl ApiBackend for FakeApi {
         self.show_calls.fetch_add(1, Ordering::SeqCst);
         *self.ollama_window.lock().unwrap()
     }
+
+    async fn tool_round(&self, _config: ProviderConfig, _request: ToolRequest) -> Result<ToolTurn, LLMError> {
+        self.tool_calls.fetch_add(1, Ordering::SeqCst);
+        match self.tool_answer.lock().unwrap().clone() {
+            Some(turn) => Ok(turn),
+            None => Err(LLMError::ProviderError(TOOLS_UNSUPPORTED.to_string())),
+        }
+    }
+}
+
+fn tool_round(first: bool, user: &str) -> ToolRound {
+    ToolRound {
+        system: "You are helpful.".into(),
+        messages: vec![ToolMsg::Text { role: "user".into(), content: user.into() }],
+        tools: vec![],
+        allow_tools: true,
+        max_output: 100,
+        est_input_tokens: None,
+        cancel: Arc::new(CancelToken::new()),
+        first,
+    }
+}
+
+#[tokio::test]
+async fn a_tool_round_runs_on_the_models_own_key_and_a_refusal_is_remembered_for_that_model_only() {
+    let r = rig();
+    *r.api.tool_answer.lock().unwrap() = Some(ToolTurn { text: "ok".into(), ..Default::default() });
+    assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
+    let turn = r.runs.tool_round(&sel("openai", "gpt-x"), tool_round(true, "hi")).await.unwrap();
+    assert_eq!(turn.text, "ok");
+    // a provider that does not speak tools is never asked
+    assert!(!r.runs.offers_tool_calls(&sel("gemini", "g")));
+    assert!(!r.runs.offers_tool_calls(&sel("claude_cli", "")));
+    // a model that refuses at its first round is remembered, and only that model
+    *r.api.tool_answer.lock().unwrap() = None;
+    assert!(matches!(r.runs.tool_round(&sel("openai", "old-model"), tool_round(true, "hi")).await, Err(ToolRoundError::Unsupported)));
+    assert!(!r.runs.offers_tool_calls(&sel("openai", "old-model")));
+    assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
+    // a refusal after tools were used is a failure of this answer, not a verdict on the model
+    let err = r.runs.tool_round(&sel("openai", "gpt-x"), tool_round(false, "hi")).await;
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::Other { .. }))), "{err:?}");
+    assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
+}
+
+#[tokio::test]
+async fn a_tool_round_longer_than_the_window_is_refused_and_a_cancelled_one_never_starts() {
+    let r = rig();
+    *r.api.tool_answer.lock().unwrap() = Some(ToolTurn::default());
+    *r.api.listing.lock().unwrap() = vec![model_info("small", Some(1000))];
+    let long = "word ".repeat(2000);
+    let err = r.runs.tool_round(&sel("openai", "small"), tool_round(true, &long)).await;
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::TooLong { window: 1000, .. }))), "{err:?}");
+    let round = tool_round(true, "hi");
+    round.cancel.cancel();
+    let err = r.runs.tool_round(&sel("openai", "small"), round).await;
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::Cancelled))));
+    assert_eq!(r.api.tool_calls.load(Ordering::SeqCst), 0, "neither reached the provider");
 }
 
 /// Keys by provider, no router, no active provider.
@@ -982,4 +1044,21 @@ async fn a_chats_tool_calls_reach_its_activity_emitter() {
     assert_eq!(seen.len(), 1, "one tool call, one activity line: {seen:?}");
     assert_eq!(seen[0].0, "c1");
     assert!(!seen[0].1.is_empty());
+}
+
+#[tokio::test]
+async fn what_a_chats_agent_opens_becomes_steps_of_the_answer() {
+    let r = rig();
+    let steps: Arc<Mutex<Vec<(String, crate::workspace_chat::types::ChatStep)>>> = Arc::default();
+    let sink = steps.clone();
+    r.runs.set_chat_activity(Arc::new(|_, _| {}));
+    r.runs.set_chat_steps(Arc::new(move |chat, step| sink.lock().unwrap().push((chat.to_string(), step))));
+    let key = chat_key("c1");
+    r.runs.run(cli_req("claude_cli", "sonnet", None, &key, "tools"), None).await.unwrap();
+    let steps = steps.lock().unwrap();
+    assert_eq!(steps.len(), 1, "{:?}", steps.iter().map(|s| &s.1.kind).collect::<Vec<_>>());
+    assert_eq!(steps[0].0, "c1");
+    assert_eq!(steps[0].1.kind, "file");
+    assert_eq!(steps[0].1.target, "plan.md", "a file is named, never its path");
+    assert_eq!(steps[0].1.status, "running");
 }

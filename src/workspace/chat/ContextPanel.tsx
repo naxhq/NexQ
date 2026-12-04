@@ -9,6 +9,7 @@ import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
 import { openItem, openMeeting, type ChatOpeners } from "./open";
+import type { Capability } from "./models";
 import { displayTitle } from "./titles";
 import { TruncatedText } from "../../ui/TruncatedText";
 
@@ -43,6 +44,7 @@ export function ContextPanel({
   itemPrefs,
   openers,
   short = false,
+  capability = "passages",
 }: {
   report: ContextReport | null;
   subject: WaveSubject;
@@ -56,6 +58,8 @@ export function ContextPanel({
   openers: ChatOpeners;
   /** The pane is short: only the one-line strip, never the expanded view. */
   short?: boolean;
+  /** What this chat's model does with the material: reads it itself, asks for more, or gets a searched package. */
+  capability?: Capability;
 }) {
   const t = useT("chatContext");
   const [wanted, setOpen] = useState(readWaveOpen);
@@ -126,7 +130,7 @@ export function ContextPanel({
               <>
                 <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} privateMeetings={report.private_meetings} height={52} onSelect={setSelection} />
                 <p className="ui-meta mt-1.5 text-muted-foreground">
-                  {t(report.strategy === "full" ? "strategy.full" : "strategy.ladder")}
+                  {t(report.strategy === "full" ? "strategy.full" : `strategy.ladder.${capability}`)}
                   {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
                 </p>
                 {report.notices.map((n) => (
@@ -143,6 +147,7 @@ export function ContextPanel({
               <Inspector
                 selection={selection}
                 strategy={report?.strategy ?? "ladder"}
+                capability={capability}
                 privateMeetings={report?.private_meetings}
                 workspaceId={workspaceId}
                 chatId={chatId}
@@ -227,6 +232,7 @@ function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: strin
 function Inspector({
   selection,
   strategy,
+  capability,
   privateMeetings,
   workspaceId,
   chatId,
@@ -237,6 +243,7 @@ function Inspector({
 }: {
   selection: ContextSelection;
   strategy: ContextStrategy;
+  capability: Capability;
   /** Meetings kept out of AI: listed with a lock under the summaries, never sent. */
   privateMeetings?: PrivateMeeting[];
   workspaceId: string;
@@ -259,7 +266,7 @@ function Inspector({
       <div className="flex items-center justify-between">
         <p className="ui-section flex items-center gap-1.5 text-foreground">
           {title}
-          {summaries && <HelpTip label={t("inspector.summariesTitle")} body={t("inspector.summariesHelp")} />}
+          {summaries && <HelpTip label={t("inspector.summariesTitle")} body={t(`inspector.summariesHelp.${capability}`)} />}
         </p>
         <button type="button" onClick={onClose} className={cn(rowBtn, "text-muted-foreground")}>
           {t("inspector.close")}

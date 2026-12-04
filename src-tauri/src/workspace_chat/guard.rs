@@ -74,7 +74,8 @@ struct Inner {
 
 pub struct AccessGuard {
     chat_id: String,
-    prov: Provenance,
+    /// What the answer rests on; grows when the answer reads more (see [`AccessGuard::extend`]).
+    prov: Mutex<Provenance>,
     inner: Mutex<Inner>,
     revoked: AtomicBool,
 }
@@ -132,7 +133,7 @@ impl AccessGuard {
     pub fn new(conn: Connection, chat_id: &str, prov: Provenance) -> Self {
         AccessGuard {
             chat_id: chat_id.to_string(),
-            prov,
+            prov: Mutex::new(prov),
             inner: Mutex::new(Inner { conn, last_version: None }),
             revoked: AtomicBool::new(false),
         }
@@ -142,11 +143,43 @@ impl AccessGuard {
     /// allowed at the moment of writing (one transaction, see [`atomically`]).
     pub fn check_and_write<T>(&self, write: impl FnOnce(&Connection) -> Result<T, String>) -> Result<T, WriteError> {
         let inner = self.inner.lock().map_err(|_| WriteError::Failed("busy".into()))?;
-        let r = atomically(&inner.conn, |c| still_allowed(c, &self.chat_id, &self.prov), write);
+        let prov = self.prov.lock().map_err(|_| WriteError::Failed("busy".into()))?.clone();
+        let r = atomically(&inner.conn, |c| still_allowed(c, &self.chat_id, &prov), write);
         if matches!(r, Err(WriteError::Revoked)) {
             self.revoked.store(true, Ordering::SeqCst);
         }
         r
+    }
+
+    /// The answer read more (`(kind, id)` of each source): from now on it rests on those too. False
+    /// when any of it is not allowed (the guard is then revoked, and the answer must stop).
+    pub fn extend(&self, reads: &[(String, String)]) -> bool {
+        if self.revoked.load(Ordering::SeqCst) {
+            return false;
+        }
+        let prov = match self.prov.lock() {
+            Ok(mut p) => {
+                for (kind, id) in reads {
+                    p.add(kind, id);
+                }
+                p.clone()
+            }
+            Err(_) => {
+                self.revoked.store(true, Ordering::SeqCst);
+                return false;
+            }
+        };
+        let Ok(mut inner) = self.inner.lock() else {
+            self.revoked.store(true, Ordering::SeqCst);
+            return false;
+        };
+        let ok = still_allowed(&inner.conn, &self.chat_id, &prov);
+        // the next `ok()` must look again: what it saw before does not include these
+        inner.last_version = None;
+        if !ok {
+            self.revoked.store(true, Ordering::SeqCst);
+        }
+        ok
     }
 
     /// True while everything the answer used is still allowed. Once false it
@@ -166,7 +199,14 @@ impl AccessGuard {
         if version.is_some() && version == inner.last_version {
             return true; // nothing was committed by anyone else since the last look
         }
-        let ok = still_allowed(&inner.conn, &self.chat_id, &self.prov);
+        let prov = match self.prov.lock() {
+            Ok(p) => p.clone(),
+            Err(_) => {
+                self.revoked.store(true, Ordering::SeqCst);
+                return false;
+            }
+        };
+        let ok = still_allowed(&inner.conn, &self.chat_id, &prov);
         inner.last_version = version;
         if !ok {
             self.revoked.store(true, Ordering::SeqCst);

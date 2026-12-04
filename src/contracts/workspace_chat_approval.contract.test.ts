@@ -25,6 +25,7 @@ vi.mock("../lib/events", () => {
     onWorkspaceChatToken: none,
     onWorkspaceChatActivity: none,
     onWorkspaceChatContext: none,
+    onWorkspaceChatStep: none,
     onWorkspaceChatEnd: none,
     onWorkspaceChatError: none,
     onWorkspaceChatApproval: none,

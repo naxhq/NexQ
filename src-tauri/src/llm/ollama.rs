@@ -134,6 +134,22 @@ impl LLMProvider for OllamaClient {
         "ollama"
     }
 
+    async fn tool_completion(&self, req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
+        use super::tool_calls as tc;
+        let mut req = req.clone();
+        // Same context size as the other runs on this model: no reload between them.
+        if req.num_ctx.is_none() {
+            req.num_ctx = shared_context(&self.base_url, &req.model);
+        }
+        let body = tc::ollama_request(&req, self.options.extra_request().as_ref());
+        let request = self.client.post(format!("{}/api/chat", self.base_url));
+        let (status, text) = tc::send_json(request, &body, &tc::cancel_params(&req)).await.map_err(|e| match e {
+            LLMError::HttpError(e) => LLMError::ConnectionFailed(format!("Failed to connect to Ollama: {}", super::provider::error_text(&e))),
+            other => other,
+        })?;
+        tc::finish("Ollama", status, &text, tc::ollama_turn)
+    }
+
     async fn list_models(&self) -> Result<Vec<ModelInfo>, LLMError> {
         let url = format!("{}/api/tags", self.base_url);
         let response = self.client.get(&url).send().await?;

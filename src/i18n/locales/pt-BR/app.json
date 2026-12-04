@@ -219,8 +219,9 @@
     "customServer": "Servidor personalizado",
     "provider": "Provedor",
     "capability": {
-      "tools": "Lê pastas e ferramentas",
-      "passages": "Usa trechos encontrados"
+      "tools": "Lê suas reuniões e pastas por conta própria",
+      "ask": "Pode pedir mais do seu material",
+      "passages": "Usa trechos encontrados pela busca"
     },
     "toolsOff": "Ferramentas que alteram coisas ficam desativadas nesta versão",
     "group": {

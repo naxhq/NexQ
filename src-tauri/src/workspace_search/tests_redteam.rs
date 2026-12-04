@@ -142,6 +142,7 @@ fn input(question: &str) -> ContextInput {
         conversation: vec![],
         condensed: None,
         nonce: Some("fixednonce0123".into()),
+        agentic: None,
     }
 }
 

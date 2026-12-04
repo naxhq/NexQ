@@ -211,8 +211,9 @@
     "customServer": "自定义服务器",
     "provider": "提供商",
     "capability": {
-      "tools": "读取文件夹和工具",
-      "passages": "使用查到的段落"
+      "tools": "自行读取会议和文件夹",
+      "ask": "可以索取更多资料",
+      "passages": "使用搜索找到的段落"
     },
     "toolsOff": "此版本下，会更改内容的工具已关闭",
     "group": {

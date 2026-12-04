@@ -118,6 +118,29 @@ pub struct ContextReport {
     /// Meetings kept out of AI: never in this context, listed so the graphic can say so.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub private_meetings: Vec<PrivateMeeting>,
+    /// What the answer looked up on its own (searches, transcripts it read, tools it called), in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<ChatStep>,
+}
+
+/// One thing an answer did to find its material: a search, a transcript or file it opened, a tool it
+/// called. Shown as a collapsible trace under the answer; saved with its context report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChatStep {
+    /// Unique within the answer; a step is sent again with the same id when it finishes.
+    pub id: String,
+    /// search, transcript, summary, list, file, document, tool or rewrite.
+    pub kind: String,
+    /// What it was about, on one short line: the words searched, a meeting's title, a file name, a tool.
+    pub target: String,
+    /// How many hits or items came back (a search, a list).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
+    /// Tokens it added to the answer (0 when not known).
+    #[serde(default)]
+    pub tokens: usize,
+    /// running, done or failed.
+    pub status: String,
 }
 
 /// A meeting kept out of AI (`ContextReport.private_meetings`).
@@ -232,6 +255,14 @@ pub struct ChatContextEvent {
     pub chat_id: String,
     pub request_id: String,
     pub report: ContextReport,
+}
+
+/// `workspace_chat_step`: a step of the running answer began or ended (same `step.id`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChatStepEvent {
+    pub chat_id: String,
+    pub request_id: String,
+    pub step: ChatStep,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

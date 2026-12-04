@@ -11,13 +11,20 @@ import { plainError } from "../lib/plainError";
 import i18n from "../i18n";
 
 export type ProviderGroup = "subscription" | "cloud" | "local";
-/** What an answer can use: folders and tools (CLI agents) or only the passages found for it. */
-export type Capability = "tools" | "passages";
+/**
+ * What an answer can use. "tools": a subscription agent reads meetings, folders and tools itself.
+ * "ask": an API or local model that can call tools asks NexQ for more of the meetings and files.
+ * "passages": any other model gets a package of passages found by search.
+ */
+export type Capability = "tools" | "ask" | "passages";
 
 // Getters: read when drawn, so a language switch shows in the next render.
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   get tools() {
     return i18n.t("app:models.capability.tools");
+  },
+  get ask() {
+    return i18n.t("app:models.capability.ask");
   },
   get passages() {
     return i18n.t("app:models.capability.passages");
@@ -64,7 +71,10 @@ export const GROUP_NAMES: Record<ProviderGroup, string> = {
 const EMBEDDING = ["embed", "all-minilm", "nomic-embed", "bge-", "text-embedding", "snowflake-arctic", "jina-embedding"];
 
 export { PROVIDER_LABELS, providerLabel };
-export const capabilityOf = (provider: string): Capability => (isCliAgent(provider) ? "tools" : "passages");
+/** The API and local providers whose models can call tools (the chat then lets them ask for more). */
+const TOOL_CALLING_PROVIDERS = new Set(["anthropic", "openai", "groq", "openrouter", "lm_studio", "custom", "ollama"]);
+export const capabilityOf = (provider: string): Capability =>
+  isCliAgent(provider) ? "tools" : TOOL_CALLING_PROVIDERS.has(provider) ? "ask" : "passages";
 
 export interface ModelChoice {
   provider: string;

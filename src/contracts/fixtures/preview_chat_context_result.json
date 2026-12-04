@@ -117,6 +117,23 @@
     "This conversation continues in an earlier session; that session holds its context."
   ],
   "omitted": 2,
+  "steps": [
+    {
+      "count": 6,
+      "id": "t1",
+      "kind": "search",
+      "status": "done",
+      "target": "budget, funding",
+      "tokens": 820
+    },
+    {
+      "id": "t2",
+      "kind": "transcript",
+      "status": "done",
+      "target": "AD Meeting",
+      "tokens": 2400
+    }
+  ],
   "strategy": "ladder",
   "used": 480,
   "window": 200000

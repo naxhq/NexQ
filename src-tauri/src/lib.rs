@@ -475,6 +475,7 @@ pub fn run() {
             if let Some(runs) = &app_state.ai_runs {
                 use tauri::Emitter;
                 let hub = app_state.workspace_chat.clone();
+                let steps_hub = app_state.workspace_chat.clone();
                 let handle = app.handle().clone();
                 ai_runs::chat_events::wire(
                     runs,
@@ -483,6 +484,7 @@ pub fn run() {
                     Arc::new(move |event, payload| {
                         let _ = handle.emit(event, payload);
                     }),
+                    Arc::new(move |chat, step| steps_hub.record_step(chat, step)),
                 );
             }
             // Re-probe an unavailable CLI agent every 60 s (no model call).

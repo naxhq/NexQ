@@ -108,6 +108,14 @@ impl LLMProvider for OpenAICompatClient {
         &self.config.provider_name
     }
 
+    async fn tool_completion(&self, req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
+        use super::tool_calls as tc;
+        let body = tc::openai_request(req, self.options.extra_request().as_ref());
+        let request = self.apply_auth(self.client.post(format!("{}/chat/completions", self.config.base_url)));
+        let (status, text) = tc::send_json(request, &body, &tc::cancel_params(req)).await?;
+        tc::finish("Completion", status, &text, tc::openai_turn)
+    }
+
     async fn list_models(&self) -> Result<Vec<ModelInfo>, LLMError> {
         let url = format!("{}/models", self.config.base_url);
         let request = self.apply_auth(self.client.get(&url));
