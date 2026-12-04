@@ -68,7 +68,7 @@ describe("the helpers", () => {
     expect(workspaceDisplayName({ id: "acme", name: "General" }, t)).toBe("General");
     await setLanguage("ja");
     expect(speakerDisplayName("You", t, "you")).toBe("自分");
-    expect(speakerDisplayName("Speaker 2", t, "1")).toBe("話者 2");
+    expect(speakerDisplayName("Speaker 2", t, "1")).toBe("話者2");
     expect(workspaceDisplayName({ id: "general", name: "General" }, t)).toBe("全般");
     // What exports and AI context read stays English.
     expect(getSpeakerLabel("User")).toBe("You");
@@ -77,7 +77,7 @@ describe("the helpers", () => {
   });
 
   it("has the speaker term of the termbase in every language", async () => {
-    const expected: Record<string, string> = { en: "Speaker 2", de: "Sprecher 2", es: "Hablante 2", fr: "Intervenant 2", "pt-BR": "Falante 2", "zh-CN": "说话人 2", ja: "話者 2", ru: "Спикер 2" };
+    const expected: Record<string, string> = { en: "Speaker 2", de: "Sprecher 2", es: "Hablante 2", fr: "Intervenant 2", "pt-BR": "Falante 2", "zh-CN": "说话人 2", ja: "話者2", ru: "Спикер 2" };
     for (const [lang, text] of Object.entries(expected)) {
       await setLanguage(lang);
       expect(speakerDisplayName("Speaker 2", t, "1")).toBe(text);
@@ -94,7 +94,7 @@ describe("the live transcript line", () => {
 
   it.each([
     ["de", "Ich", "Andere", "Sprecher 1", "Sprecher 2"],
-    ["ja", "自分", "相手", "話者 1", "話者 2"],
+    ["ja", "自分", "相手", "話者1", "話者2"],
     ["ru", "Вы", "Другие", "Спикер 1", "Спикер 2"],
   ])("shows You, Them and Speaker N in %s, and keeps the saved English", async (lang, you, them, one, two) => {
     await setLanguage(lang);
@@ -148,12 +148,12 @@ describe("the speaker stats and the naming banner", () => {
     render(<SpeakerStatsPanel isOpen />);
     expect(screen.getByText("自分")).toBeInTheDocument();
     expect(screen.getByText("相手")).toBeInTheDocument();
-    const speaker = screen.getByText("話者 1");
+    const speaker = screen.getByText("話者1");
     await userEvent.click(speaker);
-    await userEvent.type(screen.getByDisplayValue("話者 1"), "{Enter}");
+    await userEvent.type(screen.getByDisplayValue("話者1"), "{Enter}");
     expect(useSpeakerStore.getState().speakers["0"].display_name).toBe("Speaker 1");
-    await userEvent.click(screen.getByText("話者 1"));
-    const input = screen.getByDisplayValue("話者 1");
+    await userEvent.click(screen.getByText("話者1"));
+    const input = screen.getByDisplayValue("話者1");
     await userEvent.clear(input);
     await userEvent.type(input, "山田{Enter}");
     expect(useSpeakerStore.getState().speakers["0"].display_name).toBe("山田");
@@ -220,7 +220,7 @@ describe("a past meeting", () => {
 
   it.each([
     ["de", "Ich", "Andere", "Sprecher 2"],
-    ["ja", "自分", "相手", "話者 2"],
+    ["ja", "自分", "相手", "話者2"],
     ["ru", "Вы", "Другие", "Спикер 2"],
   ])("labels the lines in %s, a name typed earlier as typed", async (lang, you, them, two) => {
     await setLanguage(lang);
@@ -265,7 +265,7 @@ describe("a past meeting", () => {
 
   it.each([
     ["de", "Ich", "Andere", "Sprecher 1"],
-    ["ja", "自分", "相手", "話者 1"],
+    ["ja", "自分", "相手", "話者1"],
     ["ru", "Вы", "Другие", "Спикер 1"],
   ])("shows the speakers tab in %s from the saved English names", async (lang, you, them, one) => {
     await setLanguage(lang);
