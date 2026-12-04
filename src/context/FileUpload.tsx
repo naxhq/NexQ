@@ -69,7 +69,7 @@ export function useTauriFileDrop(
  */
 function failureHint(first?: string | FirstFailure): string | null {
   if (!first) return null;
-  if (typeof first === "string") return first.includes("poisoned lock") ? i18n.t("context:context.upload.restartHint") : null;
+  // A plain string has no code: no hint (the old test of its English text is gone with the codes).
   if (first.code === "app.busy") return i18n.t("context:context.upload.restartHint");
   if (first.code === "library.parserStopped" && first.kind === "PDF") return i18n.t("context:context.upload.pdfHint");
   return null;

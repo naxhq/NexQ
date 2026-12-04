@@ -88,9 +88,27 @@ describe("adding files to a workspace", () => {
 });
 
 describe("file import diagnostic messages", () => {
-  it("tells the user how to restart when the library lock is poisoned", () => {
-    expect(describeAdd(0, 1, 0, "Failed to lock context manager: poisoned lock: another task failed inside"))
+  it("tells the user how to restart when the library is busy for good (its code, not its words)", () => {
+    expect(describeAdd(0, 1, 0, { error: "NexQ is busy.", code: "app.busy" }))
       .toBe("1 couldn't be read. The library needs a restart. Quit NexQ from the tray menu, then open it again.");
+    expect(describeAdd(0, 1, 0, "Failed to lock context manager: poisoned lock: another task failed inside")).toBe("1 couldn't be read.");
+  });
+  it("reaches those hints from a coded backend error all the way through a pick", async () => {
+    mockBackend({
+      load_context_file: () => {
+        throw { code: "library.parserStopped", params: { kind: "PDF" }, message: "The PDF reader stopped unexpectedly." };
+      },
+    });
+    const result = await addFilesToWorkspace(["/bad.pdf"], "acme");
+    expect(result.failed[0]).toMatchObject({ code: "library.parserStopped", kind: "PDF" });
+    expect(describeAdd(0, 1, 0, result.failed[0])).toContain("Export a fresh PDF");
+    mockBackend({
+      load_context_file: () => {
+        throw { code: "app.busy", params: {}, message: "NexQ is busy." };
+      },
+    });
+    const busy = await addFilesToWorkspace(["/x.pdf"], "acme");
+    expect(describeAdd(0, 1, 0, busy.failed[0])).toContain("Quit NexQ from the tray menu");
   });
   it("suggests a fresh export when the PDF parser stopped", () => {
     expect(describeAdd(0, 1, 0, { error: "The PDF reader stopped unexpectedly.", code: "library.parserStopped", kind: "PDF" }))
