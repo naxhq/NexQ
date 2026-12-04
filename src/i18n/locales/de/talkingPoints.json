@@ -124,6 +124,7 @@
     "loadFailed": "Die Gesprächspunkte konnten nicht geladen werden: {{error}}",
     "none": "Noch keine Notizen.",
     "notes": "Notizen",
+    "noun": "Notizen",
     "kind": "Notiz",
     "open": "Öffnen",
     "useAsContext": "Als KI-Kontext verwenden",

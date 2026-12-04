@@ -122,6 +122,7 @@
     "loadFailed": "谈话要点未能加载：{{error}}",
     "none": "还没有笔记。",
     "notes": "笔记",
+    "noun": "笔记",
     "kind": "笔记",
     "open": "打开",
     "useAsContext": "用作 AI 上下文",

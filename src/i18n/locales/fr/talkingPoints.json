@@ -126,6 +126,7 @@
     "loadFailed": "Les points à aborder n'ont pas été chargés : {{error}}",
     "none": "Aucune note pour l'instant.",
     "notes": "Notes",
+    "noun": "notes",
     "kind": "Note",
     "open": "Ouvrir",
     "useAsContext": "Utiliser comme contexte IA",

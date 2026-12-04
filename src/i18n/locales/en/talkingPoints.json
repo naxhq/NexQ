@@ -124,6 +124,7 @@
     "loadFailed": "Talking points did not load: {{error}}",
     "none": "No notes yet.",
     "notes": "Notes",
+    "noun": "notes",
     "kind": "Note",
     "open": "Open",
     "useAsContext": "Use as AI context",

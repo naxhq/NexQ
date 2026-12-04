@@ -93,7 +93,7 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
       )}
       {notes && list.length === 0 && <PanelEmpty>{t("section.none")}</PanelEmpty>}
       {list.length > 0 && (
-        <PanelList label={t("section.notes")} noun="notes" count={list.length} onShowAll={() => setShowAll(true)}>
+        <PanelList label={t("section.notes")} noun={t("section.noun")} count={list.length} onShowAll={() => setShowAll(true)}>
           {list.map((n) => row(n, false))}
         </PanelList>
       )}
@@ -101,7 +101,7 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
         open={showAll}
         onClose={() => setShowAll(false)}
         title={t("section.title")}
-        noun="notes"
+        noun={t("section.noun")}
         items={list}
         keyOf={(n) => n.id}
         textOf={(n) => `${n.title} ${n.plain_text}`}

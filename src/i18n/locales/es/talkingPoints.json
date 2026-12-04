@@ -126,6 +126,7 @@
     "loadFailed": "No se cargaron los puntos a tratar: {{error}}",
     "none": "Todavía no hay notas.",
     "notes": "Notas",
+    "noun": "notas",
     "kind": "Nota",
     "open": "Abrir",
     "useAsContext": "Usar como contexto de IA",

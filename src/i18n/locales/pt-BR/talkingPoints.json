@@ -126,6 +126,7 @@
     "loadFailed": "Os pontos de discussão não foram carregados: {{error}}",
     "none": "Nenhuma nota ainda.",
     "notes": "Notas",
+    "noun": "notas",
     "kind": "Nota",
     "open": "Abrir",
     "useAsContext": "Usar como contexto da IA",
