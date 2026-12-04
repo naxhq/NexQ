@@ -50,7 +50,7 @@
     "more_many": "Mais {{count}}.",
     "more_other": "Mais {{count}}.",
     "keptOutOfAi": "Fora da IA",
-    "keptOutOfAiHelp": "Esta reunião é privada, então nunca é enviada à IA. Você pode mudar isso na página da reunião.",
+    "keptOutOfAiHelp": "Esta reunião é privada, então os chats do espaço de trabalho nunca a usam. Você pode mudar isso na página da reunião.",
     "summariesTitle": "Resumos de reuniões enviados com esta pergunta",
     "summariesTitle_agent": "Lista de reuniões enviada com esta pergunta",
     "summariesLabel": "Resumos de reuniões enviados com esta pergunta",

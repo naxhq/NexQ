@@ -48,7 +48,7 @@
     "more_one": "{{count}} weiterer.",
     "more_other": "{{count}} weitere.",
     "keptOutOfAi": "Von der KI ferngehalten",
-    "keptOutOfAiHelp": "Dieses Meeting ist privat und wird nie an eine KI gesendet. Sie können das auf der Seite des Meetings ändern.",
+    "keptOutOfAiHelp": "Dieses Meeting ist privat, daher nutzen Chats im Arbeitsbereich es nie. Sie können das auf der Seite des Meetings ändern.",
     "summariesTitle": "Mit dieser Frage gesendete Meeting-Zusammenfassungen",
     "summariesTitle_agent": "Mit dieser Frage gesendete Meeting-Liste",
     "summariesLabel": "Mit dieser Frage gesendete Meeting-Zusammenfassungen",

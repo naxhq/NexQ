@@ -46,7 +46,7 @@
     "tokensPinnedDidntFit": "{{tokens}} 个 Token，已固定，放不下",
     "more_other": "另外 {{count}} 个。",
     "keptOutOfAi": "不让 AI 使用",
-    "keptOutOfAiHelp": "此会议为私密会议，绝不会发送给 AI。可在该会议自己的页面中更改。",
+    "keptOutOfAiHelp": "此会议为私密会议，工作区聊天绝不会使用它。可在该会议自己的页面中更改。",
     "summariesTitle": "随此问题发送的会议摘要",
     "summariesTitle_agent": "随此问题发送的会议列表",
     "summariesLabel": "随此问题发送的会议摘要",

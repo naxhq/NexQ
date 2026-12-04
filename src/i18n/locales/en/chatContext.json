@@ -48,7 +48,7 @@
     "more_one": "{{count}} more.",
     "more_other": "{{count}} more.",
     "keptOutOfAi": "Kept out of AI",
-    "keptOutOfAiHelp": "This meeting is private, so it is never sent to AI. You can change that on the meeting's own page.",
+    "keptOutOfAiHelp": "This meeting is private, so workspace chats never use it. You can change that on the meeting's own page.",
     "summariesTitle": "Meeting summaries sent with this question",
     "summariesTitle_agent": "Meeting list sent with this question",
     "summariesLabel": "Meeting summaries sent with this question",

@@ -46,7 +46,7 @@
     "tokensPinnedDidntFit": "{{tokens}}トークン、固定済み、収まりませんでした",
     "more_other": "ほか{{count}}件。",
     "keptOutOfAi": "AIに使わせない",
-    "keptOutOfAiHelp": "この会議は非公開なので、AIには送られません。会議のページで変更できます。",
+    "keptOutOfAiHelp": "この会議は非公開なので、ワークスペースのチャットでは使われません。会議のページで変更できます。",
     "summariesTitle": "この質問と一緒に送る会議の要約",
     "summariesTitle_agent": "この質問と一緒に送る会議一覧",
     "summariesLabel": "この質問と一緒に送る会議の要約",
