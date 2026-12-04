@@ -121,7 +121,11 @@ Use the checklist at the end of this page. Say in the description whether you ar
 
 ## The tray menu and file dialogs
 
-The tray icon's menu, its tooltip and the titles of the file pickers are drawn by the operating system side of the app, not the window. Their text is in `src/i18n/locales/<code>/tray.json`, one of the catalogs `i18n:new` makes, and is translated like the others (it has `{{elapsed}}` and `{{text}}` placeholders). When the app is built, every `tray.json` and `language.json` is read into the Rust code, so a new language needs no Rust change. A message you leave out shows in English. It is picked up the next time you run `npx tauri dev`.
+The tray icon's menu, its tooltip and the titles of the file pickers (and of the window that offers a detected meeting) are drawn by the operating system side of the app, not the window. Their text is in `src/i18n/locales/<code>/tray.json`, one of the catalogs `i18n:new` makes, and is translated like the others (it has `{{elapsed}}` and `{{text}}` placeholders). When the app is built, every `tray.json` and `language.json` is read into the Rust code, so a new language needs no Rust change. A message you leave out shows in English. It is picked up the next time you run `npx tauri dev`.
+
+## Messages from the backend
+
+Error and status messages the Rust side sends to the windows (a meeting that cannot start, a microphone that disconnected, a calendar link that does not work) are translated too. The backend sends a code, such as `library.parserStopped`, its values and an English fallback; the window looks the code up in `src/i18n/locales/<code>/backend.json` (the `backend` catalog), fills the `{{placeholders}}` and shows the result in the language of the window. `i18n:new` creates the file with the other catalogs and `npm run i18n:status <code>` counts it. A message you leave out shows the English fallback. Translate them like any other catalog: keep every `{{placeholder}}`, name the screens as the app does (Audio & Devices and so on), and keep each message one or two plain sentences. Keys that end in `_one`, `_few`, `_many` or `_other` are plural forms of one message. For maintainers: a new message is a new key in `en/backend.json` and, in Rust, `UserError::new("group.key")` (see `src-tauri/src/user_error.rs`, which also lists the older English sentences it maps to codes); a test checks that every code used in Rust is in the English catalog.
 
 ## For maintainers: shipping a language complete
 

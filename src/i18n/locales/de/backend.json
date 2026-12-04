@@ -1,0 +1,171 @@
+{
+  "ai": {
+    "cannotUseProvider": "{{provider}} konnte nicht verwendet werden: {{reason}}",
+    "connectionTestFailed": "Der Verbindungstest ist fehlgeschlagen: {{reason}}",
+    "fallbackUnavailable": "Der Ersatzanbieter {{provider}} ist nicht verfügbar: {{reason}}",
+    "generationRunning": "Es wird bereits eine Antwort geschrieben. Warten Sie, bis sie fertig ist.",
+    "listModelsFailed": "Die Modellliste konnte nicht geladen werden: {{reason}}",
+    "noActiveModel": "Es ist kein KI-Modell ausgewählt. Wählen Sie in den KI-Einstellungen eines aus.",
+    "noActiveProvider": "Es ist kein KI-Anbieter bereit: {{reason}}",
+    "noMeetingSession": "Diese Anfrage braucht ein laufendes oder früheres Meeting.",
+    "openRouterKeyMissing": "Geben Sie zuerst Ihren OpenRouter-API-Schlüssel ein.",
+    "providerSetupFailed": "Der KI-Anbieter konnte nicht eingerichtet werden: {{reason}}",
+    "selectionGone": "Die ausgewählten Transkriptzeilen sind nicht mehr vorhanden.",
+    "setProviderFailed": "Der KI-Anbieter konnte nicht gewechselt werden: {{reason}}"
+  },
+  "app": {
+    "busy": "In NexQ ist ein interner Fehler aufgetreten. Versuchen Sie es erneut und starten Sie NexQ neu, falls er wieder auftritt.",
+    "internal": "In NexQ ist etwas schiefgelaufen: {{reason}}",
+    "notReady": "NexQ startet noch. Warten Sie einen Moment und versuchen Sie es erneut."
+  },
+  "audio": {
+    "alreadyCapturing": "NexQ nimmt bereits Audio auf.",
+    "backDual": "{{device}} ist wieder da, für Sie und die andere Seite.",
+    "backMic": "{{device}} ist wieder als Ihr Mikrofon da.",
+    "backOutput": "{{device}} ist wieder da. Die andere Seite wird wieder gehört.",
+    "backThem": "{{device}} ist wieder da. Die andere Seite wird wieder aufgenommen.",
+    "lostDual": "Ihr gemeinsames Eingabegerät wurde getrennt. NexQ verbindet es wieder, sobald es zurück ist. Sie können auch unter „Audio und Geräte“ ein anderes Gerät wählen.",
+    "lostMic": "Ihr Mikrofon wurde getrennt. NexQ verbindet es wieder, sobald es zurück ist. Sie können auch unter „Audio und Geräte“ ein anderes Mikrofon wählen.",
+    "lostOutput": "Die Lautsprecher oder der Kopfhörer, über die Sie den Anruf hören, wurden getrennt. NexQ verbindet sie wieder, sobald sie zurück sind. Sie können auch unter „Audio und Geräte“ ein anderes Gerät wählen.",
+    "lostPermissionMic": "Die Datenschutzeinstellungen von {{system}} blockieren Ihr Mikrofon. Erlauben Sie NexQ in den {{system}}-Einstellungen den Zugriff auf das Mikrofon, dann verbindet NexQ es wieder.",
+    "lostPermissionOutput": "Die Datenschutzeinstellungen von {{system}} hindern NexQ daran, das Audio des Anrufs aufzunehmen. Erlauben Sie es in den {{system}}-Einstellungen, dann verbindet NexQ sich wieder.",
+    "lostThem": "Das Gerät, über das die andere Seite zu hören ist, wurde getrennt. NexQ verbindet es wieder, sobald es zurück ist. Sie können auch unter „Audio und Geräte“ ein anderes Gerät wählen.",
+    "recoveredDual": "{{device}} wird jetzt für Sie und die andere Seite verwendet.",
+    "recoveredMic": "{{device}} wird jetzt als Ihr Mikrofon verwendet.",
+    "recoveredMicStandIn": "Ihr Mikrofon wurde getrennt. Vorläufig wird {{device}} verwendet.",
+    "recoveredOutput": "Die andere Seite wird jetzt über {{device}} gehört.",
+    "recoveredOutputStandIn": "Die Lautsprecher oder der Kopfhörer, über die Sie den Anruf hören, wurden getrennt. Stattdessen wird {{device}} abgehört.",
+    "recoveredThem": "Die andere Seite wird jetzt von {{device}} aufgenommen."
+  },
+  "calendar": {
+    "alreadyAdded": "Dieser Kalender wurde bereits hinzugefügt.",
+    "eventGone": "Dieser Termin ist nicht mehr in Ihrem Kalender.",
+    "linkGone": "Der Kalenderlink funktioniert nicht mehr. Fügen Sie einen neuen ein.",
+    "linkTooLong": "Dieser Link ist zu lang.",
+    "needsHttps": "Der Link muss mit https:// beginnen.",
+    "notACalendar": "Dieser Link führt nicht zu einem Kalender.",
+    "notALink": "Das sieht nicht wie ein Link aus.",
+    "notCalendarLink": "Das sieht nicht wie ein Kalenderlink aus.",
+    "openFailed": "Der Link konnte nicht geöffnet werden: {{reason}}",
+    "pasteLink": "Fügen Sie den Kalenderlink ein.",
+    "readFailed": "Der Kalender konnte nicht gelesen werden.",
+    "removeFailed": "Der Kalenderlink konnte nicht entfernt werden: {{reason}}",
+    "saveFailed": "Der Kalenderlink konnte nicht gespeichert werden: {{reason}}",
+    "tooLarge": "Die Kalenderdatei ist zu groß.",
+    "unreachable": "Der Kalender ist nicht erreichbar."
+  },
+  "chat": {
+    "typeQuestion": "Geben Sie zuerst eine Frage ein."
+  },
+  "credentials": {
+    "readFailed": "Der gespeicherte Schlüssel konnte nicht gelesen werden: {{reason}}"
+  },
+  "database": {
+    "notReady": "Die Meeting-Datei ist noch nicht geöffnet. Warten Sie einen Moment und versuchen Sie es erneut.",
+    "readFailed": "Die Meeting-Datei konnte nicht gelesen werden: {{reason}}",
+    "writeFailed": "In der Meeting-Datei konnte nicht gespeichert werden: {{reason}}"
+  },
+  "export": {
+    "badExtension": "NexQ kann nicht als .{{extension}} exportieren.",
+    "clearFolderFailed": "Der Exportordner konnte nicht zurückgesetzt werden: {{reason}}",
+    "folderNotAbsolute": "Der Exportordner muss ein vollständiger Pfad sein.",
+    "folderRefused": "Dieser Ordner kann nicht für Exporte verwendet werden.",
+    "folderUnusable": "Der Exportordner kann nicht verwendet werden: {{reason}}",
+    "nameInvalid": "Der Exportname ist ungültig.",
+    "noFolder": "Es ist kein Exportordner ausgewählt. Wählen Sie in den Einstellungen einen aus.",
+    "noFreeName": "NexQ konnte im Exportordner keinen freien Dateinamen finden.",
+    "pickedUnusable": "Dieser Ordner kann nicht verwendet werden: {{reason}}",
+    "pickerFailed": "Die Ordnerauswahl ist fehlgeschlagen: {{reason}}",
+    "saveFolderFailed": "Der Exportordner konnte nicht gespeichert werden: {{reason}}",
+    "writeFailed": "Der Export konnte nicht geschrieben werden: {{reason}}"
+  },
+  "library": {
+    "copyFailed": "Die Datei konnte nicht in die Bibliothek kopiert werden: {{reason}}",
+    "documentNotFound": "Dieses Dokument ist nicht mehr in der Bibliothek.",
+    "fileNotFound": "NexQ findet die Datei {{path}} nicht.",
+    "noMatches": "In Ihrer Bibliothek wurde nichts Passendes gefunden.",
+    "noteGone": "Diese Notiz ist nicht mehr in der Bibliothek.",
+    "noteReadOnly": "Nur eine in NexQ geschriebene Notiz kann bearbeitet werden.",
+    "noteSaveFailed": "Die Notiz konnte nicht gespeichert werden: {{reason}}",
+    "parserStopped": "Das Leseprogramm für {{kind}} wurde unerwartet beendet. Versuchen Sie einen neuen Export oder eine Textdatei.",
+    "pdfNoText": "NexQ hat in diesem PDF keinen Text gefunden. Möglicherweise ist es ein Scan: Versuchen Sie stattdessen einen Textexport oder eine Textdatei.",
+    "pdfTooBig": "Dieses PDF enthält entpackt zu viele Daten, als dass NexQ es lesen könnte.",
+    "pdfTooComplex": "Dieses PDF ist zu komplex, als dass NexQ es lesen könnte.",
+    "pdfTooManyPages": "Dieses PDF hat zu viele Seiten, als dass NexQ es lesen könnte.",
+    "pdfTooSlow": "Das Lesen dieses PDFs dauerte zu lange, deshalb hat NexQ es abgebrochen.",
+    "unsupportedType": "NexQ kann .{{extension}}-Dateien nicht lesen. Unterstützt werden .pdf, .txt, .md und .docx.",
+    "wordTooBig": "Diese Word-Datei enthält entpackt zu viele Daten, als dass NexQ sie lesen könnte.",
+    "wordTooComplex": "Diese Word-Datei ist zu komplex, als dass NexQ sie lesen könnte."
+  },
+  "meeting": {
+    "cannotStartFileClosed": "NexQ kann kein Meeting starten: Die Meeting-Datei ist noch nicht geöffnet.",
+    "cannotStartFileProblem": "NexQ kann kein Meeting starten, weil die Meeting-Datei nicht geöffnet werden kann. {{reason}}"
+  },
+  "model": {
+    "checkRunning": "Eine andere Modellprüfung läuft noch. Warten Sie, bis sie fertig ist.",
+    "checkStopped": "Die Prüfung wurde unerwartet beendet: {{reason}}",
+    "downloadFirst": "Laden Sie zuerst das Modell herunter und prüfen Sie dann seine Geschwindigkeit.",
+    "idleMinutesInvalid": "Wählen Sie 5, 10 oder 30 Minuten oder „nie“.",
+    "importRejected": "Der Import ({{kind}}) hat die Prüfung nicht bestanden und wurde deshalb nicht hinzugefügt. {{reason}}",
+    "meetingStartedDuringCheck": "Während der Prüfung wurde ein Meeting gestartet, das Ergebnis wäre deshalb nicht aussagekräftig. Prüfen Sie nach dem Meeting erneut.",
+    "noneDownloaded": "Es ist noch kein {{engine}}-Modell heruntergeladen. Laden Sie eines in den Einstellungen für die Spracherkennung herunter.",
+    "notDownloaded": "Das Modell {{model}} ist noch nicht heruntergeladen. Laden Sie es in den Einstellungen für die Spracherkennung herunter.",
+    "notDuringMeeting": "Nicht während eines laufenden Meetings: Die Prüfung eines Modells lastet den Prozessor voll aus und würde das Live-Transkript verlangsamen. Versuchen Sie es nach dem Meeting erneut.",
+    "senseVoiceSpeed": "SenseVoice läuft über das Offline-Programm von sherpa-onnx, deshalb lässt sich seine Geschwindigkeit hier nicht prüfen.",
+    "speedCheckStopped": "Die Geschwindigkeitsprüfung wurde unerwartet beendet: {{reason}}"
+  },
+  "privacy": {
+    "liveRefusal": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist.",
+    "needsOk": "Dieses Meeting wird von der KI ferngehalten, deshalb hat NexQ es nicht gesendet. NexQ sendet es nur dann an eine KI oder einen Clouddienst, wenn Sie in dessen eigenem Fenster zustimmen.",
+    "refusal": "Dieses Meeting wird von der KI ferngehalten. Schalten Sie zuerst „Von der KI fernhalten“ für das Meeting aus."
+  },
+  "recording": {
+    "notFound": "Für dieses Meeting gibt es keine Aufnahme."
+  },
+  "sources": {
+    "noneEnabled": "Es sind keine persönlichen Quellen eingeschaltet.",
+    "readFailed": "Ihre Quellen konnten nicht gelesen werden."
+  },
+  "stt": {
+    "autoDetect": {
+      "needsSeparateSetup": "Die automatische Erkennung braucht getrennte Einstellungen für „Ich“ und „Andere“. Öffnen Sie „Audio und Geräte“, wählen Sie für jede Seite einen Anbieter für die Spracherkennung und starten Sie dann erneut."
+    },
+    "cartesiaKeyRefused": "Cartesia hat den API-Schlüssel oder das Konto abgelehnt. Prüfen Sie ihn in den Einstellungen für die Spracherkennung.",
+    "comFailed": "Windows Speech konnte nicht gestartet werden.",
+    "gigaamNotInstalled": "Das GigaAM-Modell ist für {{side}} nicht installiert. Laden Sie es in den Einstellungen für die Spracherkennung herunter.",
+    "keepAliveFailed": "Die Verbindung zum Sprachdienst ist abgebrochen.",
+    "maiCredentials": "Azure hat den Schlüssel oder die Region der Speech-Ressource abgelehnt. Stellen Sie sicher, dass beide zusammenpassen und die Schlüsselauthentifizierung aktiviert ist.",
+    "maiDrainStopped": "Azure MAI Streaming wurde beendet, bevor die letzten Wörter transkribiert waren.",
+    "maiDrainTimeout": "Azure MAI Streaming hat zu lange gebraucht, um die letzten Wörter abzuschließen.",
+    "maiKeyMissing": "Fügen Sie Ihren Azure-MAI-Streaming-Schlüssel in den Einstellungen für die Spracherkennung hinzu.",
+    "maiLauncher": "Der NexQ-Launcher reagiert nicht mehr auf Azure MAI Streaming. Öffnen Sie den Launcher erneut oder starten Sie die Aufnahme neu.",
+    "maiModel": "Azure hat MAI-Transcribe-2-Streaming abgelehnt. Prüfen Sie die Region der Speech-Ressource und die Verfügbarkeit des Modells.",
+    "maiNetwork": "Azure MAI Streaming konnte den Speech-Dienst nicht erreichen. Prüfen Sie die Verbindung zu Azure und versuchen Sie es erneut.",
+    "maiRegionMissing": "Fügen Sie Ihre Azure-MAI-Streaming-Region in den Einstellungen für die Spracherkennung hinzu.",
+    "maiSdk": "Azure MAI Streaming konnte eine Speech-SDK-Sitzung nicht starten oder abschließen.",
+    "micUnavailable": "Das Mikrofon ist nicht verfügbar. Prüfen Sie die Einstellungen Ihres Audiogeräts.",
+    "notReady": "Die Spracherkennung ist nicht bereit. Starten Sie NexQ neu und versuchen Sie es erneut.",
+    "serverAnswered": "Der Server hat geantwortet: {{reason}}",
+    "serverNeedsKey": "Dieser Server braucht einen API-Schlüssel.",
+    "startFailed": "Die Spracherkennung konnte nicht gestartet werden: {{reason}}",
+    "unknownProvider": "NexQ kennt den Anbieter „{{provider}}“ für die Spracherkennung nicht.",
+    "writeError": "Das Audio konnte nicht an den Sprachdienst gesendet werden: {{reason}}"
+  },
+  "update": {
+    "checkFailed": "Die Suche nach Updates ist fehlgeschlagen: {{reason}}",
+    "downloadFailed": "Das Update konnte nicht heruntergeladen werden: {{reason}}",
+    "downloadRunning": "Ein Update wird bereits heruntergeladen.",
+    "endMeetingFirst": "Beenden Sie das Meeting, bevor Sie aktualisieren.",
+    "installFailed": "Das Update konnte nicht installiert werden: {{reason}}",
+    "none": "Es ist kein Update verfügbar.",
+    "nothingDownloaded": "Es gibt kein heruntergeladenes Update zum Installieren.",
+    "savingRecording": "NexQ speichert noch die letzte Aufnahme. Versuchen Sie es gleich noch einmal.",
+    "setupFailed": "Die Suche nach Updates konnte nicht gestartet werden: {{reason}}"
+  },
+  "workspace": {
+    "startArchived": "„{{name}}“ ist archiviert, deshalb wird dieses Meeting keinem Arbeitsbereich zugeordnet und nutzt kein Material daraus. Wählen Sie in der Insel einen Arbeitsbereich aus, um es zuzuordnen.",
+    "startGone": "Dieser Arbeitsbereich ist nicht mehr verfügbar, deshalb wird dieses Meeting keinem Arbeitsbereich zugeordnet und nutzt kein Material daraus. Wählen Sie in der Insel einen Arbeitsbereich aus, um es zuzuordnen.",
+    "startUnreadable": "Dieser Arbeitsbereich konnte nicht gelesen werden, deshalb wird dieses Meeting keinem Arbeitsbereich zugeordnet und nutzt kein Material daraus. Wählen Sie in der Insel einen Arbeitsbereich aus, um es zuzuordnen.",
+    "startUnusable": "Dieser Arbeitsbereich konnte nicht verwendet werden, deshalb wird dieses Meeting keinem Arbeitsbereich zugeordnet und nutzt kein Material daraus. Wählen Sie in der Insel einen Arbeitsbereich aus, um es zuzuordnen."
+  }
+}

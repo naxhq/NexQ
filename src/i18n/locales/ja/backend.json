@@ -1,0 +1,171 @@
+{
+  "ai": {
+    "cannotUseProvider": "{{provider}}を使用できませんでした。{{reason}}",
+    "connectionTestFailed": "接続テストに失敗しました。{{reason}}",
+    "fallbackUnavailable": "フォールバック用のプロバイダー{{provider}}を利用できません。{{reason}}",
+    "generationRunning": "すでに回答を作成しています。完了するまでお待ちください。",
+    "listModelsFailed": "モデルの一覧を読み込めませんでした。{{reason}}",
+    "noActiveModel": "AIモデルが選択されていません。設定の「LLMプロバイダー」で選択してください。",
+    "noActiveProvider": "使用できるAIプロバイダーがありません。{{reason}}",
+    "noMeetingSession": "この操作には、進行中または過去の会議が必要です。",
+    "openRouterKeyMissing": "先にOpenRouterのAPIキーを入力してください。",
+    "providerSetupFailed": "AIプロバイダーを設定できませんでした。{{reason}}",
+    "selectionGone": "選択した文字起こしの行は、すでにありません。",
+    "setProviderFailed": "AIプロバイダーを切り替えられませんでした。{{reason}}"
+  },
+  "app": {
+    "busy": "NexQの内部で問題が発生しました。もう一度お試しください。繰り返し発生する場合は、NexQを再起動してください。",
+    "internal": "NexQの内部でエラーが発生しました。{{reason}}",
+    "notReady": "NexQはまだ起動中です。しばらく待ってから、もう一度お試しください。"
+  },
+  "audio": {
+    "alreadyCapturing": "NexQはすでに音声を取り込んでいます。",
+    "backDual": "{{device}}が自分と相手の音声用に戻りました。",
+    "backMic": "{{device}}がマイクとして戻りました。",
+    "backOutput": "{{device}}が戻りました。もう一度、相手の音声を聞き取ります。",
+    "backThem": "{{device}}が戻りました。もう一度、相手の音声を取り込みます。",
+    "lostDual": "共有の入力デバイスの接続が切れました。デバイスが戻ると、NexQが再接続します。または、「音声とデバイス」で別のデバイスを選択してください。",
+    "lostMic": "マイクの接続が切れました。マイクが戻ると、NexQが再接続します。または、「音声とデバイス」で別のマイクを選択してください。",
+    "lostOutput": "通話の音声を聞いているスピーカーまたはヘッドホンの接続が切れました。戻ると、NexQが再接続します。または、「音声とデバイス」で別のデバイスを選択してください。",
+    "lostPermissionMic": "{{system}}のプライバシー設定により、マイクがブロックされています。{{system}}の設定でNexQのマイクへのアクセスを許可すると、NexQが再接続します。",
+    "lostPermissionOutput": "{{system}}のプライバシー設定により、NexQが通話の音声を取り込めません。{{system}}の設定で許可すると、NexQが再接続します。",
+    "lostThem": "相手の音声が入ってくるデバイスの接続が切れました。デバイスが戻ると、NexQが再接続します。または、「音声とデバイス」で別のデバイスを選択してください。",
+    "recoveredDual": "自分と相手の音声に{{device}}を使用しています。",
+    "recoveredMic": "マイクとして{{device}}を使用しています。",
+    "recoveredMicStandIn": "マイクの接続が切れました。今は{{device}}を使用しています。",
+    "recoveredOutput": "相手の音声を{{device}}で聞き取っています。",
+    "recoveredOutputStandIn": "通話の音声を聞いているスピーカーまたはヘッドホンの接続が切れました。代わりに{{device}}で聞き取っています。",
+    "recoveredThem": "相手の音声を{{device}}から取り込んでいます。"
+  },
+  "calendar": {
+    "alreadyAdded": "そのカレンダーはすでに追加されています。",
+    "eventGone": "その予定は、カレンダーにありません。",
+    "linkGone": "カレンダーのリンクが使えなくなりました。新しいリンクを貼り付けてください。",
+    "linkTooLong": "そのリンクは長すぎます。",
+    "needsHttps": "リンクはhttps://で始まる必要があります。",
+    "notACalendar": "そのリンクの先は、カレンダーではありません。",
+    "notALink": "リンクではないようです。",
+    "notCalendarLink": "カレンダーのリンクではないようです。",
+    "openFailed": "リンクを開けませんでした。{{reason}}",
+    "pasteLink": "カレンダーのリンクを貼り付けてください。",
+    "readFailed": "カレンダーを読み取れませんでした。",
+    "removeFailed": "カレンダーのリンクを削除できませんでした。{{reason}}",
+    "saveFailed": "カレンダーのリンクを保存できませんでした。{{reason}}",
+    "tooLarge": "カレンダーのファイルが大きすぎます。",
+    "unreachable": "カレンダーに接続できませんでした。"
+  },
+  "chat": {
+    "typeQuestion": "先に質問を入力してください。"
+  },
+  "credentials": {
+    "readFailed": "保存されているキーを読み取れませんでした。{{reason}}"
+  },
+  "database": {
+    "notReady": "会議のファイルはまだ開かれていません。しばらく待ってから、もう一度お試しください。",
+    "readFailed": "会議のファイルを読み取れませんでした。{{reason}}",
+    "writeFailed": "会議のファイルに保存できませんでした。{{reason}}"
+  },
+  "export": {
+    "badExtension": "NexQは.{{extension}}形式ではエクスポートできません。",
+    "clearFolderFailed": "エクスポート先のフォルダーをクリアできませんでした。{{reason}}",
+    "folderNotAbsolute": "エクスポート先のフォルダーは、フルパスで指定してください。",
+    "folderRefused": "そのフォルダーは、エクスポート先に使用できません。",
+    "folderUnusable": "エクスポート先のフォルダーを使用できません。{{reason}}",
+    "nameInvalid": "エクスポート名が正しくありません。",
+    "noFolder": "エクスポート先のフォルダーが選択されていません。設定で選択してください。",
+    "noFreeName": "NexQは、エクスポート先のフォルダーで使用できるファイル名を見つけられませんでした。",
+    "pickedUnusable": "そのフォルダーは使用できません。{{reason}}",
+    "pickerFailed": "フォルダーの選択に失敗しました。{{reason}}",
+    "saveFolderFailed": "エクスポート先のフォルダーを保存できませんでした。{{reason}}",
+    "writeFailed": "エクスポートを書き込めませんでした。{{reason}}"
+  },
+  "library": {
+    "copyFailed": "ファイルをライブラリにコピーできませんでした。{{reason}}",
+    "documentNotFound": "そのドキュメントは、ライブラリにありません。",
+    "fileNotFound": "NexQはファイル{{path}}を見つけられません。",
+    "noMatches": "ライブラリに関連する内容は見つかりませんでした。",
+    "noteGone": "そのノートは、ライブラリにありません。",
+    "noteReadOnly": "編集できるのは、NexQで書いたノートだけです。",
+    "noteSaveFailed": "ノートを保存できませんでした。{{reason}}",
+    "parserStopped": "{{kind}}の読み取り処理が予期せず停止しました。新しくエクスポートするか、テキストファイルをお試しください。",
+    "pdfNoText": "このPDFにテキストが見つかりませんでした。スキャンされたものかもしれません。代わりに、テキスト形式のエクスポートか、テキストファイルをお試しください。",
+    "pdfTooBig": "このPDFは展開後のデータが大きすぎて、NexQで読み取れません。",
+    "pdfTooComplex": "このPDFは複雑すぎて、NexQで読み取れません。",
+    "pdfTooManyPages": "このPDFはページ数が多すぎて、NexQで読み取れません。",
+    "pdfTooSlow": "このPDFの読み取りに時間がかかりすぎたため、NexQは処理を停止しました。",
+    "unsupportedType": "NexQは.{{extension}}ファイルを読み取れません。読み取れるのは、.pdf、.txt、.md、.docxです。",
+    "wordTooBig": "このWordファイルは展開後のデータが大きすぎて、NexQで読み取れません。",
+    "wordTooComplex": "このWordファイルは複雑すぎて、NexQで読み取れません。"
+  },
+  "meeting": {
+    "cannotStartFileClosed": "NexQは会議を開始できません。会議のファイルがまだ開かれていません。",
+    "cannotStartFileProblem": "NexQは会議のファイルを開けないため、会議を開始できません。{{reason}}"
+  },
+  "model": {
+    "checkRunning": "別のモデルのチェックがまだ実行中です。完了するまでお待ちください。",
+    "checkStopped": "チェックが予期せず停止しました。{{reason}}",
+    "downloadFirst": "先にモデルをダウンロードしてから、速度をチェックしてください。",
+    "idleMinutesInvalid": "5分、10分、30分、またはなしから選択してください。",
+    "importRejected": "この{{kind}}はチェックに合格しなかったため、追加されませんでした。{{reason}}",
+    "meetingStartedDuringCheck": "チェックの実行中に会議が始まったため、結果が正確ではありません。会議の後で、もう一度チェックしてください。",
+    "noneDownloaded": "{{engine}}のモデルがまだダウンロードされていません。設定の「STTプロバイダー」でダウンロードしてください。",
+    "notDownloaded": "{{model}}モデルはまだダウンロードされていません。設定の「STTプロバイダー」でダウンロードしてください。",
+    "notDuringMeeting": "会議中は実行できません。モデルのチェックはプロセッサを最大の速度で使うため、ライブの文字起こしが遅くなります。会議の後で、もう一度お試しください。",
+    "senseVoiceSpeed": "SenseVoiceはsherpa-onnxのオフラインプログラムで動作するため、ここでは速度をチェックできません。",
+    "speedCheckStopped": "速度のチェックが予期せず停止しました。{{reason}}"
+  },
+  "privacy": {
+    "liveRefusal": "会議が終わってから、AIに使わせない設定にできます。",
+    "needsOk": "この会議はAIに使わせない設定のため、NexQは送信しませんでした。NexQがAIまたはクラウドのサービスに送信するのは、NexQ自身のウィンドウで許可した場合だけです。",
+    "refusal": "この会議はAIに使わせない設定です。先に、この会議の「AIに使わせない」をオフにしてください。"
+  },
+  "recording": {
+    "notFound": "この会議の録音はありません。"
+  },
+  "sources": {
+    "noneEnabled": "オンになっている個人ソースはありません。",
+    "readFailed": "ソースを読み取れませんでした。"
+  },
+  "stt": {
+    "autoDetect": {
+      "needsSeparateSetup": "言語の自動検出を使うには、自分と相手を別々に設定する必要があります。「音声とデバイス」を開き、それぞれの音声認識プロバイダーを選択してから、もう一度開始してください。"
+    },
+    "cartesiaKeyRefused": "CartesiaがAPIキーまたはアカウントを拒否しました。設定の「STTプロバイダー」で確認してください。",
+    "comFailed": "Windows Speechを開始できませんでした。",
+    "gigaamNotInstalled": "{{side}}用のGigaAMモデルがインストールされていません。設定の「STTプロバイダー」でダウンロードしてください。",
+    "keepAliveFailed": "音声認識サービスとの接続が切れました。",
+    "maiCredentials": "AzureがSpeechリソースのキーまたはリージョンを拒否しました。両方が一致していて、キー認証が有効になっていることを確認してください。",
+    "maiDrainStopped": "Azure MAI Streamingが、最後の言葉の文字起こしが終わる前に停止しました。",
+    "maiDrainTimeout": "Azure MAI Streamingが、最後の言葉の処理を終えるまでに時間がかかりすぎました。",
+    "maiKeyMissing": "設定の「STTプロバイダー」で、Azure MAI Streamingのキーを追加してください。",
+    "maiLauncher": "NexQのランチャーがAzure MAI Streamingに応答しなくなりました。ランチャーを開き直すか、取り込みを再開してください。",
+    "maiModel": "AzureがMAI-Transcribe-2-Streamingを拒否しました。Speechリソースのリージョンと、モデルを利用できるかどうかを確認してください。",
+    "maiNetwork": "Azure MAI StreamingがSpeechサービスに接続できませんでした。Azureへの接続を確認して、もう一度お試しください。",
+    "maiRegionMissing": "設定の「STTプロバイダー」で、Azure MAI Streamingのリージョンを追加してください。",
+    "maiSdk": "Azure MAI Streamingが、Speech SDKのセッションを開始できないか、完了できませんでした。",
+    "micUnavailable": "マイクを使用できません。オーディオデバイスの設定を確認してください。",
+    "notReady": "音声認識の準備ができていません。NexQを再起動して、もう一度お試しください。",
+    "serverAnswered": "サーバーの応答は{{reason}}でした。",
+    "serverNeedsKey": "このサーバーにはAPIキーが必要です。",
+    "startFailed": "音声認識を開始できませんでした。{{reason}}",
+    "unknownProvider": "NexQは音声認識プロバイダー「{{provider}}」を認識できません。",
+    "writeError": "音声認識サービスに音声を送信できませんでした。{{reason}}"
+  },
+  "update": {
+    "checkFailed": "更新を確認できませんでした。{{reason}}",
+    "downloadFailed": "更新をダウンロードできませんでした。{{reason}}",
+    "downloadRunning": "更新をすでにダウンロードしています。",
+    "endMeetingFirst": "更新する前に、会議を終了してください。",
+    "installFailed": "更新をインストールできませんでした。{{reason}}",
+    "none": "利用できる更新はありません。",
+    "nothingDownloaded": "インストールできる、ダウンロード済みの更新はありません。",
+    "savingRecording": "NexQは最後の録音をまだ保存しています。しばらく待ってから、もう一度お試しください。",
+    "setupFailed": "更新の確認を開始できませんでした。{{reason}}"
+  },
+  "workspace": {
+    "startArchived": "「{{name}}」はアーカイブ済みのため、この会議はワークスペースに保存されず、ワークスペースの資料も使用しません。ランチャーでワークスペースを選ぶと、会議を保存できます。",
+    "startGone": "そのワークスペースは利用できなくなったため、この会議はワークスペースに保存されず、ワークスペースの資料も使用しません。ランチャーでワークスペースを選ぶと、会議を保存できます。",
+    "startUnreadable": "そのワークスペースを読み取れなかったため、この会議はワークスペースに保存されず、ワークスペースの資料も使用しません。ランチャーでワークスペースを選ぶと、会議を保存できます。",
+    "startUnusable": "そのワークスペースを使用できなかったため、この会議はワークスペースに保存されず、ワークスペースの資料も使用しません。ランチャーでワークスペースを選ぶと、会議を保存できます。"
+  }
+}

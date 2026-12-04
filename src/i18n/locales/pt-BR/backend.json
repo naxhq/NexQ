@@ -1,0 +1,171 @@
+{
+  "ai": {
+    "cannotUseProvider": "Não foi possível usar {{provider}}: {{reason}}",
+    "connectionTestFailed": "O teste de conexão falhou: {{reason}}",
+    "fallbackUnavailable": "O provedor reserva {{provider}} não está disponível: {{reason}}",
+    "generationRunning": "Uma resposta já está sendo escrita. Aguarde ela terminar.",
+    "listModelsFailed": "Não foi possível carregar a lista de modelos: {{reason}}",
+    "noActiveModel": "Nenhum modelo de IA está selecionado. Escolha um nas configurações de IA.",
+    "noActiveProvider": "Nenhum provedor de IA está pronto: {{reason}}",
+    "noMeetingSession": "Este pedido precisa de uma reunião ao vivo ou passada.",
+    "openRouterKeyMissing": "Digite primeiro a sua chave de API do OpenRouter.",
+    "providerSetupFailed": "Não foi possível configurar o provedor de IA: {{reason}}",
+    "selectionGone": "As linhas da transcrição selecionadas não estão mais lá.",
+    "setProviderFailed": "Não foi possível trocar o provedor de IA: {{reason}}"
+  },
+  "app": {
+    "busy": "O NexQ teve um problema interno. Tente de novo e reinicie o NexQ se isso continuar acontecendo.",
+    "internal": "Algo deu errado dentro do NexQ: {{reason}}",
+    "notReady": "O NexQ ainda está iniciando. Aguarde um instante e tente de novo."
+  },
+  "audio": {
+    "alreadyCapturing": "O NexQ já está capturando áudio.",
+    "backDual": "{{device}} voltou para você e para o outro lado.",
+    "backMic": "{{device}} voltou como o seu microfone.",
+    "backOutput": "{{device}} voltou. Ouvindo o outro lado de novo.",
+    "backThem": "{{device}} voltou. Capturando o outro lado de novo.",
+    "lostDual": "O dispositivo de entrada compartilhado foi desconectado. O NexQ o reconecta quando ele voltar, ou escolha outro dispositivo em Áudio e dispositivos.",
+    "lostMic": "O seu microfone foi desconectado. O NexQ o reconecta quando ele voltar, ou escolha outro microfone em Áudio e dispositivos.",
+    "lostOutput": "Os alto-falantes ou fones de ouvido em que você ouve a chamada foram desconectados. O NexQ os reconecta quando voltarem, ou escolha outro dispositivo em Áudio e dispositivos.",
+    "lostPermissionMic": "As configurações de privacidade do {{system}} estão bloqueando o seu microfone. Permita o acesso ao microfone para o NexQ nas configurações do {{system}} e o NexQ reconecta.",
+    "lostPermissionOutput": "As configurações de privacidade do {{system}} estão impedindo o NexQ de capturar o áudio da chamada. Permita isso nas configurações do {{system}} e o NexQ reconecta.",
+    "lostThem": "O dispositivo por onde o outro lado chega foi desconectado. O NexQ o reconecta quando ele voltar, ou escolha outro dispositivo em Áudio e dispositivos.",
+    "recoveredDual": "Agora usando {{device}} para você e para o outro lado.",
+    "recoveredMic": "Agora usando {{device}} como o seu microfone.",
+    "recoveredMicStandIn": "O seu microfone foi desconectado. Usando {{device}} por enquanto.",
+    "recoveredOutput": "Agora ouvindo o outro lado em {{device}}.",
+    "recoveredOutputStandIn": "Os alto-falantes ou fones de ouvido em que você ouve a chamada foram desconectados. Ouvindo em {{device}} no lugar.",
+    "recoveredThem": "Agora capturando o outro lado de {{device}}."
+  },
+  "calendar": {
+    "alreadyAdded": "Esse calendário já foi adicionado.",
+    "eventGone": "Esse evento não está mais no seu calendário.",
+    "linkGone": "O link do calendário não funciona mais. Cole um novo.",
+    "linkTooLong": "Esse link é longo demais.",
+    "needsHttps": "O link precisa começar com https://.",
+    "notACalendar": "Esse link não leva a um calendário.",
+    "notALink": "Isso não parece um link.",
+    "notCalendarLink": "Isso não parece um link de calendário.",
+    "openFailed": "Não foi possível abrir o link: {{reason}}",
+    "pasteLink": "Cole o link do calendário.",
+    "readFailed": "Não foi possível ler o calendário.",
+    "removeFailed": "Não foi possível remover o link do calendário: {{reason}}",
+    "saveFailed": "Não foi possível salvar o link do calendário: {{reason}}",
+    "tooLarge": "O arquivo do calendário é grande demais.",
+    "unreachable": "Não foi possível acessar o calendário."
+  },
+  "chat": {
+    "typeQuestion": "Digite uma pergunta primeiro."
+  },
+  "credentials": {
+    "readFailed": "Não foi possível ler a chave salva: {{reason}}"
+  },
+  "database": {
+    "notReady": "O arquivo de reuniões ainda não foi aberto. Aguarde um instante e tente de novo.",
+    "readFailed": "Não foi possível ler o arquivo de reuniões: {{reason}}",
+    "writeFailed": "Não foi possível salvar no arquivo de reuniões: {{reason}}"
+  },
+  "export": {
+    "badExtension": "O NexQ não pode exportar como .{{extension}}.",
+    "clearFolderFailed": "Não foi possível limpar a pasta de exportação: {{reason}}",
+    "folderNotAbsolute": "A pasta de exportação precisa ser um caminho completo.",
+    "folderRefused": "Essa pasta não pode ser usada para exportações.",
+    "folderUnusable": "Não é possível usar a pasta de exportação: {{reason}}",
+    "nameInvalid": "O nome da exportação não é válido.",
+    "noFolder": "Nenhuma pasta de exportação foi escolhida. Escolha uma nas configurações.",
+    "noFreeName": "O NexQ não encontrou um nome de arquivo livre na pasta de exportação.",
+    "pickedUnusable": "Não é possível usar essa pasta: {{reason}}",
+    "pickerFailed": "O seletor de pastas falhou: {{reason}}",
+    "saveFolderFailed": "Não foi possível salvar a pasta de exportação: {{reason}}",
+    "writeFailed": "Não foi possível gravar a exportação: {{reason}}"
+  },
+  "library": {
+    "copyFailed": "Não foi possível copiar o arquivo para a biblioteca: {{reason}}",
+    "documentNotFound": "Esse documento não está mais na biblioteca.",
+    "fileNotFound": "O NexQ não encontra o arquivo {{path}}.",
+    "noMatches": "Nada relevante foi encontrado na sua biblioteca.",
+    "noteGone": "Essa nota não está mais na biblioteca.",
+    "noteReadOnly": "Só uma nota escrita no NexQ pode ser editada.",
+    "noteSaveFailed": "Não foi possível salvar a nota: {{reason}}",
+    "parserStopped": "O leitor de {{kind}} parou de repente. Tente uma nova exportação ou um arquivo de texto.",
+    "pdfNoText": "O NexQ não encontrou texto neste PDF. Ele pode ser um documento escaneado: tente uma exportação em texto ou um arquivo de texto.",
+    "pdfTooBig": "Este PDF se expande para dados demais para o NexQ ler.",
+    "pdfTooComplex": "Este PDF é complexo demais para o NexQ ler.",
+    "pdfTooManyPages": "Este PDF tem páginas demais para o NexQ ler.",
+    "pdfTooSlow": "A leitura deste PDF demorou demais, então o NexQ parou.",
+    "unsupportedType": "O NexQ não lê arquivos .{{extension}}. Ele lê .pdf, .txt, .md e .docx.",
+    "wordTooBig": "Este arquivo do Word se expande para dados demais para o NexQ ler.",
+    "wordTooComplex": "Este arquivo do Word é complexo demais para o NexQ ler."
+  },
+  "meeting": {
+    "cannotStartFileClosed": "O NexQ não pode iniciar uma reunião: o arquivo de reuniões ainda não foi aberto.",
+    "cannotStartFileProblem": "O NexQ não pode iniciar uma reunião porque não consegue abrir o arquivo de reuniões. {{reason}}"
+  },
+  "model": {
+    "checkRunning": "Outra verificação de modelo ainda está em andamento. Aguarde ela terminar.",
+    "checkStopped": "A verificação parou de repente: {{reason}}",
+    "downloadFirst": "Baixe o modelo primeiro e depois verifique a velocidade dele.",
+    "idleMinutesInvalid": "Escolha 5, 10 ou 30 minutos, ou nunca.",
+    "importRejected": "Este {{kind}} não passou na verificação, então não foi adicionado. {{reason}}",
+    "meetingStartedDuringCheck": "Uma reunião começou enquanto a verificação rodava, então o resultado não seria justo. Verifique de novo depois da reunião.",
+    "noneDownloaded": "Nenhum modelo {{engine}} foi baixado ainda. Baixe um nas configurações de STT.",
+    "notDownloaded": "O modelo {{model}} ainda não foi baixado. Baixe-o nas configurações de STT.",
+    "notDuringMeeting": "Não durante uma reunião: verificar um modelo usa o processador na velocidade máxima e deixaria a transcrição ao vivo mais lenta. Tente de novo depois da reunião.",
+    "senseVoiceSpeed": "O SenseVoice roda pelo programa offline sherpa-onnx, então a velocidade dele não pode ser verificada aqui.",
+    "speedCheckStopped": "A verificação de velocidade parou de repente: {{reason}}"
+  },
+  "privacy": {
+    "liveRefusal": "Você pode manter uma reunião fora da IA depois que ela terminar.",
+    "needsOk": "Esta reunião está fora da IA, então o NexQ não a enviou. O NexQ só a envia a um serviço de IA ou da nuvem depois que você disser sim na janela do próprio NexQ.",
+    "refusal": "Esta reunião está fora da IA. Desative primeiro \"Manter fora da IA\" para a reunião."
+  },
+  "recording": {
+    "notFound": "Não há gravação para esta reunião."
+  },
+  "sources": {
+    "noneEnabled": "Nenhuma fonte pessoal está ativada.",
+    "readFailed": "Não foi possível ler as suas fontes."
+  },
+  "stt": {
+    "autoDetect": {
+      "needsSeparateSetup": "A detecção automática exige que Você e Outros sejam configurados separadamente. Abra Áudio e dispositivos, escolha um provedor de STT para cada lado e comece de novo."
+    },
+    "cartesiaKeyRefused": "A Cartesia recusou a chave de API ou a conta. Confira nas configurações de STT.",
+    "comFailed": "Não foi possível iniciar o Windows Speech.",
+    "gigaamNotInstalled": "O modelo GigaAM não está instalado para {{side}}. Baixe-o nas configurações de STT.",
+    "keepAliveFailed": "A conexão com o serviço de fala foi interrompida.",
+    "maiCredentials": "O Azure recusou a chave ou a região do recurso Speech. Confira se elas combinam e se a autenticação por chave está ativada.",
+    "maiDrainStopped": "O Azure MAI Streaming parou antes de as últimas palavras serem transcritas.",
+    "maiDrainTimeout": "O Azure MAI Streaming demorou demais para concluir as últimas palavras.",
+    "maiKeyMissing": "Adicione a sua chave do Azure MAI Streaming nas configurações de STT.",
+    "maiLauncher": "O lançador do NexQ parou de responder ao Azure MAI Streaming. Reabra o lançador ou reinicie a captura.",
+    "maiModel": "O Azure recusou o MAI-Transcribe-2-Streaming. Confira a região do recurso Speech e a disponibilidade do modelo.",
+    "maiNetwork": "O Azure MAI Streaming não conseguiu acessar o serviço Speech. Confira a conexão com o Azure e tente de novo.",
+    "maiRegionMissing": "Adicione a sua região do Azure MAI Streaming nas configurações de STT.",
+    "maiSdk": "O Azure MAI Streaming não conseguiu iniciar ou concluir uma sessão do Speech SDK.",
+    "micUnavailable": "Microfone indisponível. Confira as configurações do seu dispositivo de áudio.",
+    "notReady": "O reconhecimento de fala não está pronto. Reinicie o NexQ e tente de novo.",
+    "serverAnswered": "O servidor respondeu {{reason}}",
+    "serverNeedsKey": "Este servidor precisa de uma chave de API.",
+    "startFailed": "Não foi possível iniciar o reconhecimento de fala: {{reason}}",
+    "unknownProvider": "O NexQ não conhece o provedor de STT \"{{provider}}\".",
+    "writeError": "Não foi possível enviar o áudio ao serviço de fala: {{reason}}"
+  },
+  "update": {
+    "checkFailed": "Não foi possível verificar se há atualizações: {{reason}}",
+    "downloadFailed": "Não foi possível baixar a atualização: {{reason}}",
+    "downloadRunning": "Uma atualização já está sendo baixada.",
+    "endMeetingFirst": "Encerre a reunião antes de atualizar.",
+    "installFailed": "Não foi possível instalar a atualização: {{reason}}",
+    "none": "Não há atualização disponível.",
+    "nothingDownloaded": "Não há atualização baixada para instalar.",
+    "savingRecording": "O NexQ ainda está salvando a última gravação. Tente de novo em um instante.",
+    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}"
+  },
+  "workspace": {
+    "startArchived": "\"{{name}}\" está arquivado, então esta reunião não foi arquivada em um espaço de trabalho e não usa nenhum material deles. Escolha um no seletor de espaço de trabalho para arquivá-la.",
+    "startGone": "Esse espaço de trabalho não está mais disponível, então esta reunião não foi arquivada em um espaço de trabalho e não usa nenhum material deles. Escolha um no seletor de espaço de trabalho para arquivá-la.",
+    "startUnreadable": "Não foi possível ler esse espaço de trabalho, então esta reunião não foi arquivada em um espaço de trabalho e não usa nenhum material deles. Escolha um no seletor de espaço de trabalho para arquivá-la.",
+    "startUnusable": "Não foi possível usar esse espaço de trabalho, então esta reunião não foi arquivada em um espaço de trabalho e não usa nenhum material deles. Escolha um no seletor de espaço de trabalho para arquivá-la."
+  }
+}
