@@ -60,7 +60,14 @@
     "languageDefault": "Igual que arriba",
     "languageLabel": "Idioma: {{side}}",
     "overrideTitle": "Anulación de dispositivo activa.",
-    "overrideBody": "{{engine}} siempre usa el micrófono predeterminado del sistema. Durante las reuniones, tu dispositivo predeterminado del sistema se cambiará temporalmente al dispositivo seleccionado y se restaurará cuando termine la reunión."
+    "overrideBody": "{{engine}} siempre usa el micrófono predeterminado del sistema. Durante las reuniones, tu dispositivo predeterminado del sistema se cambiará temporalmente al dispositivo seleccionado y se restaurará cuando termine la reunión.",
+    "gigaamInterval": "Intervalo de procesamiento",
+    "gigaamIntervalHelp": "Cuánto audio lee GigaAM en cada paso. Un paso más corto actualiza el texto antes; uno más largo, con menos frecuencia. El retraso real también depende de la velocidad de este PC. Si lo cambias durante una reunión, la captura de audio se reinicia.",
+    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalLabel": "Intervalo de procesamiento de GigaAM: {{side}}",
+    "gigaamInterval160": "160 ms (actualiza antes)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (actualiza con menos frecuencia)"
   },
   "device": {
     "loading": "Cargando...",
@@ -241,7 +248,8 @@
     "sherpaSenseVoice": "Este modelo Sherpa-ONNX no admite este idioma. Elige SenseVoice Small u otro proveedor para este idioma.",
     "sherpaOther": "Este modelo Sherpa-ONNX no admite este idioma. Elige otro proveedor para este idioma.",
     "whisperEnglishOnly": "El modelo Whisper {{model}} solo admite inglés. Para este idioma, elige un modelo Whisper multilingüe (Tiny, Base, Small, Medium o Large v3 Turbo).",
-    "cartesia": "Cartesia solo transcribe inglés, francés, hindi, japonés y español. Elige otro proveedor para este idioma."
+    "cartesia": "Cartesia solo transcribe inglés, francés, hindi, japonés y español. Elige otro proveedor para este idioma.",
+    "gigaam": "GigaAM Streaming solo transcribe ruso e inglés. Elige ruso o inglés para esta fuente, o usa otro proveedor."
   },
   "autoDetect": {
     "refusal": "La detección automática no funciona con {{name}}, usado para {{side}}. {{advice}}",

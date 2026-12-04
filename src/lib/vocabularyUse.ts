@@ -36,6 +36,7 @@ const ENGINE_NAMES: Record<STTProviderType, string> = {
   },
   windows_native: "Windows Speech",
   parakeet_tdt: "Parakeet",
+  gigaam: "GigaAM",
 };
 
 /** "nova-3" is Nova-3, "flux-general-en" is Flux. */

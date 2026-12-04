@@ -766,5 +766,5 @@ it("does not claim GigaAM is ready when its model is missing", async () => {
   render(<STTSettings />);
   const card = screen.getByRole("button", { name: /GigaAM Streaming/ });
   expect(within(card).getByText("No Model")).toBeInTheDocument();
-  expect(screen.getByText("GigaAM Streaming Models")).toBeInTheDocument();
+  expect(screen.getByText("GigaAM Streaming models")).toBeInTheDocument();
 });

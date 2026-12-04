@@ -60,7 +60,14 @@
     "languageDefault": "Comme ci-dessus",
     "languageLabel": "Langue : {{side}}",
     "overrideTitle": "Remplacement d'appareil actif.",
-    "overrideBody": "{{engine}} utilise toujours le micro par défaut du système. Pendant les réunions, votre micro par défaut sera temporairement remplacé par l'appareil sélectionné, puis rétabli à la fin de la réunion."
+    "overrideBody": "{{engine}} utilise toujours le micro par défaut du système. Pendant les réunions, votre micro par défaut sera temporairement remplacé par l'appareil sélectionné, puis rétabli à la fin de la réunion.",
+    "gigaamInterval": "Intervalle de traitement",
+    "gigaamIntervalHelp": "La quantité d'audio que GigaAM lit à chaque étape. Une étape plus courte met le texte à jour plus tôt, une étape plus longue moins souvent. Le délai réel dépend aussi de la vitesse de ce PC. Le modifier pendant une réunion redémarre la capture audio.",
+    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalLabel": "Intervalle de traitement de GigaAM : {{side}}",
+    "gigaamInterval160": "160 ms (mises à jour les plus rapides)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (mises à jour les moins fréquentes)"
   },
   "device": {
     "loading": "Chargement…",
@@ -241,7 +248,8 @@
     "sherpaSenseVoice": "Ce modèle Sherpa-ONNX ne couvre pas cette langue. Pour cette langue, choisissez SenseVoice Small ou un autre fournisseur.",
     "sherpaOther": "Ce modèle Sherpa-ONNX ne couvre pas cette langue. Choisissez un autre fournisseur pour cette langue.",
     "whisperEnglishOnly": "Le modèle Whisper {{model}} ne gère que l'anglais. Pour cette langue, choisissez un modèle Whisper multilingue (Tiny, Base, Small, Medium ou Large v3 Turbo).",
-    "cartesia": "Cartesia ne transcrit que l'anglais, le français, l'hindi, le japonais et l'espagnol. Choisissez un autre fournisseur pour cette langue."
+    "cartesia": "Cartesia ne transcrit que l'anglais, le français, l'hindi, le japonais et l'espagnol. Choisissez un autre fournisseur pour cette langue.",
+    "gigaam": "GigaAM Streaming ne transcrit que le russe et l'anglais. Choisissez le russe ou l'anglais pour cette source, ou un autre fournisseur."
   },
   "autoDetect": {
     "refusal": "La détection automatique ne fonctionne pas avec {{name}}, utilisé pour {{side}}. {{advice}}",

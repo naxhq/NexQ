@@ -60,7 +60,14 @@
     "languageDefault": "与上方相同",
     "languageLabel": "{{side}}：语言",
     "overrideTitle": "设备覆盖已生效。",
-    "overrideBody": "{{engine}} 始终使用系统默认麦克风。会议期间，系统默认设备会临时切换为所选设备，并在会议结束时恢复。"
+    "overrideBody": "{{engine}} 始终使用系统默认麦克风。会议期间，系统默认设备会临时切换为所选设备，并在会议结束时恢复。",
+    "gigaamInterval": "处理间隔",
+    "gigaamIntervalHelp": "GigaAM 每一步读取多少音频。步长越短，文字更新得越早；步长越长，更新越少。实际延迟还取决于此电脑的速度。会议期间更改会重新启动音频采集。",
+    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalLabel": "{{side}}：GigaAM 处理间隔",
+    "gigaamInterval160": "160 ms（更新最快）",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms（更新最少）"
   },
   "device": {
     "loading": "正在加载…",
@@ -241,7 +248,8 @@
     "sherpaSenseVoice": "此 Sherpa-ONNX 模型不涵盖此语言。请选择 SenseVoice Small，或为此语言选择其他提供商。",
     "sherpaOther": "此 Sherpa-ONNX 模型不涵盖此语言。请为此语言选择其他提供商。",
     "whisperEnglishOnly": "Whisper 模型 {{model}} 仅支持英语。对于此语言，请选择多语言 Whisper 模型（Tiny、Base、Small、Medium 或 Large v3 Turbo）。",
-    "cartesia": "Cartesia 仅能转录英语、法语、印地语、日语和西班牙语。请为此语言选择其他提供商。"
+    "cartesia": "Cartesia 仅能转录英语、法语、印地语、日语和西班牙语。请为此语言选择其他提供商。",
+    "gigaam": "GigaAM Streaming 仅能转录俄语和英语。请为此来源选择俄语或英语，或选择其他提供商。"
   },
   "autoDetect": {
     "refusal": "自动检测不适用于 {{name}}（用于{{side}}）。{{advice}}",

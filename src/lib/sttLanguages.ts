@@ -311,7 +311,9 @@ export function sideLanguageHint(
   const model = autoDetectModelFor(side, models);
   switch (side.provider) {
     case "gigaam":
-      return ["ru", "en"].includes(languageCode(language)) ? null : { tone: "warning", text: "GigaAM Streaming transcribes Russian and English. Choose Russian or English for this source." };
+      return ["ru", "en"].includes(languageCode(language))
+        ? null
+        : { tone: "warning", text: i18n.t("audio:sttHint.gigaam") };
     case "parakeet_tdt":
       if (language === "vi-VN") {
         return {

@@ -87,6 +87,10 @@
     "cartesia": {
       "description": "Ink-2-Streaming mit Redeende-Erkennung",
       "help": "Das Ink-2-Streaming-Modell von Cartesia, das auch bemerkt, wenn jemand fertig gesprochen hat. Es braucht einen Schlüssel und deckt Englisch, Französisch, Hindi, Japanisch und Spanisch ab."
+    },
+    "gigaam": {
+      "description": "Russisch und Englisch, live, offline",
+      "help": "Ein Streaming-Modell für Russisch und Englisch, das auf diesem PC läuft. Das Audio bleibt hier, und die Wörter erscheinen schon während des Sprechens. Kostenlos, aber Sie laden zuerst das Modell herunter (etwa 250 MB)."
     }
   },
   "models": {

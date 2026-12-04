@@ -87,6 +87,10 @@
     "cartesia": {
       "description": "Ink-2 streaming with turn detection",
       "help": "Cartesia's Ink-2 streaming model, which also notices when a speaker is done. It needs a key and covers English, French, Hindi, Japanese and Spanish."
+    },
+    "gigaam": {
+      "description": "Russian and English, live, offline",
+      "help": "A streaming model for Russian and English that runs on this PC, so audio stays here and words appear as people speak. Free, and you download the model first (about 250 MB)."
     }
   },
   "models": {

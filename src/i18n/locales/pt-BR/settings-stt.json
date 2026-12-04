@@ -87,6 +87,10 @@
     "cartesia": {
       "description": "Streaming Ink-2 com detecção de turno",
       "help": "O modelo de streaming Ink-2 da Cartesia, que também percebe quando alguém terminou de falar. Precisa de uma chave e cobre inglês, francês, hindi, japonês e espanhol."
+    },
+    "gigaam": {
+      "description": "Russo e inglês, ao vivo, offline",
+      "help": "Um modelo de streaming para russo e inglês que roda neste PC, então o áudio fica aqui e as palavras aparecem enquanto se fala. Grátis, mas você baixa o modelo antes (cerca de 250 MB)."
     }
   },
   "models": {

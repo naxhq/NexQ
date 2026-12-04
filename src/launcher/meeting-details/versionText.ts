@@ -9,6 +9,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   parakeet_tdt: "Parakeet",
   ort_streaming: "NexQ engine",
   sherpa_onnx: "sherpa-onnx",
+  gigaam: "GigaAM",
 };
 
 /** "Deepgram nova-3", "whisper.cpp large-v3". */
