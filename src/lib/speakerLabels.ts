@@ -65,6 +65,19 @@ export function remoteKeyOf(seg: SpeakerFields): string | null {
 }
 
 /**
+ * The person a line belongs to, as the Speakers tab and its timeline group them: a tagged remote
+ * voice by its `them:<tag>` key, a diarized person by speaker_id, else the side ("you" / "them").
+ */
+export function effectiveSpeakerKey(seg: SpeakerFields): string {
+  const remote = remoteKeyOf(seg);
+  if (remote) return remote;
+  if (seg.speaker_id) return seg.speaker_id;
+  if (seg.speaker === "User") return "you";
+  if (seg.speaker === "Them") return "them";
+  return seg.speaker;
+}
+
+/**
  * Speaker label for AI context: a diarized line goes by its person's name
  * ("Erin", else "Speaker 2") so the model can attribute statements; every
  * other line keeps its speaker ("User" / "Them").

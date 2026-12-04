@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assistSpeakerLabel,
   defaultRemoteSpeakerName,
+  effectiveSpeakerKey,
   remoteKeyOf,
   remoteSpeakerColor,
   withSpeakerName,
@@ -41,5 +42,17 @@ describe("remote speaker labels", () => {
     const renamed = withSpeakerName(added, "them:S2", "Erin K");
     expect(renamed).toHaveLength(1);
     expect(renamed[0].display_name).toBe("Erin K");
+  });
+});
+
+describe("effectiveSpeakerKey", () => {
+  it("groups a tagged remote voice by its them:<tag> key and everything else by speaker id or side", () => {
+    expect(effectiveSpeakerKey({ speaker: "Them", speaker_id: "them", speaker_tag: "S2" })).toBe("them:S2");
+    expect(effectiveSpeakerKey({ speaker: "Them", speaker_id: "them" })).toBe("them");
+    expect(effectiveSpeakerKey({ speaker: "Them", speaker_id: "0", speaker_tag: "S1" })).toBe("0"); // in person: the id names the person
+    expect(effectiveSpeakerKey({ speaker: "User", speaker_id: "you", speaker_tag: "S1" })).toBe("you");
+    expect(effectiveSpeakerKey({ speaker: "User" })).toBe("you");
+    expect(effectiveSpeakerKey({ speaker: "Them" })).toBe("them");
+    expect(effectiveSpeakerKey({ speaker: "Room" })).toBe("Room");
   });
 });

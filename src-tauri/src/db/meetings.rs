@@ -1229,6 +1229,50 @@ mod tests {
     }
 
     #[test]
+    fn renaming_a_tagged_voice_of_a_past_meeting_persists_next_to_its_saved_speakers() {
+        let conn = db();
+        let past = create_meeting(&conn, "Past call").unwrap();
+        let row = |speaker_id: &str, name: &str, source: &str| MeetingSpeaker {
+            id: Uuid::new_v4().to_string(),
+            meeting_id: past.id.clone(),
+            speaker_id: speaker_id.to_string(),
+            display_name: name.to_string(),
+            source: source.to_string(),
+            color: None,
+            segment_count: 0,
+            word_count: 0,
+            talk_time_ms: 0,
+        };
+        // Saved when the call ended: the built-in sides and S1 (named earlier); S2 has no row yet.
+        save_meeting_speakers(
+            &conn,
+            &past.id,
+            &[row("you", "You", "fixed"), row("them", "Them", "fixed"), row("them:S1", "Erin", "remote_tag")],
+        )
+        .unwrap();
+
+        rename_speaker(&conn, &past.id, &remote_speaker_id("S2"), "Mia").unwrap(); // new row
+        rename_speaker(&conn, &past.id, &remote_speaker_id("S1"), "Erin K").unwrap(); // existing row
+
+        let mut names: Vec<(String, String, String)> = list_meeting_speakers(&conn, &past.id)
+            .unwrap()
+            .into_iter()
+            .map(|s| (s.speaker_id, s.display_name, s.source))
+            .collect();
+        names.sort();
+        let t = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
+        assert_eq!(
+            names,
+            vec![
+                t("them", "Them", "fixed"),
+                t("them:S1", "Erin K", "remote_tag"),
+                t("them:S2", "Mia", "remote_tag"),
+                t("you", "You", "fixed"),
+            ]
+        );
+    }
+
+    #[test]
     fn default_remote_speaker_names() {
         assert_eq!(default_remote_speaker_name("S1"), "Speaker 1");
         assert_eq!(default_remote_speaker_name("S12"), "Speaker 12");
