@@ -31,6 +31,8 @@ use crate::workspace::test_support::new_ws;
 use crate::workspace_search::indexer::{run_pass, RunControl};
 use crate::workspace_search::test_support::{add_meeting, temp_dir};
 
+mod smarter;
+
 // ── fakes ────────────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
@@ -58,6 +60,8 @@ struct FakeApi {
     tool_script: Mutex<Option<VecDeque<Result<ToolTurn, LLMError>>>>,
     /// Every tool round that was asked.
     tool_log: Mutex<Vec<ToolRequest>>,
+    /// Runs when the tool round with this number (1 is the first) is asked, before it answers.
+    tool_hook: Mutex<Option<(usize, Arc<dyn Fn() + Send + Sync>)>>,
 }
 
 impl FakeApi {
@@ -70,6 +74,7 @@ impl FakeApi {
             rewrite_reply: Mutex::new(None),
             tool_script: Mutex::new(None),
             tool_log: Mutex::new(vec![]),
+            tool_hook: Mutex::new(None),
         })
     }
     /// The model can call tools and answers these rounds.
@@ -177,7 +182,15 @@ impl ApiBackend for FakeApi {
     }
 
     async fn tool_round(&self, _config: ProviderConfig, request: ToolRequest) -> Result<ToolTurn, LLMError> {
-        self.tool_log.lock().unwrap().push(request);
+        let n = {
+            let mut log = self.tool_log.lock().unwrap();
+            log.push(request);
+            log.len()
+        };
+        let hook = self.tool_hook.lock().unwrap().clone().filter(|(k, _)| *k == n).map(|(_, f)| f);
+        if let Some(f) = hook {
+            f();
+        }
         match self.tool_script.lock().unwrap().as_mut() {
             Some(script) => script.pop_front().unwrap_or_else(|| Ok(ToolTurn { text: "The budget is 5k.".into(), ..Default::default() })),
             None => Err(LLMError::ProviderError(TOOLS_UNSUPPORTED.to_string())),
@@ -2329,7 +2342,7 @@ async fn a_resumed_cli_session_that_holds_material_that_left_the_scope_is_ended(
     rig.ask(&chat, "What about the ibex migration?").await;
     assert!(rig.events_named("workspace_chat_error").is_empty(), "{:?}", rig.events_named("workspace_chat_error"));
     // the agent reads the folder itself: it is named in the session, and part of what the session holds
-    assert!(rig.deps.hub.session_provenance(&chat).unwrap().ids.iter().any(|k| k.contains("f-in")), "the session can read the folder");
+    assert!(smarter::holds(&rig.deps.hub.session_provenance(&chat).unwrap(), "launch_folder", "f-in"), "the session can read the folder");
     rig.ask(&chat, "And the Kestrel budget?").await;
     assert_eq!(rig.spawner.spawned.lock().unwrap().len(), 1, "one session so far");
     let held = rig.deps.hub.session_provenance(&chat).expect("the session holds what it was given");

@@ -64,6 +64,39 @@ pub fn clean_terms(raw: &str) -> String {
     out.join(" ")
 }
 
+/// Terms searched together (a hit on any group counts like a short query, so a synonym that
+/// matches alone is not lost to the relevance floor, which a long OR query would dilute).
+const GROUP: usize = 3;
+
+/// Search the question's own words, then each small group of `terms`, and merge: a passage
+/// found twice keeps its best score. Without terms this is the plain search.
+pub fn search_all(
+    conn: &rusqlite::Connection,
+    scope: &crate::workspace_search::SearchScope,
+    question: &str,
+    terms: &str,
+    limit: usize,
+) -> Result<Vec<crate::workspace_search::Passage>, String> {
+    use crate::workspace_search::search::search;
+    let mut found = search(conn, scope, question, &[], limit)?;
+    let words: Vec<&str> = terms.split_whitespace().collect();
+    for group in words.chunks(GROUP) {
+        for p in search(conn, scope, &group.join(" "), &[], limit)? {
+            match found.iter_mut().find(|f| f.id == p.id) {
+                Some(f) => {
+                    if p.score > f.score {
+                        *f = p;
+                    }
+                }
+                None => found.push(p),
+            }
+        }
+    }
+    found.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal).then(a.id.cmp(&b.id)));
+    found.truncate(limit);
+    Ok(found)
+}
+
 /// Ask the chat's model for search terms for `question`.
 pub async fn ask(deps: &ChatDeps, selection: &ModelSelection, question: &str, nonce: &str, cancel: &Arc<CancelToken>) -> Terms {
     let mut req = AiRunRequest::new(AiPurpose::Chat, selection.clone(), SYSTEM, &wrap_data(nonce, "question", question));

@@ -11,7 +11,7 @@ use std::sync::{Arc, RwLock};
 use futures::FutureExt;
 
 use super::errors::describe;
-use super::files::{duration_text, meeting_files, EXTRACT_CHARS};
+use super::files::{duration_text, extract_of, meeting_files};
 use super::guard::{atomically, AccessGuard, Reuse, WriteError};
 use super::provenance::Provenance;
 use super::hub::{ChatHub, Permit, ToolContext, ToolPolicy};
@@ -27,7 +27,6 @@ use crate::llm::ProviderType;
 use crate::sources::config::PersonalSourcesConfig;
 use crate::workspace::runtime as ws_runtime;
 use crate::workspace_search::context_plan::*;
-use crate::workspace_search::search::search;
 use crate::workspace_search::store::sha_hex;
 
 /// Longest question accepted (characters).
@@ -406,7 +405,7 @@ fn build_row(
         agentic,
     };
     let search_error: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
-    let search_fn = |q: &str, n: usize| match search(&conn, &scope.search, &search_text(q, terms), &[], n) {
+    let search_fn = |q: &str, n: usize| match super::rewrite::search_all(&conn, &scope.search, q, terms, n) {
         Ok(found) => found,
         Err(e) => {
             *search_error.borrow_mut() = Some(e);
@@ -489,15 +488,6 @@ fn build_row(
     Ok(Assembled { provenance, plan, selection, chat: row, scope, system, user_text, history, report, fingerprint, cards: sizes.cards })
 }
 
-/// What the keyword search looks for: the question's words, then the terms a model added.
-fn search_text(question: &str, terms: &str) -> String {
-    if terms.trim().is_empty() {
-        question.to_string()
-    } else {
-        format!("{question} {terms}")
-    }
-}
-
 /// The meeting list a subscription agent starts from: the same meetings, in the same order
 /// and under the same file names as the folder [`meeting_files`] writes. Private meetings
 /// are never in `scope.meetings`, so they are in neither.
@@ -518,10 +508,7 @@ fn agentic_of(scope: &ChatScope, cards: &HashMap<String, String>, scoped: &Perso
                     .map(|d| d.format("%Y-%m-%d").to_string())
                     .unwrap_or_default(),
                 duration: m.duration_s.filter(|s| *s > 0).map(duration_text).unwrap_or_default(),
-                extract: cards
-                    .get(&m.id)
-                    .map(|c| clean_line(c).chars().take(EXTRACT_CHARS).collect::<String>())
-                    .unwrap_or_default(),
+                extract: cards.get(&m.id).map(|c| extract_of(c, &m.title)).unwrap_or_default(),
             })
             .collect()
     } else {

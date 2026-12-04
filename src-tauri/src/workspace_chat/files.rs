@@ -17,6 +17,23 @@ pub const MAX_FILES: usize = 300;
 /// How much of a summary the meeting list quotes (characters).
 pub const EXTRACT_CHARS: usize = 110;
 
+/// The start of a meeting's summary for the list an agent starts from: one line, without the
+/// title and date the line already shows (a card begins with them).
+pub fn extract_of(card: &str, title: &str) -> String {
+    let flat = clean_line(card);
+    let mut rest = flat.trim();
+    if let Some(r) = rest.strip_prefix(clean_line(title).trim()) {
+        rest = r.trim_start();
+        if rest.starts_with('(') {
+            if let Some(end) = rest.find(')') {
+                rest = &rest[end + 1..];
+            }
+        }
+        rest = rest.trim_start_matches(|c: char| c == '.' || c == ':' || c == '-' || c.is_whitespace());
+    }
+    rest.chars().take(EXTRACT_CHARS).collect()
+}
+
 /// "47 min", "1 h 05 min".
 pub fn duration_text(seconds: i64) -> String {
     let minutes = (seconds.max(0) + 30) / 60;
@@ -61,7 +78,7 @@ pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMa
             .unwrap_or_default();
         let title = clean_line(&m.title);
         let duration = m.duration_s.filter(|s| *s > 0).map(duration_text).unwrap_or_default();
-        let extract: String = cards.get(&m.id).map(|c| clean_line(c).chars().take(EXTRACT_CHARS).collect()).unwrap_or_default();
+        let extract = cards.get(&m.id).map(|c| extract_of(c, &m.title)).unwrap_or_default();
         index.push_str(&format!("- {name}: {title} | {when} | {duration} | {extract}\n"));
         let mut body = format!("{README_LINE}\n\n# {title}\n\nDate: {when}\n");
         if let Some(recap) = cards.get(&m.id).filter(|r| !r.trim().is_empty()) {
@@ -75,6 +92,26 @@ pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMa
     }
     files.insert(0, ("00-README.md".to_string(), index));
     files
+}
+
+#[cfg(test)]
+mod list_tests {
+    use super::*;
+
+    #[test]
+    fn the_extract_drops_the_title_and_date_the_line_already_shows() {
+        assert_eq!(extract_of("Weekly 4 (2026-03-05, 0 min). Key terms: kestrel, budget.", "Weekly 4"), "Key terms: kestrel, budget.");
+        assert_eq!(extract_of("Old lunch (2026-03-01, 0 min).", "Old lunch"), "");
+        assert_eq!(extract_of("The team agreed on the plan.", "Planning"), "The team agreed on the plan.");
+        assert_eq!(extract_of(&"x".repeat(400), "t").chars().count(), EXTRACT_CHARS);
+    }
+
+    #[test]
+    fn durations_read_plainly() {
+        assert_eq!(duration_text(20), "1 min");
+        assert_eq!(duration_text(47 * 60), "47 min");
+        assert_eq!(duration_text(3900), "1 h 05 min");
+    }
 }
 
 #[cfg(test)]
