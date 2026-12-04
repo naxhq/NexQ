@@ -80,7 +80,9 @@ async function ensureCatalog(lang: string, ns: Namespace): Promise<void> {
     i18n.addResourceBundle(lang, ns, pseudoizeTree(i18n.getResourceBundle(SOURCE_LANGUAGE, ns) ?? {}), true, true);
     return;
   }
-  const load = others[`./locales/${lang}/${ns}.json`];
+  const path = `./locales/${lang}/${ns}.json`;
+  // Only the catalog files the build found; a saved language name never reaches a prototype method.
+  const load = Object.prototype.hasOwnProperty.call(others, path) ? others[path] : undefined;
   // A language with no catalog for this namespace yet still counts as loaded, so its text falls back to English.
   i18n.addResourceBundle(lang, ns, load ? await load() : {}, true, true);
 }
@@ -92,7 +94,8 @@ function loadOne(ns: Namespace): Promise<void> {
   if (!job) {
     job = (async () => {
       if (!i18n.hasResourceBundle(SOURCE_LANGUAGE, ns)) {
-        const load = lazyEnglish[`./locales/en/${ns}.json`];
+        const path = `./locales/en/${ns}.json`;
+        const load = Object.prototype.hasOwnProperty.call(lazyEnglish, path) ? lazyEnglish[path] : undefined;
         i18n.addResourceBundle(SOURCE_LANGUAGE, ns, load ? await load() : {}, true, true);
       }
       await ensureCatalog(targetLanguage, ns);

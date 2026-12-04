@@ -16,11 +16,12 @@ const KEEP = /(\{\{[^}]*\}\}|<\/?[^<>]+>|\$t\([^)]*\)|&[a-z]+;)/g;
 /** English text as the pseudo-locale shows it. Placeholders and tags are kept as they are. */
 export function pseudoize(text: string): string {
   if (!text) return text;
-  const body = text
-    .split(KEEP)
+  const parts = text.split(KEEP);
+  const body = parts
     .map((part, i) => (i % 2 === 1 ? part : part.replace(/[A-Za-z]/g, (c) => ACCENTS[c] ?? c)))
     .join("");
-  const visible = text.replace(KEEP, "").length;
+  // Length of the text people read: the parts between placeholders and tags.
+  const visible = parts.reduce((n, part, i) => (i % 2 === 1 ? n : n + part.length), 0);
   // A zero-width space every 6 tildes lets the padding wrap like words do; one unbreakable run would
   // overflow a narrow box that real (longer) text would simply wrap inside.
   const pad = (("~".repeat(Math.ceil(visible * 0.4)).match(/.{1,6}/g) ?? []) as string[]).join("​");
