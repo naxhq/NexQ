@@ -173,7 +173,7 @@ impl Events {
         self.all.lock().unwrap().iter().filter(|(n, _)| n == name).map(|(_, v)| v.clone()).collect()
     }
     fn last_status(&self, name: &str, meeting: &str) -> Option<Value> {
-        self.of(name).into_iter().filter(|v| v["meeting_id"] == meeting).next_back()
+        self.of(name).into_iter().rfind(|v| v["meeting_id"] == meeting)
     }
 }
 

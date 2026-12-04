@@ -2018,6 +2018,8 @@ mod tests {
     /// Flux has no KeepAlive and needs audio to find a turn's end: while no
     /// audio is fed (idle loopback), silence goes out at about real-time pace.
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn flux_fills_gaps_with_silence_and_sends_no_keepalive() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();

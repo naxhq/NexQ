@@ -42,6 +42,8 @@ pub enum ProviderType {
 }
 
 impl ProviderType {
+    // Returns `LLMError`, not a `FromStr::Err`, and callers use it without importing the trait.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Result<Self, LLMError> {
         match s {
             "ollama" => Ok(Self::Ollama),

@@ -25,6 +25,8 @@ pub struct Utter {
 pub struct Rng(pub u64);
 
 impl Rng {
+    // A seeded generator, not an iterator: `next` never ends, so `Iterator` would be the wrong contract.
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> u32 {
         self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         (self.0 >> 33) as u32

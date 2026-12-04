@@ -1470,7 +1470,7 @@ impl DecoderStateManager {
     fn reset_states(&mut self, session: &ort::session::Session) {
         for input in session.inputs() {
             let inp_name = input.name().to_string();
-            if self.states.contains_key(&inp_name) {
+            if let Some(slot) = self.states.get_mut(&inp_name) {
                 if let ort::value::ValueType::Tensor { ty, shape, .. } = input.dtype() {
                     let dims: Vec<usize> = shape
                         .iter()
@@ -1483,7 +1483,7 @@ impl DecoderStateManager {
                     } else {
                         StateTensor::F32(ndarray::ArrayD::zeros(ndarray::IxDyn(&dims)))
                     };
-                    self.states.insert(inp_name, state);
+                    *slot = state;
                 }
             }
         }

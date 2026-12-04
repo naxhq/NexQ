@@ -25,7 +25,7 @@ pub fn credential_write(provider: &str, key: &str) -> Result<(), String> {
     let target_wide = to_wide(&target);
     let key_bytes = key.as_bytes();
 
-    let mut cred = CREDENTIALW {
+    let cred = CREDENTIALW {
         Flags: CRED_FLAGS(0),
         Type: CRED_TYPE_GENERIC,
         TargetName: PWSTR(target_wide.as_ptr() as *mut u16),

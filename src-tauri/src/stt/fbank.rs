@@ -46,12 +46,12 @@ fn build_mel_filterbank(num_mels: usize) -> Vec<Vec<f32>> {
         let center = bin_points[m + 1];
         let right = bin_points[m + 2];
 
-        for k in 0..num_fft_bins {
+        for (k, slot) in filterbank[m].iter_mut().enumerate() {
             let kf = k as f32;
             if kf >= left && kf <= center && center > left {
-                filterbank[m][k] = (kf - left) / (center - left);
+                *slot = (kf - left) / (center - left);
             } else if kf > center && kf <= right && right > center {
-                filterbank[m][k] = (right - kf) / (right - center);
+                *slot = (right - kf) / (right - center);
             }
         }
     }
@@ -138,8 +138,8 @@ impl FbankExtractor {
 
             // Apply Hann window + zero-pad to FFT_SIZE
             let mut windowed: Vec<Complex<f32>> = Vec::with_capacity(FFT_SIZE);
-            for i in 0..FRAME_LENGTH_SAMPLES {
-                windowed.push(Complex::new(emphasized[i] * self.window[i], 0.0));
+            for (i, e) in emphasized.iter().enumerate().take(FRAME_LENGTH_SAMPLES) {
+                windowed.push(Complex::new(e * self.window[i], 0.0));
             }
             windowed.resize(FFT_SIZE, Complex::new(0.0, 0.0));
 
@@ -154,12 +154,12 @@ impl FbankExtractor {
 
             // Apply mel filterbank + log
             let mut mel_energies = vec![0.0f32; self.num_mels];
-            for m in 0..self.num_mels {
+            for (m, mel) in mel_energies.iter_mut().enumerate() {
                 let mut energy = 0.0f32;
-                for k in 0..num_fft_bins {
-                    energy += self.mel_filterbank[m][k] * power[k];
+                for (k, p) in power.iter().enumerate() {
+                    energy += self.mel_filterbank[m][k] * p;
                 }
-                mel_energies[m] = energy.max(FLOOR).ln();
+                *mel = energy.max(FLOOR).ln();
             }
 
             frames.push(mel_energies);

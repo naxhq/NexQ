@@ -315,9 +315,9 @@ impl ContextManager {
 
         // Extract text based on file type — clean up copied file on failure
         let text = extract_text(file_type, dest_path.to_str().unwrap_or(file_path))
-        .inspect_err(|e| {
-            let _ = fs::remove_file(&dest_path);
-        })?;
+            .inspect_err(|_| {
+                let _ = fs::remove_file(&dest_path);
+            })?;
 
         // Count tokens
         let token_count = count_tokens(&text);

@@ -1694,7 +1694,7 @@ mod tests {
 
     #[test]
     fn a_label_or_pin_touches_nothing_and_a_declared_revocation_forces_every_dependent_to_revoke() {
-        let cosmetic = item_touch("w", &ItemPatch { pinned: Some(true), label: Some(None), ..Default::default() });
+        let cosmetic = item_touch("w", &ItemPatch { pinned: Some(true), label: Some(None) });
         assert!(cosmetic.workspaces.is_empty() && cosmetic.meetings.is_empty() && cosmetic.chats_of.is_empty() && !cosmetic.revoke, "restarts nothing");
         let off = Touch::ws("w").revoking();
         // The declaration survives combining and forces every dependent to revoke

@@ -168,8 +168,7 @@ pub fn looks_like_new_question(text: &str) -> bool {
             .collect();
         words
             .iter()
-            .skip_while(|word| TAG_LEAD_INS.contains(word))
-            .next()
+            .find(|word| !TAG_LEAD_INS.contains(word))
             .is_some_and(|first| INTERROGATIVE_STARTERS.contains(&question_word_stem(first)))
     })
 }

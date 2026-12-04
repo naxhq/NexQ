@@ -456,12 +456,8 @@ fn rollback(dir: &Path, pending: &Pending) -> bool {
     for suffix in ["", "-wal", "-shm"] {
         let from = dir.join(aside_name(pending.stamp, suffix));
         let to = dir.join(format!("{DB_NAME}{suffix}"));
-        if from.exists() {
-            if to.exists() {
-                all = false;
-            } else if fs::rename(&from, &to).is_err() {
-                all = false;
-            }
+        if from.exists() && (to.exists() || fs::rename(&from, &to).is_err()) {
+            all = false;
         }
     }
     let _ = fs::remove_file(dir.join(RESTORE_TMP));

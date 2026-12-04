@@ -224,7 +224,7 @@ pub fn simulate_brief(seed: u64, hours_secs: u64, drift_every: u32) -> BriefSim 
     let search = move |_q: &str, _t: u32, _m: usize| -> Vec<Passage> {
         let n = cnt2.fetch_add(1, Ordering::SeqCst);
         let topic = cur2.load(Ordering::SeqCst) as usize;
-        let drift = if drift_every == 0 { 0 } else { (n / drift_every) as usize };
+        let drift = n.checked_div(drift_every).unwrap_or(0) as usize;
         (0..6).map(|i| passage_for(topic, i + drift)).collect()
     };
     let mut e = BriefEngine::new(SynthBriefLlm, clock.clone(), search, "ws", BriefConfig::default(), Arc::new(NullBriefSink), Arc::new(NullBriefStore));

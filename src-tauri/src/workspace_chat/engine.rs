@@ -301,7 +301,6 @@ fn build_row(
 ) -> Result<Assembled, UserError> {
     let chat_id = row.chat.id.clone();
     let chat_id = chat_id.as_str();
-    let conn = conn;
     let selection = match selection_of(deps, &row) {
         Ok(s) => s,
         Err(e) if estimate => {
@@ -851,6 +850,8 @@ pub async fn close_chat(deps: &ChatDeps, chat_id: &str) {
 
 // ── asking ───────────────────────────────────────────────────────────────────
 
+// A short-lived value returned once per answer; boxing the error variant would only add noise at every construction site.
+#[allow(clippy::large_enum_variant)]
 enum Outcome {
     /// Something the answer used was taken away while it ran: stopped, nothing saved.
     /// The detail says whether what it used was deleted or only taken out of the chat.

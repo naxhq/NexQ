@@ -955,6 +955,8 @@ mod tests {
     /// The handshake carries the key header and the query, audio arrives in
     /// order, and stop sends the close command and returns the last turn.
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn streams_audio_and_returns_the_last_turn_on_stop() {
         let (listener, url) = local_server().await;
         let (seen_tx, mut seen_rx) = mpsc::channel::<String>(16);
@@ -1070,6 +1072,8 @@ mod tests {
     }
 
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn a_rejected_key_fails_without_streaming() {
         let (listener, url) = local_server().await;
         tokio::spawn(async move {

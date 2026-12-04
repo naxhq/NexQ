@@ -37,22 +37,12 @@ pub struct PendingRecording {
 
 /// Active scenario prompts pushed from the frontend when a meeting starts.
 /// The intelligence pipeline reads these instead of hardcoded prompt_templates.
+#[derive(Default)]
 pub struct ActiveScenario {
     pub system_prompt: String,
     pub summary_prompt: String,
     pub question_detection_prompt: String,
     pub speaker_context: String,
-}
-
-impl Default for ActiveScenario {
-    fn default() -> Self {
-        Self {
-            system_prompt: String::new(),
-            summary_prompt: String::new(),
-            question_detection_prompt: String::new(),
-            speaker_context: String::new(),
-        }
-    }
 }
 
 /// Central application state managed by Tauri.

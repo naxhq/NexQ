@@ -2028,7 +2028,7 @@ mod tests {
             "Knowledge: off. Tools: off. Use only the sources marked on."
         );
         assert_eq!(
-            routing::sources_note_body(on.unwrap_or_default()),
+            routing::sources_note_body(SourceToggles { library: true, tools: false }),
             "Knowledge: on. Tools: off. Use only the sources marked on."
         );
     }

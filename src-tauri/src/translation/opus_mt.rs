@@ -331,7 +331,7 @@ fn read_model_config(config_path: &std::path::Path) -> (usize, usize) {
         if let Ok(json) = serde_json::from_str::<serde_json::Value>(&raw) {
             let d_model = json.get("d_model").and_then(|v| v.as_u64()).unwrap_or(512) as usize;
             let num_heads = json.get("decoder_attention_heads").and_then(|v| v.as_u64()).unwrap_or(8) as usize;
-            let head_dim = if num_heads > 0 { d_model / num_heads } else { 64 };
+            let head_dim = d_model.checked_div(num_heads).unwrap_or(64);
             return (num_heads, head_dim);
         }
     }

@@ -122,7 +122,7 @@ fn epoch_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64
 }
 
-fn pct(v: &mut Vec<f64>, p: f64) -> f64 {
+fn pct(v: &mut [f64], p: f64) -> f64 {
     if v.is_empty() { return f64::NAN; }
     v.sort_by(|a, b| a.partial_cmp(b).unwrap());
     v[(((v.len() - 1) as f64) * p).round() as usize]
@@ -505,7 +505,7 @@ fn live_latency_both_sides_local() {
                     let f = raw.iter().find(|x| x.fin && x.t >= e && x.t < next);
                     let (prev, mx) = match p {
                         Some(p) if !lws.is_empty() => {
-                            let prev = lws.iter().filter(|x| x.0 <= p.t).next_back().map(|x| format!("{:.0}ms (recorded {:.2}s before the partial)", x.1, p.t - x.0)).unwrap_or("-".into());
+                            let prev = lws.iter().rfind(|x| x.0 <= p.t).map(|x| format!("{:.0}ms (recorded {:.2}s before the partial)", x.1, p.t - x.0)).unwrap_or("-".into());
                             let mx = lws.iter().filter(|x| x.0 >= s - 1.0 && x.0 <= p.t).map(|x| x.1).fold(0.0, f64::max);
                             (prev, format!("{mx:.0}ms"))
                         }
