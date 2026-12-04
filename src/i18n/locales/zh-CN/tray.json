@@ -12,7 +12,7 @@
   "settings": "设置",
   "quit": "退出 NexQ",
   "muteMicrophone": "麦克风静音",
-  "muteSystemAudio": "此电脑的声音静音",
+  "muteSystemAudio": "电脑声音静音",
   "hideOverlay": "隐藏悬浮窗",
   "tipIdle": "NexQ · 空闲",
   "tipIdleWithText": "NexQ · 空闲 · {{text}}",

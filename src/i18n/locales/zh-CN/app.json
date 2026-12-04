@@ -279,7 +279,7 @@
     "tryAgain": "重试"
   },
   "jobs": {
-    "retranscribed": "“{{title}}”的新转录文本已就绪。请在会议的“版本”中打开它，以便比较或使用。",
+    "retranscribed": "“{{title}}”的新转录文本已就绪。请在会议中打开“版本”，以便比较或使用它。",
     "imported": "已把“{{title}}”添加为会议"
   },
   "callLog": {

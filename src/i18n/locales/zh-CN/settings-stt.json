@@ -102,7 +102,7 @@
     "endpoint": {
       "label": "端点",
       "description": "任何与 OpenAI 兼容的转录服务器，例如本地的 faster-whisper 服务器。留空则使用 OpenAI。",
-      "help": "你的音频发送到哪里。留空则使用 OpenAI；使用你自己网络上的服务器可让音频不上互联网。",
+      "help": "你的音频发送到哪里。留空则使用 OpenAI；使用你自己网络上的服务器可让音频不经过互联网。",
       "default": "https://api.openai.com/v1",
       "placeholder": "https://api.openai.com/v1"
     },
@@ -115,7 +115,7 @@
     },
     "endpointError": "端点必须以 http:// 或 https:// 开头（例如 http://127.0.0.1:8000/v1）",
     "needKey": "请输入你的 OpenAI API 密钥，或为你自己的服务器设置端点。",
-    "insecure": "此端点使用另一台机器上的 http://，所以密钥会未加密发送。"
+    "insecure": "此端点位于另一台机器上且使用 http://，所以密钥会以未加密方式发送。"
   },
   "apiKey": {
     "label": "API 密钥",
@@ -275,7 +275,7 @@
     },
     "flux": {
       "main": "Flux 会告知 NexQ 每位说话人何时说完，所以“自动回答”无需等待 1.5 秒，会立即回复，甚至可以在对方很可能说完时就开始。",
-      "caveat": "它不能区分说话人。NexQ 会把静音也流式传输给它，所以安静的时间也会计入 Deepgram 用量。静音状态下的时间不计入：静音会关闭数据流。"
+      "caveat": "它不能区分说话人。NexQ 会把静默的音频也流式传输给它，所以安静的时间也会计入 Deepgram 用量。静音状态下的时间不计入：静音会关闭数据流。"
     },
     "smartFormat": {
       "label": "智能格式",
@@ -354,7 +354,7 @@
       },
       "meeting_mode": {
         "label": "会议",
-        "description": "说话人检测，格式化输出"
+        "description": "区分说话人，格式化输出"
       },
       "economy": {
         "label": "经济",

@@ -62,7 +62,7 @@
     },
     "pull": {
       "label": "嵌入模型下载",
-      "description": "把所选模型获取到 Ollama 中。",
+      "description": "把所选模型下载到 Ollama 中。",
       "button": "拉取模型",
       "pulling": "正在拉取…",
       "connecting": "正在连接…",

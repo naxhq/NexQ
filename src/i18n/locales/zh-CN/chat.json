@@ -10,7 +10,7 @@
     "promised": "我答应过 {{name}} 什么？",
     "stillOpen": "{{title}} 还有哪些事没有解决？",
     "summarize": "用五行总结“{{title}}”。",
-    "lastAsked": "{{name}} 上次向我要什么？",
+    "lastAsked": "{{name}} 上次向我要了什么？",
     "cameUp": "“{{title}}”里有哪些事我还没有跟进？",
     "workspaceFallback": "工作区",
     "tryAsking": "试着问问"
@@ -70,7 +70,7 @@
       "window": "问题及其资料超出了此模型的上下文窗口",
       "offline": "无法连接到模型",
       "busy": "另一个回答仍在进行中",
-      "preempted": "实时回答优先处理了",
+      "preempted": "已优先处理实时回答",
       "other": "回答失败"
     }
   },
@@ -92,7 +92,7 @@
     "showOriginals_other": "显示 {{count}} 条原文",
     "condensedNote": "模型读取的是它们的摘要，没有删除任何内容。",
     "region": "对话",
-    "keys": "Alt 加上、下方向键可在回答之间切换。",
+    "keys": "按 Alt + 上/下方向键可在回答之间切换。",
     "jumpLatest": "跳到最新"
   },
   "list": {
@@ -120,7 +120,7 @@
     "placeholder": "询问有关会议、文档和笔记的问题",
     "placeholderFollowUp": "继续追问",
     "hint": "按 Enter 发送，按 Shift + Enter 换行。",
-    "meetingRunning": "会议正在进行。这里的回答会依次进行，一次一个，以保证实时回答保持快速。",
+    "meetingRunning": "会议正在进行。这里的回答会依次进行，一次一个，以保证实时回答的速度。",
     "waitingForOther": "另一个回答仍在撰写中。它结束后才轮到你的回答。",
     "noAskBeforeTool": "{{provider}} 目前还不能在运行工具之前先询问你。{{tools}}；它仍会读取文件夹，并根据你的会议作答。",
     "passagesOnly": "{{provider}} 不能打开文件夹、使用工具或索取更多资料。它根据在你的会议和文档中找到的段落作答，搜索时使用你问题中的词和相关词。",
@@ -202,7 +202,7 @@
   "instructions": {
     "removed": "已移除：{{what}}。请重新阅读，然后再添加。",
     "extraSpaces": "多余的空格",
-    "undone": "已再次从指令中取出。",
+    "undone": "已从指令中移除。",
     "title": "将此内容添加到指令？",
     "titleDone": "已添加到指令",
     "description": "这些文字会成为 AI 在此工作区每次提问时都遵循的指令。请编辑它们，只保留你希望它遵守的内容。",
@@ -242,8 +242,8 @@
   },
   "steps": {
     "title_other": "{{count}} 个步骤",
-    "total": "{{amount}} 个 token",
-    "tokens": "{{amount}} 个 token",
+    "total": "{{amount}} 个 Token",
+    "tokens": "{{amount}} 个 Token",
     "listLabel": "此回答的步骤",
     "failed": "未成功",
     "limit": "已达上限",

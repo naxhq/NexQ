@@ -140,7 +140,7 @@
     "legend": {
       "before": "价格按每百万",
       "tokens": "Token",
-      "after": "计。“ctx”表示模型一次能读取多少文本，“max”表示它一次回答最多能写多少。"
+      "after": " 计。“ctx”表示模型一次能读取多少文本，“max”表示它一次回答最多能写多少。"
     },
     "filters": {
       "search": {

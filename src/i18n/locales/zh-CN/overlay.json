@@ -45,7 +45,7 @@
     "save": "保存"
   },
   "transcriptMenu": {
-    "bookmark": "书签",
+    "bookmark": "添加书签",
     "removeBookmark": "移除书签",
     "addNote": "添加备注",
     "copyText": "复制文本",
@@ -193,7 +193,7 @@
   },
   "noTranscript": {
     "title": "{{who}}：没有转录文本。",
-    "body": "NexQ 已听到 {{seconds}} 秒的音频，但没有收到“{{provider}}”返回的任何文本。",
+    "body": "NexQ 已听到 {{seconds}} 秒的音频，但 {{provider}} 尚未返回任何文本。",
     "you": "你",
     "them": "对方",
     "theProvider": "提供商",
@@ -227,7 +227,7 @@
       "Shorten": "把回答精简成 30 秒内能说完的内容。",
       "FollowUp": "建议两三个你可以向对方提出的追问。",
       "Recap": "总结到目前为止的会议：主题、决定和行动项。",
-      "AskQuestion": "打开一个输入你自己问题的框。你也可以粘贴或附加截图。",
+      "AskQuestion": "打开一个输入框，供你输入自己的问题。你也可以粘贴或附加截图。",
       "custom": "对到目前为止的会议运行你自己的操作。",
       "stop": "再次点击即可停止此回答。",
       "send": "把你的问题和附加的截图发送给 AI。按 Enter 发送。",
@@ -342,7 +342,7 @@
     "notes": "笔记",
     "region": "谈话要点：{{title}}",
     "readerHelp": "按 Enter 勾选当前行，或跳到建议的要点。大幅跳转后按 Backspace 返回。加号和减号调整文字大小。按空格键播放或暂停自动滚动。",
-    "saveFailed": "你的上一次更改尚未保存。它会继续尝试。",
+    "saveFailed": "你的上一次更改尚未保存，正在继续尝试。",
     "empty": "这条笔记是空的"
   },
   "questions": {

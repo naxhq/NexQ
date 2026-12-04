@@ -19,7 +19,7 @@
     "sortButton": "为笔记排序：{{sort}}",
     "noMatch": "没有笔记匹配“{{query}}”。",
     "emptyTitle": "写下你的第一份谈话要点",
-    "emptyBody": "通话时，把你想说的话放在面前。",
+    "emptyBody": "你想说的话，通话时就在眼前。",
     "writeNote": "写一条笔记",
     "copyTitle": "复制到另一个工作区",
     "copyDescription": "会把“{{title}}”的一份副本添加到你选择的工作区。原件保留在这里。",
@@ -82,8 +82,8 @@
     "saving": "正在保存…",
     "unsaved": "有未保存的更改",
     "saved": "已保存",
-    "failed": "未保存。它会继续尝试。",
-    "failedWith": "未保存：{{error}}。它会继续尝试。",
+    "failed": "未保存。将继续尝试。",
+    "failedWith": "未保存：{{error}}。将继续尝试。",
     "failedShort": "未保存",
     "needsLook": "需要查看",
     "tryNow": "立即重试"
@@ -91,10 +91,10 @@
   "conflict": {
     "changed": "已在另一个窗口中更改。",
     "keepMine": "保留我的",
-    "useTheirs": "采用对方的",
+    "useTheirs": "采用另一版本",
     "seeBoth": "查看两者",
-    "theirVersion": "对方的版本",
-    "loadingTheirs": "正在加载对方的版本",
+    "theirVersion": "另一窗口的版本",
+    "loadingTheirs": "正在加载另一窗口的版本",
     "empty": "（空）",
     "promptBody": "自你开始这次编辑以来，这条笔记在另一个窗口中被更改过。没有任何内容被覆盖。"
   },
@@ -116,7 +116,7 @@
   },
   "section": {
     "title": "谈话要点",
-    "info": "你希望在通话时放在面前的笔记，也供你开启“用作 AI 上下文”时，回答参考使用。",
+    "info": "通话时放在你面前的笔记。开启“用作 AI 上下文”后，回答也可以参考它们。",
     "infoLabel": "谈话要点",
     "newNote": "新建笔记",
     "loadFailed": "谈话要点未能加载：{{error}}",
@@ -251,7 +251,7 @@
     },
     "contrast": {
       "name": "高对比度",
-      "blurb": "处处全强度显示，用线条标记"
+      "blurb": "所有文字都不淡化，改用线条标记"
     },
     "preview": {
       "line1": "以新闻开场",
@@ -284,7 +284,7 @@
   "voice": {
     "inPerson": "线下会议中只转录现场，所以你自己的声音没有被单独分出来。",
     "muted": "你的麦克风已静音。请取消静音以跟随你的声音。",
-    "noEngine": "你这一方没有语音引擎。请在设置的“STT 提供商”下选择一个。"
+    "noEngine": "你这一方没有语音引擎。请在“设置”的“STT 提供商”中选择一个。"
   },
   "doc": {
     "saidIt": "已说过：{{text}}",
