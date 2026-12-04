@@ -682,10 +682,7 @@ fn run_windows_speech_recognizer(
 
     // Start continuous recognition
     let start_err = match session.StartAsync() {
-        Ok(op) => match op.join() {
-            Ok(_) => None,
-            Err(e) => Some(e),
-        },
+        Ok(op) => op.join().err(),
         Err(e) => Some(e),
     };
     if let Some(e) = start_err {

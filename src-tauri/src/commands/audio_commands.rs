@@ -1324,13 +1324,10 @@ pub async fn start_capture_per_party(
                     crate::stt::emit_stt_debug(&app, "info", "audio",
                         "IPolicyConfig: selected device is already the default — no override needed");
                     // Still store the target endpoint — it IS the current default
-                    match crate::audio::device_default::get_default_capture_endpoint_id() {
-                        Ok(ep) => {
-                            if let Ok(mut guard) = state.ipolicy_target_endpoint.lock() {
-                                *guard = Some(ep);
-                            }
+                    if let Ok(ep) = crate::audio::device_default::get_default_capture_endpoint_id() {
+                        if let Ok(mut guard) = state.ipolicy_target_endpoint.lock() {
+                            *guard = Some(ep);
                         }
-                        Err(_) => {}
                     }
                 }
                 Err(e) => {

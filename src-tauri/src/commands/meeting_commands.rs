@@ -47,7 +47,7 @@ pub(crate) fn current_sources_launch(
         .map_err(|_| UserError::new("sources.readFailed"))?
         .clone();
     let cfg = crate::workspace::assist::session_sources(&saved, scope, folders, servers);
-    Ok(build_sources_launch(&cfg, &crate::commands::sources_commands::saved_secret)?)
+    build_sources_launch(&cfg, &crate::commands::sources_commands::saved_secret)
 }
 
 /// `record` as a with-sources session starts it: the sources launch, and the

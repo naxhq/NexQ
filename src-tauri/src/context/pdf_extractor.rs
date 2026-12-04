@@ -96,8 +96,8 @@ fn extract_lopdf_doc(doc: &lopdf::Document) -> Result<String, UserError> {
                 "Td" | "TD" | "T*" if in_text => {
                     if !page_text.ends_with('\n') { page_text.push(' '); }
                 }
-                "Tm" if in_text => {
-                    if !page_text.ends_with('\n') { page_text.push('\n'); }
+                "Tm" if in_text && !page_text.ends_with('\n') => {
+                    page_text.push('\n');
                 }
                 _ => {}
             }

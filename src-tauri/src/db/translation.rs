@@ -123,7 +123,7 @@ pub fn get_segment_translation(
             created_at: row.get(8)?,
         })
     })?;
-    Ok(rows.next().transpose()?)
+    rows.next().transpose()
 }
 
 /// Delete all translations for a meeting.

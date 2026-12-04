@@ -348,10 +348,7 @@ fn title_grounded(text: &str, ground: &str) -> bool {
     if numbers_in(text).iter().any(|n| !gn.contains(n)) {
         return false;
     }
-    match unsupported(text, ground) {
-        Some(FactDrop::NameNotInPassage) => false,
-        _ => true,
-    }
+    !matches!(unsupported(text, ground), Some(FactDrop::NameNotInPassage))
 }
 
 fn stem(w: &str) -> String {
