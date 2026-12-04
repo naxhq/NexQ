@@ -247,7 +247,7 @@ mod tests {
         let a = new_ws(&conn, "A", false, false);
         let b = new_ws(&conn, "B", false, true);
         file(&conn, &b, "document", "doc-b");
-        let scope = scope_for_home(&conn, &a, &[b.clone()]).unwrap();
+        let scope = scope_for_home(&conn, &a, std::slice::from_ref(&b)).unwrap();
         assert!(scope.document_ids.is_empty());
         // And a separate home borrows nothing.
         let scope = scope_for_home(&conn, &b, &[a]).unwrap();

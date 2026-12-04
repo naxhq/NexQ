@@ -1669,7 +1669,7 @@ fn the_check_and_the_write_are_one_transaction() {
     let report = ContextReport { strategy: "full".into(), depth: "balanced".into(), budget: 1, window: 1, used: 1, bars: vec![], omitted: 0, notices: vec![], estimate: false, ..Default::default() };
     let cite = WorkspaceCitation { tag: "S1".into(), kind: "transcript".into(), ref_id: "m-secret".into(), sub_ref: None, title: "Secret meeting".into(), start_ms: Some(0), snippet: "CANARYMEET".into() };
     let write = |conn: &Connection| {
-        store::save_answer_in_tx(conn, &chat, store::Answer { question: "q", text: "a", model: "m", citations: &[cite.clone()], context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
+        store::save_answer_in_tx(conn, &chat, store::Answer { question: "q", text: "a", model: "m", citations: std::slice::from_ref(&cite), context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
     };
 
     // (a) a revocation that holds the write lock while it commits comes first: nothing is written
@@ -1715,7 +1715,7 @@ fn the_check_and_the_write_are_one_transaction() {
     let cite2 = cite.clone();
     let chat2 = chat.clone();
     let r = guard.check_and_write(|conn| {
-        store::save_answer_in_tx(conn, &chat2, store::Answer { question: "q", text: "a", model: "m", citations: &[cite2.clone()], context: &report2, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
+        store::save_answer_in_tx(conn, &chat2, store::Answer { question: "q", text: "a", model: "m", citations: std::slice::from_ref(&cite2), context: &report2, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
     });
     t.join().unwrap();
     assert_eq!(r, Err(WriteError::Revoked), "the guard waited for the move and saw it");
@@ -1738,7 +1738,7 @@ fn the_check_and_the_write_are_one_transaction() {
     let r = guard.check_and_write(|conn| {
         started_tx.send(()).unwrap();
         std::thread::sleep(Duration::from_millis(300));
-        store::save_answer_in_tx(conn, &chat3, store::Answer { question: "q", text: "a", model: "m", citations: &[cite.clone()], context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
+        store::save_answer_in_tx(conn, &chat3, store::Answer { question: "q", text: "a", model: "m", citations: std::slice::from_ref(&cite), context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
     });
     t.join().unwrap();
     assert!(r.is_ok());

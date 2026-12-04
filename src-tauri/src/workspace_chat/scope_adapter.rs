@@ -247,7 +247,7 @@ mod scope_tests {
             )
             .unwrap();
         }
-        crate::workspace::meetings::set_meeting_scope(&conn, "m2", &[a.clone()]).unwrap();
+        crate::workspace::meetings::set_meeting_scope(&conn, "m2", std::slice::from_ref(&a)).unwrap();
         let ids = |ws: &str| home_meetings(&conn, ws).unwrap().into_iter().map(|m| m.id).collect::<Vec<_>>();
         assert_eq!(ids(&a), vec!["m1".to_string()], "B's meeting uses A's material but is not part of A");
         assert_eq!(ids(&b), vec!["m2".to_string()]);

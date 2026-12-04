@@ -377,7 +377,7 @@ mod tests {
         conn.execute("INSERT INTO talking_points (id, workspace_id, title, in_context, created_at, updated_at) VALUES ('p', ?1, 't', 1, 0, 0)", params![a]).unwrap();
         assert_eq!(kind_after(&conn, "m", || { conn.execute("UPDATE talking_points SET plain_text = 'edited' WHERE id = 'p'", []).unwrap(); }), Kind::Edit);
         let b = new_ws(&conn, "B", false, false);
-        assert_eq!(kind_after(&conn, "m", || { set_meeting_scope(&conn, "m", &[b.clone()]).unwrap(); }), Kind::Grant, "a borrow added");
+        assert_eq!(kind_after(&conn, "m", || { set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap(); }), Kind::Grant, "a borrow added");
     }
 
     #[test]
@@ -389,7 +389,7 @@ mod tests {
         file(&conn, &a, "document", "d1");
         file(&conn, "general", "document", "dg");
         conn.execute("INSERT INTO talking_points (id, workspace_id, title, in_context, created_at, updated_at) VALUES ('p', ?1, 't', 1, 0, 0)", params![a]).unwrap();
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         let mem = crate::workspace::memory::create_memory(
             &conn,
             MemoryCreate { workspace_id: a.clone(), kind: "fact".into(), title: "t".into(), text: "x".into(), source_meeting: None, source_ms: None, status: None, unsupported: false },

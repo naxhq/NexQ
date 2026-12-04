@@ -1576,7 +1576,7 @@ mod tests {
         let mut cursor = DeltaCursor::default();
         cursor.take_new(&finals);
         let final_b = Seg { text: "What about the budget?".into(), speaker: "Them".into(), ..interim[0].clone() };
-        assert_eq!(cursor.take_new(&[final_b.clone()]), vec![final_b], "whole line, unmarked");
+        assert_eq!(cursor.take_new(std::slice::from_ref(&final_b)), vec![final_b], "whole line, unmarked");
     }
 
     #[test]
