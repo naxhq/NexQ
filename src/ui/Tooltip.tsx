@@ -12,10 +12,39 @@ import {
 } from "react";
 import { Portal, anchorOf, placeBox, useMeasured, type Anchor } from "./portal";
 
+/** Wait before a hover bubble opens, for every kind of help (keyboard focus opens it at once). */
+export const TOOLTIP_DELAY_MS = 300;
+
+/** The widest a bubble gets. Short text shrinks to fit; long text wraps at this width, never in a narrow column. */
+export const BUBBLE_MAX_WIDTH = "20rem";
+
+/**
+ * The one look of every hover bubble (help, key actions, graph readouts, status cards): width, padding,
+ * text size, radius, border, shadow. Only `TooltipBubble` and the status hover card draw it.
+ * `w-max` sizes the box to its text before the window edge is considered, so a bubble that sits near the
+ * right edge is shifted left by `placeBox` and never squeezed into a narrow tall column.
+ */
+export const BUBBLE_SURFACE =
+  "ui-fade-in ui-meta w-max max-w-[min(20rem,calc(100vw_-_1rem))] rounded-lg border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_8px_24px_-10px_rgba(0,0,0,0.5)]";
+
+/** The z-index of every bubble: above dialogs and popovers (60). */
+export const BUBBLE_Z = 90;
+
+/** The bold first line of a bubble. */
+export function BubbleTitle({ children }: { children: ReactNode }) {
+  return <p className="font-semibold text-foreground">{children}</p>;
+}
+
+/** A paragraph of a bubble; `muted` is the quieter second paragraph (the detail, the default value). */
+export function BubbleText({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
+  return <p className={muted ? "mt-1 text-muted-foreground" : "mt-0.5"}>{children}</p>;
+}
+
 /**
  * The floating bubble itself, for components that keep one hover state for many
  * anchors (a wave of 300 bars). Not a `title` attribute: those are drawn by the
- * OS and can escape hide-from-screen-share.
+ * OS and can escape hide-from-screen-share. Placed above its anchor (below only when
+ * there is no room), shifted sideways to stay inside the window.
  */
 export function TooltipBubble({
   anchor,
@@ -44,8 +73,10 @@ export function TooltipBubble({
         role="tooltip"
         onPointerEnter={interactive ? onPointerEnter : undefined}
         onPointerLeave={interactive ? onPointerLeave : undefined}
-        style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 90, pointerEvents: interactive ? "auto" : "none" }}
-        className="ui-fade-in ui-meta max-w-[18rem] rounded-lg border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_8px_24px_-10px_rgba(0,0,0,0.5)]"
+        data-bubble=""
+        data-side={pos.placement === "above" ? "top" : "bottom"}
+        style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: BUBBLE_Z, pointerEvents: interactive ? "auto" : "none" }}
+        className={BUBBLE_SURFACE}
       >
         {children}
       </div>
@@ -70,7 +101,7 @@ export const TOOLTIP_GRACE_MS = 120;
  * Hover and keyboard-focus tooltip. Escape hides it. The pointer can move onto the bubble
  * without it closing (WCAG 1.4.13); it closes when the pointer leaves both.
  */
-export function Tooltip({ content, children, delay = 350, disabled = false }: TooltipProps) {
+export function Tooltip({ content, children, delay = TOOLTIP_DELAY_MS, disabled = false }: TooltipProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const id = useId();

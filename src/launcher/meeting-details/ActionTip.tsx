@@ -18,7 +18,7 @@ export function ActionTip({ name, shortcut, effect, children }: Props) {
     <Tooltip
       content={
         <span className="block space-y-0.5">
-          <span className="flex items-center gap-1.5 font-medium">
+          <span className="flex items-center gap-1.5 font-semibold">
             <span>{name}</span>
             {shortcut && <Kbd>{shortcut}</Kbd>}
           </span>

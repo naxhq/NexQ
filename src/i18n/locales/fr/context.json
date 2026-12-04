@@ -288,9 +288,6 @@
       "groupSearchedHelp": "Quand l'espace de travail ne tient pas en entier, les passages qui correspondent (de courts extraits) des transcriptions de réunions, des dossiers et des notes et fichiers plus volumineux sont recherchés à chaque question, et seuls ceux-là sont envoyés. Les cases en pointillés montrent ce qui peut être trouvé ; elles ne consomment pas de budget de jetons tant que rien n'est trouvé. Un outil n'est utilisé que lorsque l'IA en a besoin.",
       "groupSearchedHelp_agent": "L'agent trouve cela lui-même. Il lit les transcriptions complètes des réunions et les fichiers de vos dossiers quand votre question en a besoin, et n'utilise un outil que lorsqu'il en a besoin. Les cases en pointillés montrent ce qu'il y a à lire ; elles ne consomment pas de budget de jetons.",
       "groupSearchedHelp_tools": "Quand l'espace de travail ne tient pas en entier, les passages qui correspondent (de courts extraits) des transcriptions de réunions, des dossiers et des notes et fichiers plus volumineux sont recherchés à chaque question. Le modèle peut aussi demander plus pendant qu'il répond : chercher, lister les réunions, lire des transcriptions et des fichiers entiers. Ce qu'il lit s'ajoute dans le budget de jetons et s'affiche sous la réponse. Un outil n'est utilisé que lorsque l'IA en a besoin.",
-      "transcriptsTip": "Le texte complet de vos réunions. Les courts passages qui correspondent à votre question sont envoyés.",
-      "transcriptsTip_agent": "Le texte complet de vos réunions. L'agent en ouvre une quand votre question en a besoin.",
-      "transcriptsTip_tools": "Le texte complet de vos réunions. Les passages qui correspondent sont envoyés, et le modèle peut demander plus.",
       "transcriptsHelp": "Après les résumés, les transcriptions sont recherchées pour des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent, de courts extraits, sont envoyés. Tant que rien ne correspond, elles n'occupent aucune place. Quand tout tient, les transcriptions entières sont envoyées à la place. Le nombre indique la quantité de texte indexée.",
       "transcriptsHelp_agent": "L'agent lit lui-même des transcriptions entières, à partir de fichiers que NexQ prépare pour ce chat, et seulement quand votre question en a besoin. D'ici là, elles n'occupent aucune place. Le nombre indique la quantité de texte indexée.",
       "transcriptsHelp_tools": "Après les résumés, les transcriptions sont recherchées pour des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent sont envoyés. Le modèle peut aussi demander une recherche ou une transcription entière pendant qu'il répond ; ce qu'il lit s'ajoute sous la réponse, dans le budget de jetons. Le nombre indique la quantité de texte indexée.",
@@ -304,9 +301,7 @@
       "poolTools_many": "{{count}} d'outils",
       "poolTools_other": "{{count}} outils",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesTip": "Le résumé de chacune de vos 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question, envoyé avec chaque question. Une réunion sans résumé envoie à la place un court extrait de sa transcription.",
       "summariesHelp": "Quand tout tient, tout est envoyé en entier. Sinon, chaque question porte les instructions, la mémoire, les éléments épinglés, les petites notes et le résumé de chacune de vos 10 réunions les plus récentes, plus celui de toute réunion plus ancienne dont la transcription contient des mots de votre question (une recherche par mots-clés sur ce PC, sans IA). Une réunion sans résumé envoie à la place un court extrait de sa transcription : son titre, sa date, ses termes clés et quelques lignes. Les résumés prennent au plus 30 % de la place restante. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
-      "listTip": "Une liste de vos réunions avec leur date et une ligne de résumé, envoyée avec chaque question.",
       "listHelp": "L'agent d'abonnement part de cette liste : chaque réunion avec son fichier, sa date, sa durée et une ligne de son résumé. Il ouvre lui-même les transcriptions complètes quand votre question en a besoin, donc elles ne consomment rien du budget de jetons d'ici là. Épinglez une réunion pour envoyer toute sa transcription, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même."
     },
     "context": {
@@ -368,7 +363,6 @@
       "privateLine_one": "{{count}} réunion tenue à l'écart de l'IA",
       "privateLine_many": "{{count}} de réunions tenues à l'écart de l'IA",
       "privateLine_other": "{{count}} réunions tenues à l'écart de l'IA",
-      "privateLabel": "Tenue à l'écart de l'IA",
       "privateHelp": "Une réunion marquée comme privée n'est jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les conversations de l'espace de travail et les résumés automatiques ne l'utilisent jamais. Vous pouvez toujours la trouver avec la recherche sur ce PC. Désactivez-le sur la page de la réunion.",
       "whyMatched": "correspond à votre question",
       "whyRecent": "une des 10 plus récentes"

@@ -5,6 +5,8 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { AnchoredBox } from "../ui/Popover";
+import { BUBBLE_SURFACE, BUBBLE_Z } from "../ui/Tooltip";
+import { cn } from "../lib/utils";
 import { ChevronUp } from "lucide-react";
 import i18n, { useT } from "../i18n";
 import { ProviderLogo } from "./icons/ProviderLogos";
@@ -193,7 +195,8 @@ function HoverCard({
       id={id}
       role="tooltip"
       data-testid="agent-hover-card"
-      className="w-72 rounded-xl border border-border/40 bg-popover p-3 text-meta shadow-lg"
+      z={BUBBLE_Z}
+      className={cn(BUBBLE_SURFACE, "w-80")}
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs font-semibold text-foreground">

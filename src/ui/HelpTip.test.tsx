@@ -11,6 +11,16 @@ afterEach(() => {
 const trigger = (name = "About the thing") => screen.getByRole("button", { name });
 const tip = () => screen.queryByRole("tooltip");
 const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+/** Hover the button and wait out the delay: the way a mouse user reads help. */
+const hoverOpen = (name = "About the thing") => {
+  fireEvent.pointerEnter(trigger(name));
+  advance(HELP_HOVER_DELAY_MS);
+};
+/** A tap on a touch screen: there is no hover there. */
+const tap = (name = "About the thing") => {
+  fireEvent.pointerDown(trigger(name), { pointerType: "touch" });
+  fireEvent.click(trigger(name), { detail: 1 });
+};
 
 describe("HelpTip with the pointer", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -58,40 +68,39 @@ describe("HelpTip with the pointer", () => {
     expect(tip()).toBeNull();
   });
 
-  it("a click pins it: it stays after the pointer leaves, is announced, and a second click closes it", () => {
+  it("a mouse click opens nothing and pins nothing: hover is the only way", () => {
     render(<HelpTip label="the thing">It does a thing.</HelpTip>);
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("status")).toBeNull();
-    fireEvent.pointerEnter(trigger());
-    fireEvent.click(trigger());
-    expect(trigger()).toHaveAttribute("aria-expanded", "true");
-    expect(tip()).not.toBeNull();
-    fireEvent.pointerLeave(trigger());
-    advance(5000);
-    expect(tip()).not.toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("the thing. It does a thing.");
-    fireEvent.click(trigger());
+    expect(trigger()).not.toHaveAttribute("aria-expanded");
+    fireEvent.pointerDown(trigger(), { pointerType: "mouse" });
+    fireEvent.click(trigger(), { detail: 1 });
     expect(tip()).toBeNull();
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    hoverOpen();
+    expect(tip()).not.toBeNull();
+    fireEvent.click(trigger(), { detail: 1 });
+    expect(tip()).not.toBeNull(); // a click does not close it either
+    fireEvent.pointerLeave(trigger());
+    advance(TOOLTIP_GRACE_MS);
+    expect(tip()).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("a tap (touch) pins it without a hover preview", () => {
+  it("a tap (touch) shows the same bubble without a hover preview, and a second tap closes it", () => {
     render(<HelpTip label="the thing">It does a thing.</HelpTip>);
     fireEvent.pointerEnter(trigger(), { pointerType: "touch" });
     advance(1000);
     expect(tip()).toBeNull();
-    fireEvent.click(trigger());
-    expect(tip()).not.toBeNull();
-    fireEvent.click(trigger());
+    tap();
+    expect(tip()).toHaveTextContent("It does a thing.");
+    expect(tip()).toHaveAttribute("data-bubble");
+    tap();
     expect(tip()).toBeNull();
   });
 
-  it("Esc closes a pinned bubble and does not reach other Esc handlers", () => {
+  it("Esc closes the bubble and does not reach other Esc handlers", () => {
     const outer = vi.fn();
     document.addEventListener("keydown", outer);
     render(<HelpTip label="the thing">It does a thing.</HelpTip>);
-    fireEvent.click(trigger());
+    hoverOpen();
     expect(tip()).not.toBeNull();
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(tip()).toBeNull();
@@ -109,7 +118,7 @@ describe("HelpTip with the pointer", () => {
         <p>elsewhere</p>
       </div>,
     );
-    fireEvent.click(trigger());
+    tap();
     fireEvent.pointerDown(tip()!);
     expect(tip()).not.toBeNull();
     fireEvent.pointerDown(screen.getByText("elsewhere"));
@@ -123,14 +132,12 @@ describe("HelpTip with the pointer", () => {
         <HelpTip label="second">Two.</HelpTip>
       </div>,
     );
-    fireEvent.click(trigger("About first"));
+    hoverOpen("About first");
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
-    fireEvent.pointerEnter(trigger("About second"));
-    advance(HELP_HOVER_DELAY_MS);
+    hoverOpen("About second");
     const open = screen.getAllByRole("tooltip");
     expect(open).toHaveLength(1);
     expect(open[0]).toHaveTextContent("Two.");
-    expect(trigger("About first")).toHaveAttribute("aria-expanded", "false");
   });
 });
 
@@ -150,16 +157,16 @@ describe("HelpTip with the keyboard", () => {
     expect(tip()).toBeNull();
   });
 
-  it("Enter pins it and a second Enter closes it, Space pins too", async () => {
+  it("Enter and Space do not toggle it: keyboard focus already shows it", async () => {
     const user = userEvent.setup();
     render(<HelpTip label="the thing">It does a thing.</HelpTip>);
     await user.tab();
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
     await user.keyboard("{Enter}");
-    expect(trigger()).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("{Enter}");
-    expect(tip()).toBeNull();
+    expect(tip()).not.toBeNull();
     await user.keyboard(" ");
-    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    expect(tip()).not.toBeNull();
+    expect(trigger()).not.toHaveAttribute("aria-expanded");
   });
 
   it("Tab goes from the button to Learn more in the bubble, and back", async () => {
@@ -175,6 +182,8 @@ describe("HelpTip with the keyboard", () => {
 });
 
 describe("HelpTip content and names", () => {
+  beforeEach(() => vi.useFakeTimers());
+
   it("names the button 'About <label>', never uses a title attribute", () => {
     render(<HelpTip label="sound from this PC">Text.</HelpTip>);
     const b = screen.getByRole("button", { name: "About sound from this PC" });
@@ -187,7 +196,7 @@ describe("HelpTip content and names", () => {
         Removes your speakers from the mic.
       </HelpTip>,
     );
-    fireEvent.click(trigger("About echo"));
+    hoverOpen("About echo");
     const bubble = tip()!;
     expect(bubble).toHaveTextContent("Echo cancellation");
     expect(bubble).toHaveTextContent("Removes your speakers from the mic.");
@@ -197,7 +206,7 @@ describe("HelpTip content and names", () => {
 
   it("a glossary term reads its copy from the help catalog", () => {
     render(<HelpTip label="word error rate" term="wer" />);
-    fireEvent.click(trigger("About word error rate"));
+    hoverOpen("About word error rate");
     expect(tip()).toHaveTextContent("Word error rate (WER)");
     expect(tip()).toHaveTextContent("share of words");
   });
@@ -229,7 +238,7 @@ describe("HelpTip content and names", () => {
     expect(screen.getByRole("checkbox", { name: "Echo cancellation" })).toHaveAccessibleDescription(
       "Keeps the other side out of your mic. Turn on a microphone first.",
     );
-    fireEvent.click(screen.getByRole("button", { name: "About Echo cancellation" }));
+    hoverOpen("About Echo cancellation");
     expect(tip()).toHaveTextContent("Default: On");
   });
 });

@@ -21,9 +21,8 @@ import { TranscriptRow, type RowEditing } from "./TranscriptRow";
 import { remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
 import { remoteSpeakerDisplayName, speakerDisplayName, speakerSideDisplayLabel } from "../../lib/displayNames";
 import i18n, { useT } from "../../i18n";
-import { Tooltip } from "../../ui";
+import { Tooltip, TooltipBubble, type Anchor } from "../../ui";
 import { ActionTip } from "./ActionTip";
-import { TruncatedText } from "../../ui/TruncatedText";
 
 interface TranscriptViewProps {
   segments: TranscriptSegment[];
@@ -737,6 +736,7 @@ function TimelineScrubber({
   const containerRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{
     x: number;
+    anchor: Anchor;
     segmentIndex: number;
     timestamp: string;
     speaker: string;
@@ -785,8 +785,11 @@ function TimelineScrubber({
     if (!r) return;
     const seg = segments[r.idx];
     const elapsedMs = meetingStartTime ? Math.max(0, seg.timestamp_ms - meetingStartTime) : seg.timestamp_ms;
+    const box = containerRef.current!.getBoundingClientRect();
+    const at = box.left + r.x;
     setHover({
       x: r.x,
+      anchor: { left: at, right: at, width: 0, top: box.top, bottom: box.bottom, height: box.height },
       segmentIndex: r.idx,
       timestamp: formatTimestamp(elapsedMs),
       speaker: speakerSideDisplayLabel(seg.speaker, t),
@@ -815,20 +818,15 @@ function TimelineScrubber({
 
   return (
     <div className="mx-4 mt-2 mb-1">
-      {/* Tooltip */}
+      {/* The shared hover bubble, above the point of the track under the pointer */}
       {hover && (
-        <div
-          className="pointer-events-none absolute z-20 -translate-x-1/2"
-          style={{ left: `calc(1rem + ${hover.x}px)`, marginTop: -36 }}
-        >
-          <div className="rounded-lg border border-border/30 bg-card px-3 py-1.5 shadow-xl backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold tabular-nums text-foreground">{hover.timestamp}</span>
-              <span className="text-xs text-muted-foreground/60">{hover.speaker}</span>
-            </div>
-            <TruncatedText as="p" text={hover.text} className="mt-0.5 text-xs text-muted-foreground/50 max-w-[250px]" />
+        <TooltipBubble anchor={hover.anchor}>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold tabular-nums text-foreground">{hover.timestamp}</span>
+            <span className="text-muted-foreground">{hover.speaker}</span>
           </div>
-        </div>
+          <p className="mt-0.5 text-muted-foreground">{hover.text}</p>
+        </TooltipBubble>
       )}
 
       {/* Time labels + track */}

@@ -276,9 +276,6 @@
       "groupSearchedHelp": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
       "groupSearchedHelp_agent": "The agent finds these itself. It reads the full meeting transcripts and the files of your folders when your question needs them, and uses a tool only when it needs it. The dotted boxes show what there is to read; they use none of the token budget.",
       "groupSearchedHelp_tools": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question. The model can also ask for more while it answers: search, list meetings, read whole transcripts and files. What it reads is added within the token budget and shown under the answer. A tool is used only when the AI needs it.",
-      "transcriptsTip": "The full text of your meetings. Short parts that match your question are sent.",
-      "transcriptsTip_agent": "The full text of your meetings. The agent opens one when your question needs it.",
-      "transcriptsTip_tools": "The full text of your meetings. Matching parts are sent, and the model can ask for more.",
       "transcriptsHelp": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages, which are short parts, are sent. Until something matches, they use none of the space. When everything fits, whole transcripts are sent instead. The number is how much text is indexed.",
       "transcriptsHelp_agent": "The agent reads whole transcripts itself, from files NexQ prepares for this chat, and only when your question needs them. Until then they use none of the space. The number is how much text is indexed.",
       "transcriptsHelp_tools": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages are sent. The model can also ask for a search or a whole transcript while it answers; what it reads is added under the answer, within the token budget. The number is how much text is indexed.",
@@ -289,9 +286,7 @@
       "poolTools_one": "{{count}} tool",
       "poolTools_other": "{{count}} tools",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesTip": "The summary of each of your 10 newest meetings, and of older meetings that match the question, sent with every question. A meeting without a summary sends a short extract of its transcript instead.",
       "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own.",
-      "listTip": "A list of your meetings with their dates and a line of summary, sent with every question.",
       "listHelp": "The subscription agent starts from this list: every meeting with its file, date, length and a line of its summary. It opens the full transcripts itself when your question needs them, so they use none of the token budget until then. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own."
     },
     "context": {
@@ -345,7 +340,6 @@
       },
       "privateLine_one": "{{count}} meeting kept out of AI",
       "privateLine_other": "{{count}} meetings kept out of AI",
-      "privateLabel": "Kept out of AI",
       "privateHelp": "A meeting marked private is never sent to AI on its own. If you start something that needs AI, NexQ asks first. Workspace chats and automatic summaries never use it. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
       "whyMatched": "matches your question",
       "whyRecent": "one of the 10 newest"

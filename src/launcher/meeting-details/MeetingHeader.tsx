@@ -5,7 +5,7 @@ import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { keepTooltip } from "../../lib/retentionConfig";
-import { HelpTip, Tooltip, TruncatedText } from "../../ui";
+import { BubbleText, BubbleTitle, Tooltip, TruncatedText } from "../../ui";
 import { setMeetingAiPrivate, useMeetingAiPrivate } from "../../lib/meetingPrivacy";
 import i18n, { useT, useFormat } from "../../i18n";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
@@ -205,7 +205,14 @@ export function MeetingHeader({
             </button>
           </Tooltip>
           <span className="inline-flex items-center">
-            <Tooltip content={t(waitsForEnd ? "header.aiPrivateLiveTip" : aiPrivate ? "header.aiPrivateOnTip" : "header.aiPrivateTip")}>
+            <Tooltip
+              content={
+                <>
+                  <BubbleTitle>{t("header.aiPrivate")}</BubbleTitle>
+                  <BubbleText>{t(waitsForEnd ? "header.aiPrivateLiveTip" : "header.aiPrivateHelp")}</BubbleText>
+                </>
+              }
+            >
               <button
                 type="button"
                 role="switch"
@@ -221,7 +228,6 @@ export function MeetingHeader({
                 {t("header.aiPrivate")}
               </button>
             </Tooltip>
-            <HelpTip label={t("header.aiPrivate")} body={t("header.aiPrivateHelp")} />
           </span>
           <MoveMeetingMenu meetingId={meeting.id} currentWorkspaceId={home} variant="button" onMoved={setHome} />
         </div>

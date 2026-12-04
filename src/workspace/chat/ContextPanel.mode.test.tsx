@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContextBar, ContextMode, ContextReport } from "../../lib/types";
@@ -74,20 +74,25 @@ describe("the graphic says what is true of how the answer finds its material", (
     expect(within(region).queryByRole("button", { name: "Leave out of this chat" })).toBeNull();
   });
 
-  // each help is read from a fresh panel (a second click on the same help would close the first)
+  // each help is read from a fresh panel, by hovering the label (or the (i)) that carries it
   async function helpOf(report: ContextReport, name: string, expand: boolean): Promise<string> {
     const { container, unmount } = render(panel(report));
     if (expand) await open();
-    await userEvent.setup().click(within(container).getAllByRole("button", { name })[0]);
-    const text = (await screen.findByRole("tooltip")).textContent ?? "";
+    const target = name.startsWith("About ")
+      ? within(container).getAllByRole("button", { name })[0]
+      : container.querySelector<HTMLElement>(`[data-legend-group="${name}"]`)!;
+    await userEvent.setup().hover(target);
+    // the bubble of this very label (the toggle the test clicked may still show its own)
+    await waitFor(() => expect(target.getAttribute("aria-describedby")).toBeTruthy());
+    const text = document.getElementById(target.getAttribute("aria-describedby")!)?.textContent ?? "";
     unmount();
     return text;
   }
 
   it("explains the legend of an agent and of a tool-calling model differently from passages found by search", async () => {
-    expect(await helpOf(reportOf("agent"), "About Searched when you ask", true)).toMatch(/The agent finds these itself/);
-    expect(await helpOf(reportOf("tools"), "About Searched when you ask", true)).toMatch(/The model can also ask for more while it answers/);
-    expect(await helpOf(reportOf("rewrite"), "About Searched when you ask", true)).not.toMatch(/agent|ask for more/);
+    expect(await helpOf(reportOf("agent"), "searched", true)).toMatch(/The agent finds these itself/);
+    expect(await helpOf(reportOf("tools"), "searched", true)).toMatch(/The model can also ask for more while it answers/);
+    expect(await helpOf(reportOf("rewrite"), "searched", true)).not.toMatch(/agent|ask for more/);
   });
 
   it("says its own thing about a preview the backend made, and about the library's estimate before it arrives", async () => {

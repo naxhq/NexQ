@@ -3,7 +3,7 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import remarkGfm from "remark-gfm";
 import { noRemoteImages } from "../../lib/answerMarkdown";
 import type { WorkspaceCitation } from "../../lib/types";
-import { Tooltip } from "../../ui";
+import { BubbleText, BubbleTitle, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
 import { cn } from "../../lib/utils";
 import { displayTitle } from "./titles";
@@ -47,7 +47,7 @@ export function CitationChip({
   if (!citation.ref_id) {
     const reason = citation.snippet || displayTitle(citation.title, citation.ref_id);
     return (
-      <Tooltip content={<span className="block max-w-[16rem] text-foreground">{reason}</span>} delay={200}>
+      <Tooltip content={reason}>
         <span
           tabIndex={0}
           role="note"
@@ -60,14 +60,14 @@ export function CitationChip({
     );
   }
   const tip = (
-    <span className="block max-w-[16rem]">
-      <span className="block font-semibold text-foreground">{citationWhere(citation)}</span>
-      <span className="block text-muted-foreground">{citationKindName(citation)}</span>
+    <>
+      <BubbleTitle>{citationWhere(citation)}</BubbleTitle>
+      <BubbleText muted>{citationKindName(citation)}</BubbleText>
       {citation.snippet && <TruncatedText text={citation.snippet} lines={3} className="mt-1 block text-foreground/80" />}
-    </span>
+    </>
   );
   return (
-    <Tooltip content={tip} delay={200}>
+    <Tooltip content={tip}>
       <button
         type="button"
         onClick={() => onOpen?.(citation)}

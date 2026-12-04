@@ -10,7 +10,7 @@ export function HelpBlock() {
     <div className="space-y-6">
       <p className="ui-body ui-measure">
         Models are scored by <Term id="wer">WER</Term> on public test sets, and run at a given <Term id="speed">speed</Term>. Hover the
-        "i" for a moment, Tab to it, or press it to keep it open (Esc closes).
+        "i" for a moment, or Tab to it (Esc closes).
       </p>
 
       <div className="max-w-xl divide-y divide-border rounded-lg border border-border px-4">
