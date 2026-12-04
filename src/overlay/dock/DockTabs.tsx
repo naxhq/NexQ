@@ -142,7 +142,7 @@ export function DockTabs({
                       }}
                     >
                       {!s.virtual && (
-                        <Tooltip disabled={touch} content={tip} delay={350}>
+                        <Tooltip disabled={touch} content={tip}>
                           <span
                             className="nq-dock-grip-slot"
                             onPointerDown={locked ? (e) => e.stopPropagation() : undefined}

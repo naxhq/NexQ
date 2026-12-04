@@ -40,16 +40,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("the Keep out of AI switch", () => {
-  it("is a switch with hover help (a tooltip and a help tip), reachable by keyboard, never a native title", async () => {
+  it("is a switch with one hover help (no extra (i)), reachable by keyboard, never a native title", async () => {
     render(<MeetingHeader meeting={meeting} stats={stats} onBack={() => {}} onTitleChanged={() => {}} />);
     const sw = screen.getByRole("switch", { name: "Keep out of AI" });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(sw).not.toHaveAttribute("title");
     for (let i = 0; i < 14 && document.activeElement !== sw; i++) await userEvent.tab();
     expect(sw).toHaveFocus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Never sent to AI on its own. If you start something that needs AI, NexQ asks first.");
-    await userEvent.click(screen.getByRole("button", { name: "About Keep out of AI" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Never sent to AI on its own\. If you start something that needs AI, NexQ asks first\. That covers asking about the meeting.*updating its notes.*Workspace chats, automatic summaries, automatic memory suggestions and other AI apps never use it/);
+    expect(screen.queryByRole("button", { name: "About Keep out of AI" })).toBeNull();
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("Keep out of AI");
+    expect(tip).toHaveTextContent(/Never sent to AI on its own\. If you start something that needs AI, NexQ asks first\. That covers asking about the meeting.*updating its notes.*Workspace chats, automatic summaries, automatic memory suggestions and other AI apps never use it/);
   });
 
   it("waits for the end of a live meeting: the switch does nothing and says so", async () => {

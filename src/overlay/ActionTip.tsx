@@ -8,7 +8,7 @@ import { Kbd } from "../ui";
 export function ActionTip({ name, shortcut, help }: { name: ReactNode; shortcut?: string; help?: ReactNode }) {
   return (
     <span className="block">
-      <span className="flex items-center gap-1.5 font-medium">
+      <span className="flex items-center gap-1.5 font-semibold">
         {name}
         {shortcut ? <Kbd>{shortcut}</Kbd> : null}
       </span>

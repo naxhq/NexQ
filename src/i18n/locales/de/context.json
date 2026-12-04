@@ -280,9 +280,6 @@
       "groupSearchedHelp": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden, und nur diese werden gesendet. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
       "groupSearchedHelp_agent": "Das findet der Agent selbst. Er liest die vollständigen Meeting-Transkripte und die Dateien Ihrer Ordner, wenn Ihre Frage sie braucht, und nutzt ein Werkzeug nur, wenn er es braucht. Die gepunkteten Kästchen zeigen, was es zu lesen gibt; sie verbrauchen kein Token-Budget.",
       "groupSearchedHelp_tools": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden. Das Modell kann beim Antworten auch um mehr bitten: suchen, Meetings auflisten, ganze Transkripte und Dateien lesen. Was es liest, kommt im Rahmen des Token-Budgets hinzu und wird unter der Antwort angezeigt. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
-      "transcriptsTip": "Der vollständige Text Ihrer Meetings. Kurze Stellen, die zur Frage passen, werden gesendet.",
-      "transcriptsTip_agent": "Der vollständige Text Ihrer Meetings. Der Agent öffnet eines, wenn Ihre Frage es braucht.",
-      "transcriptsTip_tools": "Der vollständige Text Ihrer Meetings. Passende Stellen werden gesendet, und das Modell kann um mehr bitten.",
       "transcriptsHelp": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen, also kurze Teile, werden gesendet. Solange nichts passt, belegen sie keinen Platz. Passt alles hinein, werden stattdessen ganze Transkripte gesendet. Die Zahl zeigt, wie viel Text indiziert ist.",
       "transcriptsHelp_agent": "Der Agent liest ganze Transkripte selbst, aus Dateien, die NexQ für diesen Chat vorbereitet, und nur wenn Ihre Frage sie braucht. Bis dahin belegen sie keinen Platz. Die Zahl zeigt, wie viel Text indiziert ist.",
       "transcriptsHelp_tools": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen werden gesendet. Das Modell kann beim Antworten auch um eine Suche oder ein ganzes Transkript bitten; was es liest, kommt im Rahmen des Token-Budgets unter der Antwort hinzu. Die Zahl zeigt, wie viel Text indiziert ist.",
@@ -293,9 +290,7 @@
       "poolTools_one": "{{count}} Werkzeug",
       "poolTools_other": "{{count}} Werkzeuge",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesTip": "Die Zusammenfassung jedes Ihrer 10 neuesten Meetings und älterer Meetings, die zur Frage passen, bei jeder Frage mitgesendet. Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript.",
       "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird.",
-      "listTip": "Eine Liste Ihrer Meetings mit Datum und einer Zeile Zusammenfassung, bei jeder Frage mitgesendet.",
       "listHelp": "Der Abo-Agent beginnt mit dieser Liste: jedes Meeting mit Datei, Datum, Länge und einer Zeile Zusammenfassung. Die vollständigen Transkripte öffnet er selbst, wenn Ihre Frage sie braucht; bis dahin verbrauchen sie nichts vom Token-Budget. Heften Sie ein Meeting an, um sein ganzes Transkript mitzusenden, lassen Sie es weg, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird."
     },
     "context": {
@@ -349,7 +344,6 @@
       },
       "privateLine_one": "{{count}} Meeting von der KI ferngehalten",
       "privateLine_other": "{{count}} Meetings von der KI ferngehalten",
-      "privateLabel": "Von der KI ferngehalten",
       "privateHelp": "Ein als privat markiertes Meeting wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Chats im Arbeitsbereich und automatische Zusammenfassungen nutzen es nie. Mit der Suche auf diesem PC finden Sie es weiterhin. Auf der Seite des Meetings können Sie es wieder ausschalten.",
       "whyMatched": "passt zu Ihrer Frage",
       "whyRecent": "eines der 10 neuesten"

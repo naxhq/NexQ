@@ -130,7 +130,6 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
         return (
           <Fragment key={kind}>
             <Tooltip
-              delay={250}
               content={
                 <PillCard
                   title={card.title}
@@ -220,9 +219,9 @@ function PillCard({
   const t = useT("settings-sources");
   const unavailable = state === "unavailable";
   return (
-    <div className="flex w-[15.5rem] flex-col gap-1.5 py-0.5">
+    <div className="flex min-w-[12rem] flex-col gap-1.5 py-0.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[0.8125rem] font-semibold text-foreground">{title}</span>
+        <span className="font-semibold text-foreground">{title}</span>
         {workspace && <TruncatedText text={workspace} className="min-w-0 text-muted-foreground" />}
       </div>
       <p className="text-foreground/90">{includes}</p>

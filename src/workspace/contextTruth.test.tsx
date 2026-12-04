@@ -241,6 +241,15 @@ afterEach(async () => {
 });
 
 const legend = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-wave-legend]")!;
+const group = (c: HTMLElement, which: "sent" | "searched") => c.querySelector<HTMLElement>(`[data-legend-group="${which}"]`)!;
+/** What a hover says: hover the label (there is no click-to-open help), read the one bubble, move away. */
+async function hoverRead(el: HTMLElement): Promise<string> {
+  await userEvent.hover(el);
+  const text = (await screen.findByRole("tooltip")).textContent ?? "";
+  await userEvent.unhover(el);
+  await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  return text;
+}
 
 describe("the pre-chat numbers say they are an estimate", () => {
   it("labels the Library panel's summary, with hover help that explains it", async () => {
@@ -248,7 +257,7 @@ describe("the pre-chat numbers say they are an estimate", () => {
     const { container } = render(<ContextMeter workspaceId="acme" />);
     expect(await screen.findByText("About 764 of 24k tokens (estimate)")).toBeInTheDocument();
     const help = screen.getByRole("button", { name: "About Estimate" });
-    await userEvent.click(help);
+    await userEvent.hover(help);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/first estimate from what the workspace holds, shown until the real numbers arrive/);
     expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out meeting summaries and transcripts and the question itself/);
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
@@ -264,7 +273,7 @@ describe("the pre-chat numbers say they are an estimate", () => {
     render(<Panel />);
     expect(await screen.findByLabelText("What the next answer will see: About 764 of 24k (estimate)")).toBeInTheDocument();
     const helps = screen.getAllByRole("button", { name: "About Estimate" });
-    await userEvent.click(helps[0]);
+    await userEvent.hover(helps[0]);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/until you ask your first question/);
   });
 
@@ -305,12 +314,10 @@ describe("the legend says what is really sent", () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/About 764/);
-    await userEvent.click(within(legend(container)).getByRole("button", { name: "About Always sent" }));
-    const sent = (await screen.findByRole("tooltip")).textContent ?? "";
+    const sent = await hoverRead(group(container, "sent"));
     expect(sent).toMatch(/the summary of each of the 10 newest meetings and of older meetings that match the question \(a meeting without a summary sends a short extract of its transcript\)/);
     expect(sent).toMatch(/When everything fits the token budget, all of it is sent whole, transcripts included/);
-    await userEvent.click(within(legend(container)).getByRole("button", { name: "About Searched when you ask" }));
-    const searched = (await screen.findByRole("tooltip")).textContent ?? "";
+    const searched = await hoverRead(group(container, "searched"));
     expect(searched).toMatch(/matching passages \(short parts\) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent/);
   });
 
@@ -323,14 +330,12 @@ describe("the legend says what is really sent", () => {
     await screen.findByText(/Etwa 764 von 24k Tokens \(Schätzung\)/);
     expect(within(legend(container)).getByRole("button", { name: /^Meeting-Zusammenfassungen/ })).toHaveTextContent("25 Meetings");
     expect(within(legend(container)).getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("25 Meetings");
-    await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Immer gesendet" }));
-    const sent = (await screen.findByRole("tooltip")).textContent ?? "";
+    const sent = await hoverRead(group(container, "sent"));
     expect(sent).toContain("die Zusammenfassung jedes der 10 neuesten Meetings");
     expect(sent).toContain("wird alles ganz gesendet, auch die Transkripte");
-    await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Wird bei Ihrer Frage durchsucht" }));
-    const searched = (await screen.findByRole("tooltip")).textContent ?? "";
+    const searched = await hoverRead(group(container, "searched"));
     expect(searched).toContain("passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden");
-    await userEvent.click(screen.getAllByRole("button", { name: "Über Schätzung" })[0]);
+    await userEvent.hover(screen.getAllByRole("button", { name: "Über Schätzung" })[0]);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/bis die echten Zahlen da sind/);
   });
 
@@ -341,16 +346,14 @@ describe("the legend says what is really sent", () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/24kトークン中およそ764トークン（見積もり）/);
-    expect(within(legend(container)).getByRole("button", { name: /^会議の要約(?!について)/ })).toHaveTextContent("25件の会議");
-    expect(within(legend(container)).getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("25件の会議");
-    await userEvent.click(within(legend(container)).getByRole("button", { name: "常に送信について" }));
-    const sent = (await screen.findByRole("tooltip")).textContent ?? "";
+    expect(within(legend(container)).getByRole("button", { name: /^会議の要約/ })).toHaveTextContent("25件の会議");
+    expect(within(legend(container)).getByRole("button", { name: /^会議の文字起こし/ })).toHaveTextContent("25件の会議");
+    const sent = await hoverRead(group(container, "sent"));
     expect(sent).toContain("新しい10件の会議と、質問に合う古い会議それぞれの要約");
     expect(sent).toContain("文字起こしを含めてすべてまるごと送られます");
-    await userEvent.click(within(legend(container)).getByRole("button", { name: "質問時に検索について" }));
-    const searched = (await screen.findByRole("tooltip")).textContent ?? "";
+    const searched = await hoverRead(group(container, "searched"));
     expect(searched).toContain("会議の文字起こし、フォルダー、大きめのノートやファイルから質問に合う部分（短い抜粋）が質問のたびに見つけられ");
-    await userEvent.click(screen.getAllByRole("button", { name: "見積もりについて" })[0]);
+    await userEvent.hover(screen.getAllByRole("button", { name: "見積もりについて" })[0]);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/実際の数が届くまで/);
   });
 });
@@ -367,7 +370,8 @@ describe("meetings kept out of AI", () => {
       return el!;
     });
     expect(line).toHaveTextContent("2 meetings kept out of AI");
-    await userEvent.click(within(line).getByRole("button", { name: "About Kept out of AI" }));
+    expect(within(line).queryByRole("button", { name: /^About / })).toBeNull(); // one hover on the line, no extra (i)
+    await userEvent.hover(line.querySelector<HTMLElement>("[data-has-tooltip]")!);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to AI on its own\. If you start something that needs AI, NexQ asks first/);
     expect(container.textContent).not.toContain("Salary talk");
   });

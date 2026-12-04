@@ -5,10 +5,10 @@ import { cn } from "../lib/utils";
 import { glossaryKeys, glossaryLink, type GlossaryId } from "../help/glossary";
 import { useT } from "../i18n";
 import { anchorOf, type Anchor } from "./portal";
-import { TOOLTIP_GRACE_MS, TooltipBubble } from "./Tooltip";
+import { BubbleText, BubbleTitle, TOOLTIP_DELAY_MS, TOOLTIP_GRACE_MS, TooltipBubble } from "./Tooltip";
 
-/** Wait before a hover preview opens (keyboard focus opens at once). */
-export const HELP_HOVER_DELAY_MS = 300;
+/** Wait before a hover preview opens (keyboard focus opens at once): the same as every other tooltip. */
+export const HELP_HOVER_DELAY_MS = TOOLTIP_DELAY_MS;
 
 /** What a help bubble says: a glossary term, or the text of one control. */
 export type HelpContent = {
@@ -48,10 +48,11 @@ function focusIsVisible(el: Element): boolean {
 }
 
 /**
- * The one help component. A small "i" after a label. Hover for a moment (300 ms) or Tab to it to read;
- * click, tap, Enter or Space pins it open until Esc, a press outside, or a second press. The pointer
- * can move onto the bubble. It is drawn inside the window (never a `title`), so hide-from-screen-share
- * covers it. Settings use `SettingRow` and inline words use `Term`; both render this.
+ * The one help component. A small "i" after a label. Hover for a moment or Tab to it to read it; Esc
+ * closes it. On a touch screen (no hover) a tap shows it and a second tap or a press outside closes it.
+ * A mouse click does nothing: hover is the only way. The pointer can move onto the bubble. It is drawn
+ * by `TooltipBubble` (the one bubble of the app) inside the window (never a `title`), so
+ * hide-from-screen-share covers it. Settings use `SettingRow` and inline words use `Term`; both render this.
  */
 export function HelpTip({ label, className, title, defaultValue, learnMore, term, body: ownBody, children }: HelpTipProps) {
   const t = useT("common");
@@ -62,14 +63,14 @@ export function HelpTip({ label, className, title, defaultValue, learnMore, term
   const linkRef = useRef<HTMLAnchorElement>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
   const graceTimer = useRef<number | undefined>(undefined);
-  const blockHover = useRef(false);
+  const lastPointer = useRef<string>("mouse");
 
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [pinned, setPinned] = useState(false);
+  const [tapped, setTapped] = useState(false); // touch only: a tap shows the bubble
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [inLink, setInLink] = useState(false); // keyboard focus is on "Learn more" inside the bubble
-  const open = hover || focus || pinned || inLink;
+  const open = hover || focus || tapped || inLink;
 
   const heading = title ?? (term ? tHelp(glossaryKeys(term).term) : label);
   const body = ownBody ?? children ?? (term ? tHelp(glossaryKeys(term).body) : null);
@@ -80,7 +81,7 @@ export function HelpTip({ label, className, title, defaultValue, learnMore, term
     window.clearTimeout(graceTimer.current);
     setHover(false);
     setFocus(false);
-    setPinned(false);
+    setTapped(false);
     setInLink(false);
   }, []);
 
@@ -175,32 +176,29 @@ export function HelpTip({ label, className, title, defaultValue, learnMore, term
         type="button"
         data-helptip=""
         aria-label={t("help.about", { label })}
-        aria-expanded={pinned}
         aria-describedby={open ? bubbleId : undefined}
+        onPointerDown={(e) => {
+          lastPointer.current = e.pointerType;
+        }}
         onPointerEnter={(e) => {
-          if (e.pointerType === "touch" || blockHover.current) return;
+          if (e.pointerType === "touch") return;
           window.clearTimeout(graceTimer.current);
           window.clearTimeout(hoverTimer.current);
           hoverTimer.current = window.setTimeout(() => setHover(true), HELP_HOVER_DELAY_MS);
         }}
-        onPointerLeave={() => {
-          blockHover.current = false;
-          leaveSoon();
-        }}
+        onPointerLeave={leaveSoon}
         onFocus={(e) => {
           if (focusIsVisible(e.currentTarget)) setFocus(true);
         }}
         onBlur={() => setFocus(false)}
         onKeyDown={onTriggerKeyDown}
-        onClick={() => {
-          if (pinned) {
-            // A second press closes it, even while the pointer is still over the button.
-            blockHover.current = true;
-            closeAll();
-          } else {
-            window.clearTimeout(hoverTimer.current);
-            setPinned(true);
-          }
+        onClick={(e) => {
+          // Only a tap on a touch screen opens it (there is no hover there). Enter and Space already
+          // show it through focus, and a mouse click never toggles anything.
+          if (e.detail === 0 || lastPointer.current !== "touch") return;
+          window.clearTimeout(hoverTimer.current);
+          if (tapped) closeAll();
+          else setTapped(true);
         }}
         className={cn(
           "ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150",
@@ -211,19 +209,11 @@ export function HelpTip({ label, className, title, defaultValue, learnMore, term
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
-      {/* What a screen reader hears when the help is pinned open. Only there while pinned, so a screen
-          with many help buttons does not carry many empty status regions. */}
-      {pinned && (
-        <span role="status" className="sr-only">
-          {heading}. {body}
-          {defaultValue ? ` ${t("help.default", { value: defaultValue })}.` : ""}
-        </span>
-      )}
       {open && anchor && (
         <TooltipBubble anchor={anchor} id={bubbleId} interactive onPointerEnter={stay} onPointerLeave={leaveSoon}>
-          <p className="font-semibold text-foreground">{heading}</p>
+          <BubbleTitle>{heading}</BubbleTitle>
           {body && <div className="mt-0.5">{body}</div>}
-          {defaultValue && <p className="mt-1 text-muted-foreground">{t("help.default", { value: defaultValue })}</p>}
+          {defaultValue && <BubbleText muted>{t("help.default", { value: defaultValue })}</BubbleText>}
           {href && (
             <a
               ref={linkRef}

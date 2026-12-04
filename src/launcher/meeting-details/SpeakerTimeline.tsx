@@ -5,6 +5,7 @@ import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { useT } from "../../i18n";
 import { speakerDisplayName } from "../../lib/displayNames";
+import { TooltipBubble, type Anchor } from "../../ui";
 import { TruncatedText } from "../../ui/TruncatedText";
 
 interface SpeakerTimelineProps {
@@ -45,8 +46,7 @@ export function SpeakerTimeline({
   const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
   const seekToTimestamp = useAudioPlayerStore((s) => s.seekToTimestamp);
   const [tooltip, setTooltip] = useState<{
-    x: number;
-    y: number;
+    anchor: Anchor;
     timestamp: string;
     text: string;
   } | null>(null);
@@ -124,14 +124,12 @@ export function SpeakerTimeline({
 
   const handleBlockHover = useCallback(
     (e: React.MouseEvent, block: SegmentBlock) => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
+      const rect = e.currentTarget.getBoundingClientRect();
       const elapsedMs = Math.max(0, block.timestampMs - meetingStartMs);
       const preview =
         block.text.length > 50 ? block.text.slice(0, 50) + "..." : block.text;
       setTooltip({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
+        anchor: { left: e.clientX, right: e.clientX, width: 0, top: rect.top, bottom: rect.bottom, height: rect.height },
         timestamp: formatTimestamp(elapsedMs),
         text: preview,
       });
@@ -155,19 +153,12 @@ export function SpeakerTimeline({
 
   return (
     <div ref={containerRef} className="relative border-b border-border/10 px-3 pb-2 pt-1.5">
-      {/* Tooltip */}
+      {/* The shared hover bubble, above the block under the pointer */}
       {tooltip && (
-        <div
-          className="pointer-events-none absolute z-30 -translate-x-1/2"
-          style={{ left: tooltip.x, top: tooltip.y - 32 }}
-        >
-          <div className="rounded-md border border-border/30 bg-card px-2 py-1 shadow-lg backdrop-blur-md">
-            <span className="text-[10px] font-bold tabular-nums text-foreground">
-              {tooltip.timestamp}
-            </span>
-            <TruncatedText text={tooltip.text} className="ml-1.5 text-[10px] text-muted-foreground/60 max-w-[200px] inline-block align-bottom" />
-          </div>
-        </div>
+        <TooltipBubble anchor={tooltip.anchor}>
+          <span className="font-semibold tabular-nums text-foreground">{tooltip.timestamp}</span>
+          <span className="ml-1.5 text-muted-foreground">{tooltip.text}</span>
+        </TooltipBubble>
       )}
 
       {/* Timeline rows */}

@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { expectNoAxeViolations } from "../test/axe";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
@@ -8,11 +9,11 @@ import UiGallery from "./gallery";
 afterEach(cleanup);
 
 describe("UI gallery", () => {
-  it("the help samples pass axe, closed and with a bubble pinned open", async () => {
+  it("the help samples pass axe, closed and with a bubble open", async () => {
     const { container } = render(<HelpBlock />);
     await expectNoAxeViolations(container);
-    fireEvent.click(screen.getByRole("button", { name: "About Echo cancellation" }));
-    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: "About Echo cancellation" }));
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
   });
 

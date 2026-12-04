@@ -85,6 +85,7 @@ export function AnchoredBox({
   prefer = "above",
   align = "start",
   boxRef,
+  z = 60,
   children,
   ...rest
 }: {
@@ -92,6 +93,8 @@ export function AnchoredBox({
   prefer?: "below" | "above";
   align?: "start" | "end" | "center";
   boxRef?: { current: HTMLDivElement | null };
+  /** Stacking order; the status hover card uses the bubble level. */
+  z?: number;
   children: ReactNode;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, "style" | "className">) {
   const ph = useRef<HTMLSpanElement | null>(null);
@@ -139,7 +142,7 @@ export function AnchoredBox({
             position: "fixed",
             left: pos?.left ?? 0,
             top: pos?.top ?? 0,
-            zIndex: 60,
+            zIndex: z,
             maxHeight: pos?.maxHeight,
             maxWidth: pos?.maxWidth,
             overflowY: "auto",
