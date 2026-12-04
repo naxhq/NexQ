@@ -225,6 +225,38 @@ GigaAM Streaming is a local engine that writes Russian and English words while p
 
 The model is GigaAM v4 by Salute Devices under the MIT license, in a third-party INT8 ONNX export (see [Third-party notices](../../THIRD_PARTY_NOTICES.md)). The model's row in the model list shows its license and the accuracy figures its authors published.
 
+### How the local models did on real audio
+
+These numbers were measured by NexQ on 4 December 2026 with NexQ's own live pipeline (voice detection, 15-second segments, the same decoder), on a fast desktop PC (AMD Ryzen 9 9950X3D2, 16 cores), CPU only, with the models NexQ downloads. A laptop is slower, so treat the speed figures as the best case. They are not the accuracy figures the model authors published (those are in the model list). WER is the share of reference words that are wrong or missing: lower is better.
+
+**Meeting-style English** from the [AMI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/corpus/) (CC BY 4.0), headset mix, with the corpus's own manual transcripts as the reference. All four speakers are scored, including overlapping speech, so these WERs are higher than for clean read speech.
+
+| Model | ES2008a (17 min) WER | IS1009a (14 min) WER | Speed, 4 threads (decode time / audio time) | Peak memory |
+| --- | --- | --- | --- | --- |
+| Parakeet TDT 0.6B v3 | 21.7 % | 31.6 % | 0.15 to 0.20 | 1.2 GB |
+| Orukeet | 19.3 % | 22.6 % | 0.11 to 0.13 | 1.2 GB |
+| GigaAM Streaming (160, 320 or 640 ms) | 15.7 %, 15.0 %, 16.0 % | not measured | 0.03 to 0.11 | 0.4 GB |
+
+On the far-field microphone array of ES2008a, Parakeet v3 and Orukeet are equal (34.4 %). With two threads (two sides at once) ES2008a runs at 0.18 (Parakeet v3) and 0.14 (Orukeet), still far faster than real time. GigaAM was measured on ES2008a only.
+
+**Russian** from [FLEURS](https://huggingface.co/datasets/google/fleurs) Russian, test split (CC BY 4.0): 194 sentences, about 3,900 words, read speech.
+
+| Model | WER | Speed (decode time / audio time) | First text after the speech starts | Peak memory |
+| --- | --- | --- | --- | --- |
+| GigaAM Streaming, 160 ms | 5.5 % | 0.10 | 0.65 s (median) | 0.54 GB |
+| GigaAM Streaming, 320 ms | 5.0 % | 0.07 | 0.76 s | 0.54 GB |
+| GigaAM Streaming, 640 ms | 4.7 % | 0.06 | 0.95 s | 0.54 GB |
+| Parakeet TDT 0.6B v3 | 11.5 % | 0.13 | | 1.2 GB |
+| Orukeet | 12.0 % | 0.11 | | 1.2 GB |
+
+The first-text times come from a 20-sentence run played at real speed (so a live meeting): first words after the speech starts, with the finished line about 0.3 to 0.5 s after the sentence ends. In that run GigaAM used about 0.7 (160 ms), 0.4 (320 ms) and 0.2 (640 ms) of one CPU core on average. That run is small, so its WER is only a rough check. Numbers written as digits count as errors when the reference spells them out (about 2 % of the words).
+
+What this means in practice:
+
+- **Orukeet vs Parakeet v3**: on meeting audio Orukeet misses fewer words, produces fewer almost-empty lines and is about 30 % faster. On Russian they are close.
+- **Dropped text**: NexQ cuts a long stretch of speech into pieces of at most 15 seconds. In the 15 such cuts on the two meetings, none lost text for either model. The INT8 files of both models can occasionally write almost nothing for a few seconds of clear speech, whatever the cut. NexQ now decodes such a piece again with a slightly different framing, which cut Parakeet v3's WER by 1.2 and 2.7 points on the two meetings and left Orukeet unchanged. It does not rescue every case, so a missing sentence is still possible.
+- **GigaAM** is the most accurate model here for Russian, and also did better than the Parakeet models on the one English meeting tested. It works for Russian and English only.
+
 ## Setting Up Cloud Providers (API Keys)
 
 All cloud providers require an API key. Here is where to get them:

@@ -533,10 +533,11 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         info: Some(ModelInfo {
             license: LIC_CC_BY.0,
             license_url: LIC_CC_BY.1,
-            ram_mb: 750,
+            // Peak working set of the real pipeline over a 17 minute meeting, 4 threads (1197 MB, rounded).
+            ram_mb: 1200,
             live: true,
             languages: PARAKEET_V3_LANGUAGES,
-            ram_source: RAM_ESTIMATED,
+            ram_source: RAM_MEASURED,
             benchmarks: PARAKEET_V3_WER,
         }),
     },
@@ -560,11 +561,11 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         info: Some(ModelInfo {
             license: LIC_CC_BY_SA.0,
             license_url: LIC_CC_BY_SA.1,
-            // The same graphs, quantization and size as Parakeet TDT 0.6B v3, so the same estimate.
-            ram_mb: 750,
+            // Peak working set of the real pipeline over a 17 minute meeting, 4 threads (1194 MB, rounded).
+            ram_mb: 1200,
             live: true,
             languages: PARAKEET_V3_LANGUAGES,
-            ram_source: RAM_ESTIMATED,
+            ram_source: RAM_MEASURED,
             benchmarks: ORUKEET_WER,
         }),
     },
@@ -636,11 +637,11 @@ pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
     info: Some(ModelInfo {
         license: LIC_MIT.0,
         license_url: "https://github.com/salute-developers/GigaAM/blob/main/LICENSE",
-        // 250 MB of files; about 1.3 times that is what one running copy needs.
-        ram_mb: 330,
+        // Peak working set while streaming 50 minutes of Russian at 160, 320 and 640 ms (354 to 543 MB).
+        ram_mb: 545,
         live: true,
         languages: &["ru", "en"],
-        ram_source: RAM_ESTIMATED,
+        ram_source: RAM_MEASURED,
         benchmarks: GIGAAM_WER,
     }),
 }];
@@ -785,6 +786,16 @@ mod tests {
         assert_eq!(info.license, "CC-BY-SA-4.0", "share-alike: the licence has to be said");
         assert_eq!(info.languages, PARAKEET_V3_LANGUAGES);
         assert!(!info.benchmarks.is_empty() && info.benchmarks.iter().all(|b| b.note.contains("self-reported")));
+    }
+
+    #[test]
+    fn the_memory_of_parakeet_orukeet_and_gigaam_is_what_nexq_measured() {
+        // Peak working set of the real pipeline in a release build (scripts/stt-eval); the earlier
+        // estimates (750 and 330 MB) were too low.
+        for (engine, id, mb) in [("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8", 1200), ("parakeet_tdt", "orukeet-v0.1.0-int8", 1200), ("gigaam", GIGAAM_MODEL_ID, 545)] {
+            let info = get_model(engine, id).unwrap().info.as_ref().unwrap();
+            assert_eq!((info.ram_mb, info.ram_source), (mb, RAM_MEASURED), "{id}");
+        }
     }
 
     #[test]

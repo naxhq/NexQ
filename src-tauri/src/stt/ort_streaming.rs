@@ -327,6 +327,53 @@ pub fn transcribe_clip(
     language: &str,
     samples: &[i16],
 ) -> Result<super::local_engines::validate::ClipRun, String> {
+    let run = transcribe_clip_results(model_dir, language, samples)?;
+    let mut finals: Vec<String> = Vec::new();
+    let mut last_interim = String::new();
+    for result in &run.results {
+        if result.is_interim_clear() {
+            last_interim.clear();
+        } else if result.is_final {
+            if !result.text.trim().is_empty() {
+                finals.push(result.text.trim().to_string());
+            }
+            last_interim.clear();
+        } else if !result.text.trim().is_empty() {
+            last_interim = result.text.trim().to_string();
+        }
+    }
+    if !last_interim.is_empty() {
+        finals.push(last_interim);
+    }
+    Ok(super::local_engines::validate::ClipRun {
+        text: finals.join(" "),
+        load_secs: run.load_secs,
+        decode_secs: run.decode_secs,
+        audio_secs: run.audio_secs,
+    })
+}
+
+/// What the segmenter did with each segment of the last clip (test builds only).
+#[cfg(test)]
+pub(crate) fn take_segment_trace() -> Vec<segmenter::trace::Entry> {
+    segmenter::trace::take()
+}
+
+/// Everything the engine sent while it worked through a clip, in order, and the timings.
+pub(crate) struct ClipResults {
+    pub results: Vec<TranscriptResult>,
+    pub load_secs: f64,
+    pub decode_secs: f64,
+    pub audio_secs: f64,
+}
+
+/// `transcribe_clip`, but returning every result (interim lines, finals and clears) instead of
+/// one text, so a test can look at the segments.
+pub(crate) fn transcribe_clip_results(
+    model_dir: &std::path::Path,
+    language: &str,
+    samples: &[i16],
+) -> Result<ClipResults, String> {
     let discovered = discover(model_dir)
         .map_err(|e| format!("Model discovery failed in {}: {}", model_dir.display(), e))?;
 
@@ -371,26 +418,12 @@ pub fn transcribe_clip(
         return Err(error);
     }
 
-    let mut finals: Vec<String> = Vec::new();
-    let mut last_interim = String::new();
+    let mut results = Vec::new();
     while let Ok(result) = result_rx.try_recv() {
-        if result.is_interim_clear() {
-            last_interim.clear();
-        } else if result.is_final {
-            if !result.text.trim().is_empty() {
-                finals.push(result.text.trim().to_string());
-            }
-            last_interim.clear();
-        } else if !result.text.trim().is_empty() {
-            last_interim = result.text.trim().to_string();
-        }
+        results.push(result);
     }
-    if !last_interim.is_empty() {
-        finals.push(last_interim);
-    }
-
-    Ok(super::local_engines::validate::ClipRun {
-        text: finals.join(" "),
+    Ok(ClipResults {
+        results,
         load_secs: loaded_at.duration_since(started).as_secs_f64(),
         decode_secs: finished.duration_since(loaded_at).as_secs_f64(),
         audio_secs: samples.len() as f64 / SAMPLE_RATE as f64,
