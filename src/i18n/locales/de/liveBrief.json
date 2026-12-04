@@ -27,7 +27,7 @@
   },
   "capped": {
     "title": "Briefing weiterlaufen lassen?",
-    "body": "Es hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit Weitermachen kommen {{more}} weitere hinzu."
+    "body": "Es hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit „Weitermachen“ kommen {{more}} weitere hinzu."
   },
   "failed": {
     "stopped": "Das Briefing wurde beendet",

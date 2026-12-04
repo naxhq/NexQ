@@ -23,7 +23,7 @@
     "pressKey": "Taste drücken...",
     "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
     "cancel": "Abbrechen",
-    "footer": "Änderungen werden automatisch gespeichert. Aktionstasten lösen nicht aus, während Sie in ein Textfeld tippen.",
+    "footer": "Änderungen werden automatisch gespeichert. Aktionstasten reagieren nicht, während Sie in ein Textfeld tippen.",
     "names": {
       "mode_assist": "Helfen",
       "mode_say": "Sagen",
@@ -68,12 +68,12 @@
         "help": "Schlägt eine Frage vor, die Sie als Nächstes stellen können, anhand des bisherigen Gesprächs."
       },
       "mode_recap": {
-        "description": "Fasst das Meeting bisher zusammen.",
+        "description": "Fasst das bisherige Meeting zusammen.",
         "help": "Gibt einen kurzen Rückblick auf das bisher Gesagte. Es nutzt nur das Transkript, nicht Ihre Dokumente."
       },
       "mode_ask": {
-        "description": "Eigene Frage eintippen.",
-        "help": "Öffnet das Fragefeld, damit Sie der KI eine Frage tippen können. Enter sendet sie."
+        "description": "Lässt Sie eine eigene Frage eingeben.",
+        "help": "Öffnet das Fragefeld, damit Sie eine Frage an die KI eingeben können. Enter sendet sie."
       }
     },
     "other": {
@@ -81,7 +81,7 @@
       "description": "Diese Tasten werden anderswo festgelegt oder sind fest, daher sind sie zur Orientierung aufgelistet.",
       "fixedHelp": "Eine feste Taste, die hier nicht geändert werden kann.",
       "assistAnyApp": "Aus jeder App helfen (unter Allgemein ändern)",
-      "assistAnyAppHelp": "Fordert eine Antwort an, ohne zu NexQ zu wechseln. Ändern Sie sie unter Allgemein, bei Bei Bildschirmfreigabe ausblenden.",
+      "assistAnyAppHelp": "Fordert eine Antwort an, ohne zu NexQ zu wechseln. Ändern Sie sie unter Allgemein bei „Bei Bildschirmfreigabe ausblenden“.",
       "capture": "Bildschirm in Fragen aufnehmen (unter Allgemein ändern)",
       "captureHelp": "Hängt den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Ändern Sie es unter Allgemein.",
       "stealth": "Bei Bildschirmfreigabe ausblenden (unter Allgemein ändern)",
@@ -122,7 +122,7 @@
     },
     "deleteMeeting": {
       "label": "Stattdessen das ganze Meeting löschen",
-      "description": "Wenn ein Transkript abläuft, geht das Meeting mit: Zusammenfassung, Notizen, Aufgaben und Aufnahme.",
+      "description": "Wenn ein Transkript abläuft, wird das Meeting mitgelöscht: Zusammenfassung, Notizen, Aufgaben und Aufnahme.",
       "foreverNote": "Gilt, wenn Transkripte nicht für immer aufbewahrt werden.",
       "help": "Entfernt das gesamte Meeting, wenn sein Transkript abläuft, nicht nur das Transkript. Lassen Sie es aus, um Zusammenfassung, Notizen und Aufgaben zu behalten."
     },
@@ -197,7 +197,7 @@
       "label": "Kennwort",
       "description": "Das Kennwort liegt im Anmeldeinformationsspeicher des Systems, nicht in den Einstellungen.",
       "help": "Wird in der Windows-Anmeldeinformationsverwaltung gespeichert, wenn Sie das Feld verlassen, nie in der Einstellungsdatei von NexQ. NexQ kann es Ihnen nicht wieder anzeigen.",
-      "saved": "Gespeichert. Zum Ersetzen tippen",
+      "saved": "Gespeichert. Zum Ersetzen eingeben",
       "remove": "Gespeichertes Kennwort entfernen",
       "saveFailed": "Das Kennwort konnte nicht gespeichert werden: {{error}}",
       "removeFailed": "Das Kennwort konnte nicht entfernt werden: {{error}}"
@@ -220,7 +220,7 @@
   },
   "thinking": {
     "label": "Denken",
-    "description": "Aus antwortet schneller. Nicht jedes Modell unterstützt es, NexQ weicht automatisch aus.",
+    "description": "Aus antwortet schneller. Nicht jedes Modell unterstützt es, NexQ passt die Einstellung dann automatisch an.",
     "help": "Lässt ein Schlussfolgerungsmodell vor dem Antworten nachdenken. Mehr Denken kann bessere Antworten liefern, dauert aber länger und kostet mehr.",
     "options": {
       "auto": "Auto",
@@ -253,7 +253,7 @@
     "enabled": {
       "label": "Meetings erkennen",
       "description": "Wenn in einer dieser Apps ein Anruf beginnt, bietet eine kleine Meldung an, NexQ zu starten, benannt nach dem Anruf. NexQ prüft nur, welche App Ihr Mikrofon nutzt, und hört nie zu, bis Sie starten.",
-      "help": "Beobachtet, welche Apps Ihr Mikrofon nutzen, und bietet an, ein Meeting zu starten, wenn eine Meeting-App es tut. Es nimmt nie auf und hört nie zu, bis Sie Start sagen."
+      "help": "Beobachtet, welche Apps Ihr Mikrofon nutzen, und bietet an, ein Meeting zu starten, wenn eine Meeting-App es tut. Es nimmt nie auf und hört nie zu, bevor Sie starten."
     },
     "apps": {
       "label": "Wenn ein Anruf beginnt in",
@@ -264,7 +264,7 @@
     "endWhenCallEnds": {
       "label": "Meeting beenden, wenn der Anruf endet",
       "description": "Nur für ein Meeting, das aus einem erkannten Anruf gestartet wurde, nie für ein manuelles oder eines vor Ort. Ein Hinweis zählt zuerst 30 Sekunden herunter, und Weitermachen bricht ihn ab.",
-      "help": "Beendet das Meeting für Sie, wenn die Meeting-App das Mikrofon nicht mehr nutzt. Ein Hinweis von 30 Sekunden lässt Sie es weiterlaufen."
+      "help": "Beendet das Meeting für Sie, wenn die Meeting-App das Mikrofon nicht mehr nutzt. Während eines Hinweises von 30 Sekunden können Sie es weiterlaufen lassen."
     },
     "startAs": {
       "label": "Starten als",
@@ -273,7 +273,7 @@
     },
     "dismiss": {
       "label": "Meldung ausblenden nach",
-      "help": "Wie lange die Startmeldung wartet, bevor sie von selbst verschwindet. Bis der Anruf endet hält sie während des ganzen Anrufs sichtbar.",
+      "help": "Wie lange die Startmeldung wartet, bevor sie von selbst verschwindet. Mit „Bis der Anruf endet“ bleibt sie während des ganzen Anrufs sichtbar.",
       "options": {
         "0": "Bis der Anruf endet",
         "30": "30 Sekunden",
@@ -297,8 +297,8 @@
   "general": {
     "language": {
       "label": "Sprache",
-      "description": "Die Sprache der eigenen Bildschirme von NexQ. Englisch ist der Standard.",
-      "help": "Ändert die Wörter in den Bildschirmen von NexQ sofort und ohne Neustart. Sprachen mit der Kennzeichnung Vorschau sind maschinell übersetzt und noch nicht geprüft. Lizenz- und Datenschutztexte bleiben Englisch.",
+      "description": "Die Sprache der Benutzeroberfläche von NexQ. Englisch ist der Standard.",
+      "help": "Ändert die Texte der Benutzeroberfläche von NexQ sofort und ohne Neustart. Sprachen mit der Kennzeichnung Vorschau sind maschinell übersetzt und noch nicht geprüft. Lizenz- und Datenschutztexte bleiben auf Englisch.",
       "preview": "{{name}} (Vorschau)"
     },
     "theme": {
@@ -315,7 +315,7 @@
     "autoSummary": {
       "label": "Nach jedem Meeting eine Zusammenfassung schreiben",
       "description": "NexQ schreibt die Zusammenfassung, wenn ein Meeting endet. Sehr kurze Meetings und von der KI ferngehaltene Meetings werden übersprungen.",
-      "help": "Wenn ein Meeting endet, schreibt NexQ mit Ihrem gewählten KI-Modell dieselbe Zusammenfassung wie der Tab Zusammenfassung und speichert sie beim Meeting. Dabei wird das Transkript an dieses Modell gesendet, deshalb geschieht das nie bei einem von der KI ferngehaltenen Meeting und nie bei einem sehr kurzen (unter 2 Minuten oder mit nur wenigen Zeilen). Schlägt es fehl, zeigt der Tab Zusammenfassung des Meetings den Fehler mit Erneut versuchen. Schalten Sie es aus, um Zusammenfassungen nur auf Ihren Wunsch zu schreiben. Ein Meeting ohne Zusammenfassung lässt sich jederzeit von Hand zusammenfassen."
+      "help": "Wenn ein Meeting endet, schreibt NexQ mit Ihrem gewählten KI-Modell dieselbe Zusammenfassung wie die Registerkarte Zusammenfassung und speichert sie beim Meeting. Dabei wird das Transkript an dieses Modell gesendet, deshalb geschieht das nie bei einem von der KI ferngehaltenen Meeting und nie bei einem sehr kurzen (unter 2 Minuten oder mit nur wenigen Zeilen). Schlägt es fehl, zeigt die Registerkarte Zusammenfassung des Meetings den Fehler mit Erneut versuchen. Schalten Sie es aus, um Zusammenfassungen nur auf Ihren Wunsch zu schreiben. Ein Meeting ohne Zusammenfassung lässt sich jederzeit von Hand zusammenfassen."
     },
     "aiTitles": {
       "label": "KI-Titel",
@@ -359,7 +359,7 @@
     },
     "opacity": {
       "label": "Overlay-Transparenz",
-      "description": "Wie viel vom Meeting-Fenster Sie durchsehen können. Niedrigere Werte zeigen wirklich, was dahinter ist, Bereiche eingeschlossen. Text behält eine dünne Kontur in der Fensterfarbe, damit er lesbar bleibt. Die Augen-Schaltfläche im Meeting-Fenster wechselt durch 100, 85, 65, 45 und 30 %.",
+      "description": "Wie stark Sie durch das Meeting-Fenster hindurchsehen können. Niedrigere Werte zeigen wirklich, was dahinter ist, Bereiche eingeschlossen. Text behält eine dünne Kontur in der Fensterfarbe, damit er lesbar bleibt. Die Augen-Schaltfläche im Meeting-Fenster schaltet der Reihe nach durch 100, 85, 65, 45 und 30 %.",
       "help": "Wie durchsichtig das Meeting-Fenster ist. Niedriger zeigt mehr von dem, was dahinter liegt, ist aber schwerer zu lesen.",
       "transparent": "Transparent",
       "solid": "Deckend"
@@ -381,7 +381,7 @@
     }
   },
   "about": {
-    "tagline": "KI-Meeting-Assistent und Echtzeit-Copilot für Gespräche",
+    "tagline": "KI-Meeting-Assistent und Echtzeit-Copilot für Interviews",
     "chips": {
       "tauri": "Tauri 2",
       "stack": "React + Rust",
@@ -416,7 +416,7 @@
       "available": "v{{version}} verfügbar",
       "autoOff": "Automatische Updates sind aus",
       "check": "Nach Updates suchen",
-      "checkHelp": "Fragt GitHub, ob eine neuere Version existiert. Es wird nichts installiert, bis Sie es sagen oder bis Sie bei eingeschalteten automatischen Updates beenden.",
+      "checkHelp": "Fragt GitHub, ob eine neuere Version existiert. Es wird nichts installiert, bevor Sie es veranlassen oder NexQ bei eingeschalteten automatischen Updates beenden.",
       "whatsNew": "Neuigkeiten",
       "whatsNewHelp": "Zeigt, was sich in der neuen Version geändert hat, mit der Schaltfläche zum Installieren.",
       "retry": "Erneut versuchen",
@@ -513,7 +513,7 @@
     "active": {
       "label": "Aktives Szenario",
       "description": "Bestimmt, wie die KI den Meeting-Kontext deutet",
-      "help": "Die Art von Meeting, von der die KI ausgeht. Es ändert die Anweisungen hinter Live-Antworten, Zusammenfassungen und der Fragenerkennung."
+      "help": "Die Art von Meeting, von der die KI ausgeht. Sie ändert die Anweisungen hinter Live-Antworten, Zusammenfassungen und der Fragenerkennung."
     },
     "clone": {
       "label": "Duplizieren",
@@ -580,19 +580,19 @@
     "presets": {
       "quiet_office": {
         "name": "Ruhiges Büro",
-        "description": "Wenig Geräusch, hohe Empfindlichkeit, erfasst leise Sprache"
+        "description": "Geringer Geräuschpegel, hohe Empfindlichkeit, erfasst leise Sprache"
       },
       "classroom": {
         "name": "Klassenzimmer",
-        "description": "Mäßiges Geräusch, echotolerant, kommt mit Scharren und Gemurmel zurecht"
+        "description": "Mäßiger Geräuschpegel, echotolerant, kommt mit Scharren und Gemurmel zurecht"
       },
       "conference_hall": {
         "name": "Konferenzsaal",
-        "description": "Viel Geräusch, aggressive Filterung, große Räume und Hall"
+        "description": "Hoher Geräuschpegel, aggressive Filterung, große Räume und Hall"
       },
       "cafe": {
         "name": "Café / Großraum",
-        "description": "Wechselndes Geräusch, ausgewogene Empfindlichkeit, Musik und Gespräche in der Nähe"
+        "description": "Wechselnder Geräuschpegel, ausgewogene Empfindlichkeit, Musik und Gespräche in der Nähe"
       }
     }
   },
@@ -600,7 +600,7 @@
     "notesTitle": "Live-Notizen",
     "notesDescription": "Eine übersichtliche Seite mit Themen, Entscheidungen, Aufgaben und Fragen, geschrieben, während Sie sprechen.",
     "briefTitle": "Briefing",
-    "briefDescription": "Ein kurzes Blatt dessen, was der Arbeitsbereich zum Thema weiß, für Live-Antworten aktuell gehalten. Schalten Sie es pro Arbeitsbereich im Briefing-Bereich ein.",
+    "briefDescription": "Ein kurzer Überblick über das, was der Arbeitsbereich zum Thema weiß, für Live-Antworten aktuell gehalten. Schalten Sie das Briefing pro Arbeitsbereich im Briefing-Bereich ein.",
     "enabled": {
       "label": "Live-Notizen machen",
       "description": "Sendet nur das Transkript des Gesprächs an das von Ihnen gewählte Modell. Niemals Ihre Dokumente, Ordner oder Ihren Arbeitsbereich.",
@@ -656,10 +656,10 @@
     "cap": {
       "label": "Limit pro Meeting",
       "tokens": "{{amount}} Tokens",
-      "notesDescription": "Am Limit halten die Notizen an und fragen, ob sie weitermachen sollen.",
-      "briefDescription": "Am Limit hält das Briefing an und fragt, ob es weitermachen soll.",
-      "help": "Der meiste KI-Text, den ein Meeting für Notizen verwenden darf. So bleiben die Kosten vorhersehbar.",
-      "briefHelp": "Der meiste KI-Text, den ein Meeting für das Briefing verwenden darf. So bleiben die Kosten vorhersehbar."
+      "notesDescription": "Ist das Limit erreicht, halten die Notizen an und fragen, ob sie weitermachen sollen.",
+      "briefDescription": "Ist das Limit erreicht, hält das Briefing an und fragt, ob es weitermachen soll.",
+      "help": "Die maximale Menge an KI-Text, die ein Meeting für Notizen verwenden darf. So bleiben die Kosten vorhersehbar.",
+      "briefHelp": "Die maximale Menge an KI-Text, die ein Meeting für das Briefing verwenden darf. So bleiben die Kosten vorhersehbar."
     },
     "colors": {
       "label": "Personen und Orte farbig hervorheben",

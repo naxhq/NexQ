@@ -27,7 +27,7 @@
     },
     "inPerson": {
       "name": "Vor Ort",
-      "description": "Beide Seiten nutzen Mikrofoneingang: Web Speech für Sie, Parakeet TDT für das zweite Mikrofon (einmaliger Modell-Download)"
+      "description": "Beide Seiten nutzen einen Mikrofoneingang: Web Speech für Sie, Parakeet TDT für das zweite Mikrofon (einmaliger Modell-Download)"
     }
   },
   "language": {
@@ -35,15 +35,15 @@
     "help": "Die Sprache, in der beide Seiten geschrieben werden, sofern eine Seite nicht ihre eigene wählt. Die automatische Erkennung funktioniert nur mit einigen Engines.",
     "and": "und",
     "defaultOption": "Standard: {{language}}",
-    "autoWontWorkOne": "Die automatische Erkennung funktioniert nicht für {{sides}}. Sehen Sie sich die Karte unten an oder wählen Sie eine Sprache.",
-    "autoWontWorkMany": "Die automatische Erkennung funktioniert nicht für {{sides}}. Sehen Sie sich die Karten unten an oder wählen Sie eine Sprache.",
+    "autoWontWorkOne": "Die automatische Erkennung funktioniert nicht für diese Seite: {{sides}}. Sehen Sie sich die Karte unten an oder wählen Sie eine Sprache.",
+    "autoWontWorkMany": "Die automatische Erkennung funktioniert nicht für diese Seiten: {{sides}}. Sehen Sie sich die Karten unten an oder wählen Sie eine Sprache.",
     "autoMai": "Azure MAI Streaming verwendet standardmäßig den mehrsprachigen Modus mit automatischer Spracherkennung.",
     "autoSwitching": "Für Sprache, die mitten im Satz die Sprache wechselt, verwenden Sie Deepgram Nova-3."
   },
   "party": {
     "youDescription": "Ihr Mikrofon, verwendet in Online-Meetings",
     "youBadge": "Nur Online-Meetings",
-    "themDescription": "Gegenseite (online) oder Raummikrofon (vor Ort)",
+    "themDescription": "Andere Seite (online) oder Raummikrofon (vor Ort)",
     "you": "Ich",
     "them": "Andere",
     "room": "Raum",
@@ -65,7 +65,7 @@
     "gigaamIntervalHelp": "Wie viel Audio GigaAM in jedem Schritt liest. Ein kürzerer Schritt aktualisiert den Text früher, ein längerer seltener. Die tatsächliche Verzögerung hängt auch davon ab, wie schnell dieser PC ist. Eine Änderung während eines Meetings startet die Audioerfassung neu.",
     "gigaamIntervalDefault": "160 ms",
     "gigaamIntervalLabel": "{{side}}: GigaAM-Verarbeitungsintervall",
-    "gigaamInterval160": "160 ms (früheste Updates)",
+    "gigaamInterval160": "160 ms (schnellste Updates)",
     "gigaamInterval320": "320 ms",
     "gigaamInterval640": "640 ms (seltenste Updates)"
   },
@@ -88,7 +88,7 @@
   },
   "echo": {
     "label": "Echounterdrückung",
-    "description": "Entfernt die Stimme der anderen Seite, die Ihr Mikrofon von den Lautsprechern aufnimmt, damit sie nicht als Ihre transkribiert wird"
+    "description": "Entfernt die Stimme der anderen Seite, die Ihr Mikrofon von den Lautsprechern aufnimmt, damit sie nicht als Ihre Stimme transkribiert wird"
   },
   "levels": {
     "title": "Pegel",
@@ -108,12 +108,12 @@
   },
   "callout": {
     "title": "Zwei Arten der Nutzung.",
-    "body": "In Online-Meetings ist „Ich“ Ihr Mikrofon und „Andere“ der Ton von diesem PC (oder einer App). In Meetings vor Ort hört ein Mikrofon den Raum, und Sprecher kann die Stimmen benennen."
+    "body": "In Online-Meetings ist „Ich“ Ihr Mikrofon und „Andere“ der Ton von diesem PC (oder einer App). In Meetings vor Ort hört ein Mikrofon den Raum, und „Sprecher“ kann die Stimmen benennen."
   },
   "provider": {
     "noFallback": "Keine Ersatz-STT-Engine verfügbar. Richten Sie zuerst einen API-Schlüssel ein oder laden Sie ein lokales Modell herunter.",
-    "moved": "{{engine}} wurde zu {{side}} verschoben. {{other}} wechselte zu {{fallback}}.",
-    "inUse": "Verwendet von {{side}}",
+    "moved": "{{engine}} wurde zu „{{side}}“ verschoben. „{{other}}“ wechselte zu {{fallback}}.",
+    "inUse": "Verwendet von „{{side}}“",
     "none": "Kein Anbieter bereit: Richten Sie ihn auf der Registerkarte STT-Anbieter ein",
     "stealPrompt": "kann nur auf einer Quelle gleichzeitig laufen. Zu dieser Seite wechseln? Die andere Seite wechselt dann zu {{fallback}}.",
     "noEngine": "keine verfügbare Engine",
@@ -132,12 +132,12 @@
     "inPersonNote": "Wird in einem Meeting vor Ort nicht verwendet: Der Raum ist ein Mikrofon.",
     "outputLabel": "Lautsprecher oder Kopfhörer",
     "appLabel": "App",
-    "appHelp": "Meeting-App, automatisch gefunden folgt dem Gespräch, das NexQ sieht (Zoom, Teams, ein Browsertab), und nutzt den gesamten Ton, solange keines läuft. NexQ findet die App nach einem Neustart wieder.",
+    "appHelp": "„Meeting-App, automatisch gefunden“ folgt dem Gespräch, das NexQ sieht (Zoom, Teams, ein Browsertab), und nutzt den gesamten Ton, solange keines läuft. NexQ findet die App nach einem Neustart wieder.",
     "micLabel": "Mikrofon",
     "micHelp": "Das Mikrofon, das die andere Seite überträgt, etwa ein Raummikrofon oder ein virtuelles Kabel.",
     "noApps": "Es läuft keine Meeting-App, und sonst gibt nichts Ton wieder. Starten Sie die App und wählen Sie sie dann hier aus.",
     "loadingApps": "Apps werden gesucht",
-    "playing": "Spielt",
+    "playing": "Wiedergabe",
     "running": "Läuft",
     "notRunningShort": "Läuft nicht",
     "callAppAuto": "Meeting-App, automatisch gefunden",
@@ -170,7 +170,7 @@
     "header": "Hören auf, nur dieses Meeting",
     "chipLabel": "„Andere“ hört auf: {{description}}",
     "popoverLabel": "Worauf „Andere“ hört",
-    "chipHelp": "Was „Andere“ gerade hört. Wählen Sie nur für dieses Meeting eine andere Quelle, Ihre gespeicherte Auswahl in den Einstellungen bleibt.",
+    "chipHelp": "Was „Andere“ gerade hört. Wählen Sie nur für dieses Meeting eine andere Quelle. Ihre gespeicherte Auswahl in den Einstellungen bleibt erhalten.",
     "appsHeading": "Apps",
     "micNote": "„Andere“ nutzt ein Mikrofon. Ändern Sie das in den Einstellungen unter Audio und Geräte.",
     "useAllSound": "Gesamten Ton von diesem PC verwenden",
@@ -178,8 +178,8 @@
     "switchFailed": "Das Audio konnte nicht umgeschaltet werden: {{error}}",
     "allSoundHint": "Alles, was dieser PC wiedergibt",
     "noAppsShort": "Es läuft keine Meeting-App, und sonst gibt nichts Ton wieder.",
-    "pcTip": "Alles, was dieser PC wiedergibt, so hört NexQ ein Gespräch. Auch Musik und andere Tabs sind zu hören.",
-    "appTip": "Nur eine App, sodass Musik und andere Tabs draußen bleiben. Erfordert Windows 11.",
+    "pcTip": "Alles, was dieser PC wiedergibt. So hört NexQ ein Gespräch. Auch Musik und andere Tabs sind zu hören.",
+    "appTip": "Nur eine App, sodass Musik und andere Tabs außen vor bleiben. Erfordert Windows 11.",
     "micTip": "Ein Mikrofon für die andere Seite, etwa ein Raummikrofon oder ein virtuelles Kabel."
   },
   "speakers": {
@@ -188,7 +188,7 @@
     "switchDescription": "Nennt jede Stimme auf der anderen Seite Sprecher 1, Sprecher 2 und so weiter. Sie können sie jederzeit umbenennen. Ihre eigene Stimme ist immer „Ich“.",
     "off": "Aus",
     "howLabel": "Wie",
-    "howHelp": "Beste verfügbare Option lässt die Spracherkennung das übernehmen, wenn sie es kann (Deepgram Nova), und nutzt sonst diesen PC. Nur auf diesem PC fragt nie einen Onlinedienst.",
+    "howHelp": "„Beste verfügbare Option“ lässt die Spracherkennung das übernehmen, wenn sie es kann (Deepgram Nova), und nutzt sonst diesen PC. „Nur auf diesem PC“ fragt nie einen Onlinedienst.",
     "best": "Beste verfügbare Option",
     "local": "Nur auf diesem PC",
     "sideThem": "Andere",
@@ -200,14 +200,14 @@
     "statusFailed": "Das Stimmmodell wurde nicht vollständig heruntergeladen",
     "statusReadFailed": "Es konnte nicht geprüft werden, ob das Stimmmodell auf diesem PC liegt.",
     "retryHelp": "Prüft erneut, ob das Stimmmodell auf diesem PC liegt. Dabei wird nichts heruntergeladen.",
-    "statusOutOfReach": "{{side}}: Diese Engine hört außerhalb von NexQ zu, daher lassen sich Stimmen nicht unterscheiden. Wählen Sie für {{side}} eine andere Engine.",
+    "statusOutOfReach": "{{side}}: Diese Engine hört außerhalb von NexQ zu, daher lassen sich Stimmen nicht unterscheiden. Wählen Sie für „{{side}}“ eine andere Engine.",
     "statusLocalOff": "{{side}}: Diese Engine kann Sprecher nicht unterscheiden",
     "inPersonNone": "„Sprecher unterscheiden“ ist an, aber diese Engine kann Stimmen noch nicht unterscheiden, daher wird alles mit „Raum“ beschriftet.",
     "download": "Herunterladen",
     "tryAgain": "Erneut versuchen",
     "cancel": "Abbrechen",
     "downloadHelp": "Lädt das Stimmmodell ({{size}}) einmal herunter. Es läuft auf diesem PC, und nichts wird hochgeladen.",
-    "cancelHelp": "Beendet den Download. Sprecher bleibt für diese Seite aus, bis das Modell da ist.",
+    "cancelHelp": "Beendet den Download. „Sprecher unterscheiden“ bleibt für diese Seite aus, bis das Modell da ist.",
     "modelLine": "{{name}}, {{license}}, trainiert mit {{data}}, etwa {{cpu}} eines Kerns"
   },
   "setup": {
@@ -252,7 +252,7 @@
     "gigaam": "GigaAM Streaming transkribiert nur Russisch und Englisch. Wählen Sie für diese Quelle Russisch oder Englisch oder einen anderen Anbieter."
   },
   "autoDetect": {
-    "refusal": "Die automatische Erkennung funktioniert nicht mit {{name}} (verwendet für {{side}}). {{advice}}",
+    "refusal": "Die automatische Erkennung funktioniert nicht mit {{name}} (verwendet für „{{side}}“). {{advice}}",
     "adviceDefault": "Wählen Sie für diese Seite Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper oder die Whisper-API aus, oder wählen Sie eine Sprache.",
     "adviceWhisper": "Wählen Sie ein mehrsprachiges Whisper-Modell (Tiny, Base, Small, Medium oder Large v3 Turbo) oder eine Sprache.",
     "thisProvider": "diesem Anbieter für die Spracherkennung",

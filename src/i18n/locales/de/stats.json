@@ -99,7 +99,7 @@
   },
   "when": {
     "title": "Wann Sie sich treffen",
-    "help": "Jedes Quadrat ist ein Wochentag und die Stunde, in der ein Meeting begann, in Ihrer eigenen Zeitzone. Beginne vor 7:00 Uhr zählen zu Früh, Beginne ab 21:00 Uhr zu Spät.",
+    "help": "Jedes Quadrat ist ein Wochentag und die Stunde, in der ein Meeting begann, in Ihrer eigenen Zeitzone. Meetings, die vor 7:00 Uhr beginnen, zählen zu Früh, solche ab 21:00 Uhr zu Spät.",
     "early": "Früh",
     "late": "Spät",
     "hourLabel": "{{hour}}:00",
@@ -138,7 +138,7 @@
   "talk": {
     "title": "Wer gesprochen hat",
     "hint": "Wortanteil",
-    "help": "Wörter, die von „Ich“ (Ihr Mikrofon) und „Andere“ (die andere Seite und jede unterschiedene Stimme der Gegenseite) gesagt wurden. Meetings vor Ort haben kein „Ich“ und „Andere“ und bleiben daher außen vor.",
+    "help": "Wörter, die von „Ich“ (Ihr Mikrofon) und „Andere“ (die andere Seite und jede unterschiedene Stimme der Gegenseite) gesagt wurden. Meetings vor Ort haben weder „Ich“ noch „Andere“ und bleiben daher außen vor.",
     "empty": "In diesem Zeitraum gibt es kein Transkript zum Messen.",
     "splitLabel": "Wortanteil: Ich {{you}} Prozent, Andere {{them}} Prozent.",
     "youShare": "Ich {{pct}} %",
@@ -173,7 +173,7 @@
     "empty": "In diesem Zeitraum gibt es keine Redebeiträge zum Messen.",
     "barsLabel": "Durchschnittliche Länge eines Redebeitrags",
     "row": "Durchschnittlich {{length}}, {{turns}}",
-    "longest": "Ihre längste Strecke: {{length}}."
+    "longest": "Ihr längster Redebeitrag: {{length}}."
   },
   "follow": {
     "title": "Umsetzung",

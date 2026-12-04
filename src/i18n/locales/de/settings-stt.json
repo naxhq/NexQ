@@ -10,13 +10,13 @@
     },
     "reason": {
       "model": "Modell nicht heruntergeladen",
-      "microphone_only": "Hört nur auf ein Mikrofon",
+      "microphone_only": "Funktioniert nur mit einem Mikrofon",
       "shared_microphone": "Beide Seiten können sich keine Mikrofon-Engine teilen"
     }
   },
   "provider": {
     "title": "Spracherkennungs-Engine",
-    "description": "Die Engine, die Ihnen zuhört. Die andere Seite wählt ihre Engine unter Audio und Geräte.",
+    "description": "Die Engine, die Ihnen zuhört. Die Engine für die andere Seite wählen Sie unter Audio und Geräte.",
     "groups": {
       "device": {
         "label": "Auf diesem Computer",
@@ -26,12 +26,12 @@
       "builtin": {
         "label": "Integriert",
         "note": "Kostenlos · Kein Schlüssel · Audio geht online",
-        "help": "Diese gehören zu Ihrem System und brauchen keinen Schlüssel, senden das Audio Ihres Mikrofons aber online. Sie hören nie die andere Seite."
+        "help": "Diese gehören zu Ihrem System und brauchen keinen Schlüssel, senden das Audio Ihres Mikrofons aber online. Die andere Seite hören sie nie."
       },
       "cloud": {
         "label": "Cloud",
         "note": "Erfordert API-Schlüssel",
-        "help": "Diese senden Ihr Audio an das Unternehmen, das sie betreibt, und brauchen einen API-Schlüssel. Sie sind meist am genauesten und werden von diesem Unternehmen berechnet."
+        "help": "Diese senden Ihr Audio an das Unternehmen, das sie betreibt, und brauchen einen API-Schlüssel. Diese Engines sind meist am genauesten und werden von diesem Unternehmen abgerechnet."
       }
     },
     "badge": {
@@ -42,7 +42,7 @@
     },
     "web_speech": {
       "description": "Browser-Spracherkennung, nur Ihr Mikrofon",
-      "help": "Nutzt die im Browsermodul eingebaute Spracherkennung, nur für Ihr Mikrofon. Kostenlos und ohne Einrichtung, aber das Audio geht online."
+      "help": "Nutzt die in die Browser-Engine integrierte Spracherkennung, nur für Ihr Mikrofon. Kostenlos und ohne Einrichtung, aber das Audio geht online."
     },
     "windows_native": {
       "description": "Microsoft-Online-Spracherkennung, nur Ihr Mikrofon",
@@ -57,7 +57,7 @@
       "help": "Streaming-Modelle, die über ONNX Runtime auf diesem PC laufen. Kostenlos und offline, sobald ein Modell heruntergeladen ist."
     },
     "whisper_cpp": {
-      "description": "Kann auf den meisten PCs hinterherhinken. Parakeet ist für Live schneller.",
+      "description": "Kann auf den meisten PCs hinterherhinken. Parakeet ist live schneller.",
       "help": "Die Whisper-Modelle von OpenAI, die auf diesem PC laufen. Genau, aber die größeren Modelle können einem Live-Meeting auf den meisten PCs hinterherhinken."
     },
     "parakeet_tdt": {
@@ -82,7 +82,7 @@
     },
     "groq_whisper": {
       "description": "Extrem schnelle Whisper-Inferenz",
-      "help": "Whisper auf den schnellen Servern von Groq, in kurzen Stapeln gesendet. Günstig und genau, aber Wörter erscheinen ein paar Sekunden zu spät."
+      "help": "Whisper auf den schnellen Servern von Groq, in kurzen Stapeln gesendet. Günstig und genau, aber Wörter erscheinen mit ein paar Sekunden Verzögerung."
     },
     "cartesia": {
       "description": "Ink-2-Streaming mit Redeende-Erkennung",
@@ -102,7 +102,7 @@
     "endpoint": {
       "label": "Endpunkt",
       "description": "Jeder OpenAI-kompatible Transkriptionsserver, zum Beispiel ein lokaler faster-whisper-Server. Für OpenAI leer lassen.",
-      "help": "Wohin Ihr Audio gesendet wird. Lassen Sie es leer, um OpenAI zu nutzen. Ein Server in Ihrem eigenen Netzwerk hält das Audio aus dem Internet.",
+      "help": "Wohin Ihr Audio gesendet wird. Lassen Sie es leer, um OpenAI zu nutzen. Ein Server in Ihrem eigenen Netzwerk hält das Audio vom Internet fern.",
       "default": "https://api.openai.com/v1",
       "placeholder": "https://api.openai.com/v1"
     },
@@ -127,13 +127,13 @@
     "hide": "API-Schlüssel ausblenden",
     "showHelp": "Zeigt oder verbirgt den Schlüssel, während Sie ihn eingeben.",
     "saveTest": "Speichern und testen",
-    "saveTestHelp": "Prüft den Schlüssel beim Anbieter und speichert ihn nur, wenn die Prüfung besteht.",
+    "saveTestHelp": "Prüft den Schlüssel beim Anbieter und speichert ihn nur, wenn die Prüfung erfolgreich ist.",
     "clear": "Leeren",
     "clearHelp": "Löscht den gespeicherten Schlüssel von diesem PC.",
     "placeholder": {
       "loading": "Gespeicherte Zugangsdaten werden geprüft…",
       "mai": "API-Schlüssel erneut eingeben, um die aktualisierte Region zu testen",
-      "stored": "Schlüssel gespeichert. Zum Ersetzen tippen",
+      "stored": "Schlüssel gespeichert. Zum Ersetzen neu eingeben",
       "optional": "Für lokale Server optional",
       "enter": "API-Schlüssel für {{provider}} eingeben"
     },
@@ -196,7 +196,7 @@
     "roomSet": "„Raum“ (festgelegt unter Audio und Geräte)",
     "autoMai": "MAI-Transcribe-2-Streaming verwendet standardmäßig den mehrsprachigen Modus mit automatischer Spracherkennung.",
     "autoNova3": "Nova-3 kann mehrere Sprachen im selben Satz transkribieren.",
-    "autoOther": "Für Sprache, die mitten im Satz die Sprache wechselt, verwenden Sie Deepgram Nova-3.",
+    "autoOther": "Wenn mitten im Satz die Sprache wechselt, verwenden Sie Deepgram Nova-3.",
     "cartesia": "Cartesia erkennt Englisch, Französisch, Hindi, Japanisch und Spanisch von selbst."
   },
   "connection": {
@@ -222,7 +222,7 @@
     "seconds": "{{value}} s"
   },
   "dualPass": {
-    "title": "Transkriptionsabstimmung",
+    "title": "Feinabstimmung der Transkription",
     "description": "Zwei Durchgänge: Ein schneller Durchgang zeigt Wörter sofort, dann verfeinert ein Korrekturdurchgang sie. Änderungen gelten sofort.",
     "fast": {
       "label": "Intervall des schnellen Durchgangs",
@@ -261,7 +261,7 @@
       "option": "{{description}} · {{price}}",
       "desc": {
         "nova-3": "Beste Genauigkeit, neuestes Modell",
-        "flux-general-en": "Erkennt, wann jemand fertig ist, sodass die Automatische Antwort sofort antwortet (Englisch)",
+        "flux-general-en": "Erkennt, wann jemand fertig ist, sodass die Automatische Antwort sofort reagiert (Englisch)",
         "flux-general-multi": "Redeende-Erkennung in 10 Sprachen",
         "nova-2": "Sehr genau, weit verbreitet",
         "nova": "Vorherige Generation",
@@ -275,8 +275,8 @@
       }
     },
     "flux": {
-      "main": "Flux sagt NexQ, wann jeder Sprecher fertig ist, sodass die Automatische Antwort sofort antwortet, statt 1,5 s zu warten, und bei einem wahrscheinlichen Ende schon beginnen kann.",
-      "caveat": "Es unterscheidet keine Sprecher. NexQ streamt Stille dorthin, daher zählt ruhige Zeit zur Deepgram-Nutzung. Stummgeschaltete Zeit nicht: Stummschalten schließt den Stream."
+      "main": "Flux sagt NexQ, wann jeder Sprecher fertig ist, sodass die Automatische Antwort sofort reagiert, statt 1,5 s zu warten, und bei einem wahrscheinlichen Ende schon beginnen kann.",
+      "caveat": "Es unterscheidet keine Sprecher. NexQ streamt Stille dorthin, daher zählen auch Pausen zur Deepgram-Nutzung. Stummgeschaltete Zeit nicht: Stummschalten schließt den Stream."
     },
     "smartFormat": {
       "label": "Smart Format",
@@ -304,7 +304,7 @@
     },
     "endpointing": {
       "label": "Endpunkterkennung",
-      "description": "Wie lange eine Pause einen Satzteil beendet",
+      "description": "Wie lang eine Pause sein muss, um einen Satzteil zu beenden",
       "help": "Wie viel Stille Deepgram abwartet, bevor es Wörter als fertigen Satzteil behandelt. Kürzer antwortet schneller, kann Leute aber mitten im Gedanken unterbrechen.",
       "default": "Ein, 300 ms",
       "off": "Deaktiviert, die Standard-Endpunkterkennung des Servers wird verwendet",
@@ -409,12 +409,12 @@
     },
     "format": {
       "label": "Antwortformat",
-      "help": "Was Groq zurücksendet. Ausführliches JSON ergänzt Zeitstempel und Sicherheitsangaben, Text sind nur die Wörter.",
+      "help": "Was Groq zurücksendet. Ausführliches JSON ergänzt Zeitstempel und Sicherheitsangaben, Text enthält nur die Wörter.",
       "default": "JSON",
       "json": "JSON",
       "verbose_json": "Ausführliches JSON",
       "text": "Text",
-      "descriptionVerbose": "Enthält Zeitstempel für Segmente und Wörter, Sicherheitswerte und die Wahrscheinlichkeit für keine Sprache",
+      "descriptionVerbose": "Enthält Zeitstempel für Segmente und Wörter, Sicherheitswerte und die Wahrscheinlichkeit, dass keine Sprache vorliegt",
       "descriptionText": "Nur reiner Text, keine Metadaten",
       "descriptionJson": "Standard-JSON mit Textfeld"
     },

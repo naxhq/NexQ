@@ -11,7 +11,7 @@
     "sortManual": "Meine Reihenfolge",
     "sortName": "Name",
     "sortActivity": "Letzte Aktivität",
-    "sortMeetings": "Meiste Meetings",
+    "sortMeetings": "Die meisten Meetings",
     "title": "Arbeitsbereiche",
     "subtitle_one": "{{count}} Arbeitsbereich. Jeder hält seine Meetings, Chats und Dateien getrennt.",
     "subtitle_other": "{{count}} Arbeitsbereiche. Jeder hält seine Meetings, Chats und Dateien getrennt.",
@@ -27,12 +27,12 @@
     "actionsMenu": "Aktionen für {{name}}",
     "actionsFor": "Aktionen für {{name}}",
     "notFiled": "Nicht abgelegt",
-    "unfiledNote_one": "{{count}} Meeting ist in keinem Arbeitsbereich. Legen Sie es ab, damit es ein Zuhause hat.",
-    "unfiledNote_other": "{{count}} Meetings sind in keinem Arbeitsbereich. Legen Sie sie ab, damit sie ein Zuhause haben.",
+    "unfiledNote_one": "{{count}} Meeting ist in keinem Arbeitsbereich. Legen Sie es in einem ab.",
+    "unfiledNote_other": "{{count}} Meetings sind in keinem Arbeitsbereich. Legen Sie sie in einem ab.",
     "noMatch": "Kein Arbeitsbereich passt dazu",
     "none": "Noch keine Arbeitsbereiche",
     "tryAnother": "Versuchen Sie ein anderes Wort.",
-    "makeOne": "Erstellen Sie einen für eine Aufgabe, einen Kunden oder einen Kurs."
+    "makeOne": "Erstellen Sie einen für einen Job, einen Kunden oder einen Kurs."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -40,16 +40,16 @@
     "close": "Schließen"
   },
   "clone": {
-    "title": "{{name}} klonen",
-    "description": "Die Kopie beginnt als Zwilling der Einrichtung, nicht des Verlaufs.",
-    "cloning": "Wird geklont",
-    "confirm": "Arbeitsbereich klonen",
+    "title": "{{name}} duplizieren",
+    "description": "Die Kopie übernimmt die Einrichtung, nicht den Verlauf.",
+    "cloning": "Wird dupliziert",
+    "confirm": "Arbeitsbereich duplizieren",
     "copiedLabel": "Was kopiert wird",
     "copiedTitle": "Kopiert",
     "copiedBody": "Farbe, Beschreibung und Anweisungen. Dazu „Allgemein auch verwenden“, „Getrennt halten“ und „Beginnt als“. Die Dateien, Ordner und Werkzeuge, die Sie hinzugefügt haben, mit Ihren Namen und Anheftungen. Gesprächspunkte.",
     "notCopiedLabel": "Was nicht kopiert wird",
     "notCopiedTitle": "Nicht kopiert",
-    "notCopiedBody": "Meetings, Chats und Gedächtnis. Die Erlaubnis, den Text eines Ordners zu durchsuchen: Erlauben Sie sie in der Kopie erneut. Sie wird nicht zum Standard.",
+    "notCopiedBody": "Meetings, Chats und Gedächtnis. Die Erlaubnis, den Text eines Ordners zu durchsuchen: Erlauben Sie sie in der Kopie erneut. Die Kopie wird nicht zum Standard.",
     "nameLabel": "Name der Kopie",
     "nameClash": "Ein anderer Arbeitsbereich hat bereits diesen Namen.",
     "defaultName": "{{name}} (Kopie)"
@@ -75,12 +75,12 @@
     "updateIndex": "Liest neue und geänderte Dateien in die Wissensdatenbank ein. Ordner werden auch von selbst aktualisiert.",
     "testSearch": "Probieren Sie eine Suche in Ihrer Wissensdatenbank aus, um zu sehen, was die KI finden würde.",
     "addToWorkspace": "Zu diesem Arbeitsbereich hinzufügen: Dateien, Ordner, Werkzeuge oder eingefügte Notizen, die die KI hier nutzen kann.",
-    "workspaceActions": "Einstellungen, Anheften, als Standard festlegen, Klonen, Verschieben, Archivieren oder Löschen dieses Arbeitsbereichs.",
+    "workspaceActions": "Einstellungen, Anheften, als Standard festlegen, Duplizieren, Verschieben, Archivieren oder Löschen dieses Arbeitsbereichs.",
     "addRecording": "Aufnahme hinzufügen: macht aus einer Audio- oder Videodatei ein Meeting, das Sie lesen und zu dem Sie Fragen stellen können.",
     "filterMeetings": "Meetings filtern: alle, mit Stern, mit Zusammenfassung, online oder vor Ort anzeigen. Alle Meetings löschen finden Sie ebenfalls in diesem Menü.",
     "chip": "Zeigt, in welchem Arbeitsbereich dieses Meeting abgelegt ist. Öffnen Sie es, um das Meeting zu verschieben oder Antworten auch andere Arbeitsbereiche nutzen zu lassen.",
-    "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen dieses Arbeitsbereichs nutzen.",
-    "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkürzel: {{shortcut}}."
+    "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen des anderen Arbeitsbereichs nutzen.",
+    "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkombination: {{shortcut}}."
   },
   "dbProblem": {
     "kind": {
@@ -94,7 +94,7 @@
       },
       "upgrade_failed": {
         "title": "NexQ konnte das Aktualisieren Ihrer Daten nicht abschließen",
-        "what": "Das Heraufsetzen Ihrer Meetings auf diese Version wurde nicht abgeschlossen."
+        "what": "Die Aktualisierung Ihrer Meetings auf diese Version wurde nicht abgeschlossen."
       },
       "locked": {
         "title": "Ihre Meetings sind in Verwendung",
@@ -104,8 +104,8 @@
     "notCounted": "Meetings nicht gezählt",
     "meetingCount_one": "{{count}} Meeting",
     "meetingCount_other": "{{count}} Meetings",
-    "copyFrom": "Kopie von {{when}}",
-    "restoreLabel": "Die Kopie von {{when}} wiederherstellen, {{counted}}",
+    "copyFrom": "Kopie vom {{when}}",
+    "restoreLabel": "Die Kopie vom {{when}} wiederherstellen, {{counted}}",
     "restore": "Wiederherstellen",
     "reopened": "Ihre Meetings sind wieder geöffnet",
     "restartTitle": "NexQ muss neu gestartet werden",
@@ -125,7 +125,7 @@
     "stillInUse": "Sie ist noch in Verwendung. Schließen Sie das andere Programm und versuchen Sie es dann erneut.",
     "failed": "Das hat nicht funktioniert: {{text}}",
     "emptyTitle": "Mit einer leeren Datenbank beginnen?",
-    "emptyBody": "NexQ legt eine neue, leere an. Die beschädigte Datei {{fileName}} wird nicht gelöscht: Sie bleibt unter ihrem Namen im selben Ordner beiseitegelegt, sodass sie noch gerettet werden kann.",
+    "emptyBody": "NexQ legt eine neue, leere an. Die beschädigte Datei {{fileName}} wird nicht gelöscht: Sie bleibt unter ihrem Namen im selben Ordner beiseitegelegt, sodass sie noch wiederhergestellt werden kann.",
     "emptyConfirm": "Leer beginnen",
     "shellLabel": "Ihre Meetings konnten nicht geöffnet werden",
     "working": {
@@ -133,14 +133,14 @@
       "restart": "Wird neu gestartet",
       "open": "Wird geöffnet",
       "restore": "Wird wiederhergestellt",
-      "fresh": "Neubeginn läuft"
+      "fresh": "Neue Datenbank wird angelegt"
     }
   },
   "deleteWorkspace": {
-    "memoryUnknown": "Sein gespeichertes Gedächtnis wird mit gelöscht.",
+    "memoryUnknown": "Sein gespeichertes Gedächtnis wird mitgelöscht.",
     "memoryNone": "Es hat kein gespeichertes Gedächtnis.",
-    "memoryCount_one": "Sein Gedächtnis, {{count}} Eintrag, wird mit gelöscht.",
-    "memoryCount_other": "Sein Gedächtnis, {{count}} Einträge, wird mit gelöscht.",
+    "memoryCount_one": "Sein Gedächtnis, {{count}} Eintrag, wird mitgelöscht.",
+    "memoryCount_other": "Sein Gedächtnis, {{count}} Einträge, wird mitgelöscht.",
     "moveTitle": "Nach Allgemein verschieben",
     "moveBody": "{{contents}} wandern nach Allgemein, mit seinen Gesprächspunkten. {{memory}} Dateien bleiben in Ihrer Bibliothek.",
     "archiveTitle": "Stattdessen archivieren",
@@ -154,17 +154,17 @@
     "confirmDelete": "Alles löschen",
     "title": "{{name}} löschen?",
     "description": "Wählen Sie, was mit dem Inhalt geschieht.",
-    "working": "Wird bearbeitet",
+    "working": "Wird ausgeführt",
     "groupLabel": "Was mit dem Inhalt geschieht"
   },
   "indexing": {
-    "still": "Es werden noch {{done}} von {{total}} indexiert",
+    "still": "Indexierung läuft noch: {{done}} von {{total}}",
     "note": "{{words}}. Ergebnisse können Dateien auslassen, die noch nicht indexiert sind."
   },
   "instructions": {
     "saveFailed": "Die Anweisungen konnten nicht gespeichert werden: {{error}}",
     "title": "Anweisungen",
-    "info": "Wie die KI in diesem Arbeitsbereich arbeiten soll: wer die Beteiligten sind, worauf sie sich konzentrieren soll, wie sie antwortet. Sie liest sie vor jeder Antwort hier.",
+    "info": "Wie die KI in diesem Arbeitsbereich arbeiten soll: wer die Beteiligten sind, worauf sie sich konzentrieren soll, wie sie antwortet. Die KI liest sie vor jeder Antwort hier.",
     "infoLabel": "die Anweisungen",
     "edit": "Anweisungen bearbeiten",
     "none": "Noch keine.",
@@ -191,11 +191,11 @@
   "status": {
     "missingDetail": "Fehlt. {{detail}}",
     "missing": "Fehlt. Die Datei wurde verschoben oder gelöscht.",
-    "off": "In den Einstellungen aus",
+    "off": "In den Einstellungen deaktiviert",
     "unreadable": "Konnte nicht gelesen werden",
     "needsSignIn": "Anmeldung nötig",
     "reading": "Der Text wird gelesen",
-    "indexingOf": "Es werden {{done}} von {{total}} indexiert",
+    "indexingOf": "Wird indexiert: {{done}} von {{total}}",
     "indexing": "Wird indexiert",
     "updatedJustNow": "Gerade aktualisiert",
     "indexedFiles_one": "Indexiert · {{count}} Datei",
@@ -208,7 +208,7 @@
     "documentRemoved": "Ein entferntes Dokument"
   },
   "borrow": {
-    "home": "Dies ist sein Zuhause",
+    "home": "Hier ist es abgelegt",
     "archived": "Archiviert",
     "homeSeparate": "{{name}} wird getrennt gehalten",
     "separate": "Getrennt gehalten"
@@ -221,7 +221,7 @@
     "deleted_one": "{{count}} Meeting gelöscht",
     "deleted_other": "{{count}} Meetings gelöscht",
     "nothing": "Es gab nichts zu löschen",
-    "partial_one": "{{deleted}} von {{count}} Meeting gelöscht. {{failed}} konnten nicht gelöscht werden.",
+    "partial_one": "{{deleted}} von {{count}} Meeting gelöscht. {{failed}} konnte nicht gelöscht werden.",
     "partial_other": "{{deleted}} von {{count}} Meetings gelöscht. {{failed}} konnten nicht gelöscht werden."
   },
   "groups": {
@@ -242,7 +242,7 @@
     "editTitle": "Notiz bearbeiten",
     "addTitle": "Notiz hinzufügen",
     "editDescription": "Jeder Arbeitsbereich, der diese Notiz nutzt, sieht die Änderung.",
-    "addDescription": "Fügen Sie Notizen, ein Briefing oder einen E-Mail-Verlauf ein. Er wird als Notiz in diesem Arbeitsbereich aufbewahrt.",
+    "addDescription": "Fügen Sie Notizen, ein Briefing oder einen E-Mail-Verlauf ein. Der Text wird als Notiz in diesem Arbeitsbereich aufbewahrt.",
     "save": "Notiz speichern",
     "add": "Notiz hinzufügen",
     "titleLabel": "Titel",
@@ -281,12 +281,12 @@
     "unavailable": "Arbeitsbereiche sind gerade nicht verfügbar, daher ist alles in Allgemein und funktioniert wie zuvor.",
     "sheetTitle": "Dateien, Ordner und Werkzeuge",
     "title": "Bibliothek",
-    "info": "Dateien, Ordner und Werkzeuge, die die KI in den Meetings und Chats dieses Arbeitsbereichs nutzen kann. Ein Entfernen hier entfernt sie nur aus diesem Arbeitsbereich, die Bibliothek behält sie.",
+    "info": "Dateien, Ordner und Werkzeuge, die die KI in den Meetings und Chats dieses Arbeitsbereichs nutzen kann. Wenn Sie hier etwas entfernen, wird es nur aus diesem Arbeitsbereich entfernt, die Bibliothek behält es.",
     "infoLabel": "die Bibliothek",
     "empty": "Hier ist noch nichts.",
     "yourFolders": "Ihre Ordner",
     "removeConfirmTitle": "{{title}} aus der Bibliothek entfernen?",
-    "removeConfirmBody": "Es verlässt jeden Arbeitsbereich, der es nutzt, und sein Index wird entfernt. Die Datei auf Ihrem Datenträger bleibt unberührt."
+    "removeConfirmBody": "Es wird aus jedem Arbeitsbereich entfernt, der es nutzt, und sein Index wird gelöscht. Die Datei auf Ihrem Datenträger bleibt unberührt."
   },
   "footer": {
     "rebuild": "Einstellungen geändert, Wissensdatenbank neu aufbauen",
@@ -302,7 +302,7 @@
     "anotherWorkspace": "einem anderen Arbeitsbereich",
     "andMore": "{{names}} und {{n}} weitere",
     "title": "Aus der Bibliothek hinzufügen",
-    "description": "Dateien, Ordner und Werkzeuge, die Sie schon anderswo hinzugefügt haben. Jedes bleibt nur einmal in der Bibliothek.",
+    "description": "Dateien, Ordner und Werkzeuge, die Sie schon anderswo hinzugefügt haben. Jeder Eintrag ist nur einmal in der Bibliothek.",
     "addCount": "{{n}} hinzufügen",
     "add": "Hinzufügen",
     "looking": "Die Bibliothek wird durchgesehen",
@@ -325,7 +325,7 @@
     },
     "settings": "Einstellungen",
     "makeDefault": "Als Standard festlegen",
-    "clone": "Klonen",
+    "clone": "Duplizieren",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "bringBack": "Zurückholen",
@@ -358,7 +358,7 @@
     "filterShort": "Filter",
     "loadFailed": "Die Meetings konnten nicht geladen werden: {{error}}",
     "noneMatchAll": "Kein Meeting passt dazu.",
-    "noneMatchHere": "Nichts in {{name}} passt dazu. Versuchen Sie Überall.",
+    "noneMatchHere": "Nichts in {{name}} passt dazu. Versuchen Sie es mit „Überall“.",
     "noneForFilter": "Kein Meeting passt zu diesem Filter.",
     "noneYet": "Noch keine Meetings in {{name}}",
     "startOne": "Starten Sie eines, und es wird hier aufbewahrt.",
@@ -444,15 +444,15 @@
     "noPreset": "Keine Vorgabe, meine übliche verwenden",
     "titleGeneral": "Allgemein",
     "titleSettings": "Einstellungen für {{name}}",
-    "description": "Ein Ort für die Meetings, Chats und Dateien einer Aufgabe, eines Kunden oder eines Kurses, getrennt vom Rest.",
+    "description": "Ein Ort für die Meetings, Chats und Dateien eines Jobs, eines Kunden oder eines Kurses, getrennt vom Rest.",
     "create": "Arbeitsbereich erstellen",
     "name": "Name",
-    "namePlaceholder": "Acme-Konto, Bewerbungsvorbereitung, Biologie 201",
+    "namePlaceholder": "Kunde Acme, Bewerbungsvorbereitung, Biologie 201",
     "markPreview": "Vorschau der Markierung, {{color}}",
     "noColour": "keine Farbe",
     "colour": "Farbe",
     "colourLabel": "Farbe des Arbeitsbereichs",
-    "purpose": "Wofür ist er",
+    "purpose": "Wofür ist er da",
     "purposePlaceholder": "Optional, eine Zeile",
     "instructionsPlaceholder": "Wie hier gearbeitet wird: wer die Beteiligten sind, worauf sich die KI konzentrieren soll, welchen Ton sie nutzen soll.",
     "instructionsHint": "Wird in jedem Meeting und Chat dieses Arbeitsbereichs gelesen, nach Ihren allgemeinen Anweisungen.",
@@ -462,10 +462,10 @@
     "alsoGeneral": "Allgemein auch verwenden",
     "alsoGeneralOff": "Aus, solange dieser Arbeitsbereich getrennt gehalten wird.",
     "keepSeparate": "Getrennt halten",
-    "keepSeparateHint": "Sperrt das Ausleihen in beide Richtungen und mischt nie Allgemein ein.",
-    "makeDefaultIsDefault": "Neue Meetings über die Tastenkombination, das Tray und die Anruferkennung starten hier. Legen Sie einen anderen Arbeitsbereich als Standard fest, um dies zu ändern.",
-    "makeDefaultHint": "Neue Meetings über die Tastenkombination, das Tray und die Anruferkennung starten hier.",
-    "unavailable": "Arbeitsbereiche sind gerade nicht verfügbar, daher werden Änderungen möglicherweise nicht behalten."
+    "keepSeparateHint": "Sperrt das Ausleihen in beide Richtungen und bezieht Allgemein nie ein.",
+    "makeDefaultIsDefault": "Neue Meetings über die Tastenkombination, den Infobereich und die Meeting-Erkennung starten hier. Legen Sie einen anderen Arbeitsbereich als Standard fest, um dies zu ändern.",
+    "makeDefaultHint": "Neue Meetings über die Tastenkombination, den Infobereich und die Meeting-Erkennung starten hier.",
+    "unavailable": "Arbeitsbereiche sind gerade nicht verfügbar, daher werden Änderungen möglicherweise nicht gespeichert."
   },
   "shell": {
     "note": "Ihre Meetings und Dateien sind in Allgemein. Neue Arbeitsbereiche behalten ihre eigenen.",

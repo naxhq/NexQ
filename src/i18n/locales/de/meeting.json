@@ -7,7 +7,7 @@
     "goBack": "Zurück",
     "removedByCleanup": "Dieses Meeting wurde durch die Bereinigung entfernt, die Sie in den Einstellungen festgelegt haben",
     "speakerSaveFailed": "Der Sprechername konnte nicht gespeichert werden",
-    "noTranscriptToAsk": "Dieses Meeting hat kein Transkript, zu dem man fragen könnte",
+    "noTranscriptToAsk": "Dieses Meeting hat kein Transkript, zu dem Sie Fragen stellen könnten",
     "regenerate": {
       "title": "Zusammenfassung neu erstellen?",
       "body": "Sie haben zu „{{label}}“ gewechselt. Die Zusammenfassung wurde aus dem Transkript geschrieben, das Sie vorher hatten.",
@@ -32,7 +32,7 @@
         "confirm": "Hochladen und transkribieren"
       },
       "export": {
-        "title": "Dieses private Meeting dort speichern, wo die KI mitlesen kann?",
+        "title": "Dieses private Meeting dort speichern, wo die KI es lesen kann?",
         "body": "Dieses Meeting wird von der KI ferngehalten, aber Sie speichern es im Bibliotheksordner „{{service}}“, den Ihre KI-Chats lesen. Alles in der Datei kann an ein KI-Modell gesendet werden.",
         "confirm": "Hier speichern"
       }
@@ -52,7 +52,7 @@
     "keep": "Behalten",
     "kept": "Behalten",
     "keepFailed": "Dieses Meeting konnte nicht behalten werden. Versuchen Sie es erneut.",
-    "unpinFailed": "Dieses Meeting konnte nicht gelöst werden. Versuchen Sie es erneut.",
+    "unpinFailed": "Das Anheften dieses Meetings konnte nicht aufgehoben werden. Versuchen Sie es erneut.",
     "stats": {
       "duration": "Dauer",
       "words": "Wörter",
@@ -172,7 +172,7 @@
     "suggestions": {
       "decided": "Was wurde entschieden?",
       "openQuestions": "Welche Fragen sind offen?",
-      "whoDoesWhat": "Wer hat zugesagt, was zu tun?"
+      "whoDoesWhat": "Wer hat welche Aufgabe übernommen?"
     },
     "loading": "Unterhaltung wird geladen…",
     "loadError": "Frühere Fragen konnten nicht geladen werden: {{error}}",

@@ -59,7 +59,7 @@
     "updateNeeded": "Update erforderlich",
     "pickModel": "Modell auswählen",
     "notInstalled": "Nicht installiert",
-    "checked": "geprüft {{ago}}"
+    "checked": "{{ago}} geprüft"
   },
   "ago": {
     "justNow": "gerade eben",
@@ -143,7 +143,7 @@
     "noLongerPick": "Wird nicht mehr angeboten. Wählen Sie ein anderes Modell.",
     "noLongerUsing": "Wird nicht mehr angeboten, {{model}} wird verwendet",
     "notSupported": "Nicht unterstützt",
-    "effortNone": "Dieses Modell nimmt keine Aufwandsstufe an.",
+    "effortNone": "Dieses Modell unterstützt keine Aufwandsstufe.",
     "defaultFirst": "Erstes Modell der Liste",
     "defaultNone": "Keines, Sie wählen eines",
     "fast": {

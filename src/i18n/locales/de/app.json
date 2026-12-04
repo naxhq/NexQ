@@ -95,14 +95,14 @@
       "translationSettings": "Ihre Übersetzungseinstellungen"
     },
     "restored": "Die Datei mit {{what}} war beschädigt. NexQ hat die letzte intakte Kopie wiederhergestellt.",
-    "reset": "Die Datei mit {{what}} war beschädigt, und es gab keine intakte Kopie. Die Werte beginnen daher mit den Standardeinstellungen.",
+    "reset": "Die Datei mit {{what}} war beschädigt, und es gab keine intakte Kopie. Daher gelten jetzt die Standardwerte.",
     "kept": "Die beschädigte Datei bleibt im Ordner mit den App-Daten als {{files}} erhalten.",
     "titleRestored": "Einstellungen wiederhergestellt",
     "titleReset": "Einige Einstellungen wurden zurückgesetzt"
   },
   "streamLatency": {
-    "thinking": "Denkt nach {{seconds}} s",
-    "writing": "Schreibt {{seconds}} s",
+    "thinking": "Denkt nach: {{seconds}} s",
+    "writing": "Schreibt: {{seconds}} s",
     "answering": "Antwortet…"
   },
   "toast": {
@@ -133,7 +133,7 @@
     "released": "Veröffentlicht am {{date}}",
     "installAndRestart": "Installieren und neu starten",
     "restarting": "Wird neu gestartet…",
-    "checkingNewer": "Suche nach Neuerem…",
+    "checkingNewer": "Suche nach neuerer Version…",
     "gettingVersionPct": "{{version}} wird geladen · {{percent}} %",
     "gettingVersion": "{{version}} wird geladen…",
     "gettingLatestPct": "Neueste Version wird geladen · {{percent}} %",
@@ -213,7 +213,7 @@
       "noteMinimum": "NexQ benötigt Claude Code {{version}} oder neuer. Aktualisieren Sie es und prüfen Sie dann die Verbindung.",
       "noteNewer": "NexQ benötigt ein neueres Claude Code. Aktualisieren Sie es und prüfen Sie dann die Verbindung."
     },
-    "codexApiKey": "Diese Codex-Anmeldung verwendet einen API-Schlüssel. NexQ benötigt Codex, angemeldet mit Ihrem ChatGPT-Konto: Führen Sie `codex login` aus und wählen Sie Sign in with ChatGPT."
+    "codexApiKey": "Diese Codex-Anmeldung verwendet einen API-Schlüssel. NexQ benötigt eine Codex-Anmeldung mit Ihrem ChatGPT-Konto: Führen Sie `codex login` aus und wählen Sie „Sign in with ChatGPT“."
   },
   "actionItems": {
     "none": "Im Meeting wurden keine Aufgaben gefunden",
@@ -261,7 +261,7 @@
     "captureFailed": "Der Bildschirm konnte nicht aufgenommen werden"
   },
   "vocabulary": {
-    "dropped": "Deepgram hat Ihr Vokabular nicht akzeptiert: Dieses Meeting läuft ohne es"
+    "dropped": "Deepgram hat Ihr Vokabular nicht akzeptiert: Dieses Meeting läuft ohne Vokabular."
   },
   "export": {
     "done": "Erfolgreich exportiert",
@@ -338,7 +338,7 @@
       "room": "Raum"
     },
     "webSpeechAdvice": "Wählen Sie eine Sprache (sie gilt sofort) oder einen anderen Anbieter für „{{side}}“.",
-    "webSpeechStopped": "Transkription beendet für „{{side}}“: Web Speech kann die Sprache nicht erkennen. {{advice}}",
+    "webSpeechStopped": "Transkription für „{{side}}“ beendet: Web Speech kann die Sprache nicht erkennen. {{advice}}",
     "webSpeechNotStarted": "„{{side}}“ wird nicht transkribiert: Web Speech kann die Sprache nicht erkennen. {{advice}}"
   },
   "scope": {

@@ -11,7 +11,7 @@
   },
   "editor": {
     "loading": "Gesprächspunkte werden geladen",
-    "loadFailed": "Die Gesprächspunkte wurden nicht geladen",
+    "loadFailed": "Die Gesprächspunkte konnten nicht geladen werden",
     "importMarkdown": "Markdown importieren",
     "allNotes": "Alle Notizen",
     "newNote": "Neue Notiz",
@@ -20,7 +20,7 @@
     "sortButton": "Notizen sortieren: {{sort}}",
     "noMatch": "Keine Notiz passt zu „{{query}}“.",
     "emptyTitle": "Schreiben Sie Ihre ersten Gesprächspunkte",
-    "emptyBody": "Was Sie sagen möchten, während eines Gesprächs vor Ihnen.",
+    "emptyBody": "Was Sie sagen möchten, während eines Gesprächs vor Augen.",
     "writeNote": "Notiz schreiben",
     "copyTitle": "In einen anderen Arbeitsbereich kopieren",
     "copyDescription": "Eine Kopie von „{{title}}“ wird dem gewählten Arbeitsbereich hinzugefügt. Das Original bleibt hier.",
@@ -71,7 +71,7 @@
     "useAsContext": "Als KI-Kontext verwenden",
     "contextInfoLabel": "die Verwendung dieser Notiz als KI-Kontext",
     "contextInfo": "Live-Antworten und der Chat im Arbeitsbereich können auf diese Notiz zurückgreifen.",
-    "moreMenu": "Mehr zu dieser Notiz",
+    "moreMenu": "Weitere Aktionen für diese Notiz",
     "exportMarkdown": "Als Markdown exportieren",
     "copyMarkdown": "Markdown kopieren",
     "copied": "Kopiert",
@@ -118,10 +118,10 @@
   },
   "section": {
     "title": "Gesprächspunkte",
-    "info": "Notizen, die Sie während eines Gesprächs vor sich haben möchten und auf die Antworten zurückgreifen können, wenn Sie Als KI-Kontext verwenden einschalten.",
+    "info": "Notizen, die Sie während eines Gesprächs vor sich haben möchten und auf die Antworten zurückgreifen können, wenn Sie „Als KI-Kontext verwenden“ einschalten.",
     "infoLabel": "die Gesprächspunkte",
     "newNote": "Neue Notiz",
-    "loadFailed": "Die Gesprächspunkte wurden nicht geladen: {{error}}",
+    "loadFailed": "Die Gesprächspunkte konnten nicht geladen werden: {{error}}",
     "none": "Noch keine Notizen.",
     "notes": "Notizen",
     "kind": "Notiz",
@@ -166,8 +166,8 @@
   },
   "richEditor": {
     "placeholder": "Schreiben Sie, was Sie sagen möchten",
-    "counts_one": "{{count}} Wort, etwa {{time}} zum Sagen",
-    "counts_other": "{{count}} Wörter, etwa {{time}} zum Sagen"
+    "counts_one": "{{count}} Wort, etwa {{time}} Sprechzeit",
+    "counts_other": "{{count}} Wörter, etwa {{time}} Sprechzeit"
   },
   "time": {
     "seconds": "{{n}} s",
@@ -177,9 +177,9 @@
   },
   "panelEmpty": {
     "loading": "Ihre Notizen werden geladen",
-    "loadFailed": "Ihre Notizen wurden nicht geladen",
+    "loadFailed": "Ihre Notizen konnten nicht geladen werden",
     "title": "Schreiben Sie Ihre ersten Gesprächspunkte",
-    "body": "Halten Sie vor sich, was Sie sagen möchten. NexQ kann Ihrer Stimme folgen und abhaken, was Sie behandelt haben.",
+    "body": "Haben Sie vor Augen, was Sie sagen möchten. NexQ kann Ihrer Stimme folgen und abhaken, was Sie behandelt haben.",
     "write": "Notiz schreiben"
   },
   "promptEditor": {
@@ -203,7 +203,7 @@
     "wpm": "{{wpm}} Wörter pro Minute",
     "following": "Folgt Ihnen",
     "unsure": "Hört zu",
-    "lost": "Die Stelle ging verloren. Scrollen Sie, um sie zu zeigen.",
+    "lost": "Stelle verloren. Scrollen Sie dorthin, um sie zu zeigen.",
     "paused": "Wartet auf Sie"
   },
   "offers": {
@@ -227,7 +227,7 @@
     "wpmValue": "{{n}} Wörter pro Minute",
     "speedNote": "Die Geschwindigkeit wird in Wörtern pro Minute angegeben und vom automatischen Scrollen verwendet.",
     "tickSaid": "Gesagtes abhaken",
-    "tickSaidDefault": "Zeilen setzen sich zurück, sobald Sie sie sagen. Klicken Sie auf einen Haken, um ihn zu ändern.",
+    "tickSaidDefault": "Zeilen treten zurück, sobald Sie sie sagen. Klicken Sie auf einen Haken, um ihn zu ändern.",
     "suggest": "Vorschlagen, wo ich bin",
     "suggestHint": "Wenn Sie zu einem anderen Punkt abschweifen, wird ein Sprung angeboten, statt von selbst weiterzugehen.",
     "textStyle": "Textstil",
@@ -281,8 +281,8 @@
       "ko": "Koreanisch",
       "other": "dieser Sprache"
     },
-    "rephrased": "Haken verpassen umformulierte Zeilen in {{name}} oft.",
-    "missed": "In {{name}} können Haken verpasst werden."
+    "rephrased": "In {{name}} werden umformulierte Zeilen oft nicht abgehakt.",
+    "missed": "In {{name}} werden Zeilen eventuell nicht abgehakt."
   },
   "voice": {
     "inPerson": "In einem Meeting vor Ort wird nur der Raum transkribiert, daher ist Ihre eigene Stimme nicht getrennt.",
@@ -300,13 +300,13 @@
     "reorder": "Ziehen Sie, um diese Notiz zu verschieben, oder verwenden Sie die Pfeiltasten nach oben und unten. Die Reihenfolge gilt nur für die manuelle Sortierung.",
     "rowActions": "Diese Notiz duplizieren, in einen anderen Arbeitsbereich kopieren, verschieben oder löschen.",
     "moreMenu": "Diese Notiz als Markdown exportieren oder in die Zwischenablage kopieren.",
-    "pause": "Hält an, dass die Notiz von selbst scrollt.",
+    "pause": "Hält das automatische Scrollen der Notiz an.",
     "play": "Scrollt die Notiz von selbst, mit der in den Leseeinstellungen festgelegten Geschwindigkeit.",
     "tick": "Markiert diese Zeile als gesagt oder nicht gesagt. Ein anhand Ihrer Stimme gesetzter Haken lässt sich hier rückgängig machen."
   },
   "store": {
     "noteVanished": "Diese Notiz wurde in einem anderen Fenster gelöscht.",
-    "couldNotSave": "Konnte nicht gespeichert werden",
+    "couldNotSave": "Speichern nicht möglich",
     "changedElsewhere": "In einem anderen Fenster geändert",
     "deletedElsewhere": "Diese Notiz wurde in einem anderen Fenster gelöscht"
   }

@@ -12,8 +12,8 @@
     "body": "Wie lange die Engine im Vergleich zum Audio braucht. 0,2 bedeutet, dass eine Minute Audio etwa 12 Sekunden dauert. Alles unter 1,0 hält mit einem Live-Meeting Schritt."
   },
   "liveVsFiles": {
-    "term": "Live und Nur Dateien",
-    "body": "Ein Live-Modell folgt einem Meeting, während es stattfindet. Ein Modell mit Nur Dateien liest eine fertige Aufnahme, nutzen Sie es also für Importe und Erneut transkribieren."
+    "term": "Live und „Nur Dateien“",
+    "body": "Ein Live-Modell folgt einem Meeting, während es stattfindet. Ein „Nur Dateien“-Modell liest eine fertige Aufnahme, nutzen Sie es also für Importe und „Erneut transkribieren“."
   },
   "partialFinal": {
     "term": "Vorläufiger und endgültiger Text",
@@ -117,10 +117,10 @@
   },
   "librispeechFleurs": {
     "term": "LibriSpeech und FLEURS",
-    "body": "Öffentliche Sätze von Testaufnahmen, an denen Engines bewertet werden. LibriSpeech sind englische Hörbücher, FLEURS deckt viele Sprachen ab."
+    "body": "Öffentliche Sammlungen von Testaufnahmen, an denen Engines bewertet werden. LibriSpeech sind englische Hörbücher, FLEURS deckt viele Sprachen ab."
   },
   "tokens": {
     "term": "Tokens",
-    "body": "Die kleinen Textstücke, die ein KI-Modell liest und schreibt, etwa drei Viertel eines Wortes pro Token. Anbieter zählen und berechnen danach."
+    "body": "Die kleinen Textstücke, die ein KI-Modell liest und schreibt, etwa drei Viertel eines Wortes pro Token. Anbieter zählen sie und rechnen danach ab."
   }
 }

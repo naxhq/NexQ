@@ -48,7 +48,7 @@
     },
     "openrouter": {
       "description": "Gateway für mehrere Anbieter",
-      "help": "Ein Schlüssel, der Modelle vieler Unternehmen erreicht. Die Preise unterscheiden sich je Modell, und der Text geht über OpenRouter an den Hersteller des Modells."
+      "help": "Ein einziger Schlüssel für Modelle vieler Unternehmen. Die Preise unterscheiden sich je Modell, und der Text geht über OpenRouter an den Hersteller des Modells."
     },
     "custom": {
       "description": "Ihr eigener Endpunkt",
@@ -107,7 +107,7 @@
       "label": "Verbindung testen",
       "description": "Adresse und Schlüssel prüfen, bevor Sie sich darauf verlassen",
       "button": "Verbindung testen",
-      "help": "Sendet eine winzige Anfrage an {{provider}}, um zu sehen, ob es antwortet. Vom Text Ihres Meetings wird nichts gesendet."
+      "help": "Sendet eine winzige Anfrage an {{provider}}, um zu prüfen, ob der Anbieter antwortet. Vom Text Ihres Meetings wird nichts gesendet."
     },
     "load": {
       "label": "Verfügbare Modelle",
@@ -140,7 +140,7 @@
     "legend": {
       "before": "Preise gelten pro Million",
       "tokens": "Tokens",
-      "after": ". „ctx“ ist, wie viel Text ein Modell auf einmal lesen kann, „max“, wie viel es in einer Antwort schreiben kann."
+      "after": ". „ctx“ gibt an, wie viel Text ein Modell auf einmal lesen kann, „max“, wie viel es in einer Antwort schreiben kann."
     },
     "filters": {
       "search": {
@@ -171,7 +171,7 @@
       },
       "reasoning": {
         "label": "Schlussfolgern",
-        "help": "Nur Modelle, die vor dem Antworten Schritt für Schritt denken. Besser bei schwierigen Fragen, langsamer im Start."
+        "help": "Nur Modelle, die vor dem Antworten Schritt für Schritt denken. Besser bei schwierigen Fragen, langsamer beim Start."
       },
       "web": {
         "label": "Websuche",
@@ -200,7 +200,7 @@
       "clearHelp": "Leert diese Liste. Das verwendete Modell ändert sich nicht.",
       "useHelp": "{{name}} erneut verwenden.",
       "remove": "{{name}} aus „Zuletzt verwendet“ entfernen",
-      "removeHelp": "Nimmt {{name}} aus dieser Liste."
+      "removeHelp": "Entfernt {{name}} aus dieser Liste."
     },
     "card": {
       "free": "Kostenlos",
@@ -210,8 +210,8 @@
       "tools": "Werkzeuge",
       "reasoning": "Schlussfolgern",
       "web": "Web",
-      "perMillionIn": "/M ein",
-      "perMillionOut": "/M aus",
+      "perMillionIn": "/M Eingabe",
+      "perMillionOut": "/M Ausgabe",
       "ctx": " ctx",
       "max": " max",
       "freePerMeeting": "Kostenlos / Meeting",
@@ -219,8 +219,8 @@
       "useHelp": "{{name}} als Modell für Antworten verwenden.",
       "favorite": "{{name}} zu Favoriten hinzufügen",
       "unfavorite": "{{name}} aus Favoriten entfernen",
-      "favoriteHelp": "Heftet dieses Modell oben an die Favoritenliste.",
-      "unfavoriteHelp": "Nimmt dieses Modell aus der Favoritenliste."
+      "favoriteHelp": "Heftet dieses Modell oben an die Favoritenliste an.",
+      "unfavoriteHelp": "Entfernt dieses Modell aus der Favoritenliste."
     }
   }
 }
