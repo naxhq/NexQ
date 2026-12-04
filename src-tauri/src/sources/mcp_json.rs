@@ -256,7 +256,7 @@ pub fn unique_key(name: &str, taken: &[String]) -> String {
     }
     let mut key = base.clone();
     let mut n = 2;
-    while taken.iter().any(|t| *t == key) {
+    while taken.contains(&key) {
         key = format!("{base}-{n}");
         n += 1;
     }

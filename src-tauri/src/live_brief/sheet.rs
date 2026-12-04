@@ -144,7 +144,7 @@ fn capitalised_words(s: &str) -> Vec<String> {
             }
             let end_byte = if i < chars.len() { chars[i].0 } else { s.len() };
             let w = s[chars[start].0..end_byte].trim_matches(|c| c == '\'' || c == '’');
-            let base: String = w.split(|c| c == '\'' || c == '’').next().unwrap_or(w).to_string();
+            let base: String = w.split(['\'', '’']).next().unwrap_or(w).to_string();
             let first_upper = base.chars().next().map(|f| f.is_uppercase() && !is_cjk(f)).unwrap_or(false);
             if first_upper && base.chars().count() >= 2 {
                 let lower = base.to_lowercase();

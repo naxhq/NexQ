@@ -809,7 +809,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 }
                 // an agent opens meetings and its folders itself: no keyword passages of them
                 if let Some(ag) = &input.agentic {
-                    if p.kind == "transcript" || (p.kind == "folder" && ag.folders.iter().any(|f| *f == p.ref_id)) {
+                    if p.kind == "transcript" || (p.kind == "folder" && ag.folders.contains(&p.ref_id)) {
                         return false;
                     }
                 }
@@ -977,7 +977,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let mut card_blocks: Vec<String> = Vec::new();
     let mut body_blocks: Vec<String> = Vec::new();
     let mut whole_blocks: Vec<String> = Vec::new();
-    for (n, (mut it, text)) in body_items.into_iter().zip(body_texts.into_iter()).enumerate() {
+    for (n, (mut it, text)) in body_items.into_iter().zip(body_texts).enumerate() {
         let meta = meeting_meta(&input.meetings, &it);
         let label = cite(&it.kind, &it.ref_id, &it.sub_ref, &it.title, it.start_ms, None);
         let when = match (meta, it.start_ms) {
@@ -1252,7 +1252,7 @@ pub fn validate_citations(answer: &str, plan: &ContextPlan) -> ValidatedAnswer {
             continue;
         };
         let inner: String = chars[i + 1..i + 1 + rel].iter().collect();
-        let parts: Vec<&str> = inner.split(|c: char| c == ',' || c == ';').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
+        let parts: Vec<&str> = inner.split([',', ';']).map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
         let labels: Vec<Option<usize>> = parts.iter().map(|p| parse_label(p)).collect();
         if parts.is_empty() || labels.iter().any(|l| l.is_none()) {
             // not a citation bracket

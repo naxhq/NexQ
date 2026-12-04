@@ -241,7 +241,7 @@ fn clean_summary(summary: &str) -> String {
         let cut: String = out.chars().take(SUMMARY_CAP_CHARS).collect();
         // end at the last sentence end when there is one in the second half
         let end = cut
-            .rfind(|c| matches!(c, '.' | '!' | '?' | '。' | '！' | '？'))
+            .rfind(['.', '!', '?', '。', '！', '？'])
             .filter(|i| *i > cut.len() / 2)
             .map(|i| i + cut[i..].chars().next().map_or(1, |c| c.len_utf8()))
             .unwrap_or(cut.len());

@@ -106,7 +106,7 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
     // across the asynchronous SDK probe.
     if provider_type == STTProviderType::AzureMaiStreaming {
         let (key, region) = get_azure_mai_credentials(&state)?;
-        return crate::stt::azure_mai_streaming::test_azure_mai_connection(app, key, region).await.map_err(UserError::from);
+        return crate::stt::azure_mai_streaming::test_azure_mai_connection(app, key, region).await;
     }
 
     // Initialize STTRouter if needed

@@ -1237,7 +1237,6 @@ pub async fn write_export_file(
     let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore)?;
     crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
         .map(|p| p.to_string_lossy().to_string())
-        .map_err(UserError::from)
 }
 
 #[command]

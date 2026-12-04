@@ -192,7 +192,7 @@ mod tests {
         let d = dir("norestore");
         fs::write(d.join("nexq-settings.json"), "").unwrap(); // empty = unreadable
         let found = guard(&d, 7);
-        assert_eq!(found[0].restored, false);
+        assert!(!found[0].restored);
         assert!(!d.join("nexq-settings.json").exists());
         assert_eq!(fs::read_to_string(d.join(found[0].kept_as.clone().unwrap())).unwrap(), "");
         // A bad good copy is not used either, and valid JSON that is not an object is unreadable.

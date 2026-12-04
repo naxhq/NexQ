@@ -452,7 +452,7 @@ fn translate_blocking(text: &str, model: &mut LoadedModel) -> Result<String, Str
             ndarray::ArrayD::zeros(ndarray::IxDyn(&[1, model.num_heads, 0, model.head_dim]))
         }).collect();
 
-        for (name, arr) in model.past_kv_names.iter().zip(empty_kv_vecs.into_iter()) {
+        for (name, arr) in model.past_kv_names.iter().zip(empty_kv_vecs) {
             let tensor = ort::value::Tensor::from_array(arr)
                 .map_err(|e| format!("past_kv tensor '{}': {}", name, e))?;
             decoder_inputs.push((name.clone().into(), tensor.into()));

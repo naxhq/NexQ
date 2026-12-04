@@ -364,7 +364,7 @@ fn the_buffer_is_reserved_from_the_length_the_file_states() {
     let decoded = decode(&path);
     assert!(decoded.samples.capacity() >= 48_000, "capacity {}", decoded.samples.capacity());
     assert!(decoded.samples.capacity() <= 48_000 + 16_000 + 2_000, "reserved about the length plus a second: {}", decoded.samples.capacity());
-    assert_eq!(Sink::new(16_000, 1, 32_000).out.capacity() >= 32_000, true);
-    assert_eq!(Sink::new(16_000, 1, 0).out.capacity() >= 16_000, true, "a second for a file that does not say");
+    assert!(Sink::new(16_000, 1, 32_000).out.capacity() >= 32_000);
+    assert!(Sink::new(16_000, 1, 0).out.capacity() >= 16_000, "a second for a file that does not say");
     let _ = std::fs::remove_dir_all(&dir);
 }

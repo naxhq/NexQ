@@ -413,7 +413,7 @@ impl TranslationRouter {
         }
         let mut chunks = Vec::new();
         let mut current = String::new();
-        for sentence in text.split_inclusive(|c| c == '.' || c == '!' || c == '?') {
+        for sentence in text.split_inclusive(['.', '!', '?']) {
             if current.len() + sentence.len() > max_chars && !current.is_empty() {
                 chunks.push(std::mem::take(&mut current));
             }
