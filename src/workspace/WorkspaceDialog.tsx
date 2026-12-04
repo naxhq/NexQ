@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getIndexStatus } from "../lib/ipc";
 import { Dialog, ColorSwatches, Select, Switch, Button } from "../ui";
 import { VoiceprintMark } from "../voiceprint";
 import i18n, { useT } from "../i18n";
 import { useMeetingScenarios } from "../stores/scenarioStore";
-import { useAutomaticModel } from "../models/useAutomaticModel";
 import { GENERAL_ID, useWorkspaceStore } from "../stores/workspaceStore";
 import { workspaceDisplayName } from "../lib/displayNames";
 import type { AIScenario, WorkspaceDetail, WorkspaceSummary } from "../lib/types";
 import { fieldClass, hintClass, labelClass } from "./styles";
-import { RecapRetry } from "./RecapRetry";
 
 export interface WorkspaceFormValues {
   name: string;
@@ -20,7 +17,6 @@ export interface WorkspaceFormValues {
   keep_separate: boolean;
   default_scenario: AIScenario | null;
   makeDefault: boolean;
-  recaps_with_ai: boolean;
 }
 
 /** How many things General holds, said once, for the "Also use General" line. */
@@ -31,27 +27,6 @@ export function generalCounts(general: Pick<WorkspaceSummary, "item_count"> | un
 }
 
 const NO_SCENARIO = "__none";
-
-/**
- * What the recaps switch does, exactly as the backend does it: when it runs, how many, never in a
- * meeting, which model, what is sent, and who reads a recap.
- */
-export function recapsDescription(model: string): string {
-  return i18n.t("workspace:dialog.recapsDescription", { model });
-}
-
-/** "3 recaps failed: no key": what went wrong, with the latest reason, said plainly. */
-export function recapFailureLine(failed: { count: number; reason: string | null } | null | undefined): string | null {
-  if (!failed || !failed.count) return null;
-  return failed.reason ? i18n.t("workspace:dialog.recapFailedReason", { count: failed.count, reason: failed.reason }) : i18n.t("workspace:dialog.recapFailed", { count: failed.count });
-}
-
-/** "12 meetings have an AI recap": the count from the index, said plainly. */
-export function recapCountLine(count: number | null | undefined): string | null {
-  if (count === null || count === undefined) return null;
-  if (count === 0) return i18n.t("workspace:dialog.recapNone");
-  return i18n.t("workspace:dialog.recapCount", { count });
-}
 
 /**
  * One calm dialog for a new workspace or the settings of an existing one.
@@ -70,27 +45,6 @@ export function WorkspaceDialog({
 }) {
   const t = useT("workspace");
   const unavailable = useWorkspaceStore((s) => s.unavailable);
-  const automatic = useAutomaticModel(null).model;
-  const [recapCount, setRecapCount] = useState<number | null>(null);
-  const [recapFailed, setRecapFailed] = useState<{ count: number; reason: string | null } | null>(null);
-  // How many meetings already have an AI recap (from the index; older backends do not say).
-  const editedId = workspace?.id;
-  useEffect(() => {
-    if (!open || !editedId) return;
-    let live = true;
-    setRecapCount(null);
-    getIndexStatus(editedId)
-      .then((s) => {
-        if (!live) return;
-        setRecapCount(typeof s?.ai_recaps === "number" ? s.ai_recaps : null);
-        setRecapFailed(s?.ai_recaps_failed ?? null);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [open, editedId]);
-  const recapLine = recapCountLine(recapCount);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const create = useWorkspaceStore((s) => s.create);
   const update = useWorkspaceStore((s) => s.update);
@@ -113,7 +67,6 @@ export function WorkspaceDialog({
       keep_separate: workspace?.keep_separate ?? false,
       default_scenario: workspace?.default_scenario ?? null,
       makeDefault: workspace?.is_default ?? false,
-      recaps_with_ai: false,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [workspace?.id],
@@ -139,7 +92,6 @@ export function WorkspaceDialog({
   // The instructions arrive with the detail: they fill in unless the person already typed.
   useEffect(() => {
     if (open && matching && !instructionsTouched.current) setV((cur) => ({ ...cur, instructions: matching.instructions }));
-    if (open && matching) setV((cur) => ({ ...cur, recaps_with_ai: matching.recaps_with_ai }));
   }, [open, matching]);
 
   const set = <K extends keyof WorkspaceFormValues>(key: K, value: WorkspaceFormValues[K]) => setV((cur) => ({ ...cur, [key]: value }));
@@ -176,9 +128,7 @@ export function WorkspaceDialog({
       };
       // Instructions are only sent once the matching detail is in: never an empty field that was just not loaded yet.
       const withInstructions = editing && !matching ? patch : { ...patch, instructions: v.instructions };
-      // Recaps are a separate switch of the detail: sent only once it is loaded (a new workspace starts with it off).
-      const withRecaps = editing && matching ? { ...withInstructions, recaps_with_ai: v.recaps_with_ai } : withInstructions;
-      const saved = editing ? await update(workspace.id, withRecaps) : await create({ ...withInstructions, id: draftId });
+      const saved = editing ? await update(workspace.id, withInstructions) : await create({ ...withInstructions, id: draftId });
       if (v.makeDefault && !saved.is_default) await makeDefault(saved.id);
       onClose(saved);
     } catch (e) {
@@ -320,21 +270,6 @@ export function WorkspaceDialog({
               description={t("dialog.keepSeparateHint")}
             />
           )}
-          {editing && (
-            <Switch
-              checked={v.recaps_with_ai}
-              onChange={(c) => set("recaps_with_ai", c)}
-              disabled={detailPending}
-              label={t("dialog.recapsLabel")}
-              description={
-                <>
-                  {recapsDescription(automatic?.label ? t("dialog.modelAutomatic", { label: automatic.label }) : t("dialog.modelCheapest"))}
-                  {recapLine && <span className="mt-1 block font-medium text-foreground">{recapLine}</span>}
-                </>
-              }
-            />
-          )}
-          {editedId && <RecapRetry workspaceId={editedId} failed={recapFailed} onChange={(f, n) => { setRecapFailed(f); if (n !== null) setRecapCount(n); }} />}
           <Switch
             checked={v.makeDefault}
             onChange={(c) => set("makeDefault", c)}

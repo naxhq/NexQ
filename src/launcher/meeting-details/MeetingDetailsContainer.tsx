@@ -10,6 +10,8 @@ import { useConfigStore } from "../../stores/configStore";
 import { useMeetingStats } from "../../hooks/useMeetingStats";
 import { useTranscriptSearch } from "../../hooks/useTranscriptSearch";
 import { useSummaryGeneration } from "../../hooks/useSummaryGeneration";
+import { useSummaryStatus, useSummaryStatusStore } from "../../stores/summaryStatusStore";
+import { cancelBackgroundSummary } from "../../lib/autoSummary";
 import { useMeetingAiPrivate } from "../../lib/meetingPrivacy";
 import { useTranscriptEditing } from "../../hooks/useTranscriptEditing";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
@@ -25,7 +27,6 @@ import { useBookmarkStore } from "../../stores/bookmarkStore";
 import { useActionItemStore } from "../../stores/actionItemStore";
 import { useSpeakerStore } from "../../stores/speakerStore";
 import { MeetingHeader } from "./MeetingHeader";
-import { RecapBlock } from "./RecapBlock";
 import { rawIndexAtMs } from "./momentIndex";
 import { MeetingTabBar, type MeetingTab } from "./MeetingTabBar";
 import { TranscriptView } from "./TranscriptView";
@@ -350,6 +351,24 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     );
   });
   const guardedSummary = useMemo(() => ({ ...summaryGeneration, generate: async () => askFirst(() => void summaryGeneration.generate()) }), [summaryGeneration, askFirst]);
+  // A summary NexQ writes without this view (after the meeting, or from the meeting's menu): shown here as
+  // being written, or as the normal error state with Try again when it failed. Nothing retries by itself.
+  const outside = useSummaryStatus(meetingId);
+  const summaryView = useMemo(() => {
+    if (meeting?.summary || guardedSummary.isGenerating || guardedSummary.error) return guardedSummary;
+    if (outside.writing) return { ...guardedSummary, isGenerating: true, streamedContent: "", cancel: () => cancelBackgroundSummary(meetingId) };
+    if (outside.failure) {
+      return {
+        ...guardedSummary,
+        error: i18n.t("meeting:summary.autoFailed", { reason: outside.failure }),
+        generate: async () => {
+          useSummaryStatusStore.getState().clearFailure(meetingId);
+          await guardedSummary.generate();
+        },
+      };
+    }
+    return guardedSummary;
+  }, [meeting?.summary, guardedSummary, outside.writing, outside.failure, meetingId]);
   const guardedExtraction = useMemo(() => ({ ...actionExtraction, extract: async () => askFirst(() => void actionExtraction.extract()) }), [actionExtraction, askFirst]);
   // "Ask this meeting" is for finished meetings (not the running one, not demo).
   const showAsk = !isDemoActive && !isActiveMeeting;
@@ -624,8 +643,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         </div>
         {activeTab === "summary" && (
           <>
-            {!meeting.summary && <RecapBlock meetingId={meetingId} />}
-            <SummaryView meeting={meeting} generation={guardedSummary} onExport={handleExport} />
+            <SummaryView meeting={meeting} generation={summaryView} onExport={handleExport} />
           </>
         )}
         {activeTab === "notes" && (

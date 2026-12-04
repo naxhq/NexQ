@@ -67,7 +67,7 @@
     "noticePins": "Les éléments épinglés peuvent utiliser un quart du budget. Certains seraient raccourcis ou laissés de côté.",
     "noticeMemory": "La mémoire enregistrée est limitée à {{tokens}} jetons. Une partie serait laissée de côté.",
     "noticeInstructions": "Les instructions de l'espace de travail sont longues ; la fin serait coupée après {{tokens}} jetons.",
-    "recapsSent": "Récapitulatifs de réunions envoyés avec chaque question"
+    "summariesSent": "Résumés de réunions envoyés avec chaque question"
   },
   "help": {
     "clone": "Crée une copie de la configuration de cet espace de travail : couleur, instructions, fichiers, dossiers et outils. Les réunions, les chats et la mémoire ne sont pas copiés.",
@@ -386,7 +386,9 @@
     "deleteConfirm_other": "Supprimer {{count}} réunions",
     "privateFailed": "Impossible de modifier l'usage de cette réunion par l'IA : {{error}}",
     "keptOutOfAi": "Cette réunion est gardée hors de l'IA",
-    "allowedForAi": "L'IA peut de nouveau utiliser cette réunion"
+    "allowedForAi": "L'IA peut de nouveau utiliser cette réunion",
+    "summaryStarted": "Rédaction du résumé en cours. Il est enregistré avec la réunion.",
+    "summaryFailed": "Impossible de rédiger le résumé : {{error}}"
   },
   "chip": {
     "noticeHome": "Les réponses utilisent désormais {{name}}. Ce qui a déjà été dit reste dans cet appel.",
@@ -415,13 +417,6 @@
     "looking": "Recherche du fichier",
     "note": "Ce fichier est lu depuis le dossier de votre bibliothèque. Ouvrir le dossier l'affiche dans votre explorateur de fichiers.",
     "revealFailed": "Impossible d'ouvrir le dossier : {{error}}"
-  },
-  "recap": {
-    "allWritten": "Tous les récapitulatifs sont rédigés.",
-    "someWritten": "{{written}} rédigés, {{left}} toujours en échec.",
-    "failedAgain": "Ils ont de nouveau échoué.",
-    "tryFailed": "Impossible de réessayer : {{error}}",
-    "trying": "Nouvel essai"
   },
   "unfiled": {
     "filedSome": "{{done}} classées dans {{name}}. {{failed}} n'ont pas pu être déplacées.",
@@ -461,17 +456,6 @@
     "generalCount_one": "Général a {{count}} fichier ou outil que vous pouvez utiliser ici. Ses réunions et ses chats restent dans Général.",
     "generalCount_many": "Général a {{count}} de fichiers et d'outils que vous pouvez utiliser ici. Ses réunions et ses chats restent dans Général.",
     "generalCount_other": "Général a {{count}} fichiers et outils que vous pouvez utiliser ici. Ses réunions et ses chats restent dans Général.",
-    "recapsDescription": "Désactivé par défaut. Quand une réunion se termine ici, et pour 5 réunions au plus qui n'en ont pas à l'ouverture de cet espace de travail, un appel à l'IA rédige un court récapitulatif à partir de la transcription. Il ne s'exécute jamais pendant une réunion, utilise {{model}} et lui envoie la transcription de cette réunion. Les réunions qui ont déjà un résumé sont laissées de côté. Un récapitulatif en échec n'est pas retenté tant que la transcription ne change pas, que vous ne relancez pas l'analyse ou que vous ne choisissez pas Réessayer. Le chat lit d'abord les récapitulatifs quand il parcourt de nombreuses réunions.",
-    "recapFailed_one": "{{count}} récapitulatif en échec.",
-    "recapFailed_many": "{{count}} de récapitulatifs en échec.",
-    "recapFailed_other": "{{count}} récapitulatifs en échec.",
-    "recapFailedReason_one": "{{count}} récapitulatif en échec : {{reason}}.",
-    "recapFailedReason_many": "{{count}} de récapitulatifs en échec : {{reason}}.",
-    "recapFailedReason_other": "{{count}} récapitulatifs en échec : {{reason}}.",
-    "recapNone": "Aucune réunion ici n'a encore de récapitulatif IA.",
-    "recapCount_one": "{{count}} réunion a un récapitulatif IA.",
-    "recapCount_many": "{{count}} de réunions ont un récapitulatif IA.",
-    "recapCount_other": "{{count}} réunions ont un récapitulatif IA.",
     "nameRequired": "Donnez-lui un nom.",
     "noPreset": "Aucun préréglage, utiliser le mien",
     "titleGeneral": "Général",
@@ -495,9 +479,6 @@
     "alsoGeneralOff": "Désactivé tant que cet espace de travail est gardé à part.",
     "keepSeparate": "Garder à part",
     "keepSeparateHint": "Bloque l'emprunt dans les deux sens et ne se mélange jamais à Général.",
-    "recapsLabel": "Préparer les récapitulatifs avec l'IA",
-    "modelAutomatic": "le modèle automatique, {{label}}",
-    "modelCheapest": "le modèle le moins cher que vous avez configuré",
     "makeDefaultIsDefault": "Les nouvelles réunions lancées depuis le raccourci, la zone de notification et la détection d'appel démarrent ici. Définissez un autre espace de travail par défaut pour changer cela.",
     "makeDefaultHint": "Les nouvelles réunions lancées depuis le raccourci, la zone de notification et la détection d'appel démarrent ici.",
     "unavailable": "Les espaces de travail ne sont pas disponibles pour le moment, les modifications risquent donc de ne pas être conservées."

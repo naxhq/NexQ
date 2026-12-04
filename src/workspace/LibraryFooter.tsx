@@ -1,12 +1,10 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { CheckCircle2, FlaskConical, Loader2, TriangleAlert, Zap } from "lucide-react";
 import { lazyNamed } from "../lib/lazyNamed";
 import { Button, Tooltip } from "../ui";
 import { useT } from "../i18n";
 
 const TestSearchDialog = lazyNamed(() => import("../context/TestSearchDialog"), "TestSearchDialog");
-import { getIndexStatus } from "../lib/ipc";
-import { RecapRetry, type RecapFailed } from "./RecapRetry";
 import { useConfigStore } from "../stores/configStore";
 import { useContextStore } from "../stores/contextStore";
 import { useRagStore } from "../stores/ragStore";
@@ -29,23 +27,6 @@ export function LibraryFooter({ workspaceId, progress }: { workspaceId: string; 
   const rebuildIndex = useRagStore((s) => s.rebuildIndex);
   const [rag, setRag] = useState<"idle" | "updating" | "done">("idle");
   const [testing, setTesting] = useState(false);
-  const [recapFailed, setRecapFailed] = useState<RecapFailed>(null);
-  // Where recaps are expected, say when some failed (read again when an index run ends).
-  const running = !!progress;
-  const [retried, setRetried] = useState(false);
-  useEffect(() => {
-    let live = true;
-    getIndexStatus(workspaceId)
-      .then((s) => {
-        if (!live) return;
-        setRecapFailed(s?.ai_recaps_failed ?? null);
-        if (s?.ai_recaps_failed) setRetried(true);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [workspaceId, running]);
 
   const update = async () => {
     setRag("updating");
@@ -59,7 +40,7 @@ export function LibraryFooter({ workspaceId, progress }: { workspaceId: string; 
   };
 
   const ragOn = resources.length > 0 && contextStrategy === "local_rag";
-  if (!ragOn && !progress && !recapFailed && !retried) return null;
+  if (!ragOn && !progress) return null;
 
   const hasIndex = (indexStatus?.total_chunks ?? 0) > 0;
   const label = indexStale ? t("footer.rebuild") : !hasIndex ? t("footer.build") : t("footer.update");
@@ -71,7 +52,6 @@ export function LibraryFooter({ workspaceId, progress }: { workspaceId: string; 
       <div className="px-2.5">
         <IndexingNote workspaceId={workspaceId} progress={progress ?? null} compact />
       </div>
-      <RecapRetry workspaceId={workspaceId} failed={recapFailed} onChange={(f) => setRecapFailed(f)} compact />
       {ragOn && rag === "idle" && (
         <Tooltip content={labelHelp}>
           <Button variant="ghost" size="sm" onClick={update} className={cn("w-full justify-start", indexStale && "text-warning hover:text-warning")}>

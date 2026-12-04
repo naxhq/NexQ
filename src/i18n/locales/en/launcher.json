@@ -9,7 +9,6 @@
     "live": "Live",
     "kept": "Kept. {{text}}",
     "summary": "Summary",
-    "recap": "AI recap",
     "deleteQuestion": "Delete?",
     "confirmDelete": "Confirm delete",
     "cancelDelete": "Cancel delete",
@@ -28,10 +27,11 @@
       "people": "People who spoke: {{count}}.",
       "live": "This meeting is being recorded now. Select it to go back to it.",
       "summary": "You have a summary for this meeting. Open it to read, copy or export it.",
-      "recap": "A short recap NexQ wrote so chats can use this meeting. Open the meeting to read it or write a full summary.",
       "inPerson": "Recorded in a room with one microphone, not a call on this computer.",
-      "private": "Kept out of AI. Workspace chats and recaps do not use this meeting. Right-click it to allow AI again."
-    }
+      "private": "Kept out of AI. Workspace chats and automatic summaries do not use this meeting. Right-click it to allow AI again.",
+      "summarize": "Write the summary of this meeting with your AI model, without opening it. It sends the transcript to that model."
+    },
+    "summarize": "Summarize"
   },
   "import": {
     "form": {

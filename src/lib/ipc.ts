@@ -5,7 +5,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
+  AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
@@ -474,7 +474,7 @@ export async function previewRetention(settings: RetentionConfig): Promise<Reten
 }
 
 /**
- * "Keep out of AI": a private meeting is never sent to any model (chats, recaps, suggestions, the brief, other AI apps).
+ * "Keep out of AI": a private meeting is never sent to any model (chats, summaries, suggestions, the brief, other AI apps).
  * Prefer `setMeetingAiPrivate` in `lib/meetingPrivacy`, which also updates the screens.
  */
 export async function setMeetingAiPrivateIpc(meetingId: string, privateMeeting: boolean): Promise<void> {
@@ -1558,16 +1558,6 @@ export async function listWorkspaceMeetings(
 export async function countUnfiledMeetings(): Promise<number> {
   return invoke<number>("count_unfiled_meetings");
 }
-/** Try the failed recaps of a workspace again (it runs the way opening the workspace does). */
-export async function retryRecaps(workspaceId: string): Promise<void> {
-  return invoke("retry_recaps", { workspaceId });
-}
-export async function getMeetingRecap(meetingId: string): Promise<MeetingRecap | null> {
-  return invoke<MeetingRecap | null>("get_meeting_recap", { meetingId });
-}
-export async function deleteMeetingRecap(meetingId: string): Promise<void> {
-  return invoke("delete_meeting_recap", { meetingId });
-}
 export async function getMeetingScope(meetingId: string): Promise<MeetingScope> {
   return invoke<MeetingScope>("get_meeting_scope", { meetingId });
 }
@@ -1645,7 +1635,7 @@ export async function getChatCapabilities(chatId: string): Promise<ChatCapabilit
 }
 /**
  * What the first question of a workspace with no chat yet would carry: all its meetings, an empty question,
- * the default model's window. The same report a chat's preview gives, with the real recaps (`why` says why).
+ * the default model's window. The same report a chat's preview gives, with the real meeting cards (`why` says why).
  */
 export async function previewWorkspaceContext(workspaceId: string, depth?: ContextDepth): Promise<ContextReport> {
   return invoke<ContextReport>("preview_workspace_context", { workspaceId, depth });

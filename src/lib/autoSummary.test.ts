@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount } from "./autoSummary";
+import { hasConfiguredLlm, MIN_AUTO_SUMMARY_LINES, MIN_AUTO_SUMMARY_SECONDS, shouldAutoSummarize, spokenSegmentCount } from "./autoSummary";
 import type { Meeting } from "./types";
 import type { TranscriptSegment } from "./types";
 
-const on = { autoSummary: true, hasLlm: true, spokenSegments: 3, hasSummary: false };
+const on = { autoSummary: true, hasLlm: true, spokenSegments: 12, hasSummary: false, aiPrivate: false, durationSeconds: 1800 };
 
 describe("shouldAutoSummarize", () => {
   it("runs when the setting is on, a model is set up, something was said and no summary exists", () => {
@@ -14,9 +14,18 @@ describe("shouldAutoSummarize", () => {
     ["the setting is off", { autoSummary: false }],
     ["no model is configured", { hasLlm: false }],
     ["nothing was said", { spokenSegments: 0 }],
+    ["only a few lines were said", { spokenSegments: MIN_AUTO_SUMMARY_LINES - 1 }],
+    ["the meeting was very short", { durationSeconds: MIN_AUTO_SUMMARY_SECONDS - 1 }],
     ["a summary already exists", { hasSummary: true }],
+    ["the meeting is kept out of AI", { aiPrivate: true }],
   ])("does not run when %s", (_name, change) => {
     expect(shouldAutoSummarize({ ...on, ...change })).toBe(false);
+  });
+
+  it("runs for a meeting just over the limits, and when the length or privacy is not known", () => {
+    expect(shouldAutoSummarize({ ...on, spokenSegments: MIN_AUTO_SUMMARY_LINES, durationSeconds: MIN_AUTO_SUMMARY_SECONDS })).toBe(true);
+    expect(shouldAutoSummarize({ autoSummary: true, hasLlm: true, spokenSegments: 12, hasSummary: false })).toBe(true);
+    expect(shouldAutoSummarize({ ...on, durationSeconds: null })).toBe(true);
   });
 });
 

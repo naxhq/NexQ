@@ -2,8 +2,8 @@ import { setMeetingAiPrivateIpc } from "./ipc";
 import { useMeetingStore } from "../stores/meetingStore";
 
 /**
- * "Keep out of AI": turns the switch of a meeting on or off. A private meeting's transcript, summary and recap
- * are never sent to any model: not in a chat, a recap, a suggestion, the brief, or another AI app. Saves it in
+ * "Keep out of AI": turns the switch of a meeting on or off. A private meeting's transcript, summary and extract
+ * are never sent to any model: not in a chat, an automatic summary, a suggestion, the brief, or another AI app. Saves it in
  * the backend (which also ends the sessions that could read the meeting) and shows the new state in the lists.
  * Throws when the backend refuses, so the caller can say so.
  */

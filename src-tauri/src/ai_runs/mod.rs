@@ -55,7 +55,6 @@ pub enum AiPurpose {
     Chat,
     Notes,
     Brief,
-    Recap,
     Memory,
     /// A short AI title for a meeting.
     Title,
@@ -67,7 +66,6 @@ impl AiPurpose {
             AiPurpose::Chat => "chat",
             AiPurpose::Notes => "notes",
             AiPurpose::Brief => "brief",
-            AiPurpose::Recap => "recap",
             AiPurpose::Memory => "memory",
             AiPurpose::Title => "title",
         }
@@ -81,7 +79,7 @@ impl AiPurpose {
 
     /// Structured background output wants no thinking unless the effort asks.
     fn thinks_by_default(self) -> bool {
-        matches!(self, AiPurpose::Chat | AiPurpose::Recap)
+        matches!(self, AiPurpose::Chat)
     }
 }
 

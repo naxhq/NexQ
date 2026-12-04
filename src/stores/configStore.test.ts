@@ -622,6 +622,26 @@ describe("configStore: AI titles and automatic export", () => {
     expect(store.getState().autoTrigger).toBe(false);
   });
 
+  it("an old saved config without the autoSummary key reads as ON, and leaves the other settings as saved", async () => {
+    // a config saved before "Write a summary after each meeting" had its own key
+    saved.set("llmProvider", "openai");
+    saved.set("llmModel", "gpt-4o");
+    saved.set("aiTitles", false);
+    expect(saved.has("autoSummary")).toBe(false);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().autoSummary).toBe(true);
+    expect(store.getState().aiTitles).toBe(false);
+    expect(store.getState().llmProvider).toBe("openai");
+    expect(store.getState().llmModel).toBe("gpt-4o");
+    // turning it off is saved, and a later start reads it back as OFF
+    store.getState().setAutoSummary(false);
+    await vi.waitFor(() => expect(saved.get("autoSummary")).toBe(false));
+    const again = await freshStore();
+    await again.getState().loadConfig();
+    expect(again.getState().autoSummary).toBe(false);
+  });
+
   it("an old saved config keeps everything forever: no retention key reads as Forever for both", async () => {
     saved.set("autoTrigger", false); // a config from before retention existed
     const store = await freshStore();

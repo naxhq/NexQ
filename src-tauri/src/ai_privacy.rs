@@ -1,5 +1,5 @@
 //! "Keep out of AI": a meeting the user marked private is never sent to any AI.
-//! Not its transcript, its summary or its recap, in a chat, a recap run, a
+//! Not its transcript, its summary or its extract, in a chat, an automatic summary, a
 //! suggestion, the brief, or another AI app that reads the meetings.
 //!
 //! One column on `meetings` (`ai_private`, v25) holds the switch. Every path
@@ -28,6 +28,18 @@ pub fn state_is_private(state: &crate::state::AppState, meeting_id: &str) -> boo
     let Some(db) = state.database.as_ref() else { return false };
     let Ok(guard) = db.lock() else { return false };
     is_private(guard.connection(), meeting_id)
+}
+
+/// A summary written without anyone looking (after a meeting, from a row's menu) never goes to a model for a
+/// meeting kept out of AI: the Summary tab of that meeting asks first and is the only way. `unattended` is the
+/// command's own "background" flag.
+pub fn refuses_unattended_summary(conn: &Connection, unattended: bool, meeting_id: &str) -> bool {
+    unattended && is_private(conn, meeting_id)
+}
+
+/// [`refuses_unattended_summary`] for a command that holds only the app state.
+pub fn state_refuses_unattended_summary(state: &crate::state::AppState, unattended: bool, meeting_id: &str) -> bool {
+    unattended && state_is_private(state, meeting_id)
 }
 
 /// What a command says when it refuses to give a private meeting to an AI.
@@ -68,19 +80,14 @@ pub(crate) fn fill_flags(conn: &Connection, items: &mut [crate::db::meetings::Me
     }
 }
 
-/// Turns the switch on or off. Turning it on also drops the recap an AI wrote
-/// from the transcript (the saved summary and the plain extract stay: they never
-/// leave the PC unless the meeting is sent, and a private meeting is not).
+/// Turns the switch on or off. A private meeting is never sent to a model; its saved
+/// summary and plain extract stay on the PC, and a context never includes them.
 pub fn set_private(conn: &Connection, meeting_id: &str, private: bool) -> Result<(), String> {
     let rows = conn
         .execute("UPDATE meetings SET ai_private = ?1 WHERE id = ?2", params![private as i64, meeting_id])
         .map_err(|e| format!("Couldn't change the privacy of this meeting: {e}"))?;
     if rows == 0 {
         return Err("This meeting no longer exists".to_string());
-    }
-    if private {
-        // the table is only there once workspaces ran; no card means nothing to drop
-        let _ = conn.execute("DELETE FROM meeting_cards WHERE meeting_id = ?1 AND origin = 'ai'", params![meeting_id]);
     }
     Ok(())
 }
@@ -110,31 +117,6 @@ mod tests {
     }
 
     #[test]
-    fn making_a_meeting_private_drops_its_ai_recap_and_keeps_the_other_cards() {
-        let conn = memory_db();
-        meeting(&conn, "a");
-        meeting(&conn, "b");
-        for (id, origin) in [("a", "ai"), ("b", "summary")] {
-            crate::workspace_search::cards::put_card(
-                &conn,
-                &crate::workspace_search::cards::Card {
-                    meeting_id: id.into(),
-                    recap: "recap".into(),
-                    origin: crate::workspace_search::cards::CardOrigin::parse(origin),
-                    source_hash: "h".into(),
-                    tokens: 1,
-                    updated_at: 0,
-                },
-            )
-            .unwrap();
-        }
-        set_private(&conn, "a", true).unwrap();
-        set_private(&conn, "b", true).unwrap();
-        assert!(crate::workspace_search::cards::get_card(&conn, "a").unwrap().is_none(), "the AI recap of a private meeting is gone");
-        assert!(crate::workspace_search::cards::get_card(&conn, "b").unwrap().is_some(), "the user's own summary card stays");
-    }
-
-    #[test]
     fn a_database_without_the_column_has_no_private_meetings() {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch("CREATE TABLE meetings (id TEXT PRIMARY KEY, title TEXT);").unwrap();
@@ -145,5 +127,18 @@ mod tests {
         migrate(&conn).unwrap();
         conn.execute("INSERT INTO meetings (id, title) VALUES ('a', 'A')", []).unwrap();
         assert!(!is_private(&conn, "a"), "added meetings start out not private");
+    }
+
+    #[test]
+    fn a_summary_written_without_a_view_is_refused_for_a_private_meeting_only() {
+        let conn = memory_db();
+        meeting(&conn, "open");
+        meeting(&conn, "secret");
+        set_private(&conn, "secret", true).unwrap();
+        assert!(refuses_unattended_summary(&conn, true, "secret"));
+        assert!(!refuses_unattended_summary(&conn, true, "open"));
+        // the Summary tab of the meeting itself (asks first, runs with a view) is not the unattended path
+        assert!(!refuses_unattended_summary(&conn, false, "secret"));
+        assert!(!refuses_unattended_summary(&conn, true, "ghost"));
     }
 }

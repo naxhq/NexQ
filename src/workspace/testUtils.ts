@@ -39,7 +39,7 @@ export function item(over: Partial<WorkspaceItem> = {}): WorkspaceItem {
 }
 
 export function detailOf(summary: WorkspaceSummary, items: WorkspaceItem[] = [], instructions = ""): WorkspaceDetail {
-  return { ...summary, instructions, recaps_with_ai: false, suggest_memory: false, items };
+  return { ...summary, instructions, suggest_memory: false, items };
 }
 
 export type Handler = (args: Record<string, unknown>) => unknown;

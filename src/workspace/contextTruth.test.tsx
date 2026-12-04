@@ -171,12 +171,12 @@ describe("when everything fits, all of it is sent whole", () => {
 });
 
 describe("the meetings of the library estimate", () => {
-  it("count the meetings only: the recap sizes come from the backend's own preview, so the estimate never guesses a number of recaps", () => {
+  it("count the meetings only: the summary sizes come from the backend's own preview, so the estimate never guesses a number of summaries", () => {
     const many = libraryContext({ instructions: "", items: [HUGE], meetings: 25 });
     expect(many.layers.find((l) => l.layer === "meetings")).toEqual({ layer: "meetings", available: 0, sources: 25, searched: true });
     const few = libraryContext({ instructions: "", items: [HUGE], meetings: 3 });
     expect(few.layers.find((l) => l.layer === "meetings")).toMatchObject({ sources: 3 });
-    expect(few.layers.find((l) => l.layer === "meetings")).not.toHaveProperty("recaps");
+    expect(few.layers.find((l) => l.layer === "meetings")).not.toHaveProperty("summaries");
     expect(libraryContext({ instructions: "", items: [HUGE], meetings: 0 }).layers.some((l) => l.layer === "meetings")).toBe(false);
   });
 });
@@ -200,8 +200,8 @@ const REPORT: ContextReport = {
 };
 const chat = { id: "c1", workspace_id: "acme", title: "t", provider: null, model: null, effort: null, depth: "balanced", include_meetings: true, condensed_upto: null, created_at: 1, updated_at: 1 };
 
-/** Ten recaps of different sizes, as the backend's preview names them (`preview_workspace_context`). */
-const RECAP_BARS = [900, 700, 500, 400, 300, 200, 90, 60, 40, 30].map((tokens, i) => ({
+/** Ten summaries of different sizes, as the backend's preview names them (`preview_workspace_context`). */
+const SUMMARY_BARS = [900, 700, 500, 400, 300, 200, 90, 60, 40, 30].map((tokens, i) => ({
   id: `meeting:m${i}`,
   layer: "meetings" as const,
   title: `Sync ${i}`,
@@ -211,7 +211,7 @@ const RECAP_BARS = [900, 700, 500, 400, 300, 200, 90, 60, 40, 30].map((tokens, i
   included: true,
   why: "recent" as const,
 }));
-const PREVIEW: ContextReport = { ...REPORT, estimate: true, used: 3_220 + 664, bars: [...REPORT.bars, ...RECAP_BARS] };
+const PREVIEW: ContextReport = { ...REPORT, estimate: true, used: 3_220 + 664, bars: [...REPORT.bars, ...SUMMARY_BARS] };
 
 function setup(items: WorkspaceItem[], opts: { chat?: ContextReport; preview?: ContextReport } = {}) {
   seedWorkspaces([ACME], "acme");
@@ -250,7 +250,7 @@ describe("the pre-chat numbers say they are an estimate", () => {
     const help = screen.getByRole("button", { name: "About Estimate" });
     await userEvent.click(help);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/first estimate from what the workspace holds, shown until the real numbers arrive/);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out meeting recaps and transcripts and the question itself/);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out meeting summaries and transcripts and the question itself/);
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
   });
 
@@ -284,10 +284,10 @@ describe("the pre-chat numbers say they are an estimate", () => {
 });
 
 describe("the legend says what is really sent", () => {
-  it("names the recaps (always sent) and the transcripts (searched) as two entries before the first question, with the real count and tokens from the backend's preview", async () => {
+  it("names the summaries (always sent) and the transcripts (searched) as two entries before the first question, with the real count and tokens from the backend's preview", async () => {
     setup([NOTE, FOLDER], { preview: PREVIEW });
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    await waitFor(() => expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("10 · 3.2k"));
+    await waitFor(() => expect(within(legend(container)).getByRole("button", { name: /^Meeting summaries/ })).toHaveTextContent("10 · 3.2k"));
     expect(within(legend(container)).getByRole("button", { name: /^Meeting transcripts/ })).toHaveTextContent("9.4k indexed");
     expect(legend(container).textContent).not.toMatch(/up to/i);
   });
@@ -297,35 +297,35 @@ describe("the legend says what is really sent", () => {
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/About 764/);
     expect(backend.called("preview_workspace_context")[0]?.args).toMatchObject({ workspaceId: "acme", depth: "balanced" });
-    expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("25 meetings");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting summaries/ })).toHaveTextContent("25 meetings");
     expect(legend(container).textContent).not.toMatch(/up to/i);
   });
 
-  it("explains it in the group help: recaps when it does not all fit, searched passages, everything whole when it fits", async () => {
+  it("explains it in the group help: summaries when it does not all fit, searched passages, everything whole when it fits", async () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/About 764/);
     await userEvent.click(within(legend(container)).getByRole("button", { name: "About Always sent" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(sent).toMatch(/a short recap of each of the 10 newest meetings and of older meetings that match the question/);
+    expect(sent).toMatch(/the summary of each of the 10 newest meetings and of older meetings that match the question \(a meeting without a summary sends a short extract of its transcript\)/);
     expect(sent).toMatch(/When everything fits the token budget, all of it is sent whole, transcripts included/);
     await userEvent.click(within(legend(container)).getByRole("button", { name: "About Searched when you ask" }));
     const searched = (await screen.findByRole("tooltip")).textContent ?? "";
     expect(searched).toMatch(/matching passages \(short parts\) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent/);
   });
 
-  it("is in German: the Rückblicke of the 10 newest meetings, whole transcripts when everything fits", async () => {
+  it("is in German: the Zusammenfassungen of the 10 newest meetings, whole transcripts when everything fits", async () => {
     await act(async () => {
       await setLanguage("de");
     });
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/Etwa 764 von 24k Tokens \(Schätzung\)/);
-    expect(within(legend(container)).getByRole("button", { name: /^Meeting-Rückblicke/ })).toHaveTextContent("25 Meetings");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting-Zusammenfassungen/ })).toHaveTextContent("25 Meetings");
     expect(within(legend(container)).getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("25 Meetings");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Immer gesendet" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(sent).toContain("ein kurzer Rückblick auf jedes der 10 neuesten Meetings");
+    expect(sent).toContain("die Zusammenfassung jedes der 10 neuesten Meetings");
     expect(sent).toContain("wird alles ganz gesendet, auch die Transkripte");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Wird bei Ihrer Frage durchsucht" }));
     const searched = (await screen.findByRole("tooltip")).textContent ?? "";
@@ -334,18 +334,18 @@ describe("the legend says what is really sent", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/bis die echten Zahlen da sind/);
   });
 
-  it("is in Japanese: the 振り返り of the 10 newest meetings, whole transcripts when everything fits", async () => {
+  it("is in Japanese: the 要約 of the 10 newest meetings, whole transcripts when everything fits", async () => {
     await act(async () => {
       await setLanguage("ja");
     });
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/24kトークン中およそ764トークン（見積もり）/);
-    expect(within(legend(container)).getByRole("button", { name: /^会議の振り返り(?!について)/ })).toHaveTextContent("25件の会議");
+    expect(within(legend(container)).getByRole("button", { name: /^会議の要約(?!について)/ })).toHaveTextContent("25件の会議");
     expect(within(legend(container)).getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("25件の会議");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "常に送信について" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(sent).toContain("新しい10件の会議と、質問に合う古い会議それぞれの短い振り返り");
+    expect(sent).toContain("新しい10件の会議と、質問に合う古い会議それぞれの要約");
     expect(sent).toContain("文字起こしを含めてすべてまるごと送られます");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "質問時に検索について" }));
     const searched = (await screen.findByRole("tooltip")).textContent ?? "";
@@ -368,14 +368,14 @@ describe("meetings kept out of AI", () => {
     });
     expect(line).toHaveTextContent("2 meetings kept out of AI");
     await userEvent.click(within(line).getByRole("button", { name: "About Kept out of AI" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to any AI: not in chats, recaps, suggestions or other AI apps/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to any AI: not in chats, summaries, suggestions or other AI apps/);
     expect(container.textContent).not.toContain("Salary talk");
   });
 
   it("are not shown when no meeting is private", async () => {
     setup([NOTE, FOLDER], { preview: PREVIEW });
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    await waitFor(() => expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("10 · 3.2k"));
+    await waitFor(() => expect(within(legend(container)).getByRole("button", { name: /^Meeting summaries/ })).toHaveTextContent("10 · 3.2k"));
     expect(container.querySelector("[data-private-meetings]")).toBeNull();
   });
 

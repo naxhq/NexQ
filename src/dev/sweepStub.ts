@@ -6,7 +6,7 @@
 //   &star=1                   five finished meetings, the last one just now (the star card)
 //   &ctx=empty|folders|note|both|chat|chatfull   what the General workspace's library holds, for the Context graphic:
 //                             nothing / folders and a tool / a pasted note / the note and the folders / those plus a chat
-//                             (meetings sent as recaps, transcripts searched) / a chat whose whole workspace fits (meetings whole)
+//                             (meetings sent as summaries, transcripts searched) / a chat whose whole workspace fits (meetings whole)
 //   &them=pc|app|auto|mic     what Them listens to (Settings > Audio): sound from this PC, Chrome, the call app, a microphone
 //   &you=mic2                 You on the USB microphone instead of the default one
 //   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
@@ -30,7 +30,7 @@ function iso(msAgo: number): string {
 export const SWEEP_MEETINGS = [
   { id: "m1", title: "Quarterly planning with the platform and design teams", start_time: iso(2 * HOUR), end_time: iso(HOUR), duration_seconds: 3600, segment_count: 84, has_summary: true, audio_mode: "online", ai_scenario: "team_meeting", workspace_id: "general", speaker_count: 4, keep_forever: true },
   { id: "m2", title: "Interview: senior backend engineer candidate", start_time: iso(26 * HOUR), end_time: iso(25 * HOUR), duration_seconds: 2700, segment_count: 61, has_summary: true, audio_mode: "online", ai_scenario: "interview", workspace_id: "w1", speaker_count: 2, ai_private: true },
-  { id: "m3", title: "Lecture: distributed systems consensus protocols", start_time: iso(50 * HOUR), end_time: iso(49 * HOUR), duration_seconds: 5400, segment_count: 140, has_summary: false, audio_mode: "in_person", ai_scenario: "lecture", workspace_id: "general", speaker_count: 1, has_recap: true },
+  { id: "m3", title: "Lecture: distributed systems consensus protocols", start_time: iso(50 * HOUR), end_time: iso(49 * HOUR), duration_seconds: 5400, segment_count: 140, has_summary: false, audio_mode: "in_person", ai_scenario: "lecture", workspace_id: "general", speaker_count: 1 },
   { id: "m4", title: "Untitled meeting", start_time: iso(120 * HOUR), end_time: iso(119 * HOUR), duration_seconds: 900, segment_count: 12, has_summary: false, workspace_id: "general" },
 ];
 
@@ -150,7 +150,7 @@ function ctxLibrary(mode: CtxMode | null): { items: unknown[]; instructions: str
   return { items: [...(note ? [CTX_NOTE] : []), ...(folders ? CTX_FOLDERS : [])], instructions: mode === "empty" || mode === "folders" ? "" : "Be concise." };
 }
 const CTX_CHAT = { id: "c1", workspace_id: "general", title: "Pricing question", provider: null, model: null, effort: null, depth: "balanced", include_meetings: true, condensed_upto: null, message_count: 2, created_at: 1, updated_at: 2 };
-/** Fourteen meetings of the General workspace, newest first (the ten newest get a recap with every question). */
+/** Fourteen meetings of the General workspace, newest first (the ten newest send a summary with every question). */
 const CTX_MEETING_SIZES = [180, 150, 120, 90, 70, 60, 50, 40, 30, 28, 24];
 function ctxMeetings() {
   return Array.from({ length: 14 }, (_, i) => ({
@@ -161,7 +161,7 @@ function ctxMeetings() {
 function ctxReport(full: boolean) {
   const bar = (id: string, layer: string, title: string, tokens: number, relevance = 0.7) => ({ id, layer, title, tokens, relevance, pinned: false, included: true });
   const meetings = ctxMeetings();
-  // Ladder: a recap of each of the ten newest meetings (a meeting that matched also carries its passages in the same bar).
+  // Ladder: a summary of each of the ten newest meetings (a meeting that matched also carries its passages in the same bar).
   // Full: every transcript whole.
   const meetingBars = full
     ? meetings.slice(0, 4).map((m, i) => bar(`meeting:${m.id}`, "meetings", m.title, 900 - i * 120))

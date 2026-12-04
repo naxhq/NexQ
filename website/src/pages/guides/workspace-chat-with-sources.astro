@@ -103,7 +103,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </li>
     <li>With a subscription, the command-line tool also sends what it reads itself: files from the workspace’s folders and the results of tools you allowed.</li>
     <li>
-      <strong>Prepare recaps with AI</strong> is off by default. If you turn it on, it sends one meeting’s transcript at a time to a model, to write a short recap of meetings that have no summary.
+      <strong>Write a summary after each meeting</strong> is on by default. It sends that meeting’s transcript to your model when the meeting ends, never for a meeting you keep out of AI, and you can switch it off. A meeting without a summary sends a short extract of its transcript to a chat instead.
     </li>
   </ul>
 

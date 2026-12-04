@@ -256,9 +256,9 @@
       "folders": "Ordner",
       "conversation": "Unterhaltung",
       "tools": "Werkzeuge",
-      "meetingRecap": "Meeting-Rückblick",
-      "recaps": "Meeting-Rückblicke",
-      "transcripts": "Meeting-Transkripte"
+      "transcripts": "Meeting-Transkripte",
+      "meetingSummary": "Meeting-Zusammenfassung",
+      "summaries": "Meeting-Zusammenfassungen"
     },
     "legend": {
       "none": "keine",
@@ -268,19 +268,19 @@
       "sentSearchedIndexed": "{{sent}} gesendet · {{available}} indiziert",
       "groupSent": "Immer gesendet",
       "groupSearched": "Wird bei Ihrer Frage durchsucht",
-      "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, kleine Notizen und Dateien, das bisherige Gespräch und, wenn nicht der ganze Arbeitsbereich hineinpasst, ein kurzer Rückblick auf jedes der 10 neuesten Meetings und auf ältere Meetings, die zur Frage passen. Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
+      "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, kleine Notizen und Dateien, das bisherige Gespräch und, wenn nicht der ganze Arbeitsbereich hineinpasst, die Zusammenfassung jedes der 10 neuesten Meetings und älterer Meetings, die zur Frage passen (ein Meeting ohne Zusammenfassung sendet einen kurzen Auszug aus dem Transkript). Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
       "groupSearchedHelp": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden, und nur diese werden gesendet. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
-      "recapsSize": "{{count}} · {{tokens}}",
-      "recapsTip": "Ein kurzer Rückblick auf jedes Ihrer 10 neuesten Meetings und auf ältere Meetings, die zur Frage passen, bei jeder Frage mitgesendet.",
-      "recapsHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und einen kurzen Rückblick auf jedes Ihrer 10 neuesten Meetings, dazu einen Rückblick auf jedes ältere Meeting, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Rückblicke belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nirgends sieht.",
       "transcriptsTip": "Der vollständige Text Ihrer Meetings. Kurze Stellen, die zur Frage passen, werden gesendet.",
-      "transcriptsHelp": "Nach den Rückblicken werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen, also kurze Teile, werden gesendet. Solange nichts passt, belegen sie keinen Platz. Passt alles hinein, werden stattdessen ganze Transkripte gesendet. Die Zahl zeigt, wie viel Text indiziert ist.",
+      "transcriptsHelp": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen, also kurze Teile, werden gesendet. Solange nichts passt, belegen sie keinen Platz. Passt alles hinein, werden stattdessen ganze Transkripte gesendet. Die Zahl zeigt, wie viel Text indiziert ist.",
       "poolMeetings_one": "{{count}} Meeting",
       "poolMeetings_other": "{{count}} Meetings",
       "poolFolders_one": "{{count}} Ordner",
       "poolFolders_other": "{{count}} Ordner",
       "poolTools_one": "{{count}} Werkzeug",
-      "poolTools_other": "{{count}} Werkzeuge"
+      "poolTools_other": "{{count}} Werkzeuge",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesTip": "Die Zusammenfassung jedes Ihrer 10 neuesten Meetings und älterer Meetings, die zur Frage passen, bei jeder Frage mitgesendet. Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript.",
+      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nirgends sieht."
     },
     "context": {
       "label": "Was die Antwort gesehen hat",
@@ -290,7 +290,7 @@
       "summary": "{{used}} von {{budget}} Tokens in Verwendung",
       "summaryEstimate": "Etwa {{used}} von {{budget}} Tokens (Schätzung)",
       "estimateLabel": "Schätzung",
-      "estimateHelp": "Eine erste Schätzung aus dem Inhalt des Arbeitsbereichs, bis die echten Zahlen da sind. Meeting-Rückblicke, Transkripte und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein.",
+      "estimateHelp": "Eine erste Schätzung aus dem Inhalt des Arbeitsbereichs, bis die echten Zahlen da sind. Meeting-Zusammenfassungen, Transkripte und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein.",
       "windowOnly": "Modellfenster {{window}}",
       "windowCut_one": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
       "windowCut_other": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
@@ -318,8 +318,6 @@
       "viewAsListHelp": "Zeigt jeden Eintrag als Liste statt als Diagramm.",
       "viewAsGraphHelp": "Zurück zum Diagramm.",
       "nouns": {
-        "meetingRecaps_one": "{{count}} Meeting-Rückblick",
-        "meetingRecaps_other": "{{count}} Meeting-Rückblicke",
         "meetings_one": "{{count}} Meeting",
         "meetings_other": "{{count}} Meetings",
         "documents_one": "{{count}} Dokument",
@@ -329,12 +327,14 @@
         "instructionItems_one": "{{count}} Anweisung oder Gedächtniseintrag",
         "instructionItems_other": "{{count}} Anweisungen und Gedächtniseinträge",
         "items_one": "{{count}} Eintrag",
-        "items_other": "{{count}} Einträge"
+        "items_other": "{{count}} Einträge",
+        "meetingSummaries_one": "{{count}} Meeting-Zusammenfassung",
+        "meetingSummaries_other": "{{count}} Meeting-Zusammenfassungen"
       },
       "privateLine_one": "{{count}} Meeting von der KI ferngehalten",
       "privateLine_other": "{{count}} Meetings von der KI ferngehalten",
       "privateLabel": "Von der KI ferngehalten",
-      "privateHelp": "Ein als privat markiertes Meeting wird nie an eine KI gesendet: nicht in Chats, Rückblicken, Vorschlägen oder anderen KI-Apps. Mit der Suche auf diesem PC finden Sie es weiterhin. Auf der Seite des Meetings können Sie es wieder ausschalten.",
+      "privateHelp": "Ein als privat markiertes Meeting wird nie an eine KI gesendet: nicht in Chats, Zusammenfassungen, Vorschlägen oder anderen KI-Apps. Mit der Suche auf diesem PC finden Sie es weiterhin. Auf der Seite des Meetings können Sie es wieder ausschalten.",
       "whyMatched": "passt zu Ihrer Frage",
       "whyRecent": "eines der 10 neuesten"
     },
@@ -353,7 +353,7 @@
       "instructions": "Die Anweisungen des Arbeitsbereichs und das Gedächtnis, das NexQ dafür gespeichert hat. Wird mit jeder Frage gesendet.",
       "documents": "Notizen, die Sie geschrieben oder eingefügt haben, und angehängte Dateien. Kleine werden bei jeder Frage ganz gesendet, größere werden wie Ordner durchsucht.",
       "conversation": "Die Nachrichten dieses Chats. Leer, bis Sie die erste Frage stellen; spätere Beiträge werden unverändert gesendet, ältere werden verdichtet.",
-      "meetings": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage einen kurzen Rückblick auf die 10 neuesten Meetings und auf ältere, die passen, dazu kommen passende Stellen aus den Transkripten. Als privat markierte Meetings werden nie gesendet.",
+      "meetings": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen (bei einem Meeting ohne Zusammenfassung einen kurzen Auszug aus dem Transkript), dazu kommen passende Stellen aus den Transkripten. Als privat markierte Meetings werden nie gesendet.",
       "folders": "Ordner auf Ihrem PC, indexiert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst werden sie bei jeder Frage durchsucht, und nur passende Stellen gehen mit.",
       "tools": "Verbundene Werkzeuge, etwa MCP-Server. Die KI nutzt eines nur, wenn eine Frage es braucht; bis dahin trägt ein Werkzeug nichts zum Kontext bei."
     }

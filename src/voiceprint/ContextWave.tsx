@@ -52,7 +52,7 @@ export interface ContextWaveProps {
   layers?: ContextLayerInfo[];
   /**
    * "full": the whole workspace fits and goes in whole, so the meetings are one entry under Always sent and
-   * nothing is searched. "ladder" (the default): the meetings send recaps and their transcripts are searched.
+   * nothing is searched. "ladder" (the default): the meetings send summaries and their transcripts are searched.
    */
   strategy?: ContextStrategy;
   /** Meetings kept out of AI (`ContextReport.private_meetings`): named under the legend, never in the bars. */
@@ -64,7 +64,7 @@ export interface ContextWaveProps {
   className?: string;
 }
 
-/** What a bar says in plain words, on hover, on focus and to a screen reader: "10 meeting recaps, 1,351 tokens". */
+/** What a bar says in plain words, on hover, on focus and to a screen reader: "10 meeting summaries, 1,351 tokens". */
 function describe(seg: WaveSegment, strategy: ContextStrategy): string {
   const layer = contextLayerLabel(seg.layer, strategy);
   const tokens = formatNumber(seg.tokens);
@@ -113,7 +113,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
   const items = useRef<Array<HTMLButtonElement | null>>([]);
 
   const layout = useMemo(() => layoutContextBars(bars, { budget, widthPx: width, layers, total: used }), [bars, budget, width, layers, used]);
-  // A workspace with no meetings keeps the same two entries (recaps, transcripts) as one with some, so the legend does not change shape.
+  // A workspace with no meetings keeps the same two entries (summaries, transcripts) as one with some, so the legend does not change shape.
   const hasMeetings = bars.some((b) => b.layer === "meetings") || (layers ?? []).some((l) => l.layer === "meetings");
   const groups = useMemo(() => legendGroups(strategy === "full" && hasMeetings ? "full" : "ladder"), [strategy, hasMeetings]);
   const { segments, free, hints } = layout;
@@ -329,7 +329,7 @@ function PrivateLine({ meetings }: { meetings?: PrivateMeeting[] }) {
 }
 
 /**
- * One entry of the legend. The meetings have two: their recaps (solid, always sent) and their transcripts (dotted,
+ * One entry of the legend. The meetings have two: their summaries (solid, always sent) and their transcripts (dotted,
  * searched). Those two explain themselves with a help bubble, since "why are some meetings always sent" is the
  * question people ask; the other layers keep their hover line.
  */
@@ -355,7 +355,7 @@ function LegendItem({
   const empty = searchedOnly || span.count === 0;
   const dashed = searchedOnly || (group === "searched" && empty);
   const name = legendLabel(entry.key, entry.layer);
-  const helpKey = entry.key === "recaps" ? "recaps" : entry.key === "transcripts" ? "transcripts" : null;
+  const helpKey = entry.key === "summaries" ? "summaries" : entry.key === "transcripts" ? "transcripts" : null;
   const button = (
     <button
       type="button"

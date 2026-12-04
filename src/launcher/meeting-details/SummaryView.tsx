@@ -154,12 +154,12 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
         <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
           {generation.error}
         </div>
-        <Tooltip content={<KeyActionTip name={t("summary.regenerate")} effect={t("help.regenerateSummary")} />}>
+        <Tooltip content={<KeyActionTip name={t("summary.tryAgain")} effect={t("help.tryAgainSummary")} />}>
           <button
             onClick={generation.generate}
             className="rounded-xl bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 cursor-pointer"
           >
-            {t("summary.regenerate")}
+            {t("summary.tryAgain")}
           </button>
         </Tooltip>
       </div>
@@ -209,14 +209,14 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
       <Sparkles className="mb-4 h-8 w-8 text-primary/20" />
       <p className="mb-1 text-sm font-semibold text-muted-foreground/50">{t("summary.none")}</p>
       <p className="mb-5 text-xs text-muted-foreground/40">{t("summary.noneHint")}</p>
-      <Tooltip content={<KeyActionTip name={t("summary.generate")} effect={t("help.generateSummary")} />}>
+      <Tooltip content={<KeyActionTip name={t("summary.summarize")} effect={t("help.generateSummary")} />}>
         <button
           onClick={generation.generate}
           disabled={isOtherStreaming || meeting.transcript.length === 0}
           className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/10 transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <Sparkles className="h-4 w-4" />
-          {t("summary.generate")}
+          {t("summary.summarize")}
         </button>
       </Tooltip>
     </div>

@@ -48,7 +48,7 @@ You can have years of meetings in a workspace, and the answer stays quick, becau
 - The folders in the workspace's Library
 - Talking points that are marked **Use as AI context**
 
-It builds the index in the background at low priority, pauses while a meeting runs, and updates it when text changes. Old meetings are indexed newest first. Building it uploads nothing, and it uses keyword search only: no embedding model is needed. (The one exception is **Prepare recaps with AI**, if you turned it on: that sends a meeting's transcript to a model.)
+It builds the index in the background at low priority, pauses while a meeting runs, and updates it when text changes. Old meetings are indexed newest first. Building it uploads nothing, and it uses keyword search only: no embedding model is needed.
 
 **The search.** Passages are ranked by how well they match your question. Recent meetings get a small boost that fades over a couple of months. No more than three passages come from the same source, so one long file doesn't crowd out the rest, and weak matches are dropped.
 
@@ -56,9 +56,9 @@ It builds the index in the background at low priority, pauses while a meeting ru
 
 1. The workspace's instructions (cut after 4,000 tokens), the saved memory (at most 1,500 tokens) and the documents you pinned (at most a quarter of the room, a share of their own: a pinned file too big for it is shortened, and the others are left out)
 2. Everything you included, whole, when all of it fits: meeting transcripts, documents, folders and talking points. The context panel then says **The whole workspace fits, so all of it is sent.**
-3. Otherwise, small notes and files go in whole (smallest first, up to a fifth of the room), a short recap of each of the 10 newest meetings goes with every question, and the rest is searched: transcripts, folders and larger files contribute only the passages that match your question. The recent conversation goes too. The panel says **Small items go in whole, with recaps of the 10 newest meetings; the rest is searched for your question.**
+3. Otherwise, small notes and files go in whole (smallest first, up to a fifth of the room), the summary of each of the 10 newest meetings goes with every question, and the rest is searched: transcripts, folders and larger files contribute only the passages that match your question. The recent conversation goes too. The panel says **Small items go in whole. Each of the 10 newest meetings, and older ones that match, sends its summary, or a short extract of its transcript when it has none. The rest is searched for your question.**
 
-A meeting's recap is its saved summary when it has one. Otherwise it is a short extract that NexQ makes on your PC (no AI call), or, only when the workspace has **Prepare recaps with AI** on, a short recap written by a model from that meeting's transcript ([how and when](workspaces.md#recaps-with-ai)).
+What a meeting sends is its summary when it has one. Otherwise it is a short extract of its transcript (title, date, key terms and a few lines) that NexQ makes on your PC, with no AI call ([summaries and extracts](workspaces.md#summaries-and-extracts)). Right-click a meeting and choose **Summarize** to give it a summary.
 
 **The conversation.** The last 8 turns are sent as written. When older ones pass a quarter of the room, the chat's model condenses them, which costs one call. You see **Earlier messages condensed**, and **Show N originals** brings the originals back on screen. Nothing is deleted.
 
@@ -72,20 +72,20 @@ A meeting's recap is its saved summary when it has one. Otherwise it is a short 
 
 The legend has the same two groups every time, whether or not you have asked anything yet. Solid means sent, dotted means searched:
 
-- **Always sent** (solid bars): **Instructions and memory**, **Meeting recaps**, **Documents** (the notes you pasted and the files you attached; small ones go in whole, pinned ones always) and **Conversation**, which is empty until you ask the first question. These use the token budget.
+- **Always sent** (solid bars): **Instructions and memory**, **Meeting summaries**, **Documents** (the notes you pasted and the files you attached; small ones go in whole, pinned ones always) and **Conversation**, which is empty until you ask the first question. These use the token budget.
 - **Searched when you ask** (dotted boxes in the free room): **Meeting transcripts**, **Folders** and **Tools**. The transcripts, the folders and any note or file too large to go in whole are searched for each question, and only what matches is sent. A tool is used only when the AI needs it, so the dotted boxes use none of the budget until something is found. Before the first question the legend counts the sources ("25 meetings", "2 folders", "1 tool"); after it, it gives their size in tokens ("347k indexed").
 
-**Why some meetings are always sent.** When the workspace does not all fit the token budget, every question carries a short recap of your 10 newest meetings and of any older meeting that matches the question (**Meeting recaps**, for example "10 · 1.4k": how many, and how many tokens). The recap is the saved summary, or a short extract NexQ makes on your PC. The full transcripts are not sent: they are searched (**Meeting transcripts**), and only the passages that match come with the question. Recaps are capped at 30 percent of the room left, matches first. Before the first question the legend says "up to 10", because the sizes are not known yet. When everything fits, nothing about meetings is searched: all of them are sent whole, under **Always sent** as **Meetings**, and the dotted meeting box disappears.
+**Why some meetings are always sent.** When the workspace does not all fit the token budget, every question carries the summary of your 10 newest meetings and of any older meeting that matches the question (**Meeting summaries**, for example "10 · 1.4k": how many, and how many tokens). A meeting without a summary sends a short extract of its transcript instead. The full transcripts are not sent: they are searched (**Meeting transcripts**), and only the passages that match come with the question. Summaries are capped at 30 percent of the room left, matches first. Before the first question the legend says "up to 10", because the sizes are not known yet. When everything fits, nothing about meetings is searched: all of them are sent whole, under **Always sent** as **Meetings**, and the dotted meeting box disappears.
 
 **What you control.**
 
-- **Which meetings:** the meeting picker next to the model (**All meetings**, or the ones you choose, or none). A meeting you leave out never appears, as a recap or as a passage.
-- **How much room:** **Lean**, **Balanced** or **Deep** sets the token budget, so more or fewer recaps and passages fit.
-- **A single meeting:** click **Meeting recaps** to open the list of the recaps being sent. Each says why it is there, **newest** or **matches your question**, and has **Pin** (always send it, whole) and **Leave out of this chat**.
+- **Which meetings:** the meeting picker next to the model (**All meetings**, or the ones you choose, or none). A meeting you leave out never appears, as a summary or as a passage.
+- **How much room:** **Lean**, **Balanced** or **Deep** sets the token budget, so more or fewer summaries and passages fit.
+- **A single meeting:** click **Meeting summaries** to open the list of what is being sent. Each row says what is sent (**summary** or **extract**) and why it is there, **newest** or **matches your question**, and has **Pin** (always send it, whole) and **Leave out of this chat**.
 
-Point at a bar to read what it is in plain words: "10 meeting recaps, 1,351 tokens", "3 documents, 588 tokens", or one item by name. Very small bars of one kind are grouped, and each group has the same hover text. The **i** next to **Meeting recaps** and **Meeting transcripts** explains each.
+Point at a bar to read what it is in plain words: "10 meeting summaries, 1,351 tokens", "3 documents, 588 tokens", or one item by name. Very small bars of one kind are grouped, and each group has the same hover text. The **i** next to **Meeting summaries** and **Meeting transcripts** explains each.
 
-Point at a group or a layer for what it means. Before the first question, the numbers are labelled **About 764 of 24k (estimate)**. They come from the workspace's library alone, follow the same limits as a real answer (pins in a quarter of the room, instructions cut at 4,000 tokens, memory at 1,500), and leave out the size of meeting transcripts and recaps and of the question itself, so the real count can be higher. After the first question, they are the chat's own.
+Point at a group or a layer for what it means. Before the first question, the numbers are labelled **About 764 of 24k (estimate)**. They come from the workspace's library alone, follow the same limits as a real answer (pins in a quarter of the room, instructions cut at 4,000 tokens, memory at 1,500), and leave out the size of meeting summaries, extracts and transcripts and of the question itself, so the real count can be higher. After the first question, they are the chat's own.
 
 The same graphic, for the workspace as a whole, is at the bottom of the Library, with the same layers and boxes.
 
@@ -159,8 +159,8 @@ If you don't answer, the call is denied after **60 seconds** (the card says "No 
 
 ## What leaves your PC
 
-- **Searching and indexing happen on your PC.** Adding a file, building the index and finding passages send nothing anywhere. The one exception is **Prepare recaps with AI**, if you turned it on for the workspace: it sends one meeting's transcript at a time to a model ([Workspaces](workspaces.md#recaps-with-ai)).
-- **When you ask,** NexQ sends the provider you chose for that chat: your question, the workspace instructions, saved memory, the passages, recaps or files picked for this answer, and the recent conversation (once a conversation is long, its older turns also go to the same model to be condensed). With Ollama or LM Studio on your PC, that stays on your PC. With a cloud provider, it goes to that provider. With a **Custom server**, it goes wherever that server runs.
+- **Searching and indexing happen on your PC.** Adding a file, building the index and finding passages send nothing anywhere. A meeting kept out of AI is never sent, in a chat or in an automatic summary.
+- **When you ask,** NexQ sends the provider you chose for that chat: your question, the workspace instructions, saved memory, the passages, summaries, extracts or files picked for this answer, and the recent conversation (once a conversation is long, its older turns also go to the same model to be condensed). With Ollama or LM Studio on your PC, that stays on your PC. With a cloud provider, it goes to that provider. With a **Custom server**, it goes wherever that server runs.
 - **With a subscription,** the CLI also sends what it reads itself to its provider: files from the workspace's folders, meeting files, and the results of tools you allowed.
 - **Folders you removed from the Library** are not searched. See [Workspaces](workspaces.md#folder-text-search).
 - **Other workspaces** are never included: not their meetings, not their chats. Anything you left out of a chat stays out.

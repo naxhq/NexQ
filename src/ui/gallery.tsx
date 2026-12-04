@@ -138,7 +138,7 @@ export default function UiGallery() {
 
       <Block title="Controls">
         <div className="flex flex-wrap items-start gap-6">
-          <Switch checked={on} onChange={setOn} label="Prepare recaps with AI" description="Uses the model shown in Settings" />
+          <Switch checked={on} onChange={setOn} label="Write a summary after each meeting" description="Uses the model shown in Settings" />
           <Segmented label="Depth" value={mode} onChange={setMode} options={[{ value: "lean", label: "Lean" }, { value: "balanced", label: "Balanced" }, { value: "deep", label: "Deep" }]} />
           <Select label="Workspace" value={pick} onChange={setPick} options={options} />
           <Combobox label="Borrow from" value={pick} onChange={setPick} options={options} />

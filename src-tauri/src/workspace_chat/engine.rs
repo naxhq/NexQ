@@ -48,8 +48,6 @@ pub struct ChatDeps {
     pub tools: Arc<dyn ToolPolicy>,
     /// The model for a chat that has none chosen (the active provider's).
     pub default_selection: Arc<dyn Fn() -> Option<ModelSelection> + Send + Sync>,
-    /// The model for AI recaps: the cheapest good-enough one (see `live_runtime::cheapest`).
-    pub recap_selection: Arc<dyn Fn() -> Option<ModelSelection> + Send + Sync>,
 }
 
 impl ChatDeps {

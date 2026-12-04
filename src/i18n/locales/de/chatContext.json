@@ -15,7 +15,7 @@
   "noEstimate": "Keine Schätzung",
   "strategy": {
     "full": "Der ganze Arbeitsbereich passt hinein, daher wird alles gesendet.",
-    "ladder": "Kleine Einträge kommen ganz hinein, dazu ein Rückblick auf jedes der 10 neuesten Meetings und auf ältere, die passen; der Rest wird nach Ihrer Frage durchsucht."
+    "ladder": "Kleine Einträge kommen ganz hinein. Jedes der 10 neuesten Meetings und ältere, die passen, sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript. Der Rest wird nach Ihrer Frage durchsucht."
   },
   "omitted_one": "{{count}} kleinerer Eintrag wurde weggelassen.",
   "omitted_other": "{{count}} kleinere Einträge wurden weggelassen.",
@@ -26,9 +26,6 @@
   },
   "inspector": {
     "label": "Einträge: {{layer}}",
-    "recapsTitle": "Mit dieser Frage gesendete Meeting-Rückblicke",
-    "recapsLabel": "Mit dieser Frage gesendete Meeting-Rückblicke",
-    "recapsHelp": "Ein Rückblick ist eine kurze Zusammenfassung eines Meetings. Die 10 neuesten Meetings senden immer einen; ein älteres Meeting sendet einen, wenn sein Transkript Wörter aus Ihrer Frage enthält. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nie sieht.",
     "why": {
       "newest": "neuestes",
       "matches": "passt zu Ihrer Frage"
@@ -48,7 +45,18 @@
     "more_one": "{{count}} weiterer.",
     "more_other": "{{count}} weitere.",
     "keptOutOfAi": "Von der KI ferngehalten",
-    "keptOutOfAiHelp": "Dieses Meeting ist privat und wird nie an eine KI gesendet. Sie können das auf der Seite des Meetings ändern."
+    "keptOutOfAiHelp": "Dieses Meeting ist privat und wird nie an eine KI gesendet. Sie können das auf der Seite des Meetings ändern.",
+    "summariesTitle": "Mit dieser Frage gesendete Meeting-Zusammenfassungen",
+    "summariesLabel": "Mit dieser Frage gesendete Meeting-Zusammenfassungen",
+    "summariesHelp": "Jedes Meeting sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript (Titel, Datum, Schlüsselbegriffe und ein paar Zeilen). Die 10 neuesten Meetings senden immer eines davon; ein älteres Meeting sendet es, wenn sein Transkript Wörter aus Ihrer Frage enthält. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nie sieht.",
+    "kind": {
+      "summary": "Zusammenfassung",
+      "extract": "Auszug"
+    },
+    "kindHelp": {
+      "summary": "Dieses Meeting hat eine Zusammenfassung, daher wird sie gesendet.",
+      "extract": "Dieses Meeting hat keine Zusammenfassung, daher sendet NexQ einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Fassen Sie das Meeting zusammen, damit stattdessen eine Zusammenfassung gesendet wird."
+    }
   },
   "prefs": {
     "label": "Angeheftet und ausgeschlossen",
@@ -91,6 +99,6 @@
     "meeting": "Aktivieren, damit dieser Chat dieses Meeting verwenden kann. Deaktivieren, um es nur aus den Antworten in diesem Chat auszuschließen.",
     "showMore": "Lädt weitere Meetings in die Liste.",
     "useAll": "Setzt jedes ausgeschlossene Meeting wieder in diesen Chat.",
-    "estimate": "Eine Schätzung aus dem Inhalt des Arbeitsbereichs, bis Sie die erste Frage stellen. Die Größe der Meeting-Transkripte und Rückblicke und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein."
+    "estimate": "Eine Schätzung aus dem Inhalt des Arbeitsbereichs, bis Sie die erste Frage stellen. Die Größe der Meeting-Zusammenfassungen, Auszüge und Transkripte und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein."
   }
 }

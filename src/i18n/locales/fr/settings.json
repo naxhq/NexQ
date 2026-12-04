@@ -313,9 +313,9 @@
       "title": "Comportement"
     },
     "autoSummary": {
-      "label": "Résumé automatique",
-      "description": "Générer le résumé de la réunion à la fin de celle-ci",
-      "help": "Rédige un résumé, des tâches et un titre dès que vous terminez une réunion. La transcription est envoyée à l'IA choisie : désactivez cette option si vous préférez décider à chaque fois."
+      "label": "Rédiger un résumé après chaque réunion",
+      "description": "NexQ rédige le résumé à la fin d'une réunion. Les réunions très courtes et celles tenues à l'écart de l'IA sont ignorées.",
+      "help": "À la fin d'une réunion, NexQ rédige le même résumé que l'onglet Résumé, avec le modèle d'IA que vous avez choisi, et l'enregistre avec la réunion. La transcription est envoyée à ce modèle : il ne le fait donc jamais pour une réunion tenue à l'écart de l'IA, ni pour une réunion très courte (moins de 2 minutes ou seulement quelques lignes). En cas d'échec, l'onglet Résumé de la réunion affiche l'erreur avec Réessayer. Désactivez cette option pour ne rédiger des résumés que sur demande. Une réunion sans résumé peut toujours être résumée à la main."
     },
     "aiTitles": {
       "label": "Titres par IA",
