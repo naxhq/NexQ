@@ -40,15 +40,16 @@ pub const STATUS_MISSING: &str = "missing";
 /// Reads a document's text from its copied file.
 pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, String> {
     match file_type {
-        "pdf" => guard_pdf_parser(|| pdf_extractor::extract_text_from_pdf(file_path)),
+        "pdf" => guard_parser("PDF", || pdf_extractor::extract_text_from_pdf(file_path)),
         "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
-        "docx" => crate::rag::file_processor::extract_docx_text(file_path),
+        "docx" => guard_parser("Word", || crate::rag::file_processor::extract_docx_text(file_path)),
         _ => Ok(String::new()),
     }
 }
 
-/// Contain an unexpected parser panic before it can unwind through the library mutex.
-fn guard_pdf_parser(
+/// Contain an unexpected parser panic (`kind`: "PDF", "Word") before it can unwind through the library mutex.
+fn guard_parser(
+    kind: &str,
     parse: impl FnOnce() -> Result<String, String> + std::panic::UnwindSafe,
 ) -> Result<String, String> {
     match std::panic::catch_unwind(parse) {
@@ -59,30 +60,48 @@ fn guard_pdf_parser(
                 .map(|s| (*s).to_string())
                 .or_else(|| payload.downcast_ref::<String>().cloned())
                 .unwrap_or_default();
-            log::error!("The PDF parser panicked: {what}");
-            Err("The PDF parser stopped unexpectedly. Try a new export or a text file.".to_string())
+            log::error!("The {kind} parser panicked: {what}");
+            Err(format!("The {kind} parser stopped unexpectedly. Try a new export or a text file."))
         }
     }
 }
 
 #[cfg(test)]
 mod parser_boundary_tests {
-    use super::guard_pdf_parser;
+    use super::{extract_text, guard_parser};
 
     #[test]
     fn ordinary_parser_result_is_preserved() {
-        assert_eq!(guard_pdf_parser(|| Ok("text".into())).unwrap(), "text");
-        assert_eq!(guard_pdf_parser(|| Err("unreadable".into())).unwrap_err(), "unreadable");
+        assert_eq!(guard_parser("PDF", || Ok("text".into())).unwrap(), "text");
+        assert_eq!(guard_parser("PDF", || Err("unreadable".into())).unwrap_err(), "unreadable");
     }
 
     #[test]
     fn synthetic_parser_failure_is_returned_without_unwinding() {
         let state = std::sync::Mutex::new(());
         let lock = state.lock().unwrap();
-        let result = guard_pdf_parser(|| panic!("synthetic parser failure"));
+        let result = guard_parser("PDF", || panic!("synthetic parser failure"));
         drop(lock);
         assert!(state.lock().is_ok());
         assert_eq!(result.unwrap_err(), "The PDF parser stopped unexpectedly. Try a new export or a text file.");
+    }
+
+    #[test]
+    fn a_word_parser_failure_is_returned_without_unwinding() {
+        let result = guard_parser("Word", || panic!("synthetic parser failure"));
+        assert_eq!(result.unwrap_err(), "The Word parser stopped unexpectedly. Try a new export or a text file.");
+    }
+
+    #[test]
+    fn a_garbage_docx_is_an_error_not_a_crash() {
+        let dir = std::env::temp_dir().join(format!("nexq-garbage-docx-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("broken.docx");
+        std::fs::write(&path, [0x50u8, 0x4B, 0x03, 0x04, 0xFF, 0xFE, 0x00, 0x13, 0x37, 0xDE, 0xAD, 0xBE, 0xEF].repeat(64)).unwrap();
+        let result = extract_text("docx", path.to_str().unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(result.is_err(), "a file that is not a Word document is refused with a message: {result:?}");
+        assert!(extract_text("docx", "this-file-does-not-exist.docx").is_err());
     }
 }
 
