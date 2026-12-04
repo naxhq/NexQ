@@ -267,14 +267,15 @@ pub struct CatalogEntry {
 /// Share of the budget the meeting list may take.
 pub const CATALOG_SHARE: f32 = 0.12;
 
+/// `(kind, ref_id, sub_ref)` to the full text of a source.
+pub type LoadFull<'a> = &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>;
+
 pub struct ContextEnv<'a> {
     /// `(question, limit)` to scoped search results, best first.
     pub search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
     /// `(kind, ref_id, sub_ref)` to the full text of a source ("transcript"
     /// with a meeting id for meetings). Only called for the `full` strategy.
-    // A one-off shape; a named alias would not make it clearer.
-    #[allow(clippy::type_complexity)]
-    pub load_full: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
+    pub load_full: LoadFull<'a>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1344,12 +1345,10 @@ mod tests {
             tools_reserve: false,
         }
     }
-
-    // A one-off shape; a named alias would not make it clearer.
     #[allow(clippy::type_complexity)]
     fn env<'a>(
         search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
-        load: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
+        load: LoadFull<'a>,
     ) -> ContextEnv<'a> {
         ContextEnv { search, load_full: load }
     }

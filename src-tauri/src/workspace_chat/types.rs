@@ -3,6 +3,11 @@
 use crate::workspace_search::Notice;
 use serde::{Deserialize, Deserializer, Serialize};
 
+/// Looks a value up by name (a saved secret, a request id).
+pub type StrLookup = std::sync::Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+/// Emits an app event: (name, payload).
+pub type EventEmitter = std::sync::Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
+
 fn clearable<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
 where
     D: Deserializer<'de>,

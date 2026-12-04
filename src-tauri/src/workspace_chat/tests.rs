@@ -31,6 +31,11 @@ use crate::workspace::test_support::new_ws;
 use crate::workspace_search::indexer::{run_pass, RunControl};
 use crate::workspace_search::test_support::{add_meeting, temp_dir};
 
+/// The late-bound hook a test installs after the rig is built.
+type HookCell = Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>;
+/// Builds the tool policy from the session manager.
+type PolicyBuilder = Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>;
+
 mod smarter;
 
 // ── fakes ────────────────────────────────────────────────────────────────────
@@ -297,9 +302,7 @@ impl Rig {
         Rig::with_tools(None)
     }
 
-    // A one-off shape; a named alias would not make it clearer.
-    #[allow(clippy::type_complexity)]
-    fn with_tools(custom: Option<Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>>) -> Rig {
+    fn with_tools(custom: Option<PolicyBuilder>) -> Rig {
         let dir = temp_dir("chat");
         let db = dir.join("nexq.db");
         {
@@ -1491,15 +1494,11 @@ impl ToolPolicy for RevokeAtLaunch {
 #[tokio::test]
 async fn a_revocation_before_the_prompt_is_sent_builds_the_context_again_without_it() {
     for what in [Revoke::MoveMeeting, Revoke::DeleteMeeting] {
-        // A one-off shape; a named alias would not make it clearer.
-        #[allow(clippy::type_complexity)]
-        let hook_cell: Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>> = Arc::default();
+        let hook_cell: HookCell = Arc::default();
         let cell = hook_cell.clone();
         let rig = Rig::with_tools(Some(Box::new(move |cli| {
             let inner = ApprovalToolPolicy::new(cli, Arc::new(WorkspaceApprovals::new()), Arc::default(), Arc::new(|_| ApprovalSupport::Supported));
-            // A one-off shape; a named alias would not make it clearer.
-            #[allow(clippy::type_complexity)]
-            struct Late(Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>);
+            struct Late(HookCell);
             impl Late {
                 fn call(&self) {
                     if let Some(h) = self.0.lock().unwrap().clone() {
@@ -1759,12 +1758,10 @@ fn the_check_and_the_write_are_one_transaction() {
     assert_eq!(saved[1].citations[0].title, "Deleted meeting", "and the move then took the citation out");
 }
 
-// A one-off shape; a named alias would not make it clearer.
-#[allow(clippy::type_complexity)]
 fn recording_policy(
     cell: Arc<Mutex<Option<Arc<RecBroker>>>>,
     sources: Arc<RwLock<PersonalSourcesConfig>>,
-) -> Option<Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>> {
+) -> Option<PolicyBuilder> {
     Some(Box::new(move |cli| {
         let broker = Arc::new(RecBroker::default());
         *cell.lock().unwrap() = Some(broker.clone());
