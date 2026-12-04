@@ -3,7 +3,8 @@ import { cn } from "../lib/utils";
 import i18n, { formatNumber, useT } from "../i18n";
 import { HelpTip, Tooltip, TooltipBubble } from "../ui";
 import { anchorOf, type Anchor } from "../ui/portal";
-import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
+import { Lock } from "lucide-react";
+import type { ContextBar, ContextLayer, ContextLayerInfo, PrivateMeeting } from "../lib/types";
 import {
   CONTEXT_LAYERS,
   STROKE,
@@ -53,6 +54,8 @@ export interface ContextWaveProps {
    * nothing is searched. "ladder" (the default): the meetings send recaps and their transcripts are searched.
    */
   strategy?: ContextStrategy;
+  /** Meetings kept out of AI (`ContextReport.private_meetings`): named under the legend, never in the bars. */
+  privateMeetings?: PrivateMeeting[];
   /** Click or Enter on a bar, a group, or a layer in the legend. */
   onSelect?: (selection: ContextSelection) => void;
   /** Height of the wave in px. */
@@ -97,7 +100,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback = 640) {
  * room left. Bars move only when the data changes. Everything is also a list
  * ("View as list"), and the bars are reachable with the arrow keys.
  */
-export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, strategy = "ladder", onSelect, height = 64, className }: ContextWaveProps) {
+export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, strategy = "ladder", privateMeetings, onSelect, height = 64, className }: ContextWaveProps) {
   const t = useT("context");
   const box = useRef<HTMLElement | null>(null);
   const width = useWidth(box);
@@ -301,7 +304,26 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
           </div>
         </>
       )}
+      <PrivateLine meetings={privateMeetings} />
     </section>
+  );
+}
+
+/** The meetings kept out of AI, in one line under the legend: how many, their names on hover, and what it means. */
+function PrivateLine({ meetings }: { meetings?: PrivateMeeting[] }) {
+  const t = useT("context");
+  if (!meetings || meetings.length === 0) return null;
+  const names = meetings.map((m) => m.title).join(", ");
+  return (
+    <p data-private-meetings className="ui-meta mt-1.5 flex min-w-0 items-center gap-1.5 text-muted-foreground">
+      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <Tooltip content={names}>
+        <span tabIndex={0} className="min-w-0 truncate rounded-sm outline-none ui-focus">
+          {t("voiceprint.context.privateLine", { count: meetings.length })}
+        </span>
+      </Tooltip>
+      <HelpTip label={t("voiceprint.context.privateLabel")} body={t("voiceprint.context.privateHelp")} />
+    </p>
   );
 }
 
@@ -401,7 +423,10 @@ function ContextList({ bars, layers, strategy, onSelect }: { bars: ContextBar[];
               <td className="py-1 pr-3">{contextLayerLabel(b.layer, strategy)}</td>
               <td className="py-1 pr-3 text-right">{formatNumber(b.tokens)}</td>
               <td className="py-1 pr-3 text-right">{Math.round(b.relevance * 100)}%</td>
-              <td className="py-1">{t(b.included ? (b.pinned ? "voiceprint.context.includedPinned" : "voiceprint.context.included") : b.pinned ? "voiceprint.context.cutPinned" : "voiceprint.context.cut")}</td>
+              <td className="py-1">
+                {t(b.included ? (b.pinned ? "voiceprint.context.includedPinned" : "voiceprint.context.included") : b.pinned ? "voiceprint.context.cutPinned" : "voiceprint.context.cut")}
+                {b.included && b.why ? <span className="text-muted-foreground"> · {t(b.why === "matched" ? "voiceprint.context.whyMatched" : "voiceprint.context.whyRecent")}</span> : null}
+              </td>
             </tr>
           ))}
         </tbody>

@@ -105,6 +105,10 @@ interface MeetingState {
   loadRecentMeetings: () => Promise<void>;
   /** A meeting got a new title (the AI's; a rename saves its own): show it where it is listed. */
   applyMeetingTitle: (id: string, title: string) => void;
+  /** Shows the "Keep out of AI" switch of a meeting as it now is (after the backend saved it). */
+  applyMeetingAiPrivate: (id: string, value: boolean) => void;
+  /** The switch as the user last set it in this run, for an opened meeting whose copy is older. */
+  aiPrivateNow: Record<string, boolean>;
 
   // Timer management
   startTimer: () => void;
@@ -638,6 +642,16 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     set((s) => ({
       activeMeeting: s.activeMeeting?.id === id ? { ...s.activeMeeting, title } : s.activeMeeting,
       recentMeetings: s.recentMeetings.map((m) => (m.id === id ? { ...m, title } : m)),
+    }));
+  },
+
+  aiPrivateNow: {},
+
+  applyMeetingAiPrivate: (id, value) => {
+    set((s) => ({
+      aiPrivateNow: { ...s.aiPrivateNow, [id]: value },
+      activeMeeting: s.activeMeeting?.id === id ? { ...s.activeMeeting, ai_private: value || undefined } : s.activeMeeting,
+      recentMeetings: s.recentMeetings.map((m) => (m.id === id ? { ...m, ai_private: value || undefined } : m)),
     }));
   },
 

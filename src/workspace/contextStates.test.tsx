@@ -127,7 +127,7 @@ describe("the context graphic in the Library panel, in every state", () => {
     expect(await screen.findByText(/About 764 of 24k tokens [(]estimate[)]/)).toBeInTheDocument(); // 100 for the instructions, 640 and a 24 token wrapper for the note
     expect(row(container, "Instructions and memory")).toBe("100");
     expect(row(container, "Documents")).toBe("664");
-    expect(row(container, "Meeting recaps")).toBe("up to 3"); // their sizes come with the first question
+    expect(row(container, "Meeting recaps")).toBe("3 meetings"); // while the real sizes load: how many meetings, never "up to"
     expect(row(container, "Meeting transcripts")).toBe("3 meetings");
     expect(row(container, "Folders")).toBe("1.2M indexed");
     expect(row(container, "Tools")).toBe("1 tool");

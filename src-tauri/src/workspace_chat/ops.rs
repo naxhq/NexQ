@@ -344,6 +344,10 @@ fn recap_job(conn: &Connection, workspace_id: &str, meeting_id: &str, load_text:
         return None;
     }
     let m = scope_adapter::home_meetings(conn, workspace_id).ok()?.into_iter().find(|m| m.id == meeting_id)?;
+    // a meeting kept out of AI is never sent to a model (also checked again where the result is written)
+    if crate::ai_privacy::is_private(conn, meeting_id) {
+        return None;
+    }
     if m.summary || crate::workspace_search::cards::recap_declined(conn, meeting_id) {
         return None;
     }

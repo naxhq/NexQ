@@ -102,18 +102,20 @@ describe("the help on the meeting entries", () => {
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     await user.click(within(legendOf(container).getByRole("list", { name: "Always sent" })).getByRole("button", { name: "About Meeting recaps" }));
     const help = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(help).toMatch(/too big to send whole, each question includes a short recap of your 10 newest meetings and of any meeting that matches the question/);
-    expect(help).toMatch(/full transcripts are searched/);
-    expect(help).toMatch(/scope picker next to the model/);
-    expect(help).toMatch(/Lean, Balanced or Deep/);
-    expect(help).toMatch(/Pin or Leave out a meeting/);
+    expect(help).toMatch(/When everything fits, all of it is sent whole/);
+    expect(help).toMatch(/instructions, memory, pinned items, small notes and a short recap of each of your 10 newest meetings/);
+    expect(help).toMatch(/older meeting whose transcript contains words from your question \(a keyword search on this PC, no AI\)/);
+    expect(help).toMatch(/at most 30% of the space left/);
+    expect(help).toMatch(/Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere/);
+    // plain words, no search-engine jargon
+    expect(help).not.toMatch(/BM25|FTS|up to \d/);
   });
 
   it("Meeting transcripts says what is searched", async () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     await user.click(within(legendOf(container).getByRole("list", { name: "Searched when you ask" })).getByRole("button", { name: "About Meeting transcripts" }));
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/full transcripts of your meetings are searched for each question, and only the passages that match are sent/);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/only the matching passages, which are short parts, are sent/);
   });
 
   it("is in German", async () => {
@@ -127,11 +129,12 @@ describe("the help on the meeting entries", () => {
     expect(legend.getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("347k indiziert");
     await user.click(legend.getByRole("button", { name: "Über Meeting-Rückblicke" }));
     const help = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(help).toContain("Rückblick auf Ihre 10 neuesten Meetings und auf jedes Meeting, das zur Frage passt");
-    expect(help).toContain("Die vollständigen Transkripte werden stattdessen durchsucht");
-    expect(help).toContain("Schlank, Ausgewogen oder Gründlich");
+    expect(help).toContain("einen kurzen Rückblick auf jedes Ihrer 10 neuesten Meetings");
+    expect(help).toContain("Stichwortsuche auf diesem PC, ohne KI");
+    expect(help).toContain("höchstens 30 % des verbleibenden Platzes");
+    expect(help).toContain("als privat");
     await user.click(legend.getByRole("button", { name: "Über Meeting-Transkripte" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain("Die vollständigen Transkripte Ihrer Meetings werden bei jeder Frage durchsucht, und nur passende Stellen werden gesendet");
+    expect((await screen.findByRole("tooltip")).textContent).toContain("nur die passenden Stellen, also kurze Teile, werden gesendet");
   });
 
   it("is in Japanese", async () => {
@@ -145,10 +148,11 @@ describe("the help on the meeting entries", () => {
     expect(legend.getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("347k");
     await user.click(legend.getByRole("button", { name: "会議の振り返りについて" }));
     const help = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(help).toContain("新しい10件の会議と、質問に合う会議の短い振り返りが付きます");
-    expect(help).toContain("軽量・バランス・徹底を切り替える");
+    expect(help).toContain("新しい10件の会議それぞれの短い振り返りが付きます");
+    expect(help).toContain("このPCでのキーワード検索で、AIは使いません");
+    expect(help).toContain("残りの空きの30%まで");
     await user.click(legend.getByRole("button", { name: "会議の文字起こしについて" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain("質問のたびに会議の文字起こし全体が検索され、合う部分だけが送られます");
+    expect((await screen.findByRole("tooltip")).textContent).toContain("合う部分、つまり短い抜粋だけが送られます");
   });
 });
 

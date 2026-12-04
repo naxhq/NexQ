@@ -13,6 +13,13 @@
       "body": "You switched to \"{{label}}\". The summary was written from the transcript you had before.",
       "confirm": "Regenerate summary",
       "cancel": "Not now"
+    },
+    "privateNoAsk": "This meeting is kept out of AI. Turn off Keep out of AI to ask questions about it.",
+    "privateAsk": {
+      "title": "Send this private meeting to AI?",
+      "body": "This meeting is kept out of AI. If you continue, its text is sent to the AI model you chose, this one time. The meeting stays private.",
+      "confirm": "Send this once",
+      "cancel": "Cancel"
     }
   },
   "units": {
@@ -38,7 +45,12 @@
       "them": "Them",
       "ai": "AI",
       "latency": "Latency"
-    }
+    },
+    "aiPrivate": "Keep out of AI",
+    "aiPrivateTip": "Never send this meeting to any AI",
+    "aiPrivateOnTip": "Kept out of AI. Click to let AI use this meeting again.",
+    "aiPrivateHelp": "When on, this meeting's transcript, summary and recap are never sent to any AI: not in chats, recaps, memory suggestions or other AI apps. You can still search it on this PC. Turning it on also removes its AI-written recap.",
+    "aiPrivateFailed": "Couldn't change Keep out of AI. Try again."
   },
   "tabs": {
     "sections": "Meeting sections",

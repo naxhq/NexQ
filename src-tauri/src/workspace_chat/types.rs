@@ -71,6 +71,10 @@ pub struct ContextBar {
     pub relevance: f32,
     pub pinned: bool,
     pub included: bool,
+    /// Meeting recaps only: "recent" (one of the newest ten) or "matched" (the question's words are in its
+    /// transcript).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
 }
 
 /// What one layer (meetings, documents, folders) holds in scope, next to what the bars send of it.
@@ -111,6 +115,16 @@ pub struct ContextReport {
     /// The budget of every depth for this model (absent from reports saved by older versions).
     #[serde(default)]
     pub depth_budgets: Option<DepthBudgets>,
+    /// Meetings kept out of AI: never in this context, listed so the graphic can say so.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_meetings: Vec<PrivateMeeting>,
+}
+
+/// A meeting kept out of AI (`ContextReport.private_meetings`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PrivateMeeting {
+    pub id: String,
+    pub title: String,
 }
 
 /// What a new chat would be drawn against: the default model's window and the budget of

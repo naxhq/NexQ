@@ -264,7 +264,7 @@ pub async fn suggest(
     {
         let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
         let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
-        if !is_auto(db.connection(), meeting_id) {
+        if !is_auto(db.connection(), meeting_id) || crate::ai_privacy::is_private(db.connection(), meeting_id) {
             return Ok(None);
         }
     }

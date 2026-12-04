@@ -278,6 +278,11 @@ impl LiveDb {
         .unwrap_or(false)
     }
 
+    /// The meeting is kept out of AI (see `ai_privacy`).
+    pub fn meeting_ai_private(&self, meeting_id: &str) -> bool {
+        self.read(|c| crate::ai_privacy::is_private(c, meeting_id)).unwrap_or(false)
+    }
+
     pub fn suggest_flag(&self, workspace_id: &str) -> bool {
         self.read(|c| store::get_workspace(c, workspace_id).map(|w| w.suggest_memory && !w.archived).unwrap_or(false)).unwrap_or(false)
     }

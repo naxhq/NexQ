@@ -136,10 +136,10 @@ fn title_of(conn: &rusqlite::Connection, kind: &str, id: &str) -> String {
 pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices: &[String]) -> ContextReport {
     let mut bars: Vec<ContextBar> = Vec::new();
     if plan.instructions_tokens > 0 {
-        bars.push(ContextBar { id: "instructions:workspace".into(), kind: "instructions".into(), ref_id: "workspace".into(), sub_ref: None, layer: "instructions".into(), title: "Instructions".into(), tokens: plan.instructions_tokens, relevance: 1.0, pinned: true, included: true });
+        bars.push(ContextBar { id: "instructions:workspace".into(), kind: "instructions".into(), ref_id: "workspace".into(), sub_ref: None, layer: "instructions".into(), title: "Instructions".into(), tokens: plan.instructions_tokens, relevance: 1.0, pinned: true, included: true, why: None });
     }
     for m in &plan.memory {
-        bars.push(ContextBar { id: format!("memory:{}", m.id), kind: "memory".into(), ref_id: m.id.clone(), sub_ref: None, layer: "instructions".into(), title: m.title.clone(), tokens: m.tokens, relevance: 1.0, pinned: false, included: true });
+        bars.push(ContextBar { id: format!("memory:{}", m.id), kind: "memory".into(), ref_id: m.id.clone(), sub_ref: None, layer: "instructions".into(), title: m.title.clone(), tokens: m.tokens, relevance: 1.0, pinned: false, included: true, why: None });
     }
     let mut index: HashMap<String, usize> = HashMap::new();
     for it in &plan.items {
@@ -164,19 +164,20 @@ pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices:
                     relevance: rel,
                     pinned: it.layer == "pinned",
                     included: true,
+                    why: it.why.clone(),
                 });
             }
         }
     }
     if let Some(s) = plan.segments.iter().find(|s| s.layer == "conversation") {
-        bars.push(ContextBar { id: "conversation:chat".into(), kind: "conversation".into(), ref_id: "chat".into(), sub_ref: None, layer: "conversation".into(), title: "Conversation".into(), tokens: s.tokens, relevance: 1.0, pinned: false, included: true });
+        bars.push(ContextBar { id: "conversation:chat".into(), kind: "conversation".into(), ref_id: "chat".into(), sub_ref: None, layer: "conversation".into(), title: "Conversation".into(), tokens: s.tokens, relevance: 1.0, pinned: false, included: true, why: None });
     }
     for d in plan.dropped.iter().take(40) {
         let id = format!("{}:{}", bar_kind(&d.kind), d.ref_id);
         if bars.iter().any(|b| b.id == id) {
             continue;
         }
-        bars.push(ContextBar { id, kind: bar_kind(&d.kind).into(), ref_id: d.ref_id.clone(), sub_ref: None, layer: layer_of_bar(&d.kind, &d.kind).into(), title: d.title.clone(), tokens: 0, relevance: 0.0, pinned: false, included: false });
+        bars.push(ContextBar { id, kind: bar_kind(&d.kind).into(), ref_id: d.ref_id.clone(), sub_ref: None, layer: layer_of_bar(&d.kind, &d.kind).into(), title: d.title.clone(), tokens: 0, relevance: 0.0, pinned: false, included: false, why: None });
     }
     let mut notices = plan.notices.clone();
     notices.extend(extra_notices.iter().cloned());
@@ -196,6 +197,7 @@ pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices:
         estimate,
         layers: plan.layers.iter().map(|l| ContextLayerInfo { layer: l.layer.clone(), available: l.available, sources: l.sources, searched: l.searched }).collect(),
         depth_budgets: Some(DepthBudgets { lean: plan.depth_budgets[0], balanced: plan.depth_budgets[1], deep: plan.depth_budgets[2] }),
+        private_meetings: Vec::new(),
     }
 }
 
@@ -212,6 +214,58 @@ pub fn build(
 ) -> Result<Assembled, String> {
     let conn = deps.conn()?;
     let row = store::require_chat(&conn, chat_id)?;
+    build_row(deps, &conn, row, true, question, deeper, window, extra_notices, estimate)
+}
+
+/// The chat a workspace would start with: all its meetings, Balanced, no history. Never saved.
+fn default_chat_row(workspace_id: &str, depth: &str) -> ChatRow {
+    ChatRow {
+        chat: WorkspaceChat {
+            id: String::new(),
+            workspace_id: workspace_id.to_string(),
+            title: String::new(),
+            provider: None,
+            model: None,
+            effort: None,
+            depth: store::clean_depth(depth).to_string(),
+            include_meetings: true,
+            condensed_upto: None,
+            message_count: 0,
+            created_at: 0,
+            updated_at: 0,
+        },
+        condensed: None,
+        condensed_prov: None,
+        nonce: new_nonce(),
+    }
+}
+
+/// What the first question of a workspace with no chat would carry (an empty question, the default
+/// model's window, all of the workspace's meetings, `depth`): the same report a chat's own preview
+/// gives, made by the same [`build_context`]. Synchronous like [`build`].
+pub fn build_workspace_preview(deps: &ChatDeps, workspace_id: &str, depth: &str, window: Option<usize>) -> Result<Assembled, String> {
+    let conn = deps.conn()?;
+    crate::workspace::store::get_workspace(&conn, workspace_id)?;
+    build_row(deps, &conn, default_chat_row(workspace_id, depth), false, "", false, window, &[], true)
+}
+
+/// [`build`] for a chat row. `with_history` is false for a chat that does not exist yet: no earlier
+/// answers, nothing to condense, no record of what the answer rests on.
+#[allow(clippy::too_many_arguments)]
+fn build_row(
+    deps: &ChatDeps,
+    conn: &rusqlite::Connection,
+    row: ChatRow,
+    with_history: bool,
+    question: &str,
+    deeper: bool,
+    window: Option<usize>,
+    extra_notices: &[String],
+    estimate: bool,
+) -> Result<Assembled, String> {
+    let chat_id = row.chat.id.clone();
+    let chat_id = chat_id.as_str();
+    let conn = conn;
     let selection = match selection_of(deps, &row) {
         Ok(s) => s,
         Err(e) if estimate => {
@@ -296,11 +350,14 @@ pub fn build(
             }
         }
     }
-    let reuse = Reuse::new(&conn, chat_id)?;
-    let history_clean = clean_history(&conn, &row, &reuse)?;
+    let reuse = if with_history { Some(Reuse::new(conn, chat_id)?) } else { None };
+    let history_clean = match &reuse {
+        Some(r) => clean_history(conn, &row, r)?,
+        None => History { kept: Vec::new(), dropped: 0, condensed_ok: true },
+    };
     let (messages, dropped_pairs, condensed_ok) = (history_clean.kept.clone(), history_clean.dropped, history_clean.condensed_ok);
     if !condensed_ok {
-        store::clear_condensed(&conn, chat_id)?;
+        store::clear_condensed(conn, chat_id)?;
     }
     if dropped_pairs > 0 {
         extra_notices.push(format!(
@@ -358,7 +415,8 @@ pub fn build(
         )
         .as_bytes(),
     );
-    let report = report_of(&plan, &depth_name, estimate, &extra_notices);
+    let mut report = report_of(&plan, &depth_name, estimate, &extra_notices);
+    report.private_meetings = scope.private.iter().map(|m| PrivateMeeting { id: m.id.clone(), title: m.title.clone() }).collect();
     // Everything this answer could use, and what the history it was sent rests on.
     let mut provenance = Provenance::new();
     for it in &plan.items {
@@ -385,7 +443,7 @@ pub fn build(
     // The history exactly as the plan used it: the turns it included and, when it
     // was used, the condensed summary.
     for m in history_clean.kept.iter().skip(plan.history_from).filter(|m| m.role == "assistant") {
-        match reuse.provenance(m.id) {
+        match reuse.as_ref().and_then(|r| r.provenance(m.id)) {
             Some(p) => provenance.merge(p),
             None => provenance.bad.push(format!("message:{}", m.id)),
         }
@@ -402,7 +460,9 @@ pub fn build(
             provenance.merge(&held);
         }
     }
-    provenance.seal(reuse.universe());
+    if let Some(r) = &reuse {
+        provenance.seal(r.universe());
+    }
     Ok(Assembled { provenance, plan, selection, chat: row, scope, system, user_text, history, report, fingerprint, cards: sizes.cards })
 }
 
@@ -487,6 +547,20 @@ pub async fn preview(deps: &Arc<ChatDeps>, chat_id: &str, question: Option<&str>
     let cleaned = question.map(clean_question);
     let a = build_blocking(deps, chat_id, cleaned.as_deref().unwrap_or(""), false, window, &[], true).await?;
     Ok(a.report)
+}
+
+/// The report for a workspace that has no chat yet (see [`build_workspace_preview`]), against the
+/// default model's own window.
+pub async fn preview_workspace(deps: &Arc<ChatDeps>, workspace_id: &str, depth: &str) -> Result<ContextReport, String> {
+    let selection = (deps.default_selection)();
+    let window = match &selection {
+        Some(s) => deps.ai.model_window(s).await.map(|w| w as usize),
+        None => None,
+    };
+    let (deps, workspace_id, depth) = (deps.clone(), workspace_id.to_string(), depth.to_string());
+    tokio::task::spawn_blocking(move || build_workspace_preview(&deps, &workspace_id, &depth, window).map(|a| a.report))
+        .await
+        .map_err(|e| format!("The preview could not be prepared: {e}"))?
 }
 
 // ── condensing ───────────────────────────────────────────────────────────────

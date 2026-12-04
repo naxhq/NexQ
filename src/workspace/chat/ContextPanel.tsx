@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Lock } from "lucide-react";
 import { HelpTip, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
 import { ContextWave, contextLayerLabel, formatTokens, type ContextSelection, type ContextStrategy } from "../../voiceprint";
 import { listWorkspaceMeetings } from "../../lib/ipc";
-import type { ContextBar, ContextReport, ItemPref } from "../../lib/types";
+import type { ContextBar, ContextReport, ItemPref, PrivateMeeting } from "../../lib/types";
 import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
@@ -123,7 +123,7 @@ export function ContextPanel({
             <p className="ui-meta pb-1 font-medium text-foreground">{heading}</p>
             {report ? (
               <>
-                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} height={52} onSelect={setSelection} />
+                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} privateMeetings={report.private_meetings} height={52} onSelect={setSelection} />
                 <p className="ui-meta mt-1.5 text-muted-foreground">
                   {t(report.strategy === "full" ? "strategy.full" : "strategy.ladder")}
                   {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
@@ -142,6 +142,7 @@ export function ContextPanel({
               <Inspector
                 selection={selection}
                 strategy={report?.strategy ?? "ladder"}
+                privateMeetings={report?.private_meetings}
                 workspaceId={workspaceId}
                 chatId={chatId}
                 excluded={excluded}
@@ -199,7 +200,7 @@ function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: strin
       .then((page) => {
         if (!live) return;
         const out = new Set(left ? left.split(",") : []);
-        const usable = [...page.meetings].filter((m) => !out.has(m.id)).sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
+        const usable = [...page.meetings].filter((m) => !out.has(m.id) && !m.ai_private).sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
         setNewest(new Set(usable.slice(0, RECENT_RECAPS).map((m) => m.id)));
       })
       .catch(() => {
@@ -215,6 +216,7 @@ function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: strin
 function Inspector({
   selection,
   strategy,
+  privateMeetings,
   workspaceId,
   chatId,
   excluded,
@@ -224,6 +226,8 @@ function Inspector({
 }: {
   selection: ContextSelection;
   strategy: ContextStrategy;
+  /** Meetings kept out of AI: listed with a lock under the recaps, never sent. */
+  privateMeetings?: PrivateMeeting[];
   workspaceId: string;
   chatId: string | null;
   excluded: string[];
@@ -259,7 +263,7 @@ function Inspector({
           const kept = saved === "exclude";
           const fixed = bar.layer === "instructions" || bar.layer === "conversation";
           // why a recap is sent: it is one of the newest meetings, or the question matched it (a pinned one says "pinned" already)
-          const why = !recaps || pinned || !newest ? null : newest.has(ref) ? "newest" : "matches";
+          const why = !recaps || pinned ? null : bar.why ? (bar.why === "recent" ? "newest" : "matches") : !newest ? null : newest.has(ref) ? "newest" : "matches";
           return (
             <li key={bar.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
               <span className="ui-body min-w-0 flex-1 truncate text-foreground">{displayTitle(bar.title || saved_title(itemPrefs, kind, ref), bar.id)}</span>
@@ -306,6 +310,17 @@ function Inspector({
             </li>
           );
         })}
+        {recaps &&
+          (privateMeetings ?? []).map((m) => (
+            <li key={`private:${m.id}`} data-private-meeting={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
+              <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="ui-body min-w-0 flex-1 truncate text-foreground">{displayTitle(m.title, m.id)}</span>
+              <span className="ui-meta inline-flex items-center gap-1 text-muted-foreground">
+                {t("inspector.keptOutOfAi")}
+                <HelpTip label={t("inspector.keptOutOfAi")} body={t("inspector.keptOutOfAiHelp")} />
+              </span>
+            </li>
+          ))}
       </ul>
       {selection.bars.length > shown.length && <p className="ui-meta mt-1 text-muted-foreground">{t("inspector.more", { count: selection.bars.length - shown.length })}</p>}
     </div>

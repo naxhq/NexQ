@@ -52,6 +52,9 @@ pub struct Meeting {
     /// Pinned with "Keep": never removed or trimmed by the retention settings.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_forever: bool,
+    /// Kept out of AI: never sent to a model (see `ai_privacy`). Sent only when true.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ai_private: bool,
     /// "Transcript removed after 1 month": set when retention deleted the transcript.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript_removed_note: Option<String>,
@@ -120,6 +123,9 @@ pub struct MeetingSummary {
     /// Pinned with "Keep" (sent only when true).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_forever: bool,
+    /// Kept out of AI (sent only when true).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ai_private: bool,
 }
 
 /// Marks the pinned meetings of a list (one indexed query). Without the column
@@ -254,6 +260,7 @@ pub fn create_meeting(conn: &Connection, title: &str) -> Result<Meeting, Databas
         workspace_id: general_workspace(),
         recording_layout: None,
         keep_forever: false,
+        ai_private: false,
         transcript_removed_note: None,
         recording_removed_note: None,
     })
@@ -297,6 +304,7 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
                 workspace_id: general_workspace(),
                 recording_layout: None,
                 keep_forever: false,
+                ai_private: false,
                 transcript_removed_note: None,
                 recording_removed_note: None,
             })
@@ -324,6 +332,7 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
         meeting.transcript_removed_note = flags.transcript_removed_note;
         meeting.recording_removed_note = flags.recording_removed_note;
     }
+    meeting.ai_private = crate::ai_privacy::is_private(conn, id);
     if !segments.is_empty() {
         meeting.transcript = serde_json::to_value(&segments).unwrap_or(serde_json::json!([]));
     }
@@ -385,6 +394,7 @@ pub fn list_meetings(
             workspace_id: general_workspace(),
             has_recap: false,
             keep_forever: false,
+            ai_private: false,
         })
     })?;
 
@@ -394,6 +404,7 @@ pub fn list_meetings(
     }
     fill_workspace_ids(conn, &mut results);
     fill_keep_flags(conn, &mut results);
+    crate::ai_privacy::fill_flags(conn, &mut results);
     Ok(results)
 }
 
@@ -594,6 +605,7 @@ pub fn search_meetings(
             workspace_id: general_workspace(),
             has_recap: false,
             keep_forever: false,
+            ai_private: false,
         })
     })?;
 
@@ -603,6 +615,7 @@ pub fn search_meetings(
     }
     fill_workspace_ids(conn, &mut results);
     fill_keep_flags(conn, &mut results);
+    crate::ai_privacy::fill_flags(conn, &mut results);
     Ok(results)
 }
 

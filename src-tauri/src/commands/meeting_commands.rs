@@ -652,6 +652,10 @@ pub async fn start_past_meeting_session(
     let Some(kind) = routing::active_cli_kind(&state) else {
         return Ok(());
     };
+    // the session preloads the summary and the transcript: never for a meeting kept out of AI
+    if crate::ai_privacy::state_is_private(&state, &meeting_id) {
+        return Ok(());
+    }
     let scope = SessionScope::Past(meeting_id.clone());
     let cfg = state.cli_settings.config(kind);
     let key = SessionKey::plain(scope.clone(), tier_for("MeetingSummary", &scope, &cfg));

@@ -188,6 +188,9 @@ pub struct ContextItem {
     pub tokens: usize,
     pub relevance: Option<f32>,
     pub citation: Option<String>,
+    /// Why a meeting recap is in: "recent" (one of the newest ten) or "matched" (its transcript has the question's words).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
     #[serde(skip)]
     pub text: String,
 }
@@ -605,6 +608,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                     tokens: tok(&text) + WRAP_OVERHEAD_TOKENS,
                     relevance: None,
                     citation: None,
+                    why: None,
                     text: String::new(),
                 },
                 text,
@@ -623,6 +627,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                         tokens: tok(&text) + WRAP_OVERHEAD_TOKENS,
                         relevance: None,
                         citation: None,
+                        why: None,
                         text: String::new(),
                     },
                     text,
@@ -673,6 +678,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 tokens: t,
                 relevance: None,
                 citation: None,
+                why: None,
                 text: String::new(),
             });
             body_texts.push(text);
@@ -755,6 +761,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 tokens: tok(&m.card) + WRAP_OVERHEAD_TOKENS,
                 relevance: None,
                 citation: None,
+                why: Some(if relevant_meetings.contains(&m.meeting_id.as_str()) { "matched" } else { "recent" }.into()),
                 text: String::new(),
             });
             body_texts.push(m.card.clone());
@@ -781,6 +788,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 tokens: t,
                 relevance: Some(p.relevance),
                 citation: None,
+                why: None,
                 text: String::new(),
             });
             body_texts.push(p.text.clone());
@@ -839,6 +847,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
             tokens: *t,
             relevance: None,
             citation: Some(label),
+            why: None,
             text: text.clone(),
         });
     }

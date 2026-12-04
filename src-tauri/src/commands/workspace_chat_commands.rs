@@ -193,6 +193,20 @@ pub async fn preview_chat_context(
     engine::preview(&deps, &chat_id, question.as_deref()).await
 }
 
+/// What the first question of a workspace with no chat would carry (all its meetings, an empty
+/// question, `depth` default Balanced, the default model's window): the same report a chat's
+/// preview gives, with the real recaps (how many, how big) and why each is sent.
+#[command]
+pub async fn preview_workspace_context(
+    workspace_id: String,
+    depth: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<ContextReport, String> {
+    let deps = runtime::build_deps(&app, &state)?;
+    engine::preview_workspace(&deps, &workspace_id, depth.as_deref().unwrap_or("balanced")).await
+}
+
 /// The budget and window a new chat would use for `depth` (default balanced), before a chat exists.
 #[command]
 pub async fn get_context_budget(depth: Option<String>, state: State<'_, AppState>, app: AppHandle) -> Result<ContextBudget, String> {

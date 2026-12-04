@@ -21,6 +21,7 @@ fn bar(kind: &str, ref_id: &str, sub_ref: Option<&str>, layer: &str) -> ContextB
         relevance: 0.5,
         pinned: kind == "document",
         included: true,
+        why: None,
     }
 }
 
@@ -49,6 +50,7 @@ fn report() -> ContextReport {
             ContextLayerInfo { layer: "folders".into(), available: 1_200_000, sources: 638, searched: true },
         ],
         depth_budgets: Some(DepthBudgets { lean: 16_000, balanced: 60_000, deep: 120_000 }),
+        private_meetings: vec![],
     }
 }
 
@@ -223,6 +225,7 @@ fn result_workspace_meeting_rows_say_whether_they_have_a_recap() {
         workspace_id: "w1".into(),
         has_recap: true,
         keep_forever: false,
+        ai_private: false,
     };
     assert_contract!("list_workspace_meetings_result", crate::workspace::types::WorkspaceMeetingPage { meetings: vec![row], total: 1 });
 }
@@ -258,6 +261,8 @@ fn command_arguments() {
     assert_contract!("set_chat_item_pref", json!({ "chatId": "c1", "kind": "document", "refId": "d1", "pref": "pin" }));
     assert_contract!("list_chat_item_prefs", json!({ "chatId": "c1" }));
     assert_contract!("preview_chat_context", json!({ "chatId": "c1", "question": "What was agreed?" }));
+    assert_contract!("preview_workspace_context", json!({ "workspaceId": "w1", "depth": "balanced" }));
+    assert_contract!("set_meeting_ai_private", json!({ "meetingId": "m1", "private": true }));
     assert_contract!("get_context_budget", json!({ "depth": "balanced" }));
     assert_contract!("get_chat_capabilities", json!({ "chatId": "c1" }));
     assert_contract!("ask_workspace", json!({ "chatId": "c1", "question": "What was agreed?", "requestId": "ask-1", "deeper": false }));

@@ -307,8 +307,8 @@ export function legendText(layer: ContextLayer, sent: number, info: ContextLayer
 export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: number, count: number, info: ContextLayerInfo | undefined): string {
   if (key === "recaps") {
     if (count > 0) return i18n.t("context:voiceprint.legend.recapsSize", { count: formatNumber(count), tokens: formatTokens(sent) });
-    // Before the first question their sizes are not known: say how many go with it.
-    if (info?.recaps) return i18n.t("context:voiceprint.legend.recapsUpTo", { count: info.recaps });
+    // Their sizes are not known yet (the preview is still loading): say how many meetings there are, never a number of recaps.
+    if (info && info.sources > 0) return i18n.t("context:voiceprint.legend.poolMeetings", { count: info.sources });
     return i18n.t("context:voiceprint.legend.none");
   }
   if (key === "transcripts") {

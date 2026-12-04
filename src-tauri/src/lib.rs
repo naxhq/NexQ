@@ -1,3 +1,4 @@
+pub mod ai_privacy;
 pub mod ai_runs;
 pub mod app_paths;
 pub mod audio;
@@ -1104,6 +1105,7 @@ pub fn run() {
             workspace_commands::list_memory,
             workspace_commands::create_memory,
             workspace_commands::update_memory,
+            workspace_commands::set_meeting_ai_private,
             workspace_chat_commands::get_index_status,
             workspace_chat_commands::get_meeting_recap,
             workspace_chat_commands::retry_recaps,
@@ -1120,6 +1122,7 @@ pub fn run() {
             workspace_chat_commands::list_chat_item_prefs,
             workspace_chat_commands::preview_chat_context,
             workspace_chat_commands::get_context_budget,
+            workspace_chat_commands::preview_workspace_context,
             workspace_chat_commands::get_chat_capabilities,
             workspace_chat_commands::ask_workspace,
             workspace_chat_commands::cancel_workspace_request,

@@ -27,6 +27,8 @@ pub struct ChatScope {
     pub search: SearchScope,
     /// Meetings the chat may use (home workspace, not switched off).
     pub meetings: Vec<HomeMeeting>,
+    /// Meetings of the workspace kept out of AI (never in `meetings`, whatever the chat says).
+    pub private: Vec<HomeMeeting>,
     pub folder_ids: Vec<String>,
 }
 
@@ -87,9 +89,17 @@ pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String
     let pins: Vec<(String, String)> =
         prefs.iter().filter(|p| p.pref == "pin").map(|p| (p.kind.clone(), p.ref_id.clone())).collect();
     let all = home_meetings(conn, &chat.chat.workspace_id)?;
+    // a meeting kept out of AI is out of every chat, whatever the chat's own choices say
+    let private = crate::ai_privacy::private_ids(conn);
     let mut excluded: Vec<String> = Vec::new();
     let mut meetings: Vec<HomeMeeting> = Vec::new();
+    let mut kept_out: Vec<HomeMeeting> = Vec::new();
     for m in all {
+        if private.contains(&m.id) {
+            excluded.push(m.id.clone());
+            kept_out.push(m);
+            continue;
+        }
         let included = chat.chat.include_meetings && choices.get(&m.id).copied().unwrap_or(true) && !is_excluded("meeting", &m.id);
         if included {
             meetings.push(m);
@@ -100,7 +110,7 @@ pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String
     let folder_ids = scope_folders(conn, &eff)?;
     let ids: Vec<String> = meetings.iter().map(|m| m.id.clone()).collect();
     let search = search_scope(&eff, &ids, &folder_ids, excluded);
-    Ok(ChatScope { pins, eff, search, meetings, folder_ids })
+    Ok(ChatScope { pins, eff, search, meetings, private: kept_out, folder_ids })
 }
 
 /// The scope of a plain workspace search (its own meetings, nothing switched off).

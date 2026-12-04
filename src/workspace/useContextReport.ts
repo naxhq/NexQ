@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getContextBudget } from "../lib/ipc";
+import { getContextBudget, previewWorkspaceContext } from "../lib/ipc";
 import type { ContextReport } from "../lib/types";
 import { useMemoryStore } from "../memory/memoryStore";
 import { useTalkingPointsStore } from "../stores/talkingPointsStore";
@@ -28,8 +28,39 @@ function useDefaultBudget() {
 }
 
 /**
+ * What the first question of a workspace with no chat would carry, from the backend: the same report a chat
+ * gives, made by the same rules from the real recaps and sizes (`preview_workspace_context`: all the meetings,
+ * an empty question, the default model). Asked again whenever the library, the meetings or the notes change.
+ * Null while it loads, when there is a chat (its own report is used), or when it cannot be had.
+ */
+function useWorkspacePreview(workspaceId: string, wanted: boolean, changed: unknown[]): ContextReport | null {
+  const revision = useWorkspaceStore((s) => s.revision);
+  const [got, setGot] = useState<{ workspaceId: string; report: ContextReport } | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    previewWorkspaceContext(workspaceId, "balanced").then(
+      (report) => {
+        if (!live) return;
+        // an unusable answer is no answer: the library's own estimate stays
+        setGot(report && Array.isArray(report.bars) && report.budget > 0 ? { workspaceId, report } : null);
+      },
+      () => {
+        if (live) setGot(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, wanted, revision, ...changed]);
+  return wanted && got?.workspaceId === workspaceId ? got.report : null;
+}
+
+/**
  * The report the context graphic draws, in every state: the chat's own (`report`) when there is one,
- * otherwise an estimate made from the library alone. Either way it carries the same layers (see
+ * otherwise what the backend says the first question would carry (`previewWorkspaceContext`), and only while
+ * that loads or fails an estimate made from the library alone. Either way it carries the same layers (see
  * `libraryContext`), so the graphic has one structure before and after the first question.
  */
 export function useContextReport(workspaceId: string, report: ContextReport | null, meetingsOn = true): ContextReport {
@@ -38,12 +69,14 @@ export function useContextReport(workspaceId: string, report: ContextReport | nu
   const memory = useMemoryStore((s) => s.byWorkspace[workspaceId]);
   const points = useTalkingPointsStore((s) => s.byWorkspace[workspaceId]);
   const fallback = useDefaultBudget();
+  const preview = useWorkspacePreview(workspaceId, report === null && meetingsOn, [detail, meetings, memory, points, fallback.budget]);
   useEffect(() => {
     if (!memory) void useMemoryStore.getState().load(workspaceId);
     if (!points) void useTalkingPointsStore.getState().load(workspaceId);
   }, [workspaceId, memory, points]);
   return useMemo(() => {
-    const lib = libraryContext({ instructions: detail?.instructions ?? "", items: detail?.items ?? [], memory, points, meetings, meetingsOn }, report?.budget ?? fallback.budget);
-    return contextReportFor(report, lib, fallback);
-  }, [detail, memory, points, meetings, meetingsOn, report, fallback]);
+    const own = report ?? preview;
+    const lib = libraryContext({ instructions: detail?.instructions ?? "", items: detail?.items ?? [], memory, points, meetings, meetingsOn }, own?.budget ?? fallback.budget);
+    return contextReportFor(own, lib, fallback);
+  }, [detail, memory, points, meetings, meetingsOn, report, preview, fallback]);
 }

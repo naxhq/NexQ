@@ -15,7 +15,7 @@
   "noEstimate": "Aucune estimation",
   "strategy": {
     "full": "Tout l'espace de travail tient, donc tout est envoyé.",
-    "ladder": "Les petits éléments sont inclus en entier, avec les récapitulatifs des 10 réunions les plus récentes ; le reste est recherché en fonction de votre question."
+    "ladder": "Les petits éléments sont inclus en entier, avec un récapitulatif de chacune des 10 réunions les plus récentes et des plus anciennes qui correspondent ; le reste est recherché en fonction de votre question."
   },
   "omitted_one": "{{count}} élément plus petit a été exclu.",
   "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
@@ -29,7 +29,7 @@
     "label": "Éléments : {{layer}}",
     "recapsTitle": "Récapitulatifs de réunions envoyés avec cette question",
     "recapsLabel": "Récapitulatifs de réunions envoyés avec cette question",
-    "recapsHelp": "Un récapitulatif est un court résumé d'une réunion. Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand elle correspond à votre question. Épinglez une réunion pour l'envoyer toujours, ou excluez-la pour que ce chat ne l'utilise pas.",
+    "recapsHelp": "Un récapitulatif est un court résumé d'une réunion. Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
     "why": {
       "newest": "récente",
       "matches": "correspond à votre question"
@@ -48,7 +48,9 @@
     "tokensPinnedDidntFit": "{{tokens}} jetons, épinglé, n'a pas tenu",
     "more_one": "{{count}} de plus.",
     "more_many": "{{count}} de plus.",
-    "more_other": "{{count}} de plus."
+    "more_other": "{{count}} de plus.",
+    "keptOutOfAi": "Tenue à l'écart de l'IA",
+    "keptOutOfAiHelp": "Cette réunion est privée : elle n'est jamais envoyée à l'IA. Vous pouvez le changer sur la page de la réunion."
   },
   "prefs": {
     "label": "Épinglés et exclus",

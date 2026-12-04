@@ -177,6 +177,9 @@ pub async fn ask_meeting(
     if question.is_empty() {
         return Err("Type a question first".to_string());
     }
+    if crate::ai_privacy::state_is_private(&state, &meeting_id) {
+        return Err(crate::ai_privacy::REFUSAL.to_string());
+    }
     let asked_at = now_ms();
 
     let (generation_guard, cancel, presets, composed, temperature) = {

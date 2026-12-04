@@ -223,11 +223,13 @@ pub fn list_workspace_meetings(
                 workspace_id: row.get(9)?,
                 has_recap: row.get::<_, i32>(10)? != 0,
                 keep_forever: false,
+                ai_private: false,
             })
         })
         .map_err(|e| err("Couldn't list the meetings", e))?;
     let mut meetings = rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't list the meetings", e))?;
     crate::db::meetings::fill_keep_flags(conn, &mut meetings);
+    crate::ai_privacy::fill_flags(conn, &mut meetings);
     Ok(WorkspaceMeetingPage { meetings, total })
 }
 

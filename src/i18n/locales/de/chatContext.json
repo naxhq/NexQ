@@ -15,7 +15,7 @@
   "noEstimate": "Keine Schätzung",
   "strategy": {
     "full": "Der ganze Arbeitsbereich passt hinein, daher wird alles gesendet.",
-    "ladder": "Kleine Einträge kommen ganz hinein, dazu Rückblicke der 10 neuesten Meetings; der Rest wird nach Ihrer Frage durchsucht."
+    "ladder": "Kleine Einträge kommen ganz hinein, dazu ein Rückblick auf jedes der 10 neuesten Meetings und auf ältere, die passen; der Rest wird nach Ihrer Frage durchsucht."
   },
   "omitted_one": "{{count}} kleinerer Eintrag wurde weggelassen.",
   "omitted_other": "{{count}} kleinere Einträge wurden weggelassen.",
@@ -28,7 +28,7 @@
     "label": "Einträge: {{layer}}",
     "recapsTitle": "Mit dieser Frage gesendete Meeting-Rückblicke",
     "recapsLabel": "Mit dieser Frage gesendete Meeting-Rückblicke",
-    "recapsHelp": "Ein Rückblick ist eine kurze Zusammenfassung eines Meetings. Die 10 neuesten Meetings senden immer einen; ein älteres Meeting sendet einen, wenn es zu Ihrer Frage passt. Heften Sie ein Meeting an, um es immer zu senden, oder schließen Sie es aus, damit dieser Chat es nicht verwendet.",
+    "recapsHelp": "Ein Rückblick ist eine kurze Zusammenfassung eines Meetings. Die 10 neuesten Meetings senden immer einen; ein älteres Meeting sendet einen, wenn sein Transkript Wörter aus Ihrer Frage enthält. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nie sieht.",
     "why": {
       "newest": "neuestes",
       "matches": "passt zu Ihrer Frage"
@@ -46,7 +46,9 @@
     "tokensDidntFit": "{{tokens}} Tokens, hat nicht gepasst",
     "tokensPinnedDidntFit": "{{tokens}} Tokens, angeheftet, hat nicht gepasst",
     "more_one": "{{count}} weiterer.",
-    "more_other": "{{count}} weitere."
+    "more_other": "{{count}} weitere.",
+    "keptOutOfAi": "Von der KI ferngehalten",
+    "keptOutOfAiHelp": "Dieses Meeting ist privat und wird nie an eine KI gesendet. Sie können das auf der Seite des Meetings ändern."
   },
   "prefs": {
     "label": "Angeheftet und ausgeschlossen",

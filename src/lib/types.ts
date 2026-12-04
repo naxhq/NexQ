@@ -111,6 +111,8 @@ export interface Meeting {
   recording_layout?: RecordingLayout;
   /** Pinned with "Keep": retention never removes or trims it. Sent only when true. */
   keep_forever?: boolean;
+  /** Kept out of AI: never sent to any model (chats, recaps, suggestions, other AI apps). Sent only when true. */
+  ai_private?: boolean;
   /** Set when retention deleted the transcript ("Transcript removed after 1 month"). */
   transcript_removed_note?: string;
   /** Set when retention moved the recording to the trash ("Recording removed after 1 week"). */
@@ -193,6 +195,8 @@ export interface MeetingSummary {
   has_recap?: boolean;
   /** Pinned with "Keep" (sent only when true). */
   keep_forever?: boolean;
+  /** Kept out of AI: never sent to any model (sent only when true). */
+  ai_private?: boolean;
 }
 
 // == SPEAKER TYPES ==
@@ -1962,6 +1966,8 @@ export interface ContextBar {
   pinned: boolean;
   /** false = found but cut by the budget. */
   included: boolean;
+  /** Meeting recaps only: why this one is sent. "recent" = one of the 10 newest, "matched" = the question's words are in its transcript. */
+  why?: "recent" | "matched";
 }
 
 export type ContextDepth = "lean" | "balanced" | "deep";
@@ -2000,6 +2006,14 @@ export interface ContextReport {
   layers?: ContextLayerInfo[];
   /** The budget of every depth for this chat's model (absent in reports saved by older versions). */
   depth_budgets?: DepthBudgets | null;
+  /** Meetings kept out of AI: never in this context, listed so the graphic can say so. */
+  private_meetings?: PrivateMeeting[];
+}
+
+/** A meeting marked "Keep out of AI". */
+export interface PrivateMeeting {
+  id: string;
+  title: string;
 }
 
 /** What one layer holds in scope (`ContextReport.layers`). Documents include notes and talking points. */
@@ -2011,11 +2025,6 @@ export interface ContextLayerInfo {
   sources: number;
   /** Part of it is found by searching the question. */
   searched: boolean;
-  /**
-   * Meetings only, and only in the estimate made before a chat: how many recaps (the newest ten) go with
-   * every question when the workspace does not all fit. Their sizes are not known until the first question.
-   */
-  recaps?: number;
 }
 
 export interface DepthBudgets {
