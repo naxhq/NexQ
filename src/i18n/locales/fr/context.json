@@ -45,7 +45,10 @@
       "skipped_other": "{{count}} fichiers ne sont pas au format PDF, texte, Markdown ou Word",
       "pair": "{{first}}, {{second}}",
       "sentence": "{{text}}.",
-      "nothingAdded": "Rien n'a été ajouté."
+      "nothingAdded": "Rien n'a été ajouté.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "La bibliothèque doit être redémarrée. Quittez NexQ depuis le menu de la zone de notification, puis rouvrez-le.",
+      "pdfHint": "Le lecteur de PDF s'est arrêté sur ce fichier. Exportez un nouveau PDF ou utilisez plutôt un fichier texte."
     },
     "rag": {
       "approxTokensPerQuery": "~{{k}}k jetons/requête",

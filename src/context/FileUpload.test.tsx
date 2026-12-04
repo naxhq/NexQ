@@ -18,7 +18,7 @@ vi.mock("@tauri-apps/api/webview", () => ({
 const picked = vi.hoisted(() => ({ paths: [] as string[] }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: async () => picked.paths }));
 
-import { FileUpload, useTauriFileDrop } from "./FileUpload";
+import { FileUpload, useTauriFileDrop, describeAdd } from "./FileUpload";
 import { addFilesToWorkspace } from "../workspace/addMaterial";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
@@ -84,5 +84,21 @@ describe("adding files to a workspace", () => {
     await waitFor(() => expect(b.called("load_context_file")).toHaveLength(1));
     expect(b.called("load_context_file")[0].args).toMatchObject({ workspaceId: useWorkspaceStore.getState().openId });
     expect(await screen.findByRole("status")).toHaveTextContent(/isn't a PDF/);
+  });
+});
+
+describe("file import diagnostic messages", () => {
+  it("tells the user how to restart when the library lock is poisoned", () => {
+    expect(describeAdd(0, 1, 0, "Failed to lock context manager: poisoned lock: another task failed inside"))
+      .toBe("1 couldn't be read. The library needs a restart. Quit NexQ from the tray menu, then open it again.");
+  });
+  it("suggests a fresh export when the PDF parser stopped", () => {
+    expect(describeAdd(0, 1, 0, "The PDF parser stopped unexpectedly. Try a new export or a text file."))
+      .toBe("1 couldn't be read. The PDF reader stopped on this file. Export a fresh PDF or use a text file instead.");
+  });
+  it("adds no hint for an error it does not know, or when nothing failed", () => {
+    expect(describeAdd(0, 1, 0, "PDF file not found: x.pdf")).toBe("1 couldn't be read.");
+    expect(describeAdd(2, 0, 1, "The PDF parser stopped unexpectedly.")).toBe("1 isn't a PDF, text, Markdown or Word file.");
+    expect(describeAdd(1, 0, 0)).toBeNull();
   });
 });

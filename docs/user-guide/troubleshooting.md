@@ -223,6 +223,10 @@ The daily check found damage in the open file. NexQ keeps working with it and ha
 
 The workspace you started it in was archived, deleted or couldn't be read, so NexQ did not use another one. The meeting uses none of any workspace's material. Pick a workspace from the workspace button in the meeting window to file it, or later from **Not filed** in the list of workspaces, one by one or all at once ([details](workspaces.md#meetings-in-no-workspace)).
 
+### A Document Cannot Be Read
+
+If an individual PDF cannot be read, try exporting a fresh PDF with a text layer, or convert it to a TXT or Markdown file. If valid documents and new notes also cannot be added, quit NexQ completely from its tray menu (Quit NexQ), then reopen it and try a small text file. Closing the window alone may leave the app running.
+
 ### A Document or Folder Shows "Missing"
 
 The file or folder moved or was deleted. Click **Remove** on its row, or put it back where it was. If it is a folder or tool, check **Settings > Personal Sources**: after a [settings reset](#settings-restored-or-reset) the list there may need to be filled again.

@@ -31,7 +31,10 @@
       "skipped_other": "{{count}}件は、PDF、テキスト、Markdown、Wordのファイルではありません",
       "pair": "{{first}}、{{second}}",
       "sentence": "{{text}}。",
-      "nothingAdded": "何も追加されませんでした。"
+      "nothingAdded": "何も追加されませんでした。",
+      "withHint": "{{summary}}{{hint}}",
+      "restartHint": "ライブラリを再起動する必要があります。トレイのメニューからNexQを終了し、もう一度開いてください。",
+      "pdfHint": "PDFリーダーがこのファイルで停止しました。PDFを書き出し直すか、テキストファイルを使ってください。"
     },
     "rag": {
       "approxTokensPerQuery": "1クエリあたり約{{k}}kトークン",
