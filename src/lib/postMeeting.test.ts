@@ -8,6 +8,7 @@ import {
   restorePostMeeting,
   resumePendingPostMeetings,
   retrySummary,
+  graceLeftMs,
   runPostMeeting,
   type PostMeetingDeps,
   type PostMeetingSettings,
@@ -330,6 +331,47 @@ describe("a restart in the middle", () => {
     expect(deps.generateSummary).toHaveBeenCalledTimes(1);
     expect(deps.exportMeeting).toHaveBeenCalledTimes(1);
     expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("a resumed run waits out the rest of the wait counted from the end of the meeting, and re-reads the meeting", async () => {
+    const { deps, state } = setup();
+    vi.mocked(deps.pendingIds).mockResolvedValue(["m1"]);
+    // ended 10 s ago: 20 s are left
+    deps.now = () => Date.parse("2026-11-30T14:35:10Z");
+    vi.mocked(deps.sleep).mockImplementation(async () => {
+      // the person keeps the meeting out of AI during the wait
+      state.current = { ...state.current, ai_private: true };
+    });
+    await resumePendingPostMeetings(deps);
+    expect(deps.sleep).toHaveBeenCalledWith(20_000);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("a resumed run does not wait when the wait is over, or for a meeting that needs no AI step", async () => {
+    const over = setup();
+    vi.mocked(over.deps.pendingIds).mockResolvedValue(["m1"]);
+    over.deps.now = () => Date.parse("2026-11-30T14:35:31Z");
+    await resumePendingPostMeetings(over.deps);
+    expect(over.deps.sleep).not.toHaveBeenCalled();
+    expect(over.deps.generateSummary).toHaveBeenCalledTimes(1);
+
+    resetPostMeeting();
+    const off = setup({ autoSummary: false, aiTitles: false });
+    vi.mocked(off.deps.pendingIds).mockResolvedValue(["m1"]);
+    off.deps.now = () => Date.parse("2026-11-30T14:35:01Z");
+    await resumePendingPostMeetings(off.deps);
+    expect(off.deps.sleep).not.toHaveBeenCalled();
+  });
+
+  it("how much of the wait is left", () => {
+    const m = meeting();
+    const end = Date.parse("2026-11-30T14:35:00Z");
+    expect(graceLeftMs(m, end)).toBe(AUTO_AI_GRACE_MS);
+    expect(graceLeftMs(m, end + 12_000)).toBe(AUTO_AI_GRACE_MS - 12_000);
+    expect(graceLeftMs(m, end + 60_000)).toBe(0);
+    expect(graceLeftMs(m, end - 60_000)).toBe(AUTO_AI_GRACE_MS);
+    expect(graceLeftMs(meeting({ end_time: "not a date" }), end)).toBe(AUTO_AI_GRACE_MS);
   });
 
   it("records the export once it is written, and not when it fails", async () => {

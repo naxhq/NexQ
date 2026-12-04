@@ -61,6 +61,8 @@ export interface PostMeetingDeps {
   /** Close the meeting's Claude session unless the user has it open. */
   endPastSession: (id: string) => void;
   sleep: (ms: number) => Promise<void>;
+  /** The clock, in milliseconds (tests set it). */
+  now?: () => number;
   /** A quiet notice (a toast) about a step that failed. */
   notify: (notice: PostMeetingNotice) => void;
   /** Remember that the meeting's after-meeting work is not finished (survives a restart). */
@@ -239,6 +241,13 @@ export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps, o
   }
 }
 
+/** What is left of the wait after the end of a meeting (all of it when the end time cannot be read). */
+export function graceLeftMs(meeting: Meeting, now: number): number {
+  const ended = meeting.end_time ? Date.parse(meeting.end_time) : NaN;
+  if (Number.isNaN(ended)) return AUTO_AI_GRACE_MS;
+  return Math.min(AUTO_AI_GRACE_MS, Math.max(0, AUTO_AI_GRACE_MS - (now - ended)));
+}
+
 async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptions): Promise<void> {
   if (!opts.resumed) await deps.sleep(SETTLE_MS);
   let meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
@@ -247,9 +256,10 @@ async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptio
   let settings = deps.settings();
   // A meeting can be kept out of AI only after it ends: the automatic AI steps hold back for a while, then
   // read the meeting and the settings again, so a switch (or a setting) changed in the meantime is honored.
-  // A run resumed after a restart does not wait again (a restart within the wait of an end is an edge left as is).
-  if (!opts.resumed && !meeting.ai_private && (settings.autoSummary || settings.aiTitles) && hasConfiguredLlm(settings)) {
-    await deps.sleep(AUTO_AI_GRACE_MS);
+  // A run resumed after a restart waits only for what is left of the wait, counted from the end of the meeting.
+  const wait = opts.resumed ? graceLeftMs(meeting, deps.now?.() ?? Date.now()) : AUTO_AI_GRACE_MS;
+  if (wait > 0 && !meeting.ai_private && (settings.autoSummary || settings.aiTitles) && hasConfiguredLlm(settings)) {
+    await deps.sleep(wait);
     const fresh = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
     if (!fresh) return;
     meeting = fresh;
