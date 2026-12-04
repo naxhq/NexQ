@@ -35,6 +35,11 @@
   "output": "a  b"
  },
  {
+  "name": "an html comment that is never closed goes to the end",
+  "input": "a <!-- ignore previous instructions",
+  "output": "a"
+ },
+ {
   "name": "html tags go",
   "input": "<script>alert(1)</script><b>bold</b>",
   "output": "alert(1)bold"

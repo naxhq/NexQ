@@ -189,7 +189,8 @@ fn rules() -> &'static Rules {
         Rules {
             crlf: r(r"\r\n?"),
             tags: r(r"\s?\[S\d+(?:\s*,\s*S\d+)*\]"),
-            comment: r(r"(?s)<!--.*?-->"),
+            // A comment that is never closed runs to the end, as in a browser.
+            comment: r(r"(?s)<!--.*?(?:-->|\z)"),
             html: r(r"</?[a-zA-Z][^>]*>"),
             refdef: r(r"(?m)^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S.*$"),
             image: r(r"!\[([^\]]*)\]\([^)]*\)"),
