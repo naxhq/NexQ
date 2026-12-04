@@ -594,7 +594,7 @@ mod tests {
             let result = super::super::extract_text("pdf", path.to_str().unwrap());
             let _ = std::fs::remove_file(&path);
             let error = result.expect_err(name);
-            assert!(!error.trim().is_empty(), "{name}: the error says nothing");
+            assert!(!error.message.trim().is_empty(), "{name}: the error says nothing");
         }
     }
 }
@@ -635,10 +635,10 @@ fn check_pdf_streams(doc: &lopdf::Document, limits: &PdfLimits) -> Result<(), St
     use std::io::Read;
     // counted before any page or stream is touched
     if doc.objects.len() > limits.max_objects {
-        return Err("This PDF has too many parts".to_string());
+        return Err(super::sentences::PDF_TOO_MANY_PARTS.to_string());
     }
     if doc.get_pages().len() > limits.max_pages {
-        return Err("This PDF has too many pages".to_string());
+        return Err(super::sentences::PDF_TOO_MANY_PAGES.to_string());
     }
     let mut total = 0u64;
     for obj in doc.objects.values() {
@@ -656,7 +656,7 @@ fn check_pdf_streams(doc: &lopdf::Document, limits: &PdfLimits) -> Result<(), St
             total += n;
         }
         if total > limits.max_inflated {
-            return Err("This PDF expands to too much data when opened".to_string());
+            return Err(super::sentences::PDF_TOO_BIG.to_string());
         }
     }
     Ok(())
@@ -682,9 +682,9 @@ pub fn extract_text_from_pdf_bytes(bytes: &[u8], max_chars: usize) -> Result<Str
         .map_err(|e| e.to_string())?;
     let text = rx
         .recv_timeout(limits.deadline)
-        .map_err(|_| "Reading this PDF took too long".to_string())??;
+        .map_err(|_| super::sentences::PDF_TOO_SLOW.to_string())??;
     if text.trim().is_empty() {
-        return Err("PDF has no extractable text".to_string());
+        return Err(super::sentences::PDF_NO_TEXT.to_string());
     }
     Ok(crate::workspace_search::cjk::truncate_chars(&text, max_chars))
 }

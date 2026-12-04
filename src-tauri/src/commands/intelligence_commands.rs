@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::user_error::UserError;
 use tauri::{command, AppHandle, Emitter, State};
 
 use crate::intelligence::action_config::{AllActionConfigs, InstructionPresets};
@@ -1111,7 +1112,7 @@ pub async fn generate_assist(
     confirm_private: Option<bool>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // An automatic summary of a finished meeting runs beside the user's own
     // questions: it does not take the foreground slot, so none of them is refused.
     let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
@@ -1142,10 +1143,10 @@ pub async fn generate_assist(
         let intel = state
             .intelligence
             .as_ref()
-            .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let engine = intel
             .lock()
-            .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+            .map_err(|_| UserError::busy())?;
 
         // The guard releases the engine on every exit path (early returns included),
         // and only once this function, and so `stream_completion`, has finished.
@@ -1154,7 +1155,7 @@ pub async fn generate_assist(
             crate::intelligence::Claim::Background(engine.begin_background_generation(&request_id))
         } else {
             crate::intelligence::Claim::Foreground(
-                engine.begin_generation(&request_id).ok_or_else(|| "Generation already in progress".to_string())?,
+                engine.begin_generation(&request_id).ok_or_else(|| UserError::new("ai.generationRunning"))?,
             )
         };
 
@@ -1300,7 +1301,7 @@ pub async fn generate_assist(
             SessionOutcome::Done(result) => {
                 // Release the engine only now that the stream has fully stopped.
                 drop(generation_guard);
-                return result.map(|_| ());
+                return result.map(|_| ()).map_err(UserError::from);
             }
             // `run_session_assist` already fell back; kept for completeness.
             SessionOutcome::Stateless | SessionOutcome::SourcesFailed(_) => route = Route::Stateless,
@@ -1349,7 +1350,7 @@ pub async fn generate_assist(
             &message,
         );
         drop(generation_guard);
-        return Err(message);
+        return Err(UserError::from(message));
     }
 
     // Determine transcript window: per-action override or global default,
@@ -1383,7 +1384,7 @@ pub async fn generate_assist(
     } else {
         // Legacy fallback: read from backend buffer
         let intel = state.intelligence.as_ref()
-            .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let engine = intel.lock().map_err(|e| e.to_string())?;
         if window_seconds == 0 {
             engine.get_all_transcript()
@@ -1582,7 +1583,7 @@ pub async fn generate_assist(
     // Release the engine only now that the stream has fully stopped.
     drop(generation_guard);
 
-    result
+    result.map_err(UserError::from)
 }
 
 /// Stops the answer being generated. With `request_id`, only that answer: if

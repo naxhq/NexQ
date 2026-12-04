@@ -161,12 +161,15 @@ impl StatusReporter {
 
     fn emit(&self, status: &str, message: Option<String>) {
         if let Some(ref handle) = self.app_handle {
-            let event = serde_json::json!({
+            let mut event = serde_json::json!({
                 "provider": "whisper_api",
                 "party": self.party,
                 "status": status,
                 "message": message,
             });
+            if let Some(text) = message.as_deref() {
+                crate::user_error::tag_event(&mut event, text);
+            }
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("WhisperApiSTT: Failed to emit status event: {}", e);
             }

@@ -100,12 +100,15 @@ impl WindowsNativeSTT {
     /// Emit a connection status event to the frontend.
     fn emit_status(&self, status: &str, message: Option<String>) {
         if let Some(ref handle) = self.app_handle {
-            let event = serde_json::json!({
+            let mut event = serde_json::json!({
                 "provider": "windows_native",
                 "party": self.party,
                 "status": status,
                 "message": message,
             });
+            if let Some(text) = message.as_deref() {
+                crate::user_error::tag_event(&mut event, text);
+            }
             let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
         }
     }
@@ -303,12 +306,15 @@ fn check_speech_recognizer_available(_language: &str) -> bool {
 /// Also emits an stt_debug event for the DevLog panel.
 fn emit_thread_status(app_handle: &Option<tauri::AppHandle>, party: &str, status: &str, message: Option<String>) {
     if let Some(ref handle) = app_handle {
-        let event = serde_json::json!({
+        let mut event = serde_json::json!({
             "provider": "windows_native",
             "party": party,
             "status": status,
             "message": message,
         });
+        if let Some(text) = message.as_deref() {
+            crate::user_error::tag_event(&mut event, text);
+        }
         let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
         // Also emit to DevLog for diagnostics
         let level = match status {

@@ -43,6 +43,7 @@ pub mod stats;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
+pub mod user_error;
 pub mod vocabulary;
 pub mod tray;
 pub mod workspace;
@@ -194,7 +195,7 @@ fn read_documents_in_background(
             Err(e) => {
                 log::warn!("Context document {} can't be read, marking it missing: {}", doc.name, e);
                 if let Ok(db) = db_arc.lock() {
-                    let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e);
+                    let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e.message);
                 }
                 if let Ok(mut ctx) = ctx_arc.lock() {
                     ctx.mark_missing(&doc.id);

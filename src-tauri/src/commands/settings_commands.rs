@@ -1,10 +1,11 @@
 use tauri::{command, AppHandle};
+use crate::user_error::UserError;
 use tauri_plugin_store::StoreExt;
 
 const STORE_FILE: &str = "config.json";
 
 #[command]
-pub async fn get_config(key: String, app: AppHandle) -> Result<Option<String>, String> {
+pub async fn get_config(key: String, app: AppHandle) -> Result<Option<String>, UserError> {
     let store = app
         .store(STORE_FILE)
         .map_err(|e| format!("Failed to open config store: {}", e))?;
@@ -15,7 +16,7 @@ pub async fn get_config(key: String, app: AppHandle) -> Result<Option<String>, S
         Some(val) => {
             // Return the JSON value as a string
             let s = serde_json::to_string(&val)
-                .map_err(|e| format!("Failed to serialize config value: {}", e))?;
+                .map_err(UserError::internal)?;
             Ok(Some(s))
         }
         None => Ok(None),

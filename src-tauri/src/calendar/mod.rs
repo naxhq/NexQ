@@ -17,6 +17,7 @@ pub mod links;
 pub mod matching;
 pub mod tz;
 
+use crate::user_error::UserError;
 use std::sync::{Mutex, OnceLock};
 
 use chrono::{DateTime, Duration, Utc};
@@ -83,6 +84,9 @@ pub struct FeedStatus {
     pub masked: String,
     pub last_updated: Option<String>,
     pub error: Option<String>,
+    /// The code of `error` in `backend.json` (and its values), so the window shows it in its own language.
+    pub error_code: Option<String>,
+    pub error_params: Option<serde_json::Map<String, serde_json::Value>>,
     pub events: usize,
 }
 
@@ -165,6 +169,8 @@ impl Service {
                     masked: fetch::mask_url(&f.url),
                     last_updated: f.last_ok.map(|t| t.to_rfc3339()),
                     error: f.error.map(str::to_string),
+                    error_code: f.error.map(|m| UserError::from(m).code).filter(|c| !c.is_empty()),
+                    error_params: f.error.map(|m| UserError::from(m).params).filter(|p| !p.is_empty()),
                     events: f.events.len(),
                 })
                 .collect(),
@@ -468,8 +474,8 @@ mod tests {
     fn what_the_settings_page_and_the_home_line_receive_has_the_agreed_shape() {
         let status = CalendarStatus {
             feeds: vec![
-                FeedStatus { slot: 0, masked: "calendar.google.com/…cdef".into(), last_updated: Some("2026-12-01T10:42:00+00:00".into()), error: None, events: 12 },
-                FeedStatus { slot: 2, masked: "outlook.office365.com".into(), last_updated: None, error: Some("Couldn't reach the calendar".into()), events: 0 },
+                FeedStatus { slot: 0, masked: "calendar.google.com/…cdef".into(), last_updated: Some("2026-12-01T10:42:00+00:00".into()), error: None, error_code: None, error_params: None, events: 12 },
+                FeedStatus { slot: 2, masked: "outlook.office365.com".into(), last_updated: None, error: Some("Couldn't reach the calendar".into()), error_code: None, error_params: None, events: 0 },
             ],
             max_feeds: MAX_FEEDS,
         };

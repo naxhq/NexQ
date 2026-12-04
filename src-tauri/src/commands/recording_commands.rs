@@ -1,4 +1,5 @@
 use serde::Serialize;
+use crate::user_error::UserError;
 use std::fs;
 use tauri::{command, State};
 
@@ -28,15 +29,15 @@ pub struct RecordingInfo {
 pub async fn get_recording_info(
     meeting_id: String,
     state: State<'_, AppState>,
-) -> Result<Option<RecordingInfo>, String> {
+) -> Result<Option<RecordingInfo>, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let conn = db.connection();
 
@@ -57,14 +58,14 @@ pub async fn get_recording_info(
 
     match result {
         Err(rusqlite::Error::QueryReturnedNoRows) => return Ok(None),
-        Err(e) => return Err(format!("Failed to query recording info: {}", e)),
+        Err(e) => return Err(UserError::db_read(e)),
         Ok((Some(path), Some(size_bytes), Some(waveform_path), Some(offset_ms))) => {
             // Read and parse the full waveform JSON (includes peaks + duration_ms)
             let waveform_json = fs::read_to_string(&waveform_path)
-                .map_err(|e| format!("Failed to read waveform file: {}", e))?;
+                .map_err(UserError::db_read)?;
 
             let waveform_data: WaveformData = serde_json::from_str(&waveform_json)
-                .map_err(|e| format!("Failed to parse waveform JSON: {}", e))?;
+                .map_err(UserError::internal)?;
 
             let duration_ms = waveform_data.duration_ms;
             // Cap what crosses IPC: the canvas never needs more than this.
@@ -94,15 +95,15 @@ pub async fn get_recording_info(
 pub async fn get_recording_file_url(
     meeting_id: String,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let conn = db.connection();
 
@@ -112,9 +113,9 @@ pub async fn get_recording_file_url(
             rusqlite::params![meeting_id],
             |row| row.get(0),
         )
-        .map_err(|e| format!("Failed to query recording path: {}", e))?;
+        .map_err(UserError::db_read)?;
 
-    path.ok_or_else(|| format!("No recording found for meeting {}", meeting_id))
+    path.ok_or_else(|| UserError::new("recording.notFound"))
 }
 
 /// Delete recording and waveform files from disk and clear recording columns in DB.
@@ -122,15 +123,15 @@ pub async fn get_recording_file_url(
 pub async fn delete_recording(
     meeting_id: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let conn = db.connection();
 
@@ -141,7 +142,7 @@ pub async fn delete_recording(
             rusqlite::params![meeting_id],
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
-        .map_err(|e| format!("Failed to query recording paths: {}", e))?;
+        .map_err(UserError::db_read)?;
 
     // Delete files from disk, but only ones inside NexQ's recordings folder
     // (a path the database names elsewhere is never touched).
@@ -156,7 +157,7 @@ pub async fn delete_recording(
          waveform_path = NULL, recording_offset_ms = NULL WHERE id = ?1",
         rusqlite::params![meeting_id],
     )
-    .map_err(|e| format!("Failed to clear recording columns: {}", e))?;
+    .map_err(UserError::db_write)?;
 
     Ok(())
 }

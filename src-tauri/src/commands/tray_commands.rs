@@ -1,4 +1,5 @@
 use tauri::{command, AppHandle, Manager};
+use crate::user_error::UserError;
 use crate::state::AppState;
 use crate::tray::{TrayState, tooltip};
 use std::time::Instant;
@@ -8,10 +9,10 @@ use std::time::Instant;
 pub async fn set_tray_state(
     app: AppHandle,
     state: TrayState,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let app_state = app.state::<AppState>();
     let mut mgr = app_state.tray_manager.lock().map_err(|e| e.to_string())?;
-    let manager = mgr.as_mut().ok_or("TrayManager not initialized")?;
+    let manager = mgr.as_mut().ok_or_else(UserError::not_ready)?;
 
     // Cancel pulse timer if leaving recording state
     if manager.current_state == TrayState::Recording && state != TrayState::Recording {
@@ -80,10 +81,10 @@ pub async fn set_tray_state(
 pub async fn set_tray_tooltip(
     app: AppHandle,
     text: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let app_state = app.state::<AppState>();
     let mut mgr = app_state.tray_manager.lock().map_err(|e| e.to_string())?;
-    let manager = mgr.as_mut().ok_or("TrayManager not initialized")?;
+    let manager = mgr.as_mut().ok_or_else(UserError::not_ready)?;
 
     manager.custom_tooltip = if text.is_empty() { None } else { Some(text) };
 
@@ -105,13 +106,13 @@ pub async fn set_tray_tooltip(
 pub async fn set_meeting_start_time(
     app: AppHandle,
     started: bool,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let app_state = app.state::<AppState>();
     let tray_mgr = app_state.tray_manager.clone();
 
     {
         let mut mgr = tray_mgr.lock().map_err(|e| e.to_string())?;
-        let manager = mgr.as_mut().ok_or("TrayManager not initialized")?;
+        let manager = mgr.as_mut().ok_or_else(UserError::not_ready)?;
 
         if started {
             manager.meeting_start_time = Some(Instant::now());

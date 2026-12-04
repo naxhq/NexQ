@@ -9,7 +9,7 @@ use crate::context::file_loader;
 pub fn extract_text(file_path: &str, file_type: &str) -> Result<String, String> {
     match file_type.to_lowercase().as_str() {
         // the PDF parser is contained, so a file it chokes on is an error and not a crash
-        "pdf" => crate::context::extract_text("pdf", file_path),
+        "pdf" => crate::context::extract_text("pdf", file_path).map_err(String::from),
         "txt" | "md" | "note" => file_loader::load_text_file(file_path),
         "docx" => extract_docx_text(file_path),
         other => Err(format!(
@@ -49,14 +49,14 @@ fn docx_from_reader<R: std::io::Read + std::io::Seek>(reader: R) -> Result<Strin
     let mut archive = zip::ZipArchive::new(reader)
         .map_err(|e| format!("Failed to read DOCX as ZIP archive: {}", e))?;
     if archive.len() > MAX_DOCX_ENTRIES {
-        return Err("This Word file has too many parts".to_string());
+        return Err(crate::context::sentences::WORD_TOO_MANY_PARTS.to_string());
     }
     let document_xml = archive
         .by_name("word/document.xml")
         .map_err(|e| format!("DOCX missing word/document.xml: {}", e))?;
     let (size, packed) = (document_xml.size(), document_xml.compressed_size().max(1));
     if size > MAX_DOCX_XML || (size > 1024 * 1024 && size / packed > MAX_DOCX_RATIO) {
-        return Err("This Word file expands to too much data".to_string());
+        return Err(crate::context::sentences::WORD_TOO_BIG.to_string());
     }
     let mut raw = Vec::new();
     document_xml
@@ -64,7 +64,7 @@ fn docx_from_reader<R: std::io::Read + std::io::Seek>(reader: R) -> Result<Strin
         .read_to_end(&mut raw)
         .map_err(|e| format!("Failed to read document.xml: {}", e))?;
     if raw.len() as u64 > MAX_DOCX_XML {
-        return Err("This Word file expands to too much data".to_string());
+        return Err(crate::context::sentences::WORD_TOO_BIG.to_string());
     }
     let xml_content = String::from_utf8_lossy(&raw);
     Ok(parse_docx_xml(&xml_content))

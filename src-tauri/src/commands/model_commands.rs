@@ -1,5 +1,6 @@
 // Tauri commands for managing local STT model downloads.
 
+use crate::user_error::UserError;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -17,19 +18,19 @@ const IDLE_SETTING_KEY: &str = "modelIdleMinutes";
 
 /// List all local STT engines with their models and download status.
 #[command]
-pub async fn list_local_stt_engines(app: AppHandle) -> Result<String, String> {
+pub async fn list_local_stt_engines(app: AppHandle) -> Result<String, UserError> {
     let state = app.state::<AppState>();
     let model_mgr = state
         .model_manager
         .as_ref()
-        .ok_or("Model manager not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
     let mgr = model_mgr
         .lock()
-        .map_err(|_| "Model manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     let engines = mgr.list_engines_with_status();
     serde_json::to_string(&engines)
-        .map_err(|e| format!("Failed to serialize engine list: {}", e))
+        .map_err(UserError::internal)
 }
 
 /// Start downloading a local STT model. Progress emitted via `model_download_progress` events.
@@ -38,18 +39,18 @@ pub async fn download_local_stt_model(
     app: AppHandle,
     engine: String,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let model_mgr = state
         .model_manager
         .as_ref()
-        .ok_or("Model manager not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut mgr = model_mgr
         .lock()
-        .map_err(|_| "Model manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
-    mgr.download_model(&engine, &model_id, app.clone())
+    mgr.download_model(&engine, &model_id, app.clone()).map_err(UserError::from)
 }
 
 /// Cancel an active model download.
@@ -58,16 +59,16 @@ pub async fn cancel_model_download(
     app: AppHandle,
     engine: String,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let model_mgr = state
         .model_manager
         .as_ref()
-        .ok_or("Model manager not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut mgr = model_mgr
         .lock()
-        .map_err(|_| "Model manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     mgr.cancel_download(&engine, &model_id);
     Ok(())
@@ -79,18 +80,18 @@ pub async fn delete_local_stt_model(
     app: AppHandle,
     engine: String,
     model_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let model_mgr = state
         .model_manager
         .as_ref()
-        .ok_or("Model manager not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut mgr = model_mgr
         .lock()
-        .map_err(|_| "Model manager lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
-    mgr.delete_model(&engine, &model_id)
+    mgr.delete_model(&engine, &model_id).map_err(UserError::from)
 }
 
 /// What the page is told about a model that was added.
@@ -113,23 +114,23 @@ impl Drop for CheckFlag<'_> {
     }
 }
 
-const NOT_DURING_A_MEETING: &str =
+pub(crate) const NOT_DURING_A_MEETING: &str =
     "Not while a meeting is running: checking a model uses the processor at full speed and would slow the live transcript. Try again after the meeting.";
 
 /// Takes the one slot for a heavy model check, outside meetings.
-fn begin_check(state: &AppState) -> Result<CheckFlag<'_>, String> {
+fn begin_check(state: &AppState) -> Result<CheckFlag<'_>, UserError> {
     if state.meeting_active.load(Ordering::SeqCst) {
-        return Err(NOT_DURING_A_MEETING.to_string());
+        return Err(NOT_DURING_A_MEETING.into());
     }
     if state.speed_check_running.swap(true, Ordering::SeqCst) {
-        return Err("Another model check is still running. Wait for it to finish.".to_string());
+        return Err(UserError::new("model.checkRunning"));
     }
     Ok(CheckFlag(&state.speed_check_running))
 }
 
-fn models_dir_of(state: &AppState) -> Result<PathBuf, String> {
-    let manager = state.model_manager.as_ref().ok_or("Model manager not initialized")?;
-    let manager = manager.lock().map_err(|_| "Model manager lock poisoned".to_string())?;
+fn models_dir_of(state: &AppState) -> Result<PathBuf, UserError> {
+    let manager = state.model_manager.as_ref().ok_or_else(UserError::not_ready)?;
+    let manager = manager.lock().map_err(|_| UserError::busy())?;
     Ok(manager.models_dir().to_path_buf())
 }
 
@@ -137,7 +138,7 @@ fn models_dir_of(state: &AppState) -> Result<PathBuf, String> {
 /// model in a layout NexQ runs. It is run on the bundled clip first; only a model that loads
 /// and writes text is copied into the models folder.
 #[command]
-pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<ImportedModel, String> {
+pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<ImportedModel, UserError> {
     let state = app.state::<AppState>();
     let _slot = begin_check(&state)?;
     // No model is freed from memory while the check runs.
@@ -145,10 +146,10 @@ pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<Imp
     let models_dir = models_dir_of(&state)?;
     let source = PathBuf::from(path);
 
-    let entry = tokio::task::spawn_blocking(move || -> Result<custom_models::CustomModel, String> {
+    let entry = tokio::task::spawn_blocking(move || -> Result<custom_models::CustomModel, UserError> {
         let layout = custom_models::detect_layout(&source)?;
         validate::check_decodes(&source)
-            .map_err(|e| format!("This {} did not pass the check, so it was not added. {e}", layout.label()))?;
+            .map_err(|e| UserError::new("model.importRejected").with("kind", layout.label()).with("reason", e))?;
         let name = custom_models::display_name(&source);
         let tag = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -159,7 +160,7 @@ pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<Imp
         Ok(custom_models::entry_for(id, &name, layout, copied))
     })
     .await
-    .map_err(|e| format!("The check stopped unexpectedly: {e}"))??;
+    .map_err(|e| UserError::because("model.checkStopped", e))??;
 
     let imported = ImportedModel {
         engine: entry.engine.clone(),
@@ -168,8 +169,8 @@ pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<Imp
         live: entry.live,
         kind: entry.layout.label().to_string(),
     };
-    let manager = state.model_manager.as_ref().ok_or("Model manager not initialized")?;
-    let mut manager = manager.lock().map_err(|_| "Model manager lock poisoned".to_string())?;
+    let manager = state.model_manager.as_ref().ok_or_else(UserError::not_ready)?;
+    let mut manager = manager.lock().map_err(|_| UserError::busy())?;
     manager.add_custom(entry)?;
     Ok(imported)
 }
@@ -181,37 +182,37 @@ pub async fn check_local_model_speed(
     app: AppHandle,
     engine: String,
     model_id: String,
-) -> Result<validate::SpeedCheck, String> {
+) -> Result<validate::SpeedCheck, UserError> {
     let state = app.state::<AppState>();
     let _slot = begin_check(&state)?;
     let _lease = state.idle_unload.job_lease();
 
     let (path, live_capable) = {
-        let manager = state.model_manager.as_ref().ok_or("Model manager not initialized")?;
-        let manager = manager.lock().map_err(|_| "Model manager lock poisoned".to_string())?;
+        let manager = state.model_manager.as_ref().ok_or_else(UserError::not_ready)?;
+        let manager = manager.lock().map_err(|_| UserError::busy())?;
         let path = manager
             .get_model_path(&engine, &model_id)
-            .ok_or_else(|| "Download the model first, then check its speed.".to_string())?;
+            .ok_or_else(|| UserError::new("model.downloadFirst"))?;
         (path, manager.is_live_capable(&engine, &model_id))
     };
     if model_id.contains("sense-voice") {
-        return Err("SenseVoice runs through the sherpa-onnx offline program, so its speed cannot be checked here.".to_string());
+        return Err(UserError::new("model.senseVoiceSpeed"));
     }
 
     let run = tokio::task::spawn_blocking(move || validate::run_clip(&path, &validate::speed_clip()))
         .await
-        .map_err(|e| format!("The speed check stopped unexpectedly: {e}"))??;
+        .map_err(|e| UserError::because("model.speedCheckStopped", e))??;
     if state.meeting_active.load(Ordering::SeqCst) {
-        return Err("A meeting started while the check was running, so the result would not be fair. Check again after the meeting.".to_string());
+        return Err(UserError::new("model.meetingStartedDuringCheck"));
     }
-    validate::SpeedCheck::from_run(&engine, &model_id, live_capable, &run)
+    validate::SpeedCheck::from_run(&engine, &model_id, live_capable, &run).map_err(UserError::from)
 }
 
 /// Applies the "free models after" setting (minutes; 0 for never).
 #[command]
-pub fn set_model_idle_minutes(app: AppHandle, minutes: u32) -> Result<(), String> {
+pub fn set_model_idle_minutes(app: AppHandle, minutes: u32) -> Result<(), UserError> {
     if !matches!(minutes, 0 | 5 | 10 | 30) {
-        return Err("Choose 5, 10 or 30 minutes, or never.".to_string());
+        return Err(UserError::new("model.idleMinutesInvalid"));
     }
     app.state::<AppState>().idle_unload.set_timeout(IdleTimeout::from_setting(Some(minutes as i64)));
     Ok(())

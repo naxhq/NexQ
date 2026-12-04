@@ -265,7 +265,7 @@ fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         return Ok(w);
     }
     WebviewWindowBuilder::new(app, PROMPT_WINDOW, WebviewUrl::App("index.html?view=meeting-prompt".into()))
-        .title("NexQ: meeting detected")
+        .title(crate::tray::catalog::text(crate::tray::catalog::Msg::WindowMeetingDetected))
         .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
         .resizable(false)
         .decorations(false)

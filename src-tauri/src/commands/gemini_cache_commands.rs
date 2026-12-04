@@ -1,5 +1,6 @@
 use tauri::{command, State};
 
+use crate::user_error::UserError;
 use crate::llm::gemini_cache::GeminiCacheClient;
 use crate::state::AppState;
 
@@ -14,7 +15,7 @@ pub async fn create_gemini_context_cache(
     ttl_secs: u64,
     system_prompt: Option<String>,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     // The documents of the running meeting's scope (the default workspace's
     // when none runs). The cache answers only requests with the same scope.
     let scoped = crate::workspace::runtime::for_live_or_default(&state);
@@ -23,9 +24,9 @@ pub async fn create_gemini_context_cache(
         let ctx = state
             .context
             .as_ref()
-            .ok_or("Context manager not initialized")?
+            .ok_or_else(UserError::not_ready)?
             .lock()
-            .map_err(|e| format!("Context lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         (ctx.get_assembled_context_for(&scoped), ctx.document_rules_for(&scoped))
     };
     // the documents are fenced data: the cache's system prompt says so
@@ -37,7 +38,7 @@ pub async fn create_gemini_context_cache(
     };
 
     if context_text.trim().is_empty() {
-        return Err("No context resources loaded. Add documents before creating a cache.".to_string());
+        return Err("No context resources loaded. Add documents before creating a cache.".into());
     }
 
     // Get Gemini API key and base URL
@@ -45,9 +46,9 @@ pub async fn create_gemini_context_cache(
         let creds = state
             .credentials
             .as_ref()
-            .ok_or("Credential manager not initialized")?
+            .ok_or_else(UserError::not_ready)?
             .lock()
-            .map_err(|e| format!("Credentials lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
 
         let key = creds
             .get_key("gemini")
@@ -57,9 +58,9 @@ pub async fn create_gemini_context_cache(
         let llm = state
             .llm
             .as_ref()
-            .ok_or("LLM router not initialized")?
+            .ok_or_else(UserError::not_ready)?
             .lock()
-            .map_err(|e| format!("LLM lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
 
         let url = llm
             .active_provider_type()
@@ -92,23 +93,23 @@ pub async fn create_gemini_context_cache(
         let mut cache_slot = state
             .gemini_cache
             .lock()
-            .map_err(|e| format!("Cache state lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         *cache_slot = Some(crate::llm::gemini_cache::ScopedCache { content: cached.clone(), scope: scope_fingerprint });
     }
 
-    serde_json::to_string(&cached).map_err(|e| format!("Serialize failed: {}", e))
+    serde_json::to_string(&cached).map_err(UserError::internal)
 }
 
 /// Delete the active Gemini context cache and clear it from AppState.
 #[command]
 pub async fn delete_gemini_context_cache(
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let cache_name = {
         let slot = state
             .gemini_cache
             .lock()
-            .map_err(|e| format!("Cache state lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         slot.as_ref().map(|c| c.content.name.clone())
     };
 
@@ -121,9 +122,9 @@ pub async fn delete_gemini_context_cache(
         let creds = state
             .credentials
             .as_ref()
-            .ok_or("Credential manager not initialized")?
+            .ok_or_else(UserError::not_ready)?
             .lock()
-            .map_err(|e| format!("Credentials lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
 
         let key = creds
             .get_key("gemini")
@@ -141,7 +142,7 @@ pub async fn delete_gemini_context_cache(
         let mut slot = state
             .gemini_cache
             .lock()
-            .map_err(|e| format!("Cache state lock failed: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         *slot = None;
     }
 
@@ -153,17 +154,17 @@ pub async fn delete_gemini_context_cache(
 #[command]
 pub async fn get_gemini_cache_status(
     state: State<'_, AppState>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, UserError> {
     let slot = state
         .gemini_cache
         .lock()
-        .map_err(|e| format!("Cache state lock failed: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     match slot.as_ref() {
         None => Ok(None),
         Some(c) => {
             let json = serde_json::to_string(&c.content)
-                .map_err(|e| format!("Serialize failed: {}", e))?;
+                .map_err(UserError::internal)?;
             Ok(Some(json))
         }
     }

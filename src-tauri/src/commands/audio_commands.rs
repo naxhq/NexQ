@@ -1,4 +1,5 @@
 use std::sync::atomic::{AtomicBool, Ordering};
+use crate::user_error::UserError;
 use std::sync::Arc;
 
 use tauri::{command, AppHandle, Emitter, Manager};
@@ -65,7 +66,7 @@ const MAI_TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::f
 /// Wait only for captures that installed the MAI drain receiver. On timeout or
 /// a worker failure, preserve the receiver and fail the stop/restart instead
 /// of allowing post-stop transcript events to race persistence.
-async fn wait_for_mai_capture_drain(state: &AppState) -> Result<(), String> {
+async fn wait_for_mai_capture_drain(state: &AppState) -> Result<(), UserError> {
     // Keep the async mutex for the entire wait so concurrent stop/restart
     // commands cannot observe an empty slot and pass the barrier.
     let mut slot = state.mai_capture_drain.lock().await;
@@ -77,14 +78,12 @@ async fn wait_for_mai_capture_drain(state: &AppState) -> Result<(), String> {
         Ok(Ok(())) => Ok(()),
         // The worker closed the channel without confirming a successful drain.
         // Do not leave a closed receiver in AppState; surface the failure once.
-        Ok(Err(_)) => Err(
-            "Azure MAI Streaming stopped before transcript draining completed".to_string(),
-        ),
+        Ok(Err(_)) => Err(UserError::new("stt.maiDrainStopped")),
         Err(_) => {
             // Keep a still-live receiver so a retry can observe eventual
             // completion; it is not a consumed/closed oneshot.
             *slot = Some(receiver);
-            Err("Timed out waiting for Azure MAI Streaming transcripts to drain".to_string())
+            Err(UserError::new("stt.maiDrainTimeout"))
         }
     }
 }
@@ -189,7 +188,7 @@ pub async fn start_capture(
     app: AppHandle,
     mic_device_id: String,
     system_device_id: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
 
     // The legacy single-provider route also uses browser Web Speech for the
@@ -201,9 +200,7 @@ pub async fn start_capture(
             .unwrap_or(false)
     });
     if auto_language_selected {
-        return Err(
-            "Auto-detect needs You and Them to be set up separately. Open Audio & Devices, choose a speech-to-text provider for each side, then start again.".to_string(),
-        );
+        return Err(UserError::new("stt.autoDetect.needsSeparateSetup"));
     }
 
     // Check if already capturing
@@ -211,10 +208,10 @@ pub async fn start_capture(
         let guard = state
             .audio
             .lock()
-            .map_err(|_| "Audio state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         if let Some(ref mgr) = *guard {
             if mgr.is_capturing() {
-                return Err("Capture already in progress".to_string());
+                return Err(UserError::new("audio.alreadyCapturing"));
             }
         }
     }
@@ -231,7 +228,7 @@ pub async fn start_capture(
         let mut guard = state
             .audio
             .lock()
-            .map_err(|_| "Audio state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
         crate::commands::them_source_commands::prepare_capture_all(&app, mgr);
         mgr.start_capture(&mic_device_id, &system_device_id, false, tx, capture_status_sink(&app))?;
@@ -440,7 +437,7 @@ pub async fn start_capture(
 
     // Grab the recorder handle for WAV recording (with mic/system mixing)
     let recorder = {
-        let guard = state.audio.lock().map_err(|_| "lock poisoned".to_string())?;
+        let guard = state.audio.lock().map_err(|_| UserError::busy())?;
         guard.as_ref().and_then(|mgr| mgr.get_recorder())
     };
 
@@ -566,7 +563,7 @@ pub async fn start_capture(
 /// Stop all audio capture. `keep_recording` (a device change mid-meeting)
 /// keeps the meeting's recording open for the capture that follows.
 #[command]
-pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Result<(), String> {
+pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Result<(), UserError> {
     let state = app.state::<AppState>();
 
     // Restore original default capture device if IPolicyConfig override was active
@@ -576,7 +573,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
         let mut guard = state
             .audio
             .lock()
-            .map_err(|_| "Audio state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
 
         match guard.as_mut() {
             Some(mgr) => {
@@ -592,7 +589,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
                 }
                 info
             }
-            None => return Err("No audio manager initialized".to_string()),
+            None => return Err(UserError::not_ready()),
         }
     };
 
@@ -602,7 +599,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
         let mut pending = state
             .pending_recording
             .lock()
-            .map_err(|_| "Pending recording lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         *pending = Some(crate::state::PendingRecording {
             wav_path,
             start_time_ms,
@@ -1397,7 +1394,9 @@ pub async fn start_capture_per_party(
                     "provider": you.stt_provider,
                     "party": "You",
                     "status": "error",
-                    "message": format!("Failed to start STT: {}", e)
+                    "message": format!("Failed to start STT: {}", e),
+                    "code": "stt.startFailed",
+                    "params": { "reason": e.to_string() }
                 }));
                 you_stt_provider = None;
             }
@@ -1422,7 +1421,9 @@ pub async fn start_capture_per_party(
                     "provider": them.stt_provider,
                     "party": "Them",
                     "status": "error",
-                    "message": format!("Failed to start STT: {}", e)
+                    "message": format!("Failed to start STT: {}", e),
+                    "code": "stt.startFailed",
+                    "params": { "reason": e.to_string() }
                 }));
                 them_stt_provider = None;
             }

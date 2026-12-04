@@ -1,12 +1,14 @@
-//! Text the Rust side shows to people: the tray menu, the tray tooltip and the titles of the native file pickers (NexQ sends no OS
-//! notifications of its own yet; when it does, they go here too). English is the source text.
+//! Text the Rust side shows to people outside the windows: the tray menu, the tray tooltip, the titles of the native
+//! file pickers and of the meeting-detected window (NexQ sends no OS notifications of its own yet; when it does, they go
+//! here too). English is the source text.
 //!
 //! The text lives in `src/i18n/locales/<code>/tray.json`, next to the other catalogs, and `build.rs`
 //! turns every `tray.json` and `language.json` into a table at build time (`tray_catalog.rs` in
 //! OUT_DIR). Adding a language is adding its folder: nothing here changes. English must have every
 //! `Msg` (a test checks it); another language may have only some, and a message it lacks shows in
 //! English. A language without a table (the "en-XA" pseudo language) shows English.
-//! Backend error text stays English on purpose. The wording follows `src/i18n/termbase.json`.
+//! Error and status text the windows show comes from `src/i18n/locales/<code>/backend.json` instead (see `user_error.rs`).
+//! The wording follows `src/i18n/termbase.json`.
 //! No em or en dashes anywhere: the tooltip reads "NexQ: state" (zh-CN and ja: "NexQ · state").
 //!
 //! The window sets the language with the `set_ui_language` command whenever the saved
@@ -47,6 +49,8 @@ pub enum Msg {
     DialogAddMeeting,
     DialogMediaFilter,
     DialogExportFolder,
+    // Title of the window that offers to start a meeting NexQ detected.
+    WindowMeetingDetected,
 }
 
 impl Msg {
@@ -80,6 +84,7 @@ impl Msg {
             Msg::DialogAddMeeting => "dialogAddMeeting",
             Msg::DialogMediaFilter => "dialogMediaFilter",
             Msg::DialogExportFolder => "dialogExportFolder",
+            Msg::WindowMeetingDetected => "windowMeetingDetected",
         }
     }
 }
@@ -182,6 +187,7 @@ mod tests {
         Msg::DialogAddMeeting,
         Msg::DialogMediaFilter,
         Msg::DialogExportFolder,
+        Msg::WindowMeetingDetected,
     ];
 
     /// The languages other than English that have a tray.json (any number of messages).
@@ -322,11 +328,12 @@ mod tests {
                 | Msg::TipIndexingWithText
                 | Msg::DialogAddMeeting
                 | Msg::DialogMediaFilter
-                | Msg::DialogExportFolder => (),
+                | Msg::DialogExportFolder
+                | Msg::WindowMeetingDetected => (),
             };
             assert!(seen.insert(*msg as usize), "{msg:?} is listed twice");
         }
-        assert_eq!(seen.len(), 26);
+        assert_eq!(seen.len(), 27);
     }
 
     #[test]

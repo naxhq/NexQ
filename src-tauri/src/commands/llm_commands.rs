@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use crate::user_error::UserError;
 use tauri::{command, State};
 use tokio::sync::Mutex as TokioMutex;
 
@@ -14,9 +15,9 @@ use crate::state::AppState;
 fn resolve_provider(
     llm: &std::sync::Mutex<LLMRouter>,
     provider: &str,
-) -> Result<Arc<TokioMutex<Box<dyn LLMProvider>>>, String> {
+) -> Result<Arc<TokioMutex<Box<dyn LLMProvider>>>, UserError> {
     if let Ok(config) = serde_json::from_str::<ProviderConfig>(provider) {
-        let temp = create_provider(&config).map_err(|e| format!("Failed to create provider: {}", e))?;
+        let temp = create_provider(&config).map_err(|e| UserError::because("ai.providerSetupFailed", e))?;
         return Ok(Arc::new(TokioMutex::new(temp)));
     }
 
@@ -25,14 +26,14 @@ fn resolve_provider(
         .map_err(|e| format!("Failed to lock LLM router: {}", e))?;
     router
         .get_provider()
-        .map_err(|e| format!("No active provider: {}", e))
+        .map_err(|e| UserError::because("ai.noActiveProvider", e))
 }
 
 #[command]
 pub async fn set_llm_provider(
     provider: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // Parse the provider config from the JSON string, or create a simple one from the provider name
     let config: ProviderConfig = match serde_json::from_str(&provider) {
         Ok(config) => config,
@@ -54,7 +55,7 @@ pub async fn set_llm_provider(
     let llm = state
         .llm
         .as_ref()
-        .ok_or_else(|| "LLM router not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut router = llm
         .lock()
@@ -73,7 +74,7 @@ pub async fn set_llm_provider(
     }
     router
         .set_provider(config)
-        .map_err(|e| format!("Failed to set provider: {}", e))?;
+        .map_err(|e| UserError::because("ai.setProviderFailed", e))?;
 
     // A CLI agent provider: its sessions are the ones to keep. The previous CLI's
     // sessions close in the background, and its health no longer applies.
@@ -107,11 +108,11 @@ pub async fn set_llm_provider(
 pub async fn list_models(
     provider: String,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let llm = state
         .llm
         .as_ref()
-        .ok_or_else(|| "LLM router not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     // A JSON config uses a temporary provider; the active provider is never switched.
     let provider_arc = resolve_provider(llm, &provider)?;
@@ -120,9 +121,9 @@ pub async fn list_models(
     let models = provider_guard
         .list_models()
         .await
-        .map_err(|e| format!("Failed to list models: {}", e))?;
+        .map_err(|e| UserError::because("ai.listModelsFailed", e))?;
 
-    serde_json::to_string(&models).map_err(|e| format!("Failed to serialize models: {}", e))
+    serde_json::to_string(&models).map_err(UserError::internal)
 }
 
 #[command]
@@ -130,11 +131,11 @@ pub async fn set_active_model(
     _provider: String,
     model_id: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let llm = state
         .llm
         .as_ref()
-        .ok_or_else(|| "LLM router not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut router = llm
         .lock()
@@ -149,11 +150,11 @@ pub async fn set_active_model(
 pub async fn test_llm_connection(
     provider: String,
     state: State<'_, AppState>,
-) -> Result<bool, String> {
+) -> Result<bool, UserError> {
     let llm = state
         .llm
         .as_ref()
-        .ok_or_else(|| "LLM router not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     // A JSON config uses a temporary provider; the active provider is never switched.
     let provider_arc = resolve_provider(llm, &provider)?;
@@ -162,27 +163,27 @@ pub async fn test_llm_connection(
     provider_guard
         .test_connection()
         .await
-        .map_err(|e| format!("Connection test failed: {}", e))
+        .map_err(|e| UserError::because("ai.connectionTestFailed", e))
 }
 
 #[command]
-pub async fn get_llm_providers() -> Result<String, String> {
+pub async fn get_llm_providers() -> Result<String, UserError> {
     let providers = LLMRouter::get_all_providers();
     serde_json::to_string(&providers)
-        .map_err(|e| format!("Failed to serialize providers: {}", e))
+        .map_err(UserError::internal)
 }
 
 #[command]
 pub async fn list_openrouter_models(
     force_refresh: bool,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     // Check cache first (unless force refresh)
     if !force_refresh {
         let cache_guard = state
             .openrouter_cache
             .lock()
-            .map_err(|e| format!("Failed to lock cache: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         if let Some(ref cache) = *cache_guard {
             if cache.is_valid() {
                 log::info!(
@@ -190,7 +191,7 @@ pub async fn list_openrouter_models(
                     cache.models.len()
                 );
                 return serde_json::to_string(&cache.models)
-                    .map_err(|e| format!("Failed to serialize: {}", e));
+                    .map_err(UserError::internal);
             }
         }
     }
@@ -200,13 +201,13 @@ pub async fn list_openrouter_models(
         let cred_mgr = state
             .credentials
             .as_ref()
-            .ok_or_else(|| "Credential manager not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let cred = cred_mgr
             .lock()
-            .map_err(|e| format!("Failed to lock credential manager: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         cred.get_key("openrouter")
-            .map_err(|e| format!("Failed to get API key: {}", e))?
-            .ok_or_else(|| "OpenRouter API key not found. Please enter your API key first.".to_string())?
+            .map_err(|e| UserError::because("credentials.readFailed", e))?
+            .ok_or_else(|| UserError::new("ai.openRouterKeyMissing"))?
     };
 
     // Fetch from API
@@ -218,7 +219,7 @@ pub async fn list_openrouter_models(
         let mut cache_guard = state
             .openrouter_cache
             .lock()
-            .map_err(|e| format!("Failed to lock cache: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         *cache_guard = Some(openrouter_models::OpenRouterModelCache::new(models.clone()));
     }
 
@@ -227,5 +228,5 @@ pub async fn list_openrouter_models(
         model_count
     );
 
-    serde_json::to_string(&models).map_err(|e| format!("Failed to serialize: {}", e))
+    serde_json::to_string(&models).map_err(UserError::internal)
 }

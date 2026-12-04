@@ -499,12 +499,12 @@ fn spawn_waiter(app: AppHandle, target: Target, restarts: Arc<restart::Restarts>
 /// revocation or a grant by comparing what it could use before and after (see
 /// [`decisions`]), never by what the caller says. Nothing outside this module
 /// decides which sessions restart.
-pub(crate) fn change_and_restart<T>(
+pub(crate) fn change_and_restart<T, E>(
     state: &AppState,
     app: &AppHandle,
     touched: impl Fn(&Connection) -> Touch,
-    change: impl FnOnce() -> Result<T, String>,
-) -> Result<T, String> {
+    change: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
     let before = begin_change(state, &touched);
     let result = change();
     finish_change(state, app, &touched, before, result.is_ok());
@@ -992,7 +992,7 @@ pub async fn set_meeting_ai_private(meeting_id: String, private: bool, state: St
         return Err(crate::ai_privacy::LIVE_REFUSAL.to_string());
     }
     let touched = |conn: &Connection| delete_touch(conn, &meeting_id);
-    let home = change_and_restart(&state, &app, touched, || {
+    let home = change_and_restart::<_, String>(&state, &app, touched, || {
         let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
         let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
         crate::ai_privacy::set_private(db.connection(), &meeting_id, private)?;
@@ -1350,7 +1350,7 @@ mod tests {
             for name in mutating {
                 let text = body(&code, name).unwrap_or_else(|| panic!("{file}: no command {name}"));
                 assert!(
-                    text.contains("change_and_restart(") || text.contains("change_and_restart_async("),
+                    text.contains("change_and_restart(") || text.contains("change_and_restart::<") || text.contains("change_and_restart_async("),
                     "{file}: {name} changes data but does not use change_and_restart"
                 );
             }
@@ -1659,7 +1659,7 @@ mod tests {
             let text = body(code, name).unwrap_or_else(|| panic!("{file}: no command {name}"));
             match rule {
                 Must => assert!(
-                    text.contains("change_and_restart(") || text.contains("change_and_restart_async("),
+                    text.contains("change_and_restart(") || text.contains("change_and_restart::<") || text.contains("change_and_restart_async("),
                     "{file}::{name} changes what a scope may use but does not use change_and_restart"
                 ),
                 Read => {}

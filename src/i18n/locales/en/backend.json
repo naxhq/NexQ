@@ -1,0 +1,171 @@
+{
+  "ai": {
+    "cannotUseProvider": "Couldn't use {{provider}}: {{reason}}",
+    "connectionTestFailed": "The connection test failed: {{reason}}",
+    "fallbackUnavailable": "The fallback provider {{provider}} isn't available: {{reason}}",
+    "generationRunning": "An answer is already being written. Wait for it to finish.",
+    "listModelsFailed": "Couldn't load the model list: {{reason}}",
+    "noActiveModel": "No AI model is selected. Choose one in the AI settings.",
+    "noActiveProvider": "No AI provider is ready: {{reason}}",
+    "noMeetingSession": "This request needs a live or past meeting.",
+    "openRouterKeyMissing": "Enter your OpenRouter API key first.",
+    "providerSetupFailed": "Couldn't set up the AI provider: {{reason}}",
+    "selectionGone": "The selected transcript lines are no longer there.",
+    "setProviderFailed": "Couldn't switch the AI provider: {{reason}}"
+  },
+  "app": {
+    "busy": "NexQ ran into an internal problem. Try again, and restart NexQ if it keeps happening.",
+    "internal": "Something went wrong inside NexQ: {{reason}}",
+    "notReady": "NexQ is still starting. Wait a moment and try again."
+  },
+  "audio": {
+    "alreadyCapturing": "NexQ is already capturing audio.",
+    "backDual": "{{device}} is back for you and the other side.",
+    "backMic": "{{device}} is back as your microphone.",
+    "backOutput": "{{device}} is back. Listening for the other side again.",
+    "backThem": "{{device}} is back. Capturing the other side again.",
+    "lostDual": "Your shared input device disconnected. NexQ reconnects it when it's back, or pick another device in Audio & Devices.",
+    "lostMic": "Your microphone disconnected. NexQ reconnects it when it's back, or pick another microphone in Audio & Devices.",
+    "lostOutput": "The speakers or headphones you hear the call on disconnected. NexQ reconnects them when they're back, or pick another device in Audio & Devices.",
+    "lostPermissionMic": "{{system}} privacy settings are blocking your microphone. Allow microphone access for NexQ in {{system}} settings and NexQ reconnects.",
+    "lostPermissionOutput": "{{system}} privacy settings are blocking NexQ from capturing the call's audio. Allow it in {{system}} settings and NexQ reconnects.",
+    "lostThem": "The device the other side comes in on disconnected. NexQ reconnects it when it's back, or pick another device in Audio & Devices.",
+    "recoveredDual": "Now using {{device}} for you and the other side.",
+    "recoveredMic": "Now using {{device}} as your microphone.",
+    "recoveredMicStandIn": "Your microphone disconnected. Using {{device}} for now.",
+    "recoveredOutput": "Now listening on {{device}} for the other side.",
+    "recoveredOutputStandIn": "The speakers or headphones you hear the call on disconnected. Listening on {{device}} instead.",
+    "recoveredThem": "Now capturing the other side from {{device}}."
+  },
+  "calendar": {
+    "alreadyAdded": "That calendar is already added.",
+    "eventGone": "That event is no longer in your calendar.",
+    "linkGone": "The calendar link no longer works. Paste a new one.",
+    "linkTooLong": "That link is too long.",
+    "needsHttps": "The link must start with https://.",
+    "notACalendar": "That link doesn't lead to a calendar.",
+    "notALink": "That doesn't look like a link.",
+    "notCalendarLink": "That doesn't look like a calendar link.",
+    "openFailed": "Couldn't open the link: {{reason}}",
+    "pasteLink": "Paste the calendar link.",
+    "readFailed": "Couldn't read the calendar.",
+    "removeFailed": "Couldn't remove the calendar link: {{reason}}",
+    "saveFailed": "Couldn't save the calendar link: {{reason}}",
+    "tooLarge": "The calendar file is too large.",
+    "unreachable": "Couldn't reach the calendar."
+  },
+  "chat": {
+    "typeQuestion": "Type a question first."
+  },
+  "credentials": {
+    "readFailed": "Couldn't read the saved key: {{reason}}"
+  },
+  "database": {
+    "notReady": "The meetings file isn't open yet. Wait a moment and try again.",
+    "readFailed": "Couldn't read the meetings file: {{reason}}",
+    "writeFailed": "Couldn't save to the meetings file: {{reason}}"
+  },
+  "export": {
+    "badExtension": "NexQ can't export as .{{extension}}.",
+    "clearFolderFailed": "Couldn't clear the export folder: {{reason}}",
+    "folderNotAbsolute": "The export folder must be a full path.",
+    "folderRefused": "That folder can't be used for exports.",
+    "folderUnusable": "Can't use the export folder: {{reason}}",
+    "nameInvalid": "The export name is not valid.",
+    "noFolder": "No export folder is chosen. Choose one in the settings.",
+    "noFreeName": "NexQ couldn't find a free file name in the export folder.",
+    "pickedUnusable": "Can't use that folder: {{reason}}",
+    "pickerFailed": "The folder picker failed: {{reason}}",
+    "saveFolderFailed": "Couldn't save the export folder: {{reason}}",
+    "writeFailed": "Couldn't write the export: {{reason}}"
+  },
+  "library": {
+    "copyFailed": "Couldn't copy the file into the library: {{reason}}",
+    "documentNotFound": "That document is no longer in the library.",
+    "fileNotFound": "NexQ can't find the file {{path}}.",
+    "noMatches": "Nothing relevant was found in your library.",
+    "noteGone": "That note is no longer in the library.",
+    "noteReadOnly": "Only a note written in NexQ can be edited.",
+    "noteSaveFailed": "Couldn't save the note: {{reason}}",
+    "parserStopped": "The {{kind}} reader stopped unexpectedly. Try a new export or a text file.",
+    "pdfNoText": "NexQ found no text in this PDF. It may be a scan: try a text export or a text file instead.",
+    "pdfTooBig": "This PDF unpacks to too much data for NexQ to read.",
+    "pdfTooComplex": "This PDF is too complex for NexQ to read.",
+    "pdfTooManyPages": "This PDF has too many pages for NexQ to read.",
+    "pdfTooSlow": "Reading this PDF took too long, so NexQ stopped.",
+    "unsupportedType": "NexQ can't read .{{extension}} files. It reads .pdf, .txt, .md and .docx.",
+    "wordTooBig": "This Word file unpacks to too much data for NexQ to read.",
+    "wordTooComplex": "This Word file is too complex for NexQ to read."
+  },
+  "meeting": {
+    "cannotStartFileClosed": "NexQ can't start a meeting: the meetings file isn't open yet.",
+    "cannotStartFileProblem": "NexQ can't start a meeting because it can't open its meetings file. {{reason}}"
+  },
+  "model": {
+    "checkRunning": "Another model check is still running. Wait for it to finish.",
+    "checkStopped": "The check stopped unexpectedly: {{reason}}",
+    "downloadFirst": "Download the model first, then check its speed.",
+    "idleMinutesInvalid": "Choose 5, 10 or 30 minutes, or never.",
+    "importRejected": "This {{kind}} did not pass the check, so it was not added. {{reason}}",
+    "meetingStartedDuringCheck": "A meeting started while the check was running, so the result would not be fair. Check again after the meeting.",
+    "noneDownloaded": "No {{engine}} model is downloaded yet. Download one in the speech-to-text settings.",
+    "notDownloaded": "The {{model}} model isn't downloaded yet. Download it in the speech-to-text settings.",
+    "notDuringMeeting": "Not while a meeting is running: checking a model uses the processor at full speed and would slow the live transcript. Try again after the meeting.",
+    "senseVoiceSpeed": "SenseVoice runs through the sherpa-onnx offline program, so its speed cannot be checked here.",
+    "speedCheckStopped": "The speed check stopped unexpectedly: {{reason}}"
+  },
+  "privacy": {
+    "liveRefusal": "You can keep a meeting out of AI after it ends.",
+    "needsOk": "This meeting is kept out of AI, so NexQ did not send it. NexQ sends it to an AI or cloud service only after you say yes in its own window.",
+    "refusal": "This meeting is kept out of AI. Turn off \"Keep out of AI\" for the meeting first."
+  },
+  "recording": {
+    "notFound": "There is no recording for this meeting."
+  },
+  "sources": {
+    "noneEnabled": "No personal sources are turned on.",
+    "readFailed": "Couldn't read your sources."
+  },
+  "stt": {
+    "autoDetect": {
+      "needsSeparateSetup": "Auto-detect needs You and Them to be set up separately. Open Audio & Devices, choose a speech-to-text provider for each side, then start again."
+    },
+    "cartesiaKeyRefused": "Cartesia refused the API key or account. Check it in the speech-to-text settings.",
+    "comFailed": "Windows Speech could not start.",
+    "gigaamNotInstalled": "The GigaAM model isn't installed for {{side}}. Download it in the speech-to-text settings.",
+    "keepAliveFailed": "The connection to the speech service dropped.",
+    "maiCredentials": "Azure rejected the Speech resource key or region. Make sure they match and that key authentication is enabled.",
+    "maiDrainStopped": "Azure MAI Streaming stopped before the last words were transcribed.",
+    "maiDrainTimeout": "Azure MAI Streaming took too long to finish the last words.",
+    "maiKeyMissing": "Add your Azure MAI Streaming key in the speech-to-text settings.",
+    "maiLauncher": "The NexQ launcher stopped responding to Azure MAI Streaming. Reopen the launcher or restart capture.",
+    "maiModel": "Azure rejected MAI-Transcribe-2-Streaming. Check the Speech resource region and model availability.",
+    "maiNetwork": "Azure MAI Streaming could not reach the Speech service. Check the connection to Azure and try again.",
+    "maiRegionMissing": "Add your Azure MAI Streaming region in the speech-to-text settings.",
+    "maiSdk": "Azure MAI Streaming could not start or finish a Speech SDK session.",
+    "micUnavailable": "Microphone unavailable. Check your audio device settings.",
+    "notReady": "Speech-to-text isn't ready. Restart NexQ and try again.",
+    "serverAnswered": "The server answered {{reason}}",
+    "serverNeedsKey": "This server needs an API key.",
+    "startFailed": "Couldn't start speech-to-text: {{reason}}",
+    "unknownProvider": "NexQ doesn't know the speech-to-text provider \"{{provider}}\".",
+    "writeError": "Couldn't send audio to the speech service: {{reason}}"
+  },
+  "update": {
+    "checkFailed": "Couldn't check for updates: {{reason}}",
+    "downloadFailed": "Couldn't download the update: {{reason}}",
+    "downloadRunning": "An update is already downloading.",
+    "endMeetingFirst": "End the meeting before updating.",
+    "installFailed": "Couldn't install the update: {{reason}}",
+    "none": "There is no update available.",
+    "nothingDownloaded": "There is no downloaded update to install.",
+    "savingRecording": "NexQ is still saving the last recording. Try again in a moment.",
+    "setupFailed": "Couldn't start the update check: {{reason}}"
+  },
+  "workspace": {
+    "startArchived": "\"{{name}}\" is archived, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it.",
+    "startGone": "That workspace is no longer available, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it.",
+    "startUnreadable": "That workspace couldn't be read, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it.",
+    "startUnusable": "That workspace couldn't be used, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it."
+  }
+}

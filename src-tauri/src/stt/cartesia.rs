@@ -379,12 +379,7 @@ impl CartesiaSTT {
 
     fn emit_status(&self, status: &str, message: Option<String>) {
         if let Some(ref handle) = self.app_handle {
-            let event = ConnectionStatusEvent {
-                provider: "cartesia".to_string(),
-                party: self.party.clone(),
-                status: status.to_string(),
-                message,
-            };
+            let event = ConnectionStatusEvent::new("cartesia", &self.party, status, message);
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("CartesiaSTT: Failed to emit status event: {}", e);
             }
@@ -602,12 +597,7 @@ fn spawn_reader_task(
                                 fatal_error.store(true, Ordering::SeqCst);
                             }
                             if let Some(ref handle) = app_handle {
-                                let event = ConnectionStatusEvent {
-                                    provider: "cartesia".to_string(),
-                                    party: party.clone(),
-                                    status: "error".to_string(),
-                                    message: Some(format!("{}: {}", title, message)),
-                                };
+                                let event = ConnectionStatusEvent::new("cartesia", &party, "error", Some(format!("{}: {}", title, message)));
                                 let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
                             }
                         }

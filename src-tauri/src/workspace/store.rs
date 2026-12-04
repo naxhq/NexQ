@@ -1,6 +1,7 @@
 //! Workspace rows and their items: create, change, clone, archive, delete,
 //! default, order. Plain SQL over one connection; the commands call these.
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -126,21 +127,16 @@ pub enum StartHome {
 /// No id means the default workspace (General when none is usable). An id that is unknown,
 /// archived or unreadable is never swapped for another workspace, whose material the person did
 /// not choose: the meeting starts unfiled and the sentence says so.
-pub fn home_for_start(conn: &Connection, requested: Option<&str>) -> (StartHome, Option<String>) {
+pub fn home_for_start(conn: &Connection, requested: Option<&str>) -> (StartHome, Option<UserError>) {
     let Some(asked) = requested.filter(|id| !id.is_empty()) else {
         return (StartHome::Home(default_workspace_id(conn)), None);
     };
-    let unfiled = |why: String| {
-        (
-            StartHome::Unfiled,
-            Some(format!("{why}, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it")),
-        )
-    };
+    let unfiled = |why: UserError| (StartHome::Unfiled, Some(why));
     match find_workspace(conn, asked) {
         Ok(Some(ws)) if !ws.archived => (StartHome::Home(ws.id), None),
-        Ok(Some(ws)) => unfiled(format!("\"{}\" is archived", ws.name)),
-        Ok(None) => unfiled("That workspace is no longer available".to_string()),
-        Err(_) => unfiled("That workspace couldn't be read".to_string()),
+        Ok(Some(ws)) => unfiled(UserError::new("workspace.startArchived").with("name", ws.name.as_str())),
+        Ok(None) => unfiled(UserError::new("workspace.startGone")),
+        Err(_) => unfiled(UserError::new("workspace.startUnreadable")),
     }
 }
 
@@ -641,11 +637,11 @@ mod tests {
         let (h, notice) = home(Some("nope"));
         assert_eq!(h, StartHome::Unfiled);
         let notice = notice.unwrap();
-        assert!(notice.contains("no longer available") && notice.contains("island"), "{notice}");
+        assert!(notice.message.contains("no longer available") && notice.message.contains("island"), "{notice}");
         archive_workspace(&conn, &a, true).unwrap();
         let (h, notice) = home(Some(&a));
         assert_eq!(h, StartHome::Unfiled);
-        assert!(notice.unwrap().contains("\"Old\" is archived"));
+        assert!(notice.unwrap().message.contains("\"Old\" is archived"));
     }
 
     #[test]
@@ -653,7 +649,7 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         let (h, notice) = home_for_start(&conn, Some("x"));
         assert_eq!(h, StartHome::Unfiled);
-        assert!(notice.unwrap().contains("couldn't be read"));
+        assert!(notice.unwrap().message.contains("couldn't be read"));
         assert_eq!(home_for_start(&conn, None), (StartHome::Home("general".into()), None));
     }
 

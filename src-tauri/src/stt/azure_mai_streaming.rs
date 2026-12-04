@@ -117,14 +117,18 @@ pub enum Failure {
 }
 
 impl Failure {
-    fn message(&self) -> &'static str {
-        match self {
-            Self::Credentials => "Azure rejected the Speech resource key or region. Make sure they match and that key authentication is enabled.",
-            Self::Model => "Azure rejected MAI-Transcribe-2-Streaming. Check the Speech resource region and model availability.",
-            Self::Network => "Azure MAI Streaming could not reach the Speech service. Check the connection to Azure and try again.",
-            Self::Launcher => "The NexQ launcher stopped responding to Azure MAI Streaming. Reopen the launcher or restart capture.",
-            Self::Sdk => "Azure MAI Streaming could not start or finish a Speech SDK session.",
-        }
+    fn error(&self) -> crate::user_error::UserError {
+        crate::user_error::UserError::new(match self {
+            Self::Credentials => "stt.maiCredentials",
+            Self::Model => "stt.maiModel",
+            Self::Network => "stt.maiNetwork",
+            Self::Launcher => "stt.maiLauncher",
+            Self::Sdk => "stt.maiSdk",
+        })
+    }
+
+    fn message(&self) -> String {
+        self.error().message
     }
 }
 
@@ -341,12 +345,13 @@ async fn probe(app: &AppHandle, config: Config) -> Result<bool, String> {
 }
 
 fn status(app: &AppHandle, party: &str, state: &str, message: Option<&str>) {
-    let _ = app.emit(
-        "stt_connection_status",
-        serde_json::json!({
-            "provider": ID, "party": party, "status": state, "message": message
-        }),
-    );
+    let mut event = serde_json::json!({
+        "provider": ID, "party": party, "status": state, "message": message
+    });
+    if let Some(text) = message {
+        crate::user_error::tag_event(&mut event, text);
+    }
+    let _ = app.emit("stt_connection_status", event);
 }
 
 /// After a retryable failure, decide whether to reconnect now. The first call
@@ -407,7 +412,7 @@ async fn collect(
                     if stale && !new_host {
                         retry.store(true, Ordering::Relaxed);
                     }
-                    status(&session.app, &party, "reconnecting", Some(Failure::Launcher.message()));
+                    status(&session.app, &party, "reconnecting", Some(Failure::Launcher.message().as_str()));
                     break;
                 }
                 continue;
@@ -419,7 +424,7 @@ async fn collect(
                 &session.app,
                 &party,
                 "reconnecting",
-                Some(Failure::Network.message()),
+                Some(Failure::Network.message().as_str()),
             ),
             SdkEvent::Transcript {
                 text,
@@ -467,7 +472,7 @@ async fn collect(
                     &session.app,
                     &party,
                     if again { "reconnecting" } else { "error" },
-                    Some(reason.message()),
+                    Some(reason.message().as_str()),
                 );
                 break;
             }

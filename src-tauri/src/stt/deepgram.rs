@@ -129,6 +129,25 @@ pub struct ConnectionStatusEvent {
     pub party: String,
     pub status: String, // "connecting", "connected", "error", "disconnected", "reconnecting", "paused" (muted)
     pub message: Option<String>,
+    /// The code of `message` in `backend.json` and its values, when the message is one NexQ words itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl ConnectionStatusEvent {
+    pub fn new(provider: &str, party: &str, status: &str, message: Option<String>) -> Self {
+        let coded = message.as_deref().map(crate::user_error::UserError::from).filter(|e| !e.code.is_empty());
+        Self {
+            provider: provider.to_string(),
+            party: party.to_string(),
+            status: status.to_string(),
+            message,
+            params: coded.as_ref().map(|e| e.params.clone()).filter(|p| !p.is_empty()),
+            code: coded.map(|e| e.code),
+        }
+    }
 }
 
 /// Sample rate of the audio sent to Deepgram (`sample_rate=16000`, mono).
@@ -435,12 +454,7 @@ impl DeepgramSTT {
         message: Option<String>,
     ) {
         if let Some(ref handle) = app_handle {
-            let event = ConnectionStatusEvent {
-                provider: "deepgram".to_string(),
-                party: party.to_string(),
-                status: status.to_string(),
-                message,
-            };
+            let event = ConnectionStatusEvent::new("deepgram", party, status, message);
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("DeepgramSTT: Failed to emit status event: {}", e);
             }

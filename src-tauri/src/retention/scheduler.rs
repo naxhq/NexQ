@@ -99,7 +99,7 @@ fn run_now(app: &AppHandle, settings: &RetentionSettings) -> Totals {
     // The same path as the Delete button: rows of every table, workspace and chat data.
     let mut delete = |id: &str| {
         let handle = app.clone();
-        tauri::async_runtime::block_on(crate::commands::meeting_commands::delete_meeting(id.to_string(), handle.state::<AppState>(), handle.clone()))
+        tauri::async_runtime::block_on(crate::commands::meeting_commands::delete_meeting(id.to_string(), handle.state::<AppState>(), handle.clone())).map_err(String::from)
     };
     execute(&lender, settings, &env, &mut delete)
 }
