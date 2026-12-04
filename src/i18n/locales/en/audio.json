@@ -60,7 +60,14 @@
     "languageDefault": "Same as above",
     "languageLabel": "{{side}} language",
     "overrideTitle": "Device override active.",
-    "overrideBody": "{{engine}} always uses the system default mic. During meetings, your system default will be temporarily switched to the selected device and restored when the meeting ends."
+    "overrideBody": "{{engine}} always uses the system default mic. During meetings, your system default will be temporarily switched to the selected device and restored when the meeting ends.",
+    "gigaamInterval": "Processing interval",
+    "gigaamIntervalHelp": "How much audio GigaAM reads in each step. A shorter step updates the text sooner; a longer one updates it less often. The real delay also depends on how fast this PC is. Changing it during a meeting restarts audio capture.",
+    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalLabel": "{{side}} GigaAM processing interval",
+    "gigaamInterval160": "160 ms (updates soonest)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (updates least often)"
   },
   "device": {
     "loading": "Loading...",
@@ -230,7 +237,7 @@
   "sttHint": {
     "parakeetVietnamese": "The included Parakeet models do not support Vietnamese. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech.",
     "parakeetCtcEnglish": "Parakeet CTC 110M is English-only. Choose Parakeet TDT 0.6B v3 for multilingual transcription.",
-    "parakeetV3": "Parakeet TDT 0.6B v3 transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language.",
+    "parakeetV3": "{{model}} transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language.",
     "fluxEnglishOnlyMulti": "Flux transcribes English only. Switch to Flux Multilingual or Nova-3 for this language.",
     "fluxEnglishOnly": "Flux transcribes English only. Switch to Nova-3 for this language.",
     "fluxUkrainian": "Switch from Flux to Nova-3 for Ukrainian transcription.",
@@ -241,7 +248,8 @@
     "sherpaSenseVoice": "This Sherpa-ONNX model doesn't cover this language. Choose SenseVoice Small, or another provider for this language.",
     "sherpaOther": "This Sherpa-ONNX model doesn't cover this language. Choose another provider for this language.",
     "whisperEnglishOnly": "The {{model}} Whisper model is English-only. Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo) for this language.",
-    "cartesia": "Cartesia transcribes only English, French, Hindi, Japanese and Spanish. Choose another provider for this language."
+    "cartesia": "Cartesia transcribes only English, French, Hindi, Japanese and Spanish. Choose another provider for this language.",
+    "gigaam": "GigaAM Streaming transcribes Russian and English only. Choose Russian or English for this source, or another provider."
   },
   "autoDetect": {
     "refusal": "Auto-detect doesn't work with {{name}}, used for {{side}}. {{advice}}",

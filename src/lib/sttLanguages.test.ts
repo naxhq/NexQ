@@ -170,6 +170,13 @@ describe("sideLanguageHint", () => {
     ).toMatch(/English-only/);
   });
 
+  it("treats Orukeet like Parakeet TDT v3: same 25 languages, named in the warning", () => {
+    const orukeet = { provider: "parakeet_tdt" as const, localModel: "orukeet-v0.1.0-int8" };
+    expect(sideLanguageHint(orukeet, "fr-FR", none)).toBeNull();
+    expect(sideLanguageHint(orukeet, "ja-JP", none)?.text).toMatch(/^Orukeet transcribes 25 European languages/);
+    expect(supportsSTTAutoDetection("parakeet_tdt", "orukeet-v0.1.0-int8")).toBe(true);
+  });
+
   it("warns when Flux (English) is given another language, and Flux Multilingual isn't", () => {
     expect(sideLanguageHint({ provider: "deepgram" }, "es-ES", { deepgram: "flux-general-en" })?.text).toMatch(
       /English only/,
@@ -307,4 +314,12 @@ describe("autoDetectProblem in the UI language", () => {
     await setLanguage("de");
     expect(autoDetectProblem({ provider: "deepgram" }, { deepgram: "nova-3" }, "Ich")).toBeNull();
   });
+});
+
+it("GigaAM supports Russian and English, and warns about other languages", () => {
+  const side = { provider: "gigaam" as const };
+  for (const language of ["ru-RU", "en-US", "en-GB"]) {
+    expect(sideLanguageHint(side, language, {})).toBeNull();
+  }
+  expect(sideLanguageHint(side, "de-DE", {})?.text).toMatch(/Russian and English/);
 });

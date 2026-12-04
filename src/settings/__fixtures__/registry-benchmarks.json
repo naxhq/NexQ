@@ -1,4 +1,22 @@
 {
+  "gigaam/gigaam-v4-stream-int8": [
+    {
+      "dataset": "Russian test sets, average of 9",
+      "metric": "WER",
+      "note": "full-context model, not the streaming export",
+      "percent": 5.99,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/ai-sage/GigaAM-v4"
+    },
+    {
+      "dataset": "Open ASR Leaderboard public subset, English average",
+      "metric": "WER",
+      "note": "640 ms streaming, full-precision model",
+      "percent": 8.49,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/ai-sage/GigaAM-v4"
+    }
+  ],
   "ort_streaming/nemotron-3.5-asr-streaming-0.6b-560ms": [
     {
       "dataset": "FLEURS English (en-US)",
@@ -69,6 +87,24 @@
       "percent": 9.79,
       "source": "Model card",
       "source_url": "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small"
+    }
+  ],
+  "parakeet_tdt/orukeet-v0.1.0-int8": [
+    {
+      "dataset": "FLEURS test, 25 languages pooled",
+      "metric": "WER",
+      "note": "self-reported, not independently verified",
+      "percent": 9.85,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/oruk/orukeet"
+    },
+    {
+      "dataset": "FLEURS English (en_us) test",
+      "metric": "WER",
+      "note": "self-reported, not independently verified",
+      "percent": 3.82,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/oruk/orukeet"
     }
   ],
   "parakeet_tdt/parakeet-tdt-0.6b-v3-int8": [

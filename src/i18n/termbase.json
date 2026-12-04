@@ -68,7 +68,9 @@
       "Web Speech",
       "Windows Speech",
       "Cartesia",
-      "OPUS-MT"
+      "OPUS-MT",
+      "GigaAM",
+      "Orukeet"
     ],
     "acronyms": [
       "ICS",

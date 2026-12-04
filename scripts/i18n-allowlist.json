@@ -246,6 +246,7 @@
       "file": "components/ServiceStatusBar.tsx",
       "kind": "label",
       "match": [
+        "GigaAM Streaming",
         "Sherpa-ONNX",
         "ORT Streaming",
         "Parakeet TDT",
@@ -257,6 +258,8 @@
       "file": "settings/MeetingAudioSettings.tsx",
       "kind": "label",
       "match": [
+        "GigaAM Streaming",
+        "GigaAM",
         "Sherpa-ONNX",
         "ORT",
         "Azure Speech"
@@ -267,6 +270,7 @@
       "file": "settings/STTSettings.tsx",
       "kind": "label",
       "match": [
+        "GigaAM Streaming",
         "Sherpa-ONNX",
         "ORT Streaming",
         "Parakeet TDT",

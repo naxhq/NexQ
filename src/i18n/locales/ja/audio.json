@@ -60,7 +60,14 @@
     "languageDefault": "上と同じ",
     "languageLabel": "{{side}}の言語",
     "overrideTitle": "デバイスの上書きが有効です。",
-    "overrideBody": "{{engine}}は常にシステムの既定のマイクを使用します。会議中は、システムの既定が選択したデバイスに一時的に切り替わり、会議の終了時に元に戻ります。"
+    "overrideBody": "{{engine}}は常にシステムの既定のマイクを使用します。会議中は、システムの既定が選択したデバイスに一時的に切り替わり、会議の終了時に元に戻ります。",
+    "gigaamInterval": "処理間隔",
+    "gigaamIntervalHelp": "GigaAMが1回のステップで読み取る音声の長さです。短いほどテキストが早く更新され、長いほど更新の頻度が下がります。実際の遅延は、このPCの速度にも左右されます。会議中に変更すると、音声のキャプチャが再開されます。",
+    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalLabel": "{{side}}のGigaAM処理間隔",
+    "gigaamInterval160": "160 ms（更新が最も早い）",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms（更新が最も少ない）"
   },
   "device": {
     "loading": "読み込み中…",
@@ -230,7 +237,7 @@
   "sttHint": {
     "parakeetVietnamese": "付属のParakeetモデルは、ベトナム語に対応していません。多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
     "parakeetCtcEnglish": "Parakeet CTC 110Mは英語専用です。多言語の文字起こしには、Parakeet TDT 0.6B v3を選択してください。",
-    "parakeetV3": "Parakeet TDT 0.6B v3が文字起こしできるのは、ヨーロッパの25言語のみです。この言語には、多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
+    "parakeetV3": "{{model}}が文字起こしできるのは、ヨーロッパの25言語のみです。この言語には、多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
     "fluxEnglishOnlyMulti": "Fluxは英語のみ文字起こしできます。この言語には、Flux MultilingualまたはNova-3に切り替えてください。",
     "fluxEnglishOnly": "Fluxは英語のみ文字起こしできます。この言語には、Nova-3に切り替えてください。",
     "fluxUkrainian": "ウクライナ語を文字起こしするには、FluxからNova-3に切り替えてください。",
@@ -241,7 +248,8 @@
     "sherpaSenseVoice": "このSherpa-ONNXモデルは、この言語に対応していません。SenseVoice Smallか、この言語に対応した別のプロバイダーを選択してください。",
     "sherpaOther": "このSherpa-ONNXモデルは、この言語に対応していません。この言語には、別のプロバイダーを選択してください。",
     "whisperEnglishOnly": "Whisperの{{model}}モデルは英語専用です。この言語には、多言語のWhisperモデル（Tiny、Base、Small、Medium、Large v3 Turbo）を選択してください。",
-    "cartesia": "Cartesiaが文字起こしできるのは、英語、フランス語、ヒンディー語、日本語、スペイン語のみです。この言語には、別のプロバイダーを選択してください。"
+    "cartesia": "Cartesiaが文字起こしできるのは、英語、フランス語、ヒンディー語、日本語、スペイン語のみです。この言語には、別のプロバイダーを選択してください。",
+    "gigaam": "GigaAM Streamingが文字起こしできるのは、ロシア語と英語のみです。このソースには、ロシア語または英語、あるいは別のプロバイダーを選択してください。"
   },
   "autoDetect": {
     "refusal": "{{name}}では自動検出を使用できません（{{side}}用）。{{advice}}",

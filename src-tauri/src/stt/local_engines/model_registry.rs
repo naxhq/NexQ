@@ -64,6 +64,7 @@ const RAM_ESTIMATED: &str = "Estimated from the model files (about 1.3 times the
 const LIC_MIT: (&str, &str) = ("MIT", "https://opensource.org/license/mit");
 const LIC_APACHE: (&str, &str) = ("Apache-2.0", "https://www.apache.org/licenses/LICENSE-2.0");
 const LIC_CC_BY: (&str, &str) = ("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/");
+const LIC_CC_BY_SA: (&str, &str) = ("CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/");
 
 const WHISPER_PAPER: &str = "Whisper paper, Table 8";
 const WHISPER_PAPER_URL: &str = "https://arxiv.org/abs/2212.04356";
@@ -153,6 +154,16 @@ static PARAKEET_V3_WER: &[PublishedWer] = &[
 static PARAKEET_110M_WER: &[PublishedWer] = &[
     wer("LibriSpeech test-clean", 2.4, "transducer decoder, greedy", "Model card", PARAKEET_110M_URL),
     wer("LibriSpeech test-other", 5.2, "transducer decoder, greedy", "Model card", PARAKEET_110M_URL),
+];
+const ORUKEET_URL: &str = "https://huggingface.co/oruk/orukeet";
+static ORUKEET_WER: &[PublishedWer] = &[
+    wer("FLEURS test, 25 languages pooled", 9.85, "self-reported, not independently verified", "Model card", ORUKEET_URL),
+    wer("FLEURS English (en_us) test", 3.82, "self-reported, not independently verified", "Model card", ORUKEET_URL),
+];
+const GIGAAM_URL: &str = "https://huggingface.co/ai-sage/GigaAM-v4";
+static GIGAAM_WER: &[PublishedWer] = &[
+    wer("Russian test sets, average of 9", 5.99, "full-context model, not the streaming export", "Model card", GIGAAM_URL),
+    wer("Open ASR Leaderboard public subset, English average", 8.49, "640 ms streaming, full-precision model", "Model card", GIGAAM_URL),
 ];
 static NEMOTRON_EN_WER: &[PublishedWer] = &[
     wer("LibriSpeech test-clean", 2.46, "560 ms chunks", "Model card", NEMOTRON_EN_URL),
@@ -529,6 +540,34 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
             benchmarks: PARAKEET_V3_WER,
         }),
     },
+    // Orukeet: Oruk's multilingual fine-tune of Parakeet TDT 0.6B v3 (same
+    // 25 languages, same sherpa-onnx transducer layout). Weights are
+    // CC-BY-SA-4.0, see https://huggingface.co/oruk/orukeet. The URL is
+    // pinned to a full commit and the archive to its SHA-256 (the value the
+    // repository's own manifest and Hugging Face's LFS record also give).
+    ModelDefinition {
+        engine: "parakeet_tdt",
+        model_id: "orukeet-v0.1.0-int8",
+        display_name: "Orukeet v0.1.0 (int8, Parakeet fine-tune)",
+        size_bytes: 486_807_585, // 464 MB
+        download_url: "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2",
+        sha256: "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a",
+        accuracy_rating: 5,
+        speed_rating: 3,
+        is_streaming: false,
+        filename: "sherpa-onnx-orukeet-v0.1.0-int8",
+        is_archive: true,
+        info: Some(ModelInfo {
+            license: LIC_CC_BY_SA.0,
+            license_url: LIC_CC_BY_SA.1,
+            // The same graphs, quantization and size as Parakeet TDT 0.6B v3, so the same estimate.
+            ram_mb: 750,
+            live: true,
+            languages: PARAKEET_V3_LANGUAGES,
+            ram_source: RAM_ESTIMATED,
+            benchmarks: ORUKEET_WER,
+        }),
+    },
     ModelDefinition {
         engine: "parakeet_tdt",
         model_id: "parakeet-tdt-ctc-110m-int8",
@@ -577,10 +616,40 @@ static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
     info: None,
 }];
 
+/// The one GigaAM model. The export is a repackaging of ai-sage/GigaAM-v4 (MIT) by a third-party
+/// account; the URL is pinned to a full commit and the archive to its SHA-256, and the five files
+/// inside are checked again when it is unpacked.
+pub const GIGAAM_MODEL_ID: &str = "gigaam-v4-stream-int8";
+
+pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
+    engine: "gigaam",
+    model_id: GIGAAM_MODEL_ID,
+    display_name: "GigaAM v4 Streaming INT8 (Russian and English, live)",
+    size_bytes: 250_695_680,
+    download_url: "https://huggingface.co/Tdhdcd/gigaam-v4-rnnt-stream-int8-onnx/resolve/8bfa195d60dac36259ad86d1a5ac0e2d9e1a0bad/gigaam-v4-rnnt-stream-int8.tar",
+    sha256: "819f8f3bf414c6316543119b3658c8d30d5eac038205f961d08c19518ade13a5",
+    accuracy_rating: 4,
+    speed_rating: 4,
+    is_streaming: true,
+    filename: "gigaam-v4-stream-int8",
+    is_archive: true,
+    info: Some(ModelInfo {
+        license: LIC_MIT.0,
+        license_url: "https://github.com/salute-developers/GigaAM/blob/main/LICENSE",
+        // 250 MB of files; about 1.3 times that is what one running copy needs.
+        ram_mb: 330,
+        live: true,
+        languages: &["ru", "en"],
+        ram_source: RAM_ESTIMATED,
+        benchmarks: GIGAAM_WER,
+    }),
+}];
+
 /// Get all model definitions for a given engine.
 pub fn get_models_for_engine(engine: &str) -> &'static [ModelDefinition] {
     match engine {
         SPEAKER_ENGINE => SPEAKER_MODELS,
+        "gigaam" => GIGAAM_MODELS,
         "whisper_cpp" => WHISPER_CPP_MODELS,
         "sherpa_onnx" => SHERPA_ONNX_MODELS,
         "ort_streaming" => ORT_STREAMING_MODELS,
@@ -607,6 +676,7 @@ pub struct EngineInfo {
 /// Get all available engine metadata.
 pub fn get_engines() -> Vec<EngineInfo> {
     vec![
+        EngineInfo { engine: "gigaam", name: "GigaAM Streaming", description: "GigaAM v4 streaming INT8 for Russian and English." },
         EngineInfo {
             engine: "whisper_cpp",
             name: "Whisper.cpp",
@@ -673,7 +743,7 @@ mod tests {
 
     #[test]
     fn model_ids_are_unique_within_an_engine() {
-        for engine in ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"] {
+        for engine in ["gigaam", "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"] {
             let models = get_models_for_engine(engine);
             for (i, a) in models.iter().enumerate() {
                 assert!(models[i + 1..].iter().all(|b| b.model_id != a.model_id), "{engine}/{}", a.model_id);
@@ -682,10 +752,39 @@ mod tests {
     }
 
     fn every_model() -> Vec<&'static ModelDefinition> {
-        ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"]
+        ["gigaam", "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"]
             .iter()
             .flat_map(|engine| get_models_for_engine(engine).iter())
             .collect()
+    }
+
+    #[test]
+    fn models_from_a_third_party_repository_are_pinned_to_a_commit_and_a_checksum() {
+        // GigaAM and Orukeet come from repositories NexQ does not control, so the URL names one
+        // 40-character commit (a branch or a short hash could change under us) and the archive
+        // has a SHA-256 that the download is checked against before anything is unpacked.
+        for (engine, id) in [("gigaam", GIGAAM_MODEL_ID), ("parakeet_tdt", "orukeet-v0.1.0-int8")] {
+            let model = get_model(engine, id).unwrap_or_else(|| panic!("{engine}/{id}"));
+            assert!(model.download_url.starts_with("https://huggingface.co/"), "{id}");
+            let commit = model.download_url.split("/resolve/").nth(1).and_then(|rest| rest.split('/').next()).unwrap_or("");
+            assert!(commit.len() == 40 && commit.chars().all(|c| c.is_ascii_hexdigit()), "{id}: {commit}");
+            assert!(model.sha256.len() == 64 && model.sha256.chars().all(|c| c.is_ascii_hexdigit()), "{id}");
+            assert!(model.is_archive);
+        }
+    }
+
+    #[test]
+    fn gigaam_and_orukeet_say_their_licence_languages_and_numbers() {
+        let giga = get_model("gigaam", GIGAAM_MODEL_ID).unwrap();
+        let info = giga.info.as_ref().unwrap();
+        assert!(giga.is_streaming && info.live);
+        assert_eq!((info.license, info.languages), ("MIT", &["ru", "en"][..]));
+        assert!(info.benchmarks.iter().all(|b| b.source_url == "https://huggingface.co/ai-sage/GigaAM-v4"));
+        let oruk = get_model("parakeet_tdt", "orukeet-v0.1.0-int8").unwrap();
+        let info = oruk.info.as_ref().unwrap();
+        assert_eq!(info.license, "CC-BY-SA-4.0", "share-alike: the licence has to be said");
+        assert_eq!(info.languages, PARAKEET_V3_LANGUAGES);
+        assert!(!info.benchmarks.is_empty() && info.benchmarks.iter().all(|b| b.note.contains("self-reported")));
     }
 
     #[test]

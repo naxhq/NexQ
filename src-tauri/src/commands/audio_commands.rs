@@ -2195,11 +2195,21 @@ async fn create_stt_provider_for_party(
             p.set_party(party_role);
             Ok(Some(Box::new(p)))
         }
+        STTProviderType::GigaAm => {
+            let mut p = crate::stt::gigaam::GigaAmSTT::with_context_ms(
+                config.gigaam_context_ms.unwrap_or(crate::stt::gigaam::DEFAULT_CONTEXT_MS),
+            );
+            let dir = get_local_model_path(state, "gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID)
+                .map_err(|_| format!("GigaAM model is not installed for {party_role}. Download it in Settings → STT Providers."))?;
+            p.set_model_dir(dir);
+            p.set_language(&stt_language);
+            Ok(Some(Box::new(p)))
+        }
         STTProviderType::SherpaOnnx => {
             // Guard: ignore model_id from a different engine (e.g., parakeet model)
             let raw_model_id = config.local_model_id.as_deref();
             let model_id = match raw_model_id {
-                Some(id) if id.contains("parakeet") || id.contains("nemo") => {
+                Some(id) if is_parakeet_family_model(id) => {
                     log::warn!("SherpaOnnx: ignoring cross-engine model_id '{}', using default", id);
                     "streaming-zipformer-en-20M"
                 }
@@ -2295,7 +2305,7 @@ async fn create_stt_provider_for_party(
             if config
                 .local_model_id
                 .as_deref()
-                .is_some_and(|id| id != model_id && !id.contains("parakeet") && !id.contains("nemo"))
+                .is_some_and(|id| id != model_id && !is_parakeet_family_model(id))
             {
                 log::warn!(
                     "ParakeetTdt: ignoring cross-engine model_id, using default '{}'",
@@ -2457,7 +2467,7 @@ fn supports_auto_language(provider: &crate::stt::provider::STTProviderType, mode
         | STTProviderType::WhisperApi
         | STTProviderType::Cartesia
         | STTProviderType::AzureMaiStreaming => true,
-        STTProviderType::ParakeetTdt => model.starts_with("parakeet-tdt-0.6b-v3"),
+        STTProviderType::ParakeetTdt => is_multilingual_parakeet_model(model),
         // Only the multilingual Nemotron prompts the language "auto"; the zipformers and the English Nemotron are English.
         STTProviderType::OrtStreaming => model.starts_with("nemotron-3.5-asr-streaming"),
         _ => false,
@@ -2483,6 +2493,7 @@ fn validate_auto_language_provider(
         STTProviderType::Deepgram => {
             auto_refusal(&format!("Deepgram {}", deepgram_model_label(model)), party_role, AUTO_DETECT_ADVICE)
         }
+        STTProviderType::GigaAm => auto_refusal("GigaAM Streaming", party_role, AUTO_DETECT_ADVICE),
         STTProviderType::WebSpeech => auto_refusal("Web Speech", party_role, AUTO_DETECT_ADVICE),
         STTProviderType::WindowsNative => auto_refusal("Windows Speech", party_role, AUTO_DETECT_ADVICE),
         STTProviderType::AzureSpeech => auto_refusal("Azure Speech", party_role, AUTO_DETECT_ADVICE),
@@ -2645,8 +2656,20 @@ fn start_warnings(sides: &[(&str, Option<String>)]) -> Option<String> {
     (!sentences.is_empty()).then(|| sentences.join(" "))
 }
 
+/// Whether a model id belongs to the `parakeet_tdt` engine: NVIDIA's Parakeet
+/// and NeMo exports, and Orukeet (Oruk's Parakeet fine-tune).
+fn is_parakeet_family_model(model: &str) -> bool {
+    model.contains("parakeet") || model.contains("nemo") || model.starts_with("orukeet")
+}
+
+/// The `parakeet_tdt` models that detect the spoken language themselves: the
+/// 25-language TDT 0.6B v3 and Orukeet, which is fine-tuned from it.
+fn is_multilingual_parakeet_model(model: &str) -> bool {
+    model.starts_with("parakeet-tdt-0.6b-v3") || model.starts_with("orukeet")
+}
+
 fn resolve_parakeet_model_id(model: &str) -> String {
-    if model.contains("parakeet") || model.contains("nemo") || crate::stt::local_engines::custom_models::is_custom_id(model) {
+    if is_parakeet_family_model(model) || crate::stt::local_engines::custom_models::is_custom_id(model) {
         model.to_string()
     } else {
         "parakeet-tdt-0.6b-v3-int8".to_string()
@@ -3034,6 +3057,7 @@ mod tests {
             resolve_parakeet_model_id("parakeet-tdt-ctc-110m-int8"),
             "parakeet-tdt-ctc-110m-int8"
         );
+        assert_eq!(resolve_parakeet_model_id("orukeet-v0.1.0-int8"), "orukeet-v0.1.0-int8");
     }
 
     #[test]
@@ -3338,6 +3362,7 @@ mod tests {
             is_input_device,
             stt_provider: stt_provider.to_string(),
             local_model_id: None,
+            gigaam_context_ms: None,
             language: None,
         }
     }

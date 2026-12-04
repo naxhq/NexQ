@@ -6,7 +6,7 @@ NexQ uses two types of AI providers: **Speech-to-Text (STT)** for transcription 
 
 ![STT Providers settings panel](../../website/public/screenshots/Setting/Setting-STT%20Providers.png)
 
-NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a different provider.
+NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a different provider.
 
 | Provider | Type | Cost | Accuracy | Speed | Best For |
 |----------|------|------|----------|-------|----------|
@@ -19,7 +19,8 @@ NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a differ
 | ONNX Runtime | Local | Free | Good | Medium | Balanced local option |
 | Sherpa-ONNX | Local | Free | Good | Medium | Lightweight local option |
 | ORT Streaming | Local | Free | Good | Medium | Streaming local inference |
-| Parakeet TDT | Local | Free | Very Good | Medium | High-quality local option |
+| Parakeet TDT | Local | Free | Very Good | Medium | High-quality local option. Orukeet, a multilingual fine-tune of Parakeet TDT 0.6B v3 (25 European languages), is a second model under it, licensed CC BY-SA 4.0 |
+| GigaAM Streaming | Local | Free | Very Good | Medium | Live Russian and English text while people talk, from a 250 MB model per side. Download it under Settings > STT Providers > GigaAM Streaming |
 | Nemotron streaming (under ORT Streaming) | Local | Free | Very Good | Medium | Live text while people talk, from a 0.75 GB model per side; English, or 28 languages. Known limit: on a laptop-class CPU the first live words can take about 1.3 to 1.6 seconds; Parakeet is faster |
 | Azure Speech | Cloud | Pay per use | Excellent | Batched (~5s) | Existing Azure Speech REST transcription |
 | Azure MAI Streaming | Cloud | [Azure pricing](https://azure.microsoft.com/en-us/pricing/details/speech/) | Not yet rated (preview) | Real-time streaming | Multilingual live transcription; interim updates and Azure finals |
@@ -35,19 +36,19 @@ NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a differ
 
 **Use Cartesia** if you want each transcript line to end where the speaker actually finishes a thought. Cartesia's ink-2 model decides where each turn ends from what is being said, not only from pauses. It transcribes English, French, Hindi, Japanese and Spanish, and detects which one is spoken. Cartesia bills every second of audio it receives while a channel is unmuted, silence included: about 3 credits per second for each channel that uses it. Muting a channel closes its Cartesia stream, so muted time costs nothing. To halve the cost, use Cartesia for "Them" and Web Speech for "You".
 
-**Use a local provider** if privacy is critical or you need offline capability. For live transcription, start with Parakeet TDT 0.6B v3: it keeps up with a meeting on most PCs. Whisper with the large-v3 model provides the best local accuracy, but requires significant CPU/RAM. It is marked **Files only on most PCs**, so use it for recordings, or check it with **Check speed on this PC** before you rely on it live. Smaller models (tiny, base) are faster but less accurate.
+**Use a local provider** if privacy is critical or you need offline capability. For live transcription, start with Parakeet TDT 0.6B v3: it keeps up with a meeting on most PCs. For live Russian, try **GigaAM Streaming**: it writes words as people speak and handles Russian and English only (it cannot detect the language, so pick one on that side). Whisper with the large-v3 model provides the best local accuracy, but requires significant CPU/RAM. It is marked **Files only on most PCs**, so use it for recordings, or check it with **Check speed on this PC** before you rely on it live. Smaller models (tiny, base) are faster but less accurate.
 
 **For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp models other than Tiny are marked **Files only on most PCs**, so they suit recordings better than live calls. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
 
 **For Vietnamese transcription**, select **Vietnamese** under Settings > STT Providers > Transcription language. Deepgram Nova-3, Azure Speech, Azure MAI Streaming, and multilingual Whisper models support Vietnamese; choose a model that supports the language for each channel. The included Parakeet models do not support Vietnamese. A language change takes effect when the STT provider reconnects, so start a new meeting after changing it. A side with its own language ignores this setting.
 
-**To detect the spoken language**, choose **Auto-detect** under Settings > STT Providers > Transcription language or Audio & Devices > Transcription language. Choose a provider that can detect the language for each side set to Auto-detect: Deepgram Nova-3 or Flux Multilingual, Azure MAI Streaming, Parakeet TDT 0.6B v3, Nemotron 3.5 ASR Streaming (an ORT Streaming model), Groq Whisper, Whisper API, or Cartesia. The languages detected depend on the model. Start a new meeting after changing the language.
+**To detect the spoken language**, choose **Auto-detect** under Settings > STT Providers > Transcription language or Audio & Devices > Transcription language. Choose a provider that can detect the language for each side set to Auto-detect: Deepgram Nova-3 or Flux Multilingual, Azure MAI Streaming, Parakeet TDT 0.6B v3, Orukeet, Nemotron 3.5 ASR Streaming (an ORT Streaming model), Groq Whisper, Whisper API, or Cartesia. The languages detected depend on the model. Start a new meeting after changing the language.
 
-These can't detect the language: Web Speech, Windows Speech, Azure Speech, Sherpa-ONNX, the ORT Streaming zipformers and Nemotron Speech Streaming EN, and Parakeet CTC 110M. If a side set to Auto-detect uses one, NexQ shows a warning in settings, and when a meeting starts that side isn't transcribed (a mid-meeting switch to one of them is refused, except for Web Speech, which stops with a notice). Pick a language or change the provider for that side.
+These can't detect the language: Web Speech, Windows Speech, Azure Speech, GigaAM Streaming, Sherpa-ONNX, the ORT Streaming zipformers and Nemotron Speech Streaming EN, and Parakeet CTC 110M. If a side set to Auto-detect uses one, NexQ shows a warning in settings, and when a meeting starts that side isn't transcribed (a mid-meeting switch to one of them is refused, except for Web Speech, which stops with a notice). Pick a language or change the provider for that side.
 
 **For speech that switches languages mid-sentence**, such as Ukrainian with English technical terms, use **Deepgram Nova-3** with **Auto-detect**. This combination enables [Nova-3 multilingual transcription](https://developers.deepgram.com/docs/nova-3-language-prompting), which Deepgram bills at a higher rate than single-language Nova-3 (see [Deepgram's pricing](https://deepgram.com/pricing)).
 
-**Which engines cover which languages:** Parakeet TDT 0.6B v3 covers 25 European languages (including Ukrainian and Russian, not Chinese, Japanese, Korean, Hindi, Arabic or Turkish). Deepgram Flux is English only; Flux Multilingual covers English, Spanish, French, German, Hindi, Russian, Portuguese, Japanese, Italian and Dutch. Azure MAI Streaming supports multilingual auto-detection and explicit supported locales; see [Microsoft's language list](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe-2-streaming). Nemotron 3.5 ASR Streaming covers 28 languages (English, Spanish, French, Italian, Portuguese, Dutch, German, Turkish, Russian, Arabic, Hindi, Japanese, Korean, Vietnamese, Ukrainian, Polish, Swedish, Czech, Norwegian Bokmål, Danish, Bulgarian, Finnish, Croatian, Slovak, Chinese, Hungarian, Romanian and Estonian). Parakeet CTC 110M, the ORT Streaming zipformers, Nemotron Speech Streaming EN, the English Sherpa-ONNX zipformers and the `.en` and Distil Whisper.cpp models are English only. Of the other Sherpa-ONNX models, the Chinese/Multilingual zipformer covers Chinese only (not English) and SenseVoice Small covers Chinese, English, Japanese and Korean. For Chinese, use Deepgram Nova-3, a multilingual Whisper model, Azure Speech, Azure MAI Streaming, or Sherpa-ONNX SenseVoice Small.
+**Which engines cover which languages:** Parakeet TDT 0.6B v3 and Orukeet cover 25 European languages (including Ukrainian and Russian, not Chinese, Japanese, Korean, Hindi, Arabic or Turkish). Deepgram Flux is English only; Flux Multilingual covers English, Spanish, French, German, Hindi, Russian, Portuguese, Japanese, Italian and Dutch. Azure MAI Streaming supports multilingual auto-detection and explicit supported locales; see [Microsoft's language list](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe-2-streaming). Nemotron 3.5 ASR Streaming covers 28 languages (English, Spanish, French, Italian, Portuguese, Dutch, German, Turkish, Russian, Arabic, Hindi, Japanese, Korean, Vietnamese, Ukrainian, Polish, Swedish, Czech, Norwegian Bokmål, Danish, Bulgarian, Finnish, Croatian, Slovak, Chinese, Hungarian, Romanian and Estonian). GigaAM Streaming covers Russian and English only. Parakeet CTC 110M, the ORT Streaming zipformers, Nemotron Speech Streaming EN, the English Sherpa-ONNX zipformers and the `.en` and Distil Whisper.cpp models are English only. Of the other Sherpa-ONNX models, the Chinese/Multilingual zipformer covers Chinese only (not English) and SenseVoice Small covers Chinese, English, Japanese and Korean. For Chinese, use Deepgram Nova-3, a multilingual Whisper model, Azure Speech, Azure MAI Streaming, or Sherpa-ONNX SenseVoice Small.
 
 ### Custom Whisper endpoint (local servers)
 
@@ -196,7 +197,7 @@ Ollama is the easiest way to run a local LLM. NexQ auto-detects it on startup.
 Local Whisper provides high-accuracy transcription without sending audio to the cloud.
 
 1. Open Settings > Speech-to-Text
-2. Select a local engine for live meetings: **Sherpa-ONNX**, **ORT Streaming**, or **Parakeet TDT**. **whisper.cpp** can be picked too, but only its tiny model may keep up on a fast PC. Base and larger are marked **Files only on most PCs**. They stay selectable, and **Check speed on this PC** tells you whether yours keeps up
+2. Select a local engine for live meetings: **GigaAM Streaming**, **Sherpa-ONNX**, **ORT Streaming**, or **Parakeet TDT**. **whisper.cpp** can be picked too, but only its tiny model may keep up on a fast PC. Base and larger are marked **Files only on most PCs**. They stay selectable, and **Check speed on this PC** tells you whether yours keeps up
 3. Click **Download Model** and choose a model size:
 
 | Model | Size | Accuracy | Speed | RAM Required |
@@ -212,6 +213,17 @@ Local Whisper provides high-accuracy transcription without sending audio to the 
 6. Test with the audio level meters to verify transcription
 
 **Tip**: Start with the `small` model for a good balance of accuracy and speed. Move to `large-v3` if accuracy is critical and your hardware can handle it.
+
+### GigaAM Streaming (Russian and English)
+
+GigaAM Streaming is a local engine that writes Russian and English words while people speak. Its audio never leaves your PC.
+
+1. Open Settings > STT Providers and select **GigaAM Streaming**.
+2. Download the model (about 250 MB, once). NexQ checks it against a fixed checksum and keeps it in its own models folder; the engine only works once all five of its files are there.
+3. In Audio & Devices, pick **GigaAM Streaming** for a side and set that side's language to Russian or English. Auto-detect is not available for it, and NexQ warns you about any other language.
+4. Each side that uses GigaAM has its own **Processing interval**: 160 ms (the default), 320 ms or 640 ms. It sets how much audio the engine reads per step, so a longer interval updates the text less often. The real delay also depends on how fast your PC is. Changing it during a meeting restarts audio capture.
+
+The model is GigaAM v4 by Salute Devices under the MIT license, in a third-party INT8 ONNX export (see [Third-party notices](../../THIRD_PARTY_NOTICES.md)). The model's row in the model list shows its license and the accuracy figures its authors published.
 
 ## Setting Up Cloud Providers (API Keys)
 

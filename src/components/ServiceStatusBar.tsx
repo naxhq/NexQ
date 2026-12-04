@@ -48,6 +48,7 @@ export const STT_LABELS: Record<string, string> = {
   azure_mai_streaming: "Azure MAI Streaming",
   groq_whisper: "Groq STT",
   cartesia: "Cartesia",
+  gigaam: "GigaAM Streaming",
   sherpa_onnx: "Sherpa-ONNX",
   ort_streaming: "ORT Streaming",
   parakeet_tdt: "Parakeet TDT",
@@ -66,6 +67,7 @@ const STT_PROVIDER_OPTIONS: {
 }[] = [
   { value: "web_speech", label: "Web Speech", IconComponent: Globe, requiresKey: false, inputOnly: true },
   { value: "windows_native", label: "Windows Speech", IconComponent: Monitor, requiresKey: false, inputOnly: true },
+  { value: "gigaam", label: "GigaAM Streaming", IconComponent: Cpu, requiresKey: false, requiresDownload: "gigaam" },
   { value: "sherpa_onnx", label: "Sherpa-ONNX", IconComponent: HardDrive, requiresKey: false, requiresDownload: "sherpa_onnx" },
   { value: "ort_streaming", label: "ORT Streaming", IconComponent: Zap, requiresKey: false, requiresDownload: "ort_streaming" },
   { value: "parakeet_tdt", label: "Parakeet TDT", IconComponent: Cpu, requiresKey: false, requiresDownload: "parakeet_tdt" },
@@ -145,7 +147,7 @@ function formatSttLabel(provider: string, localModelId?: string): { provider: st
   if (provider === "azure_mai_streaming") {
     return { provider: providerLabel, model: "MAI-Transcribe-2-Streaming" };
   }
-  const localProviders = ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"];
+  const localProviders = ["gigaam", "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"];
   if (localProviders.includes(provider) && localModelId) {
     return { provider: providerLabel, model: formatSttModel(localModelId) };
   }
