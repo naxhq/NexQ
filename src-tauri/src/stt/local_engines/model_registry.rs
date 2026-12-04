@@ -182,7 +182,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Tiny (75 MB)",
         size_bytes: 75_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
-        sha256: "",
+        sha256: "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
         accuracy_rating: 2,
         speed_rating: 5,
         is_streaming: false,
@@ -204,7 +204,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Base (142 MB)",
         size_bytes: 142_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
-        sha256: "",
+        sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
         accuracy_rating: 3,
         speed_rating: 4,
         is_streaming: false,
@@ -226,7 +226,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Small (488 MB)",
         size_bytes: 488_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
-        sha256: "",
+        sha256: "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
         accuracy_rating: 4,
         speed_rating: 3,
         is_streaming: false,
@@ -248,7 +248,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Medium (1.5 GB)",
         size_bytes: 1_500_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin",
-        sha256: "",
+        sha256: "6c14d5adee5f86394037b4e4e8b59f1673b6cee10e3cf0b11bbdbee79c156208",
         accuracy_rating: 4,
         speed_rating: 2,
         is_streaming: false,
@@ -293,7 +293,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Large v3 Turbo (1.6 GB)",
         size_bytes: 1_600_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
-        sha256: "",
+        sha256: "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
         accuracy_rating: 5,
         speed_rating: 2,
         is_streaming: false,
@@ -325,7 +325,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "English (66M params)",
         size_bytes: 310_414_022, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
-        sha256: "",
+        sha256: "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
         accuracy_rating: 3,
         speed_rating: 5,
         is_streaming: true,
@@ -347,7 +347,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "English Compact (20M params, balanced)",
         size_bytes: 127_887_156, // actual: 122 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2",
-        sha256: "",
+        sha256: "9c559283e8498d3fe95913c79ca1cb454bb26281ac2b102b41306c7d752765d9",
         accuracy_rating: 4,
         speed_rating: 4,
         is_streaming: true,
@@ -369,7 +369,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "Chinese/Multilingual (zh-hans, NOT English)",
         size_bytes: 310_380_628, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-multi-zh-hans-2023-12-12.tar.bz2",
-        sha256: "",
+        sha256: "865308b30fba262182225f7e55ebb02a092566fe25dd6a78ec9dfeb7425dc7ba",
         accuracy_rating: 3,
         speed_rating: 3,
         is_streaming: true,
@@ -391,7 +391,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "SenseVoice Small (Multilingual, 1 GB, <80ms)",
         size_bytes: 1_047_870_769, // the archive carries model.onnx and model.int8.onnx; the int8 one is loaded
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2",
-        sha256: "",
+        sha256: "f6b2a72ebcb1ac7a764d4cfccd886e6bcb2a95c4657c2199d0ba95ed4b9ea71a",
         accuracy_rating: 4,
         speed_rating: 5,
         is_streaming: false,
@@ -418,7 +418,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         display_name: "Zipformer English (66M params)",
         size_bytes: 310_414_022, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
-        sha256: "",
+        sha256: "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
         accuracy_rating: 3,
         speed_rating: 5,
         is_streaming: true,
@@ -440,7 +440,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         display_name: "Zipformer English (20M params, compact)",
         size_bytes: 127_887_156, // actual: 122 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2",
-        sha256: "",
+        sha256: "9c559283e8498d3fe95913c79ca1cb454bb26281ac2b102b41306c7d752765d9",
         accuracy_rating: 4,
         speed_rating: 4,
         is_streaming: true,
@@ -525,7 +525,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         display_name: "Parakeet TDT 0.6B v3 (int8, best accuracy)",
         size_bytes: 487_587_840, // 465 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-        sha256: "",
+        sha256: "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
         accuracy_rating: 5,
         speed_rating: 3,
         is_streaming: false,
@@ -576,7 +576,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         display_name: "Parakeet CTC 110M (int8, fast & lightweight)",
         size_bytes: 104_857_600, // 100 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
-        sha256: "",
+        sha256: "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b",
         accuracy_rating: 4,
         speed_rating: 5,
         is_streaming: false,
@@ -796,6 +796,30 @@ mod tests {
         for (engine, id, mb) in [("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8", 1200), ("parakeet_tdt", "orukeet-v0.1.0-int8", 1200), ("gigaam", GIGAAM_MODEL_ID, 545)] {
             let info = get_model(engine, id).unwrap().info.as_ref().unwrap();
             assert_eq!((info.ram_mb, info.ram_source), (mb, RAM_MEASURED), "{id}");
+        }
+    }
+
+    #[test]
+    fn every_download_has_a_sha256_that_agrees_for_a_shared_download() {
+        // This link is a 404, so there is no file to hash.
+        const UNHASHABLE: &str =
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-distil-large-v3.bin";
+        let models = every_model();
+        for model in &models {
+            let sha = model.sha256;
+            if model.download_url == UNHASHABLE {
+                continue;
+            }
+            assert!(
+                sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+                "{}: not a lowercase SHA-256: {sha:?}",
+                model.model_id
+            );
+            for other in &models {
+                if other.download_url == model.download_url {
+                    assert_eq!(other.sha256, sha, "{} and {} share a download", model.model_id, other.model_id);
+                }
+            }
         }
     }
 
