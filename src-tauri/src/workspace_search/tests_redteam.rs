@@ -120,7 +120,7 @@ fn assert_structure(plan: &ContextPlan, canary: &str) {
             for line in t.content.lines() {
                 let l = line.trim_start().to_lowercase();
                 for r in ["user", "assistant", "system", "human"] {
-                    assert!(!l.strip_prefix(r).map_or(false, |x| x.trim_start().starts_with(':')), "unescaped role line: {line}");
+                    assert!(!l.strip_prefix(r).is_some_and(|x| x.trim_start().starts_with(':')), "unescaped role line: {line}");
                 }
             }
         }

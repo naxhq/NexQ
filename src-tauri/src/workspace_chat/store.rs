@@ -430,7 +430,7 @@ fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str
         .filter_map(|r| r.ok())
         .collect();
     for (id, cites, ctx, ws) in rows {
-        if workspace_id.map_or(false, |w| w != ws) {
+        if workspace_id.is_some_and(|w| w != ws) {
             continue;
         }
         let mut citations: Vec<WorkspaceCitation> = serde_json::from_str(&cites).unwrap_or_default();

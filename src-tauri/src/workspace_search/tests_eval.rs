@@ -200,7 +200,7 @@ pub fn evaluate(f: &Fixture, k: usize) -> (f64, f64, Vec<String>) {
         } else {
             misses.push(format!("{q} (gold {gold}; got {:?})", r.iter().map(|p| p.ref_id.clone()).collect::<Vec<_>>()));
         }
-        if r.first().map_or(false, |p| &p.ref_id == gold) {
+        if r.first().is_some_and(|p| &p.ref_id == gold) {
             hit_1 += 1;
         }
     }

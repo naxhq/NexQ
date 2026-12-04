@@ -329,7 +329,7 @@ pub fn still_allowed(canon_root: &Path, rel: &str, opts: &CrawlOptions) -> bool 
         }
     }
     let ext = path.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()).unwrap_or_default();
-    SUPPORTED_EXTENSIONS.contains(&ext.as_str()) && fs::canonicalize(&path).map_or(false, |c| c.starts_with(canon_root))
+    SUPPORTED_EXTENSIONS.contains(&ext.as_str()) && fs::canonicalize(&path).is_ok_and(|c| c.starts_with(canon_root))
 }
 
 #[cfg(test)]

@@ -310,7 +310,7 @@ impl Actor {
     /// prompt carries them (data, fenced like the rest). The notes are read at
     /// most every few seconds.
     fn refresh_context(&mut self) {
-        if self.notes_read.map_or(true, |t| t.elapsed() >= NOTES_REFRESH) {
+        if self.notes_read.is_none_or(|t| t.elapsed() >= NOTES_REFRESH) {
             self.notes_text = self
                 .p
                 .db

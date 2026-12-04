@@ -210,7 +210,7 @@ pub fn build_transcript_passages(
         if a.units < 40
             && last_units > 0
             && last_units + a.units <= MAX_UNITS + 40
-            && out.last().map_or(false, |prev| a.end - prev.start_ms.unwrap_or(a.start) <= MAX_SPAN_MS)
+            && out.last().is_some_and(|prev| a.end - prev.start_ms.unwrap_or(a.start) <= MAX_SPAN_MS)
         {
             if let Some(prev) = out.last_mut() {
                 prev.text.push('\n');
@@ -284,7 +284,7 @@ pub fn build_markdown_passages(
             && !t[hashes..].trim().is_empty();
         if is_heading {
             let name = t[hashes..].trim().trim_end_matches('#').trim().to_string();
-            while stack.last().map_or(false, |(l, _)| *l >= hashes) {
+            while stack.last().is_some_and(|(l, _)| *l >= hashes) {
                 stack.pop();
             }
             stack.push((hashes, name));

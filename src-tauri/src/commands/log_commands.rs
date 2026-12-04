@@ -22,7 +22,7 @@ pub fn start(app: &AppHandle) {
         .app_data_dir()
         .ok()
         .and_then(|dir| std::fs::read_to_string(dir.join(FRONTEND_STORE)).ok())
-        .map_or(false, |text| saved_verbose(&text));
+        .is_some_and(|text| saved_verbose(&text));
     match app.path().app_log_dir() {
         Ok(dir) => logging::open_dir(dir, verbose),
         Err(e) => log::warn!("No log folder available: {e}"),

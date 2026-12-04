@@ -422,7 +422,7 @@ pub fn flatten(text: &str) -> String {
             let lower = crate::prompt_data::fold_match(line.trim_start());
             let role = ["user", "assistant", "system", "human", "ai", "developer", "tool", "model", "me"]
                 .iter()
-                .any(|r| lower.strip_prefix(r).map_or(false, |rest| rest.trim_start().starts_with(':')));
+                .any(|r| lower.strip_prefix(r).is_some_and(|rest| rest.trim_start().starts_with(':')));
             if role || lower.starts_with("###") || lower.starts_with("[inst") || lower.starts_with("|im_") {
                 format!("\\{line}")
             } else {

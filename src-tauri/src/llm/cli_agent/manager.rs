@@ -1229,7 +1229,7 @@ impl AgentSessionManager {
             let ended = self.turn_ended.notified();
             tokio::pin!(ended);
             ended.as_mut().enable();
-            let idle = self.entries.lock().unwrap().get(key).map_or(true, |e| e.in_flight == 0);
+            let idle = self.entries.lock().unwrap().get(key).is_none_or(|e| e.in_flight == 0);
             if idle {
                 break;
             }

@@ -529,8 +529,8 @@ impl CartesiaSTT {
 
     /// The reader or the writer has stopped: the connection is gone.
     fn session_ended(&self) -> bool {
-        self.reader_task.as_ref().map_or(true, |t| t.is_finished())
-            || self.audio_tx.as_ref().map_or(true, |tx| tx.is_closed())
+        self.reader_task.as_ref().is_none_or(|t| t.is_finished())
+            || self.audio_tx.as_ref().is_none_or(|tx| tx.is_closed())
     }
 
     /// Drop the dead connection, keep its open turn, and reconnect from

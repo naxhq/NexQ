@@ -225,7 +225,7 @@ impl ChatHub {
     /// from the last time (the session must start again).
     pub fn fingerprint_changed(&self, chat_id: &str, fingerprint: &str) -> bool {
         let mut f = self.fingerprints.lock().unwrap();
-        let changed = f.get(chat_id).map_or(false, |old| old != fingerprint);
+        let changed = f.get(chat_id).is_some_and(|old| old != fingerprint);
         f.insert(chat_id.to_string(), fingerprint.to_string());
         changed
     }
@@ -417,7 +417,7 @@ impl ChatHub {
     /// running (a missed wake) must not become one pass per status poll.
     pub fn should_kick(&self, every: std::time::Duration) -> bool {
         let mut last = self.last_kick.lock().unwrap();
-        if last.map_or(true, |t| t.elapsed() >= every) {
+        if last.is_none_or(|t| t.elapsed() >= every) {
             *last = Some(std::time::Instant::now());
             true
         } else {

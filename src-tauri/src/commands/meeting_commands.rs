@@ -603,7 +603,7 @@ pub(crate) fn restart_chat_sessions(app: &AppHandle, chat_ids: Vec<String>) {
 }
 
 fn live_meeting_is(state: &AppState, meeting_id: &str) -> bool {
-    state.live_meeting.lock().ok().map_or(false, |m| m.as_ref().map_or(false, |m| m.id == meeting_id))
+    state.live_meeting.lock().ok().is_some_and(|m| m.as_ref().is_some_and(|m| m.id == meeting_id))
 }
 
 /// A meeting that no longer exists: every session of it ends and nothing

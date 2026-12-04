@@ -129,7 +129,7 @@ pub fn refresh_backups(dir: &Path, now: SystemTime) -> usize {
             continue;
         }
         let backup = dir.join(format!("{name}.bak"));
-        let due = modified(&backup).map_or(true, |t| now.duration_since(t).unwrap_or_default() >= BACKUP_EVERY);
+        let due = modified(&backup).is_none_or(|t| now.duration_since(t).unwrap_or_default() >= BACKUP_EVERY);
         if due && write_atomic(&backup, &bytes).is_ok() {
             made += 1;
         }

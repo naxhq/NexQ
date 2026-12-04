@@ -668,7 +668,7 @@ pub fn restore_on_startup(app: &AppHandle) {
         .app_data_dir()
         .ok()
         .and_then(|dir| std::fs::read_to_string(dir.join(FRONTEND_STORE)).ok())
-        .map_or(false, |text| saved_stealth(&text));
+        .is_some_and(|text| saved_stealth(&text));
     if !saved_on || !support().supported {
         return;
     }

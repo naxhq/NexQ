@@ -560,13 +560,13 @@ fn clean_history(conn: &rusqlite::Connection, row: &ChatRow, reuse: &Reuse) -> R
         if reuse.reusable(&m) {
             kept.push(m);
         } else {
-            if kept.last().map_or(false, |p| p.role == "user") {
+            if kept.last().is_some_and(|p| p.role == "user") {
                 kept.pop();
             }
             dropped += 1;
         }
     }
-    let condensed_ok = row.condensed.is_none() || row.condensed_prov.as_ref().map_or(false, |p| reuse.allows(p));
+    let condensed_ok = row.condensed.is_none() || row.condensed_prov.as_ref().is_some_and(|p| reuse.allows(p));
     let _ = conn;
     Ok(History { kept, dropped, condensed_ok })
 }
@@ -710,7 +710,7 @@ async fn maybe_condense(deps: &ChatDeps, chat_id: &str, selection: &ModelSelecti
             // it carries what it was made from (the old summary and the turns it covers).
             let written = atomically(
                 &conn,
-                |c| Reuse::new(c, chat_id).map_or(false, |r| covered.iter().all(|id| r.provenance(*id).map_or(false, |p| r.allows(p))) && prev_prov.as_ref().map_or(true, |p| r.allows(p))),
+                |c| Reuse::new(c, chat_id).is_ok_and(|r| covered.iter().all(|id| r.provenance(*id).is_some_and(|p| r.allows(p))) && prev_prov.as_ref().is_none_or(|p| r.allows(p))),
                 |c| {
                     let r = Reuse::new(c, chat_id)?;
                     let mut prov = Provenance::new();

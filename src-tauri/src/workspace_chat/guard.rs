@@ -31,7 +31,7 @@ pub fn universe_now(conn: &Connection, chat_id: &str) -> Option<(ChatScope, Univ
 }
 
 fn still_allowed(conn: &Connection, chat_id: &str, prov: &Provenance) -> bool {
-    universe_now(conn, chat_id).map_or(false, |(_, u)| allowed(prov, &u))
+    universe_now(conn, chat_id).is_some_and(|(_, u)| allowed(prov, &u))
 }
 
 /// Stored answers checked against one reading of the scope.
@@ -52,7 +52,7 @@ impl Reuse {
         if m.role != "assistant" {
             return true;
         }
-        self.prov.get(&m.id).map_or(false, |p| allowed(p, &self.universe))
+        self.prov.get(&m.id).is_some_and(|p| allowed(p, &self.universe))
     }
 
     pub fn provenance(&self, id: i64) -> Option<&Provenance> {

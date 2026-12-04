@@ -1933,7 +1933,7 @@ async fn old_answers_that_rest_on_material_the_chat_lost_are_not_sent_again() {
         assert!(!sent.contains("CONDENSEDMARK"), "{what:?}: nor the summary made from it");
         assert!(!sent.contains(canary_of(what)), "{what:?}");
         let row = store::get_chat(&rig.conn(), &chat).unwrap().unwrap();
-        assert!(row.condensed.as_deref().map_or(true, |c| !c.contains("CONDENSEDMARK")), "{what:?}: the stored summary is gone");
+        assert!(row.condensed.as_deref().is_none_or(|c| !c.contains("CONDENSEDMARK")), "{what:?}: the stored summary is gone");
         let notices = rig.events_named("workspace_chat_end").last().unwrap()["message"]["context"]["notices"].to_string();
         assert!(notices.contains("left out because they used material"), "{what:?}: {notices}");
         // the old answer is still there for the user to read

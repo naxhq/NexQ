@@ -229,7 +229,7 @@ pub(crate) fn dependents_of(state: &AppState, workspace_id: &str) -> Dependents 
 /// The live runtimes of the meetings that use `workspace_id` look their scope up again now.
 pub(crate) fn poke_live(state: &AppState, workspace_id: &str) {
     // the switch may just have gone off: automatic suggestions of this workspace stop
-    if !with_reader(state, |conn| store::get_workspace(conn, workspace_id)).map_or(false, |w| w.suggest_memory && !w.archived) {
+    if !with_reader(state, |conn| store::get_workspace(conn, workspace_id)).is_ok_and(|w| w.suggest_memory && !w.archived) {
         crate::live_runtime::memory::cancel_automatic_runs_of(workspace_id);
     }
     if let Some(rt) = crate::live_runtime::global() {

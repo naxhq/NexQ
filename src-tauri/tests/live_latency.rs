@@ -270,7 +270,7 @@ fn live_latency_both_sides_local() {
     let tick = Duration::from_millis(10);
     let mut perapp_rx: Option<tokio::sync::mpsc::Receiver<AudioChunk>> = None;
     let mut perapp_onset: Option<Instant> = None;
-    let mut feed_all = |sides: &mut Vec<Side>, pcms: &[&[i16]], offsets: &[usize], perapp_rx: &mut Option<tokio::sync::mpsc::Receiver<AudioChunk>>, perapp_onset: &mut Option<Instant>| -> (Vec<f64>, Instant) {
+    let feed_all = |sides: &mut Vec<Side>, pcms: &[&[i16]], offsets: &[usize], perapp_rx: &mut Option<tokio::sync::mpsc::Receiver<AudioChunk>>, perapp_onset: &mut Option<Instant>| -> (Vec<f64>, Instant) {
         let t0 = Instant::now();
         let total = pcms.iter().zip(offsets).map(|(p, o)| (p.len() + o) / chunk + 1).max().unwrap();
         let mut lag = Vec::with_capacity(total);
