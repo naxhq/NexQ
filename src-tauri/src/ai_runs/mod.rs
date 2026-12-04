@@ -1090,6 +1090,8 @@ impl AiRuns {
         })
     }
 
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     async fn ask_cli(
         &self,
         key: &SessionKey,

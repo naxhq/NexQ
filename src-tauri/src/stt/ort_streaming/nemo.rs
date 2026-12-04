@@ -178,6 +178,8 @@ fn recognize(
     Ok(decode_tokens(&tokens, vocab))
 }
 
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     encoder: &mut Session, decoder: &mut Session, joiner: &mut Session,
     vocab: &HashMap<i64, String>, language: &str, stop: &AtomicBool,

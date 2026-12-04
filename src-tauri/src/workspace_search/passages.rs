@@ -44,6 +44,8 @@ pub struct SegmentInput {
     pub start_ms: i64,
 }
 
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 fn make(
     kind: PassageKind,
     ref_id: &str,

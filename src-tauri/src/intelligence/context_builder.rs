@@ -40,6 +40,8 @@ impl ContextBuilder {
     /// - include_question: whether auto-detected question appears
     /// - transcript windowing and RAG top_k are applied BEFORE calling this
     /// - temperature is passed separately to the LLM provider
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     pub fn build_prompt_with_config(
         &self,
         system_prompt: &str,

@@ -49,6 +49,8 @@ pub fn get_source(
 }
 
 /// Insert or update a source row (no passage changes).
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub fn upsert_source(
     conn: &Connection,
     kind: PassageKind,
@@ -86,6 +88,8 @@ pub fn delete_passages(
 }
 
 /// Replace a source's passages and source row together.
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub fn replace_source(
     conn: &Connection,
     kind: PassageKind,

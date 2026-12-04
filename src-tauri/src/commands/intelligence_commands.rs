@@ -1098,6 +1098,8 @@ pub(crate) fn private_assist_gate(state: &AppState, past_meeting_id: Option<&str
 }
 
 #[command]
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub async fn generate_assist(
     mode: String,
     custom_question: Option<String>,

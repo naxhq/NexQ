@@ -660,6 +660,8 @@ impl DeepgramSTT {
 
     /// Spawn the combined reader + keepalive + reconnect task.
     /// Tracks seen speaker IDs and emits `speaker_detected` events for new ones.
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     fn spawn_reader_task(
         mut read_half: futures::stream::SplitStream<
             WebSocketStream<MaybeTlsStream<TcpStream>>,

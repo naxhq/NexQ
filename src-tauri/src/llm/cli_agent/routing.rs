@@ -863,6 +863,8 @@ fn retire(manager: &AgentSessionManager, key: &SessionKey) {
 ///   back so its segments go with the next request.
 /// - A full context resets the session to its preload plus a short replay
 ///   tail ([`AskFailure::ContextFull`]).
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub async fn ask_meeting_session(
     manager: &AgentSessionManager,
     sessions: &MeetingSessions,
