@@ -1,4 +1,6 @@
 {
+  "code": "workspace.materialUnavailable",
   "meeting_id": "m1",
-  "message": "NexQ couldn't read this workspace's material, so answers don't use it"
+  "message": "NexQ couldn't read this workspace's material, so answers don't use it.",
+  "params": {}
 }

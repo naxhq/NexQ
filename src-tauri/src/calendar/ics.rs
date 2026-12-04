@@ -205,7 +205,7 @@ impl Budget {
 /// and a panic in here is caught so one bad feed can't stop the others.
 pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<CalendarEvent>, String> {
     catch_unwind(AssertUnwindSafe(|| parse_events_inner(text, from, to, Budget::new())))
-        .unwrap_or_else(|_| Err("That calendar couldn't be read".to_string()))
+        .unwrap_or_else(|_| Err("Couldn't read the calendar".to_string()))
 }
 
 /// Refuses a file too large, with too many events, or nested too deep to be a calendar.
@@ -225,7 +225,7 @@ fn check_shape(unfolded: &str) -> Result<(), String> {
                 events += 1;
             }
             if depth > MAX_NESTING || components > MAX_COMPONENTS || events > MAX_EVENTS {
-                return Err("That calendar is too large".to_string());
+                return Err("The calendar file is too large".to_string());
             }
         } else if name.eq_ignore_ascii_case("END") {
             depth = depth.saturating_sub(1);
@@ -236,7 +236,7 @@ fn check_shape(unfolded: &str) -> Result<(), String> {
 
 fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut budget: Budget) -> Result<Vec<CalendarEvent>, String> {
     if text.len() > MAX_FEED_BYTES {
-        return Err("That calendar is too large".to_string());
+        return Err("The calendar file is too large".to_string());
     }
     let normalized = normalize(text);
     if !normalized.to_ascii_uppercase().contains("BEGIN:VCALENDAR") {
@@ -244,7 +244,7 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
     }
     let unfolded = parser::unfold(&normalized);
     check_shape(&unfolded)?;
-    let calendar = parser::read_calendar(&unfolded).map_err(|_| "That calendar couldn't be read".to_string())?;
+    let calendar = parser::read_calendar(&unfolded).map_err(|_| "Couldn't read the calendar".to_string())?;
 
     let mut zones = Zones::default();
     for component in &calendar.components {

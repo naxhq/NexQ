@@ -16,6 +16,8 @@ import { SourcesModal } from "./SourcesModal";
 import { showToast } from "../stores/toastStore";
 import { addMcpServers, alreadyInSettingsText, errorText, replaceMcpServer } from "./sourcesActions";
 import { TruncatedText } from "../ui/TruncatedText";
+import { checkErrorText } from "../lib/sourcesText";
+import { isBackendCode } from "../lib/backendMessage";
 
 type Tab = "json" | "form" | "claude";
 
@@ -29,9 +31,6 @@ interface AddMcpServerDialogProps {
   /** Edit this server (the form only). */
   editing?: McpServer;
 }
-
-/** The backend's wording when an edit needs its secrets typed again. */
-const SECRETS_AGAIN = /^Enter the secrets again/i;
 
 const inputClass =
   "w-full rounded-lg border border-border/50 bg-background/50 px-2.5 py-1.5 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/30";
@@ -161,7 +160,7 @@ export function AddMcpServerDialog({ onClose, onAdded, editing }: AddMcpServerDi
       await finish([saved], !!editing);
     } catch (e) {
       const text = errorText(e);
-      if (SECRETS_AGAIN.test(text)) setSecretsError(text);
+      if (isBackendCode(e, "sources.formSecretsReset")) setSecretsError(text);
       else setFormError(text);
     } finally {
       setBusy(null);
@@ -177,7 +176,7 @@ export function AddMcpServerDialog({ onClose, onAdded, editing }: AddMcpServerDi
       setCheckResult(
         c?.ok
           ? { ok: true, text: t("server.ready", { count: c.tool_count }) }
-          : { ok: false, text: t("server.failed", { error: c?.error ?? t("server.didNotStart") }) },
+          : { ok: false, text: t("server.failed", { error: checkErrorText(c) ?? t("server.didNotStart") }) },
       );
     } catch (e) {
       setCheckResult({ ok: false, text: t("server.failed", { error: errorText(e) }) });

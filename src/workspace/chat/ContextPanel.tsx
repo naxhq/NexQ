@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { ChevronRight, Lock } from "lucide-react";
 import { HelpTip, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
+import { noticeText } from "../../lib/codedText";
 import { ContextWave, contextLayerLabel, formatTokens, type ContextSelection, type ContextStrategy } from "../../voiceprint";
 import { listWorkspaceMeetings } from "../../lib/ipc";
 import type { ContextBar, ContextMode, ContextReport, ItemPref, PrivateMeeting } from "../../lib/types";
@@ -143,7 +144,7 @@ export function ContextPanel({
                   {report.strategy === "full" ? t("strategy.full") : t("strategy.ladder", { context: mode })}
                   {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
                 </p>
-                {report.notices.map((n) => (
+                {report.notices.map(noticeText).map((n) => (
                   <p key={n} className="ui-meta mt-0.5 text-foreground/80">
                     {n}
                   </p>

@@ -19,6 +19,7 @@ use super::mcp_handshake;
 use super::session::{AgentError, ClaudeSession, InitInfo, SessionTimeouts};
 use crate::sources::config::McpServer;
 use crate::sources::launch::single_server_launch;
+use crate::user_error::UserError;
 use std::time::Duration;
 
 /// `MCP_TIMEOUT` of a Check, in ms. A first `npx` or `uvx` run downloads the
@@ -31,25 +32,50 @@ pub const CHECK_INIT_TIMEOUT: Duration = Duration::from_secs(75);
 /// System prompt of the check session. It is never answered: no model call.
 const CHECK_SYSTEM_PROMPT: &str = "NexQ is checking an MCP server. No answer is needed.";
 
+/// Why a Check did not give a tool list: the reason, and what starting the server alone found.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CheckFailure {
+    pub error: UserError,
+    pub cause: Option<UserError>,
+}
+
+impl CheckFailure {
+    /// The English text: the reason, then the cause.
+    pub fn message(&self) -> String {
+        match &self.cause {
+            Some(cause) => format!("{} {}", self.error.message, cause.message),
+            None => self.error.message.clone(),
+        }
+    }
+}
+
+impl From<UserError> for CheckFailure {
+    fn from(error: UserError) -> Self {
+        Self { error, cause: None }
+    }
+}
+
+impl std::fmt::Display for CheckFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message())
+    }
+}
+
 /// The full names (`mcp__<key>__<tool>`) of server `key`'s tools in `info`, or
 /// why the server is not usable: it did not connect (`failed`, `needs-auth`),
 /// is still connecting, or is not in the list at all.
-pub fn tools_of_server(info: &InitInfo, key: &str) -> Result<Vec<String>, String> {
+pub fn tools_of_server(info: &InitInfo, key: &str) -> Result<Vec<String>, UserError> {
     let status = info.mcp_servers.iter().find(|s| s.name == key).map(|s| s.status.as_str());
     match status {
         Some("connected") => {
             let prefix = format!("mcp__{key}__");
             Ok(info.tools.iter().filter(|t| t.starts_with(&prefix)).cloned().collect())
         }
-        Some("failed") => Err(
-            "The server failed to start. Check its command, arguments and sign-in values.".to_string(),
-        ),
-        Some("needs-auth") => Err("The server needs a sign-in, which NexQ doesn't support yet.".to_string()),
-        Some("pending") => Err(
-            "The server didn't answer in time. A first run can take a while to download; try Check again.".to_string(),
-        ),
-        Some(other) => Err(format!("The server didn't finish connecting (status: {other}).")),
-        None => Err("The server didn't start.".to_string()),
+        Some("failed") => Err(UserError::new("mcpCheck.failedToStart")),
+        Some("needs-auth") => Err(UserError::new("mcpCheck.needsAuth")),
+        Some("pending") => Err(UserError::new("mcpCheck.pending")),
+        Some(other) => Err(UserError::new("mcpCheck.statusOther").with("status", other)),
+        None => Err(UserError::new("mcpCheck.notStarted")),
     }
 }
 
@@ -57,7 +83,7 @@ pub fn tools_of_server(info: &InitInfo, key: &str) -> Result<Vec<String>, String
 pub fn check_launch(
     server: &McpServer,
     secret: &dyn Fn(&str) -> Option<String>,
-) -> Result<crate::llm::cli_agent::command::SourcesLaunch, String> {
+) -> Result<crate::llm::cli_agent::command::SourcesLaunch, UserError> {
     let mut launch = single_server_launch(server, secret)?;
     launch.mcp_startup_timeout_ms = Some(CHECK_MCP_TIMEOUT_MS);
     Ok(launch)
@@ -71,7 +97,7 @@ pub fn check_launch(
 pub async fn list_server_tools(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, CheckFailure> {
     list_server_tools_with_hints(server, secret).await.map(|(names, _)| names)
 }
 
@@ -82,7 +108,7 @@ pub async fn list_server_tools(
 pub async fn list_server_tools_with_hints(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
-) -> Result<mcp_handshake::Listed, String> {
+) -> Result<mcp_handshake::Listed, CheckFailure> {
     let launch = check_launch(server, secret)?;
     // A Claude that is too old counts as no Claude here: the Check is about the
     // server, so NexQ's own client answers (Settings says Claude needs an update).
@@ -108,19 +134,16 @@ pub async fn list_server_tools_with_hints(
                 }
                 // Nothing usable left: the statuses say why, no error text to parse.
                 Err(AgentError::NoUsableSources { info, .. }) => tools_of_server(&info, &server.key),
-                Err(AgentError::Timeout) => Err("The server took too long to start.".to_string()),
+                Err(AgentError::Timeout) => Err(UserError::new("mcpCheck.timedOut")),
                 // Claude itself is the problem, not the server: no point diagnosing it.
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(UserError::because("mcpCheck.sessionFailed", e).into()),
             }
         }
         // No Claude: NexQ's own MCP client asks the server.
         None => {
             return match mcp_handshake::list_tools_with_hints(server, secret).await {
                 Ok(listed) => Ok(listed),
-                Err(message) => Err(match diagnose_start(server, secret).await {
-                    Some(cause) => format!("{message} {cause}"),
-                    None => message,
-                }),
+                Err(error) => Err(CheckFailure { error, cause: diagnose_start(server, secret).await }),
             };
         }
     };
@@ -141,10 +164,7 @@ pub async fn list_server_tools_with_hints(
             Ok((tools, hints))
         }
         // The CLI says only "failed", so start the server alone and look.
-        Err(message) => Err(match diagnose_start(server, secret).await {
-            Some(cause) => format!("{message} {cause}"),
-            None => message,
-        }),
+        Err(error) => Err(CheckFailure { error, cause: diagnose_start(server, secret).await }),
     }
 }
 
@@ -168,7 +188,7 @@ mod tests {
         let ok = info(&["Read", "mcp__mira__kb_search", "mcp__other__x"], &[("mira", "connected")]);
         assert_eq!(tools_of_server(&ok, "mira"), Ok(vec!["mcp__mira__kb_search".to_string()]));
         let failed = info(&[], &[("mira", "failed")]);
-        assert!(tools_of_server(&failed, "mira").unwrap_err().contains("failed"));
+        assert!(tools_of_server(&failed, "mira").unwrap_err().is("mcpCheck.failedToStart"));
     }
 
     #[test]
@@ -184,11 +204,11 @@ mod tests {
     #[test]
     fn tools_of_server_other_states() {
         let auth = info(&[], &[("a", "needs-auth")]);
-        assert!(tools_of_server(&auth, "a").unwrap_err().contains("sign-in"));
+        assert!(tools_of_server(&auth, "a").unwrap_err().message.contains("sign-in"));
         let pending = info(&[], &[("a", "pending")]);
-        assert!(tools_of_server(&pending, "a").unwrap_err().contains("didn't answer in time"));
+        assert!(tools_of_server(&pending, "a").unwrap_err().message.contains("didn't answer in time"));
         let other = info(&[], &[("a", "disabled")]);
-        assert!(tools_of_server(&other, "a").unwrap_err().contains("disabled"));
+        assert!(tools_of_server(&other, "a").unwrap_err().message.contains("disabled"));
         assert!(tools_of_server(&info(&[], &[]), "a").is_err());
         // A server with no tools is fine: an empty list.
         assert_eq!(tools_of_server(&info(&[], &[("a", "connected")]), "a"), Ok(vec![]));
@@ -223,6 +243,6 @@ mod tests {
             ..server
         };
         let err = list_server_tools(&broken, &secret).await.unwrap_err();
-        assert!(err.contains("failed"), "{err}");
+        assert!(err.message().contains("failed"), "{err}");
     }
 }

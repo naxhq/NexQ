@@ -201,6 +201,7 @@
     "missing": "Ausente. O arquivo foi movido ou excluído.",
     "off": "Desativado nas Configurações",
     "unreadable": "Não foi possível ler",
+    "needsSignIn": "Requer login",
     "reading": "Lendo o texto",
     "indexingOf": "Indexando {{done}} de {{total}}",
     "indexing": "Indexando",

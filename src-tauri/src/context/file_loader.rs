@@ -1,13 +1,15 @@
 use std::fs;
 use std::path::Path;
 
+use crate::user_error::UserError;
+
 /// Load a text file (.txt or .md) and return its contents as a String.
 /// Tries UTF-8 first (stripping BOM if present), then falls back to Windows-1252.
-pub fn load_text_file(file_path: &str) -> Result<String, String> {
+pub fn load_text_file(file_path: &str) -> Result<String, UserError> {
     let path = Path::new(file_path);
 
     if !path.exists() {
-        return Err(format!("File not found: {}", file_path));
+        return Err(UserError::new("library.fileNotFound").with("path", file_path));
     }
 
     let extension = path
@@ -17,13 +19,10 @@ pub fn load_text_file(file_path: &str) -> Result<String, String> {
         .to_lowercase();
 
     if extension != "txt" && extension != "md" {
-        return Err(format!(
-            "Unsupported text file type: .{}. Expected .txt or .md",
-            extension
-        ));
+        return Err(UserError::new("library.unsupportedType").with("extension", extension));
     }
 
-    let bytes = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let bytes = fs::read(path).map_err(|e| UserError::because("library.readFailed", e))?;
 
     // Strip UTF-8 BOM if present (EF BB BF)
     let payload = if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {

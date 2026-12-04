@@ -3,6 +3,7 @@ pub mod pdf_extractor;
 pub mod resource_cache;
 pub mod token_counter;
 
+use crate::user_error::UserError;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,8 +38,20 @@ pub const STATUS_LOADING: &str = "loading";
 /// Status of a document that can't be read.
 pub const STATUS_MISSING: &str = "missing";
 
+/// Reasons a document is refused, as the English sentences the parsers return. `UserError::from` knows
+/// them by these constants (src/user_error.rs), so the window shows them in its own language.
+pub mod sentences {
+    pub const PDF_NO_TEXT: &str = "PDF has no extractable text";
+    pub const PDF_TOO_MANY_PARTS: &str = "This PDF has too many parts";
+    pub const PDF_TOO_MANY_PAGES: &str = "This PDF has too many pages";
+    pub const PDF_TOO_BIG: &str = "This PDF expands to too much data when opened";
+    pub const PDF_TOO_SLOW: &str = "Reading this PDF took too long";
+    pub const WORD_TOO_MANY_PARTS: &str = "This Word file has too many parts";
+    pub const WORD_TOO_BIG: &str = "This Word file expands to too much data";
+}
+
 /// Reads a document's text from its copied file.
-pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, String> {
+pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, UserError> {
     match file_type {
         "pdf" => guard_parser("PDF", || pdf_extractor::extract_text_from_pdf(file_path)),
         "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
@@ -67,8 +80,8 @@ pub fn lock_library(library: &std::sync::Mutex<ContextManager>) -> std::sync::Mu
 /// Contain an unexpected parser panic (`kind`: "PDF", "Word") before it can unwind through the library mutex.
 fn guard_parser(
     kind: &str,
-    parse: impl FnOnce() -> Result<String, String> + std::panic::UnwindSafe,
-) -> Result<String, String> {
+    parse: impl FnOnce() -> Result<String, UserError> + std::panic::UnwindSafe,
+) -> Result<String, UserError> {
     match std::panic::catch_unwind(parse) {
         Ok(result) => result,
         Err(payload) => {
@@ -78,7 +91,7 @@ fn guard_parser(
                 .or_else(|| payload.downcast_ref::<String>().cloned())
                 .unwrap_or_default();
             log::error!("The {kind} parser panicked: {what}");
-            Err(format!("The {kind} parser stopped unexpectedly. Try a new export or a text file."))
+            Err(UserError::new("library.parserStopped").with("kind", kind))
         }
     }
 }
@@ -90,7 +103,7 @@ mod parser_boundary_tests {
     #[test]
     fn ordinary_parser_result_is_preserved() {
         assert_eq!(guard_parser("PDF", || Ok("text".into())).unwrap(), "text");
-        assert_eq!(guard_parser("PDF", || Err("unreadable".into())).unwrap_err(), "unreadable");
+        assert_eq!(guard_parser("PDF", || Err("unreadable".into())).unwrap_err().message, "unreadable");
     }
 
     #[test]
@@ -100,13 +113,13 @@ mod parser_boundary_tests {
         let result = guard_parser("PDF", || panic!("synthetic parser failure"));
         drop(lock);
         assert!(state.lock().is_ok());
-        assert_eq!(result.unwrap_err(), "The PDF parser stopped unexpectedly. Try a new export or a text file.");
+        assert_eq!(result.unwrap_err().message, "The PDF reader stopped unexpectedly. Try a new export or a text file.");
     }
 
     #[test]
     fn a_word_parser_failure_is_returned_without_unwinding() {
         let result = guard_parser("Word", || panic!("synthetic parser failure"));
-        assert_eq!(result.unwrap_err(), "The Word parser stopped unexpectedly. Try a new export or a text file.");
+        assert_eq!(result.unwrap_err().message, "The Word reader stopped unexpectedly. Try a new export or a text file.");
     }
 
     #[test]
@@ -253,12 +266,12 @@ impl ContextManager {
 
     /// Load a file into the context manager.
     /// Copies the file to the context directory, extracts text, and caches it.
-    pub fn load_file(&mut self, file_path: &str) -> Result<ContextResource, String> {
+    pub fn load_file(&mut self, file_path: &str) -> Result<ContextResource, UserError> {
         self.touched();
         let source_path = Path::new(file_path);
 
         if !source_path.exists() {
-            return Err(format!("File not found: {}", file_path));
+            return Err(UserError::new("library.fileNotFound").with("path", file_path));
         }
 
         // Determine file type from extension
@@ -274,10 +287,7 @@ impl ContextManager {
             "md" => "md",
             "docx" => "docx",
             _ => {
-                return Err(format!(
-                    "Unsupported file type: .{}. Supported: .pdf, .txt, .md, .docx",
-                    extension
-                ))
+                return Err(UserError::new("library.unsupportedType").with("extension", extension.as_str()))
             }
         };
 
@@ -296,7 +306,7 @@ impl ContextManager {
         let dest_path = self.context_dir.join(&dest_filename);
 
         fs::copy(source_path, &dest_path)
-            .map_err(|e| format!("Failed to copy file to context directory: {}", e))?;
+            .map_err(|e| UserError::because("library.copyFailed", e))?;
 
         // Get file size
         let size_bytes = fs::metadata(&dest_path)
@@ -426,13 +436,13 @@ impl ContextManager {
 
     /// Adds a Markdown document made from text (an answer saved to the
     /// library): written to the context folder like any loaded file.
-    pub fn add_text(&mut self, title: &str, markdown: &str) -> Result<ContextResource, String> {
+    pub fn add_text(&mut self, title: &str, markdown: &str) -> Result<ContextResource, UserError> {
         self.touched();
         let stem = file_stem(title);
         let resource_id = Uuid::new_v4().to_string();
         let file_name = format!("{stem}.md");
         let dest_path = self.context_dir.join(format!("{resource_id}_{file_name}"));
-        fs::write(&dest_path, markdown).map_err(|e| format!("Couldn't save the note: {e}"))?;
+        fs::write(&dest_path, markdown).map_err(|e| UserError::because("library.noteSaveFailed", e))?;
         let token_count = count_tokens(markdown);
         let preview: String = markdown.chars().take(100).collect();
         let loaded_at = chrono::Utc::now().to_rfc3339();
@@ -454,7 +464,7 @@ impl ContextManager {
 
     /// Adds a note written in the app: like `add_text`, but named by its title
     /// (no `.md`) and of type `note`, so it can be edited later.
-    pub fn add_note(&mut self, title: &str, markdown: &str) -> Result<ContextResource, String> {
+    pub fn add_note(&mut self, title: &str, markdown: &str) -> Result<ContextResource, UserError> {
         let title = note_title(title, markdown);
         let mut resource = self.add_text(&title, markdown)?;
         resource.name = title;
@@ -467,19 +477,19 @@ impl ContextManager {
     }
 
     /// Replaces the title and text of a note. Only notes can be edited this way.
-    pub fn update_note(&mut self, resource_id: &str, title: &str, markdown: &str) -> Result<ContextResource, String> {
+    pub fn update_note(&mut self, resource_id: &str, title: &str, markdown: &str) -> Result<ContextResource, UserError> {
         let idx = self
             .resources
             .iter()
             .position(|r| r.id == resource_id)
-            .ok_or_else(|| "That note is no longer in the library.".to_string())?;
+            .ok_or_else(|| UserError::new("library.noteGone"))?;
         if self.resources[idx].file_type != NOTE_TYPE {
-            return Err("Only a note written here can be edited.".to_string());
+            return Err(UserError::new("library.noteReadOnly"));
         }
         self.touched();
         let title = note_title(title, markdown);
         let path = self.resources[idx].file_path.clone();
-        fs::write(&path, markdown).map_err(|e| format!("Couldn't save the note: {e}"))?;
+        fs::write(&path, markdown).map_err(|e| UserError::because("library.noteSaveFailed", e))?;
         let token_count = count_tokens(markdown);
         let r = &mut self.resources[idx];
         r.name = title;
@@ -499,14 +509,14 @@ impl ContextManager {
     }
 
     /// Remove a context resource by its ID.
-    pub fn remove_file(&mut self, resource_id: &str) -> Result<(), String> {
+    pub fn remove_file(&mut self, resource_id: &str) -> Result<(), UserError> {
         self.touched();
         // Find the resource
         let idx = self
             .resources
             .iter()
             .position(|r| r.id == resource_id)
-            .ok_or_else(|| format!("Resource not found: {}", resource_id))?;
+            .ok_or_else(|| UserError::new("library.documentNotFound"))?;
 
         let resource = self.resources.remove(idx);
 

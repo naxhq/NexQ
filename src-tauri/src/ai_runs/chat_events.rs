@@ -82,6 +82,8 @@ mod tests {
             label: "Notes: set_flag".into(),
             chip: Some(SourceChip { kind: SourceKind::Tool, label: "Notes: set_flag".into(), path: None }),
             chip_only: false,
+            code: None,
+            params: None,
         };
         crate::assert_contract!("workspace_chat_activity", activity_payload("c1", "ask-1", &activity));
     }
@@ -95,6 +97,8 @@ mod tests {
             label: long.clone(),
             chip: Some(SourceChip { kind: SourceKind::Notes, label: long, path: Some("C:\\Users\\me\\AppData\\chat-transcripts\\1-abc\\m.txt".into()) }),
             chip_only: false,
+            code: None,
+            params: None,
         });
         assert!(line.label.chars().count() <= 80 && line.label.ends_with('…'));
         let chip = line.chip.unwrap();

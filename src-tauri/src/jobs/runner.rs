@@ -123,7 +123,7 @@ impl RetranscribeHost for AppHost {
         ImportHost::vocabulary(self, workspace_id)
     }
 
-    fn provider(&self, choice: &crate::import::ProviderChoice, language: &str, vocabulary: &[String]) -> Result<crate::import::transcribe::FileProvider, String> {
+    fn provider(&self, choice: &crate::import::ProviderChoice, language: &str, vocabulary: &[String]) -> Result<crate::import::transcribe::FileProvider, crate::user_error::UserError> {
         providers::resolve(&self.inventory(), choice, language, vocabulary)
     }
 
@@ -212,10 +212,14 @@ mod tests {
             progress: 0.0,
             provider: None,
             error: None,
+            error_code: None,
+            error_params: None,
             created_at: String::new(),
             updated_at: String::new(),
             phase: None,
+            phase_code: None,
             waiting: None,
+            waiting_code: None,
             title: "t".into(),
             local: true,
             workspace_id: None,

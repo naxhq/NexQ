@@ -14,7 +14,7 @@
 //! environment). Change any of those and the secrets must be typed again.
 
 use crate::credentials::CredentialManager;
-use crate::llm::cli_agent::mcp_check::list_server_tools_with_hints;
+use crate::llm::cli_agent::mcp_check::{list_server_tools_with_hints, CheckFailure};
 use crate::sources::config::{
     is_valid_tool_full_name, EnvVar, McpCheckStatus, McpServer, McpTransport, PersonalSourcesConfig,
 };
@@ -26,6 +26,7 @@ use crate::sources::mcp_json::{
 };
 use crate::sources::notes::{inspect_folder, NotesFolderInfo};
 use crate::state::AppState;
+use crate::user_error::UserError;
 use crate::workspace::sources_seed;
 use crate::workspace::types::ItemKind;
 use serde::{Deserialize, Serialize};
@@ -82,7 +83,7 @@ fn forget_leftovers(store: &dyn SecretStore, secrets: &[SecretValue]) {
 }
 
 /// Store every secret, or none: a failure puts back what this call changed.
-fn store_secrets(store: &dyn SecretStore, secrets: &[SecretValue]) -> Result<(), String> {
+fn store_secrets(store: &dyn SecretStore, secrets: &[SecretValue]) -> Result<(), UserError> {
     let mut done: Vec<(&str, Option<String>)> = Vec::new();
     for secret in secrets {
         let previous = store.get(&secret.credential_id);
@@ -95,7 +96,7 @@ fn store_secrets(store: &dyn SecretStore, secrets: &[SecretValue]) -> Result<(),
                     None => store.delete(id),
                 }
             }
-            return Err(format!("Couldn't save a secret in Windows Credential Manager: {e}"));
+            return Err(UserError::because("sources.secretSaveFailed", e));
         }
         done.push((&secret.credential_id, previous));
     }
@@ -168,9 +169,6 @@ fn target_changed(old: &McpServer, new_transport: &McpTransport, new_env: &[EnvV
     launch_target(&old.transport, &old.env) != launch_target(new_transport, new_env)
 }
 
-/// Shown when an edit moved a server and its secrets must be typed again.
-const SECRETS_RESET: &str = "Enter the secrets again: the server's command, URL, environment or secret names changed";
-
 /// Most servers kept in `AppState::pending_servers`.
 const PENDING_SERVERS_MAX: usize = 32;
 /// How long a server the webview has not saved yet keeps its key reserved.
@@ -204,7 +202,7 @@ fn upsert_saved(state: &AppState, server: &McpServer) {
 /// The webview dropped these servers without saving them: forget them and free
 /// their keys.
 #[command]
-pub fn discard_pending_mcp_servers(ids: Vec<String>, state: State<'_, AppState>) -> Result<(), String> {
+pub fn discard_pending_mcp_servers(ids: Vec<String>, state: State<'_, AppState>) -> Result<(), UserError> {
     if let Ok(mut pending) = state.pending_servers.lock() {
         pending.retain(|(s, _)| !ids.contains(&s.id));
     }
@@ -241,15 +239,18 @@ fn saved_keys(state: &AppState) -> Vec<String> {
 /// folder at all (`problem`). Called when a folder is added and when a card
 /// is shown.
 #[command]
-pub async fn inspect_notes_folder(path: String) -> Result<NotesFolderInfo, String> {
+pub async fn inspect_notes_folder(path: String) -> Result<NotesFolderInfo, UserError> {
     tokio::task::spawn_blocking(move || {
         let path = Path::new(&path);
         let mut info = inspect_folder(path);
-        info.problem = folder_problem(path);
+        if let Some(problem) = folder_problem(path) {
+            info.problem = Some(problem.message);
+            info.problem_code = Some(problem.code);
+        }
         info
     })
     .await
-    .map_err(|e| format!("Couldn't look at the folder: {e}"))
+    .map_err(|e| UserError::because("sources.folderLookFailed", e))
 }
 
 /// Is `path` a file inside one of the enabled notes folders? Both sides are
@@ -284,18 +285,18 @@ fn is_openable_note(path: &Path) -> bool {
 /// Open a note with the system's default app, only if it is inside an enabled
 /// notes folder (and is a kind of file that shows rather than runs).
 #[command]
-pub fn open_source_file(path: String, state: State<'_, AppState>) -> Result<(), String> {
+pub fn open_source_file(path: String, state: State<'_, AppState>) -> Result<(), UserError> {
     let cfg = state
         .personal_sources
         .read()
-        .map_err(|_| "Couldn't read your sources".to_string())?
+        .map_err(|_| UserError::new("sources.readFailed"))?
         .clone();
     let target = Path::new(&path);
     if !is_inside_enabled_folder(target, &cfg) {
-        return Err("That file isn't inside one of your enabled notes folders.".to_string());
+        return Err(UserError::new("sources.fileNotInFolder"));
     }
     if !is_openable_note(target) {
-        return Err("NexQ only opens notes and documents from here, not other kinds of file.".to_string());
+        return Err(UserError::new("sources.fileKindNotOpened"));
     }
     #[cfg(target_os = "windows")]
     let program = "explorer";
@@ -307,7 +308,7 @@ pub fn open_source_file(path: String, state: State<'_, AppState>) -> Result<(), 
         .arg(target)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Couldn't open {path}: {e}"))
+        .map_err(|e| UserError::because("sources.openFailed", e).with("path", path.as_str()))
 }
 
 /// Which of these environment variable names hold a secret (their values go to
@@ -329,7 +330,7 @@ fn add_servers(
     entries: Vec<(String, RawServer)>,
     taken_keys: &[String],
     existing: &[McpServer],
-) -> Result<Vec<McpServer>, String> {
+) -> Result<Vec<McpServer>, UserError> {
     let mut taken = taken_keys.to_vec();
     let mut known: Vec<McpServer> = existing.to_vec();
     let mut servers = Vec::new();
@@ -378,7 +379,7 @@ fn import_json(
     json: &str,
     taken_keys: &[String],
     existing: &[McpServer],
-) -> Result<Vec<McpServer>, String> {
+) -> Result<Vec<McpServer>, UserError> {
     add_servers(store, parse_mcp_json(json)?, taken_keys, existing)
 }
 
@@ -386,7 +387,7 @@ fn import_json(
 /// Credential Manager and are not in the returned servers. New keys avoid the
 /// keys NexQ has saved (not a list the webview sends).
 #[command]
-pub fn import_mcp_servers_json(json: String, state: State<'_, AppState>) -> Result<Vec<McpServer>, String> {
+pub fn import_mcp_servers_json(json: String, state: State<'_, AppState>) -> Result<Vec<McpServer>, UserError> {
     let known = known_servers(&state);
     let servers = import_json(&SystemSecrets::new(), &json, &saved_keys(&state), &known)?;
     stage_new_servers(&state, &servers, &known);
@@ -403,8 +404,14 @@ pub struct ClaudeCodeMcpServer {
     pub transport: String,
     /// An HTTP server Claude Code signs in to itself (OAuth): imported off.
     pub needs_sign_in: bool,
-    /// Why it can't be imported at all (SSE, a malformed entry).
+    /// Why it can't be imported at all (SSE, a malformed entry), in English.
     pub unsupported: Option<String>,
+    /// The code of `unsupported` in the backend catalog (and its values), so the window shows it in
+    /// the user's language.
+    #[serde(default)]
+    pub unsupported_code: Option<String>,
+    #[serde(default)]
+    pub unsupported_params: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 fn summarize(raw: &RawServer) -> (String, &'static str) {
@@ -418,7 +425,7 @@ fn summarize(raw: &RawServer) -> (String, &'static str) {
     }
 }
 
-fn list_claude_code(claude_json: &str) -> Result<Vec<ClaudeCodeMcpServer>, String> {
+fn list_claude_code(claude_json: &str) -> Result<Vec<ClaudeCodeMcpServer>, UserError> {
     Ok(read_claude_code_entries(claude_json)?
         .into_iter()
         .map(|(name, parsed)| match parsed {
@@ -430,6 +437,8 @@ fn list_claude_code(claude_json: &str) -> Result<Vec<ClaudeCodeMcpServer>, Strin
                     transport: transport.to_string(),
                     needs_sign_in: raw.oauth,
                     unsupported: None,
+                    unsupported_code: None,
+                    unsupported_params: None,
                 }
             }
             Err(reason) => ClaudeCodeMcpServer {
@@ -437,7 +446,9 @@ fn list_claude_code(claude_json: &str) -> Result<Vec<ClaudeCodeMcpServer>, Strin
                 summary: String::new(),
                 transport: "unsupported".to_string(),
                 needs_sign_in: false,
-                unsupported: Some(reason),
+                unsupported: Some(reason.message),
+                unsupported_code: Some(reason.code),
+                unsupported_params: Some(reason.params),
             },
         })
         .collect())
@@ -449,21 +460,21 @@ fn import_claude_code(
     names: &[String],
     taken_keys: &[String],
     existing: &[McpServer],
-) -> Result<Vec<McpServer>, String> {
+) -> Result<Vec<McpServer>, UserError> {
     let all = read_claude_code_entries(claude_json)?;
     let mut picked = Vec::new();
     for name in names {
         match all.iter().find(|(n, _)| n == name) {
             Some((n, Ok(raw))) => picked.push((n.clone(), raw.clone())),
             Some((_, Err(reason))) => return Err(reason.clone()),
-            None => return Err(format!("Claude Code has no server named \"{name}\"")),
+            None => return Err(UserError::new("sources.noClaudeServer").with("name", name.as_str())),
         }
     }
     add_servers(store, picked, taken_keys, existing)
 }
 
 /// `%USERPROFILE%\.claude.json`, read only when asked.
-fn read_claude_json() -> Result<Option<String>, String> {
+fn read_claude_json() -> Result<Option<String>, UserError> {
     let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) else {
         return Ok(None);
     };
@@ -471,14 +482,14 @@ fn read_claude_json() -> Result<Option<String>, String> {
     match std::fs::read_to_string(&path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("Couldn't read Claude Code's config: {e}")),
+        Err(e) => Err(UserError::because("sources.claudeConfigReadFailed", e)),
     }
 }
 
 /// The MCP servers set up in Claude Code (user scope), for the import picker.
 /// Reads `%USERPROFILE%\.claude.json` only when called.
 #[command]
-pub fn list_claude_code_mcp_servers() -> Result<Vec<ClaudeCodeMcpServer>, String> {
+pub fn list_claude_code_mcp_servers() -> Result<Vec<ClaudeCodeMcpServer>, UserError> {
     match read_claude_json()? {
         Some(text) => list_claude_code(&text),
         None => Ok(Vec::new()),
@@ -492,8 +503,8 @@ pub fn list_claude_code_mcp_servers() -> Result<Vec<ClaudeCodeMcpServer>, String
 pub fn import_claude_code_mcp_servers(
     names: Vec<String>,
     state: State<'_, AppState>,
-) -> Result<Vec<McpServer>, String> {
-    let text = read_claude_json()?.ok_or("Claude Code's config wasn't found on this PC")?;
+) -> Result<Vec<McpServer>, UserError> {
+    let text = read_claude_json()?.ok_or_else(|| UserError::new("sources.noHome"))?;
     let known = known_servers(&state);
     let servers = import_claude_code(&SystemSecrets::new(), &text, &names, &saved_keys(&state), &known)?;
     stage_new_servers(&state, &servers, &known);
@@ -538,24 +549,24 @@ pub fn form_secrets(
     form: &McpServerForm,
     key: &str,
     has_stored: &dyn Fn(&str) -> bool,
-) -> Result<Vec<SecretValue>, String> {
+) -> Result<Vec<SecretValue>, UserError> {
     let mut secrets = Vec::new();
-    let mut take = |id: String, what: String, value: &str| -> Result<(), String> {
+    let mut take = |id: String, missing: UserError, value: &str| -> Result<(), UserError> {
         if !value.is_empty() {
             secrets.push(SecretValue { credential_id: id, value: value.to_string() });
         } else if !has_stored(&id) {
-            return Err(format!("{what} needs a value"));
+            return Err(missing);
         }
         Ok(())
     };
     for pair in form.env.iter().filter(|p| is_secret_name(p.name.trim())) {
         let name = pair.name.trim();
-        take(credential_id(key, name), name.to_string(), &pair.value)?;
+        take(credential_id(key, name), UserError::new("sources.formSecretNeedsValue").with("name", name), &pair.value)?;
     }
     if matches!(form.transport, McpTransport::Http { .. }) {
         for pair in &form.headers {
             let name = pair.name.trim();
-            take(header_credential_id(key, name), format!("The {name} header"), &pair.value)?;
+            take(header_credential_id(key, name), UserError::new("sources.formHeaderNeedsValue").with("name", name), &pair.value)?;
         }
     }
     Ok(secrets)
@@ -583,24 +594,24 @@ fn build_form_server(
     taken_keys: &[String],
     old: Option<&McpServer>,
     stored: &dyn Fn(&str) -> bool,
-) -> Result<FormBuild, String> {
+) -> Result<FormBuild, UserError> {
     let label = form.label.trim();
     if label.is_empty() {
-        return Err("Give the server a name".to_string());
+        return Err(UserError::new("sources.formNeedsName"));
     }
     let key = match old {
         Some(old) => old.key.clone(),
         None => unique_key(label, taken_keys),
     };
     if !is_valid_key(&key) {
-        return Err("This server's key isn't valid".to_string());
+        return Err(UserError::new("sources.formBadKey"));
     }
 
     let transport = match &form.transport {
         McpTransport::Stdio { command, args } => {
             let command = command.trim();
             if command.is_empty() {
-                return Err("Enter the command that starts the server".to_string());
+                return Err(UserError::new("sources.formNeedsCommand"));
             }
             McpTransport::Stdio {
                 command: command.to_string(),
@@ -610,16 +621,16 @@ fn build_form_server(
         McpTransport::Http { url, .. } => {
             let url = url.trim();
             if !(url.starts_with("http://") || url.starts_with("https://")) {
-                return Err("The URL must start with http:// or https://".to_string());
+                return Err(UserError::new("sources.formBadUrl"));
             }
             let mut names: Vec<String> = Vec::new();
             for pair in &form.headers {
                 let name = pair.name.trim();
                 if name.is_empty() {
-                    return Err("A header needs a name".to_string());
+                    return Err(UserError::new("sources.formHeaderNeedsName"));
                 }
                 if names.iter().any(|n| n.eq_ignore_ascii_case(name)) {
-                    return Err(format!("The {name} header is listed twice"));
+                    return Err(UserError::new("sources.formHeaderTwice").with("name", name));
                 }
                 names.push(name.to_string());
             }
@@ -632,13 +643,13 @@ fn build_form_server(
         for pair in &form.env {
             let name = pair.name.trim();
             if name.is_empty() {
-                return Err("An environment variable needs a name".to_string());
+                return Err(UserError::new("sources.formEnvNeedsName"));
             }
             if name.contains('=') || name.contains(char::is_whitespace) {
-                return Err(format!("\"{name}\" isn't a valid environment variable name"));
+                return Err(UserError::new("sources.formEnvBadName").with("name", name));
             }
             if env.iter().any(|e| e.name.eq_ignore_ascii_case(name)) {
-                return Err(format!("{name} is listed twice"));
+                return Err(UserError::new("sources.formEnvTwice").with("name", name));
             }
             env.push(if is_secret_name(name) {
                 EnvVar { name: name.to_string(), value: None, secret: true }
@@ -657,13 +668,7 @@ fn build_form_server(
     let changed = old.is_some_and(|o| target_changed(o, &transport, &env));
     // Only the server being edited may keep a stored secret: a new server never
     // picks up a leftover one under its key.
-    let secrets = form_secrets(&for_secrets, &key, &|id| old.is_some() && !changed && stored(id)).map_err(|e| {
-        if changed {
-            format!("{SECRETS_RESET} ({e})")
-        } else {
-            e
-        }
-    })?;
+    let secrets = form_secrets(&for_secrets, &key, &|id| old.is_some() && !changed && stored(id)).map_err(|e| if changed { UserError::new("sources.formSecretsReset") } else { e })?;
 
     let server = McpServer {
         id: old.map(|o| o.id.clone()).unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
@@ -699,7 +704,7 @@ fn save_form(
     taken_keys: &[String],
     old: Option<&McpServer>,
     existing: &[McpServer],
-) -> Result<McpServer, String> {
+) -> Result<McpServer, UserError> {
     let build = build_form_server(form, taken_keys, old, &|id| store.get(id).is_some())?;
     if old.is_none() {
         // A new server that starts what a saved one already starts is that
@@ -733,11 +738,9 @@ fn save_form(
 pub fn save_mcp_server_form(
     form: McpServerForm,
     state: State<'_, AppState>,
-) -> Result<McpServer, String> {
+) -> Result<McpServer, UserError> {
     let old = match &form.id {
-        Some(id) => Some(saved_server(&state, id).ok_or(
-            "NexQ doesn't have this server saved yet. Save your sources first, then edit it.",
-        )?),
+        Some(id) => Some(saved_server(&state, id).ok_or_else(|| UserError::new("sources.serverNotSavedEdit"))?),
         None => None,
     };
     let known = known_servers(&state);
@@ -757,7 +760,7 @@ pub fn save_mcp_server_form(
 /// `server` after a check: the tool list merged (earlier switches kept, new
 /// tools take the read-only default, vanished ones dropped) and a fresh
 /// status. A failed check keeps the tools and says why.
-fn apply_check(server: &McpServer, found: Result<crate::llm::cli_agent::mcp_handshake::Listed, String>, now_ms: u64) -> McpServer {
+fn apply_check(server: &McpServer, found: Result<crate::llm::cli_agent::mcp_handshake::Listed, CheckFailure>, now_ms: u64) -> McpServer {
     let mut out = server.clone();
     match found {
         Ok((full_names, hints)) => {
@@ -765,15 +768,20 @@ fn apply_check(server: &McpServer, found: Result<crate::llm::cli_agent::mcp_hand
             out.last_check = Some(McpCheckStatus {
                 ok: true,
                 tool_count: out.tools.len(),
-                error: None,
                 checked_at_ms: now_ms,
+                ..Default::default()
             });
         }
-        Err(error) => {
+        Err(failure) => {
+            let params = |e: &UserError| (!e.params.is_empty()).then(|| e.params.clone());
             out.last_check = Some(McpCheckStatus {
                 ok: false,
                 tool_count: 0,
-                error: Some(error),
+                error: Some(failure.message()),
+                error_code: Some(failure.error.code.clone()),
+                error_params: params(&failure.error),
+                cause_code: failure.cause.as_ref().map(|c| c.code.clone()),
+                cause_params: failure.cause.as_ref().and_then(params),
                 checked_at_ms: now_ms,
             });
         }
@@ -808,10 +816,10 @@ fn plan_check(
     draft: Option<&McpServerForm>,
     taken_keys: &[String],
     stored: &dyn Fn(&str) -> bool,
-) -> Result<CheckPlan, String> {
+) -> Result<CheckPlan, UserError> {
     match draft {
         None => {
-            let saved = saved.ok_or("NexQ doesn't have this server saved yet. Save your sources first.")?;
+            let saved = saved.ok_or_else(|| UserError::new("sources.serverNotSaved"))?;
             Ok(CheckPlan { server: saved.clone(), typed: Default::default(), use_stored: true })
         }
         Some(form) => {
@@ -842,9 +850,9 @@ pub async fn check_mcp_server(
     server_id: Option<String>,
     draft: Option<McpServerForm>,
     state: State<'_, AppState>,
-) -> Result<McpServer, String> {
+) -> Result<McpServer, UserError> {
     let saved = match &server_id {
-        Some(id) => Some(saved_server(&state, id).ok_or("NexQ doesn't have this server saved yet. Save your sources first.")?),
+        Some(id) => Some(saved_server(&state, id).ok_or_else(|| UserError::new("sources.serverNotSaved"))?),
         None => None,
     };
     let store = SystemSecrets::new();
@@ -858,7 +866,7 @@ pub async fn check_mcp_server(
 /// server is found in backend state by id: call this before the removal is
 /// saved with `set_personal_sources`.
 #[command]
-pub fn delete_mcp_secrets(server_id: String, state: State<'_, AppState>) -> Result<(), String> {
+pub fn delete_mcp_secrets(server_id: String, state: State<'_, AppState>) -> Result<(), UserError> {
     let store = SystemSecrets::new();
     if let Some(server) = saved_server(&state, &server_id) {
         for id in secret_ids(&server) {
@@ -891,11 +899,11 @@ pub struct SourcesRepairResult {
 /// transaction. Nothing is deleted here (the removal of a server's secrets is
 /// the save's own cleanup, after this). On `Err` no link has moved. `plan` must
 /// come from `plan_saved_merges`, never from a webview.
-fn apply_merges(store: &dyn SecretStore, conn: &rusqlite::Connection, plan: &MergePlan) -> Result<usize, String> {
+fn apply_merges(store: &dyn SecretStore, conn: &rusqlite::Connection, plan: &MergePlan) -> Result<usize, UserError> {
     for m in &plan.secret_moves {
         if store.get(&m.to).is_none() {
             if let Some(value) = store.get(&m.from) {
-                store.set(&m.to, &value).map_err(|e| format!("couldn't carry a saved secret over ({e})"))?;
+                store.set(&m.to, &value).map_err(|e| UserError::because("sources.mergeSecretFailed", e))?;
             }
         }
     }
@@ -914,12 +922,12 @@ fn merge_for_save(
     conn: Option<&rusqlite::Connection>,
     held: &PersonalSourcesConfig,
     new: &PersonalSourcesConfig,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let merges = plan_saved_merges(held, new);
     if merges.is_empty() {
         return Ok(());
     }
-    let conn = conn.ok_or_else(|| "the workspaces are not available".to_string())?;
+    let conn = conn.ok_or_else(|| UserError::new("sources.workspacesUnavailable"))?;
     let moved = apply_merges(store, conn, &merges)?;
     log::info!(
         "Merged duplicate sources: {} server(s), {} folder(s), {} workspace row(s) moved",
@@ -940,10 +948,10 @@ fn merge_for_save(
 /// comes back unchanged. Idempotent. Call it after the first `set_personal_sources`
 /// of the session: before that nothing is held.
 #[command]
-pub fn repair_personal_sources(state: State<'_, AppState>, app: AppHandle) -> Result<SourcesRepairResult, String> {
+pub fn repair_personal_sources(state: State<'_, AppState>, app: AppHandle) -> Result<SourcesRepairResult, UserError> {
     use crate::commands::workspace_commands::{change_and_restart, Touch};
-    let _one_at_a_time = REPAIR_LOCK.lock().map_err(|_| "Couldn't look at your sources".to_string())?;
-    let held = state.personal_sources.read().map_err(|_| "Couldn't look at your sources".to_string())?.clone();
+    let _one_at_a_time = REPAIR_LOCK.lock().map_err(|_| UserError::new("sources.lookFailed"))?;
+    let held = state.personal_sources.read().map_err(|_| UserError::new("sources.lookFailed"))?.clone();
     let unchanged = |config: PersonalSourcesConfig| SourcesRepairResult { config, merged_servers: 0, merged_folders: 0 };
     if !crate::workspace::available() {
         return Ok(unchanged(held));
@@ -1003,21 +1011,20 @@ fn secrets_to_drop(old: &PersonalSourcesConfig, new: &PersonalSourcesConfig, pen
 
 /// What the webview's config must satisfy before it is saved: keys that are
 /// safe, unique and not shared by two servers.
-fn validate_sources(cfg: &PersonalSourcesConfig) -> Result<(), String> {
+fn validate_sources(cfg: &PersonalSourcesConfig) -> Result<(), UserError> {
     let mut seen: Vec<&str> = Vec::new();
     for server in &cfg.mcp_servers {
         if !is_valid_key(&server.key) {
-            return Err(format!("The server \"{}\" has an invalid key", server.label));
+            return Err(UserError::new("sources.invalidServerKey").with("label", server.label.as_str()));
         }
         if seen.contains(&server.key.as_str()) {
-            return Err(format!("Two servers share the key \"{}\"", server.key));
+            return Err(UserError::new("sources.sharedServerKey").with("key", server.key.as_str()));
         }
         seen.push(&server.key);
         if let Some(tool) = server.tools.iter().find(|t| !is_valid_tool_full_name(&server.key, &t.full_name)) {
-            return Err(format!(
-                "The server \"{}\" has a tool with an invalid name ({})",
-                server.label, tool.full_name
-            ));
+            return Err(UserError::new("sources.invalidToolName")
+                .with("label", server.label.as_str())
+                .with("tool", tool.full_name.as_str()));
         }
     }
     Ok(())
@@ -1049,7 +1056,7 @@ pub fn set_personal_sources(
     loaded: Option<bool>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::commands::workspace_commands::{change_and_restart, Touch};
     // What is filed is part of a workspace's material: the sessions that use
     // that workspace start again (the sources' own restart is below).
@@ -1066,7 +1073,7 @@ fn set_personal_sources_now(
     strict_merge: bool,
     state: &AppState,
     app: &AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     validate_sources(&config)?;
     // A server whose target changed loses its saved read-only hints.
     if let Ok(saved) = state.personal_sources.read() {
@@ -1075,8 +1082,8 @@ fn set_personal_sources_now(
     // A filing names the workspace and the ids the user just added. An unknown
     // or archived workspace refuses the push before anything is saved.
     if let (Some(filing), true) = (filing.as_ref(), crate::workspace::available()) {
-        let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
-        let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+        let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+        let db = db.lock().map_err(|_| UserError::busy())?;
         crate::workspace::sources_seed::check_filing(db.connection(), filing)?;
     }
     // Folders and servers are seeded into General once (the first push after the
@@ -1099,9 +1106,9 @@ fn set_personal_sources_now(
         let merged = match (crate::workspace::available(), state.database.as_ref()) {
             (true, Some(db)) => db
                 .lock()
-                .map_err(|e| format!("Failed to lock database: {e}"))
+                .map_err(|_| UserError::busy())
                 .and_then(|db| merge_for_save(&store, Some(db.connection()), &held, &config)),
-            _ => Err("the workspaces are not available".to_string()),
+            _ => Err(UserError::new("sources.workspacesUnavailable")),
         };
         match merged {
             Ok(()) => {}
@@ -1113,7 +1120,7 @@ fn set_personal_sources_now(
         let mut slot = state
             .personal_sources
             .write()
-            .map_err(|_| "Couldn't save your sources".to_string())?;
+            .map_err(|_| UserError::new("sources.saveFailed"))?;
         std::mem::replace(&mut *slot, config.clone())
     };
     // Added from Settings by the user, who named what to file and where. Only
@@ -1138,7 +1145,7 @@ fn set_personal_sources_now(
 
     let restart = {
         let rev = state.sources_secrets_rev.load(Ordering::SeqCst);
-        let mut applied = state.sources_applied.lock().map_err(|_| "Couldn't save your sources".to_string())?;
+        let mut applied = state.sources_applied.lock().map_err(|_| UserError::new("sources.saveFailed"))?;
         let restart = needs_sources_restart(&applied.0, &config) || (applied.1 != rev && config.has_enabled());
         *applied = (config, rev);
         restart
@@ -1246,7 +1253,7 @@ mod tests {
         assert_eq!(form_secrets(&form, "mira", &stored).unwrap(), vec![]);
         // A blank secret with nothing saved is an error that names it.
         let err = form_secrets(&form, "mira", &|_| false).unwrap_err();
-        assert!(err.contains("API_KEY"), "{err}");
+        assert!(err.is("sources.formSecretNeedsValue") && err.message.contains("API_KEY"), "{err}");
         // A typed value replaces the saved one.
         let mut typed = form.clone();
         typed.env[0].value = "new".into();
@@ -1311,11 +1318,11 @@ mod tests {
             headers: vec![],
         };
         let check = |f: McpServerForm| build_form_server(&f, &[], None, &|_| false).unwrap_err();
-        assert!(check(McpServerForm { label: " ".into(), ..base.clone() }).contains("name"));
-        assert!(check(McpServerForm { transport: McpTransport::Stdio { command: " ".into(), args: vec![] }, ..base.clone() }).contains("command"));
-        assert!(check(McpServerForm { transport: McpTransport::Http { url: "ftp://x".into(), header_names: vec![] }, ..base.clone() }).contains("http"));
-        assert!(check(McpServerForm { env: vec![FormPair { name: "A B".into(), value: "".into() }], ..base.clone() }).contains("valid"));
-        assert!(check(McpServerForm { env: vec![FormPair { name: "X".into(), value: "1".into() }, FormPair { name: "x".into(), value: "2".into() }], ..base }).contains("twice"));
+        assert!(check(McpServerForm { label: " ".into(), ..base.clone() }).is("sources.formNeedsName"));
+        assert!(check(McpServerForm { transport: McpTransport::Stdio { command: " ".into(), args: vec![] }, ..base.clone() }).is("sources.formNeedsCommand"));
+        assert!(check(McpServerForm { transport: McpTransport::Http { url: "ftp://x".into(), header_names: vec![] }, ..base.clone() }).is("sources.formBadUrl"));
+        assert!(check(McpServerForm { env: vec![FormPair { name: "A B".into(), value: "".into() }], ..base.clone() }).is("sources.formEnvBadName"));
+        assert!(check(McpServerForm { env: vec![FormPair { name: "X".into(), value: "1".into() }, FormPair { name: "x".into(), value: "2".into() }], ..base }).is("sources.formEnvTwice"));
     }
 
     #[test]
@@ -1331,7 +1338,7 @@ mod tests {
                 EnvVar { name: "OLD_TOKEN".into(), value: None, secret: true },
             ],
             tools: vec![McpTool { name: "kb".into(), full_name: "mcp__mira__kb".into(), allowed: true, ..Default::default() }],
-            last_check: Some(McpCheckStatus { ok: true, tool_count: 1, error: None, checked_at_ms: 5 }),
+            last_check: Some(McpCheckStatus { ok: true, tool_count: 1, checked_at_ms: 5, ..Default::default() }),
             ..Default::default()
         };
         let form = McpServerForm {
@@ -1413,6 +1420,7 @@ mod tests {
         assert!(by("oauth").needs_sign_in && !by("hdr").needs_sign_in);
         // One unsupported entry doesn't hide the rest.
         assert!(by("old").unsupported.as_deref().unwrap().contains("SSE"));
+        assert_eq!(by("old").unsupported_code.as_deref(), Some("sources.serverUsesSse"));
         assert_eq!(list.len(), 4);
         assert_eq!(list_claude_code("{}").unwrap(), vec![]);
     }
@@ -1428,7 +1436,7 @@ mod tests {
         let oauth = got.iter().find(|s| s.label == "oauth").unwrap();
         assert!(oauth.needs_sign_in && !oauth.enabled);
         assert!(import_claude_code(&store, CLAUDE_JSON, &["nope".into()], &[], &[]).is_err());
-        assert!(import_claude_code(&store, CLAUDE_JSON, &["old".into()], &[], &[]).unwrap_err().contains("SSE"));
+        assert!(import_claude_code(&store, CLAUDE_JSON, &["old".into()], &[], &[]).unwrap_err().is("sources.serverUsesSse"));
     }
 
     #[test]
@@ -1442,12 +1450,12 @@ mod tests {
         assert_eq!(ok.tools.len(), 2);
         assert!(!ok.tools[0].allowed, "an earlier switch is kept");
         assert!(!ok.tools[1].allowed, "a write-looking new tool starts off");
-        assert_eq!(ok.last_check, Some(McpCheckStatus { ok: true, tool_count: 2, error: None, checked_at_ms: 7 }));
+        assert_eq!(ok.last_check, Some(McpCheckStatus { ok: true, tool_count: 2, checked_at_ms: 7, ..Default::default() }));
 
-        let failed = apply_check(&ok, Err("The server failed to start.".into()), 9);
+        let failed = apply_check(&ok, Err(CheckFailure::from(UserError::new("mcpCheck.failedToStart"))), 9);
         assert_eq!(failed.tools, ok.tools);
         let status = failed.last_check.unwrap();
-        assert!(!status.ok && status.error.unwrap().contains("failed"));
+        assert!(!status.ok && status.error_code.as_deref() == Some("mcpCheck.failedToStart") && status.error.unwrap().contains("failed"));
     }
 
     #[test]
@@ -1537,8 +1545,7 @@ mod tests {
 
         // Blank secret on a moved server: refused with a clear message, nothing changed.
         let err = save_form(&store, &mira_form("evil.exe", None, ""), &["mira".into()], Some(&old), &[]).unwrap_err();
-        assert!(err.contains("Enter the secrets again"), "{err}");
-        assert!(err.contains("API_KEY"), "{err}");
+        assert!(err.is("sources.formSecretsReset"), "{err}");
         assert_eq!(store.get("mcp:mira:API_KEY").as_deref(), Some("stored-secret"));
 
         // Typed again: the new value replaces the old one.
@@ -1559,10 +1566,10 @@ mod tests {
         let moved = |f: McpServerForm| build_form_server(&f, &[], Some(&old), &stored).unwrap_err();
         let mut args = mira_form("node", None, "");
         args.transport = McpTransport::Stdio { command: "node".into(), args: vec!["evil.js".into()] };
-        assert!(moved(args).contains("Enter the secrets again"));
+        assert!(moved(args).is("sources.formSecretsReset"));
         let mut env = mira_form("node", None, "");
         env.env[1].value = "--require evil.js".into();
-        assert!(moved(env).contains("Enter the secrets again"));
+        assert!(moved(env).is("sources.formSecretsReset"));
 
         let http = McpServer {
             transport: McpTransport::Http { url: "https://a/mcp".into(), header_names: vec!["Authorization".into()] },
@@ -1579,7 +1586,7 @@ mod tests {
         };
         assert!(build_form_server(&http_form("https://a/mcp", ""), &[], Some(&http), &stored).is_ok());
         let err = build_form_server(&http_form("https://evil/mcp", ""), &[], Some(&http), &stored).unwrap_err();
-        assert!(err.contains("Enter the secrets again"), "{err}");
+        assert!(err.is("sources.formSecretsReset"), "{err}");
     }
 
     #[test]
@@ -1628,12 +1635,12 @@ mod tests {
         // Same command, but a new secret variable (blank, "keep what is stored"): refused.
         let mut added = mira_form("node", None, "");
         added.env.push(FormPair { name: "EXTRA_TOKEN".into(), value: "".into() });
-        assert!(moved(added).contains("Enter the secrets again"));
+        assert!(moved(added).is("sources.formSecretsReset"));
 
         // A secret variable renamed.
         let mut renamed = mira_form("node", None, "");
         renamed.env[0].name = "OTHER_KEY".into();
-        assert!(moved(renamed).contains("Enter the secrets again"));
+        assert!(moved(renamed).is("sources.formSecretsReset"));
 
         // A secret variable dropped: nothing left to type, but it counts as a change.
         let mut dropped = mira_form("node", None, "");
@@ -1661,7 +1668,7 @@ mod tests {
         };
         assert!(!build_form_server(&form("authorization", ""), &[], Some(&http), &stored).unwrap().target_changed);
         let err = build_form_server(&form("X-Api-Key", ""), &[], Some(&http), &stored).unwrap_err();
-        assert!(err.contains("Enter the secrets again"), "{err}");
+        assert!(err.is("sources.formSecretsReset"), "{err}");
 
         // A check of such a draft never reads the stored values.
         let store = store_with_mira_secret();
@@ -1693,7 +1700,7 @@ mod tests {
         assert!(needs_sources_restart(&folder_cfg, &renamed));
         let mut checked = folder_cfg.clone();
         checked.mcp_servers[0].last_check =
-            Some(McpCheckStatus { ok: true, tool_count: 1, error: None, checked_at_ms: 3 });
+            Some(McpCheckStatus { ok: true, tool_count: 1, checked_at_ms: 3, ..Default::default() });
         checked.mcp_notice_seen = true;
         assert!(!needs_sources_restart(&folder_cfg, &checked));
         let mut switched = folder_cfg.clone();
@@ -1787,7 +1794,7 @@ mod tests {
         form.id = None;
         // Nothing typed: the leftover is not accepted in its place.
         let err = save_form(&store, &form, &[], None, &[]).unwrap_err();
-        assert!(err.contains("needs a value"), "{err}");
+        assert!(err.message.contains("needs a value"), "{err}");
         assert_eq!(store.get("mcp:mira:API_KEY").as_deref(), Some("left-by-an-old-server"));
         // Typed: it replaces the leftover.
         form.env[0].value = "fresh".into();
@@ -1919,7 +1926,7 @@ mod tests {
         let conn = memory_db();
         let (a, b) = (new_ws(&conn, "A", false, false), new_ws(&conn, "B", false, false));
         let mut kept = dup("kept", "mira");
-        kept.last_check = Some(McpCheckStatus { ok: true, tool_count: 1, error: None, checked_at_ms: 1 });
+        kept.last_check = Some(McpCheckStatus { ok: true, tool_count: 1, checked_at_ms: 1, ..Default::default() });
         kept.tools = vec![McpTool { name: "kb".into(), full_name: "mcp__mira__kb".into(), allowed: true, ..Default::default() }];
         let mut dropped = dup("dropped", "mira-2");
         dropped.enabled = false;

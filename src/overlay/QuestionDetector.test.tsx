@@ -29,6 +29,7 @@ import { cancelGeneration } from "../lib/ipc";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useQuestionStore } from "../stores/questionStore";
+import { BackendError } from "../lib/backendMessage";
 import { useToastStore } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { DEFAULT_SOURCES_CONFIG, useSourcesStore } from "../stores/sourcesStore";
@@ -201,7 +202,7 @@ describe("Auto-Answer with the provider's turn signals (Cartesia, Deepgram Flux)
   it("a click that gets no answer stays a card to click, and says why", async () => {
     vi.useFakeTimers();
     setAutoTrigger(false);
-    vi.mocked(runUserAction).mockRejectedValue("Generation already in progress");
+    vi.mocked(runUserAction).mockRejectedValue(new BackendError({ code: "ai.generationRunning", params: {}, message: "An answer is already being written." }));
     useQuestionStore.getState().addQuestion(
       { text: "What would you do first?", confidence: 1, timestamp_ms: 1, source: "Them" }, "them_1");
     render(<QuestionDetector />);

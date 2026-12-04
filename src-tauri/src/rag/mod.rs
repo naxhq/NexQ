@@ -18,6 +18,7 @@ use search::ScoredChunk;
 use transcript_indexer::TranscriptIndexer;
 use crate::db::rag as rag_db;
 use crate::db::DatabaseManager;
+use crate::user_error::UserError;
 use rusqlite::Connection;
 use tauri::{AppHandle, Emitter};
 use uuid::Uuid;
@@ -120,7 +121,7 @@ impl RagManager {
         app_handle: &AppHandle,
         config: &RagConfig,
         embedder_url: &str,
-    ) -> Result<usize, String> {
+    ) -> Result<usize, UserError> {
         let embedder = OllamaEmbedder::new(embedder_url);
 
         // Phase 1: Chunk the text (no DB needed)
@@ -163,9 +164,9 @@ impl RagManager {
 
         // Phase 2: Insert chunks into DB (brief lock, no await)
         {
-            let db_guard = db.lock().map_err(|e| format!("DB lock failed: {}", e))?;
+            let db_guard = db.lock().map_err(|_| UserError::busy())?;
             rag_db::insert_chunks_batch(db_guard.connection(), &chunk_records)
-                .map_err(|e| format!("Failed to insert chunks for {}: {}", file_name, e))?;
+                .map_err(UserError::db_write)?;
         } // lock released before async work
 
         // Phase 3: Embed in batches (async, no DB lock held)
@@ -202,14 +203,14 @@ impl RagManager {
 
         // Phase 4: Store all embeddings + update status (brief lock, no await)
         {
-            let db_guard = db.lock().map_err(|e| format!("DB lock failed: {}", e))?;
+            let db_guard = db.lock().map_err(|_| UserError::busy())?;
             let conn = db_guard.connection();
             for (chunk_id, embedding_bytes) in &batch_embeddings {
                 rag_db::store_embedding(conn, chunk_id, embedding_bytes)
-                    .map_err(|e| format!("Failed to store embedding: {}", e))?;
+                    .map_err(UserError::db_write)?;
             }
             rag_db::update_index_status(conn, file_id, "indexed")
-                .map_err(|e| format!("Failed to update index status: {}", e))?;
+                .map_err(UserError::db_write)?;
         }
 
         let _ = app_handle.emit(
@@ -234,18 +235,18 @@ impl RagManager {
     }
 
     /// Remove all chunks and embeddings for a file from the index.
-    pub fn remove_file_index(conn: &Connection, file_id: &str) -> Result<(), String> {
+    pub fn remove_file_index(conn: &Connection, file_id: &str) -> Result<(), UserError> {
         rag_db::delete_chunks_by_file(conn, file_id)
-            .map_err(|e| format!("Failed to remove file index: {}", e))?;
+            .map_err(UserError::db_write)?;
         rag_db::update_index_status(conn, file_id, "none")
-            .map_err(|e| format!("Failed to update index status: {}", e))?;
+            .map_err(UserError::db_write)?;
         Ok(())
     }
 
     /// Clear the entire RAG index (all chunks, embeddings, and FTS data).
-    pub fn clear_index(conn: &Connection) -> Result<(), String> {
+    pub fn clear_index(conn: &Connection) -> Result<(), UserError> {
         rag_db::clear_all_chunks(conn)
-            .map_err(|e| format!("Failed to clear RAG index: {}", e))?;
+            .map_err(UserError::db_write)?;
         Ok(())
     }
 
@@ -264,7 +265,7 @@ impl RagManager {
         embedder_url: &str,
         model: &str,
         files: Option<&[String]>,
-    ) -> Result<Vec<ScoredChunk>, String> {
+    ) -> Result<Vec<ScoredChunk>, UserError> {
         let embedder = OllamaEmbedder::new(embedder_url);
 
         // Embed the query (needed for semantic and hybrid modes)
@@ -277,38 +278,38 @@ impl RagManager {
         // Lock database and perform search
         let db_guard = db
             .lock()
-            .map_err(|e| format!("Failed to acquire database lock: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         let conn = db_guard.connection();
 
         match config.search_mode.as_str() {
             "hybrid" => {
                 let query_emb = query_embedding
                     .as_ref()
-                    .ok_or("Query embedding required for hybrid search")?;
+                    .ok_or_else(|| UserError::internal("the search needs a query embedding"))?;
 
                 // Load all stored embeddings for vector search
                 let stored = load_embeddings(conn, files)?;
 
-                search::hybrid_search(conn, query_emb, query, config, &stored, files)
+                search::hybrid_search(conn, query_emb, query, config, &stored, files).map_err(UserError::db_read)
             }
             "semantic" => {
                 let query_emb = query_embedding
                     .as_ref()
-                    .ok_or("Query embedding required for semantic search")?;
+                    .ok_or_else(|| UserError::internal("the search needs a query embedding"))?;
 
                 let stored = load_embeddings(conn, files)?;
 
-                search::semantic_only_search(conn, query_emb, config, &stored)
+                search::semantic_only_search(conn, query_emb, config, &stored).map_err(UserError::db_read)
             }
-            "keyword" => search::keyword_only_search(conn, query, config, files),
-            other => Err(format!("Unknown search mode: {}", other)),
+            "keyword" => search::keyword_only_search(conn, query, config, files).map_err(UserError::db_read),
+            other => Err(UserError::new("rag.searchModeUnknown").with("mode", other)),
         }
     }
 
     /// Get the current RAG index status (chunk counts, file counts, etc.).
-    pub fn get_status(conn: &Connection) -> Result<rag_db::RagIndexStatus, String> {
+    pub fn get_status(conn: &Connection) -> Result<rag_db::RagIndexStatus, UserError> {
         rag_db::get_index_status(conn)
-            .map_err(|e| format!("Failed to get RAG index status: {}", e))
+            .map_err(UserError::db_read)
     }
 }
 
@@ -316,12 +317,12 @@ impl RagManager {
 /// memory for vector search.
 ///
 /// Returns Vec of (chunk_id, embedding_vector) pairs.
-pub fn load_embeddings(conn: &Connection, files: Option<&[String]>) -> Result<Vec<(String, Vec<f32>)>, String> {
+pub fn load_embeddings(conn: &Connection, files: Option<&[String]>) -> Result<Vec<(String, Vec<f32>)>, UserError> {
     let rows = match files {
         Some(files) => rag_db::get_embeddings_for_files(conn, files),
         None => rag_db::get_all_embeddings(conn),
     }
-    .map_err(|e| format!("Failed to load embeddings: {}", e))?;
+    .map_err(UserError::db_read)?;
 
     let embeddings: Vec<(String, Vec<f32>)> = rows
         .into_iter()

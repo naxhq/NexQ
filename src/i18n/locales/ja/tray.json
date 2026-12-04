@@ -24,5 +24,6 @@
   "tipIndexingWithText": "NexQ · {{text}}",
   "dialogAddMeeting": "録音から会議を追加",
   "dialogMediaFilter": "音声と動画",
-  "dialogExportFolder": "エクスポートした会議のフォルダーを選択"
+  "dialogExportFolder": "エクスポートした会議のフォルダーを選択",
+  "windowMeetingDetected": "NexQ · 会議を検出"
 }

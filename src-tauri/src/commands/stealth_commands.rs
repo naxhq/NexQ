@@ -5,6 +5,7 @@ use serde::Serialize;
 use tauri::{command, AppHandle, Manager, Runtime, Window};
 
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// Stealth mode ("Hide from screen share"): every NexQ window stays visible on
 /// the user's own display but is left out of screen sharing, recordings and
@@ -64,26 +65,28 @@ pub struct StealthSupport {
     pub supported: bool,
     /// Caveat to show next to the toggle, if any.
     pub note: Option<String>,
+    /// The code of `note` in `backend.json`, so the window shows it in the user's language.
+    pub note_code: Option<String>,
 }
 
 fn support() -> StealthSupport {
     if cfg!(target_os = "windows") {
         StealthSupport {
             supported: true,
-            note: Some("Requires Windows 10 version 2004 or later.".to_string()),
+            note: Some(UserError::new("stealth.noteWindows").message),
+            note_code: Some("stealth.noteWindows".to_string()),
         }
     } else if cfg!(target_os = "macos") {
         StealthSupport {
             supported: true,
-            note: Some(
-                "Some recorders on macOS 14 and later (ScreenCaptureKit) can still capture windows."
-                    .to_string(),
-            ),
+            note: Some(UserError::new("stealth.noteMac").message),
+            note_code: Some("stealth.noteMac".to_string()),
         }
     } else {
         StealthSupport {
             supported: false,
-            note: Some("Not available on this platform.".to_string()),
+            note: Some(UserError::new("stealth.noteOther").message),
+            note_code: Some("stealth.noteOther".to_string()),
         }
     }
 }
@@ -101,9 +104,9 @@ static TRANSITION: Mutex<()> = Mutex::new(());
 /// the windows already changed are put back and the setting stays as it was.
 /// Rebuilds the tray menu so its check mark follows.
 #[command]
-pub async fn set_stealth_mode(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub async fn set_stealth_mode(app: AppHandle, enabled: bool) -> Result<(), UserError> {
     if enabled && !support().supported {
-        return Err("Hiding from screen share isn't available on this platform".to_string());
+        return Err(UserError::new("stealth.notSupported"));
     }
     let result = {
         let _guard = TRANSITION.lock().unwrap_or_else(|e| e.into_inner());
@@ -148,7 +151,7 @@ fn transition<W>(
     previous: bool,
     enabled: bool,
     apply: impl Fn(&W, bool) -> Result<(), String>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     for (i, (label, window)) in windows.iter().enumerate() {
         if let Err(e) = apply(window, enabled) {
             let not_restored: Vec<&str> = windows[..i]
@@ -156,14 +159,16 @@ fn transition<W>(
                 .filter(|(_, w)| apply(w, previous).is_err())
                 .map(|(l, _)| l.as_str())
                 .collect();
-            let state = if previous { "hidden from" } else { "visible in" };
             return Err(if not_restored.is_empty() {
-                format!("Couldn't change screen-share visibility ({label}: {e}); NexQ is still {state} screen share")
+                if previous {
+                    UserError::because("stealth.changeFailedHidden", e).with("window", label.as_str())
+                } else {
+                    UserError::because("stealth.changeFailedVisible", e).with("window", label.as_str())
+                }
             } else {
-                format!(
-                    "Couldn't change screen-share visibility ({label}: {e}), and these windows couldn't be put back: {}. Toggle it again or restart NexQ",
-                    not_restored.join(", ")
-                )
+                UserError::because("stealth.changeFailedNotRestored", e)
+                    .with("window", label.as_str())
+                    .with("windows", not_restored.join(", "))
             });
         }
     }
@@ -775,7 +780,7 @@ mod tests {
     fn a_refusal_rolls_back_the_windows_already_changed() {
         let ws = windows(&[("launcher", None), ("overlay", Some(true))]);
         let err = transition(&ws, false, true, apply).unwrap_err();
-        assert!(err.contains("still visible in"), "{err}");
+        assert!(err.is("stealth.changeFailedVisible"), "{err}");
         assert!(ws.iter().all(|(_, w)| !*w.1.borrow()));
     }
 
@@ -784,7 +789,7 @@ mod tests {
         // launcher accepts "on" but refuses going back to "off".
         let ws = windows(&[("launcher", Some(false)), ("overlay", Some(true))]);
         let err = transition(&ws, false, true, apply).unwrap_err();
-        assert!(err.contains("couldn't be put back: launcher"), "{err}");
+        assert!(err.is("stealth.changeFailedNotRestored") && err.message.contains("couldn't be put back: launcher"), "{err}");
     }
 
     #[test]

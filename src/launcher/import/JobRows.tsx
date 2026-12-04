@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils";
 import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import type { JobView } from "../../lib/types";
 import { jobStatusText } from "./importForm";
+import { jobTitle } from "../../lib/jobs";
 import { useT } from "../../i18n";
 import { TruncatedText } from "../../ui/TruncatedText";
 
@@ -14,8 +15,9 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
   const running = job.status === "running";
   const percent = Math.round(Math.min(1, Math.max(0, job.progress)) * 100);
   const text = jobStatusText(job);
+  const title = jobTitle(job);
   return (
-    <li className="rounded-lg border border-border bg-card/60 px-2.5 py-2" aria-label={t("import.job.rowLabel", { title: job.title, status: text })}>
+    <li className="rounded-lg border border-border bg-card/60 px-2.5 py-2" aria-label={t("import.job.rowLabel", { title, status: text })}>
       <div className="flex items-start gap-2">
         {stopped ? (
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
@@ -25,7 +27,7 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
           <FileAudio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1">
-          <TruncatedText as="p" text={job.title} className="ui-section text-foreground" />
+          <TruncatedText as="p" text={title} className="ui-section text-foreground" />
           <p className={cn("ui-meta", stopped ? "text-foreground" : "text-muted-foreground")} role={stopped ? "alert" : "status"} aria-live={running ? "off" : "polite"}>
             {stopped && job.status === "interrupted" ? t("import.job.interruptedHint") : text}
           </p>
@@ -37,7 +39,7 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 {t("import.job.retry")}
               </Button>
-              <IconButton aria-label={t("import.job.remove", { title: job.title })} onClick={onDismiss}>
+              <IconButton aria-label={t("import.job.remove", { title })} onClick={onDismiss}>
                 <X className="h-3 w-3" aria-hidden="true" />
               </IconButton>
             </>
@@ -49,7 +51,7 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
         </div>
       </div>
       {running && (
-        <div role="progressbar" aria-label={t("import.job.progressLabel", { title: job.title })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-1.5 h-1 overflow-hidden rounded-full bg-secondary">
+        <div role="progressbar" aria-label={t("import.job.progressLabel", { title })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-1.5 h-1 overflow-hidden rounded-full bg-secondary">
           <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
         </div>
       )}

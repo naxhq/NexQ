@@ -10,12 +10,14 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
+use serde_json::{Map, Value};
 
 use super::cloud::{DeepgramRequest, WhisperRequest};
 use super::transcribe::FileProvider;
 use super::ProviderChoice;
 use crate::state::AppState;
 use crate::stt::sherpa_offline::OfflineModelType;
+use crate::user_error::UserError;
 
 pub const DEEPGRAM: &str = "deepgram";
 pub const GROQ: &str = "groq_whisper";
@@ -77,6 +79,26 @@ pub struct ImportProviderOption {
     pub is_default: bool,
 }
 
+/// A provider with the two texts of the list as coded messages (`ImportProviderOption` has them in English only).
+#[derive(Debug, Clone)]
+pub struct CodedOption {
+    pub option: ImportProviderOption,
+    pub detail: UserError,
+    /// Why it can not be used now (set when `option.available` is false).
+    pub unavailable: Option<UserError>,
+}
+
+/// What the dialog gets: the option, and the codes of its texts so the window shows them in its language.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ImportProviderListing {
+    #[serde(flatten)]
+    pub option: ImportProviderOption,
+    pub detail_code: String,
+    pub detail_params: Map<String, Value>,
+    pub unavailable_code: Option<String>,
+    pub unavailable_params: Option<Map<String, Value>>,
+}
+
 fn has(key: &Option<String>) -> bool {
     key.as_deref().map(str::trim).is_some_and(|k| !k.is_empty())
 }
@@ -123,7 +145,7 @@ fn language_name(code: &str) -> String {
 /// Whether a model on this PC can follow `language` ("en-US", "fr-FR", "auto"). The languages
 /// come from the model registry, the data the model picker's language filter reads; a model
 /// the user added is not in it and is trusted.
-pub fn local_supports(engine: &str, model_id: &str, language: &str) -> Result<(), String> {
+pub fn local_supports(engine: &str, model_id: &str, language: &str) -> Result<(), UserError> {
     let code = language.split('-').next().unwrap_or(language).to_ascii_lowercase();
     if code == "auto" || code.is_empty() {
         return Ok(());
@@ -142,17 +164,41 @@ pub fn local_supports(engine: &str, model_id: &str, language: &str) -> Result<()
     if languages.iter().any(|l| *l == code || *l == alias) {
         return Ok(());
     }
-    let asked = language_name(&code);
-    let covers = match languages {
-        ["en"] => "English only".to_string(),
-        [one] => format!("covers one language: {}", language_name(one)),
-        many => format!("covers {} languages", many.len()),
-    };
-    Err(format!("Doesn't cover {asked} ({covers})"))
+    // The names are English; the window names the language itself from the codes (`languageCode`, `coversCode`).
+    let asked = UserError::new("import.languageEnglishOnly");
+    let asked_name = language_name(&code);
+    Err(match languages {
+        ["en"] => asked.with("language", asked_name).with("languageCode", code.as_str()),
+        [one] => UserError::new("import.languageOne").with("language", asked_name).with("languageCode", code.as_str()).with("covers", language_name(one)).with("coversCode", *one),
+        many => UserError::new("import.languageMany").with("language", asked_name).with("languageCode", code.as_str()).with("languages", many.len()),
+    })
 }
 
 /// Every provider that can take a file, with whether it can be used now and why not.
 pub fn options(inv: &Inventory, language: &str) -> Vec<ImportProviderOption> {
+    coded_options(inv, language).into_iter().map(|c| c.option).collect()
+}
+
+/// [`options`] with the coded texts, marked with the default: what the dialog lists.
+pub fn listing(inv: &Inventory, language: &str, preferred: Option<(&str, Option<&str>)>) -> Vec<ImportProviderListing> {
+    let coded = coded_options(inv, language);
+    let mut options: Vec<ImportProviderOption> = coded.iter().map(|c| c.option.clone()).collect();
+    mark_default(&mut options, inv, preferred);
+    options
+        .into_iter()
+        .zip(coded)
+        .map(|(option, c)| ImportProviderListing {
+            option,
+            detail_code: c.detail.code,
+            detail_params: c.detail.params,
+            unavailable_code: c.unavailable.as_ref().map(|u| u.code.clone()),
+            unavailable_params: c.unavailable.map(|u| u.params),
+        })
+        .collect()
+}
+
+/// [`options`] with the texts as coded messages.
+pub fn coded_options(inv: &Inventory, language: &str) -> Vec<CodedOption> {
     let mut out = Vec::new();
 
     // Cloud
@@ -161,22 +207,22 @@ pub fn options(inv: &Inventory, language: &str) -> Vec<ImportProviderOption> {
         DEEPGRAM,
         Some(dg_model.to_string()),
         format!("Deepgram ({dg_model})"),
-        "Tells the speakers apart. Your audio is sent to Deepgram.",
+        UserError::new("import.detailDeepgram").with("service", "Deepgram"),
         true,
         has(&inv.deepgram_key),
-        "Add a Deepgram key in Settings",
+        UserError::new("import.needKey").with("service", "Deepgram"),
     ));
     let groq_model = if inv.groq_model.is_empty() { "whisper-large-v3-turbo" } else { inv.groq_model.as_str() };
-    out.push(cloud_option(GROQ, Some(groq_model.to_string()), format!("Groq ({groq_model})"), "Fast Whisper in the cloud. Your audio is sent to Groq.", false, has(&inv.groq_key), "Add a Groq key in Settings"));
+    out.push(cloud_option(GROQ, Some(groq_model.to_string()), format!("Groq ({groq_model})"), UserError::new("import.detailFastCloud").with("service", "Groq"), false, has(&inv.groq_key), UserError::new("import.needKey").with("service", "Groq")));
     match custom_endpoint(&inv.openai) {
         Some(base) => {
             let host = host_of(&base);
             let model = inv.openai.model.clone().filter(|m| !m.trim().is_empty()).unwrap_or_else(|| crate::stt::whisper_api::DEFAULT_MODEL.to_string());
-            out.push(cloud_option(OPENAI, Some(model.clone()), format!("Whisper server at {host} ({model})"), &format!("Your audio is sent to {host}."), false, true, ""));
+            out.push(cloud_option(OPENAI, Some(model.clone()), format!("Whisper server {host} ({model})"), UserError::new("import.detailSentTo").with("service", host.as_str()), false, true, UserError::new("import.needKey").with("service", host.as_str())));
         }
         None => {
             let model = inv.openai.model.clone().filter(|m| !m.trim().is_empty()).unwrap_or_else(|| crate::stt::whisper_api::DEFAULT_MODEL.to_string());
-            out.push(cloud_option(OPENAI, Some(model.clone()), format!("OpenAI ({model})"), "Your audio is sent to OpenAI.", false, has(&inv.openai.openai_key), "Add an OpenAI key in Settings"));
+            out.push(cloud_option(OPENAI, Some(model.clone()), format!("OpenAI ({model})"), UserError::new("import.detailSentTo").with("service", "OpenAI"), false, has(&inv.openai.openai_key), UserError::new("import.needKey").with("service", "OpenAI")));
         }
     }
 
@@ -184,28 +230,34 @@ pub fn options(inv: &Inventory, language: &str) -> Vec<ImportProviderOption> {
     for m in &inv.local_models {
         let needs_binary = m.engine == SHERPA && is_offline_model(m) && inv.sherpa_binary.is_none();
         let language_problem = local_supports(&m.engine, &m.model_id, language).err();
-        let reason = if needs_binary { Some("Needs the offline speech program (download it in Settings)".to_string()) } else { language_problem };
-        out.push(ImportProviderOption {
-            id: m.engine.clone(),
-            model: Some(m.model_id.clone()),
-            label: m.display_name.clone(),
-            detail: format!("Stays on this PC. {}", size_text(m.size_bytes)),
-            local: true,
-            uploads: false,
-            diarizes: false,
-            available: reason.is_none(),
-            unavailable_reason: reason,
-            is_default: false,
+        let reason = if needs_binary { Some(UserError::new("import.needOfflineProgram")) } else { language_problem };
+        let detail = size_note(m.size_bytes);
+        out.push(CodedOption {
+            option: ImportProviderOption {
+                id: m.engine.clone(),
+                model: Some(m.model_id.clone()),
+                label: m.display_name.clone(),
+                detail: detail.message.clone(),
+                local: true,
+                uploads: false,
+                diarizes: false,
+                available: reason.is_none(),
+                unavailable_reason: reason.as_ref().map(|r| r.message.clone()),
+                is_default: false,
+            },
+            detail,
+            unavailable: reason,
         });
     }
     out
 }
 
-fn size_text(bytes: u64) -> String {
+/// "Stays on this PC. 150 MB on disk."
+fn size_note(bytes: u64) -> UserError {
     if bytes >= 1_000_000_000 {
-        format!("{:.1} GB on disk.", bytes as f64 / 1e9)
+        UserError::new("import.detailLocalGb").with("size", format!("{:.1}", bytes as f64 / 1e9))
     } else {
-        format!("{} MB on disk.", bytes / 1_000_000)
+        UserError::new("import.detailLocalMb").with("size", bytes / 1_000_000)
     }
 }
 
@@ -213,18 +265,23 @@ fn is_offline_model(m: &LocalModel) -> bool {
     m.engine == SHERPA && crate::stt::local_engines::model_discovery::discover_offline_model_files(&m.path).is_ok()
 }
 
-fn cloud_option(id: &str, model: Option<String>, label: String, detail: &str, diarizes: bool, available: bool, reason: &str) -> ImportProviderOption {
-    ImportProviderOption {
-        id: id.to_string(),
-        model,
-        label,
-        detail: detail.to_string(),
-        local: false,
-        uploads: true,
-        diarizes,
-        available,
-        unavailable_reason: (!available).then(|| reason.to_string()),
-        is_default: false,
+fn cloud_option(id: &str, model: Option<String>, label: String, detail: UserError, diarizes: bool, available: bool, reason: UserError) -> CodedOption {
+    let unavailable = (!available).then_some(reason);
+    CodedOption {
+        option: ImportProviderOption {
+            id: id.to_string(),
+            model,
+            label,
+            detail: detail.message.clone(),
+            local: false,
+            uploads: true,
+            diarizes,
+            available,
+            unavailable_reason: unavailable.as_ref().map(|r| r.message.clone()),
+            is_default: false,
+        },
+        detail,
+        unavailable,
     }
 }
 
@@ -305,16 +362,16 @@ pub fn whisper_language(language: &str) -> Option<String> {
 }
 
 /// The provider the user chose, ready to run. `Err` is a sentence for the dialog or the failed job.
-pub fn resolve(inv: &Inventory, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, String> {
+pub fn resolve(inv: &Inventory, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, UserError> {
     match choice.id.as_str() {
         DEEPGRAM => {
-            let api_key = inv.deepgram_key.clone().filter(|k| !k.trim().is_empty()).ok_or("Add a Deepgram key in Settings first.")?;
+            let api_key = inv.deepgram_key.clone().filter(|k| !k.trim().is_empty()).ok_or_else(|| UserError::new("import.needKey").with("service", "Deepgram"))?;
             let model = choice.model.clone().filter(|m| !m.is_empty()).or_else(|| Some(inv.deepgram_model.clone()).filter(|m| !m.is_empty())).unwrap_or_else(|| "nova-3".to_string());
             let keyterms = crate::vocabulary::deepgram_keyterms(&model, &[], vocabulary);
             Ok(FileProvider::Deepgram(DeepgramRequest { base_url: "https://api.deepgram.com".to_string(), api_key, model, language: language.to_string(), keyterms }))
         }
         GROQ => {
-            let api_key = inv.groq_key.clone().filter(|k| !k.trim().is_empty()).ok_or("Add a Groq key in Settings first.")?;
+            let api_key = inv.groq_key.clone().filter(|k| !k.trim().is_empty()).ok_or_else(|| UserError::new("import.needKey").with("service", "Groq"))?;
             let model = choice.model.clone().filter(|m| !m.is_empty()).or_else(|| Some(inv.groq_model.clone()).filter(|m| !m.is_empty())).unwrap_or_else(|| "whisper-large-v3-turbo".to_string());
             Ok(FileProvider::Whisper(WhisperRequest {
                 service: "Groq".to_string(),
@@ -331,8 +388,8 @@ pub fn resolve(inv: &Inventory, choice: &ProviderChoice, language: &str, vocabul
             let (base_url, default_model) = crate::stt::whisper_api::resolve_endpoint(inv.openai.base_url.as_deref(), inv.openai.model.as_deref())?;
             // The OpenAI key goes only to OpenAI's own address, a custom server gets only its own key.
             let (service, api_key) = match &custom {
-                Some(base) => (format!("The Whisper server at {}", host_of(base)), inv.openai.custom_key.clone().unwrap_or_default()),
-                None => ("OpenAI".to_string(), inv.openai.openai_key.clone().filter(|k| !k.trim().is_empty()).ok_or("Add an OpenAI key in Settings first.")?),
+                Some(base) => (format!("Whisper server {}", host_of(base)), inv.openai.custom_key.clone().unwrap_or_default()),
+                None => ("OpenAI".to_string(), inv.openai.openai_key.clone().filter(|k| !k.trim().is_empty()).ok_or_else(|| UserError::new("import.needKey").with("service", "OpenAI"))?),
             };
             Ok(FileProvider::Whisper(WhisperRequest {
                 service,
@@ -351,20 +408,20 @@ pub fn resolve(inv: &Inventory, choice: &ProviderChoice, language: &str, vocabul
                 .iter()
                 .filter(|m| m.engine == engine && wanted.is_none_or(|w| m.model_id == w))
                 .max_by_key(|m| local_rank(m))
-                .ok_or_else(|| "That model is not downloaded on this PC. Download it in Settings first.".to_string())?;
-            local_supports(&model.engine, &model.model_id, language).map_err(|why| format!("{}: {why}.", model.display_name))?;
+                .ok_or_else(|| UserError::new("model.notDownloaded").with("model", wanted.unwrap_or(engine)))?;
+            local_supports(&model.engine, &model.model_id, language)?;
             Ok(match engine {
                 WHISPER_CPP => FileProvider::WhisperCpp { model_path: model.path.clone() },
                 SHERPA if is_offline_model(model) => {
-                    let binary = inv.sherpa_binary.clone().ok_or("This model needs the offline speech program. Download it in Settings first.")?;
-                    let files = crate::stt::local_engines::model_discovery::discover_offline_model_files(&model.path)?;
+                    let binary = inv.sherpa_binary.clone().ok_or_else(|| UserError::new("import.needOfflineProgram"))?;
+                    let files = crate::stt::local_engines::model_discovery::discover_offline_model_files(&model.path).map_err(|e| UserError::new("model.filesUnreadable").with_error("reason", &e))?;
                     let model_type = if model.model_id.contains("sense-voice") { OfflineModelType::SenseVoice } else { OfflineModelType::NemoCtc };
                     FileProvider::SherpaOffline { binary, model: files.model, tokens: files.tokens, model_type }
                 }
                 _ => FileProvider::Onnx { model_dir: model.path.clone() },
             })
         }
-        other => Err(format!("\"{other}\" can not take a file. Pick a cloud service or a model from the list.")),
+        other => Err(UserError::new("import.cannotTakeFile").with("provider", other)),
     }
 }
 
@@ -400,7 +457,7 @@ mod tests {
     fn a_cloud_provider_without_a_key_says_what_to_do_and_says_the_audio_is_sent() {
         let listed = options(&inv(), "en-US");
         for o in &listed {
-            assert!(!o.available && o.unavailable_reason.as_deref().unwrap().contains("Settings"), "{o:?}");
+            assert!(!o.available && o.unavailable_reason.as_deref().unwrap().contains("Settings, STT Providers"), "{o:?}");
             assert!(o.uploads && !o.local);
             assert!(o.detail.contains("Your audio is sent to"), "the privacy note is on the option: {}", o.detail);
         }
@@ -438,7 +495,7 @@ mod tests {
         inventory.local_models = vec![local(WHISPER_CPP, "distil-large-v3", 5, 4), local(WHISPER_CPP, "small", 4, 3), local(PARAKEET, "parakeet-tdt-0.6b-v3-int8", 5, 4)];
         let listed = options(&inventory, "ja-JP");
         let by = |m: &str| listed.iter().find(|o| o.model.as_deref() == Some(m)).unwrap().clone();
-        assert!(!by("distil-large-v3").available && by("distil-large-v3").unavailable_reason.as_deref() == Some("Doesn't cover Japanese (English only)"));
+        assert!(!by("distil-large-v3").available && by("distil-large-v3").unavailable_reason.as_deref() == Some("Doesn't cover Japanese: this model is English only."));
         assert!(by("small").available);
         assert!(!by("parakeet-tdt-0.6b-v3-int8").available, "Parakeet v3 does not cover Japanese");
         let english = options(&inventory, "en-US");
@@ -448,7 +505,7 @@ mod tests {
 
     #[test]
     fn nemotron_english_is_refused_for_french_and_the_multilingual_one_takes_it() {
-        assert_eq!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "fr-FR").unwrap_err(), "Doesn't cover French (English only)");
+        assert_eq!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "fr-FR").unwrap_err().message, "Doesn't cover French: this model is English only.");
         assert!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "en-GB").is_ok());
         assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "fr-FR").is_ok());
         assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "no-NO").is_ok(), "Norwegian is listed as nb");
@@ -542,7 +599,7 @@ mod tests {
         let older = ProviderChoice { id: DEEPGRAM.into(), model: Some("nova-2".into()) };
         let FileProvider::Deepgram(req) = resolve(&inventory, &older, "en-US", &vocabulary).unwrap() else { panic!() };
         assert!(req.keyterms.is_empty());
-        assert!(resolve(&inv(), &choice, "en-US", &[]).unwrap_err().contains("Deepgram key"));
+        assert!(resolve(&inv(), &choice, "en-US", &[]).unwrap_err().message.contains("Deepgram key"));
     }
 
     #[test]
@@ -581,16 +638,18 @@ mod tests {
         assert_eq!(model_path, PathBuf::from("C:/models/small"));
         assert!(matches!(resolve(&inventory, &ProviderChoice { id: PARAKEET.into(), model: None }, "de-DE", &[]).unwrap(), FileProvider::Onnx { .. }));
         let missing = resolve(&inventory, &ProviderChoice { id: WHISPER_CPP.into(), model: Some("medium".into()) }, "en-US", &[]).unwrap_err();
-        assert!(missing.contains("not downloaded"), "{missing}");
+        assert_eq!(missing.code, "model.notDownloaded");
         let wrong_language = resolve(&inventory, &ProviderChoice { id: PARAKEET.into(), model: None }, "ja-JP", &[]).unwrap_err();
-        assert!(wrong_language.contains("Doesn't cover Japanese (covers 25 languages)"), "{wrong_language}");
+        assert_eq!(wrong_language.code, "import.languageMany");
+        assert!(wrong_language.message.contains("Doesn't cover Japanese") && wrong_language.message.contains("covers 25 languages"), "{wrong_language}");
+        assert_eq!(wrong_language.params["languageCode"], "ja");
     }
 
     #[test]
     fn providers_that_only_work_live_are_refused() {
         for id in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "nonsense"] {
             let err = resolve(&inv(), &ProviderChoice { id: id.into(), model: None }, "en", &[]).unwrap_err();
-            assert!(err.contains("can not take a file"), "{id}: {err}");
+            assert!(err.message.contains("can not take a file"), "{id}: {err}");
         }
     }
 

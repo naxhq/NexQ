@@ -1,12 +1,14 @@
-//! Text the Rust side shows to people: the tray menu, the tray tooltip and the titles of the native file pickers (NexQ sends no OS
-//! notifications of its own yet; when it does, they go here too). English is the source text.
+//! Text the Rust side shows to people outside the windows: the tray menu, the tray tooltip, the titles of the native
+//! file pickers and of the meeting-detected window (NexQ sends no OS notifications of its own yet; when it does, they go
+//! here too). English is the source text.
 //!
 //! The text lives in `src/i18n/locales/<code>/tray.json`, next to the other catalogs, and `build.rs`
 //! turns every `tray.json` and `language.json` into a table at build time (`tray_catalog.rs` in
 //! OUT_DIR). Adding a language is adding its folder: nothing here changes. English must have every
 //! `Msg` (a test checks it); another language may have only some, and a message it lacks shows in
 //! English. A language without a table (the "en-XA" pseudo language) shows English.
-//! Backend error text stays English on purpose. The wording follows `src/i18n/termbase.json`.
+//! Error and status text the windows show comes from `src/i18n/locales/<code>/backend.json` instead (see `user_error.rs`).
+//! The wording follows `src/i18n/termbase.json`.
 //! No em or en dashes anywhere: the tooltip reads "NexQ: state" (zh-CN and ja: "NexQ · state").
 //!
 //! The window sets the language with the `set_ui_language` command whenever the saved
@@ -47,6 +49,8 @@ pub enum Msg {
     DialogAddMeeting,
     DialogMediaFilter,
     DialogExportFolder,
+    // Title of the window that offers to start a meeting NexQ detected.
+    WindowMeetingDetected,
 }
 
 impl Msg {
@@ -80,6 +84,7 @@ impl Msg {
             Msg::DialogAddMeeting => "dialogAddMeeting",
             Msg::DialogMediaFilter => "dialogMediaFilter",
             Msg::DialogExportFolder => "dialogExportFolder",
+            Msg::WindowMeetingDetected => "windowMeetingDetected",
         }
     }
 }
@@ -123,6 +128,14 @@ pub fn set_language(code: &str) -> String {
         *lang = next.to_string();
     }
     next.to_string()
+}
+
+/// Sets the language from the saved `uiLanguage` setting (`config.json`) when the app starts, so the tray, the
+/// window titles and the dialogs are in the right language before any window has loaded and called
+/// `set_ui_language`. A config saved before the setting existed has no such key, and a missing, unknown or
+/// non-text value is English, as it is in the window.
+pub fn seed_language(saved: Option<&serde_json::Value>) -> String {
+    set_language(saved.and_then(|v| v.as_str()).unwrap_or(""))
 }
 
 /// The language in effect ("en" until the window says otherwise).
@@ -182,6 +195,7 @@ mod tests {
         Msg::DialogAddMeeting,
         Msg::DialogMediaFilter,
         Msg::DialogExportFolder,
+        Msg::WindowMeetingDetected,
     ];
 
     /// The languages other than English that have a tray.json (any number of messages).
@@ -191,6 +205,25 @@ mod tests {
 
     /// The languages that shipped with a complete table. A new language may be partial.
     const SHIPPED_COMPLETE: &[&str] = &["de", "es", "fr", "pt-BR", "zh-CN", "ja", "ru"];
+
+    #[test]
+    fn the_saved_language_is_used_at_startup_and_an_old_config_means_english() {
+        let _g = LOCK.lock().unwrap();
+        // A config saved by an older version: no `uiLanguage` key at all.
+        let old: serde_json::Value = serde_json::from_str(r#"{"theme":"dark","modelIdleMinutes":10}"#).unwrap();
+        assert_eq!(seed_language(old.get("uiLanguage")), "en");
+        assert_eq!(text(Msg::Settings), "Settings");
+        assert_eq!(text(Msg::WindowMeetingDetected), "NexQ: meeting detected");
+        // A config saved with German.
+        let german: serde_json::Value = serde_json::from_str(r#"{"theme":"dark","uiLanguage":"de"}"#).unwrap();
+        assert_eq!(seed_language(german.get("uiLanguage")), "de");
+        assert_eq!(text(Msg::Settings), "Einstellungen");
+        assert_eq!(text(Msg::WindowMeetingDetected), "NexQ: Meeting erkannt");
+        // A value that is not a language NexQ has, or not text, falls back to English.
+        assert_eq!(seed_language(Some(&serde_json::json!("xx"))), "en");
+        assert_eq!(seed_language(Some(&serde_json::json!(5))), "en");
+        set_language("en");
+    }
 
     #[test]
     fn english_is_the_text_the_tray_always_had() {
@@ -322,11 +355,12 @@ mod tests {
                 | Msg::TipIndexingWithText
                 | Msg::DialogAddMeeting
                 | Msg::DialogMediaFilter
-                | Msg::DialogExportFolder => (),
+                | Msg::DialogExportFolder
+                | Msg::WindowMeetingDetected => (),
             };
             assert!(seen.insert(*msg as usize), "{msg:?} is listed twice");
         }
-        assert_eq!(seen.len(), 26);
+        assert_eq!(seen.len(), 27);
     }
 
     #[test]

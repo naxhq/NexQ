@@ -11,6 +11,8 @@ import {
   jobStatusText,
   MAX_TITLE,
   optionKey,
+  providerDetail,
+  providerReason,
   routeDrop,
   toLocalInput,
   validateImport,
@@ -189,7 +191,7 @@ describe("which provider is picked first", () => {
 describe("the words of a job row", () => {
   it("says what is happening and how far", () => {
     expect(jobStatusText(job())).toBe("Transcribing… 42%");
-    expect(jobStatusText(job({ phase: "Transcribing in the cloud", progress: 0.5 }))).toBe("Transcribing… 50%");
+    expect(jobStatusText(job({ phase: "Transcribing", phase_code: "job.phaseTranscribing", progress: 0.5 }))).toBe("Transcribing… 50%");
     expect(jobStatusText(job({ phase: "Reading the file", progress: 0.04 }))).toBe("Reading the file… 4%");
     expect(jobStatusText(job({ phase: null, progress: 0 }))).toBe("Working… 0%");
     expect(jobStatusText(job({ progress: 7 }))).toBe("Transcribing… 100%");
@@ -200,6 +202,28 @@ describe("the words of a job row", () => {
     expect(jobStatusText(job({ status: "queued", waiting: null }))).toBe("Waiting to start");
     expect(jobStatusText(job({ status: "failed", error: "Deepgram did not accept the API key." }))).toBe("Deepgram did not accept the API key.");
     expect(jobStatusText(job({ status: "interrupted" }))).toBe("Interrupted");
+  });
+
+  it("shows the coded phase, wait and failure from the catalog, with the values of the failure", () => {
+    expect(jobStatusText(job({ phase: "Reading the file", phase_code: "job.phaseReadingFile", progress: 0.1 }))).toBe("Reading the file… 10%");
+    expect(jobStatusText(job({ status: "queued", waiting: "Waiting", waiting_code: "job.waitingForMeeting" }))).toBe("Waiting for your meeting to end");
+    const failed = job({ status: "failed", error: "English text", error_code: "import.serviceKeyRejected", error_params: { service: "Groq" } });
+    expect(jobStatusText(failed)).toBe("Groq did not accept the API key. Check it in Settings, STT Providers.");
+  });
+});
+
+describe("the texts of a provider", () => {
+  it("come from the catalog when the backend sends their codes, and as sent when it does not", () => {
+    expect(providerDetail(option({ detail: "Sent to Deepgram.", detail_code: "import.detailLocalMb", detail_params: { size: 150 } }))).toBe("Stays on this PC. 150 MB on disk.");
+    expect(providerDetail(option({ detail: "Plain text" }))).toBe("Plain text");
+    expect(providerReason(option({ unavailable_reason: null }))).toBeNull();
+  });
+
+  it("name the language from its code, in the language of the window", () => {
+    const reason = providerReason(option({ unavailable_reason: "Doesn't cover Japanese: this model is English only.", unavailable_code: "import.languageEnglishOnly", unavailable_params: { language: "Japanese", languageCode: "ja" } }));
+    expect(reason).toBe("Doesn't cover Japanese: this model is English only.");
+    const one = providerReason(option({ unavailable_reason: "x", unavailable_code: "import.languageOne", unavailable_params: { language: "Japanese", languageCode: "ja", covers: "Spanish", coversCode: "es" } }));
+    expect(one).toBe("Doesn't cover Japanese: this model covers Spanish only.");
   });
 });
 

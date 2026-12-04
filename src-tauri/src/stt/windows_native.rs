@@ -100,12 +100,15 @@ impl WindowsNativeSTT {
     /// Emit a connection status event to the frontend.
     fn emit_status(&self, status: &str, message: Option<String>) {
         if let Some(ref handle) = self.app_handle {
-            let event = serde_json::json!({
+            let mut event = serde_json::json!({
                 "provider": "windows_native",
                 "party": self.party,
                 "status": status,
                 "message": message,
             });
+            if let Some(text) = message.as_deref() {
+                crate::user_error::tag_event(&mut event, text);
+            }
             let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
         }
     }
@@ -244,7 +247,7 @@ impl STTProvider for WindowsNativeSTT {
             if result {
                 Ok(true)
             } else {
-                Err("Windows Speech Recognition is not available. You may need to install the language pack in Settings > Time & Language > Speech.".into())
+                Err(crate::user_error::UserError::new("stt.winSpeechUnavailable").into())
             }
         }
         #[cfg(not(target_os = "windows"))]
@@ -303,12 +306,15 @@ fn check_speech_recognizer_available(_language: &str) -> bool {
 /// Also emits an stt_debug event for the DevLog panel.
 fn emit_thread_status(app_handle: &Option<tauri::AppHandle>, party: &str, status: &str, message: Option<String>) {
     if let Some(ref handle) = app_handle {
-        let event = serde_json::json!({
+        let mut event = serde_json::json!({
             "provider": "windows_native",
             "party": party,
             "status": status,
             "message": message,
         });
+        if let Some(text) = message.as_deref() {
+            crate::user_error::tag_event(&mut event, text);
+        }
         let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
         // Also emit to DevLog for diagnostics
         let level = match status {
@@ -318,6 +324,17 @@ fn emit_thread_status(app_handle: &Option<tauri::AppHandle>, party: &str, status
         };
         let debug_msg = message.unwrap_or_else(|| format!("windows_native [{}]: {}", party, status));
         super::emit_stt_debug(handle, level, "win-stt", &debug_msg);
+    }
+}
+
+/// Emit an error status from the recognition thread whose message is a coded `UserError`
+/// (the window words it in its own language), and log it to the DevLog.
+#[cfg(target_os = "windows")]
+fn emit_thread_error(app_handle: &Option<tauri::AppHandle>, party: &str, error: &crate::user_error::UserError) {
+    if let Some(ref handle) = app_handle {
+        let event = super::status_json("windows_native", party, "error", error);
+        let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
+        super::emit_stt_debug(handle, "error", "win-stt", &error.message);
     }
 }
 
@@ -405,8 +422,7 @@ fn run_windows_speech_recognizer(
                 "WindowsNativeSTT: requested language '{}' unavailable: {}",
                 language, e
             );
-            emit_thread_status(app_handle, party, "error",
-                Some(format!("Windows Speech language '{}' is unavailable. Install that speech language pack in Settings > Time & Language > Speech, or use Deepgram for this language.", language)));
+            emit_thread_error(app_handle, party, &crate::user_error::UserError::new("stt.winLanguageUnavailable").with("language", language));
             unsafe { windows::Win32::System::Com::CoUninitialize(); }
             return false;
         }
@@ -456,16 +472,17 @@ fn run_windows_speech_recognizer(
                                     "WindowsNativeSTT: Constraint compilation FAILED with status: {}",
                                     status_name
                                 );
-                                let user_msg = match status {
+                                let user_error = match status {
                                     SpeechRecognitionResultStatus::TopicLanguageNotSupported =>
-                                        format!("Language '{}' not supported for dictation. Install the speech language pack in Settings > Time & Language > Speech.", language),
+                                        crate::user_error::UserError::new("stt.winLanguageUnsupported").with("language", language),
                                     SpeechRecognitionResultStatus::NetworkFailure =>
-                                        "Network error during constraint compilation. Online speech recognition may be disabled. Go to Settings > Privacy & Security > Speech.".to_string(),
+                                        crate::user_error::UserError::new("stt.winNetworkFailure"),
                                     SpeechRecognitionResultStatus::MicrophoneUnavailable =>
-                                        "Microphone unavailable. Check your audio device settings.".to_string(),
-                                    _ => format!("Constraint compilation failed: {}. Speech recognition may not produce results.", status_name),
+                                        // The sentence `user_error.rs` knows, so it keeps its code.
+                                        crate::user_error::UserError::from("Microphone unavailable. Check your audio device settings."),
+                                    _ => crate::user_error::UserError::new("stt.winSetupFailed").with("status", status_name),
                                 };
-                                emit_thread_status(app_handle, party, "error", Some(user_msg));
+                                emit_thread_error(app_handle, party, &user_error);
                                 // Don't return false — let StartAsync try anyway, but we've warned the user
                             }
                             Err(e) => {
@@ -475,21 +492,18 @@ fn run_windows_speech_recognizer(
                     }
                     Err(e) => {
                         log::warn!("WindowsNativeSTT: Compile result error: {}", e);
-                        emit_thread_status(app_handle, party, "error",
-                            Some(format!("Constraint compilation error: {}", e)));
+                        emit_thread_error(app_handle, party, &crate::user_error::UserError::because("stt.startFailed", format!("Constraint compilation error: {}", e)));
                     }
                 },
                 Err(e) => {
                     log::warn!("WindowsNativeSTT: CompileConstraintsAsync failed: {}", e);
-                    emit_thread_status(app_handle, party, "error",
-                        Some(format!("CompileConstraintsAsync failed: {}", e)));
+                    emit_thread_error(app_handle, party, &crate::user_error::UserError::because("stt.startFailed", format!("CompileConstraintsAsync failed: {}", e)));
                 }
             }
         }
         Err(e) => {
             log::warn!("WindowsNativeSTT: Could not create dictation constraint: {}", e);
-            emit_thread_status(app_handle, party, "error",
-                Some(format!("Could not create dictation constraint: {}", e)));
+            emit_thread_error(app_handle, party, &crate::user_error::UserError::because("stt.startFailed", format!("Could not create dictation constraint: {}", e)));
         }
     }
 
@@ -498,8 +512,7 @@ fn run_windows_speech_recognizer(
         Ok(s) => s,
         Err(e) => {
             log::warn!("WindowsNativeSTT: Failed to get recognition session: {}", e);
-            emit_thread_status(app_handle, party, "error",
-                Some(format!("Failed to get recognition session: {}", e)));
+            emit_thread_error(app_handle, party, &crate::user_error::UserError::because("stt.startFailed", format!("Failed to get recognition session: {}", e)));
             unsafe { windows::Win32::System::Com::CoUninitialize(); }
             return false;
         }
@@ -607,8 +620,7 @@ fn run_windows_speech_recognizer(
 
     if let Err(e) = session.ResultGenerated(&handler) {
         log::warn!("WindowsNativeSTT: Failed to register result handler: {}", e);
-        emit_thread_status(app_handle, party, "error",
-            Some(format!("Failed to register result handler: {}", e)));
+        emit_thread_error(app_handle, party, &crate::user_error::UserError::because("stt.startFailed", format!("Failed to register result handler: {}", e)));
         unsafe { windows::Win32::System::Com::CoUninitialize(); }
         return false;
     }
@@ -657,8 +669,7 @@ fn run_windows_speech_recognizer(
                     session_ended_for_handler.store(true, Ordering::SeqCst);
                 } else {
                     log::warn!("WindowsNativeSTT: Session Completed with status: {}", status_name);
-                    emit_thread_status(&completed_app_handle, &completed_party, "error",
-                        Some(format!("Recognition session ended: {}", status_name)));
+                    emit_thread_error(&completed_app_handle, &completed_party, &crate::user_error::UserError::because("stt.winSessionEnded", status_name));
                 }
             }
         }
@@ -681,12 +692,12 @@ fn run_windows_speech_recognizer(
         let err_str = e.to_string();
         log::warn!("WindowsNativeSTT: Failed to start recognition: {}", err_str);
         // Detect specific Windows errors and provide actionable instructions
-        let user_msg = if err_str.contains("80045509") || err_str.contains("privacy policy") {
-            "Speech privacy policy not accepted. Go to Settings > Privacy & Security > Speech and enable 'Online speech recognition'.".to_string()
+        let user_error = if err_str.contains("80045509") || err_str.contains("privacy policy") {
+            crate::user_error::UserError::new("stt.winPrivacyPolicy")
         } else {
-            format!("Failed to start: {}", err_str)
+            crate::user_error::UserError::because("stt.startFailed", &err_str)
         };
-        emit_thread_status(app_handle, party, "error", Some(user_msg));
+        emit_thread_error(app_handle, party, &user_error);
         unsafe { windows::Win32::System::Com::CoUninitialize(); }
         return false;
     }
@@ -710,8 +721,7 @@ fn run_windows_speech_recognizer(
             const MAX_RESTARTS: u32 = 10;
             if restart_count > MAX_RESTARTS {
                 log::warn!("WindowsNativeSTT: Max restarts ({}) reached — stopping", MAX_RESTARTS);
-                emit_thread_status(app_handle, party, "error",
-                    Some("Recognition keeps timing out. Try a different STT provider for this device.".to_string()));
+                emit_thread_error(app_handle, party, &crate::user_error::UserError::new("stt.winKeepsTimingOut"));
                 break;
             }
 
@@ -740,8 +750,7 @@ fn run_windows_speech_recognizer(
                     }
                     Err(e) => {
                         log::error!("WindowsNativeSTT: Restart failed: {}", e);
-                        emit_thread_status(app_handle, party, "error",
-                            Some(format!("Restart failed: {}", e)));
+                        emit_thread_error(app_handle, party, &crate::user_error::UserError::because("stt.startFailed", format!("Restart failed: {}", e)));
                         break;
                     }
                 },

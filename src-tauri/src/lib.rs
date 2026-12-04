@@ -43,6 +43,7 @@ pub mod stats;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
+pub mod user_error;
 pub mod vocabulary;
 pub mod tray;
 pub mod workspace;
@@ -194,7 +195,7 @@ fn read_documents_in_background(
             Err(e) => {
                 log::warn!("Context document {} can't be read, marking it missing: {}", doc.name, e);
                 if let Ok(db) = db_arc.lock() {
-                    let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e);
+                    let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e.message);
                 }
                 { let mut ctx = crate::context::lock_library(&ctx_arc);
                     ctx.mark_missing(&doc.id);
@@ -292,6 +293,12 @@ pub fn run() {
             log_commands::start(app.handle());
             // The proxy setting, before any connection is made.
             network_commands::init(app.handle());
+            // The saved UI language, so the tray and Rust-made window titles and dialogs start in it.
+            {
+                use tauri_plugin_store::StoreExt;
+                let saved = app.handle().store("config.json").ok().and_then(|store| store.get("uiLanguage"));
+                tray::catalog::seed_language(saved.as_ref());
+            }
             // Private mcp-config files a crashed run left behind hold secrets.
             let stale = sources::private_files::cleanup_leftovers(&sources::private_files::private_dir());
             if stale > 0 {

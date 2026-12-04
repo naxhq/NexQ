@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use crate::user_error::UserError;
 use std::time::{Duration, Instant};
 
 /// Enriched model info returned to the frontend.
@@ -201,7 +202,7 @@ pub fn parse_models_response(body: &serde_json::Value) -> Vec<OpenRouterModel> {
 /// Fetch models from the OpenRouter API.
 pub async fn fetch_openrouter_models(
     api_key: &str,
-) -> Result<Vec<OpenRouterModel>, String> {
+) -> Result<Vec<OpenRouterModel>, UserError> {
     let client = crate::net::client();
     let response = client
         .get("https://openrouter.ai/api/v1/models")
@@ -210,21 +211,21 @@ pub async fn fetch_openrouter_models(
         .header("X-Title", "NexQ")
         .send()
         .await
-        .map_err(|e| format!("Failed to fetch models: {}", e))?;
+        .map_err(|e| UserError::because("ai.openRouterUnreachable", e))?;
 
     if !response.status().is_success() {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
         if status.as_u16() == 401 || status.as_u16() == 403 {
-            return Err(format!("Authentication failed ({}): {}", status, body));
+            return Err(UserError::because("ai.openRouterAuthFailed", body).with("status", status.as_u16()));
         }
-        return Err(format!("Failed to fetch models ({}): {}", status, body));
+        return Err(UserError::because("ai.openRouterFetchFailed", body).with("status", status.as_u16()));
     }
 
     let body: serde_json::Value = response
         .json()
         .await
-        .map_err(|e| format!("Failed to parse response: {}", e))?;
+        .map_err(|e| UserError::because("ai.invalidResponse", e))?;
 
     Ok(parse_models_response(&body))
 }

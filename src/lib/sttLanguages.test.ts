@@ -3,15 +3,11 @@ import { setLanguage } from "../i18n";
 import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
 import {
-  AUTO_DETECT_ADVICE,
-  AUTO_DETECT_REFUSAL_PREFIX,
-  AUTO_DETECT_WHISPER_ADVICE,
   FLUX_MULTI_LANGUAGES,
   NEMOTRON_35_LANGUAGES,
   autoDetectModelFor,
   DEEPGRAM_MODEL_LABELS,
   WHISPER_MODEL_LABELS,
-  autoDetectRefusalSentences,
   STT_LANGUAGES,
   autoDetectProblem,
   cartesiaSupportsLanguage,
@@ -24,36 +20,33 @@ import {
  * autoDetectCases.json is the provider/model table the Rust side checks too
  * (`supports_auto_language`, in src-tauri/src/commands/audio_commands.rs).
  */
-const AUTO_DETECT_CASES = cases.cases as { provider: STTProviderType; model: string; supported: boolean; name?: string }[];
+const AUTO_DETECT_CASES = cases.cases as {
+  provider: STTProviderType;
+  model: string;
+  supported: boolean;
+  name?: string;
+  whisperModel?: string;
+}[];
 
 describe("autoDetectCases.json (shared with Rust)", () => {
-  it.each(AUTO_DETECT_CASES)("$provider / $model", ({ provider, model, supported, name }) => {
+  it.each(AUTO_DETECT_CASES)("$provider / $model", ({ provider, model, supported, name, whisperModel }) => {
     expect(supportsSTTAutoDetection(provider, model)).toBe(supported);
     const problem = autoDetectProblem({ provider, localModel: model || undefined }, { deepgram: model }, "You");
     if (supported) {
       expect(problem).toBeNull();
     } else {
       expect(problem).not.toBeNull();
-      expect(problem!.startsWith(`${AUTO_DETECT_REFUSAL_PREFIX} ${name}, used for You. `)).toBe(true);
+      // The refusal names a Whisper model by its label ("the base.en Whisper model"), any other provider by its name.
+      const shown = whisperModel ? `the ${whisperModel} Whisper model` : name;
+      expect(problem!.startsWith(`Auto-detect doesn't work with ${shown}, used for You. `)).toBe(true);
     }
   });
 });
 
-describe("refusal wording (shared with Rust)", () => {
-  it("uses the wording in autoDetectCases.json", () => {
-    expect(AUTO_DETECT_REFUSAL_PREFIX).toBe(cases.refusalPrefix);
-    expect(AUTO_DETECT_ADVICE).toBe(cases.advice);
-    expect(AUTO_DETECT_WHISPER_ADVICE).toBe(cases.whisperAdvice);
+describe("model labels (shared with Rust)", () => {
+  it("uses the labels in autoDetectCases.json", () => {
     expect(DEEPGRAM_MODEL_LABELS).toEqual(cases.deepgramLabels);
     expect(WHISPER_MODEL_LABELS).toEqual(cases.whisperLabels);
-  });
-
-  it("picks the sentences naming each refused side out of a joined refusal", () => {
-    const joined = `${autoDetectProblem({ provider: "web_speech" }, {}, "You")} ${autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "Room")}`;
-    expect(autoDetectRefusalSentences(joined)).toEqual([
-      "Auto-detect doesn't work with Web Speech, used for You.",
-      "Auto-detect doesn't work with the base.en Whisper model, used for Room.",
-    ]);
   });
 });
 

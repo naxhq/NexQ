@@ -28,6 +28,7 @@ use super::manager::{
 };
 use super::protocol::{AgentErrorKind, ImageAttachment, TurnResult};
 use super::session::AgentError;
+use crate::user_error::UserError;
 use crate::context::token_counter::count_tokens;
 use crate::llm::provider::{CancelToken, LLMProvider};
 use crate::llm::{ProviderConfig, ProviderType};
@@ -219,27 +220,24 @@ impl SourcesCooldown {
     /// `None`: try the with-sources session `key`. `Some(text)`: don't, answer
     /// on the plain session and show this notice (the failure's reason, and
     /// when the next try is).
-    pub fn gate(&self, key: &SessionKey, now: Instant) -> Option<String> {
+    pub fn gate(&self, key: &SessionKey, now: Instant) -> Option<UserError> {
         let failure = self.failures.lock().unwrap().get(key).cloned()?;
         let wait = (failure.at + self.cooldown).saturating_duration_since(now);
         let when = if wait.is_zero() {
-            "Trying again now.".to_string()
+            UserError::new("sources.tryingNow")
         } else if wait < Duration::from_secs(60) {
-            "Trying again in under a minute.".to_string()
+            UserError::new("sources.tryingSoon")
         } else {
-            format!("Trying again in {} min.", wait.as_secs().div_ceil(60))
+            UserError::new("sources.tryingInMinutes").with("minutes", wait.as_secs().div_ceil(60))
         };
-        Some(format!(
-            "Your sources couldn't be loaded, so this answer didn't use them. {}. {when}",
-            failure.reason.trim_end_matches('.')
-        ))
+        Some(UserError::new("sources.cooldownNotice").with("reason", failure.reason.trim_end_matches('.')).with_error("when", &when))
     }
 
     /// The routing decision of a request for `key`, as `run_session_assist`
     /// takes it: `None` to go on with `key`, or `Some((plain key, notice))` when
     /// `key` is a with-sources session still cooling down after a failure, so
     /// the plain session answers and the notice says why.
-    pub fn plain_instead(&self, key: &SessionKey, now: Instant) -> Option<(SessionKey, String)> {
+    pub fn plain_instead(&self, key: &SessionKey, now: Instant) -> Option<(SessionKey, UserError)> {
         if !key.with_sources {
             return None;
         }
@@ -2399,12 +2397,12 @@ mod tests {
         let t0 = Instant::now();
         assert_eq!(cd.gate(&key, t0), None);
         cd.fail(&key, "Mira didn't start", t0);
-        let text = cd.gate(&key, t0 + Duration::from_secs(20)).unwrap();
+        let text = cd.gate(&key, t0 + Duration::from_secs(20)).unwrap().message;
         assert!(text.contains("didn't use them") && text.contains("Mira didn't start"), "{text}");
         assert!(text.ends_with("Trying again in 2 min."), "{text}");
         assert!(!text.contains(" s."), "{text}");
-        assert!(cd.gate(&key, t0 + Duration::from_secs(100)).unwrap().ends_with("Trying again in under a minute."));
-        assert!(cd.gate(&key, t0 + Duration::from_secs(130)).unwrap().ends_with("Trying again now."));
+        assert!(cd.gate(&key, t0 + Duration::from_secs(100)).unwrap().message.ends_with("Trying again in under a minute."));
+        assert!(cd.gate(&key, t0 + Duration::from_secs(130)).unwrap().message.ends_with("Trying again now."));
         cd.clear();
         assert_eq!(cd.gate(&key, t0), None);
     }
@@ -2469,7 +2467,7 @@ mod tests {
                 }
                 Some((instead, notice)) => {
                     assert_eq!(instead, plain, "the plain session of the same scope and tier answers");
-                    notices.push(notice);
+                    notices.push(notice.message);
                     ask(&manager, &sessions, &instead, &[seg("a", 0)]).await.unwrap();
                 }
             }

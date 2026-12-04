@@ -14,6 +14,7 @@ use tauri::{command, AppHandle, Emitter, Manager};
 use crate::audio::per_app::{self, AudioApp, PerAppSupport, StatusReporter, ThemAudioSource, ThemSourceStatus};
 use crate::audio::AudioCaptureManager;
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// Where the capture thread's status goes: remembered (the overlay asks for
 /// it when it opens) and sent as `them_source_status`.
@@ -64,7 +65,7 @@ pub fn get_per_app_support() -> PerAppSupport {
 
 /// Running call apps, running browsers and every app with an audio session (playing or idle), with icons (NexQ left out).
 #[command]
-pub async fn list_audio_apps() -> Result<Vec<AudioApp>, String> {
+pub async fn list_audio_apps() -> Result<Vec<AudioApp>, UserError> {
     #[cfg(target_os = "windows")]
     {
         tokio::task::spawn_blocking(|| {
@@ -81,7 +82,7 @@ pub async fn list_audio_apps() -> Result<Vec<AudioApp>, String> {
             apps
         })
         .await
-        .map_err(|e| format!("Couldn't list the apps playing audio: {e}"))
+        .map_err(|e| UserError::because("audio.listAppsFailed", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -98,17 +99,17 @@ fn normalized(source: ThemAudioSource) -> ThemAudioSource {
 
 /// Make `effective` the capture's source, if a capture is running (otherwise it
 /// applies when capture starts). Only "Them"'s capture is replaced.
-async fn apply(app: AppHandle, effective: ThemAudioSource) -> Result<(), String> {
+async fn apply(app: AppHandle, effective: ThemAudioSource) -> Result<(), UserError> {
     tokio::task::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        let mut guard = state.audio.lock().map_err(|_| "Audio state lock poisoned".to_string())?;
+        let mut guard = state.audio.lock().map_err(|_| UserError::busy())?;
         match guard.as_mut() {
-            Some(mgr) if mgr.is_capturing() => mgr.switch_them_source(effective),
+            Some(mgr) if mgr.is_capturing() => Ok(mgr.switch_them_source(effective)?),
             _ => Ok(()),
         }
     })
     .await
-    .map_err(|e| format!("Couldn't switch the audio source: {e}"))?
+    .map_err(|e| UserError::because("audio.switchSourceFailed", e))?
 }
 
 /// Set the source "Them" listens to. `meeting_only`: for the running meeting
@@ -116,11 +117,11 @@ async fn apply(app: AppHandle, effective: ThemAudioSource) -> Result<(), String>
 /// any choice made for the meeting. While a meeting runs the change applies at
 /// once, to "Them"'s capture alone.
 #[command]
-pub async fn set_them_audio_source(app: AppHandle, source: ThemAudioSource, meeting_only: bool) -> Result<(), String> {
+pub async fn set_them_audio_source(app: AppHandle, source: ThemAudioSource, meeting_only: bool) -> Result<(), UserError> {
     let source = normalized(source);
     let effective = {
         let state = app.state::<AppState>();
-        let mut held = state.them_source.lock().map_err(|_| "Audio source lock poisoned".to_string())?;
+        let mut held = state.them_source.lock().map_err(|_| UserError::busy())?;
         if meeting_only {
             held.meeting = Some(source);
         } else {
@@ -136,10 +137,10 @@ pub async fn set_them_audio_source(app: AppHandle, source: ThemAudioSource, meet
 /// `set_them_audio_source` it leaves a choice made for the running meeting
 /// alone, so a window that opens mid-meeting never undoes it.
 #[command]
-pub async fn sync_them_audio_source(app: AppHandle, source: ThemAudioSource) -> Result<(), String> {
+pub async fn sync_them_audio_source(app: AppHandle, source: ThemAudioSource) -> Result<(), UserError> {
     let effective = {
         let state = app.state::<AppState>();
-        let mut held = state.them_source.lock().map_err(|_| "Audio source lock poisoned".to_string())?;
+        let mut held = state.them_source.lock().map_err(|_| UserError::busy())?;
         held.saved = normalized(source);
         if held.meeting.is_some() {
             return Ok(());

@@ -21,6 +21,8 @@ fn event_notetaker_state() {
         meeting_id: "m1".into(),
         status: "on",
         reason: None,
+        reason_code: None,
+        reason_params: Default::default(),
         error_kind: None,
         can: vec!["update", "pause"],
         tokens_used: 4_200,
@@ -41,7 +43,9 @@ fn event_notetaker_state_finished_with_a_range_not_covered() {
     let s = RunSnapshot {
         meeting_id: "m1".into(),
         status: "finished",
-        reason: Some("Not covered: 02:00 to 40:00".into()),
+        reason: Some("Not covered: 02:00 to 40:00.".into()),
+        reason_code: Some("live.notCovered".into()),
+        reason_params: serde_json::json!({"from": "02:00", "to": "40:00"}).as_object().cloned().unwrap(),
         error_kind: None,
         can: vec!["update"],
         tokens_used: 4_200,
@@ -50,7 +54,7 @@ fn event_notetaker_state_finished_with_a_range_not_covered() {
         next_in_ms: None,
         model: model(),
         not_covered: Some(NotCovered { from_ms: 120_000, to_ms: 2_400_000 }),
-        ended: Some(Ended { kind: "out_of_time".into(), detail: None }),
+        ended: Some(Ended::new("out_of_time".into(), None)),
         moved_online: None,
     };
     assert_contract!("notetaker_state_finished", s);
@@ -62,6 +66,8 @@ fn event_brief_state() {
         meeting_id: "m1".into(),
         status: "paused",
         reason: Some("Usage limit reached, resets at 5pm".into()),
+        reason_code: None,
+        reason_params: Default::default(),
         error_kind: Some("plan_limit".into()),
         can: vec!["try_again"],
         tokens_used: 9_000,
@@ -178,12 +184,14 @@ fn event_notetaker_state_finished_kinds() {
     for (name, kind, detail) in [
         ("notetaker_state_finished_stopped", "stopped", None),
         ("notetaker_state_finished_interrupted", "interrupted", None),
-        ("notetaker_state_finished_other_meeting", "other_meeting", Some("Update notes again when it ends")),
+        ("notetaker_state_finished_other_meeting", "other_meeting", Some("Update notes again when it ends.")),
     ] {
         let s = RunSnapshot {
             meeting_id: "m1".into(),
             status: "finished",
             reason: Some("Not covered: 02:00 to 40:00".into()),
+            reason_code: None,
+            reason_params: Default::default(),
             error_kind: None,
             can: vec!["update"],
             tokens_used: 4_200,
@@ -192,7 +200,7 @@ fn event_notetaker_state_finished_kinds() {
             next_in_ms: None,
             model: None,
             not_covered: Some(NotCovered { from_ms: 120_000, to_ms: 2_400_000 }),
-            ended: Some(Ended { kind: kind.into(), detail: detail.map(String::from) }),
+            ended: Some(Ended::new(kind.into(), detail.map(String::from))),
             moved_online: None,
         };
         assert_contract!(name, s);
@@ -205,6 +213,8 @@ fn event_notetaker_state_finished_nothing_to_note() {
         meeting_id: "m1".into(),
         status: "finished",
         reason: None,
+        reason_code: None,
+        reason_params: Default::default(),
         error_kind: None,
         can: vec![],
         tokens_used: 900,
@@ -213,7 +223,7 @@ fn event_notetaker_state_finished_nothing_to_note() {
         next_in_ms: None,
         model: None,
         not_covered: None,
-        ended: Some(Ended { kind: "nothing_to_note".into(), detail: None }),
+        ended: Some(Ended::new("nothing_to_note".into(), None)),
         moved_online: None,
     };
     assert_contract!("notetaker_state_finished_nothing_to_note", s);

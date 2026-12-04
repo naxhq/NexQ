@@ -129,6 +129,37 @@ pub struct ConnectionStatusEvent {
     pub party: String,
     pub status: String, // "connecting", "connected", "error", "disconnected", "reconnecting", "paused" (muted)
     pub message: Option<String>,
+    /// The code of `message` in `backend.json` and its values, when the message is one NexQ words itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl ConnectionStatusEvent {
+    pub fn new(provider: &str, party: &str, status: &str, message: Option<String>) -> Self {
+        let coded = message.as_deref().map(crate::user_error::UserError::from).filter(|e| !e.code.is_empty());
+        Self {
+            provider: provider.to_string(),
+            party: party.to_string(),
+            status: status.to_string(),
+            message,
+            params: coded.as_ref().map(|e| e.params.clone()).filter(|p| !p.is_empty()),
+            code: coded.map(|e| e.code),
+        }
+    }
+
+    /// A status whose message is the coded `error` (the window words it in its own language).
+    pub fn with_error(provider: &str, party: &str, status: &str, error: &crate::user_error::UserError) -> Self {
+        Self {
+            provider: provider.to_string(),
+            party: party.to_string(),
+            status: status.to_string(),
+            message: Some(error.message.clone()),
+            code: Some(error.code.clone()).filter(|code| !code.is_empty()),
+            params: Some(error.params.clone()).filter(|params| !params.is_empty()),
+        }
+    }
 }
 
 /// Sample rate of the audio sent to Deepgram (`sample_rate=16000`, mono).
@@ -435,15 +466,33 @@ impl DeepgramSTT {
         message: Option<String>,
     ) {
         if let Some(ref handle) = app_handle {
-            let event = ConnectionStatusEvent {
-                provider: "deepgram".to_string(),
-                party: party.to_string(),
-                status: status.to_string(),
-                message,
-            };
+            let event = ConnectionStatusEvent::new("deepgram", party, status, message);
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("DeepgramSTT: Failed to emit status event: {}", e);
             }
+        }
+    }
+
+    /// Emit an error status whose message is a coded `UserError`.
+    fn emit_error(app_handle: &Option<tauri::AppHandle>, party: &str, error: &crate::user_error::UserError) {
+        if let Some(ref handle) = app_handle {
+            let event = ConnectionStatusEvent::with_error("deepgram", party, "error", error);
+            if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
+                log::warn!("DeepgramSTT: Failed to emit status event: {}", e);
+            }
+        }
+    }
+
+    /// Why connecting to Deepgram failed for good: the key is refused, the account is rate limited, or the connection failed.
+    fn connect_failure(error: &(dyn std::error::Error + 'static)) -> crate::user_error::UserError {
+        use crate::user_error::UserError;
+        let text = error.to_string();
+        if text.contains("401") || text.contains("Unauthorized") {
+            UserError::new("stt.keyRejected").with("provider", "Deepgram")
+        } else if text.contains("429") {
+            UserError::new("stt.rateLimited").with("provider", "Deepgram")
+        } else {
+            UserError::because("stt.connectFailed", text).with("provider", "Deepgram")
         }
     }
 
@@ -850,7 +899,7 @@ impl STTProvider for DeepgramSTT {
         self.pending_samples = 0;
 
         if self.api_key.is_empty() {
-            return Err("Deepgram API key not configured. Get a free API key at https://console.deepgram.com/signup.".into());
+            return Err(crate::user_error::UserError::new("stt.keyMissing").with("provider", "Deepgram").into());
         }
         if self.paused {
             // Flux, muted from the start: connect on the first unmute, not now.
@@ -883,21 +932,10 @@ impl STTProvider for DeepgramSTT {
                     retry_count += 1;
                     if retry_count > max_retries {
                         self.connection_state.store(3, Ordering::SeqCst);
-                        Self::emit_status(
-                            &self.app_handle,
-                            &self.party,
-                            "error",
-                            Some(format!("Failed after {} retries: {}", max_retries, e)),
-                        );
-
-                        // Provide specific error messages
-                        let err_str = e.to_string();
-                        if err_str.contains("401") || err_str.contains("Unauthorized") {
-                            return Err("Invalid Deepgram API key. Please check your key at https://console.deepgram.com/".into());
-                        } else if err_str.contains("429") {
-                            return Err("Deepgram rate limit exceeded. Please wait a moment and try again.".into());
-                        }
-                        return Err(format!("Failed to connect to Deepgram after {} retries: {}", max_retries, e).into());
+                        // The key refused, the rate limit or the connection that failed, as one coded message
+                        let failure = Self::connect_failure(e.as_ref());
+                        Self::emit_error(&self.app_handle, &self.party, &failure);
+                        return Err(failure.into());
                     }
 
                     let backoff = Duration::from_secs(
@@ -1022,7 +1060,7 @@ impl STTProvider for DeepgramSTT {
 
     async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
         if self.api_key.is_empty() {
-            return Err("No API key configured. Get a free key at https://console.deepgram.com/signup".into());
+            return Err(crate::user_error::UserError::new("stt.keyMissing").with("provider", "Deepgram").into());
         }
 
         log::info!("DeepgramSTT: Testing connection...");
@@ -1041,15 +1079,15 @@ impl STTProvider for DeepgramSTT {
             log::info!("DeepgramSTT: Connection test passed");
             Ok(true)
         } else if status.as_u16() == 401 {
-            Err("Invalid API key. Please check your Deepgram API key.".into())
+            Err(crate::user_error::UserError::new("stt.keyRejected").with("provider", "Deepgram").into())
         } else if status.as_u16() == 429 {
-            Err("Rate limited. Please wait a moment and try again.".into())
+            Err(crate::user_error::UserError::new("stt.rateLimited").with("provider", "Deepgram").into())
         } else {
             log::warn!(
                 "DeepgramSTT: Connection test failed with status {}",
                 status
             );
-            Err(format!("Connection test failed with status {}", status).into())
+            Err(crate::user_error::UserError::because("stt.connectionTestFailed", format!("HTTP {}", status)).into())
         }
     }
 

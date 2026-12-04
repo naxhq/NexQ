@@ -1293,7 +1293,7 @@ async fn fresh_install_live_notes_this_meeting_every_meeting_and_off_stays_off()
     assert!(!h.rt.notetaker_settings().enabled, "off on a fresh install");
     h.start_meeting("A");
     let err = h.rt.notetaker_start("A").unwrap_err();
-    assert!(err.contains("turned off"), "{err}");
+    assert!(err.message.contains("turned off"), "{err}");
     // the panel's "This meeting": set the settings, then start
     h.rt.patch_notetaker(&json!({"enabled": true, "scope": "meeting"})).unwrap();
     h.rt.notetaker_start("A").unwrap();
@@ -1345,7 +1345,7 @@ async fn fresh_install_brief_follows_only_the_workspace_switch_and_off_stays_off
     let m = make_meeting(&h, &ws);
     h.start_meeting(&m);
     let err = h.rt.brief_start(&m).unwrap_err();
-    assert!(err.contains("off in this workspace"), "{err}");
+    assert!(err.message.contains("off in this workspace"), "{err}");
     // the panel's "Turn on the brief": update_workspace({brief_enabled: true}), then brief_start
     set_workspace(&h, &ws, crate::workspace::types::WorkspacePatch { brief_enabled: Some(true), ..Default::default() });
     h.rt.brief_start(&m).unwrap();
@@ -1498,7 +1498,7 @@ async fn pause_resume_and_update_after_stop_are_never_silent_no_ops() {
     h.rt.notetaker_stop("m1");
     until("actor ended", || h.rt.inner.lock().unwrap().notes.get("m1").is_none()).await;
     let e = h.rt.notetaker_update_now("m1").unwrap_err();
-    assert!(e.contains("Nothing new"), "it started again and says there is nothing to add: {e}");
+    assert!(e.message.contains("Nothing new"), "it started again and says there is nothing to add: {e}");
     assert!(h.rt.inner.lock().unwrap().notes.get("m1").is_some(), "update after stop starts it again");
     h.speak("m1", 150, 50_000).await;
     h.rt.notetaker_update_now("m1").unwrap();
@@ -1507,7 +1507,7 @@ async fn pause_resume_and_update_after_stop_are_never_silent_no_ops() {
     h.rt.patch_notetaker(&json!({"enabled": false})).unwrap();
     until("gone", || h.rt.inner.lock().unwrap().notes.get("m1").map(|x| x.finished.load(Ordering::SeqCst)).unwrap_or(true)).await;
     let e = h.rt.notetaker_update_now("m1").unwrap_err();
-    assert!(e.contains("turned off"), "{e}");
+    assert!(e.message.contains("turned off"), "{e}");
 }
 
 #[tokio::test]
@@ -1541,7 +1541,8 @@ async fn the_getters_answer_when_nothing_runs_and_say_why() {
     h.start_meeting("m1");
     let st = h.rt.notetaker_state("m1").await;
     assert_eq!(st["status"], "off");
-    assert_eq!(st["reason"], "Live notes are turned off");
+    assert_eq!(st["reason"], "Live notes are turned off.");
+    assert_eq!(st["reason_code"], "live.notesOff");
     assert_eq!(can_of(&st), vec!["start".to_string()]);
     // a workspace with the brief off: the reason is the switch
     let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "NoBrief", false, false) };
@@ -1618,7 +1619,7 @@ async fn automatic_memory_runs_stay_under_the_cap_and_say_so() {
         }
     }
     let e = super::memory::suggest(h.rt.deps(), &ws, &m, Some(5)).await.unwrap_err();
-    assert!(e.contains("cap"), "{e}");
+    assert!(e.message.contains("cap"), "{e}");
     assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing was sent over the cap");
     assert!(super::memory::suggest(h.rt.deps(), &ws, &m, Some(100_000)).await.is_ok());
     assert_eq!(h.fake.count(AiPurpose::Memory), 1);
@@ -1634,11 +1635,11 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
     { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
     // the automatic run after the meeting: refused, whatever the flag says
     let e = super::memory::suggest_with(h.rt.deps(), &ws, &m, Some(100_000), true).await.unwrap_err();
-    assert_eq!(e, crate::ai_privacy::REFUSAL);
+    assert_eq!(e.message, crate::ai_privacy::REFUSAL);
     assert!(super::memory::suggest(h.rt.deps(), &ws, &m, Some(100_000)).await.is_err());
     // a click without the yes: refused
     let e = h.rt.suggest_memory_asked(&ws, &m, false).await.unwrap_err();
-    assert_eq!(e, crate::ai_privacy::NEEDS_OK);
+    assert_eq!(e.message, crate::ai_privacy::NEEDS_OK);
     assert!(h.rt.suggest_memory(&ws, &m).await.is_err());
     assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing was sent");
     // a click after the window asked and the person said yes
@@ -1718,10 +1719,10 @@ async fn update_and_keep_going_on_the_notes_of_a_private_meeting_need_the_yes_of
     { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
     let cap_before = h.rt.deps().db.load_notes(&m).unwrap().cap;
     // without the yes (a call from nowhere, or a window that did not ask): refused, nothing sent, nothing changed
-    assert_eq!(h.rt.notetaker_update_now(&m).unwrap_err(), crate::ai_privacy::NEEDS_OK);
-    assert_eq!(h.rt.notetaker_update_now_asked(&m, false).unwrap_err(), crate::ai_privacy::NEEDS_OK);
-    assert_eq!(h.rt.notetaker_continue(&m).unwrap_err(), crate::ai_privacy::NEEDS_OK);
-    assert_eq!(h.rt.notetaker_continue_asked(&m, false).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_update_now(&m).unwrap_err().message, crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_update_now_asked(&m, false).unwrap_err().message, crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_continue(&m).unwrap_err().message, crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_continue_asked(&m, false).unwrap_err().message, crate::ai_privacy::NEEDS_OK);
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(h.fake.count(AiPurpose::Notes), 0, "nothing was sent");
     assert_eq!(h.rt.deps().db.load_notes(&m).unwrap().cap, cap_before, "a no does not raise the limit");
@@ -1734,7 +1735,7 @@ async fn update_and_keep_going_on_the_notes_of_a_private_meeting_need_the_yes_of
     { let c = h2.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m2, true).unwrap(); }
     let doc = h2.rt.deps().db.load_notes(&m2).unwrap().doc;
     h2.rt.deps().db.save_notes(&m2, &doc, "cap_reached", 120_000, 120_000).unwrap();
-    assert_eq!(h2.rt.notetaker_continue_asked(&m2, false).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h2.rt.notetaker_continue_asked(&m2, false).unwrap_err().message, crate::ai_privacy::NEEDS_OK);
     assert_eq!(h2.rt.deps().db.load_notes(&m2).unwrap().cap, 120_000);
     h2.rt.notetaker_continue_asked(&m2, true).unwrap();
     assert!(h2.rt.deps().db.load_notes(&m2).unwrap().cap > 120_000, "the yes raised the limit");
@@ -1851,9 +1852,9 @@ async fn suggesting_for_a_meeting_filed_in_no_workspace_is_refused_before_any_ca
     { let c = h.conn.lock().unwrap(); c.execute("UPDATE meetings SET workspace_id = 'gone-ws' WHERE id = ?1", [&m]).unwrap(); }
     for cap in [None, Some(100_000)] {
         let e = super::memory::suggest(h.rt.deps(), &ws, &m, cap).await.unwrap_err();
-        assert!(e.contains("not filed"), "{e}");
+        assert!(e.message.contains("not filed"), "{e}");
         let e = super::memory::suggest(h.rt.deps(), "gone-ws", &m, cap).await.unwrap_err();
-        assert!(e.contains("not filed"), "{e}");
+        assert!(e.message.contains("not filed"), "{e}");
     }
     assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing was sent");
 }
@@ -1939,7 +1940,7 @@ async fn update_now_runs_with_any_new_words_and_otherwise_says_nothing_new() {
     h.start_meeting("m1");
     h.rt.notetaker_start("m1").unwrap();
     let e = h.rt.notetaker_update_now("m1").unwrap_err();
-    assert!(e.contains("Nothing new"), "{e}");
+    assert!(e.message.contains("Nothing new"), "{e}");
     assert_eq!(h.fake.count(AiPurpose::Notes), 0);
     // 22 words are below the automatic threshold, but Update now takes them
     say(&h, "m1", 22, 4_000, 1_000).await;
@@ -1948,7 +1949,7 @@ async fn update_now_runs_with_any_new_words_and_otherwise_says_nothing_new() {
     until("the manual run", || h.fake.count(AiPurpose::Notes) == 1).await;
     // and nothing is left to add now
     tokio::time::sleep(Duration::from_millis(80)).await;
-    assert!(h.rt.notetaker_update_now("m1").unwrap_err().contains("Nothing new"));
+    assert!(h.rt.notetaker_update_now("m1").unwrap_err().message.contains("Nothing new"));
 }
 
 #[tokio::test]
@@ -2070,7 +2071,7 @@ async fn memory_chunks_follow_the_provider_too_and_the_brief_label_is_the_next_r
     assert_eq!(providers(&h), vec!["A", "B"]);
     *h.fake.active.lock().unwrap() = "none".into();
     let e = super::memory::suggest(h.rt.deps(), &ws, &m, None).await.unwrap_err();
-    assert!(e.contains("No AI provider"), "{e}");
+    assert!(e.message.contains("No AI provider"), "{e}");
     assert_eq!(providers(&h).len(), 2);
 }
 
@@ -2112,7 +2113,7 @@ async fn the_range_not_covered_is_saved_survives_the_end_and_is_updated_from_the
     let other = make_meeting(&h, &ws);
     h.start_meeting(&other);
     let e = h.rt.notetaker_update_now(&m).unwrap_err();
-    assert!(e.contains("Another meeting is live"), "{e}");
+    assert!(e.message.contains("Another meeting is live"), "{e}");
     assert_eq!(h.fake.count(AiPurpose::Notes), 0);
     *h.live.lock().unwrap() = None;
     // now it runs on the saved transcript, for the uncovered part
@@ -2127,7 +2128,7 @@ async fn the_range_not_covered_is_saved_survives_the_end_and_is_updated_from_the
     .await;
     let st = h.rt.notetaker_state(&m).await;
     assert!(st["not_covered"].is_null(), "{st}");
-    assert!(h.rt.notetaker_update_now(&m).unwrap_err().contains("Nothing new"));
+    assert!(h.rt.notetaker_update_now(&m).unwrap_err().message.contains("Nothing new"));
 }
 
 #[tokio::test]
@@ -2339,7 +2340,7 @@ async fn stopping_at_the_limit_is_saved_as_limit_and_keep_going_after_the_end_co
     assert_eq!(st["ended"]["kind"], "limit", "{st}");
     assert!(can_of(&st).contains(&"keep_going".to_string()) && can_of(&st).contains(&"update".to_string()), "{st}");
     let e = h2.rt.notetaker_update_now("m1").unwrap_err();
-    assert!(e.contains("Keep going"), "{e}");
+    assert!(e.message.contains("Keep going"), "{e}");
     assert_eq!(h2.fake.count(AiPurpose::Notes), 0);
     // one press raises the limit and covers everything left
     h2.rt.notetaker_continue("m1").unwrap();
@@ -2678,12 +2679,12 @@ async fn an_update_of_manual_notes_is_refused_at_the_limit_and_while_another_mee
     // another meeting is live: refused with the reason, nothing runs
     h.start_meeting("other");
     let e = h.rt.notetaker_update_now("m1").unwrap_err();
-    assert!(e.contains("Another meeting is live"), "{e}");
+    assert!(e.message.contains("Another meeting is live"), "{e}");
     *h.live.lock().unwrap() = None;
     // at the limit: refused with Keep going in the message, not a silent no-op
     h.rt.deps().db.save_notes("m1", &h.rt.deps().db.load_notes("m1").unwrap().doc, "done", 9_000, 5_000).unwrap();
     let e = h.rt.notetaker_update_now("m1").unwrap_err();
-    assert!(e.contains("Keep going"), "{e}");
+    assert!(e.message.contains("Keep going"), "{e}");
     assert_eq!(h.fake.count(AiPurpose::Notes), 0);
 }
 

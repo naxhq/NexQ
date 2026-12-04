@@ -3,6 +3,7 @@
 //! context. Each call reads the database fresh through its own connection. A
 //! read that fails is an error (the pass then leaves the index as it is).
 
+use crate::user_error::UserError;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
@@ -17,8 +18,8 @@ pub struct WorkspaceIndexProvider {
 }
 
 impl WorkspaceIndexProvider {
-    fn conn(&self) -> Result<Connection, String> {
-        crate::db::open_reader(&self.db_path).map_err(|e| format!("Couldn't open the database: {e}"))
+    fn conn(&self) -> Result<Connection, UserError> {
+        crate::db::open_reader(&self.db_path).map_err(UserError::db_write)
     }
 }
 

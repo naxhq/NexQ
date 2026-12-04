@@ -21,6 +21,7 @@ import { showToast } from "../stores/toastStore";
 import { meetingEndRoute } from "../lib/windows";
 import { compareVersions } from "../lib/changelog";
 import i18n from "../i18n";
+import { backendTextNow } from "../lib/backendMessage";
 import {
   checkForUpdate,
   downloadUpdate,
@@ -373,7 +374,7 @@ export function useUpdater(): void {
 
     onUpdateDownloadFailed((e) => {
       if (useUpdaterStore.getState().phase === "downloading") {
-        useUpdaterStore.getState().failDownload(e.message);
+        useUpdaterStore.getState().failDownload(backendTextNow(e));
       }
     }).then(keep);
 

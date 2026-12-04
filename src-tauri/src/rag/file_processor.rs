@@ -1,4 +1,5 @@
 use crate::context::file_loader;
+use crate::user_error::UserError;
 
 /// Extract text from a file based on its type.
 ///
@@ -6,16 +7,13 @@ use crate::context::file_loader;
 /// - "pdf" → `context::extract_text` (the PDF parser behind a panic guard)
 /// - "txt" or "md" → `file_loader::load_text_file`
 /// - "docx" → `extract_docx_text` (simple XML parsing of OOXML)
-pub fn extract_text(file_path: &str, file_type: &str) -> Result<String, String> {
+pub fn extract_text(file_path: &str, file_type: &str) -> Result<String, UserError> {
     match file_type.to_lowercase().as_str() {
         // the PDF parser is contained, so a file it chokes on is an error and not a crash
         "pdf" => crate::context::extract_text("pdf", file_path),
         "txt" | "md" | "note" => file_loader::load_text_file(file_path),
         "docx" => extract_docx_text(file_path),
-        other => Err(format!(
-            "Unsupported file type for text extraction: {}",
-            other
-        )),
+        other => Err(UserError::new("library.unsupportedType").with("extension", other)),
     }
 }
 
@@ -24,9 +22,9 @@ pub fn extract_text(file_path: &str, file_type: &str) -> Result<String, String> 
 /// Opens the file as a ZIP archive, reads `word/document.xml`,
 /// and extracts text content from `<w:t>` elements using simple
 /// string parsing (no full XML parser dependency).
-pub fn extract_docx_text(file_path: &str) -> Result<String, String> {
+pub fn extract_docx_text(file_path: &str) -> Result<String, UserError> {
     let file = std::fs::File::open(file_path)
-        .map_err(|e| format!("Failed to open DOCX file '{}': {}", file_path, e))?;
+        .map_err(|e| UserError::because("library.readFailed", e))?;
     docx_from_reader(file)
 }
 
@@ -40,31 +38,31 @@ const MAX_DOCX_RATIO: u64 = 400;
 /// Extract text from DOCX bytes, with bounds against zip bombs: entry count,
 /// the declared size and ratio of the document part, and a hard cap on what
 /// is actually read from it.
-pub fn extract_docx_text_bytes(bytes: &[u8]) -> Result<String, String> {
+pub fn extract_docx_text_bytes(bytes: &[u8]) -> Result<String, UserError> {
     docx_from_reader(std::io::Cursor::new(bytes))
 }
 
-fn docx_from_reader<R: std::io::Read + std::io::Seek>(reader: R) -> Result<String, String> {
+fn docx_from_reader<R: std::io::Read + std::io::Seek>(reader: R) -> Result<String, UserError> {
     use std::io::Read;
     let mut archive = zip::ZipArchive::new(reader)
-        .map_err(|e| format!("Failed to read DOCX as ZIP archive: {}", e))?;
+        .map_err(|e| UserError::because("library.wordUnreadable", e))?;
     if archive.len() > MAX_DOCX_ENTRIES {
-        return Err("This Word file has too many parts".to_string());
+        return Err(UserError::new("library.wordTooComplex"));
     }
     let document_xml = archive
         .by_name("word/document.xml")
-        .map_err(|e| format!("DOCX missing word/document.xml: {}", e))?;
+        .map_err(|e| UserError::because("library.wordUnreadable", e))?;
     let (size, packed) = (document_xml.size(), document_xml.compressed_size().max(1));
     if size > MAX_DOCX_XML || (size > 1024 * 1024 && size / packed > MAX_DOCX_RATIO) {
-        return Err("This Word file expands to too much data".to_string());
+        return Err(UserError::new("library.wordTooBig"));
     }
     let mut raw = Vec::new();
     document_xml
         .take(MAX_DOCX_XML + 1)
         .read_to_end(&mut raw)
-        .map_err(|e| format!("Failed to read document.xml: {}", e))?;
+        .map_err(|e| UserError::because("library.wordUnreadable", e))?;
     if raw.len() as u64 > MAX_DOCX_XML {
-        return Err("This Word file expands to too much data".to_string());
+        return Err(UserError::new("library.wordTooBig"));
     }
     let xml_content = String::from_utf8_lossy(&raw);
     Ok(parse_docx_xml(&xml_content))
@@ -190,7 +188,7 @@ mod tests {
     fn test_extract_text_unsupported() {
         let result = extract_text("test.xyz", "xyz");
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("Unsupported"));
+        assert_eq!(result.unwrap_err().code, "library.unsupportedType");
     }
 
     fn zip_of(entry: &str, body: &[u8], count: usize) -> Vec<u8> {
@@ -216,9 +214,9 @@ mod tests {
         // 40 MB of one repeated byte packs to a few dozen KB: past the ratio and size limits
         let bomb = zip_of("word/document.xml", &vec![b'a'; 40 * 1024 * 1024], 0);
         assert!(bomb.len() < 200_000, "{}", bomb.len());
-        assert!(extract_docx_text_bytes(&bomb).unwrap_err().contains("too much"));
+        assert!(extract_docx_text_bytes(&bomb).unwrap_err().message.contains("too much"));
         let many = zip_of("word/document.xml", b"<w:t>x</w:t>", MAX_DOCX_ENTRIES + 5);
-        assert!(extract_docx_text_bytes(&many).unwrap_err().contains("too many"));
+        assert!(extract_docx_text_bytes(&many).unwrap_err().code == "library.wordTooComplex");
         assert!(extract_docx_text_bytes(b"PK\x03\x04 junk").is_err());
     }
 }

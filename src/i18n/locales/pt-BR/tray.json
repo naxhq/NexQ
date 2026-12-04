@@ -24,5 +24,6 @@
   "tipIndexingWithText": "NexQ: {{text}}",
   "dialogAddMeeting": "Adicionar uma reunião a partir de uma gravação",
   "dialogMediaFilter": "Áudio e vídeo",
-  "dialogExportFolder": "Escolher uma pasta para as reuniões exportadas"
+  "dialogExportFolder": "Escolher uma pasta para as reuniões exportadas",
+  "windowMeetingDetected": "NexQ: reunião detectada"
 }

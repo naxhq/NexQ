@@ -9,6 +9,7 @@ import { showToast } from "../../stores/toastStore";
 import { ProviderRadioGroup } from "../import/ProviderRadioGroup";
 import { chooseProvider, optionKey, uploadTargets } from "../import/importForm";
 import { hintClass } from "../../workspace/styles";
+import { retranscribeReason } from "./versionText";
 import { intlLocale, useLanguage, useT } from "../../i18n";
 
 interface Props {
@@ -83,7 +84,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted, 
   const them_ = options.find((o) => optionKey(o) === themKey) ?? null;
   const you_ = separate ? options.find((o) => optionKey(o) === youKey) ?? null : them_;
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);
-  const unavailable = info && !info.available ? info.reason : null;
+  const unavailable = retranscribeReason(info);
   const uploadsTo = uploadTargets([them_, split ? you_ : null]);
   const uploads = uploadsTo !== "";
   const canStart = !!them_ && !!you_ && !unavailable && !starting;

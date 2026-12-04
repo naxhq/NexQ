@@ -90,7 +90,7 @@ export function WorkspaceHome({
         const skipped = allSkipped.filter((p) => !isMediaPath(p));
         if (paths.length === 0 && skipped.length === 0) return;
         addFilesToWorkspace(paths, open.id).then((r) => {
-          const said = describeAdd(r.added, r.failed.length, skipped.length, r.failed[0]?.error);
+          const said = describeAdd(r.added, r.failed.length, skipped.length, r.failed[0]);
           if (r.added > 0) showToast(t("shell.added", { count: r.added, name: openName }), "success");
           if (said) showToast(said, "warning");
         });

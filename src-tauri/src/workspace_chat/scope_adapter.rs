@@ -3,6 +3,7 @@
 //! material (documents, folders, context talking points) of home,
 //! borrowed and General as `scope_for` decides.
 
+use crate::user_error::UserError;
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::{params, Connection};
@@ -37,14 +38,14 @@ fn parse_ms(s: &str) -> Option<i64> {
 }
 
 /// All meetings filed in a workspace, newest first.
-pub fn home_meetings(conn: &Connection, workspace_id: &str) -> Result<Vec<HomeMeeting>, String> {
+pub fn home_meetings(conn: &Connection, workspace_id: &str) -> Result<Vec<HomeMeeting>, UserError> {
     let mut stmt = conn
         .prepare(
             "SELECT id, title, start_time, duration_seconds,
                     CASE WHEN summary IS NOT NULL AND summary != '' THEN 1 ELSE 0 END
              FROM meetings WHERE workspace_id = ?1 ORDER BY start_time DESC, id",
         )
-        .map_err(|e| format!("Couldn't read the meetings: {e}"))?;
+        .map_err(UserError::db_read)?;
     let rows = stmt
         .query_map(params![workspace_id], |r| {
             Ok(HomeMeeting {
@@ -55,14 +56,14 @@ pub fn home_meetings(conn: &Connection, workspace_id: &str) -> Result<Vec<HomeMe
                 summary: r.get::<_, i64>(4)? != 0,
             })
         })
-        .map_err(|e| format!("Couldn't read the meetings: {e}"))?;
-    rows.collect::<Result<_, _>>().map_err(|e| format!("Couldn't read the meetings: {e}"))
+        .map_err(UserError::db_read)?;
+    rows.collect::<Result<_, _>>().map_err(UserError::db_read)
 }
 
 /// The folders of the scope: every folder linked to a workspace the scope draws
 /// material from is used (indexed and searched). Removing a folder from the
 /// Library is how to stop using it.
-pub fn scope_folders(_conn: &Connection, eff: &EffectiveScope) -> Result<Vec<String>, String> {
+pub fn scope_folders(_conn: &Connection, eff: &EffectiveScope) -> Result<Vec<String>, UserError> {
     Ok(eff.folder_ids.clone())
 }
 
@@ -77,7 +78,7 @@ fn search_scope(eff: &EffectiveScope, meetings: &[String], folders: &[String], e
 }
 
 /// The scope of a chat.
-pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String> {
+pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, UserError> {
     let eff = scope_for_home(conn, &chat.chat.workspace_id, &[])?;
     let choices: HashMap<String, bool> = store::meeting_choices(conn, &chat.chat.workspace_id, &chat.chat.id)?;
     let prefs = store::list_item_prefs(conn, &chat.chat.id)?;
@@ -114,7 +115,7 @@ pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String
 }
 
 /// The scope of a plain workspace search (its own meetings, nothing switched off).
-pub fn workspace_search_scope(conn: &Connection, workspace_id: &str) -> Result<SearchScope, String> {
+pub fn workspace_search_scope(conn: &Connection, workspace_id: &str) -> Result<SearchScope, UserError> {
     let eff = scope_for_home(conn, workspace_id, &[])?;
     let ids: Vec<String> = home_meetings(conn, workspace_id)?.into_iter().map(|m| m.id).collect();
     let folders = scope_folders(conn, &eff)?;
@@ -129,8 +130,8 @@ pub struct IndexedSizes {
     pub cards: HashMap<String, String>,
 }
 
-pub fn indexed_sizes(conn: &Connection, scope: &SearchScope) -> Result<IndexedSizes, String> {
-    let e = |x: rusqlite::Error| format!("Couldn't read the index: {x}");
+pub fn indexed_sizes(conn: &Connection, scope: &SearchScope) -> Result<IndexedSizes, UserError> {
+    let e = UserError::db_read;
     let mut transcript_tokens = HashMap::new();
     {
         let mut stmt = conn

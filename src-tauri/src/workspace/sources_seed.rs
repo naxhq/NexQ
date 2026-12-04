@@ -7,6 +7,7 @@
 //! push lacks (a default config, a failed load) shows as missing, and only the
 //! explicit removal of an item (`remove_library_item`) deletes its memberships.
 
+use crate::user_error::UserError;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
@@ -17,24 +18,16 @@ use super::types::{ItemKind, GENERAL_ID};
 
 const MARKER: &str = "workspaces_sources_seeded";
 
-fn err(what: &str, e: impl std::fmt::Display) -> String {
-    format!("{what}: {e}")
-}
-
-fn tx_err(e: impl std::fmt::Display) -> String {
-    err("Couldn't update the workspaces", e)
-}
-
 /// Seeds General once (marker) from the first push that is real: one with
 /// something in it, or one the webview says came after its store finished
 /// loading (`loaded`). A default or failed-load push (empty, not loaded) sets
 /// nothing, so the real config that follows is still seeded. Nothing else
 /// happens on a push: memberships are never removed here.
-pub fn sync_with_config(conn: &Connection, cfg: &PersonalSourcesConfig, loaded: bool) -> Result<(), String> {
-    let tx = crate::db::immediate_tx(conn).map_err(tx_err)?;
+pub fn sync_with_config(conn: &Connection, cfg: &PersonalSourcesConfig, loaded: bool) -> Result<(), UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let seeded: bool = tx
         .query_row("SELECT EXISTS(SELECT 1 FROM app_state WHERE key = ?1)", params![MARKER], |row| row.get(0))
-        .map_err(tx_err)?;
+        .map_err(UserError::db_write)?;
     let real = loaded || !config_ids(cfg).is_empty();
     if !seeded && real {
         let now = now_ms();
@@ -43,11 +36,11 @@ pub fn sync_with_config(conn: &Connection, cfg: &PersonalSourcesConfig, loaded: 
                 "INSERT OR IGNORE INTO workspace_items (workspace_id, kind, ref_id, added_at) VALUES (?1, ?2, ?3, ?4)",
                 params![GENERAL_ID, kind.as_str(), id, now],
             )
-            .map_err(tx_err)?;
+            .map_err(UserError::db_write)?;
         }
-        tx.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, '1')", params![MARKER]).map_err(tx_err)?;
+        tx.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, '1')", params![MARKER]).map_err(UserError::db_write)?;
     }
-    tx.commit().map_err(tx_err)
+    tx.commit().map_err(UserError::db_write)
 }
 
 fn config_ids(cfg: &PersonalSourcesConfig) -> Vec<(ItemKind, String)> {
@@ -72,10 +65,10 @@ pub struct FilingItem {
 
 /// Refuses a filing whose workspace is unknown or archived (checked before
 /// anything is saved).
-pub fn check_filing(conn: &Connection, filing: &Filing) -> Result<(), String> {
+pub fn check_filing(conn: &Connection, filing: &Filing) -> Result<(), UserError> {
     let ws = super::store::get_workspace(conn, &filing.workspace_id)?;
     if ws.archived {
-        return Err(format!("\"{}\" is archived", ws.name));
+        return Err(UserError::new("workspace.isArchived").with("name", ws.name.as_str()));
     }
     Ok(())
 }
@@ -85,7 +78,7 @@ pub fn check_filing(conn: &Connection, filing: &Filing) -> Result<(), String> {
 /// item already in another workspace is linked here too: a server or folder
 /// exists once in Settings, and adding what is already there only links it.
 /// Returns how many were newly filed here.
-pub fn file_explicit(conn: &Connection, cfg: &PersonalSourcesConfig, filing: &Filing) -> Result<usize, String> {
+pub fn file_explicit(conn: &Connection, cfg: &PersonalSourcesConfig, filing: &Filing) -> Result<usize, UserError> {
     check_filing(conn, filing)?;
     let mut filed = 0;
     for item in &filing.items {
@@ -98,7 +91,7 @@ pub fn file_explicit(conn: &Connection, cfg: &PersonalSourcesConfig, filing: &Fi
                 params![filing.workspace_id, item.kind.as_str(), item.ref_id],
                 |row| row.get(0),
             )
-            .map_err(tx_err)?;
+            .map_err(UserError::db_read)?;
         if here {
             continue;
         }
@@ -116,14 +109,14 @@ pub fn remove_item_everywhere(
     cfg: &PersonalSourcesConfig,
     kind: ItemKind,
     ref_id: &str,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     if kind != ItemKind::Document && is_configured(cfg, kind, ref_id) {
-        return Err("This item is still in your sources".to_string());
+        return Err(UserError::new("workspace.itemStillInSources"));
     }
     super::store::remove_memberships(conn, kind, ref_id)?;
     // What was indexed from a folder that is gone goes with it.
     if kind == ItemKind::Folder {
-        super::purge::purge_search_rows(conn, "folder", ref_id)?;
+        super::purge::purge_search_rows(conn, "folder", ref_id).map_err(UserError::db_write)?;
     }
     Ok(())
 }
@@ -134,26 +127,26 @@ pub fn remove_item_everywhere(
 /// and "search its text" win, the kept label is kept unless it has none). What
 /// was indexed from a dropped folder goes; the kept one's index stays.
 /// Idempotent. Returns how many rows moved or merged.
-pub fn repoint_duplicates(conn: &Connection, kind: ItemKind, map: &[(String, String)]) -> Result<usize, String> {
+pub fn repoint_duplicates(conn: &Connection, kind: ItemKind, map: &[(String, String)]) -> Result<usize, UserError> {
     repoint_all(conn, &[(kind, map)])
 }
 
 /// [`repoint_duplicates`] for several kinds at once, in one transaction: either
 /// every dropped item's links move or none does.
-pub fn repoint_all(conn: &Connection, maps: &[(ItemKind, &[(String, String)])]) -> Result<usize, String> {
+pub fn repoint_all(conn: &Connection, maps: &[(ItemKind, &[(String, String)])]) -> Result<usize, UserError> {
     if maps.iter().all(|(kind, map)| map.is_empty() || *kind == ItemKind::Document) {
         return Ok(0);
     }
-    let tx = crate::db::immediate_tx(conn).map_err(tx_err)?;
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let mut changed = 0;
     for (kind, map) in maps {
         changed += repoint_in(&tx, *kind, map)?;
     }
-    tx.commit().map_err(tx_err)?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(changed)
 }
 
-fn repoint_in(tx: &Connection, kind: ItemKind, map: &[(String, String)]) -> Result<usize, String> {
+fn repoint_in(tx: &Connection, kind: ItemKind, map: &[(String, String)]) -> Result<usize, UserError> {
     if map.is_empty() || kind == ItemKind::Document {
         return Ok(0);
     }
@@ -166,11 +159,11 @@ fn repoint_in(tx: &Connection, kind: ItemKind, map: &[(String, String)]) -> Resu
         let rows: Vec<(String, Option<String>, i64, i64, i64)> = {
             let mut stmt = tx
                 .prepare("SELECT workspace_id, label, pinned, index_opt_in, added_at FROM workspace_items WHERE kind = ?1 AND ref_id = ?2")
-                .map_err(tx_err)?;
+                .map_err(UserError::db_read)?;
             let found = stmt
                 .query_map(params![kind_text, dropped], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
-                .map_err(tx_err)?;
-            found.collect::<Result<_, _>>().map_err(tx_err)?
+                .map_err(UserError::db_read)?;
+            found.collect::<Result<_, _>>().map_err(UserError::db_read)?
         };
         for (workspace_id, label, pinned, opt_in, added_at) in rows {
             let has_kept: bool = tx
@@ -179,7 +172,7 @@ fn repoint_in(tx: &Connection, kind: ItemKind, map: &[(String, String)]) -> Resu
                     params![workspace_id, kind_text, kept],
                     |r| r.get(0),
                 )
-                .map_err(tx_err)?;
+                .map_err(UserError::db_read)?;
             if has_kept {
                 tx.execute(
                     "UPDATE workspace_items SET label = COALESCE(label, ?4), pinned = MAX(pinned, ?5),
@@ -187,18 +180,18 @@ fn repoint_in(tx: &Connection, kind: ItemKind, map: &[(String, String)]) -> Resu
                      WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3",
                     params![workspace_id, kind_text, kept, label, pinned, opt_in, added_at],
                 )
-                .map_err(tx_err)?;
+                .map_err(UserError::db_write)?;
                 tx.execute(
                     "DELETE FROM workspace_items WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3",
                     params![workspace_id, kind_text, dropped],
                 )
-                .map_err(tx_err)?;
+                .map_err(UserError::db_write)?;
             } else {
                 tx.execute(
                     "UPDATE workspace_items SET ref_id = ?4 WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3",
                     params![workspace_id, kind_text, dropped, kept],
                 )
-                .map_err(tx_err)?;
+                .map_err(UserError::db_write)?;
             }
             changed += 1;
         }
@@ -206,18 +199,18 @@ fn repoint_in(tx: &Connection, kind: ItemKind, map: &[(String, String)]) -> Resu
             // A chat's pin or exclude of a folder follows the folder that stays.
             let has_prefs: bool = tx
                 .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'workspace_chat_item_prefs')", [], |r| r.get(0))
-                .map_err(tx_err)?;
+                .map_err(UserError::db_read)?;
             if has_prefs {
                 changed += tx
                     .execute(
                         "UPDATE OR IGNORE workspace_chat_item_prefs SET ref_id = ?1 WHERE kind = 'folder' AND ref_id = ?2",
                         params![kept, dropped],
                     )
-                    .map_err(tx_err)?;
+                    .map_err(UserError::db_write)?;
                 tx.execute("DELETE FROM workspace_chat_item_prefs WHERE kind = 'folder' AND ref_id = ?1", params![dropped])
-                    .map_err(tx_err)?;
+                    .map_err(UserError::db_write)?;
             }
-            super::purge::purge_search_rows(tx, "folder", dropped)?;
+            super::purge::purge_search_rows(tx, "folder", dropped).map_err(UserError::db_write)?;
         }
     }
     Ok(changed)

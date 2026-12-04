@@ -106,12 +106,12 @@ pub(crate) fn fill_flags(conn: &Connection, items: &mut [crate::db::meetings::Me
 
 /// Turns the switch on or off. A private meeting is never sent to a model; its saved
 /// summary and plain extract stay on the PC, and a context never includes them.
-pub fn set_private(conn: &Connection, meeting_id: &str, private: bool) -> Result<(), String> {
+pub fn set_private(conn: &Connection, meeting_id: &str, private: bool) -> Result<(), crate::user_error::UserError> {
     let rows = conn
         .execute("UPDATE meetings SET ai_private = ?1 WHERE id = ?2", params![private as i64, meeting_id])
-        .map_err(|e| format!("Couldn't change the privacy of this meeting: {e}"))?;
+        .map_err(crate::user_error::UserError::db_write)?;
     if rows == 0 {
-        return Err("This meeting no longer exists".to_string());
+        return Err(crate::user_error::UserError::new("meeting.gone"));
     }
     Ok(())
 }

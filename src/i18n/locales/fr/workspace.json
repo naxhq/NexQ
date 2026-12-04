@@ -201,6 +201,7 @@
     "missing": "Introuvable. Le fichier a été déplacé ou supprimé.",
     "off": "Désactivé dans les paramètres",
     "unreadable": "Illisible",
+    "needsSignIn": "Connexion requise",
     "reading": "Lecture de son texte",
     "indexingOf": "Indexation de {{done}} sur {{total}}",
     "indexing": "Indexation",

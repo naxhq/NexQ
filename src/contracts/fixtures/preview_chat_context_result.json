@@ -115,6 +115,13 @@
   ],
   "mode": "tools",
   "notices": [
+    {
+      "code": "chat.noteSessionHolds",
+      "message": "This chat's session already holds 1200 tokens (instructions, pinned items and the material that fits); only your question and what is new goes in this turn.",
+      "params": {
+        "tokens": 1200
+      }
+    },
     "This conversation continues in an earlier session; that session holds its context."
   ],
   "omitted": 2,

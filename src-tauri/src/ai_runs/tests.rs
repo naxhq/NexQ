@@ -175,7 +175,7 @@ async fn a_tool_round_runs_on_the_models_own_key_and_a_refusal_is_remembered_for
     assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
     // a refusal after tools were used is a failure of this answer, not a verdict on the model
     let err = r.runs.tool_round(&sel("openai", "gpt-x"), tool_round(false, "hi")).await;
-    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::Other { .. }))), "{err:?}");
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::Coded(ref e))) if e.is("ai.toolsStopped")), "{err:?}");
     assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
 }
 
@@ -919,8 +919,22 @@ async fn closing_a_chat_waits_for_its_turn_in_flight_and_keeps_usage() {
 fn error_kinds_and_texts() {
     assert_eq!(AiRunError::Preempted.kind(), "preempted");
     assert_eq!(AiRunError::Cancelled.kind(), "cancelled");
-    assert!(AiRunError::TooLong { needed: 10, window: 5 }.to_string().contains("window (5 tokens)"));
+    assert!(AiRunError::TooLong { needed: 10, window: 5 }.to_string().contains("window of 5 tokens"));
     assert!(AiRunError::TooLong { needed: 10, window: 0 }.to_string().contains("too long"));
+    // the errors NexQ words itself carry a code the window translates
+    let long = AiRunError::TooLong { needed: 10, window: 5 }.user_error();
+    assert_eq!((long.code.as_str(), long.params.get("window").and_then(|v| v.as_u64())), ("aiRun.tooLong", Some(5)));
+    assert_eq!(AiRunError::TooLong { needed: 10, window: 0 }.user_error().code, "aiRun.tooLongNoWindow");
+    assert_eq!(AiRunError::Preempted.user_error().code, "aiRun.preempted");
+    let own = AiRunError::Unavailable { message: crate::user_error::UserError::new("ai.customEndpointNoAddress").message };
+    assert_eq!(own.user_error().code, "ai.customEndpointNoAddress");
+    assert_eq!(AiRunError::Other { message: "a provider said this".into() }.user_error().code, "");
+    assert_eq!(AiRunError::Coded(crate::user_error::UserError::new("chat.agentNoAnswer")).user_error().code, "chat.agentNoAnswer");
+    // a sentence of NexQ's own that only reached us as text (a live notes error) is read back into its code
+    let text = AiRunError::TooLong { needed: 10, window: 5 }.to_string();
+    assert_eq!(crate::user_error::UserError::from(text).code, "aiRun.tooLong");
+    let no_key = AiRunError::NoKey { provider: "openai".into(), message: crate::user_error::UserError::new("ai.noProviderKeySaved").with("provider", "OpenAI").message };
+    assert_eq!(no_key.user_error().code, "ai.noProviderKeySaved");
     let u = AiUsage { input_tokens: 5, output_tokens: 3, cache_read_tokens: 10, cache_write_tokens: 1, ..Default::default() };
     assert_eq!((u.prompt_tokens(), u.billable_new_tokens()), (16, 8));
     assert_eq!(thinking_for_effort(Some("xhigh")), ThinkingSetting::High);
@@ -938,7 +952,8 @@ async fn a_run_built_before_its_scope_restarted_starts_no_session() {
     let mut stale = cli_req("claude_cli", "sonnet", None, &key, "question");
     stale.expected_generation = Some(before);
     let err = r.runs.run(stale, None).await.unwrap_err();
-    assert!(matches!(err, AiRunError::Unavailable { ref message } if message.contains("changed")), "{err:?}");
+    assert_eq!(err, AiRunError::ScopeChanged);
+    assert_eq!(err.user_error().code, "ai.scopeChanged");
     assert!(r.spawner.spawned.lock().unwrap().is_empty(), "nothing started from the old context");
     // The same run built after the change goes through.
     let mut fresh = cli_req("claude_cli", "sonnet", None, &key, "question");

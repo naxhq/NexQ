@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 use std::time::Duration;
 
+use crate::user_error::UserError;
+
 /// Ollama embedding HTTP client.
 pub struct OllamaEmbedder {
     client: Client,
@@ -136,7 +138,7 @@ impl OllamaEmbedder {
         &self,
         texts: Vec<String>,
         model: &str,
-    ) -> Result<Vec<Vec<f32>>, String> {
+    ) -> Result<Vec<Vec<f32>>, UserError> {
         let url = format!("{}/api/embed", self.base_url);
         let base_limit = model_char_limit(model);
 
@@ -163,13 +165,13 @@ impl OllamaEmbedder {
                 .timeout(Duration::from_secs(120))
                 .send()
                 .await
-                .map_err(|e| format!("Ollama embed request failed: {}", e))?;
+                .map_err(|e| UserError::because("rag.embedRequestFailed", e))?;
 
             if response.status().as_u16() == 400 {
                 let body = response.text().await.unwrap_or_default();
                 if body.contains("input length") || body.contains("context length") {
                     if char_limit <= 64 {
-                        return Err(format!("Ollama embed returned status 400 Bad Request: {}", body));
+                        return Err(UserError::new("rag.embedRefused").with("status", "400").with("reason", body));
                     }
                     char_limit /= 2;
                     log::warn!(
@@ -178,19 +180,19 @@ impl OllamaEmbedder {
                     );
                     continue;
                 }
-                return Err(format!("Ollama embed returned status 400 Bad Request: {}", body));
+                return Err(UserError::new("rag.embedRefused").with("status", "400").with("reason", body));
             }
 
             if !response.status().is_success() {
                 let status = response.status();
                 let body = response.text().await.unwrap_or_else(|_| "no body".to_string());
-                return Err(format!("Ollama embed returned status {}: {}", status, body));
+                return Err(UserError::new("rag.embedRefused").with("status", status.as_u16().to_string()).with("reason", body));
             }
 
             let embed_response: EmbedResponse = response
                 .json()
                 .await
-                .map_err(|e| format!("Failed to parse embed response: {}", e))?;
+                .map_err(|e| UserError::because("rag.ollamaBadReply", e))?;
 
             return Ok(embed_response.embeddings);
         }
@@ -201,13 +203,13 @@ impl OllamaEmbedder {
         &self,
         text: &str,
         model: &str,
-    ) -> Result<Vec<f32>, String> {
+    ) -> Result<Vec<f32>, UserError> {
         let prefixed = format!("search_query: {}", text);
         let results = self.embed_texts(vec![prefixed], model).await?;
         results
             .into_iter()
             .next()
-            .ok_or_else(|| "No embedding returned for query".to_string())
+            .ok_or_else(|| UserError::new("rag.embedNone"))
     }
 
     /// Embed multiple document texts with the "search_document: " prefix.
@@ -215,7 +217,7 @@ impl OllamaEmbedder {
         &self,
         texts: Vec<String>,
         model: &str,
-    ) -> Result<Vec<Vec<f32>>, String> {
+    ) -> Result<Vec<Vec<f32>>, UserError> {
         let prefixed: Vec<String> = texts
             .into_iter()
             .map(|t| format!("search_document: {}", t))
@@ -224,7 +226,7 @@ impl OllamaEmbedder {
     }
 
     /// Test connectivity to an Ollama server and list available models.
-    pub async fn test_connection(base_url: &str) -> Result<OllamaStatus, String> {
+    pub async fn test_connection(base_url: &str) -> Result<OllamaStatus, UserError> {
         let url = format!("{}/api/tags", base_url.trim_end_matches('/'));
         let client = crate::net::client();
 
@@ -233,19 +235,16 @@ impl OllamaEmbedder {
             .timeout(Duration::from_secs(5))
             .send()
             .await
-            .map_err(|e| format!("Cannot connect to Ollama at {}: {}", base_url, e))?;
+            .map_err(|e| UserError::new("rag.ollamaUnreachable").with("url", base_url).with("reason", e.to_string()))?;
 
         if !response.status().is_success() {
-            return Err(format!(
-                "Ollama returned status {}",
-                response.status()
-            ));
+            return Err(UserError::new("rag.ollamaStatus").with("status", response.status().as_u16().to_string()));
         }
 
         let tags: TagsResponse = response
             .json()
             .await
-            .map_err(|e| format!("Failed to parse Ollama tags response: {}", e))?;
+            .map_err(|e| UserError::because("rag.ollamaBadReply", e))?;
 
         let model_names: Vec<String> = tags.models.into_iter().map(|m| m.name).collect();
 
@@ -263,7 +262,7 @@ impl OllamaEmbedder {
         base_url: &str,
         model: &str,
         app_handle: AppHandle,
-    ) -> Result<(), String> {
+    ) -> Result<(), UserError> {
         let url = format!("{}/api/pull", base_url.trim_end_matches('/'));
         let client = crate::net::client();
 
@@ -278,7 +277,7 @@ impl OllamaEmbedder {
             .timeout(Duration::from_secs(600))
             .send()
             .await
-            .map_err(|e| format!("Ollama pull request failed: {}", e))?;
+            .map_err(|e| UserError::because("rag.pullFailed", e))?;
 
         if !response.status().is_success() {
             let status = response.status();
@@ -286,10 +285,7 @@ impl OllamaEmbedder {
                 .text()
                 .await
                 .unwrap_or_else(|_| "no body".to_string());
-            return Err(format!(
-                "Ollama pull returned status {}: {}",
-                status, body
-            ));
+            return Err(UserError::new("rag.pullRefused").with("status", status.as_u16().to_string()).with("reason", body));
         }
 
         let mut stream = response.bytes_stream();
@@ -299,7 +295,7 @@ impl OllamaEmbedder {
 
         while let Some(chunk_result) = stream.next().await {
             let chunk = chunk_result
-                .map_err(|e| format!("Stream read error during pull: {}", e))?;
+                .map_err(|e| UserError::because("rag.pullInterrupted", e))?;
 
             let text = String::from_utf8_lossy(&chunk);
             line_buffer.push_str(&text);

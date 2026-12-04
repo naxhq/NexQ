@@ -26,6 +26,11 @@ export function realJobDoneDeps(): JobDoneDeps {
   };
 }
 
+/** What to call a job in a list or a message: its title, else the file's name, else "Recording". */
+export function jobTitle(job: JobView): string {
+  return job.title.trim() || String(i18n.t("backend:job.untitledRecording"));
+}
+
 /** The ids of finished jobs already handled (each job reports `done` once, but two windows may both hear it). */
 const handled = new Set<string>();
 
@@ -42,14 +47,14 @@ export async function onJobReported(job: JobView, deps: JobDoneDeps): Promise<bo
   if (job.kind === "retranscribe") {
     if (handled.has(job.id)) return false;
     handled.add(job.id);
-    deps.toast(i18n.t("app:jobs.retranscribed", { title: job.title }));
+    deps.toast(i18n.t("app:jobs.retranscribed", { title: jobTitle(job) }));
     return true;
   }
   if (job.kind !== "import") return false;
   if (handled.has(job.id)) return false;
   handled.add(job.id);
   deps.refresh();
-  deps.toast(i18n.t("app:jobs.imported", { title: job.title }));
+  deps.toast(i18n.t("app:jobs.imported", { title: jobTitle(job) }));
   try {
     await deps.postMeeting(job.meeting_id);
   } catch (err) {

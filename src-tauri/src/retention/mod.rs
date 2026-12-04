@@ -24,6 +24,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::db::workspace_migrations::add_column_if_missing;
+use crate::user_error::UserError;
 
 /// How long something is kept. `Forever` removes nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PartialOrd, Ord)]
@@ -75,15 +76,28 @@ impl Period {
         }
     }
 
-    /// For the note on a meeting ("Transcript removed after 1 month").
-    pub fn label(self) -> &'static str {
+    /// The note on a meeting whose transcript was removed ("Transcript removed after 1 month"). The note is
+    /// saved as the code of its text, so the window shows it in the user's language, whatever it was then.
+    pub fn transcript_note(self) -> UserError {
         match self {
-            Period::Forever => "ever",
-            Period::Year => "1 year",
-            Period::ThreeMonths => "3 months",
-            Period::Month => "1 month",
-            Period::Week => "1 week",
-            Period::Day => "1 day",
+            Period::Year => UserError::new("retention.transcriptRemoved.year"),
+            Period::ThreeMonths => UserError::new("retention.transcriptRemoved.threeMonths"),
+            Period::Month => UserError::new("retention.transcriptRemoved.month"),
+            Period::Week => UserError::new("retention.transcriptRemoved.week"),
+            Period::Day => UserError::new("retention.transcriptRemoved.day"),
+            Period::Forever => UserError::new("retention.transcriptRemoved.other"),
+        }
+    }
+
+    /// The note on a meeting whose recording was moved to the trash ("Recording removed after 1 week").
+    pub fn recording_note(self) -> UserError {
+        match self {
+            Period::Year => UserError::new("retention.recordingRemoved.year"),
+            Period::ThreeMonths => UserError::new("retention.recordingRemoved.threeMonths"),
+            Period::Month => UserError::new("retention.recordingRemoved.month"),
+            Period::Week => UserError::new("retention.recordingRemoved.week"),
+            Period::Day => UserError::new("retention.recordingRemoved.day"),
+            Period::Forever => UserError::new("retention.recordingRemoved.other"),
         }
     }
 }
@@ -216,12 +230,12 @@ pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 /// Pins or unpins a meeting. A pinned meeting is never removed or trimmed.
-pub fn set_keep_forever(conn: &Connection, meeting_id: &str, keep: bool) -> Result<(), String> {
+pub fn set_keep_forever(conn: &Connection, meeting_id: &str, keep: bool) -> Result<(), UserError> {
     let rows = conn
         .execute("UPDATE meetings SET keep_forever = ?1 WHERE id = ?2", params![keep as i64, meeting_id])
-        .map_err(|e| format!("Couldn't change the pin: {e}"))?;
+        .map_err(|e| UserError::because("retention.pinFailed", e))?;
     if rows == 0 {
-        return Err("This meeting no longer exists".to_string());
+        return Err(UserError::new("meeting.gone"));
     }
     Ok(())
 }

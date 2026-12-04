@@ -19,6 +19,7 @@ import { useSttSetupStore } from "./sttSetupStore";
 import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
+import { backendTextNow, isBackendCode } from "../lib/backendMessage";
 
 /** Where a started meeting is filed and what else it may use (spec section 12). */
 export interface StartMeetingOptions {
@@ -262,7 +263,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
 
         // 1-. A request the backend could not honour: the meeting runs filed nowhere, and the person is told how to file it.
         if (options?.workspaceId && meeting.workspace_notice) {
-          showToast(meeting.workspace_notice, "warning");
+          showToast(
+            meeting.workspace_notice_code
+              ? backendTextNow({ code: meeting.workspace_notice_code, params: meeting.workspace_notice_params, message: meeting.workspace_notice })
+              : meeting.workspace_notice,
+            "warning",
+          );
         }
 
         // 1a. "Also use": the borrowed workspaces. A refusal (keep separate) never blocks the meeting.
@@ -409,7 +415,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     try {
       await stopCapture();
     } catch (err) {
-      if (/Azure MAI Streaming.*drain/i.test(String(err))) {
+      if (isBackendCode(err, "stt.maiDrainStopped") || isBackendCode(err, "stt.maiDrainTimeout")) {
         // Do not snapshot the transcript while a final may still reach the
         // launcher. Keep the meeting open so End can retry the drain.
         const { default: i18n } = await import("../i18n");

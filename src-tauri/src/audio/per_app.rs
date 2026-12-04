@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::resampler::StreamResampler;
 use super::AudioSource;
+use crate::user_error::UserError;
 
 /// First Windows build whose process loopback captures a process tree.
 pub const MIN_PROCESS_LOOPBACK_BUILD: u32 = 20348;
@@ -72,13 +73,24 @@ pub fn normalize_exe(exe: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PerAppSupport {
     pub supported: bool,
+    /// The English text of why not.
     pub reason: Option<String>,
+    /// The code of `reason` in `backend.json`, so the window shows it in its own language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason_code: Option<String>,
+}
+
+impl PerAppSupport {
+    fn unsupported(code: &str) -> Self {
+        let reason = UserError::new(code);
+        Self { supported: false, reason: Some(reason.message), reason_code: Some(reason.code) }
+    }
 }
 
 pub fn support_for_build(build: Option<u32>) -> PerAppSupport {
     match build {
-        Some(b) if b >= MIN_PROCESS_LOOPBACK_BUILD => PerAppSupport { supported: true, reason: None },
-        _ => PerAppSupport { supported: false, reason: Some("Needs Windows 11".to_string()) },
+        Some(b) if b >= MIN_PROCESS_LOOPBACK_BUILD => PerAppSupport { supported: true, reason: None, reason_code: None },
+        _ => PerAppSupport::unsupported("audio.perAppNeedsWindows11"),
     }
 }
 
@@ -90,14 +102,11 @@ pub fn support() -> PerAppSupport {
     }
     #[cfg(target_os = "macos")]
     {
-        PerAppSupport {
-            supported: false,
-            reason: Some("Per-app audio isn't available on macOS yet".to_string()),
-        }
+        PerAppSupport::unsupported("audio.perAppNotOnMac")
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
-        PerAppSupport { supported: false, reason: Some("Per-app audio needs Windows 11".to_string()) }
+        PerAppSupport::unsupported("audio.perAppNeedsWindows11")
     }
 }
 
@@ -245,11 +254,11 @@ pub fn pick_root(exe: &str, procs: &[ProcInfo], active_pids: &dyn Fn() -> Vec<u3
 }
 
 /// What a source means right now.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Resolution {
     /// Capture everything. `note` says why when a per-app mode fell back
     /// (no call to follow); the label shows it, it is never silent.
-    All { note: Option<String> },
+    All { note: Option<UserError> },
     /// Capture this process and its tree.
     Attach { pid: u32, exe: String, name: String },
     /// The chosen app isn't running: nothing is captured (silence by the
@@ -285,7 +294,7 @@ pub fn resolve(
                     }
                 }
                 return Resolution::All {
-                    note: Some(format!("{} isn't running here, so all system audio is captured", call.app_name)),
+                    note: Some(UserError::new("audio.themNoteAppNotRunning").with("app", call.app_name.as_str())),
                 };
             }
             // No detected call (detection off, or none yet): a desktop call app
@@ -300,7 +309,7 @@ pub fn resolve(
                     }
                 }
             }
-            Resolution::All { note: Some("No call detected, so all system audio is captured".to_string()) }
+            Resolution::All { note: Some(UserError::new("audio.themNoteNoCall")) }
         }
     }
 }
@@ -724,15 +733,29 @@ pub struct ThemSourceStatus {
     pub state: String,
     pub app_name: Option<String>,
     pub exe: Option<String>,
-    /// Why a per-app mode captures everything ("No call detected").
+    /// Why a per-app mode captures everything ("No call detected"), in English.
     pub note: Option<String>,
+    /// The code of `note` in `backend.json` and its values, so the window shows it in its own language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note_params: Option<serde_json::Map<String, serde_json::Value>>,
     /// The source was chosen for this meeting only (the quick switcher).
     pub meeting_only: bool,
 }
 
 impl ThemSourceStatus {
-    pub fn all(mode: &str, note: Option<String>) -> Self {
-        Self { mode: mode.into(), state: "all".into(), app_name: None, exe: None, note, meeting_only: false }
+    pub fn all(mode: &str, note: Option<UserError>) -> Self {
+        Self {
+            mode: mode.into(),
+            state: "all".into(),
+            app_name: None,
+            exe: None,
+            note_code: note.as_ref().map(|n| n.code.clone()).filter(|code| !code.is_empty()),
+            note_params: note.as_ref().map(|n| n.params.clone()).filter(|params| !params.is_empty()),
+            note: note.map(|n| n.message),
+            meeting_only: false,
+        }
     }
 
     pub fn app(mode: &str, state: &str, name: &str, exe: &str) -> Self {
@@ -742,6 +765,8 @@ impl ThemSourceStatus {
             app_name: Some(name.into()),
             exe: Some(exe.into()),
             note: None,
+            note_code: None,
+            note_params: None,
             meeting_only: false,
         }
     }
@@ -858,7 +883,7 @@ mod tests {
     #[test]
     fn auto_without_a_call_captures_everything_and_says_so() {
         match resolve(&auto(), &tree(), &none, None, OWN) {
-            Resolution::All { note } => assert!(note.unwrap().contains("No call detected")),
+            Resolution::All { note } => assert!(note.unwrap().message.contains("No call detected")),
             other => panic!("{other:?}"),
         }
     }
@@ -882,7 +907,11 @@ mod tests {
         }
         let no_browser: Vec<ProcInfo> = tree().into_iter().filter(|p| p.exe != "chrome.exe").collect();
         match resolve(&auto(), &no_browser, &none, Some(&call("webex", "Webex")), OWN) {
-            Resolution::All { note } => assert!(note.unwrap().contains("Webex")),
+            Resolution::All { note } => {
+                let note = note.unwrap();
+                assert_eq!(note.code, "audio.themNoteAppNotRunning");
+                assert!(note.message.contains("Webex"));
+            }
             other => panic!("{other:?}"),
         }
     }
@@ -1080,7 +1109,8 @@ mod tests {
         assert!(!support_for_build(Some(20347)).supported);
         assert!(support_for_build(Some(20348)).supported);
         assert!(support_for_build(Some(26100)).supported);
-        assert_eq!(support_for_build(Some(19045)).reason.as_deref(), Some("Needs Windows 11"));
+        assert_eq!(support_for_build(Some(19045)).reason.as_deref(), Some("Needs Windows 11."));
+        assert_eq!(support_for_build(Some(19045)).reason_code.as_deref(), Some("audio.perAppNeedsWindows11"));
         assert_eq!(support_for_build(Some(22631)).reason, None);
     }
 

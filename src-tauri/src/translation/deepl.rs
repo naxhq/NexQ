@@ -244,19 +244,9 @@ impl TranslationProvider for DeepLTranslator {
                 let lang_count = self.supported_languages().await
                     .map(|l| l.len())
                     .unwrap_or(0);
-                Ok(ConnectionStatus {
-                    connected: true,
-                    language_count: lang_count,
-                    response_ms: start.elapsed().as_millis() as u64,
-                    error: None,
-                })
+                Ok(ConnectionStatus::working(lang_count, start.elapsed().as_millis() as u64))
             }
-            Err(e) => Ok(ConnectionStatus {
-                connected: false,
-                language_count: 0,
-                response_ms: start.elapsed().as_millis() as u64,
-                error: Some(e.to_string()),
-            }),
+            Err(e) => Ok(ConnectionStatus::failed(e, start.elapsed().as_millis() as u64)),
         }
     }
 }

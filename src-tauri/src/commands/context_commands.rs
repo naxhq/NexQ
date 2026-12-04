@@ -1,5 +1,6 @@
 use tauri::{command, State};
 
+use crate::user_error::UserError;
 use crate::state::AppState;
 
 /// Loads a document into the library. With `workspace_id` it joins that
@@ -11,7 +12,7 @@ pub async fn load_context_file(
     workspace_id: Option<String>,
     state: State<'_, AppState>,
     app: tauri::AppHandle,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     use crate::commands::workspace_commands::{change_and_restart, Touch};
     let ws = workspace_id.clone();
     // Reading and parsing a PDF or Word file takes a while: off the async runtime's threads.
@@ -25,11 +26,11 @@ pub async fn load_context_file(
     })
 }
 
-fn load_context_file_now(file_path: &str, workspace_id: Option<&str>, state: &AppState) -> Result<String, String> {
+fn load_context_file_now(file_path: &str, workspace_id: Option<&str>, state: &AppState) -> Result<String, UserError> {
     let ctx_mgr = state
         .context
         .as_ref()
-        .ok_or_else(|| "Context manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let (resource, text) = {
         let mut ctx = crate::context::lock_library(ctx_mgr);
@@ -60,7 +61,7 @@ fn load_context_file_now(file_path: &str, workspace_id: Option<&str>, state: &Ap
 
     crate::workspace_chat::runtime::documents_changed(&state.workspace_chat);
     serde_json::to_string(&resource)
-        .map_err(|e| format!("Failed to serialize resource: {}", e))
+        .map_err(UserError::internal)
 }
 
 /// Removes a document from the library and from every workspace; the sessions
@@ -70,7 +71,7 @@ pub async fn remove_context_file(
     resource_id: String,
     state: State<'_, AppState>,
     app: tauri::AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::commands::workspace_commands::{change_and_restart, holders_of};
     use crate::workspace::types::ItemKind;
     let removed = change_and_restart(
@@ -83,11 +84,11 @@ pub async fn remove_context_file(
     removed
 }
 
-fn remove_context_file_now(resource_id: &str, state: &AppState) -> Result<(), String> {
+fn remove_context_file_now(resource_id: &str, state: &AppState) -> Result<(), UserError> {
     let ctx_mgr = state
         .context
         .as_ref()
-        .ok_or_else(|| "Context manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     {
         let mut ctx = crate::context::lock_library(ctx_mgr);
@@ -112,29 +113,29 @@ fn remove_context_file_now(resource_id: &str, state: &AppState) -> Result<(), St
 #[command]
 pub async fn list_context_resources(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let ctx_mgr = state
         .context
         .as_ref()
-        .ok_or_else(|| "Context manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let ctx = crate::context::lock_library(ctx_mgr);
 
     let resources = ctx.list_resources();
 
     serde_json::to_string(&resources)
-        .map_err(|e| format!("Failed to serialize resources: {}", e))
+        .map_err(UserError::internal)
 }
 
 #[command]
 pub async fn set_custom_instructions(
     instructions: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let ctx_mgr = state
         .context
         .as_ref()
-        .ok_or_else(|| "Context manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut ctx = crate::context::lock_library(ctx_mgr);
 
@@ -146,11 +147,11 @@ pub async fn set_custom_instructions(
 #[command]
 pub async fn get_token_budget(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let ctx_mgr = state
         .context
         .as_ref()
-        .ok_or_else(|| "Context manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let ctx = crate::context::lock_library(ctx_mgr);
 
@@ -162,5 +163,5 @@ pub async fn get_token_budget(
     let budget = ctx.get_token_budget(model_context_window, transcript_tokens);
 
     serde_json::to_string(&budget)
-        .map_err(|e| format!("Failed to serialize token budget: {}", e))
+        .map_err(UserError::internal)
 }

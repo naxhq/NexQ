@@ -125,7 +125,15 @@ pub struct McpTool {
 pub struct McpCheckStatus {
     pub ok: bool,
     pub tool_count: usize,
+    /// Why the check failed, in English.
     pub error: Option<String>,
+    /// The code of `error` in the backend catalog (and its values), so the window shows it in the
+    /// user's language. A saved status from an older version has none.
+    pub error_code: Option<String>,
+    pub error_params: Option<serde_json::Map<String, serde_json::Value>>,
+    /// What a look at the server alone found, shown after the reason (also a code).
+    pub cause_code: Option<String>,
+    pub cause_params: Option<serde_json::Map<String, serde_json::Value>>,
     pub checked_at_ms: u64,
 }
 
@@ -331,7 +339,7 @@ b",
         assert_eq!(
             base,
             changed(&|c| c.mcp_servers[0].last_check =
-                Some(McpCheckStatus { ok: true, tool_count: 2, error: None, checked_at_ms: 9 }))
+                Some(McpCheckStatus { ok: true, tool_count: 2, checked_at_ms: 9, ..Default::default() }))
         );
     }
 }

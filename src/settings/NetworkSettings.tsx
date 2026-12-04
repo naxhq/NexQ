@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { hasProxyPassword, setProxyConfig, setProxyPassword, testProxyConnection } from "../lib/ipc";
 import { useT } from "../i18n";
+import { backendTextNow } from "../lib/backendMessage";
 import { Button, Segmented, SettingRow } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 import type { ProxyConfig, ProxyMode, ProxyTestResult } from "../lib/types";
@@ -217,7 +218,13 @@ export function NetworkSettings() {
                   : t("network.test.okVia", { via: result.via, ms: result.latency_ms })}
               </span>
             )}
-            {result && !result.ok && <span className="text-destructive">{result.error ?? t("network.test.failed")}</span>}
+            {result && !result.ok && (
+              <span className="text-destructive">
+                {result.error_code
+                  ? backendTextNow({ code: result.error_code, params: result.error_params ?? {}, message: result.error ?? "" })
+                  : (result.error ?? t("network.test.failed"))}
+              </span>
+            )}
           </span>
         }
         help={{ body: t("network.test.help") }}

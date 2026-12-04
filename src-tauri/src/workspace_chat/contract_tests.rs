@@ -42,7 +42,11 @@ fn report() -> ContextReport {
             bar("conversation", "chat", None, "conversation"),
         ],
         omitted: 2,
-        notices: vec!["This conversation continues in an earlier session; that session holds its context.".into()],
+        notices: vec![
+            // a note with a code (the window shows it in its own language), and one saved before notes had codes
+            crate::workspace_search::Notice::coded("chat.noteSessionHolds").with("tokens", 1200),
+            "This conversation continues in an earlier session; that session holds its context.".into(),
+        ],
         estimate: true,
         layers: vec![
             ContextLayerInfo { layer: "meetings".into(), available: 9_400, sources: 3, searched: true },
@@ -140,7 +144,9 @@ fn event_chat_error() {
         ChatErrorEvent {
             chat_id: "c1".into(),
             request_id: "ask-1".into(),
-            error: super::guard::STOPPED_MOVED.into(),
+            error: super::guard::stopped("moved").message,
+            code: "chat.stoppedMoved".into(),
+            params: Default::default(),
             error_kind: "access_changed".into(),
             error_detail: Some("moved".into()),
         }
@@ -189,7 +195,7 @@ fn result_get_index_status() {
         done: 3,
         total: 10,
         passages: 120,
-        skipped: vec![SkippedFile { folder_id: "f1".into(), path: "big.pdf".into(), reason: "Too large to read".into() }],
+        skipped: vec![SkippedFile { folder_id: "f1".into(), path: "big.pdf".into(), reason: "Over 2 MB.".into(), reason_code: "index.skipTooBig".into(), reason_params: Default::default() }],
         last_indexed_at: Some(1_700_000_000_000),
         folders: vec![FolderIndexInfo { folder_id: "f1".into(), files: 638, indexed_at: Some(1_700_000_000_000) }],
     };

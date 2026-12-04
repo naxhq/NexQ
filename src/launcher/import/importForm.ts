@@ -3,8 +3,43 @@
 import type { ImportProviderChoice, ImportProviderOption, JobView, MediaInfo } from "../../lib/types";
 import { supportedPaths } from "../../workspace/addMaterial";
 import i18n, { formatList, formatNumber, formatPercent } from "../../i18n";
+import { backendTextNow } from "../../lib/backendMessage";
 
 const tl = (key: string, options?: Record<string, unknown>) => String(i18n.t(`launcher:${key}` as never, options as never));
+
+/** A language code ("ja") as a name in the UI language ("Japanese", "Japanisch"). */
+function languageNameOf(code: string): string {
+  try {
+    return new Intl.DisplayNames([i18n.language || "en"], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * A text the backend sends as English plus, when it has one, a code of backend.json and its values: in the language
+ * of the window, or the English text when there is no code. The backend names a language in English and gives its
+ * code too (`languageCode`, `coversCode`); the window names it from the code.
+ */
+export function codedText(text: string | null | undefined, code?: string | null, params?: Record<string, unknown> | null): string {
+  if (!code) return text ?? "";
+  const values: Record<string, unknown> = { ...(params ?? {}) };
+  for (const [name, codeName] of [["language", "languageCode"], ["covers", "coversCode"]] as const) {
+    const named = values[codeName];
+    if (typeof named === "string" && named !== "") values[name] = languageNameOf(named);
+  }
+  return backendTextNow({ code, params: values, message: text ?? "" });
+}
+
+/** What a provider offers, in the language of the window ("Stays on this PC. 150 MB on disk."). */
+export function providerDetail(option: ImportProviderOption): string {
+  return codedText(option.detail, option.detail_code, option.detail_params);
+}
+
+/** Why a provider can not be used now, in the language of the window (null when it can). */
+export function providerReason(option: ImportProviderOption): string | null {
+  return option.unavailable_reason == null ? null : codedText(option.unavailable_reason, option.unavailable_code, option.unavailable_params);
+}
 
 /** Audio and video extensions. Mirrors `MEDIA_EXTENSIONS` in src-tauri/src/import/decode.rs. */
 export const MEDIA_EXTENSIONS = [
@@ -104,7 +139,7 @@ export function validateImport(form: ImportForm, now: Date = new Date()): Import
   if (!form.workspaceId) errors.workspace = tl("import.errors.workspace");
   if (!form.language) errors.language = tl("import.errors.language");
   if (!form.provider) errors.provider = tl("import.errors.provider");
-  else if (!form.provider.available) errors.provider = form.provider.unavailable_reason ?? tl("import.errors.unavailable");
+  else if (!form.provider.available) errors.provider = providerReason(form.provider) ?? tl("import.errors.unavailable");
   return errors;
 }
 
@@ -132,14 +167,13 @@ export function jobStatusText(job: JobView): string {
   const percent = Math.round(Math.min(1, Math.max(0, job.progress)) * 100);
   switch (job.status) {
     case "running": {
-      const phase = job.phase ?? tl("import.job.working");
-      const shown = phase === "Transcribing in the cloud" ? tl("import.job.transcribing") : phase;
-      return tl("import.job.progress", { phase: shown, percent: formatPercent(percent / 100) });
+      const phase = job.phase ? codedText(job.phase, job.phase_code) : tl("import.job.working");
+      return tl("import.job.progress", { phase, percent: formatPercent(percent / 100) });
     }
     case "queued":
-      return job.waiting ?? tl("import.job.waiting");
+      return job.waiting ? codedText(job.waiting, job.waiting_code) : tl("import.job.waiting");
     case "failed":
-      return job.error ?? tl("import.job.failed");
+      return job.error ? codedText(job.error, job.error_code, job.error_params) : tl("import.job.failed");
     case "interrupted":
       return tl("import.job.interrupted");
     default:

@@ -4,7 +4,8 @@
   ],
   "cap": 120000,
   "ended": {
-    "detail": "Update notes again when it ends",
+    "detail": "Update notes again when it ends.",
+    "detail_code": "live.updateAgainWhenEnds",
     "kind": "other_meeting"
   },
   "error_kind": null,

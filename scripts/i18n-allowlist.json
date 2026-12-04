@@ -96,30 +96,9 @@
   ],
   "logic": [
     {
-      "file": "lib/autoAnswer.ts",
-      "match": "Generation already in progress",
-      "reason": "The backend sends exactly this sentence and the app matches on it (String(err).includes(REFUSED))."
-    },
-    {
-      "file": "context/FileUpload.tsx",
-      "kind": "prose",
-      "match": "PDF parser stopped unexpectedly",
-      "reason": "The backend sends this sentence (guard_pdf_parser in context/mod.rs) and the app matches on it to add the advice from the catalog (context:context.upload.pdfHint); it is not shown as is."
-    },
-    {
       "file": "lib/cliAgents.ts",
       "match": "Uses a key from this PC",
       "reason": "The backend sends this as the model description and the app compares against it to group OpenCode models; it is not shown as is."
-    },
-    {
-      "file": "lib/sttLanguages.ts",
-      "match": "Auto-detect doesn",
-      "reason": "English mirror of how the Rust refusal message starts (AUTO_DETECT_REFUSAL in audio_commands.rs); the app matches on it to recognise and split that message. The Auto-detect text on the screens comes from the catalog (audio:autoDetect.*)."
-    },
-    {
-      "file": "lib/sttLanguages.ts",
-      "match": "Choose ",
-      "reason": "English mirror of the advice sentences Rust sends after that prefix; a test keeps both in step. The advice the screens show comes from the catalog (audio:autoDetect.*)."
     },
     {
       "file": "lib/version.ts",
@@ -182,12 +161,6 @@
       "file": "hooks/useBookmarkSuggestions.ts",
       "kind": "prose",
       "reason": "Prompt text sent to the LLM and parser errors the code matches on ('No JSON array found'); not shown."
-    },
-    {
-      "file": "launcher/import/importForm.ts",
-      "kind": "prose",
-      "match": "Transcribing in the cloud",
-      "reason": "A phase name the backend sends (import/run.rs, retranscribe/mod.rs); the code matches on it and shows its own words instead."
     },
     {
       "file": "lib/azureMaiSdk.ts",

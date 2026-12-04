@@ -24,5 +24,6 @@
   "tipIndexingWithText": "NexQ · {{text}}",
   "dialogAddMeeting": "从录音添加会议",
   "dialogMediaFilter": "音频和视频",
-  "dialogExportFolder": "选择用于存放导出会议的文件夹"
+  "dialogExportFolder": "选择用于存放导出会议的文件夹",
+  "windowMeetingDetected": "NexQ · 检测到会议"
 }

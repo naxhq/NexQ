@@ -89,7 +89,7 @@ impl DatabaseManager {
 pub fn open_or_problem(app_data_dir: PathBuf) -> Result<DatabaseManager, health::DbProblem> {
     use health::{problem, ProblemKind};
     if let Err(e) = std::fs::create_dir_all(&app_data_dir) {
-        return Err(problem(ProblemKind::Locked, format!("The data folder can't be used: {e}."), &app_data_dir));
+        return Err(problem(ProblemKind::Locked, crate::user_error::UserError::because("database.dataFolderUnusable", e), &app_data_dir));
     }
     if let Err(e) = health::resume_pending(&app_data_dir) {
         return Err(problem(ProblemKind::Unreadable, e, &app_data_dir));
@@ -103,7 +103,7 @@ pub fn open_or_problem(app_data_dir: PathBuf) -> Result<DatabaseManager, health:
         integrity::check_soon();
     }
     DatabaseManager::new(app_data_dir.clone())
-        .map_err(|e| problem(ProblemKind::UpgradeFailed, format!("Bringing your meetings up to date didn't finish: {e}"), &app_data_dir))
+        .map_err(|e| problem(ProblemKind::UpgradeFailed, crate::user_error::UserError::because("database.upgradeFailed", e), &app_data_dir))
 }
 
 /// A read-only connection to the database file at `path` (WAL, busy timeout).

@@ -6,6 +6,7 @@
 
 use crate::mcp_install::{self, App, AppStatus, Change, SystemCli};
 use crate::meetings_mcp::access::{self, Access};
+use crate::user_error::UserError;
 use serde::Serialize;
 use tauri::command;
 
@@ -20,11 +21,11 @@ pub struct McpStatus {
     pub apps: Vec<AppStatus>,
 }
 
-fn exe() -> Result<std::path::PathBuf, String> {
-    std::env::current_exe().map_err(|e| format!("Couldn't find nexq.exe: {e}"))
+fn exe() -> Result<std::path::PathBuf, UserError> {
+    std::env::current_exe().map_err(|e| UserError::because("mcp.exeNotFound", e))
 }
 
-fn status() -> Result<McpStatus, String> {
+fn status() -> Result<McpStatus, UserError> {
     let exe = exe()?;
     let saved = access::load(&crate::app_paths::data_dir());
     Ok(McpStatus {
@@ -42,47 +43,47 @@ fn stamp() -> String {
 
 /// The switch, the workspace limit and what each app has now.
 #[command]
-pub async fn get_mcp_status() -> Result<McpStatus, String> {
-    tokio::task::spawn_blocking(status).await.map_err(|e| e.to_string())?
+pub async fn get_mcp_status() -> Result<McpStatus, UserError> {
+    tokio::task::spawn_blocking(status).await.map_err(UserError::internal)?
 }
 
 /// Turn reading by other AI apps on or off, and limit it to some workspaces
 /// (none listed: all of them). The server reads this on every call.
 #[command]
-pub fn set_mcp_access(enabled: bool, workspace_ids: Vec<String>) -> Result<(), String> {
+pub fn set_mcp_access(enabled: bool, workspace_ids: Vec<String>) -> Result<(), UserError> {
     let mut ids: Vec<String> = workspace_ids.into_iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
     ids.sort();
     ids.dedup();
     access::save(&crate::app_paths::data_dir(), &Access { enabled, workspace_ids: ids })
-        .map_err(|e| format!("Couldn't save the setting: {e}"))?;
+        .map_err(|e| UserError::because("mcp.saveAccessFailed", e))?;
     log::info!("Other AI apps may read meetings: {enabled}");
     Ok(())
 }
 
-fn app_of(id: &str) -> Result<App, String> {
-    App::from_id(id).ok_or_else(|| format!("Unknown app: {id}"))
+fn app_of(id: &str) -> Result<App, UserError> {
+    App::from_id(id).ok_or_else(|| UserError::new("mcp.unknownApp").with("app", id))
 }
 
 /// Add NexQ's server to one app's configuration.
 #[command]
-pub async fn install_mcp_app(app: String) -> Result<Change, String> {
+pub async fn install_mcp_app(app: String) -> Result<Change, UserError> {
     let app = app_of(&app)?;
     let exe = exe()?;
     let change = tokio::task::spawn_blocking(move || mcp_install::install(app, &mcp_install::Env::current(), &SystemCli, &exe, &stamp()))
         .await
-        .map_err(|e| e.to_string())??;
+        .map_err(UserError::internal)??;
     log::info!("NexQ's meetings server added to {} (changed: {}, via {})", app.name(), change.changed, change.method);
     Ok(change)
 }
 
 /// Take NexQ's server out of one app's configuration.
 #[command]
-pub async fn remove_mcp_app(app: String) -> Result<Change, String> {
+pub async fn remove_mcp_app(app: String) -> Result<Change, UserError> {
     let app = app_of(&app)?;
     let exe = exe()?;
     let change = tokio::task::spawn_blocking(move || mcp_install::remove(app, &mcp_install::Env::current(), &SystemCli, &exe, &stamp()))
         .await
-        .map_err(|e| e.to_string())??;
+        .map_err(UserError::internal)??;
     log::info!("NexQ's meetings server removed from {} (changed: {}, via {})", app.name(), change.changed, change.method);
     Ok(change)
 }

@@ -6,29 +6,30 @@ use tauri::{command, AppHandle, State};
 
 use crate::db::health::{self, ProblemKind};
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// The state a recovery may start from: the database did not open, and no
 /// meeting or recording is in progress.
-fn recovery_allowed(state: &AppState) -> Result<health::ProblemKind, String> {
+fn recovery_allowed(state: &AppState) -> Result<health::ProblemKind, UserError> {
     if state.database.is_some() {
-        return Err("The meetings file opened normally, so there is nothing to recover".to_string());
+        return Err(UserError::new("recovery.openedNormally"));
     }
     let Some(problem) = &state.db_problem else {
-        return Err("The meetings file isn't open yet".to_string());
+        return Err(UserError::db_not_ready());
     };
     if state.meeting_active.load(std::sync::atomic::Ordering::SeqCst)
         || state.recording_jobs.load(std::sync::atomic::Ordering::SeqCst) > 0
     {
-        return Err("A meeting or a recording is in progress. Finish it first".to_string());
+        return Err(UserError::new("recovery.inProgress"));
     }
     Ok(problem.kind)
 }
 
 /// Whether `kind` may be recovered from at all: a file another program holds is
 /// left alone (it may be fine).
-fn check_kind_for_restore(kind: ProblemKind) -> Result<(), String> {
+fn check_kind_for_restore(kind: ProblemKind) -> Result<(), UserError> {
     if kind == ProblemKind::Locked {
-        return Err("Another program is using the meetings file. Close it and restart NexQ".to_string());
+        return Err(UserError::new("recovery.heldByOtherRestart"));
     }
     Ok(())
 }
@@ -37,7 +38,7 @@ fn check_kind_for_restore(kind: ProblemKind) -> Result<(), String> {
 /// (by name only). The damaged files are put aside as `nexq.db.damaged-<time>*`,
 /// never deleted. NexQ must restart afterwards (`restart_app`).
 #[command]
-pub async fn restore_database_copy(name: String, state: State<'_, AppState>) -> Result<(), String> {
+pub async fn restore_database_copy(name: String, state: State<'_, AppState>) -> Result<(), UserError> {
     let kind = recovery_allowed(&state)?;
     check_kind_for_restore(kind)?;
     let dir = crate::app_paths::data_dir();
@@ -49,10 +50,10 @@ pub async fn restore_database_copy(name: String, state: State<'_, AppState>) -> 
 /// Puts the unreadable database aside and starts with an empty one on restart.
 /// Only when the file could not be read.
 #[command]
-pub async fn start_with_new_database(state: State<'_, AppState>) -> Result<(), String> {
+pub async fn start_with_new_database(state: State<'_, AppState>) -> Result<(), UserError> {
     let kind = recovery_allowed(&state)?;
     if kind != ProblemKind::Unreadable {
-        return Err("Starting with a new database is only offered when the file can't be read".to_string());
+        return Err(UserError::new("recovery.newOnlyUnreadable"));
     }
     let dir = crate::app_paths::data_dir();
     health::start_new(&dir, health::stamp_now(), kind)?;
@@ -72,7 +73,7 @@ pub struct RetryOpenResult {
 
 /// Looks at the file again, read-only. `Ok` with `ok: false` while another program still
 /// holds it; an error (in words) when it is now damaged or newer, which a retry cannot fix.
-fn retry_probe(dir: &std::path::Path) -> Result<RetryOpenResult, String> {
+fn retry_probe(dir: &std::path::Path) -> Result<RetryOpenResult, UserError> {
     match health::probe(&dir.join(health::DB_NAME)) {
         Ok(()) => Ok(RetryOpenResult { ok: true, needs_restart: true }),
         Err((ProblemKind::Locked, _)) => Ok(RetryOpenResult { ok: false, needs_restart: false }),
@@ -84,14 +85,14 @@ fn retry_probe(dir: &std::path::Path) -> Result<RetryOpenResult, String> {
 /// now. The running app has no database slot to fill after start (`AppState` is built once),
 /// so a file that opens is reported with `needs_restart` and nothing is initialised halfway.
 #[command]
-pub async fn retry_open_database(state: State<'_, AppState>) -> Result<RetryOpenResult, String> {
+pub async fn retry_open_database(state: State<'_, AppState>) -> Result<RetryOpenResult, UserError> {
     let kind = recovery_allowed(&state)?;
     if kind != ProblemKind::Locked {
-        return Err("Only a file that was in use can be opened again".to_string());
+        return Err(UserError::new("recovery.retryOnlyLocked"));
     }
     let dir = crate::app_paths::data_dir();
     // The look waits for a busy file for a moment: keep it off the async runtime.
-    tokio::task::spawn_blocking(move || retry_probe(&dir)).await.map_err(|e| e.to_string())?
+    tokio::task::spawn_blocking(move || retry_probe(&dir)).await.map_err(UserError::internal)?
 }
 
 /// The damage the background check of the open database found, if any (see `db::integrity`).
@@ -103,18 +104,18 @@ pub async fn get_db_integrity() -> Option<crate::db::integrity::IntegrityFinding
 
 /// Opens NexQ's data folder in the file manager.
 #[command]
-pub async fn open_data_folder() -> Result<(), String> {
-    crate::workspace::reveal::open_directory(&crate::app_paths::data_dir())
+pub async fn open_data_folder() -> Result<(), UserError> {
+    crate::workspace::reveal::open_directory(&crate::app_paths::data_dir()).map_err(UserError::from)
 }
 
 /// Restarts NexQ (after a recovery). Refused while a meeting is active or a
 /// recording is still being saved.
 #[command]
-pub async fn restart_app(state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn restart_app(state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     if state.meeting_active.load(std::sync::atomic::Ordering::SeqCst)
         || state.recording_jobs.load(std::sync::atomic::Ordering::SeqCst) > 0
     {
-        return Err("A meeting or a recording is in progress. Finish it first".to_string());
+        return Err(UserError::new("recovery.inProgress"));
     }
     app.restart()
 }
@@ -142,7 +143,7 @@ mod tests {
         let mut state = AppState::new();
         state.db_problem = Some(problem(ProblemKind::Unreadable));
         state.meeting_active.store(true, std::sync::atomic::Ordering::SeqCst);
-        assert!(recovery_allowed(&state).unwrap_err().contains("in progress"));
+        assert!(recovery_allowed(&state).unwrap_err().message.contains("in progress"));
         state.meeting_active.store(false, std::sync::atomic::Ordering::SeqCst);
         state.recording_jobs.store(1, std::sync::atomic::Ordering::SeqCst);
         assert!(recovery_allowed(&state).is_err());

@@ -1,4 +1,5 @@
 import type * as Speech from "microsoft-cognitiveservices-speech-sdk";
+import { backendCode } from "./backendMessage";
 
 export const MODEL = "mai-transcribe-2-streaming";
 const START_TIMEOUT_MS = 9_000;
@@ -63,6 +64,10 @@ async function deadline<T, F>(value: Promise<T>, ms: number, fallback: F): Promi
 }
 
 function tokenFailure(error: unknown): Failure {
+  // The backend sends the kind of failure as the code of its message.
+  const code = backendCode(error);
+  if (code === "stt.maiCredentials") return "credentials";
+  if (code === "stt.maiSdk") return "sdk";
   return error === "credentials" || error === "sdk" ? error : "network";
 }
 

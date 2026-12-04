@@ -4,6 +4,7 @@ import { listWorkspaceChats, previewChatContext } from "../lib/ipc";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useWorkspaceChatStore } from "../stores/workspaceChatStore";
 import { useT } from "../i18n";
+import { noticeText } from "../lib/codedText";
 import type { ContextReport } from "../lib/types";
 import { hintClass } from "./styles";
 import { IndexingNote } from "./IndexingNote";
@@ -57,7 +58,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       <IndexingNote workspaceId={workspaceId} />
       {state.error && <p className={`${hintClass} text-destructive`}>{t("contextMeter.error", { error: state.error })}</p>}
       <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} mode={mode} privateMeetings={report.private_meetings} onSelect={setSelection} height={52} />
-      {report.notices.map((n) => (
+      {report.notices.map(noticeText).map((n) => (
         <p key={n} className={hintClass}>
           {n}
         </p>

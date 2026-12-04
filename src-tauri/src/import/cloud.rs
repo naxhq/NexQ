@@ -18,6 +18,7 @@ use serde::Deserialize;
 use super::chunking::{rms, split_for_upload, wav_bytes, Span};
 use super::{Check, FileSegment};
 use crate::jobs::engine::JobError;
+use crate::user_error::UserError;
 
 /// The largest piece sent to a Whisper-style API (25 MB is the services' limit).
 pub const UPLOAD_LIMIT_BYTES: usize = 20 * 1024 * 1024;
@@ -49,33 +50,32 @@ async fn cancellable<T>(future: impl std::future::Future<Output = T>, check: Che
     }
 }
 
-fn http_error(service: &str, status: reqwest::StatusCode, body: &str) -> String {
+fn http_error(service: &str, status: reqwest::StatusCode, body: &str) -> UserError {
     match status.as_u16() {
-        401 | 403 => format!("{service} did not accept the API key. Check it in Settings."),
-        402 => format!("{service} says the account has no credit left."),
-        413 => format!("{service} refused the audio as too large."),
-        429 => format!("{service} is limiting requests right now. Try again in a little while."),
-        code if code >= 500 => format!("{service} had a problem on its side (error {code}). Try again later."),
+        401 | 403 => UserError::new("import.serviceKeyRejected").with("service", service),
+        402 => UserError::new("import.serviceNoCredit").with("service", service),
+        413 => UserError::new("import.serviceTooLarge").with("service", service),
+        429 => UserError::new("import.serviceLimiting").with("service", service),
+        code if code >= 500 => UserError::new("import.serviceDown").with("service", service).with("status", code),
         code => {
             let body = trim_body(body);
             if body.is_empty() {
-                format!("{service} answered {code}.")
+                UserError::new("import.serviceAnswered").with("service", service).with("status", code)
             } else {
-                format!("{service} answered {code}: {body}")
+                UserError::new("import.serviceAnsweredWith").with("service", service).with("status", code).with("body", body)
             }
         }
     }
 }
 
-fn unreachable(service: &str, error: &reqwest::Error) -> String {
-    let detail = if error.is_timeout() {
-        "the request took too long".to_string()
+fn unreachable(service: &str, error: &reqwest::Error) -> UserError {
+    if error.is_timeout() {
+        UserError::new("import.unreachableTimeout").with("service", service)
     } else if error.is_connect() {
-        "no connection".to_string()
+        UserError::new("import.unreachableConnect").with("service", service)
     } else {
-        "a network problem".to_string()
-    };
-    format!("Could not reach {service} ({detail}). Check the network and try again.")
+        UserError::new("import.unreachableOther").with("service", service)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -165,9 +165,9 @@ fn secs_to_ms(seconds: f64) -> u64 {
 
 /// Lines from a Deepgram pre-recorded response: its utterances, else the words grouped by
 /// speaker. Speakers are 1-based here (Deepgram counts from 0).
-pub fn parse_deepgram(body: &str) -> Result<Vec<FileSegment>, String> {
-    let response: DgResponse = serde_json::from_str(body).map_err(|_| "Deepgram's answer was not a transcript.".to_string())?;
-    let results = response.results.ok_or_else(|| "Deepgram's answer had no results.".to_string())?;
+pub fn parse_deepgram(body: &str) -> Result<Vec<FileSegment>, UserError> {
+    let response: DgResponse = serde_json::from_str(body).map_err(|_| UserError::new("import.deepgramNotTranscript"))?;
+    let results = response.results.ok_or_else(|| UserError::new("import.deepgramNoResults"))?;
     if !results.utterances.is_empty() {
         return Ok(results
             .utterances
@@ -228,7 +228,7 @@ pub async fn deepgram(client: &reqwest::Client, req: &DeepgramRequest, opus: Vec
         Err(e) => return Err(unreachable("Deepgram", &e).into()),
     };
     let status = response.status();
-    let body = cancellable(response.text(), check).await?.map_err(|e| unreachable("Deepgram", &e))?;
+    let body = cancellable(response.text(), check).await?.map_err(|e| JobError::from(unreachable("Deepgram", &e)))?;
     if !status.is_success() {
         return Err(http_error("Deepgram", status, &body).into());
     }
@@ -276,8 +276,9 @@ struct WhisperSegment {
 
 /// Lines from one piece's answer, moved to where the piece starts in the file. An answer
 /// without segments (a server that only sends `text`) is one line over the whole piece.
-pub fn parse_whisper(body: &str, offset_ms: u64, piece_ms: u64) -> Result<Vec<FileSegment>, String> {
-    let response: WhisperResponse = serde_json::from_str(body).map_err(|_| "The reply was not a transcript (expected JSON with a text field).".to_string())?;
+pub fn parse_whisper(body: &str, offset_ms: u64, piece_ms: u64) -> Result<Vec<FileSegment>, UserError> {
+    // The message has a `{{service}}` that the caller fills in (it knows which service answered).
+    let response: WhisperResponse = serde_json::from_str(body).map_err(|_| UserError::new("import.replyNotTranscript"))?;
     if !response.segments.is_empty() {
         return Ok(response
             .segments
@@ -292,7 +293,7 @@ pub fn parse_whisper(body: &str, offset_ms: u64, piece_ms: u64) -> Result<Vec<Fi
             })
             .collect());
     }
-    let text = response.text.ok_or_else(|| "The reply had no transcription.".to_string())?;
+    let text = response.text.ok_or_else(|| UserError::new("import.replyNoText"))?;
     let text = text.trim();
     if text.is_empty() {
         return Ok(Vec::new());
@@ -359,7 +360,7 @@ async fn send_piece(client: &reqwest::Client, req: &WhisperRequest, wav: &[u8], 
         cancellable(tokio::time::sleep(delay), check).await?;
         delay *= 2;
     }
-    Err(format!("{} did not answer.", req.service).into())
+    Err(UserError::new("import.serviceNoAnswer").with("service", req.service.as_str()).into())
 }
 
 /// Transcribes the whole audio piece by piece. `progress` gets 0.0 to 1.0 as pieces finish.
@@ -382,7 +383,7 @@ pub async fn whisper(
             continue;
         }
         let body = send_piece(client, req, &wav_bytes(audio), &mut format, check).await?;
-        let mut found = parse_whisper(&body, piece.start_ms(), piece.end_ms() - piece.start_ms()).map_err(|e| format!("{}: {e}", req.service))?;
+        let mut found = parse_whisper(&body, piece.start_ms(), piece.end_ms() - piece.start_ms()).map_err(|e| e.with("service", req.service.as_str()))?;
         lines.append(&mut found);
     }
     progress(1.0);

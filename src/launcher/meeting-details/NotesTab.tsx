@@ -5,6 +5,7 @@ import { NotePage } from "../../live-notes/NotePage";
 import { docToMarkdown } from "../../live-notes/page";
 import { copyText } from "../../live-notes/clipboard";
 import { saveExportFile } from "../../lib/export";
+import { codedField } from "../../lib/codedText";
 import { aiSend, type PrivateSend } from "../../lib/privateSend";
 import { useConfigStore } from "../../stores/configStore";
 import { can, endedSentence, endedWords, inFlight, notCoveredText, runWords } from "../../live-notes/runState";
@@ -104,7 +105,7 @@ export function NotesTab({ meetingId, title, onJump, aiPrivate = false, askFirst
           </div>
           {!live && endedSentence(run.ended) && <p>{endedSentence(run.ended)}</p>}
           {!live && notCoveredText(run.not_covered) && <p>{notCoveredText(run.not_covered)}</p>}
-          {run.reason && !live && ["error", "capped", "paused"].includes(run.status) && <p>{run.reason}</p>}
+          {run.reason && !live && ["error", "capped", "paused"].includes(run.status) && <p>{codedField(run, "reason")}</p>}
           {!live && (can(run, "update") || can(run, "keep_going") || inFlight(run)) && (
             <div className="rs-notice-actions">
               {(can(run, "update") || inFlight(run)) && (

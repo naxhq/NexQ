@@ -6,6 +6,7 @@
 // cancelled. A failed or cancelled download stays that way until it is started again.
 import { create } from "zustand";
 import type { ModelDownloadProgress } from "../lib/types";
+import { backendTextNow } from "../lib/backendMessage";
 
 export type LocalDownloadPhase = "idle" | "starting" | "downloading" | "verifying" | "extracting" | "complete" | "error" | "cancelled";
 
@@ -79,7 +80,8 @@ export const useLocalDownloadStore = create<State>((set, get) => ({
           downloadedBytes: event.downloaded_bytes,
           totalBytes: event.total_bytes,
           percent: Math.max(0, Math.min(100, event.percent)),
-          message: "",
+          // A failed download says why when the backend does (a coded reason, in the language of the window).
+          message: phase === "error" && (event.code || event.message) ? backendTextNow(event) : "",
           cancelling: (s.byKey[key]?.cancelling ?? false) && (phase === "downloading" || phase === "verifying" || phase === "extracting"),
         },
       },

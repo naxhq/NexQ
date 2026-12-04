@@ -77,7 +77,8 @@ impl LibrarySnapshot {
                 kind: ItemKind::Server,
                 ref_id: s.id.clone(),
                 label: s.label.clone(),
-                detail: if s.needs_sign_in { Some("Needs sign-in".to_string()) } else { Some(kind.to_string()) },
+                // a word the window turns into its own text ("needs_sign_in"), or the kind of server
+                detail: if s.needs_sign_in { Some("needs_sign_in".to_string()) } else { Some(kind.to_string()) },
                 status: status.to_string(),
                 tokens: None,
             });

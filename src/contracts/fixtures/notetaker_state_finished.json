@@ -20,7 +20,12 @@
     "from_ms": 120000,
     "to_ms": 2400000
   },
-  "reason": "Not covered: 02:00 to 40:00",
+  "reason": "Not covered: 02:00 to 40:00.",
+  "reason_code": "live.notCovered",
+  "reason_params": {
+    "from": "02:00",
+    "to": "40:00"
+  },
   "status": "finished",
   "tokens_used": 4200,
   "total_tokens": 21000

@@ -4,6 +4,7 @@ import { Segmented, Select, Button, Tooltip, buttonClasses } from "../../ui";
 import i18n, { formatNumber, useT } from "../../i18n";
 import { KeyActionTip } from "../../launcher/KeyActionTip";
 import { formatTokens } from "../../voiceprint";
+import { noticeCode } from "../../lib/codedText";
 import { cliEffortLabel, cliModelLabel, isCliAgent } from "../../lib/cliAgents";
 import type { ChatCapabilities, ContextDepth, WorkspaceChat } from "../../lib/types";
 import type { ChatSession } from "../../stores/workspaceChatStore";
@@ -250,7 +251,7 @@ export function Composer(p: ComposerProps) {
         <Notice>{t("composer.askMore", { provider: providerLabel(selection.provider) })}</Notice>
       )}
       <ReportNotices notices={withoutSessionNote(report?.notices)} className="space-y-0.5" />
-      {!(report?.notices ?? []).some((n) => /^still indexing/i.test(n)) && <IndexingNote workspaceId={p.workspaceId} />}
+      {!(report?.notices ?? []).some((n) => noticeCode(n) === "chat.noteStillIndexing" || (typeof n === "string" && /^still indexing/i.test(n))) && <IndexingNote workspaceId={p.workspaceId} />}
       {smallWindow && report && <Notice>{t("composer.smallWindow", { window: formatNumber(report.window) })}</Notice>}
     </div>
   );

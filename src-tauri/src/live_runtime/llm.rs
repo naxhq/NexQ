@@ -3,6 +3,7 @@
 
 use crate::ai_runs::{AiPurpose, AiRunError, AiRunRequest, AiRuns, ModelSelection};
 use crate::live_common::{LlmCall, LlmError, LlmErrorKind, LlmReply, LlmRequest};
+use crate::user_error::UserError;
 use crate::llm::cli_agent::manager::{SessionKey, SessionScope, Tier};
 use crate::llm::provider::CancelToken;
 use crate::live_runtime::cheapest::{explicit_label, CheapestChoice};
@@ -124,15 +125,13 @@ impl LlmCall for AiRunsLlm {
         };
         // Without a session scope the run stays out of the generation check altogether.
         let mut result = self.runs.run(build(expected), None).await;
-        if let Err(AiRunError::Unavailable { message }) = &result {
-            if message.contains("changed while this was starting") {
-                if self.purpose == AiPurpose::Notes {
-                    // notes carry no workspace material: the same request is still right
-                    result = self.runs.run(build((self.generation)()), None).await;
-                } else {
-                    // a brief request was built from the old scope: never retried
-                    return Err(LlmError { kind: LlmErrorKind::Cancelled, message: "The scope changed".into(), code: "scope_changed" });
-                }
+        if matches!(&result, Err(AiRunError::ScopeChanged)) {
+            if self.purpose == AiPurpose::Notes {
+                // notes carry no workspace material: the same request is still right
+                result = self.runs.run(build((self.generation)()), None).await;
+            } else {
+                // a brief request was built from the old scope: never retried
+                return Err(LlmError { kind: LlmErrorKind::Cancelled, message: "The scope changed".into(), code: "scope_changed" });
             }
         }
         let out = result.map_err(map_error)?;
@@ -165,7 +164,7 @@ impl AiRunsFactory {
         match (provider, model) {
             (Some(p), Some(m)) => Ok(ModelSelection::new(p, m, effort)),
             _ => {
-                let c = (self.resolver)(provider).ok_or_else(|| "No AI provider is set up".to_string())?;
+                let c = (self.resolver)(provider).ok_or_else(|| UserError::new("ai.noProviderSelected").message)?;
                 let model = model.map(str::to_string).unwrap_or(c.model);
                 Ok(ModelSelection::new(&c.provider, &model, effort.or(c.effort.as_deref())))
             }

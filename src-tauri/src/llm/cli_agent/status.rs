@@ -30,6 +30,7 @@ use super::models::{probe_models as claude_probe_models, ClaudeModelInfo};
 use super::protocol::AgentErrorKind;
 use super::session::AgentError;
 use super::CliAgentKind;
+use crate::user_error::UserError;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -446,38 +447,40 @@ pub fn codex_models(models: &[CodexModel]) -> Vec<ClaudeModelInfo> {
 
 /// The models the CLI offers (no model call). Antigravity needs a signed-in
 /// agent (the list comes with the session).
-pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, String> {
+pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, UserError> {
+    let agent = kind.short_name();
+    let not_installed = || UserError::new("cliAgent.notInstalled").with("agent", agent);
+    let failed = |reason: String| UserError::because("cliAgent.modelListFailed", reason).with("agent", agent);
     // A Claude that is too old is not launched, not even for the list.
     if kind == CliAgentKind::Claude {
         match tokio::task::spawn_blocking(find_current_claude).await {
-            Ok(Err(ClaudeBinaryError::TooOld(message))) => return Err(message),
-            Ok(Ok(program)) => return claude_probe_models(&program).await,
-            _ => return Err(format!("{} CLI is not installed", kind.short_name())),
+            Ok(Err(ClaudeBinaryError::TooOld(message))) => return Err(super::detect::outdated_error(&message)),
+            Ok(Ok(program)) => return claude_probe_models(&program).await.map_err(failed),
+            _ => return Err(not_installed()),
         }
     }
     let (program, prefix_args) = tokio::task::spawn_blocking(move || find_binary(kind))
         .await
         .ok()
         .flatten()
-        .ok_or_else(|| format!("{} CLI is not installed", kind.short_name()))?;
+        .ok_or_else(not_installed)?;
     match kind {
         CliAgentKind::Claude => unreachable!("handled above"),
-        CliAgentKind::Codex => codex_probe_models(&program, &prefix_args).await.map(|m| codex_models(&m)),
+        CliAgentKind::Codex => codex_probe_models(&program, &prefix_args).await.map(|m| codex_models(&m)).map_err(failed),
         CliAgentKind::Antigravity => acp_probe_models(program, antigravity_args())
             .await
             .map(|m| acp_models(&m))
-            .map_err(|e| e.to_string()),
+            .map_err(|e| failed(e.to_string())),
         // The models come with the status call (one probe per check, not one per question).
         CliAgentKind::OpenCode => {
             let (status, models) = cli_agent_status_cached(kind, false).await;
             if let Some(line) = status.required_version {
-                return Err(format!(
-                    "OpenCode {} is not a release NexQ is tested with. Install {line}: {}",
-                    status.version.unwrap_or_default(),
-                    super::acp::opencode::install_command()
-                ));
+                return Err(UserError::new("cliAgent.notTested")
+                    .with("agent", agent)
+                    .with("release", line)
+                    .with("command", super::acp::opencode::install_command()));
             }
-            models.ok_or_else(|| "OpenCode did not list its models".to_string())
+            models.ok_or_else(|| UserError::new("cliAgent.noModelList"))
         }
     }
 }

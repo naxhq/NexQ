@@ -7,6 +7,8 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+use crate::user_error::UserError;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct DownloadProgress {
     pub engine: String,
@@ -15,6 +17,16 @@ pub struct DownloadProgress {
     pub total_bytes: u64,
     pub percent: f32,
     pub status: String, // "downloading" | "verifying" | "complete" | "error" | "cancelled"
+}
+
+/// The "error" status of a download that failed, with the reason: the progress fields plus `code`, `params` and
+/// `message` (the same shape a failed command has), so the window can say why in its own language.
+#[derive(Debug, Clone, Serialize)]
+pub struct DownloadFailure {
+    #[serde(flatten)]
+    pub progress: DownloadProgress,
+    #[serde(flatten)]
+    pub error: UserError,
 }
 
 /// Download a file with progress reporting and optional SHA256 verification.
@@ -26,7 +38,7 @@ pub async fn download_file(
     model_id: &str,
     cancel_flag: Arc<AtomicBool>,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use futures::StreamExt;
     use sha2::{Digest, Sha256};
     use tokio::io::AsyncWriteExt;
@@ -58,12 +70,12 @@ pub async fn download_file(
         .get(url)
         .send()
         .await
-        .map_err(|e| format!("Download request failed: {}", e))?;
+        .map_err(|e| UserError::because("model.downloadRequestFailed", e))?;
 
     if !response.status().is_success() {
         let status = response.status();
         emit(0, 0, "error");
-        return Err(format!("Download failed with HTTP {}", status));
+        return Err(UserError::new("model.downloadHttp").with("status", status.as_u16()));
     }
 
     let total_size = response.content_length().unwrap_or(0);
@@ -75,7 +87,7 @@ pub async fn download_file(
     let tmp_path = dest.with_extension("download");
     let mut file = tokio::fs::File::create(&tmp_path)
         .await
-        .map_err(|e| format!("Failed to create temp file: {}", e))?;
+        .map_err(|e| UserError::because("model.downloadTempFailed", e))?;
 
     emit(0, total_size, "downloading");
 
@@ -84,13 +96,13 @@ pub async fn download_file(
             drop(file);
             let _ = tokio::fs::remove_file(&tmp_path).await;
             emit(downloaded, total_size, "cancelled");
-            return Err("Download cancelled".to_string());
+            return Err(UserError::new("model.downloadCancelled"));
         }
 
-        let chunk = chunk_result.map_err(|e| format!("Download stream error: {}", e))?;
+        let chunk = chunk_result.map_err(|e| UserError::because("model.downloadInterrupted", e))?;
         file.write_all(&chunk)
             .await
-            .map_err(|e| format!("Failed to write to file: {}", e))?;
+            .map_err(|e| UserError::because("model.downloadWriteFailed", e))?;
         hasher.update(&chunk);
         downloaded += chunk.len() as u64;
 
@@ -102,7 +114,7 @@ pub async fn download_file(
 
     file.flush()
         .await
-        .map_err(|e| format!("Failed to flush file: {}", e))?;
+        .map_err(|e| UserError::because("model.downloadWriteFailed", e))?;
     drop(file);
 
     // Verify SHA256 if a hash is provided
@@ -112,10 +124,8 @@ pub async fn download_file(
         if hash != sha256_expected {
             let _ = tokio::fs::remove_file(&tmp_path).await;
             emit(downloaded, total_size, "error");
-            return Err(format!(
-                "SHA256 mismatch: expected {}, got {}",
-                sha256_expected, hash
-            ));
+            log::error!("SHA256 mismatch: expected {}, got {}", sha256_expected, hash);
+            return Err(UserError::new("model.downloadDamaged"));
         }
         log::info!("SHA256 verification passed");
     }
@@ -123,7 +133,7 @@ pub async fn download_file(
     // Rename temp file to final destination
     tokio::fs::rename(&tmp_path, dest)
         .await
-        .map_err(|e| format!("Failed to rename temp file: {}", e))?;
+        .map_err(|e| UserError::because("model.downloadFinishFailed", e))?;
 
     // NOTE: We intentionally do NOT emit "complete" here.
     // The caller (ModelManager::download_model) handles the final status
@@ -139,7 +149,7 @@ pub async fn download_file(
 
 /// Extract a .tar.bz2 archive into a destination directory.
 /// Returns the path to the top-level extracted directory.
-pub fn extract_tar_bz2(archive_path: &std::path::Path, dest_dir: &std::path::Path) -> Result<std::path::PathBuf, String> {
+pub fn extract_tar_bz2(archive_path: &std::path::Path, dest_dir: &std::path::Path) -> Result<std::path::PathBuf, UserError> {
     use bzip2::read::BzDecoder;
     use std::fs::File;
 
@@ -150,13 +160,13 @@ pub fn extract_tar_bz2(archive_path: &std::path::Path, dest_dir: &std::path::Pat
     );
 
     let file = File::open(archive_path)
-        .map_err(|e| format!("Failed to open archive: {}", e))?;
+        .map_err(|e| UserError::because("model.archiveOpenFailed", e))?;
     let decoder = BzDecoder::new(file);
     let mut archive = tar::Archive::new(decoder);
 
     archive
         .unpack(dest_dir)
-        .map_err(|e| format!("Failed to extract archive: {}", e))?;
+        .map_err(|e| UserError::because("model.archiveUnpackFailed", e))?;
 
     // Find the extracted top-level directory by scanning dest_dir.
     // tar.bz2 archives from sherpa-onnx always have a single top-level directory
@@ -190,33 +200,35 @@ pub fn extract_tar_bz2(archive_path: &std::path::Path, dest_dir: &std::path::Pat
 
 /// Extract the pinned, flat GigaAM archive into a new model directory.
 /// Only its five regular files are accepted; a partial extraction never becomes ready.
-pub fn extract_gigaam(archive_path: &Path, model_dir: &Path) -> Result<std::path::PathBuf, String> {
+pub fn extract_gigaam(archive_path: &Path, model_dir: &Path) -> Result<std::path::PathBuf, UserError> {
     use std::collections::HashSet;
     use std::fs::{self, File};
-    let parent = model_dir.parent().ok_or("GigaAM model path has no parent")?;
+    let install_failed = |e: &dyn std::fmt::Display| UserError::because("model.installFailed", e);
+    let parent = model_dir.parent().ok_or_else(|| install_failed(&"the model path has no parent folder"))?;
     let staging = parent.join(format!(".gigaam-{}", uuid::Uuid::new_v4()));
-    fs::create_dir(&staging).map_err(|e| e.to_string())?;
+    fs::create_dir(&staging).map_err(|e| install_failed(&e))?;
     let result = (|| {
         let expected = ["frontend.onnx", "step.onnx", "decoder.onnx", "joint.onnx", "pieces.txt"];
         let mut seen = HashSet::new();
-        let mut archive = tar::Archive::new(File::open(archive_path).map_err(|e| e.to_string())?);
-        for entry in archive.entries().map_err(|e| e.to_string())? {
-            let mut entry = entry.map_err(|e| e.to_string())?;
-            let path = entry.path().map_err(|e| e.to_string())?.into_owned();
-            let name = path.to_str().ok_or("invalid GigaAM archive name")?;
+        let mut archive = tar::Archive::new(File::open(archive_path).map_err(|e| install_failed(&e))?);
+        for entry in archive.entries().map_err(|e| install_failed(&e))? {
+            let mut entry = entry.map_err(|e| install_failed(&e))?;
+            let path = entry.path().map_err(|e| install_failed(&e))?.into_owned();
+            let name = path.to_str().ok_or_else(|| UserError::new("model.packageUnexpected"))?;
             if !expected.contains(&name) || !entry.header().entry_type().is_file() || !seen.insert(name.to_string()) {
-                return Err(format!("Unexpected GigaAM archive entry: {name}"));
+                log::error!("Unexpected GigaAM archive entry: {name}");
+                return Err(UserError::new("model.packageUnexpected"));
             }
-            let mut output = File::create(staging.join(name)).map_err(|e| e.to_string())?;
-            std::io::copy(&mut entry, &mut output).map_err(|e| e.to_string())?;
+            let mut output = File::create(staging.join(name)).map_err(|e| install_failed(&e))?;
+            std::io::copy(&mut entry, &mut output).map_err(|e| install_failed(&e))?;
         }
-        if seen.len() != expected.len() { return Err("GigaAM archive is incomplete".into()); }
-        crate::stt::gigaam::validate(&staging)?;
+        if seen.len() != expected.len() { return Err(UserError::new("model.packageUnexpected")); }
+        crate::stt::gigaam::validate(&staging).map_err(|e| UserError::because("model.filesUnreadable", e))?;
         // A folder left by an earlier, incomplete install would block the rename.
         if model_dir.exists() {
-            fs::remove_dir_all(model_dir).map_err(|e| format!("Cannot replace the old GigaAM files: {e}"))?;
+            fs::remove_dir_all(model_dir).map_err(|e| install_failed(&e))?;
         }
-        fs::rename(&staging, model_dir).map_err(|e| format!("Cannot install GigaAM: {e}"))?;
+        fs::rename(&staging, model_dir).map_err(|e| install_failed(&e))?;
         Ok(model_dir.to_path_buf())
     })();
     if result.is_err() { let _ = fs::remove_dir_all(&staging); }

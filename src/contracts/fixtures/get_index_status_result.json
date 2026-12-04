@@ -13,7 +13,8 @@
     {
       "folder_id": "f1",
       "path": "big.pdf",
-      "reason": "Too large to read"
+      "reason": "Over 2 MB.",
+      "reason_code": "index.skipTooBig"
     }
   ],
   "state": "indexing",

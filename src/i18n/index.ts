@@ -20,7 +20,7 @@ const coreEnglish = import.meta.glob("./locales/en/{common,help,app}.json", {
   eager: true,
   import: "default",
 }) as Record<string, object>;
-// language.json (name, direction) is read by src/i18n/languages.ts, and tray.json (tray menu and native dialog text) by src-tauri/build.rs: neither is a catalog the window loads.
+// language.json (name, direction) is read by src/i18n/languages.ts, and tray.json (tray menu and native dialog text) by src-tauri/build.rs: neither is a catalog the window loads. backend.json (error and status text from the backend) is a normal lazy catalog that build.rs also reads, for the English text the backend sends with each code.
 const lazyEnglish = import.meta.glob(["./locales/en/*.json", "!./locales/en/{common,help,app,language,tray}.json"], {
   import: "default",
 }) as Record<string, () => Promise<object>>;

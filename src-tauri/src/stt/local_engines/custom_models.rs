@@ -15,6 +15,7 @@ use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use super::model_discovery::{discover_model_files, discover_offline_model_files};
+use crate::user_error::UserError;
 
 /// The folder (inside the models folder) that holds the copies of imported models.
 pub const CUSTOM_DIR: &str = "custom";
@@ -93,40 +94,39 @@ pub fn is_custom_multilingual_whisper(model: &str) -> bool {
 // ── whisper.cpp ggml files ───────────────────────────────────────────────────
 
 /// What the first 48 bytes of a whisper.cpp ggml file say.
-pub fn parse_ggml_header(head: &[u8]) -> Result<ModelLayout, String> {
+pub fn parse_ggml_header(head: &[u8]) -> Result<ModelLayout, UserError> {
     if head.len() < 4 {
-        return Err("The file is too small to be a whisper.cpp model.".to_string());
+        return Err(UserError::new("model.customTooSmall"));
     }
     if &head[..4] == b"GGUF" {
-        return Err("This is a GGUF file. NexQ runs whisper.cpp ggml `.bin` models (for example ggml-small.bin).".to_string());
+        return Err(UserError::new("model.customGguf"));
     }
     // whisper.cpp writes the magic 0x67676d6c ("ggml") as a little-endian 32-bit number.
     if head[..4] != 0x6767_6d6cu32.to_le_bytes() {
-        return Err("This is not a whisper.cpp ggml model: the file does not start with the ggml marker. \
-                    Choose a file like ggml-base.bin, or a folder with an ONNX model."
-            .to_string());
+        return Err(UserError::new("model.customNotGgml"));
     }
     if head.len() < 48 {
-        return Err("The whisper.cpp model file is cut short (its header is incomplete).".to_string());
+        return Err(UserError::new("model.customCutShort"));
     }
     let field = |i: usize| i32::from_le_bytes([head[4 + i * 4], head[5 + i * 4], head[6 + i * 4], head[7 + i * 4]]);
     let (n_vocab, n_audio_ctx, n_audio_state, n_mels) = (field(0), field(1), field(2), field(9));
     if n_audio_ctx != 1500 || !matches!(n_mels, 80 | 128) || !(51_000..=52_000).contains(&n_vocab) {
-        return Err(format!(
-            "This ggml file is not a Whisper model (vocabulary {n_vocab}, audio context {n_audio_ctx}, {n_mels} mel bands)."
-        ));
+        return Err(UserError::new("model.customNotWhisper")
+            .with("vocabulary", n_vocab)
+            .with("context", n_audio_ctx)
+            .with("mels", n_mels));
     }
     if !matches!(n_audio_state, 384 | 512 | 768 | 1024 | 1280) {
-        return Err(format!("This Whisper model has an unusual size ({n_audio_state} audio features) that whisper.cpp does not support."));
+        return Err(UserError::new("model.customUnusualSize").with("features", n_audio_state));
     }
     // The English-only models have 51864 tokens, the multilingual ones 51865 (51866 from large-v3).
     Ok(if n_vocab >= 51_865 { ModelLayout::WhisperMultilingual } else { ModelLayout::WhisperEnglish })
 }
 
-fn detect_ggml_file(path: &Path) -> Result<ModelLayout, String> {
+fn detect_ggml_file(path: &Path) -> Result<ModelLayout, UserError> {
     let mut head = [0u8; 48];
-    let mut file = File::open(path).map_err(|e| format!("Cannot open the file: {e}"))?;
-    let read = file.read(&mut head).map_err(|e| format!("Cannot read the file: {e}"))?;
+    let mut file = File::open(path).map_err(|e| UserError::new("model.customCannotOpen").with("path", path.display().to_string()).with("reason", e.to_string()))?;
+    let read = file.read(&mut head).map_err(|e| UserError::new("model.customCannotRead").with("path", path.display().to_string()).with("reason", e.to_string()))?;
     parse_ggml_header(&head[..read])
 }
 
@@ -212,10 +212,10 @@ fn value_info_name(bytes: &[u8]) -> Option<String> {
 
 /// Names of the graph inputs of an ONNX file, in order. Reads only the protobuf framing: the
 /// weights are skipped with seeks, so a 650 MB encoder costs a few reads.
-pub fn onnx_input_names(path: &Path) -> Result<Vec<String>, String> {
-    let not_onnx = || format!("{} is not a valid ONNX model.", path.file_name().unwrap_or_default().to_string_lossy());
-    let file = File::open(path).map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
-    let file_len = file.metadata().map_err(|e| format!("Cannot read {}: {e}", path.display()))?.len();
+pub fn onnx_input_names(path: &Path) -> Result<Vec<String>, UserError> {
+    let not_onnx = || UserError::new("model.customNotOnnx").with("file", path.file_name().unwrap_or_default().to_string_lossy().to_string());
+    let file = File::open(path).map_err(|e| UserError::new("model.customCannotOpen").with("path", path.display().to_string()).with("reason", e.to_string()))?;
+    let file_len = file.metadata().map_err(|e| UserError::new("model.customCannotRead").with("path", path.display().to_string()).with("reason", e.to_string()))?.len();
     onnx_input_names_from(BufReader::new(file), file_len).map_err(|_| not_onnx())
 }
 
@@ -280,7 +280,7 @@ fn onnx_input_names_from<R: Read + Seek>(mut reader: R, file_len: u64) -> std::i
 // ── ONNX folders ─────────────────────────────────────────────────────────────
 
 /// Layout of a transducer folder, from its encoder's inputs.
-pub fn classify_transducer(encoder_inputs: &[String]) -> Result<ModelLayout, String> {
+pub fn classify_transducer(encoder_inputs: &[String]) -> Result<ModelLayout, UserError> {
     let has = |name: &str| encoder_inputs.iter().any(|i| i == name);
     if has("cache_last_channel") {
         return Ok(ModelLayout::Nemotron);
@@ -291,26 +291,18 @@ pub fn classify_transducer(encoder_inputs: &[String]) -> Result<ModelLayout, Str
     if encoder_inputs.len() > 2 {
         return Ok(ModelLayout::Zipformer);
     }
-    Err(format!(
-        "This transducer is not a streaming model: its encoder takes only {} (a streaming zipformer also takes its cache tensors). \
-         Offline transducers of this kind are not supported yet.",
-        encoder_inputs.join(", ")
-    ))
+    Err(UserError::new("model.customNotStreaming").with("inputs", encoder_inputs.join(", ")))
 }
 
 /// Layout of a single-file model folder (`model.onnx` / `model.int8.onnx` + tokens.txt).
-pub fn classify_single(model_inputs: &[String]) -> Result<ModelLayout, String> {
+pub fn classify_single(model_inputs: &[String]) -> Result<ModelLayout, UserError> {
     if model_inputs.first().map(String::as_str) == Some("audio_signal") {
         return Ok(ModelLayout::NemoCtc);
     }
-    Err(format!(
-        "NexQ runs single-file models only in the NeMo CTC layout (inputs audio_signal and length); this one takes {}. \
-         SenseVoice and other single-file models need the sherpa-onnx offline program and cannot be added here.",
-        model_inputs.join(", ")
-    ))
+    Err(UserError::new("model.customSingleLayout").with("inputs", model_inputs.join(", ")))
 }
 
-fn detect_onnx_folder(dir: &Path) -> Result<ModelLayout, String> {
+fn detect_onnx_folder(dir: &Path) -> Result<ModelLayout, UserError> {
     if let Ok(files) = discover_model_files(dir) {
         let inputs = onnx_input_names(&files.encoder)?;
         return classify_transducer(&inputs);
@@ -319,26 +311,23 @@ fn detect_onnx_folder(dir: &Path) -> Result<ModelLayout, String> {
         let inputs = onnx_input_names(&files.model)?;
         return classify_single(&inputs);
     }
-    Err("NexQ did not find a model it can run in this folder. It needs either encoder, decoder and joiner \
-         `.onnx` files plus tokens.txt (a streaming zipformer, NeMo transducer or Nemotron model), \
-         or one `model.onnx` plus tokens.txt (a NeMo CTC model)."
-        .to_string())
+    Err(UserError::new("model.customNoModelInFolder"))
 }
 
 /// What the file or folder at `path` is, without loading it.
-pub fn detect_layout(path: &Path) -> Result<ModelLayout, String> {
+pub fn detect_layout(path: &Path) -> Result<ModelLayout, UserError> {
     if path.is_dir() {
         detect_onnx_folder(path)
     } else if path.is_file() {
         let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
         match ext.as_deref() {
             Some("bin") => detect_ggml_file(path),
-            Some("onnx") => Err("Choose the folder that holds the model (with its tokens.txt), not a single .onnx file.".to_string()),
-            Some("gguf") => Err("GGUF models are not supported. Choose a whisper.cpp ggml `.bin` file or an ONNX model folder.".to_string()),
+            Some("onnx") => Err(UserError::new("model.customChooseFolder")),
+            Some("gguf") => Err(UserError::new("model.customGgufUnsupported")),
             _ => detect_ggml_file(path),
         }
     } else {
-        Err(format!("{} does not exist.", path.display()))
+        Err(UserError::new("model.customMissing").with("path", path.display().to_string()))
     }
 }
 
@@ -415,32 +404,33 @@ impl CustomModels {
         self.get(engine, id).map(|m| self.models_dir.join(&m.path))
     }
 
-    fn save(&self) -> Result<(), String> {
+    fn save(&self) -> Result<(), UserError> {
+        let save_failed = |e: &dyn std::fmt::Display| UserError::because("model.customListSaveFailed", e);
         let text = serde_json::to_string_pretty(&CustomFile { models: self.models.clone() })
-            .map_err(|e| format!("Cannot save the model list: {e}"))?;
+            .map_err(|e| save_failed(&e))?;
         let target = self.models_dir.join(CUSTOM_FILE);
         let staging = self.models_dir.join(format!("{CUSTOM_FILE}.tmp"));
-        std::fs::write(&staging, text).map_err(|e| format!("Cannot save the model list: {e}"))?;
-        std::fs::rename(&staging, &target).map_err(|e| format!("Cannot save the model list: {e}"))
+        std::fs::write(&staging, text).map_err(|e| save_failed(&e))?;
+        std::fs::rename(&staging, &target).map_err(|e| save_failed(&e))
     }
 
-    pub fn add(&mut self, model: CustomModel) -> Result<(), String> {
+    pub fn add(&mut self, model: CustomModel) -> Result<(), UserError> {
         self.models.push(model);
         self.save()
     }
 
     /// Forgets the model and deletes its copy.
-    pub fn remove(&mut self, engine: &str, id: &str) -> Result<(), String> {
+    pub fn remove(&mut self, engine: &str, id: &str) -> Result<(), UserError> {
         let Some(index) = self.models.iter().position(|m| m.id == id && m.engine == engine) else {
-            return Err(format!("Unknown model: {engine}:{id}"));
+            return Err(super::unknown_model(engine, id));
         };
         // Deleting is the dangerous half: only what is inside the custom folder is ever removed.
         let path = contained_path(&self.models_dir, &self.models[index].path)
-            .ok_or_else(|| "This model's saved location is outside the custom models folder, so NexQ will not delete it.".to_string())?;
+            .ok_or_else(|| UserError::new("model.customOutsideFolder"))?;
         if path.is_dir() {
-            std::fs::remove_dir_all(&path).map_err(|e| format!("Failed to delete the model folder: {e}"))?;
+            std::fs::remove_dir_all(&path).map_err(|e| UserError::because("model.deleteFolderFailed", e))?;
         } else if path.is_file() {
-            std::fs::remove_file(&path).map_err(|e| format!("Failed to delete the model file: {e}"))?;
+            std::fs::remove_file(&path).map_err(|e| UserError::because("model.deleteFileFailed", e))?;
         }
         self.models.remove(index);
         self.save()
@@ -498,9 +488,9 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<u64> {
 
 /// Copies the model into `<models>/custom/` under its id. Staged under a temporary name and
 /// renamed at the end, so a failed copy never leaves a half model that looks complete.
-pub fn copy_into(models_dir: &Path, id: &str, layout: ModelLayout, source: &Path) -> Result<Copied, String> {
+pub fn copy_into(models_dir: &Path, id: &str, layout: ModelLayout, source: &Path) -> Result<Copied, UserError> {
     let custom = models_dir.join(CUSTOM_DIR);
-    std::fs::create_dir_all(&custom).map_err(|e| format!("Cannot create the models folder: {e}"))?;
+    std::fs::create_dir_all(&custom).map_err(|e| UserError::because("model.folderFailed", e))?;
     let relative = if source.is_dir() { format!("{CUSTOM_DIR}/{id}") } else { format!("{CUSTOM_DIR}/{id}.bin") };
     let target = models_dir.join(&relative);
     let staging = custom.join(format!(".importing-{id}"));
@@ -514,18 +504,18 @@ pub fn copy_into(models_dir: &Path, id: &str, layout: ModelLayout, source: &Path
     .map_err(|e| {
         let _ = std::fs::remove_dir_all(&staging);
         let _ = std::fs::remove_file(&staging);
-        format!("Could not copy the model into NexQ's models folder: {e}")
+        UserError::because("model.customCopyFailed", e)
     })?;
     std::fs::rename(&staging, &target).map_err(|e| {
         let _ = std::fs::remove_dir_all(&staging);
         let _ = std::fs::remove_file(&staging);
-        format!("Could not finish copying the model: {e}")
+        UserError::because("model.customFinishCopyFailed", e)
     })?;
     // The copy must be recognised as the same kind of model as the original.
     if detect_layout(&target).ok() != Some(layout) {
         let _ = std::fs::remove_dir_all(&target);
         let _ = std::fs::remove_file(&target);
-        return Err("The copy of the model did not come out intact. Nothing was added.".to_string());
+        return Err(UserError::new("model.customCopyNotIntact"));
     }
     Ok(Copied { path: relative, size_bytes: size })
 }
@@ -657,17 +647,17 @@ mod tests {
 
     #[test]
     fn a_bad_file_is_refused_with_a_reason_the_person_can_act_on() {
-        let text = parse_ggml_header(b"this is just some text, not a model at all, no ggml marker here").unwrap_err();
+        let text = parse_ggml_header(b"this is just some text, not a model at all, no ggml marker here").unwrap_err().message;
         assert!(text.contains("not a whisper.cpp ggml model"), "{text}");
-        assert!(parse_ggml_header(b"GGUF\x03\x00\x00\x00 and more").unwrap_err().contains("GGUF"));
-        assert!(parse_ggml_header(b"").unwrap_err().contains("too small"));
+        assert!(parse_ggml_header(b"GGUF\x03\x00\x00\x00 and more").unwrap_err().message.contains("GGUF"));
+        assert!(parse_ggml_header(b"").unwrap_err().message.contains("too small"));
         let truncated = &fake_ggml(51_865, 512)[..20];
-        assert!(parse_ggml_header(truncated).unwrap_err().contains("cut short"));
+        assert!(parse_ggml_header(truncated).unwrap_err().message.contains("cut short"));
         // ggml magic but a different model family.
         let mut other = fake_ggml(32_000, 512);
-        assert!(parse_ggml_header(&other).unwrap_err().contains("not a Whisper model"));
+        assert!(parse_ggml_header(&other).unwrap_err().message.contains("not a Whisper model"));
         other = fake_ggml(51_865, 999);
-        assert!(parse_ggml_header(&other).unwrap_err().contains("unusual size"));
+        assert!(parse_ggml_header(&other).unwrap_err().message.contains("unusual size"));
     }
 
     #[test]
@@ -677,7 +667,7 @@ mod tests {
         write(&path, &fake_onnx(&["x", "x_lens", "cached_len_0"]));
         assert_eq!(onnx_input_names(&path).unwrap(), strings(&["x", "x_lens", "cached_len_0"]));
         write(&path, b"not an onnx file at all");
-        assert!(onnx_input_names(&path).unwrap_err().contains("not a valid ONNX"));
+        assert!(onnx_input_names(&path).unwrap_err().message.contains("not a valid ONNX"));
         write(&path, b"");
         assert!(onnx_input_names(&path).is_err());
         let _ = std::fs::remove_dir_all(&dir);
@@ -858,11 +848,11 @@ mod tests {
         assert_eq!(classify_transducer(&strings(&["audio_signal", "length"])).unwrap(), ModelLayout::NemoTdt);
         let zipformer = strings(&["x", "x_lens", "cached_len_0", "cached_avg_0", "cached_key_0"]);
         assert_eq!(classify_transducer(&zipformer).unwrap(), ModelLayout::Zipformer);
-        let offline = classify_transducer(&strings(&["x", "x_lens"])).unwrap_err();
+        let offline = classify_transducer(&strings(&["x", "x_lens"])).unwrap_err().message;
         assert!(offline.contains("not a streaming model"), "{offline}");
 
         assert_eq!(classify_single(&strings(&["audio_signal", "length"])).unwrap(), ModelLayout::NemoCtc);
-        let sense_voice = classify_single(&strings(&["x", "x_length", "language", "text_norm"])).unwrap_err();
+        let sense_voice = classify_single(&strings(&["x", "x_length", "language", "text_norm"])).unwrap_err().message;
         assert!(sense_voice.contains("SenseVoice"), "{sense_voice}");
     }
 
@@ -903,11 +893,11 @@ mod tests {
 
         let sense = root.join("sense");
         single_dir(&sense, &["x", "x_length", "language", "text_norm"]);
-        assert!(detect_layout(&sense).unwrap_err().contains("NeMo CTC layout"));
+        assert!(detect_layout(&sense).unwrap_err().message.contains("NeMo CTC layout"));
 
         let empty = root.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
-        let message = detect_layout(&empty).unwrap_err();
+        let message = detect_layout(&empty).unwrap_err().message;
         assert!(message.contains("encoder, decoder and joiner") && message.contains("model.onnx"), "{message}");
 
         let bin = root.join("ggml-test.bin");
@@ -915,14 +905,14 @@ mod tests {
         assert_eq!(detect_layout(&bin).unwrap(), ModelLayout::WhisperMultilingual);
         let junk = root.join("junk.bin");
         write(&junk, b"hello world, this is not a model");
-        assert!(detect_layout(&junk).unwrap_err().contains("not a whisper.cpp ggml model"));
+        assert!(detect_layout(&junk).unwrap_err().message.contains("not a whisper.cpp ggml model"));
         let lone = root.join("encoder.onnx");
         write(&lone, &fake_onnx(&["x"]));
-        assert!(detect_layout(&lone).unwrap_err().contains("folder"));
+        assert!(detect_layout(&lone).unwrap_err().message.contains("folder"));
         let gguf = root.join("m.gguf");
         write(&gguf, b"GGUF");
-        assert!(detect_layout(&gguf).unwrap_err().contains("GGUF"));
-        assert!(detect_layout(&root.join("missing.bin")).unwrap_err().contains("does not exist"));
+        assert!(detect_layout(&gguf).unwrap_err().message.contains("GGUF"));
+        assert!(detect_layout(&root.join("missing.bin")).unwrap_err().message.contains("does not exist"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

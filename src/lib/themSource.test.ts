@@ -8,10 +8,12 @@ import {
   listenToOf,
   noAudioNotice,
   nowLine,
+  perAppReason,
   planListenTo,
   normalizeThemAudioSource,
   sourceEquals,
   sourceLabel,
+  statusNote,
 } from "./themSource";
 import type { PartyAudioConfig, ThemSourceStatus } from "./types";
 
@@ -160,5 +162,20 @@ describe("noAudioNotice", () => {
 
   it("names an app by its exe when the status has no name", () => {
     expect(noAudioNotice(status({ state: "no_audio", app_name: null, exe: "teams.exe" }))?.text).toBe("No audio from Teams");
+  });
+});
+
+describe("the note of a status and the reason a PC can't capture one app", () => {
+  it("come from the backend's code, and a plain English note shows as it is", () => {
+    const base = { mode: "call_app_auto" as const, state: "all" as const, app_name: null, exe: null };
+    expect(statusNote(status({ ...base, note: null }))).toBeNull();
+    expect(statusNote(status({ ...base, note: "No call detected" }))).toBe("No call detected");
+    expect(
+      statusNote(status({ ...base, note: "Webex isn't running.", note_code: "audio.themNoteAppNotRunning", note_params: { app: "Webex" } })),
+    ).toBe("Webex isn't running here, so all system audio is captured.");
+    expect(perAppReason(null)).toBeNull();
+    expect(perAppReason({ supported: true, reason: null })).toBeNull();
+    expect(perAppReason({ supported: false, reason: "Needs Windows 11" })).toBe("Needs Windows 11");
+    expect(perAppReason({ supported: false, reason: "x", reason_code: "audio.perAppNeedsWindows11" })).toBe("Needs Windows 11.");
   });
 });

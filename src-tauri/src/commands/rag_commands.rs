@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use crate::user_error::UserError;
 use tauri::{command, AppHandle, Emitter, State};
 use crate::intelligence::IntelligenceEngine;
 use crate::rag::{self, RagManager, config::RagConfig, embedder::OllamaEmbedder};
@@ -8,13 +9,13 @@ use crate::state::AppState;
 pub async fn rebuild_rag_index(
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // Auto-enable RAG when user explicitly requests a rebuild
     let rag_arc = state.rag.as_ref()
-        .ok_or_else(|| "RAG manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     {
-        let mut mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mut mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         if !mgr.config().enabled {
             let mut config = mgr.config().clone();
             config.enabled = true;
@@ -26,17 +27,17 @@ pub async fn rebuild_rag_index(
     // Get list of context resources
     let resources = {
         let ctx = state.context.as_ref()
-            .ok_or_else(|| "Context manager not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let ctx_mgr = crate::context::lock_library(ctx);
         ctx_mgr.list_resources()
     };
 
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     // Clear existing index
     {
-        let db = db_arc.lock().map_err(|e| e.to_string())?;
+        let db = db_arc.lock().map_err(|_| UserError::busy())?;
         RagManager::clear_index(db.connection())?;
     }
 
@@ -48,7 +49,7 @@ pub async fn rebuild_rag_index(
         if !text.is_empty() {
             // Extract config under brief lock, then drop guard before await
             let (config, embedder_url) = {
-                let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+                let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
                 (mgr.config().clone(), mgr.embedder_url())
             };
             RagManager::index_file_async(
@@ -78,27 +79,27 @@ pub async fn rebuild_file_index(
     resource_id: String,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let rag_arc = state.rag.as_ref()
-        .ok_or_else(|| "RAG manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     // Remove existing index for this file
     {
-        let db = db_arc.lock().map_err(|e| e.to_string())?;
+        let db = db_arc.lock().map_err(|_| UserError::busy())?;
         RagManager::remove_file_index(db.connection(), &resource_id)?;
     }
 
     // Get file info from context manager
     let (file_path, file_type, file_name) = {
         let ctx = state.context.as_ref()
-            .ok_or_else(|| "Context manager not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let ctx_mgr = crate::context::lock_library(ctx);
         let resources = ctx_mgr.list_resources();
         let resource = resources.iter()
             .find(|r| r.id == resource_id)
-            .ok_or_else(|| format!("Resource {} not found", resource_id))?;
+            .ok_or_else(|| UserError::new("library.documentNotFound"))?;
         (resource.file_path.clone(), resource.file_type.clone(), resource.name.clone())
     };
 
@@ -108,7 +109,7 @@ pub async fn rebuild_file_index(
 
     if !text.is_empty() {
         let (config, embedder_url) = {
-            let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+            let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
             (mgr.config().clone(), mgr.embedder_url())
         };
         RagManager::index_file_async(
@@ -134,11 +135,11 @@ pub async fn rebuild_file_index(
 #[command]
 pub async fn clear_rag_index(
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
-    let db = db_arc.lock().map_err(|e| e.to_string())?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
     RagManager::clear_index(db.connection())?;
 
     log::info!("RAG index cleared");
@@ -148,9 +149,9 @@ pub async fn clear_rag_index(
 #[command]
 pub async fn get_rag_status(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     // Get the actual resource count from the context manager (in-memory, reliable)
     let context_file_count = state.context.as_ref()
@@ -158,63 +159,63 @@ pub async fn get_rag_status(
         .map(|c| c.list_resources().len())
         .unwrap_or(0);
 
-    let db = db_arc.lock().map_err(|e| e.to_string())?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
     let mut status = RagManager::get_status(db.connection())?;
 
     // Use context manager count as total_files (context_resources DB table may be empty)
     status.total_files = context_file_count.max(status.indexed_files);
 
     serde_json::to_string(&status)
-        .map_err(|e| format!("Failed to serialize RAG status: {}", e))
+        .map_err(UserError::internal)
 }
 
 #[command]
 pub async fn test_rag_search(
     query: String,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let rag_arc = state.rag.as_ref()
-        .ok_or_else(|| "RAG manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let (config, embedder_url, model) = {
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         (mgr.config().clone(), mgr.embedder_url(), mgr.embedding_model())
     };
 
     let results = RagManager::search_async(db_arc, &query, &config, &embedder_url, &model, None).await?;
 
     serde_json::to_string(&results)
-        .map_err(|e| format!("Failed to serialize search results: {}", e))
+        .map_err(UserError::internal)
 }
 
 #[command]
 pub async fn get_rag_config(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let rag_arc = state.rag.as_ref()
-        .ok_or_else(|| "RAG manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
-    let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+    let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
     let config = mgr.config();
 
     serde_json::to_string(config)
-        .map_err(|e| format!("Failed to serialize RAG config: {}", e))
+        .map_err(UserError::internal)
 }
 
 #[command]
 pub async fn update_rag_config(
     config_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let rag_arc = state.rag.as_ref()
-        .ok_or_else(|| "RAG manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let new_config: RagConfig = serde_json::from_str(&config_json)
-        .map_err(|e| format!("Failed to parse RAG config: {}", e))?;
+        .map_err(UserError::internal)?;
 
-    let mut mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+    let mut mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
     mgr.update_config(new_config);
 
     log::info!("RAG config updated");
@@ -224,18 +225,18 @@ pub async fn update_rag_config(
 #[command]
 pub async fn test_ollama_embedding_connection(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let base_url = {
         let rag_arc = state.rag.as_ref()
-            .ok_or_else(|| "RAG manager not initialized".to_string())?;
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+            .ok_or_else(UserError::not_ready)?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         mgr.embedder_url()
     };
 
     let status = OllamaEmbedder::test_connection(&base_url).await?;
 
     serde_json::to_string(&status)
-        .map_err(|e| format!("Failed to serialize connection status: {}", e))
+        .map_err(UserError::internal)
 }
 
 #[command]
@@ -243,11 +244,11 @@ pub async fn pull_embedding_model(
     model: String,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let base_url = {
         let rag_arc = state.rag.as_ref()
-            .ok_or_else(|| "RAG manager not initialized".to_string())?;
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+            .ok_or_else(UserError::not_ready)?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         mgr.embedder_url()
     };
 
@@ -260,11 +261,11 @@ pub async fn pull_embedding_model(
 pub async fn remove_file_rag_index(
     resource_id: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
-    let db = db_arc.lock().map_err(|e| e.to_string())?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
     RagManager::remove_file_index(db.connection(), &resource_id)?;
 
     log::info!("RAG index removed for resource {}", resource_id);
@@ -288,24 +289,24 @@ pub async fn test_rag_answer(
     request_id: Option<String>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let request_id = request_id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
     // 1. Search RAG for relevant chunks
     let rag_arc = state.rag.as_ref()
-        .ok_or_else(|| "RAG manager not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
     let db_arc = state.database.as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let (config, embedder_url, emb_model) = {
-        let mgr = rag_arc.lock().map_err(|e| e.to_string())?;
+        let mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
         (mgr.config().clone(), mgr.embedder_url(), mgr.embedding_model())
     };
 
     let chunks = RagManager::search_async(db_arc, &query, &config, &embedder_url, &emb_model, None).await?;
 
     if chunks.is_empty() {
-        return Err("No relevant chunks found in the knowledge base".to_string());
+        return Err(UserError::new("library.noMatches"));
     }
 
     // 2. Build context from chunks
@@ -317,7 +318,7 @@ pub async fn test_rag_answer(
 
     // 3. Get LLM provider — sync from frontend if provided
     let llm_arc = state.llm.as_ref()
-        .ok_or_else(|| "LLM router not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     // If the frontend passed a provider that differs from the active one, use a
     // temporary provider for this call. The router's active provider and model
@@ -329,7 +330,7 @@ pub async fn test_rag_answer(
     if let Some(ref provider_str) = llm_provider {
         let requested = provider_str.to_lowercase();
         let current_type = {
-            let router = llm_arc.lock().map_err(|e| e.to_string())?;
+            let router = llm_arc.lock().map_err(|_| UserError::busy())?;
             router.active_provider_type().map(|pt| pt.as_str().to_string())
         };
 
@@ -358,13 +359,13 @@ pub async fn test_rag_answer(
                     log::info!("Test KB: using temporary {} provider", requested);
                     temp_provider = Some((Arc::new(tokio::sync::Mutex::new(p)), display));
                 }
-                Err(e) => return Err(format!("Could not use {}: {}", requested, e)),
+                Err(e) => return Err(UserError::new("ai.cannotUseProvider").with("provider", requested.as_str()).with("reason", e.to_string())),
             }
         }
     }
 
     let (provider_arc, model_name, provider_name) = {
-        let router = llm_arc.lock().map_err(|e| e.to_string())?;
+        let router = llm_arc.lock().map_err(|_| UserError::busy())?;
         let model_name = llm_model.clone()
             .unwrap_or_else(|| router.active_model().to_string());
         let model_ok = match &temp_provider {
@@ -372,13 +373,13 @@ pub async fn test_rag_answer(
             None => crate::commands::intelligence_commands::model_ready(&model_name, router.active_provider_type()),
         };
         if !model_ok {
-            return Err("No active model selected — configure one in LLM settings".to_string());
+            return Err(UserError::new("ai.noActiveModel"));
         }
         match temp_provider {
             Some((provider, display)) => (provider, model_name, display),
             None => {
                 let provider = router.get_provider()
-                    .map_err(|e| format!("No active LLM provider: {}", e))?;
+                    .map_err(|e| UserError::new("ai.noActiveProvider").with("reason", e.to_string()))?;
                 let ptype = router.active_provider_type()
                     .map(|pt| pt.display_name().to_string())
                     .unwrap_or_else(|| "Unknown".to_string());
@@ -421,5 +422,5 @@ pub async fn test_rag_answer(
         None,                       // scope_label
         app_handle,
         cancel_flag,
-    ).await
+    ).await.map_err(UserError::from)
 }

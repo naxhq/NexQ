@@ -8,6 +8,7 @@ use crate::live_brief::engine::{BriefConfig, BriefEngine, BriefLine, BriefSink, 
 use crate::live_brief::search::{LocalSearch, Passage};
 use crate::live_brief::sheet::{Sheet, SheetHolder, SheetView};
 use crate::live_common::{Clock, LlmCall};
+use crate::user_error::UserError;
 use crate::live_runtime::db::{LiveDb, LiveScope};
 use crate::live_runtime::llm::{LlmFactory, Selection, SwapLlm};
 use crate::live_runtime::settings::BriefSettings;
@@ -215,7 +216,7 @@ struct Actor {
     discarded: Arc<AtomicBool>,
     search_error: Arc<Mutex<Option<String>>>,
     last_snap: Option<RunSnapshot>,
-    stop_reason: Option<String>,
+    stop_reason: Option<UserError>,
     last_rev: Option<u64>,
     stopped: bool,
     quitting: bool,
@@ -230,7 +231,7 @@ impl Actor {
     /// The one state the UI shows (see `state`). A failing search is the reason while nothing else is.
     fn snapshot(&self) -> RunSnapshot {
         let st = self.engine.status();
-        let search_error = self.search_error.lock().unwrap().clone().map(|e| format!("The brief could not search your workspace: {e}"));
+        let search_error = self.search_error.lock().unwrap().clone().map(|e| UserError::because("live.briefSearchFailed", e));
         snapshot(&StateInput {
             meeting_id: self.p.meeting_id.clone(),
             state: st.state,
@@ -238,7 +239,7 @@ impl Actor {
             tokens_used: st.tokens_used,
             total_tokens: self.engine.sent_tokens_total(),
             cap: st.cap,
-            last_error: st.last_error.clone().or(search_error),
+            last_error: st.last_error.clone().map(UserError::from).or(search_error),
             error_code: self.engine.last_code(),
             finished: false,
             user_stopped: self.stopped,
@@ -290,8 +291,8 @@ impl Actor {
             }
             other => {
                 self.stop_reason = Some(match &other {
-                    Err(e) => format!("The brief stopped: {e}"),
-                    _ => "The brief is off in this workspace".to_string(),
+                    Err(e) => UserError::because("live.briefStopped", e),
+                    _ => UserError::new("live.briefOff"),
                 });
                 self.shared.invalidate();
                 self.engine.set_scope(&format!("off#{}", self.shared.counter.load(Ordering::SeqCst)), "");

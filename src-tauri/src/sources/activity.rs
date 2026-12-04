@@ -2,7 +2,9 @@
 //! the chips shown at the end. Mirrors `SourceActivity` in `src/lib/types.ts`.
 
 use crate::llm::cli_agent::protocol::ToolUse;
+use crate::user_error::UserError;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -30,30 +32,54 @@ pub struct SourceActivity {
     /// line of its own.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub chip_only: bool,
+    /// The code of this line's text in `backend.json` and its values, so the window shows `label` (the
+    /// English text) in the user's language. `None` for a line made only of names (a server and its tool).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub params: Option<Map<String, Value>>,
 }
 
 impl SourceActivity {
     /// The chip a successful call leaves behind, as an activity of its own.
     pub fn chip_only(chip: SourceChip) -> Self {
-        SourceActivity { kind: chip.kind, label: chip.label.clone(), chip: Some(chip), chip_only: true }
+        SourceActivity { kind: chip.kind, label: chip.label.clone(), chip: Some(chip), chip_only: true, code: None, params: None }
+    }
+
+    /// The text of this line as a message, to put inside another ("{{label}} was not run or failed").
+    pub fn text(&self) -> UserError {
+        match &self.code {
+            Some(code) => UserError { code: code.clone(), params: self.params.clone().unwrap_or_default(), message: self.label.clone() },
+            None => UserError::raw(self.label.clone()),
+        }
+    }
+
+    /// A line made of names only (no text of NexQ's own to translate).
+    pub fn plain(kind: SourceKind, label: String, chip: Option<SourceChip>) -> Self {
+        SourceActivity { kind, label, chip, chip_only: false, code: None, params: None }
+    }
+
+    /// A line whose text is a message of `backend.json`.
+    pub fn coded(kind: SourceKind, text: UserError, chip: Option<SourceChip>) -> Self {
+        let params = (!text.params.is_empty()).then_some(text.params);
+        SourceActivity { kind, label: text.message, chip, chip_only: false, code: Some(text.code).filter(|c| !c.is_empty()), params }
     }
 }
 
-/// A line about the sources themselves (no chip).
-pub fn notice(label: impl Into<String>) -> SourceActivity {
-    SourceActivity { kind: SourceKind::Notice, label: label.into(), chip: None, chip_only: false }
+/// A line about the sources themselves (no chip), from a message of `backend.json`.
+pub fn notice(text: UserError) -> SourceActivity {
+    SourceActivity::coded(SourceKind::Notice, text, None)
 }
 
-/// What a with-sources session came up without: servers that did not start
-/// (`failed_keys`, named by `server_labels`) and sources left out at build time
-/// (`left_out` reasons). `None` when nothing is missing.
+/// What a with-sources session came up without, as one message: servers that did not start (`failed_keys`,
+/// named by `server_labels`) and sources left out at build time (`left_out`, each with its reason). `None`
+/// when nothing is missing.
 pub fn sources_degraded_notice(
     server_labels: &[(String, String)],
     failed_keys: &[String],
-    left_out: &[String],
-) -> Option<String> {
-    let mut parts: Vec<String> = Vec::new();
-    if !failed_keys.is_empty() {
+    left_out: &[UserError],
+) -> Option<UserError> {
+    let not_started = (!failed_keys.is_empty()).then(|| {
         let names: Vec<&str> = failed_keys
             .iter()
             .map(|k| {
@@ -64,17 +90,19 @@ pub fn sources_degraded_notice(
                     .unwrap_or(k.as_str())
             })
             .collect();
-        let list = match names.split_last() {
-            Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
-            _ => names.join(""),
-        };
-        let (verb, pronoun) = if names.len() == 1 { ("didn't", "its tools aren't") } else { ("didn't", "their tools aren't") };
-        parts.push(format!("{list} {verb} start, so {pronoun} available"));
+        match names.split_last() {
+            Some((last, rest)) if !rest.is_empty() => {
+                UserError::new("sources.notStartedMany").with("rest", rest.join(", ")).with("last", *last)
+            }
+            _ => UserError::new("sources.notStartedOne").with("name", names.join("")),
+        }
+    });
+    let left = (!left_out.is_empty()).then(|| UserError::new("sources.leftOut").with_errors("list", left_out));
+    match (not_started, left) {
+        (Some(started), Some(left)) => Some(UserError::new("sources.degradedBoth").with_error("started", &started).with_error("leftOut", &left)),
+        (Some(one), None) | (None, Some(one)) => Some(one),
+        (None, None) => None,
     }
-    if !left_out.is_empty() {
-        parts.push(format!("Left out: {}", left_out.join("; ")));
-    }
-    (!parts.is_empty()).then(|| parts.join(". "))
 }
 
 /// One tool use as an activity line, plus the chip it leaves behind.
@@ -82,24 +110,19 @@ pub fn sources_degraded_notice(
 pub fn describe_tool_use(t: &ToolUse, server_labels: &[(String, String)]) -> SourceActivity {
     let text = |field: &str| t.input.get(field).and_then(|v| v.as_str()).unwrap_or("");
     match t.name.as_str() {
-        "Grep" => notes_line(format!("Searching notes for '{}'", text("pattern"))),
-        "Glob" => notes_line(format!("Looking for notes named '{}'", text("pattern"))),
+        "Grep" => notes_line(UserError::new("sources.activitySearching").with("pattern", text("pattern"))),
+        "Glob" => notes_line(UserError::new("sources.activityLooking").with("pattern", text("pattern"))),
         "Read" => {
             let path = text("file_path");
             if path.is_empty() {
-                return notes_line("Reading a note".to_string());
+                return notes_line(UserError::new("sources.activityReadingNote"));
             }
             let name = file_name(path);
-            SourceActivity {
-                kind: SourceKind::Notes,
-                label: format!("Reading {name}"),
-                chip: Some(SourceChip {
-                    kind: SourceKind::Notes,
-                    label: name.to_string(),
-                    path: Some(path.to_string()),
-                }),
-                chip_only: false,
-            }
+            SourceActivity::coded(
+                SourceKind::Notes,
+                UserError::new("sources.activityReading").with("name", name),
+                Some(SourceChip { kind: SourceKind::Notes, label: name.to_string(), path: Some(path.to_string()) }),
+            )
         }
         other => match other.strip_prefix("mcp__").and_then(|r| r.split_once("__")) {
             Some((key, tool)) => {
@@ -108,26 +131,21 @@ pub fn describe_tool_use(t: &ToolUse, server_labels: &[(String, String)]) -> Sou
                     .find(|(k, _)| k == key)
                     .map(|(_, l)| l.as_str())
                     .unwrap_or(key);
+                // The user's name for the server and the tool's own name: nothing of ours to translate.
                 let line = format!("{label}: {tool}");
-                SourceActivity {
-                    kind: SourceKind::Tool,
-                    label: line.clone(),
-                    chip: Some(SourceChip { kind: SourceKind::Tool, label: line, path: None }),
-                    chip_only: false,
-                }
+                SourceActivity::plain(
+                    SourceKind::Tool,
+                    line.clone(),
+                    Some(SourceChip { kind: SourceKind::Tool, label: line, path: None }),
+                )
             }
-            None => SourceActivity {
-                kind: SourceKind::Tool,
-                label: format!("Using {other}"),
-                chip: None,
-                chip_only: false,
-            },
+            None => SourceActivity::coded(SourceKind::Tool, UserError::new("sources.activityUsing").with("name", other), None),
         },
     }
 }
 
-fn notes_line(label: String) -> SourceActivity {
-    SourceActivity { kind: SourceKind::Notes, label, chip: None, chip_only: false }
+fn notes_line(text: UserError) -> SourceActivity {
+    SourceActivity::coded(SourceKind::Notes, text, None)
 }
 
 /// Last path component, for `\` and `/` separators alike.
@@ -182,23 +200,21 @@ mod tests {
     #[test]
     fn degraded_notice_names_failed_servers_and_left_out_sources() {
         let labels = vec![("mira".to_string(), "Mira".to_string()), ("wiki".to_string(), "Wiki".to_string())];
+        let vault = || UserError::new("sources.folderNotFound").with("label", "Vault");
+        let b = || UserError::raw("B: x");
         assert_eq!(sources_degraded_notice(&labels, &[], &[]), None);
-        assert_eq!(
-            sources_degraded_notice(&labels, &["mira".into()], &[]).as_deref(),
-            Some("Mira didn't start, so its tools aren't available")
-        );
-        assert_eq!(
-            sources_degraded_notice(&labels, &["mira".into(), "wiki".into()], &[]).as_deref(),
-            Some("Mira and Wiki didn't start, so their tools aren't available")
-        );
-        assert_eq!(
-            sources_degraded_notice(&labels, &["other".into()], &["Vault: folder not found".into(), "B: x".into()]).as_deref(),
-            Some("other didn't start, so its tools aren't available. Left out: Vault: folder not found; B: x")
-        );
-        assert_eq!(
-            sources_degraded_notice(&labels, &[], &["Vault: folder not found".into()]).as_deref(),
-            Some("Left out: Vault: folder not found")
-        );
+        let one = sources_degraded_notice(&labels, &["mira".into()], &[]).unwrap();
+        assert_eq!(one.message, "Mira didn't start, so its tools aren't available");
+        assert_eq!(one.code, "sources.notStartedOne");
+        let two = sources_degraded_notice(&labels, &["mira".into(), "wiki".into()], &[]).unwrap();
+        assert_eq!(two.message, "Mira and Wiki didn't start, so their tools aren't available");
+        assert_eq!(two.code, "sources.notStartedMany");
+        let both = sources_degraded_notice(&labels, &["other".into()], &[vault(), b()]).unwrap();
+        assert_eq!(both.message, "other didn't start, so its tools aren't available. Left out: Vault: folder not found; B: x");
+        assert_eq!(both.code, "sources.degradedBoth");
+        let left = sources_degraded_notice(&labels, &[], &[vault()]).unwrap();
+        assert_eq!(left.message, "Left out: Vault: folder not found");
+        assert_eq!(left.code, "sources.leftOut");
     }
 
     #[test]
@@ -211,6 +227,15 @@ mod tests {
         // A normal line doesn't carry the flag.
         let line = describe_tool_use(&use_of("Grep", json!({"pattern": "x"})), &[]);
         assert!(serde_json::to_value(&line).unwrap().get("chip_only").is_none());
+    }
+
+    #[test]
+    fn a_line_of_our_own_words_carries_its_code_and_a_line_of_names_does_not() {
+        let search = serde_json::to_value(describe_tool_use(&use_of("Grep", json!({"pattern": "x"})), &[])).unwrap();
+        assert_eq!(search["code"], "sources.activitySearching");
+        assert_eq!(search["params"]["pattern"], "x");
+        let tool = serde_json::to_value(describe_tool_use(&use_of("mcp__mira__tasks", json!({})), &[("mira".into(), "Mira".into())])).unwrap();
+        assert!(tool.get("code").is_none() && tool.get("params").is_none(), "a server name and a tool name have nothing to translate");
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! `AiRuns` with the chat's own model, streams events, and saves only
 //! answered pairs.
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
@@ -50,8 +51,8 @@ pub struct ChatDeps {
 }
 
 impl ChatDeps {
-    pub fn conn(&self) -> Result<rusqlite::Connection, String> {
-        crate::db::open_writer(&self.db_path).map_err(|e| format!("Couldn't open the database: {e}"))
+    pub fn conn(&self) -> Result<rusqlite::Connection, UserError> {
+        crate::db::open_writer(&self.db_path).map_err(UserError::db_write)
     }
     fn emit(&self, event: &str, payload: serde_json::Value) {
         (self.emit)(event, payload);
@@ -85,10 +86,10 @@ fn is_free(selection: &ModelSelection) -> bool {
     ProviderType::from_str(&selection.provider).map(|p| p.is_local()).unwrap_or(false)
 }
 
-fn selection_of(deps: &ChatDeps, row: &ChatRow) -> Result<ModelSelection, String> {
+fn selection_of(deps: &ChatDeps, row: &ChatRow) -> Result<ModelSelection, UserError> {
     match row.chat.provider.as_deref().filter(|p| !p.trim().is_empty()) {
         Some(p) => Ok(ModelSelection::new(p, row.chat.model.as_deref().unwrap_or(""), row.chat.effort.as_deref())),
-        None => (deps.default_selection)().ok_or_else(|| "Choose a model for this chat first.".to_string()),
+        None => (deps.default_selection)().ok_or_else(|| UserError::new("chat.chooseModel")),
     }
 }
 
@@ -150,7 +151,7 @@ pub fn mode_of(cli: bool, ladder: bool, tools: bool, rewritten: bool, depth: Dep
 /// `<kind>:<ref_id>[:<sub_ref>]` with kind in meeting, meeting_list (the agent's list of meetings),
 /// document, folder, talking_point, memory, instructions or conversation; several passages of
 /// one source make one bar.
-pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices: &[String]) -> ContextReport {
+pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices: &[Notice]) -> ContextReport {
     let mut bars: Vec<ContextBar> = Vec::new();
     if plan.instructions_tokens > 0 {
         bars.push(ContextBar { id: "instructions:workspace".into(), kind: "instructions".into(), ref_id: "workspace".into(), sub_ref: None, layer: "instructions".into(), title: "Instructions".into(), tokens: plan.instructions_tokens, relevance: 1.0, pinned: true, included: true, why: None });
@@ -228,9 +229,9 @@ pub fn build(
     question: &str,
     deeper: bool,
     window: Option<usize>,
-    extra_notices: &[String],
+    extra_notices: &[Notice],
     estimate: bool,
-) -> Result<Assembled, String> {
+) -> Result<Assembled, UserError> {
     build_with_terms(deps, chat_id, question, "", deeper, window, extra_notices, estimate)
 }
 
@@ -243,9 +244,9 @@ pub fn build_with_terms(
     terms: &str,
     deeper: bool,
     window: Option<usize>,
-    extra_notices: &[String],
+    extra_notices: &[Notice],
     estimate: bool,
-) -> Result<Assembled, String> {
+) -> Result<Assembled, UserError> {
     let conn = deps.conn()?;
     let row = store::require_chat(&conn, chat_id)?;
     build_row(deps, &conn, row, true, question, terms, deeper, window, extra_notices, estimate)
@@ -277,7 +278,7 @@ fn default_chat_row(workspace_id: &str, depth: &str) -> ChatRow {
 /// What the first question of a workspace with no chat would carry (an empty question, the default
 /// model's window, all of the workspace's meetings, `depth`): the same report a chat's own preview
 /// gives, made by the same [`build_context`]. Synchronous like [`build`].
-pub fn build_workspace_preview(deps: &ChatDeps, workspace_id: &str, depth: &str, window: Option<usize>) -> Result<Assembled, String> {
+pub fn build_workspace_preview(deps: &ChatDeps, workspace_id: &str, depth: &str, window: Option<usize>) -> Result<Assembled, UserError> {
     let conn = deps.conn()?;
     crate::workspace::store::get_workspace(&conn, workspace_id)?;
     build_row(deps, &conn, default_chat_row(workspace_id, depth), false, "", "", false, window, &[], true)
@@ -295,9 +296,9 @@ fn build_row(
     terms: &str,
     deeper: bool,
     window: Option<usize>,
-    extra_notices: &[String],
+    extra_notices: &[Notice],
     estimate: bool,
-) -> Result<Assembled, String> {
+) -> Result<Assembled, UserError> {
     let chat_id = row.chat.id.clone();
     let chat_id = chat_id.as_str();
     let conn = conn;
@@ -309,7 +310,7 @@ fn build_row(
         }
         Err(e) => return Err(e),
     };
-    let mut extra_notices: Vec<String> = extra_notices.to_vec();
+    let mut extra_notices: Vec<Notice> = extra_notices.to_vec();
     let depth_name = if deeper { "deep".to_string() } else { row.chat.depth.clone() };
     let depth = Depth::parse(&depth_name);
     let scope = scope_adapter::chat_scope(&conn, &row)?;
@@ -319,9 +320,7 @@ fn build_row(
     let sizes = scope_adapter::indexed_sizes(&conn, &scope.search)?;
     let (indexed, total) = scope_adapter::meeting_backlog(&conn, &scope.meetings);
     if indexed < total {
-        extra_notices.push(format!(
-            "Still indexing: {indexed} of {total} meetings are searchable, so older meetings may be missing from this answer."
-        ));
+        extra_notices.push(Notice::coded("chat.noteStillIndexing").with("indexed", indexed).with("total", total));
     }
 
     let meetings: Vec<MeetingEntry> = scope
@@ -398,9 +397,7 @@ fn build_row(
         store::clear_condensed(conn, chat_id)?;
     }
     if dropped_pairs > 0 {
-        extra_notices.push(format!(
-            "{dropped_pairs} earlier answer(s) were left out because they used material that is no longer part of this chat."
-        ));
+        extra_notices.push(Notice::coded("chat.noteAnswersLeftOut").with("number", dropped_pairs));
     }
     let conversation: Vec<ChatTurn> = messages.iter().map(|m| ChatTurn { role: m.role.clone(), content: m.content.clone() }).collect();
 
@@ -441,7 +438,7 @@ fn build_row(
     let load_fn = |kind: &str, id: &str, sub: Option<&str>| scope_adapter::indexed_text(&conn, kind, id, sub);
     let plan = build_context(&input, &ContextEnv { search: &search_fn, load_full: &load_fn });
     if let Some(e) = search_error.borrow_mut().take() {
-        return Err(format!("Couldn't search this workspace: {e}"));
+        return Err(UserError::because("chat.searchFailed", e));
     }
 
     let system = plan.prompt_parts.iter().filter(|p| p.stable).map(|p| p.text.as_str()).collect::<Vec<_>>().join("\n\n");
@@ -555,7 +552,7 @@ struct History {
 /// no longer allowed or missing, how many pairs that is, whether the condensed
 /// history is still good (its own record must be allowed), and the union of
 /// what the history that is sent rests on.
-fn clean_history(conn: &rusqlite::Connection, row: &ChatRow, reuse: &Reuse) -> Result<History, String> {
+fn clean_history(conn: &rusqlite::Connection, row: &ChatRow, reuse: &Reuse) -> Result<History, UserError> {
     let all = store::list_messages(conn, &row.chat.id)?;
     let mut kept: Vec<WorkspaceMessage> = Vec::new();
     let mut dropped = 0usize;
@@ -581,9 +578,9 @@ pub async fn build_blocking(
     question: &str,
     deeper: bool,
     window: Option<usize>,
-    extra_notices: &[String],
+    extra_notices: &[Notice],
     estimate: bool,
-) -> Result<Assembled, String> {
+) -> Result<Assembled, UserError> {
     build_blocking_with_terms(deps, chat_id, question, "", deeper, window, extra_notices, estimate).await
 }
 
@@ -596,13 +593,13 @@ pub async fn build_blocking_with_terms(
     terms: &str,
     deeper: bool,
     window: Option<usize>,
-    extra_notices: &[String],
+    extra_notices: &[Notice],
     estimate: bool,
-) -> Result<Assembled, String> {
+) -> Result<Assembled, UserError> {
     let (deps, chat_id, question, terms, notices) = (deps.clone(), chat_id.to_string(), question.to_string(), terms.to_string(), extra_notices.to_vec());
     tokio::task::spawn_blocking(move || build_with_terms(&deps, &chat_id, &question, &terms, deeper, window, &notices, estimate))
         .await
-        .map_err(|e| format!("The chat could not prepare this question: {e}"))?
+        .map_err(|e| UserError::because("chat.prepareFailed", e))?
 }
 
 /// The estimate shown before sending.
@@ -627,7 +624,7 @@ pub async fn default_budget(deps: &Arc<ChatDeps>, depth: &str) -> ContextBudget 
     ContextBudget { depth: depth_name.into(), budget: depth.budget_for(window, free), window }
 }
 
-pub async fn preview(deps: &Arc<ChatDeps>, chat_id: &str, question: Option<&str>) -> Result<ContextReport, String> {
+pub async fn preview(deps: &Arc<ChatDeps>, chat_id: &str, question: Option<&str>) -> Result<ContextReport, UserError> {
     let (selection, depth) = {
         let conn = deps.conn()?;
         let row = store::require_chat(&conn, chat_id)?;
@@ -645,7 +642,7 @@ pub async fn preview(deps: &Arc<ChatDeps>, chat_id: &str, question: Option<&str>
 
 /// The report for a workspace that has no chat yet (see [`build_workspace_preview`]), against the
 /// default model's own window.
-pub async fn preview_workspace(deps: &Arc<ChatDeps>, workspace_id: &str, depth: &str) -> Result<ContextReport, String> {
+pub async fn preview_workspace(deps: &Arc<ChatDeps>, workspace_id: &str, depth: &str) -> Result<ContextReport, UserError> {
     let selection = (deps.default_selection)();
     let window = match &selection {
         Some(s) => deps.ai.model_window(s).await.map(|w| w as usize),
@@ -654,7 +651,7 @@ pub async fn preview_workspace(deps: &Arc<ChatDeps>, workspace_id: &str, depth: 
     let (deps, workspace_id, depth) = (deps.clone(), workspace_id.to_string(), depth.to_string());
     tokio::task::spawn_blocking(move || build_workspace_preview(&deps, &workspace_id, &depth, window).map(|a| a.report))
         .await
-        .map_err(|e| format!("The preview could not be prepared: {e}"))?
+        .map_err(|e| UserError::because("chat.previewFailed", e))?
 }
 
 // ── condensing ───────────────────────────────────────────────────────────────
@@ -662,7 +659,8 @@ pub async fn preview_workspace(deps: &Arc<ChatDeps>, workspace_id: &str, depth: 
 enum Condensed {
     Nothing,
     Done,
-    Failed(String),
+    /// The note that says why the earlier messages were left out.
+    Failed(Notice),
     Cancelled,
 }
 
@@ -730,13 +728,13 @@ async fn maybe_condense(deps: &ChatDeps, chat_id: &str, selection: &ModelSelecti
             );
             match written {
                 Ok(()) => Condensed::Done,
-                Err(WriteError::Revoked) => Condensed::Failed("what it was made from changed".into()),
-                Err(WriteError::Failed(e)) => Condensed::Failed(e),
+                Err(WriteError::Revoked) => Condensed::Failed(Notice::coded("chat.noteCondenseChanged")),
+                Err(WriteError::Failed(e)) => Condensed::Failed(Notice::coded("chat.noteCondenseFailed").with("reason", e.message)),
             }
         }
-        Ok(_) => Condensed::Failed("the model returned nothing".into()),
+        Ok(_) => Condensed::Failed(Notice::coded("chat.noteCondenseEmpty")),
         Err(AiRunError::Cancelled) => Condensed::Cancelled,
-        Err(e) => Condensed::Failed(describe(&e, &selection.provider, &selection.model).0),
+        Err(e) => Condensed::Failed(Notice::coded("chat.noteCondenseFailed").with("reason", describe(&e, &selection.provider, &selection.model).0.message)),
     }
 }
 
@@ -776,7 +774,7 @@ fn merge_launch(base: Option<SourcesLaunch>, extra: Option<SourcesLaunch>) -> Op
 /// The launch of a CLI chat session: the scope's folders and servers (through
 /// the sources layer) plus the chat's private transcripts folder. Only the
 /// scope's included meetings are written.
-fn cli_launch(deps: &ChatDeps, a: &Assembled, chat_id: &str) -> (Option<SourcesLaunch>, Vec<String>) {
+fn cli_launch(deps: &ChatDeps, a: &Assembled, chat_id: &str) -> (Option<SourcesLaunch>, Vec<Notice>) {
     let cfg = deps.sources.read().map(|c| c.clone()).unwrap_or_default();
     let scoped = ws_runtime::scoped_sources(&cfg, &a.scope.eff);
     let base = crate::sources::launch::build_sources_launch(&scoped, &*deps.secret).ok().flatten();
@@ -811,7 +809,7 @@ fn cli_launch(deps: &ChatDeps, a: &Assembled, chat_id: &str) -> (Option<SourcesL
 }
 
 /// What a chat's tools can do, for the composer: which are off and why.
-pub fn chat_capabilities(deps: &ChatDeps, chat_id: &str) -> Result<crate::workspace_chat::hub::ChatCapabilities, String> {
+pub fn chat_capabilities(deps: &ChatDeps, chat_id: &str) -> Result<crate::workspace_chat::hub::ChatCapabilities, UserError> {
     let conn = deps.conn()?;
     let row = store::require_chat(&conn, chat_id)?;
     let selection = selection_of(deps, &row)?;
@@ -819,7 +817,7 @@ pub fn chat_capabilities(deps: &ChatDeps, chat_id: &str) -> Result<crate::worksp
     if !is_cli(&selection) {
         let mut caps = crate::workspace_chat::hub::ChatCapabilities::default();
         if !scope.eff.server_ids.is_empty() {
-            caps.notes.push("This model can't use tools (MCP servers). It answers from the retrieved text only.".into());
+            caps.notes.push(Notice::coded("chat.noteNoTools"));
         }
         return Ok(caps);
     }
@@ -834,9 +832,9 @@ pub fn chat_capabilities(deps: &ChatDeps, chat_id: &str) -> Result<crate::worksp
 
 /// Delete a chat: refused while it answers; its messages and choices go, its
 /// session ends and its private transcripts folder is removed.
-pub async fn delete_chat(deps: &ChatDeps, chat_id: &str) -> Result<(), String> {
+pub async fn delete_chat(deps: &ChatDeps, chat_id: &str) -> Result<(), UserError> {
     if deps.hub.running_for(chat_id) {
-        return Err("This chat is answering. Stop it first.".into());
+        return Err(UserError::new("chat.deleteWhileAnswering"));
     }
     store::delete_chat(&deps.conn()?, chat_id)?;
     close_chat(deps, chat_id).await;
@@ -859,7 +857,7 @@ enum Outcome {
     Revoked(&'static str),
     Answered(WorkspaceMessage),
     Cancelled(String),
-    Failed(String, &'static str),
+    Failed(UserError, &'static str),
 }
 
 /// Validate, take a slot, and run the answer in the background. Errors here
@@ -871,14 +869,14 @@ pub fn start_ask(
     question: &str,
     request_id: &str,
     deeper: bool,
-) -> Result<tokio::task::JoinHandle<()>, String> {
+) -> Result<tokio::task::JoinHandle<()>, UserError> {
     // What is shown is what is stored and sent: hidden characters never reach the stored question, the title or the model.
     let question = clean_question(question);
     if question.is_empty() {
-        return Err("Type a question first.".into());
+        return Err(UserError::new("chat.typeQuestion"));
     }
     if question.chars().count() > MAX_QUESTION_CHARS {
-        return Err("That question is too long. Shorten it or attach the text as a document.".into());
+        return Err(UserError::new("chat.questionTooLong"));
     }
     {
         let conn = deps.conn()?;
@@ -895,10 +893,12 @@ pub fn start_ask(
 async fn run_ask(deps: Arc<ChatDeps>, permit: Permit, chat_id: String, question: String, request_id: String, deeper: bool) {
     let guarded = AssertUnwindSafe(answer(&deps, &permit, &chat_id, &question, &request_id, deeper)).catch_unwind().await;
     let end = |message: WorkspaceMessage, cancelled: bool| ChatEndEvent { chat_id: chat_id.clone(), request_id: request_id.clone(), message, cancelled };
-    let error = |error: &str, kind: &str, detail: Option<&str>| ChatErrorEvent {
+    let error = |error: &UserError, kind: &str, detail: Option<&str>| ChatErrorEvent {
         chat_id: chat_id.clone(),
         request_id: request_id.clone(),
-        error: error.to_string(),
+        error: error.message.clone(),
+        code: error.code.clone(),
+        params: error.params.clone(),
         error_kind: kind.to_string(),
         error_detail: detail.map(str::to_string),
     };
@@ -927,11 +927,10 @@ async fn run_ask(deps: Arc<ChatDeps>, permit: Permit, chat_id: String, question:
         }
         Ok(Outcome::Revoked(detail)) => {
             deps.tools.on_cancel(&chat_id);
-            let message = if detail == "deleted" { super::guard::STOPPED_DELETED } else { super::guard::STOPPED_MOVED };
-            emit("workspace_chat_error", serde_json::to_value(error(message, "access_changed", Some(detail))))
+            emit("workspace_chat_error", serde_json::to_value(error(&super::guard::stopped(detail), "access_changed", Some(detail))))
         }
         Ok(Outcome::Failed(message, kind)) => emit("workspace_chat_error", serde_json::to_value(error(&message, kind, None))),
-        Err(_) => emit("workspace_chat_error", serde_json::to_value(error("Something went wrong while answering. Nothing was saved.", "internal", None))),
+        Err(_) => emit("workspace_chat_error", serde_json::to_value(error(&UserError::new("chat.failedInternal"), "internal", None))),
     }
     drop(permit);
 }
@@ -1036,11 +1035,11 @@ fn why_revoked(deps: &ChatDeps, a: &Assembled) -> &'static str {
 
 /// The run said the workspace changed while its session was starting.
 fn scope_changed(e: &AiRunError) -> bool {
-    matches!(e, AiRunError::Unavailable { message } if message.contains("changed while this was starting"))
+    matches!(e, AiRunError::ScopeChanged)
 }
 
 async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: &str, request_id: &str, deeper: bool) -> Outcome {
-    let fail = |m: String| Outcome::Failed(m, "other");
+    let fail = |m: UserError| Outcome::Failed(m, "other");
     // model and window
     let (selection, window) = {
         let r = (|| {
@@ -1057,10 +1056,10 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
         }
     };
     // condense older turns first (never mid-answer: this is before the answer starts)
-    let mut notices: Vec<String> = Vec::new();
+    let mut notices: Vec<Notice> = Vec::new();
     match maybe_condense(deps, chat_id, &selection, window, &permit.cancel).await {
-        Condensed::Done => notices.push("Earlier messages condensed".into()),
-        Condensed::Failed(why) => notices.push(format!("Earlier messages were left out of this answer: condensing failed ({why})")),
+        Condensed::Done => notices.push(Notice::coded("chat.noteHistoryCondensed")),
+        Condensed::Failed(note) => notices.push(note),
         Condensed::Cancelled => return Outcome::Cancelled(String::new()),
         Condensed::Nothing => {}
     }
@@ -1138,7 +1137,7 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
                     a = a_back;
                     r
                 }
-                Err(e) => return fail(format!("The chat could not prepare its session: {e}")),
+                Err(e) => return fail(UserError::because("chat.sessionPrepareFailed", e)),
             }
         } else {
             (None, Vec::new())
@@ -1159,9 +1158,7 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
         if seen == super::hub::Seen::Same && deps.hub.session_is_current(chat_id, (gen_plain, gen_sources)) {
             // the session already holds the stable part; this turn sends only what is new
             let held = crate::workspace_search::cjk::estimate_tokens(&a.system);
-            a.report.notices.push(format!(
-                "This chat's session already holds {held} tokens (instructions, pinned items and the material that fits); only your question and what is new goes in this turn."
-            ));
+            a.report.notices.push(Notice::coded("chat.noteSessionHolds").with("tokens", held));
         }
         if seen == super::hub::Seen::Changed {
             // the session ends, which moves the generation: read it and build again
@@ -1180,7 +1177,7 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
         req.max_output = MAX_ANSWER_TOKENS;
         req.cancel = permit.cancel.clone();
         req.est_input_tokens = Some(a.plan.tokens as u64 + 200 + crate::workspace_search::cjk::estimate_tokens(&addition) as u64);
-        let mut capability_notes: Vec<String> = Vec::new();
+        let mut capability_notes: Vec<Notice> = Vec::new();
         if cli {
             capability_notes = launch_notes;
             let (key, expected) = match &launch {
@@ -1194,7 +1191,7 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
             deps.tools.before_run(&ToolContext { chat_id, kind, server_ids: &servers });
             req.sources = launch;
         } else if !a.scope.eff.server_ids.is_empty() {
-            capability_notes.push("This model can't use tools (MCP servers). It answers from the retrieved text only.".into());
+            capability_notes.push(Notice::coded("chat.noteNoTools"));
         }
         a.report.notices.extend(capability_notes);
         // Last look before anything is sent or shown: a revocation since the

@@ -3,7 +3,7 @@ import { Cloud, Lock } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { hintClass } from "../../workspace/styles";
 import type { ImportProviderOption } from "../../lib/types";
-import { optionKey } from "./importForm";
+import { optionKey, providerDetail, providerReason } from "./importForm";
 import { useT } from "../../i18n";
 
 const MOVE_KEYS = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
@@ -65,7 +65,7 @@ export function ProviderRadioGroup({ name, options, value, onChange }: { name: s
                 {o.label}
                 {o.is_default && <span className="ui-meta ml-2 font-normal text-muted-foreground">{t("import.provider.suggested")}</span>}
               </span>
-              <span className={cn(hintClass, "block")}>{o.available ? o.detail : o.unavailable_reason}</span>
+              <span className={cn(hintClass, "block")}>{o.available ? providerDetail(o) : providerReason(o)}</span>
             </span>
           </button>
         );

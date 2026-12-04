@@ -5,6 +5,7 @@ import { Plug } from "lucide-react";
 import { getMcpStatus, installMcpApp, removeMcpApp, setMcpAccess } from "../lib/ipc";
 import type { McpAppId, McpAppStatus, McpChange, McpStatus } from "../lib/types";
 import { plainError } from "../lib/plainError";
+import { codedText } from "../lib/sourcesText";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
 import { useT } from "../i18n";
@@ -231,7 +232,7 @@ export function OtherAppsSettings() {
                 {app.problem && (
                   <div className="flex items-start justify-between gap-3 pb-1">
                     <p className={`text-meta ${calm ? "text-muted-foreground" : "text-destructive"}`} role={calm ? "status" : "alert"}>
-                      {app.problem}
+                      {codedText(app.problem_code, app.problem_params, app.problem)}
                     </p>
                     <Tooltip content={t("apps.copyHelp")}>
                       <Button size="sm" variant="quiet" className="shrink-0" aria-label={t("apps.copyConfigFor", { app: app.name })} onClick={() => void copy(status.config_json)}>

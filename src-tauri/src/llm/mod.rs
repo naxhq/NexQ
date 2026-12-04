@@ -11,6 +11,7 @@ pub mod stream_parser;
 pub mod thinking;
 pub mod tool_calls;
 
+use crate::user_error::UserError;
 use provider::{LLMError, LLMProvider};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -55,10 +56,9 @@ impl ProviderType {
             "antigravity_cli" => Ok(Self::AntigravityCli),
             "codex_cli" => Ok(Self::CodexCli),
             "opencode_cli" => Ok(Self::OpenCodeCli),
-            _ => Err(LLMError::NotConfigured(format!(
-                "Unknown provider type: {}",
-                s
-            ))),
+            _ => Err(LLMError::NotConfigured(
+                UserError::new("ai.unknownProvider").with("provider", s).message,
+            )),
         }
     }
 
@@ -183,6 +183,16 @@ pub struct ProviderInfo {
     pub is_local: bool,
 }
 
+/// The failure of `create_provider` as a message for the user: its own sentences keep their code.
+pub fn coded_setup_error(e: String) -> UserError {
+    let known = UserError::from(e.clone());
+    if known.code.is_empty() {
+        UserError::because("ai.providerSetupFailed", e)
+    } else {
+        known
+    }
+}
+
 /// Build a provider client from a config without touching any router state.
 /// Used for the active provider (`LLMRouter::set_provider`) and for temporary
 /// providers (browsing models, connection tests, fallback).
@@ -194,7 +204,7 @@ pub fn create_provider(config: &ProviderConfig) -> Result<Box<dyn LLMProvider>, 
 
     if let Some(kind) = provider_type.cli_agent_kind() {
         if !kind.is_available() {
-            return Err(format!("{} isn't available in this version of NexQ yet.", kind.short_name()));
+            return Err(UserError::new("cliAgent.notAvailable").with("agent", kind.short_name()).message);
         }
     }
 
@@ -210,14 +220,14 @@ pub fn create_provider(config: &ProviderConfig) -> Result<Box<dyn LLMProvider>, 
             let api_key = config
                 .api_key
                 .as_deref()
-                .ok_or_else(|| "OpenAI API key required".to_string())?;
+                .ok_or_else(|| UserError::new("ai.openAiKeyMissing").message)?;
             Box::new(openai_compat::create_openai_client(api_key).with_options(options))
         }
         ProviderType::Anthropic => {
             let api_key = config
                 .api_key
                 .as_deref()
-                .ok_or_else(|| "Anthropic API key required".to_string())?;
+                .ok_or_else(|| UserError::new("ai.anthropicKeyMissing").message)?;
             Box::new(
                 anthropic::AnthropicClient::new(api_key, config.base_url.as_deref()).with_options(options),
             )
@@ -226,28 +236,28 @@ pub fn create_provider(config: &ProviderConfig) -> Result<Box<dyn LLMProvider>, 
             let api_key = config
                 .api_key
                 .as_deref()
-                .ok_or_else(|| "Groq API key required".to_string())?;
+                .ok_or_else(|| UserError::new("ai.groqKeyMissing").message)?;
             Box::new(openai_compat::create_groq_client(api_key).with_options(options))
         }
         ProviderType::Gemini => {
             let api_key = config
                 .api_key
                 .as_deref()
-                .ok_or_else(|| "Gemini API key required".to_string())?;
+                .ok_or_else(|| UserError::new("ai.geminiKeyMissing").message)?;
             Box::new(gemini::GeminiClient::new(api_key, config.base_url.as_deref()).with_options(options))
         }
         ProviderType::Openrouter => {
             let api_key = config
                 .api_key
                 .as_deref()
-                .ok_or_else(|| "OpenRouter API key required".to_string())?;
+                .ok_or_else(|| UserError::new("ai.openRouterKeyMissing").message)?;
             Box::new(openai_compat::create_openrouter_client(api_key).with_options(options))
         }
         ProviderType::Custom => {
             let base_url = config
                 .base_url
                 .clone()
-                .ok_or_else(|| "Custom endpoint base URL required".to_string())?;
+                .ok_or_else(|| UserError::new("ai.customUrlMissing").message)?;
             let auth_type = match config.auth_type.as_deref() {
                 Some("bearer") => custom::CustomAuthType::Bearer,
                 Some("api_key") | Some("api-key") => custom::CustomAuthType::ApiKey,
@@ -309,7 +319,7 @@ impl LLMRouter {
     pub fn get_provider(&self) -> Result<Arc<TokioMutex<Box<dyn LLMProvider>>>, LLMError> {
         self.active_provider
             .clone()
-            .ok_or_else(|| LLMError::NotConfigured("No LLM provider configured".to_string()))
+            .ok_or_else(|| LLMError::NotConfigured(UserError::new("ai.noProviderSelected").message))
     }
 
     /// Get the active model name.

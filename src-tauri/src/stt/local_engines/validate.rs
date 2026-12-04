@@ -6,6 +6,8 @@
 use serde::Serialize;
 use std::path::Path;
 
+use crate::user_error::UserError;
+
 /// ~24 s of read English speech: two LibriSpeech test-clean utterances (CC BY 4.0, read from
 /// public-domain LibriVox books), joined with 0.3 s of silence. See THIRD_PARTY_NOTICES.md.
 static CLIP_WAV: &[u8] = include_bytes!("../../../resources/speed_check_clip.wav");
@@ -33,9 +35,9 @@ pub struct ClipRun {
 
 impl ClipRun {
     /// Real-time factor: decoding time over audio time (below 1 is faster than real time).
-    pub fn rtf(&self) -> Result<f64, String> {
+    pub fn rtf(&self) -> Result<f64, UserError> {
         if self.audio_secs <= 0.0 || !self.decode_secs.is_finite() {
-            return Err("The speed check produced no timing".to_string());
+            return Err(UserError::new("model.speedNoTiming"));
         }
         Ok(self.decode_secs / self.audio_secs)
     }
@@ -78,13 +80,12 @@ pub fn run_clip(path: &Path, samples: &[i16]) -> Result<ClipRun, String> {
     }
 }
 
-/// Decodes the short clip and says whether the model produced text.
-pub fn check_decodes(path: &Path) -> Result<ClipRun, String> {
-    let run = run_clip(path, &validation_clip())?;
+/// Decodes the short clip and says whether the model produced text. The caller adds `kind` (what is being
+/// added, "NeMo CTC") to the error with `.with("kind", ..)`.
+pub fn check_decodes(path: &Path) -> Result<ClipRun, UserError> {
+    let run = run_clip(path, &validation_clip()).map_err(|reason| UserError::because("model.importRejected", reason))?;
     if run.text.trim().is_empty() {
-        return Err("The model loaded but wrote nothing for the test clip (clear English speech). \
-                    It may expect another input format or language, or the file may be damaged."
-            .to_string());
+        return Err(UserError::new("model.importNoText"));
     }
     Ok(run)
 }
@@ -126,7 +127,7 @@ pub struct SpeedCheck {
 }
 
 impl SpeedCheck {
-    pub fn from_run(engine: &str, model_id: &str, live_capable: bool, run: &ClipRun) -> Result<Self, String> {
+    pub fn from_run(engine: &str, model_id: &str, live_capable: bool, run: &ClipRun) -> Result<Self, UserError> {
         let rtf = run.rtf()?;
         Ok(Self {
             engine: engine.to_string(),

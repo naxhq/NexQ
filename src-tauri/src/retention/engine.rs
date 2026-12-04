@@ -12,6 +12,7 @@ use chrono::{DateTime, Duration, Utc};
 use rusqlite::{params, Connection};
 
 use super::{Busy, Period, RetentionSettings, Totals, Trasher, TRANSCRIPT_TABLES};
+use crate::user_error::UserError;
 use crate::workspace::purge::{purge_transcript_chunks, run_if_table};
 
 /// A file that goes to the trash.
@@ -161,7 +162,7 @@ fn transcript_size(conn: &Connection, meeting_id: &str) -> (u64, u64) {
 /// What is due at `now` under `settings`. `skip` is true for a meeting that must
 /// not be touched right now (live, or working in a job). Pinned meetings are never
 /// in it. Err when the meetings can't be read: nothing is then removed.
-pub fn plan(conn: &Connection, settings: &RetentionSettings, now: DateTime<Utc>, dir: &Path, skip: &dyn Fn(&str) -> bool) -> Result<Plan, String> {
+pub fn plan(conn: &Connection, settings: &RetentionSettings, now: DateTime<Utc>, dir: &Path, skip: &dyn Fn(&str) -> bool) -> Result<Plan, UserError> {
     let mut plan = Plan::default();
     if settings.keeps_everything() {
         return Ok(plan);
@@ -172,10 +173,10 @@ pub fn plan(conn: &Connection, settings: &RetentionSettings, now: DateTime<Utc>,
             .prepare(&format!(
                 "SELECT id, {ADDED}, recording_path, waveform_path FROM meetings WHERE COALESCE(keep_forever, 0) = 0 ORDER BY {ADDED}"
             ))
-            .map_err(|e| format!("Couldn't read the meetings: {e}"))?;
+            .map_err(UserError::db_read)?;
         let mapped = stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
-            .map_err(|e| format!("Couldn't read the meetings: {e}"))?;
+            .map_err(UserError::db_read)?;
         mapped.filter_map(Result::ok).collect()
     };
     let (audio_days, transcript_days) = (settings.audio.days(), settings.transcripts.days());
@@ -217,7 +218,7 @@ pub fn plan(conn: &Connection, settings: &RetentionSettings, now: DateTime<Utc>,
 }
 
 /// What these settings would remove now (a dry run).
-pub fn preview(conn: &Connection, settings: &RetentionSettings, now: DateTime<Utc>, dir: &Path, skip: &dyn Fn(&str) -> bool) -> Result<Totals, String> {
+pub fn preview(conn: &Connection, settings: &RetentionSettings, now: DateTime<Utc>, dir: &Path, skip: &dyn Fn(&str) -> bool) -> Result<Totals, UserError> {
     plan(conn, settings, now, dir, skip).map(|p| p.totals())
 }
 
@@ -235,7 +236,7 @@ pub fn apply_audio(conn: &Connection, dir: &Path, trasher: &dyn Trasher, item: &
     conn.execute(
         "UPDATE meetings SET recording_path = NULL, recording_size = NULL, waveform_path = NULL, recording_offset_ms = NULL,
                 recording_removed_note = ?1 WHERE id = ?2",
-        params![format!("Recording removed after {}", period.label()), item.meeting_id],
+        params![period.recording_note().code, item.meeting_id],
     )
     .map_err(|e| format!("Couldn't update the meeting: {e}"))?;
     Ok(())
@@ -259,7 +260,7 @@ pub fn apply_transcript(conn: &Connection, item: &TranscriptItem, period: Period
     purge_transcript_chunks(&tx, id)?;
     tx.execute(
         "UPDATE meetings SET transcript = '[]', transcript_removed_note = ?1 WHERE id = ?2",
-        params![format!("Transcript removed after {}", period.label()), id],
+        params![period.transcript_note().code, id],
     )
     .map_err(|e| format!("Couldn't update the meeting: {e}"))?;
     tx.commit().map_err(|e| format!("Couldn't save: {e}"))
@@ -679,7 +680,8 @@ mod tests {
             })
             .unwrap();
         assert_eq!((rec, wave, size), (None, None, None));
-        assert_eq!(note.as_deref(), Some("Recording removed after 1 month"));
+        assert_eq!(note.as_deref(), Some("retention.recordingRemoved.month"));
+        assert_eq!(Period::Month.recording_note().message, "Recording removed after 1 month");
         assert_eq!(summary, "A summary");
         assert_eq!(rig.count("SELECT COUNT(*) FROM transcript_segments"), 12, "transcripts stay");
         assert!(rig.dir.join("ten_days.ogg").exists());
@@ -774,7 +776,8 @@ mod tests {
         let (title, summary, note): (String, String, Option<String>) =
             rig.conn.query_row("SELECT title, summary, transcript_removed_note FROM meetings WHERE id = 'old'", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap();
         assert_eq!((title.as_str(), summary.as_str()), ("old", "A summary"));
-        assert_eq!(note.as_deref(), Some("Transcript removed after 3 months"));
+        assert_eq!(note.as_deref(), Some("retention.transcriptRemoved.threeMonths"));
+        assert_eq!(Period::ThreeMonths.transcript_note().message, "Transcript removed after 3 months");
         assert_eq!(rig.count("SELECT COUNT(*) FROM meeting_action_items WHERE meeting_id = 'old'"), 1);
         assert_eq!(rig.count("SELECT COUNT(*) FROM meeting_topic_sections WHERE meeting_id = 'old'"), 1);
         assert!(rig.dir.join("old.ogg").exists());

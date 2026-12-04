@@ -1,5 +1,6 @@
 use tauri::{command, AppHandle, Manager};
 
+use crate::user_error::UserError;
 use crate::state::AppState;
 use crate::stt::provider::{self, STTProviderType};
 
@@ -7,9 +8,9 @@ use crate::stt::provider::{self, STTProviderType};
 ///
 /// `provider` is one of: "windows_native", "deepgram", "whisper_api", "azure_speech", "groq_whisper", "cartesia"
 #[command]
-pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), String> {
+pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), UserError> {
     let provider_type = STTProviderType::from_str(&provider)
-        .ok_or_else(|| format!("Unknown STT provider: {}", provider))?;
+        .ok_or_else(|| UserError::new("stt.unknownProvider").with("provider", provider.as_str()))?;
 
     let state = app.state::<AppState>();
 
@@ -19,14 +20,14 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), St
     let stt_arc = state
         .stt
         .as_ref()
-        .ok_or("STT router not initialized")?
+        .ok_or_else(UserError::not_ready)?
         .clone();
 
     // We need to use a tokio task since set_provider is async
     // but we're holding a std::sync::Mutex
     let mut router = stt_arc
         .lock()
-        .map_err(|_| "STT state lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     // Load API key from credentials for the selected provider
     if let Some(ref cred_arc) = state.credentials {
@@ -88,15 +89,15 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), St
 
 /// Test whether a given STT provider is available and configured correctly.
 #[command]
-pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<bool, String> {
+pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<bool, UserError> {
     let provider_type = STTProviderType::from_str(&provider)
-        .ok_or_else(|| format!("Unknown STT provider: {}", provider))?;
+        .ok_or_else(|| UserError::new("stt.unknownProvider").with("provider", provider.as_str()))?;
 
     let state = app.state::<AppState>();
 
     if provider_type == STTProviderType::GigaAm {
-        let manager = state.model_manager.as_ref().ok_or("Model manager not initialized")?;
-        let manager = manager.lock().map_err(|_| "Model manager lock poisoned")?;
+        let manager = state.model_manager.as_ref().ok_or_else(UserError::not_ready)?;
+        let manager = manager.lock().map_err(|_| UserError::busy())?;
         return Ok(manager.is_model_downloaded("gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID));
     }
 
@@ -105,7 +106,7 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
     // across the asynchronous SDK probe.
     if provider_type == STTProviderType::AzureMaiStreaming {
         let (key, region) = get_azure_mai_credentials(&state)?;
-        return crate::stt::azure_mai_streaming::test_azure_mai_connection(app, key, region).await;
+        return crate::stt::azure_mai_streaming::test_azure_mai_connection(app, key, region).await.map_err(UserError::from);
     }
 
     // Initialize STTRouter if needed
@@ -114,12 +115,12 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
     let stt_arc = state
         .stt
         .as_ref()
-        .ok_or("STT router not initialized")?
+        .ok_or_else(UserError::not_ready)?
         .clone();
 
     let mut router = stt_arc
         .lock()
-        .map_err(|_| "STT state lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     // Load API keys from credentials before testing
     if let Some(ref cred_arc) = state.credentials {
@@ -195,22 +196,22 @@ fn load_whisper_api_credentials(
 
 /// Read Azure MAI credentials directly from secure storage. There is
 /// intentionally no environment-variable or STTRouter cache fallback.
-fn get_azure_mai_credentials(state: &AppState) -> Result<(String, String), String> {
+fn get_azure_mai_credentials(state: &AppState) -> Result<(String, String), UserError> {
     let credentials = state
         .credentials
         .as_ref()
-        .ok_or("No credential store available for Azure MAI Streaming")?;
+        .ok_or_else(UserError::not_ready)?;
     let credentials = credentials
         .lock()
-        .map_err(|_| "Credential store lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
     let key = credentials
         .get_key(crate::stt::azure_mai_streaming::ID)
-        .map_err(|e| format!("Failed to read Azure MAI Streaming key: {}", e))?
-        .ok_or("No Azure MAI Streaming key configured")?;
+        .map_err(|e| UserError::because("credentials.readFailed", e))?
+        .ok_or_else(|| UserError::new("stt.maiKeyMissing"))?;
     let region = credentials
         .get_key(crate::stt::azure_mai_streaming::REGION_KEY)
-        .map_err(|e| format!("Failed to read Azure MAI Streaming region: {}", e))?
-        .ok_or("No Azure MAI Streaming region configured")?;
+        .map_err(|e| UserError::because("credentials.readFailed", e))?
+        .ok_or_else(|| UserError::new("stt.maiRegionMissing"))?;
     Ok((key, region))
 }
 
@@ -222,7 +223,7 @@ pub async fn update_whisper_dual_pass_config(
     short_chunk_secs: f32,
     long_chunk_secs: f32,
     pause_secs: f32,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::stt::provider::DualPassConfig;
 
     let new_config = DualPassConfig {
@@ -245,7 +246,7 @@ pub async fn update_whisper_dual_pass_config(
                 );
                 Ok(())
             }
-            Err(_) => Err("Config lock poisoned".to_string()),
+            Err(_) => Err(UserError::busy()),
         }
     };
     result
@@ -253,15 +254,15 @@ pub async fn update_whisper_dual_pass_config(
 
 /// List available STT providers with their metadata.
 #[command]
-pub async fn get_available_stt_providers() -> Result<String, String> {
+pub async fn get_available_stt_providers() -> Result<String, UserError> {
     let providers = provider::list_available_providers();
     serde_json::to_string(&providers)
-        .map_err(|e| format!("Failed to serialize providers: {}", e))
+        .map_err(UserError::internal)
 }
 
 /// Ensure the STTRouter is initialized in the app state.
 /// This is a helper that initializes lazily on first use.
-fn ensure_stt_initialized(_app: &AppHandle, state: &AppState) -> Result<(), String> {
+fn ensure_stt_initialized(_app: &AppHandle, state: &AppState) -> Result<(), UserError> {
     // The AppState.stt field is Option<Arc<Mutex<STTRouter>>>.
     // Since AppState is behind Tauri's managed state (immutable reference),
     // we can't directly mutate it here. The STTRouter should be initialized
@@ -270,7 +271,7 @@ fn ensure_stt_initialized(_app: &AppHandle, state: &AppState) -> Result<(), Stri
     // In practice, lib.rs should initialize it during setup just like LLMRouter.
     if state.stt.is_none() {
         log::warn!("STT router not initialized — it should be initialized in app setup");
-        return Err("STT router not initialized. Please restart the application.".to_string());
+        return Err(UserError::new("stt.notReady"));
     }
     Ok(())
 }
@@ -278,15 +279,15 @@ fn ensure_stt_initialized(_app: &AppHandle, state: &AppState) -> Result<(), Stri
 /// Update the Deepgram model/feature configuration.
 /// The config takes effect on the next Deepgram connection (not mid-stream).
 #[command]
-pub async fn update_deepgram_config(app: AppHandle, config_json: String) -> Result<(), String> {
+pub async fn update_deepgram_config(app: AppHandle, config_json: String) -> Result<(), UserError> {
     let config: crate::stt::deepgram::DeepgramConfig = serde_json::from_str(&config_json)
-        .map_err(|e| format!("Invalid Deepgram config JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     let state = app.state::<AppState>();
     if let Some(ref stt_arc) = state.stt {
         let mut router = stt_arc
             .lock()
-            .map_err(|_| "STT state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         router.set_deepgram_config(config);
         log::info!("Deepgram config updated via IPC");
     }
@@ -297,9 +298,9 @@ pub async fn update_deepgram_config(app: AppHandle, config_json: String) -> Resu
 /// Takes effect immediately — the running provider reads the shared config
 /// on each API call, so settings changes apply to the very next batch.
 #[command]
-pub async fn update_groq_config(app: AppHandle, config_json: String) -> Result<(), String> {
+pub async fn update_groq_config(app: AppHandle, config_json: String) -> Result<(), UserError> {
     let config: crate::stt::groq_whisper::GroqConfig = serde_json::from_str(&config_json)
-        .map_err(|e| format!("Invalid Groq config JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     let state = app.state::<AppState>();
 
@@ -307,7 +308,7 @@ pub async fn update_groq_config(app: AppHandle, config_json: String) -> Result<(
     let current_language = if let Some(ref stt_arc) = state.stt {
         let router = stt_arc
             .lock()
-            .map_err(|_| "STT state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         router.language.clone()
     } else {
         config.language.clone()
@@ -319,7 +320,7 @@ pub async fn update_groq_config(app: AppHandle, config_json: String) -> Result<(
         let mut cfg = state
             .shared_groq_config
             .write()
-            .map_err(|_| "Groq config lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         *cfg = config.clone();
         cfg.language = current_language.clone();
     }
@@ -328,7 +329,7 @@ pub async fn update_groq_config(app: AppHandle, config_json: String) -> Result<(
     if let Some(ref stt_arc) = state.stt {
         let mut router = stt_arc
             .lock()
-            .map_err(|_| "STT state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         let mut config_with_lang = config;
         config_with_lang.language = current_language;
         router.set_groq_config(config_with_lang);
@@ -341,7 +342,7 @@ pub async fn update_groq_config(app: AppHandle, config_json: String) -> Result<(
 /// Set the recognition language for all STT providers.
 /// Accepts BCP-47 codes (e.g., "es-ES", "en-US"). Takes effect on next connection.
 #[command]
-pub async fn set_stt_language(app: AppHandle, language: String) -> Result<(), String> {
+pub async fn set_stt_language(app: AppHandle, language: String) -> Result<(), UserError> {
     let state = app.state::<AppState>();
 
     // Keep shared_groq_config in sync — Groq reads it on every API call via current_config().
@@ -349,14 +350,14 @@ pub async fn set_stt_language(app: AppHandle, language: String) -> Result<(), St
         let mut cfg = state
             .shared_groq_config
             .write()
-            .map_err(|_| "Groq config lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         cfg.language = language.clone();
     }
 
     if let Some(ref stt_arc) = state.stt {
         let mut router = stt_arc
             .lock()
-            .map_err(|_| "STT state lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         router.set_language(&language);
         log::info!("STT language set to: {}", language);
     }
@@ -367,7 +368,7 @@ pub async fn set_stt_language(app: AppHandle, language: String) -> Result<(), St
 /// Takes effect immediately for system audio STT (the spawned task reads
 /// the atomic value on each result). Value is in milliseconds.
 #[command]
-pub async fn set_pause_threshold(app: AppHandle, ms: u64) -> Result<(), String> {
+pub async fn set_pause_threshold(app: AppHandle, ms: u64) -> Result<(), UserError> {
     use std::sync::atomic::Ordering;
     let state = app.state::<AppState>();
     state.pause_threshold_ms.store(ms, Ordering::Relaxed);
@@ -377,7 +378,7 @@ pub async fn set_pause_threshold(app: AppHandle, ms: u64) -> Result<(), String> 
 
 /// Get the current pause threshold (ms).
 #[command]
-pub async fn get_pause_threshold(app: AppHandle) -> Result<u64, String> {
+pub async fn get_pause_threshold(app: AppHandle) -> Result<u64, UserError> {
     use std::sync::atomic::Ordering;
     let state = app.state::<AppState>();
     Ok(state.pause_threshold_ms.load(Ordering::Relaxed))
@@ -386,7 +387,7 @@ pub async fn get_pause_threshold(app: AppHandle) -> Result<u64, String> {
 /// Estimate Deepgram cost for a given meeting duration.
 /// Returns JSON: { "cost_usd": 0.46, "streams": 2, "rate_per_min": 0.0043 }
 #[command]
-pub async fn estimate_deepgram_cost(duration_minutes: f32) -> Result<String, String> {
+pub async fn estimate_deepgram_cost(duration_minutes: f32) -> Result<String, UserError> {
     let streams = 2u32; // typically You + Them
     let (cost, rate) = crate::stt::deepgram::estimate_cost(duration_minutes, streams);
     let result = serde_json::json!({
@@ -395,5 +396,5 @@ pub async fn estimate_deepgram_cost(duration_minutes: f32) -> Result<String, Str
         "rate_per_min": rate,
     });
     serde_json::to_string(&result)
-        .map_err(|e| format!("Failed to serialize cost estimate: {}", e))
+        .map_err(UserError::internal)
 }

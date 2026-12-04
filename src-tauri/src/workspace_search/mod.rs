@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 pub use cards::{build_card, card_key, Card, CardInput, CardOrigin};
 pub use context_plan::{
     build_context, validate_citations, Citation, ContextEnv, ContextInput, ContextPlan, Depth,
-    Strategy,
+    Notice, Strategy,
 };
 pub use crawler::{crawl_folder, CrawlOptions, CrawlResult, SkippedFile};
 pub use indexer::{

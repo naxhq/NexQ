@@ -256,14 +256,15 @@ pub async fn suggest(
     kind: &str,
     text: &str,
     current_title: &str,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, crate::user_error::UserError> {
+    use crate::user_error::UserError;
     if text.trim().is_empty() {
         return Ok(None);
     }
     // a renamed meeting is not worth a model call
     {
-        let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
-        let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+        let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+        let db = db.lock().map_err(|_| UserError::busy())?;
         if !is_auto(db.connection(), meeting_id) || crate::ai_privacy::is_private(db.connection(), meeting_id) {
             return Ok(None);
         }
@@ -276,12 +277,12 @@ pub async fn suggest(
     let reply = match ai.run(req, None).await {
         Ok(r) => r,
         Err(AiRunError::Cancelled | AiRunError::Preempted) => return Ok(None),
-        Err(e) => return Err(e.to_string()),
+        Err(e) => return Err(e.user_error()),
     };
     let Some(title) = clean_title(&reply.text) else { return Ok(None) };
     let applied = {
-        let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
-        let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+        let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+        let db = db.lock().map_err(|_| UserError::busy())?;
         apply_auto_title(db.connection(), meeting_id, &title)
     };
     if !applied {

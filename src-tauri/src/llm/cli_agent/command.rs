@@ -48,7 +48,7 @@ pub struct SourcesLaunch {
     pub system_prompt_addition: String,
     /// Sources left out at build time, with the reason (missing folder, missing
     /// saved secret).
-    pub left_out: Vec<String>,
+    pub left_out: Vec<crate::user_error::UserError>,
     /// `MCP_TIMEOUT` (ms) for this session; `None` is [`MCP_STARTUP_TIMEOUT_MS`].
     /// Only a Check sets it: a first `npx`/`uvx` run downloads the server.
     pub mcp_startup_timeout_ms: Option<u32>,

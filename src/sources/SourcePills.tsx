@@ -22,6 +22,7 @@ import { showToast } from "../stores/toastStore";
 import { Tooltip } from "../ui";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
+import { codedText } from "../lib/sourcesText";
 import { CHIP_BASE, CHIP_OFF } from "../overlay/chipStyles";
 import { TruncatedText } from "../ui/TruncatedText";
 
@@ -104,7 +105,7 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
   if (shown.length === 0 || !info) return null;
 
   const detail = session?.detail ?? null;
-  const notice = session?.state === "ready" || session?.state === "busy" ? session.sources_notice : null;
+  const notice = session?.state === "ready" || session?.state === "busy" ? codedText(session.sources_notice_code, session.sources_notice_params, session.sources_notice) : null;
   const failing = shown.some((k) => states[k] === "error");
 
   const spoken = (kind: PillKind) => {

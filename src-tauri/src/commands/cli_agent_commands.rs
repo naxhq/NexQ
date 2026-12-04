@@ -12,20 +12,21 @@ use crate::llm::cli_agent::status::{self, CliAgentStatus};
 use crate::llm::cli_agent::CliAgentKind;
 use crate::llm::ProviderType;
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// Detect the CLI, its version and login state (no model call). For
 /// Antigravity the login check also lists the models, which fill its catalog.
 #[command]
-pub async fn cli_agent_status(kind: CliAgentKind, refresh: Option<bool>, state: State<'_, AppState>) -> Result<CliAgentStatus, String> {
+pub async fn cli_agent_status(kind: CliAgentKind, refresh: Option<bool>, state: State<'_, AppState>) -> Result<CliAgentStatus, UserError> {
     cli_agent_status_force(kind, refresh.unwrap_or(false), &state).await
 }
 
-pub(crate) async fn cli_agent_status_impl(kind: CliAgentKind, state: &AppState) -> Result<CliAgentStatus, String> {
+pub(crate) async fn cli_agent_status_impl(kind: CliAgentKind, state: &AppState) -> Result<CliAgentStatus, UserError> {
     cli_agent_status_force(kind, false, state).await
 }
 
 /// A status younger than a minute is reused unless `force` (an explicit "check again").
-async fn cli_agent_status_force(kind: CliAgentKind, force: bool, state: &AppState) -> Result<CliAgentStatus, String> {
+async fn cli_agent_status_force(kind: CliAgentKind, force: bool, state: &AppState) -> Result<CliAgentStatus, UserError> {
     if force {
         status::forget_statuses();
     }
@@ -44,7 +45,7 @@ pub async fn cli_agent_models(
     kind: CliAgentKind,
     refresh: Option<bool>,
     state: State<'_, AppState>,
-) -> Result<Vec<ClaudeModelInfo>, String> {
+) -> Result<Vec<ClaudeModelInfo>, UserError> {
     cli_agent_models_impl(kind, refresh.unwrap_or(false), &state).await
 }
 
@@ -52,7 +53,7 @@ pub(crate) async fn cli_agent_models_impl(
     kind: CliAgentKind,
     refresh: bool,
     state: &AppState,
-) -> Result<Vec<ClaudeModelInfo>, String> {
+) -> Result<Vec<ClaudeModelInfo>, UserError> {
     let catalog = state.cli_settings.catalog(kind);
     if !refresh {
         if let Some(models) = catalog.get() {
@@ -71,7 +72,7 @@ pub async fn seed_cli_agent_models(
     kind: CliAgentKind,
     models: Vec<ClaudeModelInfo>,
     state: State<'_, AppState>,
-) -> Result<bool, String> {
+) -> Result<bool, UserError> {
     Ok(state.cli_settings.catalog(kind).seed(models))
 }
 
@@ -105,28 +106,33 @@ fn efforts_of(kind: CliAgentKind) -> &'static [&'static str] {
     }
 }
 
-pub(crate) fn validate_config(kind: CliAgentKind, config: &ClaudeCliConfig) -> Result<(), String> {
-    for (tier, model, effort) in [
-        ("Fast", &config.fast_model, &config.fast_effort),
-        ("Deep", &config.deep_model, &config.deep_effort),
-    ] {
+pub(crate) fn validate_config(kind: CliAgentKind, config: &ClaudeCliConfig) -> Result<(), UserError> {
+    for (fast, model, effort) in [(true, &config.fast_model, &config.fast_effort), (false, &config.deep_model, &config.deep_effort)] {
         // An empty model means "the first one the CLI lists" (Codex's default);
         // Claude always names one.
         let empty_ok = kind != CliAgentKind::Claude && model.is_empty();
         if !empty_ok && !valid_model_for(kind, model) {
-            return Err(format!("Invalid {tier} model: {model:?}"));
+            return Err(if fast {
+                UserError::new("cliAgent.invalidFastModel").with("model", model.as_str())
+            } else {
+                UserError::new("cliAgent.invalidDeepModel").with("model", model.as_str())
+            });
         }
         if !efforts_of(kind).contains(&effort.as_str()) {
-            return Err(format!("Invalid {tier} effort: {effort:?}"));
+            return Err(if fast {
+                UserError::new("cliAgent.invalidFastEffort").with("effort", effort.as_str())
+            } else {
+                UserError::new("cliAgent.invalidDeepEffort").with("effort", effort.as_str())
+            });
         }
     }
     if let Some(fallback) = &config.fallback_provider {
         match ProviderType::from_str(fallback) {
             Ok(p) if p.is_cli_agent() => {
-                return Err(format!("{} cannot be a fallback provider; choose an API or local one", p.display_name()))
+                return Err(UserError::new("cliAgent.fallbackIsCli").with("provider", p.display_name()))
             }
             Ok(_) => {}
-            Err(_) => return Err(format!("Unknown fallback provider: {fallback:?}")),
+            Err(_) => return Err(UserError::new("cliAgent.fallbackUnknown").with("provider", fallback.as_str())),
         }
     }
     Ok(())
@@ -139,11 +145,11 @@ pub async fn set_cli_agent_config(
     kind: CliAgentKind,
     config: ClaudeCliConfig,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     set_cli_agent_config_impl(kind, config, &state)
 }
 
-pub(crate) fn set_cli_agent_config_impl(kind: CliAgentKind, config: ClaudeCliConfig, state: &AppState) -> Result<(), String> {
+pub(crate) fn set_cli_agent_config_impl(kind: CliAgentKind, config: ClaudeCliConfig, state: &AppState) -> Result<(), UserError> {
     validate_config(kind, &config)?;
     state.cli_settings.set_config(kind, config);
     // a changed path or setting can change what the status says
@@ -192,7 +198,7 @@ pub fn login_launch(kind: CliAgentKind, bin: Option<&Path>) -> (Option<PathBuf>,
 /// Open a visible terminal running the CLI so the user can log in. NexQ reads
 /// nothing from it; credentials stay between the user and the CLI.
 #[command]
-pub async fn open_cli_login_terminal(kind: CliAgentKind) -> Result<(), String> {
+pub async fn open_cli_login_terminal(kind: CliAgentKind) -> Result<(), UserError> {
     // the account is about to change: the next status is a fresh one
     status::forget_statuses();
     let bin = tokio::task::spawn_blocking(move || status::find_binary(kind).map(|(p, _)| p))
@@ -219,7 +225,7 @@ pub async fn open_cli_login_terminal(kind: CliAgentKind) -> Result<(), String> {
         .stderr(std::process::Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Could not open a terminal: {e}"))
+        .map_err(|e| UserError::because("cliAgent.terminalFailed", e))
 }
 
 #[cfg(test)]

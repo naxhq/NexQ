@@ -11,6 +11,7 @@ import {
   copyDate,
   fileNameOf,
   openDataFolder,
+  problemDetail,
   isMissingCommand,
   restartApp,
   restoreDatabaseCopy,
@@ -156,7 +157,7 @@ export function DatabaseProblemScreen({ problem }: { problem: DatabaseProblem })
       {problem.message && (
         <p className="ui-meta mt-2 text-muted-foreground">
           <span className="sr-only">{t("dbProblem.details")}</span>
-          {problem.message}
+          {problemDetail(problem)}
         </p>
       )}
 

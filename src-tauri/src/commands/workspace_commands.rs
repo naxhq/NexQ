@@ -15,6 +15,7 @@ use tauri::{command, AppHandle, Emitter, State};
 
 use crate::commands::meeting_commands;
 use crate::state::AppState;
+use crate::user_error::UserError;
 use crate::workspace::library::{self, LibrarySnapshot};
 use crate::workspace::types::*;
 use crate::workspace::access::ViewState;
@@ -40,27 +41,27 @@ fn emit_memory(app: &AppHandle, workspace_id: &str) {
 }
 
 /// Why workspaces can't be used in this run, as one sentence.
-fn unavailable() -> String {
+fn unavailable() -> UserError {
     match crate::workspace::last_error() {
-        Some(e) => format!("Workspaces are unavailable. {e}"),
-        None => "Workspaces are unavailable in this run".to_string(),
+        Some(e) => UserError::because("workspace.unavailableBecause", e),
+        None => UserError::new("workspace.unavailable"),
     }
 }
 
 /// Runs `f` on the shared connection when workspaces are available.
-pub(crate) fn with_conn<T>(state: &AppState, f: impl FnOnce(&Connection) -> Result<T, String>) -> Result<T, String> {
+pub(crate) fn with_conn<T>(state: &AppState, f: impl FnOnce(&Connection) -> Result<T, UserError>) -> Result<T, UserError> {
     if !crate::workspace::available() {
         return Err(unavailable());
     }
-    let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
-    let guard = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+    let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let guard = db.lock().map_err(|_| UserError::busy())?;
     f(guard.connection())
 }
 
 /// Runs a read on a read-only connection of its own: it never waits for the shared one
 /// (which the transcript writer holds), so the rail and change views stay quick during a
 /// meeting. Falls back to the shared connection only when no reader can be opened.
-pub(crate) fn with_reader<T>(state: &AppState, f: impl Fn(&Connection) -> Result<T, String>) -> Result<T, String> {
+pub(crate) fn with_reader<T>(state: &AppState, f: impl Fn(&Connection) -> Result<T, UserError>) -> Result<T, UserError> {
     if !crate::workspace::available() {
         return Err(unavailable());
     }
@@ -77,7 +78,7 @@ fn snapshot(state: &AppState) -> LibrarySnapshot {
     LibrarySnapshot::from_app(&resources, &sources)
 }
 
-fn detail_of(state: &AppState, id: &str) -> Result<WorkspaceDetail, String> {
+fn detail_of(state: &AppState, id: &str) -> Result<WorkspaceDetail, UserError> {
     let (workspace, summary, rows) = with_conn(state, |conn| {
         Ok((store::get_workspace(conn, id)?, store::get_summary(conn, id)?, store::list_items(conn, id)?))
     })?;
@@ -499,12 +500,12 @@ fn spawn_waiter(app: AppHandle, target: Target, restarts: Arc<restart::Restarts>
 /// revocation or a grant by comparing what it could use before and after (see
 /// [`decisions`]), never by what the caller says. Nothing outside this module
 /// decides which sessions restart.
-pub(crate) fn change_and_restart<T>(
+pub(crate) fn change_and_restart<T, E>(
     state: &AppState,
     app: &AppHandle,
     touched: impl Fn(&Connection) -> Touch,
-    change: impl FnOnce() -> Result<T, String>,
-) -> Result<T, String> {
+    change: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
     let before = begin_change(state, &touched);
     let result = change();
     finish_change(state, app, &touched, before, result.is_ok());
@@ -512,14 +513,14 @@ pub(crate) fn change_and_restart<T>(
 }
 
 /// [`change_and_restart`] for a change that has to wait (a blocking job).
-pub(crate) async fn change_and_restart_async<T, F>(
+pub(crate) async fn change_and_restart_async<T, E, F>(
     state: &AppState,
     app: &AppHandle,
     touched: impl Fn(&Connection) -> Touch,
     change: F,
-) -> Result<T, String>
+) -> Result<T, E>
 where
-    F: std::future::Future<Output = Result<T, String>>,
+    F: std::future::Future<Output = Result<T, E>>,
 {
     let before = begin_change(state, &touched);
     let result = change.await;
@@ -530,7 +531,7 @@ where
 // ── Workspaces ───────────────────────────────────────────────────────────────
 
 #[command]
-pub async fn get_workspaces_status(state: State<'_, AppState>) -> Result<WorkspacesStatus, String> {
+pub async fn get_workspaces_status(state: State<'_, AppState>) -> Result<WorkspacesStatus, UserError> {
     Ok(WorkspacesStatus {
         available: crate::workspace::available(),
         error: crate::workspace::last_error(),
@@ -539,12 +540,12 @@ pub async fn get_workspaces_status(state: State<'_, AppState>) -> Result<Workspa
 }
 
 #[command]
-pub async fn list_workspaces(state: State<'_, AppState>) -> Result<Vec<WorkspaceSummary>, String> {
+pub async fn list_workspaces(state: State<'_, AppState>) -> Result<Vec<WorkspaceSummary>, UserError> {
     with_reader(&state, store::list_summaries)
 }
 
 #[command]
-pub async fn get_workspace(id: String, state: State<'_, AppState>) -> Result<WorkspaceDetail, String> {
+pub async fn get_workspace(id: String, state: State<'_, AppState>) -> Result<WorkspaceDetail, UserError> {
     detail_of(&state, &id)
 }
 
@@ -553,7 +554,7 @@ pub async fn create_workspace(
     input: CreateWorkspaceInput,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<WorkspaceDetail, String> {
+) -> Result<WorkspaceDetail, UserError> {
     let ws = change_and_restart(&state, &app, |_| Touch::none(), || {
         with_conn(&state, |conn| store::create_workspace(conn, input))
     })?;
@@ -581,7 +582,7 @@ pub async fn update_workspace(
     patch: WorkspacePatch,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<WorkspaceDetail, String> {
+) -> Result<WorkspaceDetail, UserError> {
     // A name, colour, description, default scenario, memory switch, pin
     // or brief switch is cosmetic: it never touches a running session.
     let matters = with_conn(&state, |conn| store::get_workspace(conn, &id)).map_or(true, |cur| workspace_patch_matters(&cur, &patch));
@@ -602,7 +603,7 @@ pub async fn clone_workspace(
     new_id: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<WorkspaceDetail, String> {
+) -> Result<WorkspaceDetail, UserError> {
     let copy = change_and_restart(&state, &app, |_| Touch::none(), || {
         with_conn(&state, |conn| store::clone_workspace(conn, &id, &name, new_id))
     })?;
@@ -611,7 +612,7 @@ pub async fn clone_workspace(
 }
 
 #[command]
-pub async fn archive_workspace(id: String, archived: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn archive_workspace(id: String, archived: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     change_and_restart(&state, &app, |_| Touch::ws(&id), || {
         with_conn(&state, |conn| store::archive_workspace(conn, &id, archived).map(|_| ()))
     })?;
@@ -620,11 +621,11 @@ pub async fn archive_workspace(id: String, archived: bool, state: State<'_, AppS
 }
 
 #[command]
-pub async fn delete_workspace(id: String, mode: DeleteMode, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn delete_workspace(id: String, mode: DeleteMode, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     if let Some(live) = live_meeting_id(&state) {
         let home = with_conn(&state, |conn| store::home_of(conn, &live)).unwrap_or(None);
         if home.as_deref() == Some(id.as_str()) {
-            return Err("A meeting is running in this workspace. End it first".to_string());
+            return Err(UserError::new("workspace.meetingRunning"));
         }
     }
     // The workspace's own meetings (they move or go) and everything that used
@@ -668,16 +669,16 @@ fn delete_meetings_blocking(
     let mut report = DeleteMeetingsReport { deleted: 0, failed: Vec::new() };
     for meeting in ids {
         if running == Some(meeting.as_str()) {
-            report.failed.push(FailedMeeting { id: meeting.clone(), reason: "This meeting is running. End it first".to_string() });
+            report.failed.push(FailedMeeting::new(meeting, UserError::new("workspace.thisMeetingRunning")));
             continue;
         }
         let purged = db
             .lock()
-            .map_err(|e| format!("Failed to lock database: {e}"))
+            .map_err(|_| UserError::busy())
             .and_then(|guard| {
-                let tx = crate::db::immediate_tx(guard.connection()).map_err(|e| e.to_string())?;
-                let files = purge::purge_meeting(&tx, meeting)?;
-                tx.commit().map_err(|e| e.to_string())?;
+                let tx = crate::db::immediate_tx(guard.connection()).map_err(UserError::db_write)?;
+                let files = purge::purge_meeting(&tx, meeting).map_err(UserError::db_write)?;
+                tx.commit().map_err(UserError::db_write)?;
                 Ok(files)
             });
         match purged {
@@ -687,7 +688,7 @@ fn delete_meetings_blocking(
                 }
                 report.deleted += 1;
             }
-            Err(reason) => report.failed.push(FailedMeeting { id: meeting.clone(), reason }),
+            Err(reason) => report.failed.push(FailedMeeting::new(meeting, reason)),
         }
     }
     report
@@ -698,16 +699,16 @@ fn delete_meetings_blocking(
 /// interruption leaves the others done and the rest untouched. The running
 /// meeting is refused and reported, not deleted.
 #[command]
-pub async fn delete_workspace_meetings(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<DeleteMeetingsReport, String> {
+pub async fn delete_workspace_meetings(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<DeleteMeetingsReport, UserError> {
     let ids: Vec<String> = with_conn(&state, |conn| {
         let mut stmt = conn
             .prepare("SELECT id FROM meetings WHERE workspace_id = ?1 ORDER BY start_time")
-            .map_err(|e| e.to_string())?;
-        let rows = stmt.query_map(rusqlite::params![id], |row| row.get::<_, String>(0)).map_err(|e| e.to_string())?;
+            .map_err(UserError::db_read)?;
+        let rows = stmt.query_map(rusqlite::params![id], |row| row.get::<_, String>(0)).map_err(UserError::db_read)?;
         Ok(rows.filter_map(Result::ok).collect())
     })?;
     let running = live_meeting_id(&state);
-    let db = state.database.clone().ok_or_else(|| "Database not initialized".to_string())?;
+    let db = state.database.clone().ok_or_else(UserError::db_not_ready)?;
     let touched = |_: &Connection| ids.iter().fold(Touch::ws(&id), |t, m| t.also(Touch::meeting(m)));
     // Their notes and brief stop first and save nothing (the running meeting is refused below).
     if let Some(rt) = crate::live_runtime::global() {
@@ -722,7 +723,7 @@ pub async fn delete_workspace_meetings(id: String, state: State<'_, AppState>, a
         async move {
             tauri::async_runtime::spawn_blocking(move || delete_meetings_blocking(&db, &ids, running.as_deref()))
                 .await
-                .map_err(|e| format!("The deletion was interrupted: {e}"))
+                .map_err(|e| UserError::because("workspace.deletionInterrupted", e))
         }
     };
     let report = change_and_restart_async(&state, &app, touched, job).await?;
@@ -731,14 +732,14 @@ pub async fn delete_workspace_meetings(id: String, state: State<'_, AppState>, a
 }
 
 #[command]
-pub async fn set_default_workspace(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn set_default_workspace(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     change_and_restart(&state, &app, |_| Touch::none(), || with_conn(&state, |conn| store::set_default_workspace(conn, &id)))?;
     emit_changed(&app, None);
     Ok(())
 }
 
 #[command]
-pub async fn reorder_workspaces(ids: Vec<String>, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn reorder_workspaces(ids: Vec<String>, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     change_and_restart(&state, &app, |_| Touch::none(), || with_conn(&state, |conn| store::reorder_workspaces(conn, &ids)))?;
     emit_changed(&app, None);
     Ok(())
@@ -754,10 +755,10 @@ pub async fn add_workspace_item(
     label: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let configured = state.personal_sources.read().map(|c| sources_seed::is_configured(&c, kind, &ref_id)).unwrap_or(false);
     if !configured {
-        return Err("This item is no longer in your sources".to_string());
+        return Err(UserError::new("workspace.itemNotInSources"));
     }
     change_and_restart(&state, &app, |_| Touch::ws(&id), || {
         with_conn(&state, |conn| store::add_item(conn, &id, kind, &ref_id, label.as_deref()))
@@ -778,7 +779,7 @@ pub async fn update_workspace_item(
     patch: ItemPatch,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let touch = item_touch(&id, &patch);
     change_and_restart(&state, &app, |_| touch.clone(), || {
         with_conn(&state, |conn| store::update_item(conn, &id, kind, &ref_id, patch))
@@ -795,7 +796,7 @@ pub async fn remove_workspace_item(
     ref_id: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     change_and_restart(&state, &app, |_| Touch::ws(&id), || {
         with_conn(&state, |conn| store::remove_item(conn, &id, kind, &ref_id))
     })?;
@@ -824,7 +825,7 @@ pub async fn remove_library_item(
     ref_id: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let cfg = state.personal_sources.read().map(|c| c.clone()).unwrap_or_default();
     change_and_restart(&state, &app, |conn| holders_of(conn, kind, &ref_id), || {
         with_conn(&state, |conn| sources_seed::remove_item_everywhere(conn, &cfg, kind, &ref_id))
@@ -840,7 +841,7 @@ pub async fn remove_library_item(
 pub async fn get_assist_sources(
     meeting_id: Option<String>,
     state: State<'_, AppState>,
-) -> Result<crate::workspace::assist::AssistSources, String> {
+) -> Result<crate::workspace::assist::AssistSources, UserError> {
     let scoped = crate::workspace::runtime::for_request(&state, meeting_id.as_deref());
     let saved = state.personal_sources.read().map(|c| c.clone()).unwrap_or_default();
     let resources = state
@@ -853,7 +854,7 @@ pub async fn get_assist_sources(
 }
 
 #[command]
-pub async fn list_library(state: State<'_, AppState>) -> Result<Vec<LibraryItem>, String> {
+pub async fn list_library(state: State<'_, AppState>) -> Result<Vec<LibraryItem>, UserError> {
     let members = with_conn(&state, store::memberships)?;
     Ok(library::library_items(&members, &snapshot(&state)))
 }
@@ -867,16 +868,18 @@ pub async fn add_workspace_text(
     markdown: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     tokio::task::block_in_place(|| {
         change_and_restart(&state, &app, |_| Touch::ws(&id), || {
             with_conn(&state, |conn| store::get_workspace(conn, &id).map(|_| ()))?;
             let resource = {
-                let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
+                let ctx = state.context.as_ref().ok_or_else(UserError::not_ready)?;
                 let mut ctx = crate::context::lock_library(ctx);
                 ctx.add_note(&title, &markdown)?
             };
-            let saved = with_conn(&state, |conn| documents::add_document(conn, &resource, &markdown, Some(&id)));
+            let saved = with_conn(&state, |conn| {
+                documents::add_document(conn, &resource, &markdown, Some(&id)).map_err(|e| UserError::because("library.noteSaveFailed", e))
+            });
             if let Err(e) = saved {
                 // Don't leave a document the database doesn't know.
                 if let Some(ctx) = state.context.as_ref() {
@@ -904,18 +907,18 @@ pub struct NoteText {
 
 /// The title and text of a note.
 #[command]
-pub async fn get_workspace_note(ref_id: String, state: State<'_, AppState>) -> Result<NoteText, String> {
+pub async fn get_workspace_note(ref_id: String, state: State<'_, AppState>) -> Result<NoteText, UserError> {
     let title = {
-        let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
+        let ctx = state.context.as_ref().ok_or_else(UserError::not_ready)?;
         let ctx = crate::context::lock_library(ctx);
         let r = ctx
             .list_resources()
             .into_iter()
             .find(|r| r.id == ref_id && r.file_type == crate::context::NOTE_TYPE)
-            .ok_or_else(|| "That note is no longer in the library.".to_string())?;
+            .ok_or_else(|| UserError::new("library.noteGone"))?;
         r.name
     };
-    let saved = with_reader(&state, |conn| documents::saved_text(conn, &ref_id))?;
+    let saved = with_reader(&state, |conn| documents::saved_text(conn, &ref_id).map_err(UserError::db_read))?;
     let text = saved.map(|t| t.text).unwrap_or_default();
     Ok(NoteText { title, text })
 }
@@ -929,18 +932,18 @@ pub async fn update_workspace_note(
     markdown: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     if markdown.trim().is_empty() {
-        return Err("A note needs some text.".to_string());
+        return Err(UserError::new("library.noteNeedsText"));
     }
     tokio::task::block_in_place(|| {
         change_and_restart(&state, &app, |conn| holders_of(conn, ItemKind::Document, &ref_id), || {
             let before = {
-                let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
+                let ctx = state.context.as_ref().ok_or_else(UserError::not_ready)?;
                 let mut ctx = crate::context::lock_library(ctx);
                 ctx.update_note(&ref_id, &title, &markdown)?
             };
-            with_conn(&state, |conn| documents::update_note(conn, &before, &markdown))
+            with_conn(&state, |conn| documents::update_note(conn, &before, &markdown).map_err(|e| UserError::because("library.noteSaveFailed", e)))
         })
     })?;
     crate::workspace_chat::runtime::documents_changed(&state.workspace_chat);
@@ -971,7 +974,7 @@ pub(crate) fn delete_touch(conn: &Connection, meeting_id: &str) -> Touch {
 }
 
 #[command]
-pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     // The meeting's own sessions, and the chats of the workspace it leaves (read
     // before the change) and of the one it joins (read after): the meeting
     // leaves the first chats' meetings, which is a revocation for them.
@@ -986,15 +989,15 @@ pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State
 /// "Keep out of AI": a private meeting is never sent to any model (chats, summaries, suggestions,
 /// the brief, other AI apps). Turning it on ends the sessions that could read it at once.
 #[command]
-pub async fn set_meeting_ai_private(meeting_id: String, private: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn set_meeting_ai_private(meeting_id: String, private: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     // A meeting is kept out of AI after it ends: while it runs, the notes, the brief and Assist work on it.
     if crate::ai_privacy::state_refuses_private_while_live(&state, &meeting_id, private) {
-        return Err(crate::ai_privacy::LIVE_REFUSAL.to_string());
+        return Err(UserError::from(crate::ai_privacy::LIVE_REFUSAL));
     }
     let touched = |conn: &Connection| delete_touch(conn, &meeting_id);
-    let home = change_and_restart(&state, &app, touched, || {
-        let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
-        let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+    let home = change_and_restart::<_, UserError>(&state, &app, touched, || {
+        let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+        let db = db.lock().map_err(|_| UserError::busy())?;
         crate::ai_privacy::set_private(db.connection(), &meeting_id, private)?;
         Ok(store::home_of(db.connection(), &meeting_id).ok().flatten())
     })?;
@@ -1009,18 +1012,18 @@ pub async fn list_workspace_meetings(
     limit: u32,
     offset: u32,
     state: State<'_, AppState>,
-) -> Result<WorkspaceMeetingPage, String> {
+) -> Result<WorkspaceMeetingPage, UserError> {
     with_reader(&state, |conn| meetings::list_workspace_meetings(conn, &id, query.as_deref(), limit, offset))
 }
 
 /// How many meetings are filed in no workspace (`list_workspace_meetings` with id "unfiled" lists them).
 #[command]
-pub async fn count_unfiled_meetings(state: State<'_, AppState>) -> Result<i64, String> {
+pub async fn count_unfiled_meetings(state: State<'_, AppState>) -> Result<i64, UserError> {
     with_reader(&state, meetings::count_unfiled)
 }
 
 #[command]
-pub async fn get_meeting_scope(meeting_id: String, state: State<'_, AppState>) -> Result<MeetingScope, String> {
+pub async fn get_meeting_scope(meeting_id: String, state: State<'_, AppState>) -> Result<MeetingScope, UserError> {
     with_reader(&state, |conn| meetings::get_meeting_scope(conn, &meeting_id))
 }
 
@@ -1030,7 +1033,7 @@ pub async fn set_meeting_scope(
     borrowed: Vec<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<MeetingScope, String> {
+) -> Result<MeetingScope, UserError> {
     let scope = change_and_restart(&state, &app, |_| Touch::meeting(&meeting_id), || {
         with_conn(&state, |conn| meetings::set_meeting_scope(conn, &meeting_id, &borrowed))
     })?;
@@ -1043,22 +1046,22 @@ pub async fn set_meeting_scope(
 /// The real path of `sub_path` below a saved folder: the folder must be
 /// enabled and in at least one workspace, and the result must stay inside the
 /// folder's real root (see `workspace::reveal`).
-fn library_file_path(state: &AppState, folder_id: &str, sub_path: Option<&str>) -> Result<std::path::PathBuf, String> {
+fn library_file_path(state: &AppState, folder_id: &str, sub_path: Option<&str>) -> Result<std::path::PathBuf, UserError> {
     let folder = state
         .personal_sources
         .read()
-        .map_err(|_| "Couldn't read your sources".to_string())?
+        .map_err(|_| UserError::new("sources.readFailed"))?
         .notes_folders
         .iter()
         .find(|f| f.id == folder_id)
         .cloned()
-        .ok_or_else(|| "This folder is no longer in your sources".to_string())?;
+        .ok_or_else(|| UserError::new("workspace.folderGone"))?;
     if !folder.enabled {
-        return Err("This folder is switched off".to_string());
+        return Err(UserError::new("workspace.folderOff"));
     }
     let filed = with_conn(state, |conn| Ok(!holders_of(conn, ItemKind::Folder, folder_id).workspaces.is_empty()))?;
     if !filed {
-        return Err("This folder is not in any workspace".to_string());
+        return Err(UserError::new("workspace.folderUnfiled"));
     }
     crate::workspace::reveal::resolve_in_folder(std::path::Path::new(&folder.path), sub_path.unwrap_or(""))
 }
@@ -1066,14 +1069,14 @@ fn library_file_path(state: &AppState, folder_id: &str, sub_path: Option<&str>) 
 /// The path of a file of a library folder as the user knows it, after the
 /// same checks as `reveal_library_file`.
 #[command]
-pub async fn get_library_file_path(folder_id: String, sub_path: Option<String>, state: State<'_, AppState>) -> Result<String, String> {
+pub async fn get_library_file_path(folder_id: String, sub_path: Option<String>, state: State<'_, AppState>) -> Result<String, UserError> {
     library_file_path(&state, &folder_id, sub_path.as_deref()).map(|p| crate::workspace::reveal::display_path(&p))
 }
 
 /// Shows a file of a library folder in the file manager (selected; never
 /// opened or run).
 #[command]
-pub async fn reveal_library_file(folder_id: String, sub_path: Option<String>, state: State<'_, AppState>) -> Result<(), String> {
+pub async fn reveal_library_file(folder_id: String, sub_path: Option<String>, state: State<'_, AppState>) -> Result<(), UserError> {
     let path = library_file_path(&state, &folder_id, sub_path.as_deref())?;
     crate::workspace::reveal::reveal(&path)
 }
@@ -1089,7 +1092,7 @@ fn context_point(conn: &Connection, id: &str) -> Touch {
 }
 
 #[command]
-pub async fn list_talking_points(workspace_id: String, state: State<'_, AppState>) -> Result<Vec<TalkingPoint>, String> {
+pub async fn list_talking_points(workspace_id: String, state: State<'_, AppState>) -> Result<Vec<TalkingPoint>, UserError> {
     with_reader(&state, |conn| talking_points::list_talking_points(conn, &workspace_id))
 }
 
@@ -1103,7 +1106,7 @@ pub async fn create_talking_point(
     content: TalkingContent,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<TalkingPoint, String> {
+) -> Result<TalkingPoint, UserError> {
     // A point made as AI context with text in it reaches the sessions.
     let has_text = [&content.doc_json, &content.markdown, &content.plain_text]
         .iter()
@@ -1129,7 +1132,7 @@ pub async fn patch_talking_point(
     expected_updated_at: Option<i64>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<TalkingPoint, String> {
+) -> Result<TalkingPoint, UserError> {
     let point = change_and_restart(&state, &app, |conn| context_point(conn, &id), || {
         with_conn(&state, |conn| talking_points::patch_talking_point(conn, &id, patch, expected_updated_at))
     })?;
@@ -1139,7 +1142,7 @@ pub async fn patch_talking_point(
 }
 
 #[command]
-pub async fn delete_talking_point(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn delete_talking_point(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     let workspace = with_conn(&state, |conn| Ok(talking_points::get_talking_point(conn, &id)?.map(|p| p.workspace_id))).unwrap_or(None);
     change_and_restart(&state, &app, |conn| context_point(conn, &id), || {
         with_conn(&state, |conn| talking_points::delete_talking_point(conn, &id))
@@ -1150,7 +1153,7 @@ pub async fn delete_talking_point(id: String, state: State<'_, AppState>, app: A
 }
 
 #[command]
-pub async fn copy_talking_point(id: String, workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<TalkingPoint, String> {
+pub async fn copy_talking_point(id: String, workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<TalkingPoint, UserError> {
     let touched = |conn: &Connection| {
         let flagged = matches!(talking_points::get_talking_point(conn, &id), Ok(Some(p)) if p.in_context);
         Touch::ws_if(flagged, &workspace_id)
@@ -1163,7 +1166,7 @@ pub async fn copy_talking_point(id: String, workspace_id: String, state: State<'
 }
 
 #[command]
-pub async fn reorder_talking_points(workspace_id: String, ids: Vec<String>, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn reorder_talking_points(workspace_id: String, ids: Vec<String>, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     change_and_restart(&state, &app, |_| Touch::none(), || {
         with_conn(&state, |conn| talking_points::reorder_talking_points(conn, &workspace_id, &ids))
     })?;
@@ -1172,7 +1175,7 @@ pub async fn reorder_talking_points(workspace_id: String, ids: Vec<String>, stat
 }
 
 #[command]
-pub async fn get_point_progress(meeting_id: String, point_id: String, state: State<'_, AppState>) -> Result<Option<PointProgress>, String> {
+pub async fn get_point_progress(meeting_id: String, point_id: String, state: State<'_, AppState>) -> Result<Option<PointProgress>, UserError> {
     with_reader(&state, |conn| talking_points::get_point_progress(conn, &meeting_id, &point_id))
 }
 
@@ -1184,14 +1187,14 @@ pub async fn save_point_progress(
     said: Vec<PointSaid>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     change_and_restart(&state, &app, |_| Touch::none(), || {
         with_conn(&state, |conn| talking_points::save_point_progress(conn, &meeting_id, &point_id, &said))
     })
 }
 
 #[command]
-pub async fn get_meeting_point_edit(meeting_id: String, point_id: String, state: State<'_, AppState>) -> Result<Option<String>, String> {
+pub async fn get_meeting_point_edit(meeting_id: String, point_id: String, state: State<'_, AppState>) -> Result<Option<String>, UserError> {
     with_conn(&state, |conn| talking_points::get_meeting_point_edit(conn, &meeting_id, &point_id))
 }
 
@@ -1202,7 +1205,7 @@ pub async fn save_meeting_point_edit(
     doc: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // This meeting's own version of a context note is in its sessions' context.
     let touched = |conn: &Connection| {
         let in_scope = scope::scope_for(conn, crate::workspace::ScopeOwner::Meeting(&meeting_id))
@@ -1226,13 +1229,13 @@ fn memory_chats(conn: &Connection, id: &str) -> Touch {
 }
 
 #[command]
-pub async fn list_memory(workspace_id: String, state: State<'_, AppState>) -> Result<Vec<MemoryItem>, String> {
+pub async fn list_memory(workspace_id: String, state: State<'_, AppState>) -> Result<Vec<MemoryItem>, UserError> {
     with_reader(&state, |conn| memory::list_memory(conn, &workspace_id))
 }
 
 /// A new memory item under a new id.
 #[command]
-pub async fn create_memory(input: MemoryCreate, state: State<'_, AppState>, app: AppHandle) -> Result<MemoryItem, String> {
+pub async fn create_memory(input: MemoryCreate, state: State<'_, AppState>, app: AppHandle) -> Result<MemoryItem, UserError> {
     let ws = input.workspace_id.clone();
     let item = change_and_restart(&state, &app, |_| Touch::ws(&ws), || {
         with_conn(&state, |conn| memory::create_memory(conn, input))
@@ -1243,7 +1246,7 @@ pub async fn create_memory(input: MemoryCreate, state: State<'_, AppState>, app:
 
 /// Changes an item that exists; a forgotten id fails with `not_found`.
 #[command]
-pub async fn update_memory(id: String, patch: MemoryUpdate, state: State<'_, AppState>, app: AppHandle) -> Result<MemoryItem, String> {
+pub async fn update_memory(id: String, patch: MemoryUpdate, state: State<'_, AppState>, app: AppHandle) -> Result<MemoryItem, UserError> {
     let item = change_and_restart(&state, &app, |conn| memory_chats(conn, &id), || {
         with_conn(&state, |conn| memory::update_memory(conn, &id, patch))
     })?;
@@ -1252,7 +1255,7 @@ pub async fn update_memory(id: String, patch: MemoryUpdate, state: State<'_, App
 }
 
 #[command]
-pub async fn delete_memory(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+pub async fn delete_memory(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), UserError> {
     let workspace = with_conn(&state, |conn| Ok(memory::get_memory(conn, &id)?.map(|m| m.workspace_id))).unwrap_or(None);
     change_and_restart(&state, &app, |conn| memory_chats(conn, &id), || {
         with_conn(&state, |conn| memory::delete_memory(conn, &id))
@@ -1270,7 +1273,7 @@ pub async fn resolve_memory(
     patch: Option<MemoryPatch>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let item = change_and_restart(&state, &app, |conn| memory_chats(conn, &id), || {
         with_conn(&state, |conn| memory::resolve_memory(conn, &id, &action, patch))
     })?;
@@ -1350,7 +1353,7 @@ mod tests {
             for name in mutating {
                 let text = body(&code, name).unwrap_or_else(|| panic!("{file}: no command {name}"));
                 assert!(
-                    text.contains("change_and_restart(") || text.contains("change_and_restart_async("),
+                    text.contains("change_and_restart(") || text.contains("change_and_restart::<") || text.contains("change_and_restart_async("),
                     "{file}: {name} changes data but does not use change_and_restart"
                 );
             }
@@ -1659,7 +1662,7 @@ mod tests {
             let text = body(code, name).unwrap_or_else(|| panic!("{file}: no command {name}"));
             match rule {
                 Must => assert!(
-                    text.contains("change_and_restart(") || text.contains("change_and_restart_async("),
+                    text.contains("change_and_restart(") || text.contains("change_and_restart::<") || text.contains("change_and_restart_async("),
                     "{file}::{name} changes what a scope may use but does not use change_and_restart"
                 ),
                 Read => {}

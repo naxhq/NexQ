@@ -24,5 +24,6 @@
   "tipIndexingWithText": "NexQ: {{text}}",
   "dialogAddMeeting": "Добавить встречу из записи",
   "dialogMediaFilter": "Аудио и видео",
-  "dialogExportFolder": "Выберите папку для экспорта встреч"
+  "dialogExportFolder": "Выберите папку для экспорта встреч",
+  "windowMeetingDetected": "NexQ: обнаружена встреча"
 }

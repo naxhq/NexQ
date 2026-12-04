@@ -1,6 +1,7 @@
 //! The chat hub: the request guard, session fingerprints, and the background
 //! indexer with its progress. One lives in `AppState`.
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -57,7 +58,7 @@ pub struct ChatCapabilities {
     /// Tools that are off in this chat, with the reason.
     pub tools_off: Vec<ToolOff>,
     /// Sentences for the composer and the context report.
-    pub notes: Vec<String>,
+    pub notes: Vec<crate::workspace_search::Notice>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -179,21 +180,17 @@ impl ChatHub {
 
     /// Take a slot for one answer: one per chat, two in all, one while a
     /// meeting is active.
-    pub fn try_acquire(self: &Arc<Self>, chat_id: &str, request_id: &str, meeting_active: bool) -> Result<Permit, String> {
-        let mut active = self.active.lock().map_err(|_| "Chat is busy".to_string())?;
+    pub fn try_acquire(self: &Arc<Self>, chat_id: &str, request_id: &str, meeting_active: bool) -> Result<Permit, UserError> {
+        let mut active = self.active.lock().map_err(|_| UserError::busy())?;
         if active.values().any(|a| a.chat_id == chat_id) {
-            return Err("This chat is still answering. Wait for it or stop it first.".into());
+            return Err(UserError::new("chat.stillAnswering"));
         }
         if active.contains_key(request_id) {
-            return Err("This request is already running.".into());
+            return Err(UserError::new("chat.requestRunning"));
         }
         let limit = if meeting_active { MAX_ANSWERS_IN_MEETING } else { MAX_ANSWERS };
         if active.len() >= limit {
-            return Err(if meeting_active {
-                "A meeting is running, so only one chat answer runs at a time. Try again when the other one is done.".into()
-            } else {
-                "Two chat answers are already running. Try again when one is done.".into()
-            });
+            return Err(UserError::new(if meeting_active { "chat.oneAnswerInMeeting" } else { "chat.twoAnswers" }));
         }
         let cancel = Arc::new(CancelToken::new());
         active.insert(request_id.to_string(), Active { chat_id: chat_id.to_string(), cancel: cancel.clone() });
@@ -326,8 +323,8 @@ impl ChatHub {
         meeting_active: Arc<dyn Fn() -> bool + Send + Sync>,
         emit: Arc<dyn Fn(IndexProgress, Option<String>) + Send + Sync>,
         initial_scan: bool,
-    ) -> Result<(), String> {
-        let mut slot = self.indexer.lock().map_err(|_| "indexer is busy".to_string())?;
+    ) -> Result<(), UserError> {
+        let mut slot = self.indexer.lock().map_err(|_| UserError::busy())?;
         if slot.is_some() {
             return Ok(());
         }
@@ -452,16 +449,16 @@ mod tests {
     fn one_per_chat_two_overall_one_in_a_meeting() {
         let hub = ChatHub::new();
         let a = hub.try_acquire("c1", "r1", false).unwrap();
-        assert!(hub.try_acquire("c1", "r2", false).unwrap_err().contains("still answering"));
+        assert!(hub.try_acquire("c1", "r2", false).unwrap_err().is("chat.stillAnswering"));
         let b = hub.try_acquire("c2", "r3", false).unwrap();
-        assert!(hub.try_acquire("c3", "r4", false).unwrap_err().contains("Two chat answers"));
+        assert!(hub.try_acquire("c3", "r4", false).unwrap_err().is("chat.twoAnswers"));
         drop(a);
         assert!(hub.try_acquire("c1", "r5", false).is_ok());
         drop(b);
         // while a meeting is active: one at a time
         let hub = ChatHub::new();
         let _x = hub.try_acquire("c1", "r1", true).unwrap();
-        assert!(hub.try_acquire("c2", "r2", true).unwrap_err().contains("meeting"));
+        assert!(hub.try_acquire("c2", "r2", true).unwrap_err().is("chat.oneAnswerInMeeting"));
     }
 
     #[test]

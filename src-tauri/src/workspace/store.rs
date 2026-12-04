@@ -1,6 +1,7 @@
 //! Workspace rows and their items: create, change, clone, archive, delete,
 //! default, order. Plain SQL over one connection; the commands call these.
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -38,20 +39,16 @@ fn read_workspace(row: &Row<'_>) -> rusqlite::Result<Workspace> {
     })
 }
 
-fn db_err(what: &str, e: rusqlite::Error) -> String {
-    format!("{what}: {e}")
-}
-
 /// The workspace `id`, if there is one.
-pub fn find_workspace(conn: &Connection, id: &str) -> Result<Option<Workspace>, String> {
+pub fn find_workspace(conn: &Connection, id: &str) -> Result<Option<Workspace>, UserError> {
     conn.query_row(&format!("SELECT {COLUMNS} FROM workspaces WHERE id = ?1"), params![id], read_workspace)
         .optional()
-        .map_err(|e| db_err("Couldn't read the workspace", e))
+        .map_err(UserError::db_read)
 }
 
 /// The workspace `id`, or an error saying it is gone.
-pub fn get_workspace(conn: &Connection, id: &str) -> Result<Workspace, String> {
-    find_workspace(conn, id)?.ok_or_else(|| "This workspace no longer exists".to_string())
+pub fn get_workspace(conn: &Connection, id: &str) -> Result<Workspace, UserError> {
+    find_workspace(conn, id)?.ok_or_else(|| UserError::new("workspace.gone"))
 }
 
 /// The default workspace's id (General when none is marked or it is archived).
@@ -126,26 +123,21 @@ pub enum StartHome {
 /// No id means the default workspace (General when none is usable). An id that is unknown,
 /// archived or unreadable is never swapped for another workspace, whose material the person did
 /// not choose: the meeting starts unfiled and the sentence says so.
-pub fn home_for_start(conn: &Connection, requested: Option<&str>) -> (StartHome, Option<String>) {
+pub fn home_for_start(conn: &Connection, requested: Option<&str>) -> (StartHome, Option<UserError>) {
     let Some(asked) = requested.filter(|id| !id.is_empty()) else {
         return (StartHome::Home(default_workspace_id(conn)), None);
     };
-    let unfiled = |why: String| {
-        (
-            StartHome::Unfiled,
-            Some(format!("{why}, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it")),
-        )
-    };
+    let unfiled = |why: UserError| (StartHome::Unfiled, Some(why));
     match find_workspace(conn, asked) {
         Ok(Some(ws)) if !ws.archived => (StartHome::Home(ws.id), None),
-        Ok(Some(ws)) => unfiled(format!("\"{}\" is archived", ws.name)),
-        Ok(None) => unfiled("That workspace is no longer available".to_string()),
-        Err(_) => unfiled("That workspace couldn't be read".to_string()),
+        Ok(Some(ws)) => unfiled(UserError::new("workspace.startArchived").with("name", ws.name.as_str()).place("No workspace", "workspace:chip.noWorkspace")),
+        Ok(None) => unfiled(UserError::new("workspace.startGone").place("No workspace", "workspace:chip.noWorkspace")),
+        Err(_) => unfiled(UserError::new("workspace.startUnreadable").place("No workspace", "workspace:chip.noWorkspace")),
     }
 }
 
 /// Every workspace with counts and last activity, in the user's order.
-pub fn list_summaries(conn: &Connection) -> Result<Vec<WorkspaceSummary>, String> {
+pub fn list_summaries(conn: &Connection) -> Result<Vec<WorkspaceSummary>, UserError> {
     let chats = chat_stats(conn);
     let sql = format!(
         "SELECT {cols},
@@ -155,50 +147,50 @@ pub fn list_summaries(conn: &Connection) -> Result<Vec<WorkspaceSummary>, String
          FROM workspaces w ORDER BY w.sort, w.created_at",
         cols = COLUMNS.split(", ").map(|c| format!("w.{c}")).collect::<Vec<_>>().join(", ")
     );
-    let mut stmt = conn.prepare(&sql).map_err(|e| db_err("Couldn't list the workspaces", e))?;
+    let mut stmt = conn.prepare(&sql).map_err(UserError::db_read)?;
     let rows = stmt
         .query_map([], |row| {
             let workspace = read_workspace(row)?;
             let chat = chats.get(&workspace.id).copied().unwrap_or((0, 0));
             Ok(summarize(workspace, row.get(17)?, row.get(18)?, row.get(19)?, chat))
         })
-        .map_err(|e| db_err("Couldn't list the workspaces", e))?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| db_err("Couldn't list the workspaces", e))
+        .map_err(UserError::db_read)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
 }
 
 /// One workspace as a summary.
-pub fn get_summary(conn: &Connection, id: &str) -> Result<WorkspaceSummary, String> {
+pub fn get_summary(conn: &Connection, id: &str) -> Result<WorkspaceSummary, UserError> {
     list_summaries(conn)?
         .into_iter()
         .find(|s| s.id == id)
-        .ok_or_else(|| "This workspace no longer exists".to_string())
+        .ok_or_else(|| UserError::new("workspace.gone"))
 }
 
-fn clean_name(name: &str) -> Result<String, String> {
+fn clean_name(name: &str) -> Result<String, UserError> {
     let name = name.trim();
     if name.is_empty() {
-        return Err("Give the workspace a name".to_string());
+        return Err(UserError::new("workspace.nameRequired"));
     }
     if name.chars().count() > 80 {
-        return Err("Keep the name under 80 characters".to_string());
+        return Err(UserError::new("workspace.nameTooLong"));
     }
     Ok(name.to_string())
 }
 
 /// The id of a new workspace: the caller's when it is a UUID v4 that nothing
 /// uses (and not "general"), a fresh one when none was given.
-pub fn chosen_id(conn: &Connection, wanted: Option<&str>) -> Result<String, String> {
+pub fn chosen_id(conn: &Connection, wanted: Option<&str>) -> Result<String, UserError> {
     let Some(wanted) = wanted else {
         return Ok(uuid::Uuid::new_v4().to_string());
     };
     let parsed = uuid::Uuid::parse_str(wanted).ok().filter(|u| u.get_version() == Some(uuid::Version::Random));
     let Some(parsed) = parsed else {
-        return Err("A workspace id must be a UUID v4".to_string());
+        return Err(UserError::new("workspace.idNotUuid"));
     };
     // Only the canonical lower-case form is stored, so one id has one spelling.
     let id = parsed.hyphenated().to_string();
     if id != wanted || id == GENERAL_ID || find_workspace(conn, &id)?.is_some() {
-        return Err("This workspace id can't be used".to_string());
+        return Err(UserError::new("workspace.idNotUsable"));
     }
     Ok(id)
 }
@@ -213,7 +205,7 @@ fn next_sort(conn: &Connection) -> i64 {
 
 /// Creates a workspace. It uses General only when asked, and never when kept
 /// separate.
-pub fn create_workspace(conn: &Connection, input: CreateWorkspaceInput) -> Result<Workspace, String> {
+pub fn create_workspace(conn: &Connection, input: CreateWorkspaceInput) -> Result<Workspace, UserError> {
     let name = clean_name(&input.name)?;
     let id = chosen_id(conn, input.id.as_deref())?;
     let (include_general, keep_separate) = rules::normalize_flags(&id, input.include_general, input.keep_separate)?;
@@ -236,21 +228,21 @@ pub fn create_workspace(conn: &Connection, input: CreateWorkspaceInput) -> Resul
             now
         ],
     )
-    .map_err(|e| db_err("Couldn't create the workspace", e))?;
+    .map_err(UserError::db_write)?;
     get_workspace(conn, &id)
 }
 
 /// Changes the given fields of a workspace. Becoming kept separate ends every
 /// borrow that involves it.
-pub fn update_workspace(conn: &Connection, id: &str, patch: WorkspacePatch) -> Result<Workspace, String> {
+pub fn update_workspace(conn: &Connection, id: &str, patch: WorkspacePatch) -> Result<Workspace, UserError> {
     // The change and the cleanup of what it takes away are one transaction.
-    let tx = crate::db::immediate_tx(conn).map_err(|e| db_err("Couldn't save the workspace", e))?;
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let updated = update_workspace_in(&tx, id, patch)?;
-    tx.commit().map_err(|e| db_err("Couldn't save the workspace", e))?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(updated)
 }
 
-fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Result<Workspace, String> {
+fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Result<Workspace, UserError> {
     let mut ws = get_workspace(conn, id)?;
     if let Some(name) = patch.name {
         ws.name = clean_name(&name)?;
@@ -310,7 +302,7 @@ fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Re
             ws.brief_default
         ],
     )
-    .map_err(|e| db_err("Couldn't save the workspace", e))?;
+    .map_err(UserError::db_write)?;
     if keep_separate && !was_separate {
         super::meetings::end_borrows_involving(conn, id)?;
     }
@@ -334,9 +326,9 @@ fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Re
 
 /// A copy with the same name look, instructions, settings, library items and
 /// talking points; not the meetings, chats, memory or secrets.
-pub fn clone_workspace(conn: &Connection, id: &str, name: &str, new_id: Option<String>) -> Result<Workspace, String> {
+pub fn clone_workspace(conn: &Connection, id: &str, name: &str, new_id: Option<String>) -> Result<Workspace, UserError> {
     let source = get_workspace(conn, id)?;
-    let tx = crate::db::immediate_tx(conn).map_err(|e| db_err("Couldn't copy the workspace", e))?;
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let copy = create_workspace(
         &tx,
         CreateWorkspaceInput {
@@ -356,53 +348,53 @@ pub fn clone_workspace(conn: &Connection, id: &str, name: &str, new_id: Option<S
          SELECT ?2, kind, ref_id, label, pinned, ?3 FROM workspace_items WHERE workspace_id = ?1",
         params![id, copy.id, now_ms()],
     )
-    .map_err(|e| db_err("Couldn't copy the library items", e))?;
+    .map_err(UserError::db_write)?;
     super::talking_points::copy_all(&tx, id, &copy.id)?;
-    tx.commit().map_err(|e| db_err("Couldn't copy the workspace", e))?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(copy)
 }
 
 /// Archives or restores a workspace. General and the default one stay.
-pub fn archive_workspace(conn: &Connection, id: &str, archived: bool) -> Result<Workspace, String> {
+pub fn archive_workspace(conn: &Connection, id: &str, archived: bool) -> Result<Workspace, UserError> {
     let ws = get_workspace(conn, id)?;
     if archived && ws.id == GENERAL_ID {
-        return Err("General can't be archived".to_string());
+        return Err(UserError::new("workspace.generalCantArchive"));
     }
     if archived && ws.is_default {
-        return Err("This is the default workspace. Make another one the default first".to_string());
+        return Err(UserError::new("workspace.isDefault"));
     }
     conn.execute("UPDATE workspaces SET archived = ?2, updated_at = ?3 WHERE id = ?1", params![id, archived, now_ms()])
-        .map_err(|e| db_err("Couldn't archive the workspace", e))?;
+        .map_err(UserError::db_write)?;
     get_workspace(conn, id)
 }
 
 /// Makes `id` the default workspace (the one the shortcut, tray and detection use).
-pub fn set_default_workspace(conn: &Connection, id: &str) -> Result<(), String> {
+pub fn set_default_workspace(conn: &Connection, id: &str) -> Result<(), UserError> {
     let ws = get_workspace(conn, id)?;
     if ws.archived {
-        return Err("An archived workspace can't be the default".to_string());
+        return Err(UserError::new("workspace.archivedCantBeDefault"));
     }
-    let tx = crate::db::immediate_tx(conn).map_err(|e| db_err("Couldn't set the default", e))?;
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     tx.execute("UPDATE workspaces SET is_default = (id = ?1)", params![id])
-        .map_err(|e| db_err("Couldn't set the default", e))?;
-    tx.commit().map_err(|e| db_err("Couldn't set the default", e))
+        .map_err(UserError::db_write)?;
+    tx.commit().map_err(UserError::db_write)
 }
 
 /// Puts the workspaces in the order of `ids`; any not listed follow in their old order.
-pub fn reorder_workspaces(conn: &Connection, ids: &[String]) -> Result<(), String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| db_err("Couldn't reorder", e))?;
+pub fn reorder_workspaces(conn: &Connection, ids: &[String]) -> Result<(), UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let mut order: Vec<String> = ids.to_vec();
     let rest: Vec<String> = {
-        let mut stmt = tx.prepare("SELECT id FROM workspaces ORDER BY sort, created_at").map_err(|e| db_err("Couldn't reorder", e))?;
-        let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(|e| db_err("Couldn't reorder", e))?;
+        let mut stmt = tx.prepare("SELECT id FROM workspaces ORDER BY sort, created_at").map_err(UserError::db_write)?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(UserError::db_write)?;
         rows.filter_map(Result::ok).filter(|id| !ids.contains(id)).collect()
     };
     order.extend(rest);
     for (index, id) in order.iter().enumerate() {
         tx.execute("UPDATE workspaces SET sort = ?2 WHERE id = ?1", params![id, index as i64])
-            .map_err(|e| db_err("Couldn't reorder", e))?;
+            .map_err(UserError::db_write)?;
     }
-    tx.commit().map_err(|e| db_err("Couldn't reorder", e))
+    tx.commit().map_err(UserError::db_write)
 }
 
 /// What deleting a workspace left to do on disk.
@@ -416,18 +408,18 @@ pub struct Deleted {
 
 /// Deletes a workspace. Its meetings, chats and talking points move to General
 /// or are deleted with it; memory goes with it; documents stay in the library.
-pub fn delete_workspace(conn: &Connection, id: &str, mode: DeleteMode) -> Result<Deleted, String> {
+pub fn delete_workspace(conn: &Connection, id: &str, mode: DeleteMode) -> Result<Deleted, UserError> {
     let ws = get_workspace(conn, id)?;
     if ws.id == GENERAL_ID {
-        return Err("General can't be deleted".to_string());
+        return Err(UserError::new("workspace.generalCantDelete"));
     }
     if ws.is_default {
-        return Err("This is the default workspace. Make another one the default first".to_string());
+        return Err(UserError::new("workspace.isDefault"));
     }
-    let tx = crate::db::immediate_tx(conn).map_err(|e| db_err("Couldn't delete the workspace", e))?;
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let meeting_ids: Vec<String> = {
-        let mut stmt = tx.prepare("SELECT id FROM meetings WHERE workspace_id = ?1").map_err(|e| db_err("Couldn't delete", e))?;
-        let rows = stmt.query_map(params![id], |row| row.get::<_, String>(0)).map_err(|e| db_err("Couldn't delete", e))?;
+        let mut stmt = tx.prepare("SELECT id FROM meetings WHERE workspace_id = ?1").map_err(UserError::db_write)?;
+        let rows = stmt.query_map(params![id], |row| row.get::<_, String>(0)).map_err(UserError::db_write)?;
         rows.filter_map(Result::ok).collect()
     };
     let mut report = Deleted { meetings: meeting_ids.len(), ..Deleted::default() };
@@ -440,19 +432,19 @@ pub fn delete_workspace(conn: &Connection, id: &str, mode: DeleteMode) -> Result
                 super::meetings::move_meeting(&tx, meeting_id, GENERAL_ID)?;
             }
             super::talking_points::move_all(&tx, id, GENERAL_ID)?;
-            purge::move_chats(&tx, id, GENERAL_ID)?;
+            purge::move_chats(&tx, id, GENERAL_ID).map_err(UserError::db_write)?;
         }
         DeleteMode::Delete => {
             for meeting_id in &meeting_ids {
-                report.files.extend(purge::purge_meeting(&tx, meeting_id)?);
+                report.files.extend(purge::purge_meeting(&tx, meeting_id).map_err(UserError::db_write)?);
             }
             super::talking_points::delete_all(&tx, id)?;
-            purge::delete_chats(&tx, id)?;
+            purge::delete_chats(&tx, id).map_err(UserError::db_write)?;
         }
     }
-    purge::delete_workspace_rows(&tx, id)?;
+    purge::delete_workspace_rows(&tx, id).map_err(UserError::db_write)?;
     super::derived::prune_after(&tx, &before)?;
-    tx.commit().map_err(|e| db_err("Couldn't delete the workspace", e))?;
+    tx.commit().map_err(UserError::db_write)?;
     Ok(report)
 }
 
@@ -470,29 +462,29 @@ fn read_item(row: &Row<'_>) -> rusqlite::Result<ItemRow> {
 }
 
 /// The memberships of one workspace, pinned first.
-pub fn list_items(conn: &Connection, workspace_id: &str) -> Result<Vec<ItemRow>, String> {
+pub fn list_items(conn: &Connection, workspace_id: &str) -> Result<Vec<ItemRow>, UserError> {
     let mut stmt = conn
         .prepare(
             "SELECT kind, ref_id, label, pinned, added_at FROM workspace_items
              WHERE workspace_id = ?1 ORDER BY pinned DESC, added_at, ref_id",
         )
-        .map_err(|e| db_err("Couldn't read the items", e))?;
-    let rows = stmt.query_map(params![workspace_id], read_item).map_err(|e| db_err("Couldn't read the items", e))?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| db_err("Couldn't read the items", e))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![workspace_id], read_item).map_err(UserError::db_read)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
 }
 
 /// Puts a library item in a workspace (again is fine).
-pub fn add_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &str, label: Option<&str>) -> Result<(), String> {
+pub fn add_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &str, label: Option<&str>) -> Result<(), UserError> {
     get_workspace(conn, workspace_id)?;
     if ref_id.trim().is_empty() {
-        return Err("Nothing to add".to_string());
+        return Err(UserError::new("workspace.nothingToAdd"));
     }
     if kind == ItemKind::Document {
         let exists: bool = conn
             .query_row("SELECT EXISTS(SELECT 1 FROM context_resources WHERE id = ?1)", params![ref_id], |r| r.get(0))
-            .map_err(|e| db_err("Couldn't find the document", e))?;
+            .map_err(UserError::db_read)?;
         if !exists {
-            return Err("This document is no longer in the library".to_string());
+            return Err(UserError::new("library.documentNotFound"));
         }
     }
     conn.execute(
@@ -500,71 +492,71 @@ pub fn add_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &
          VALUES (?1, ?2, ?3, ?4, 0, ?5)",
         params![workspace_id, kind.as_str(), ref_id, clean_opt(label.map(str::to_string)), now_ms()],
     )
-    .map_err(|e| db_err("Couldn't add the item", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, workspace_id);
     Ok(())
 }
 
 /// Changes an item's label or pin.
-pub fn update_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &str, patch: ItemPatch) -> Result<(), String> {
+pub fn update_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &str, patch: ItemPatch) -> Result<(), UserError> {
     let exists: bool = conn
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM workspace_items WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3)",
             params![workspace_id, kind.as_str(), ref_id],
             |r| r.get(0),
         )
-        .map_err(|e| db_err("Couldn't change the item", e))?;
+        .map_err(UserError::db_write)?;
     if !exists {
         // Changing an item never creates it: it may have been removed meanwhile.
-        return Err(NOT_FOUND.to_string());
+        return Err(UserError::from(NOT_FOUND));
     }
     if let Some(label) = patch.label {
         conn.execute(
             "UPDATE workspace_items SET label = ?4 WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3",
             params![workspace_id, kind.as_str(), ref_id, clean_opt(label)],
         )
-        .map_err(|e| db_err("Couldn't change the item", e))?;
+        .map_err(UserError::db_write)?;
     }
     if let Some(pinned) = patch.pinned {
         conn.execute(
             "UPDATE workspace_items SET pinned = ?4 WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3",
             params![workspace_id, kind.as_str(), ref_id, pinned],
         )
-        .map_err(|e| db_err("Couldn't change the item", e))?;
+        .map_err(UserError::db_write)?;
     }
     touch(conn, workspace_id);
     Ok(())
 }
 
 /// Takes an item out of a workspace (it stays in the library).
-pub fn remove_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &str) -> Result<(), String> {
+pub fn remove_item(conn: &Connection, workspace_id: &str, kind: ItemKind, ref_id: &str) -> Result<(), UserError> {
     conn.execute(
         "DELETE FROM workspace_items WHERE workspace_id = ?1 AND kind = ?2 AND ref_id = ?3",
         params![workspace_id, kind.as_str(), ref_id],
     )
-    .map_err(|e| db_err("Couldn't remove the item", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, workspace_id);
     Ok(())
 }
 
 /// A library item was removed: it leaves every workspace.
-pub fn remove_memberships(conn: &Connection, kind: ItemKind, ref_id: &str) -> Result<(), String> {
+pub fn remove_memberships(conn: &Connection, kind: ItemKind, ref_id: &str) -> Result<(), UserError> {
     conn.execute("DELETE FROM workspace_items WHERE kind = ?1 AND ref_id = ?2", params![kind.as_str(), ref_id])
         .map(|_| ())
-        .map_err(|e| db_err("Couldn't update the workspaces", e))
+        .map_err(UserError::db_write)
 }
 
 /// Which workspaces point to each library item.
-pub fn memberships(conn: &Connection) -> Result<HashMap<(ItemKind, String), Vec<String>>, String> {
+pub fn memberships(conn: &Connection) -> Result<HashMap<(ItemKind, String), Vec<String>>, UserError> {
     let mut stmt = conn
         .prepare("SELECT kind, ref_id, workspace_id FROM workspace_items ORDER BY added_at")
-        .map_err(|e| db_err("Couldn't read the library", e))?;
+        .map_err(UserError::db_read)?;
     let rows = stmt
         .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)))
-        .map_err(|e| db_err("Couldn't read the library", e))?;
+        .map_err(UserError::db_read)?;
     let mut map: HashMap<(ItemKind, String), Vec<String>> = HashMap::new();
     for row in rows {
-        let (kind, ref_id, ws) = row.map_err(|e| db_err("Couldn't read the library", e))?;
+        let (kind, ref_id, ws) = row.map_err(UserError::db_read)?;
         if let Some(kind) = ItemKind::parse(&kind) {
             map.entry((kind, ref_id)).or_default().push(ws);
         }
@@ -578,19 +570,19 @@ pub fn touch(conn: &Connection, workspace_id: &str) {
 }
 
 /// A meeting's home workspace, if the meeting exists.
-pub fn home_of(conn: &Connection, meeting_id: &str) -> Result<Option<String>, String> {
+pub fn home_of(conn: &Connection, meeting_id: &str) -> Result<Option<String>, UserError> {
     conn.query_row("SELECT workspace_id FROM meetings WHERE id = ?1", params![meeting_id], |row| row.get(0))
         .optional()
-        .map_err(|e| db_err("Couldn't read the meeting", e))
+        .map_err(UserError::db_read)
 }
 
 /// The workspaces a meeting borrows now, oldest first.
-pub fn borrowed_of(conn: &Connection, meeting_id: &str) -> Result<Vec<String>, String> {
+pub fn borrowed_of(conn: &Connection, meeting_id: &str) -> Result<Vec<String>, UserError> {
     let mut stmt = conn
         .prepare("SELECT workspace_id FROM meeting_borrowed WHERE meeting_id = ?1 AND removed_at IS NULL ORDER BY added_at")
-        .map_err(|e| db_err("Couldn't read the meeting", e))?;
-    let rows = stmt.query_map(params![meeting_id], |row| row.get::<_, String>(0)).map_err(|e| db_err("Couldn't read the meeting", e))?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| db_err("Couldn't read the meeting", e))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![meeting_id], |row| row.get::<_, String>(0)).map_err(UserError::db_read)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
 }
 
 #[cfg(test)]
@@ -641,11 +633,11 @@ mod tests {
         let (h, notice) = home(Some("nope"));
         assert_eq!(h, StartHome::Unfiled);
         let notice = notice.unwrap();
-        assert!(notice.contains("no longer available") && notice.contains("island"), "{notice}");
+        assert!(notice.message.contains("no longer available") && notice.message.contains("button to file it"), "{notice}");
         archive_workspace(&conn, &a, true).unwrap();
         let (h, notice) = home(Some(&a));
         assert_eq!(h, StartHome::Unfiled);
-        assert!(notice.unwrap().contains("\"Old\" is archived"));
+        assert!(notice.unwrap().message.contains("\"Old\" is archived"));
     }
 
     #[test]
@@ -653,7 +645,7 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         let (h, notice) = home_for_start(&conn, Some("x"));
         assert_eq!(h, StartHome::Unfiled);
-        assert!(notice.unwrap().contains("couldn't be read"));
+        assert!(notice.unwrap().message.contains("couldn't be read"));
         assert_eq!(home_for_start(&conn, None), (StartHome::Home("general".into()), None));
     }
 
@@ -804,7 +796,7 @@ mod tests {
             [],
         )
         .unwrap();
-        assert_eq!(update_item(&conn, &a, ItemKind::Document, "d", ItemPatch::default()), Err("not_found".to_string()));
+        assert_eq!(update_item(&conn, &a, ItemKind::Document, "d", ItemPatch::default()), Err(UserError::from("not_found")));
         add_item(&conn, &a, ItemKind::Document, "d", Some("Brief")).unwrap();
         add_item(&conn, &a, ItemKind::Document, "d", None).unwrap();
         assert_eq!(list_items(&conn, &a).unwrap().len(), 1);
