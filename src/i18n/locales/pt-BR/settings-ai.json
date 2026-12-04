@@ -74,7 +74,7 @@
     },
     "autoAnswer": {
       "label": "Resposta automática",
-      "help": "Responde sozinha à pergunta detectada mais recente quando o outro lado faz uma pausa (na hora com Cartesia ou Deepgram Flux). Peça qualquer coisa você mesmo para assumir o controle.",
+      "help": "Responde sozinha à pergunta detectada mais recente quando o outro lado faz uma pausa (na hora com Cartesia ou Deepgram Flux). Para assumir o controle, faça qualquer pedido por conta própria.",
       "disabledReason": "Ative a Detecção de perguntas para usar isto."
     },
     "temperature": {
@@ -181,7 +181,7 @@
     },
     "new": {
       "open": "Adicionar ação personalizada",
-      "openTip": "Crie sua própria ação com o próprio prompt",
+      "openTip": "Criar sua própria ação, com um prompt próprio",
       "name": {
         "label": "Nome da ação",
         "placeholder": "Nome da ação",

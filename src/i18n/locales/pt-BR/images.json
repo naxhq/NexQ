@@ -4,7 +4,7 @@
   "drops": "O OpenCode deixa as imagens de fora quando o modelo dele só aceita texto.",
   "textOnlySuffix": " (somente texto)",
   "tooMany_one": "Você pode anexar até {{count}} imagem",
-  "tooMany_many": "Você pode anexar até {{count}} imagens",
+  "tooMany_many": "Você pode anexar até {{count}} de imagens",
   "tooMany_other": "Você pode anexar até {{count}} imagens",
   "wrongType": "Só é possível anexar imagens PNG, JPEG, GIF e WebP",
   "tooLarge": "Essa imagem é grande demais. Cole uma área menor.",

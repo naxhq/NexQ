@@ -45,7 +45,7 @@
   },
   "sheet": {
     "finding": "Buscando o que se sabe sobre o novo assunto",
-    "listening": "Ouvindo o assunto",
+    "listening": "Ouvindo para identificar o assunto",
     "hidden": "A folha antiga está oculta para que as respostas não a usem.",
     "first": "A primeira folha chega depois de cerca de um minuto de conversa.",
     "noFacts": "Nada no espaço de trabalho corresponde a este assunto.",

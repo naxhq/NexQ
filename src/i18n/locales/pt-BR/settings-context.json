@@ -46,7 +46,7 @@
     "title": "Conexão",
     "connected": "Ollama conectado",
     "models_one": "({{count}} modelo)",
-    "models_many": "({{count}} modelos)",
+    "models_many": "({{count}} de modelos)",
     "models_other": "({{count}} modelos)",
     "disconnected": "Ollama desconectado",
     "startOllama": "Inicie o Ollama para usar embeddings",
@@ -64,7 +64,7 @@
     },
     "pull": {
       "label": "Download do modelo de embeddings",
-      "description": "Coloque o modelo selecionado no Ollama.",
+      "description": "Baixe o modelo selecionado para o Ollama.",
       "button": "Baixar modelo",
       "pulling": "Baixando...",
       "connecting": "Conectando...",
@@ -76,9 +76,9 @@
     "topK": {
       "label": "Resultados a recuperar (top-K)",
       "option_one": "{{count}} trecho",
-      "option_many": "{{count}} trechos",
+      "option_many": "{{count}} de trechos",
       "option_other": "{{count}} trechos",
-      "help": "Quantos trechos correspondentes vão para a IA junto com a sua pergunta. Mais trechos cobrem mais assunto, mas custam mais tokens e respondem um pouco mais devagar."
+      "help": "Quantos trechos correspondentes vão para a IA junto com a sua pergunta. Mais trechos cobrem mais assunto, mas custam mais tokens e deixam a resposta um pouco mais lenta."
     },
     "mode": {
       "label": "Modo de pesquisa",
@@ -119,7 +119,7 @@
     "title": "Configurações avançadas",
     "help": "Tamanho do trecho, sobreposição, limites e tamanho do lote. Os padrões servem para a maioria dos documentos.",
     "tokens_one": "{{count}} token",
-    "tokens_many": "{{count}} tokens",
+    "tokens_many": "{{count}} de tokens",
     "tokens_other": "{{count}} tokens",
     "chunkSize": {
       "label": "Tamanho do trecho",
@@ -155,7 +155,7 @@
     "batch": {
       "label": "Tamanho do lote",
       "option_one": "{{count}} trecho/solicitação",
-      "option_many": "{{count}} trechos/solicitação",
+      "option_many": "{{count}} de trechos/solicitação",
       "option_other": "{{count}} trechos/solicitação",
       "help": "Quantos trechos vão ao Ollama por solicitação durante a indexação. Lotes maiores indexam mais rápido, mas usam mais memória; a velocidade da pesquisa não muda."
     },
@@ -168,7 +168,7 @@
   },
   "meetingNote": {
     "lead": "Durante as reuniões:",
-    "body": "A transcrição ao vivo é enviada como uma janela de contexto móvel (configurada nas configurações Gerais), não armazenada no índice de RAG. O RAG recupera os {{count}} trechos mais relevantes dos seus documentos já indexados. Os dois são injetados juntos no prompt do LLM."
+    "body": "A transcrição ao vivo é enviada como uma janela de contexto móvel (configurada em Geral), não armazenada no índice de RAG. O RAG recupera os {{count}} trechos mais relevantes dos seus documentos já indexados. Os dois são injetados juntos no prompt do LLM."
   },
   "gemini": {
     "title": "Cache de contexto do Gemini",
@@ -191,7 +191,7 @@
     "create": {
       "label": "Colocar seus documentos de contexto em cache",
       "description": "Envie-os uma vez para que toda pergunta dispense a pesquisa local.",
-      "button": "Criar cache a partir dos documentos de contexto",
+      "button": "Criar cache dos documentos de contexto",
       "help": "Envia seus documentos de contexto uma vez aos servidores do Google. Eles saem deste PC, então use só para documentos que você aceita enviar."
     },
     "cached": {

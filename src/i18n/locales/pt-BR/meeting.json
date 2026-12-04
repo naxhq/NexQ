@@ -47,7 +47,7 @@
     "saveTitle": "Salvar título",
     "cancelEditing": "Cancelar edição",
     "segments_one": "{{count}} segmento",
-    "segments_many": "{{count}} segmentos",
+    "segments_many": "{{count}} de segmentos",
     "segments_other": "{{count}} segmentos",
     "inProgress": "Em andamento",
     "keep": "Manter",
@@ -64,7 +64,7 @@
       "latency": "Latência"
     },
     "aiPrivate": "Manter fora da IA",
-    "aiPrivateHelp": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Isso inclui perguntar sobre a reunião, o resumo, as tarefas, as sugestões de marcadores e de memória, atualizar as notas, e traduzi-la ou transcrever a gravação com um serviço na nuvem. Salvá-la em uma pasta da biblioteca que seus chats de IA leem também pergunta antes. Os chats do espaço de trabalho, os resumos automáticos, as sugestões de memória automáticas e outros aplicativos de IA nunca a usam. Você ainda pode pesquisá-la neste PC.",
+    "aiPrivateHelp": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Isso inclui perguntar sobre a reunião, o resumo, as tarefas, as sugestões de marcadores e de memória, atualizar as notas, e traduzi-la ou transcrever a gravação com um serviço na nuvem. O NexQ também pergunta antes de salvá-la em uma pasta da biblioteca que seus chats de IA leem. Os chats do espaço de trabalho, os resumos automáticos, as sugestões de memória automáticas e outros aplicativos de IA nunca a usam. Você ainda pode pesquisá-la neste PC.",
     "aiPrivateFailed": "Não foi possível alterar “Manter fora da IA”: {{error}}",
     "aiPrivateLiveTip": "Você pode manter uma reunião fora da IA depois que ela terminar."
   },
@@ -137,7 +137,7 @@
     "copied": "Copiado para a área de transferência",
     "copyFailed": "Não foi possível copiar para a área de transferência",
     "summarize": "Resumir",
-    "tryAgain": "Tentar de novo",
+    "tryAgain": "Tentar novamente",
     "autoFailed": "Não foi possível escrever o resumo: {{reason}}"
   },
   "notes": {
@@ -188,7 +188,7 @@
   },
   "aiLog": {
     "none": "Nenhuma interação com a IA",
-    "askThisMeeting": "Perguntar a esta reunião"
+    "askThisMeeting": "Perguntar sobre esta reunião"
   },
   "bookmarks": {
     "none": "Ainda sem marcadores",
@@ -197,7 +197,7 @@
     "suggestAll": "Sugerir marcadores",
     "suggest": "Sugerir",
     "count_one": "{{count}} marcador",
-    "count_many": "{{count}} marcadores",
+    "count_many": "{{count}} de marcadores",
     "count_other": "{{count}} marcadores",
     "aiSuggestions": "Sugestões da IA",
     "acceptAll": "Aceitar todas",
@@ -227,7 +227,7 @@
     "copiedToast": "Tarefas copiadas para a área de transferência",
     "exportHeading": "# Tarefas: {{title}}",
     "confirmReplace_one": "Isto vai substituir {{count}} tarefa existente. Continuar?",
-    "confirmReplace_many": "Isto vai substituir {{count}} tarefas existentes. Continuar?",
+    "confirmReplace_many": "Isto vai substituir {{count}} de tarefas existentes. Continuar?",
     "confirmReplace_other": "Isto vai substituir {{count}} tarefas existentes. Continuar?",
     "replaceTitle": "Substituir as tarefas?",
     "replaceConfirm": "Substituir",
@@ -262,7 +262,7 @@
     "export": "Salva esta reunião como um arquivo Markdown, de legendas ou JSON.",
     "regenerateSummary": "Escreve o resumo de novo a partir da transcrição. Ele substitui o que você tem agora.",
     "generateSummary": "Escreve um resumo desta reunião com o seu modelo de IA.",
-    "aiActions": "Escreva um resumo, encontre tarefas ou sugira marcadores, tudo a partir da transcrição.",
+    "aiActions": "Escreve um resumo, encontra tarefas ou sugere marcadores, tudo a partir da transcrição.",
     "ask": "Envia sua pergunta sobre esta reunião ao seu modelo de IA. A resposta é salva com a reunião.",
     "stop": "Interrompe a resposta. O que foi escrito até agora não é salvo.",
     "bookmarkSuggest": "Pede ao seu modelo de IA que escolha os momentos que valem um marcador. Você decide quais manter.",
@@ -278,17 +278,17 @@
     "originally": "Originalmente {{id}}",
     "talkTime": "{{time}} de fala",
     "segments_one": "{{formatted}} segmento",
-    "segments_many": "{{formatted}} segmentos",
+    "segments_many": "{{formatted}} de segmentos",
     "segments_other": "{{formatted}} segmentos",
     "words_one": "{{formatted}} palavra",
-    "words_many": "{{formatted}} palavras",
+    "words_many": "{{formatted}} de palavras",
     "words_other": "{{formatted}} palavras",
     "microphone": "Microfone",
     "systemAudio": "Áudio do sistema",
     "emptyTitle": "Nenhum dado de falantes",
     "emptyBody": "Os dados de falantes aparecem depois de reuniões com diarização",
     "header_one": "{{count}} falante",
-    "header_many": "{{count}} falantes",
+    "header_many": "{{count}} de falantes",
     "header_other": "{{count}} falantes"
   }
 }

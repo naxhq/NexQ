@@ -1,6 +1,6 @@
 {
   "words_one": "{{count}} palavra",
-  "words_many": "{{count}} palavras",
+  "words_many": "{{count}} de palavras",
   "words_other": "{{count}} palavras",
   "actions": {
     "cancel": "Cancelar",
@@ -84,8 +84,8 @@
     "saving": "Salvando…",
     "unsaved": "Alterações não salvas",
     "saved": "Salvo",
-    "failed": "Não salvo. Ele continua tentando.",
-    "failedWith": "Não salvo: {{error}}. Ele continua tentando.",
+    "failed": "Não salvo. O NexQ continua tentando.",
+    "failedWith": "Não salvo: {{error}}. O NexQ continua tentando.",
     "failedShort": "Não salvo",
     "needsLook": "Precisa de atenção",
     "tryNow": "Tentar agora"
@@ -109,7 +109,7 @@
     "textLabel": "Markdown a importar",
     "placeholder": "# Abertura\n\n- O que quero que lembrem\n- O único número que importa",
     "willImport_one": "{{count}} palavra será importada.",
-    "willImport_many": "{{count}} palavras serão importadas.",
+    "willImport_many": "{{count}} de palavras serão importadas.",
     "willImport_other": "{{count}} palavras serão importadas.",
     "nothing": "Nada para importar ainda.",
     "submit": "Importar como uma nova nota",
@@ -169,7 +169,7 @@
   "richEditor": {
     "placeholder": "Escreva o que você quer dizer",
     "counts_one": "{{count}} palavra, cerca de {{time}} para dizer",
-    "counts_many": "{{count}} palavras, cerca de {{time}} para dizer",
+    "counts_many": "{{count}} de palavras, cerca de {{time}} para dizer",
     "counts_other": "{{count}} palavras, cerca de {{time}} para dizer"
   },
   "time": {
@@ -284,8 +284,8 @@
       "ko": "Coreano",
       "other": "este idioma"
     },
-    "rephrased": "As marcas muitas vezes perdem linhas reformuladas em {{name}}.",
-    "missed": "As marcas podem ser perdidas em {{name}}."
+    "rephrased": "A marcação costuma falhar em linhas reformuladas em {{name}}.",
+    "missed": "A marcação pode falhar em {{name}}."
   },
   "voice": {
     "inPerson": "Em uma reunião presencial, só a sala é transcrita, então a sua própria voz não fica separada.",
@@ -301,7 +301,7 @@
   "help": {
     "importMarkdown": "Transforma um arquivo Markdown ou um texto colado em uma nova nota.",
     "reorder": "Arraste para mover esta nota ou use as setas para cima e para baixo. A ordem só vale para a ordenação manual.",
-    "rowActions": "Duplicar, copiar para outro espaço de trabalho, mover ou excluir esta nota.",
+    "rowActions": "Duplica, copia para outro espaço de trabalho, move ou exclui esta nota.",
     "moreMenu": "Exporta esta nota como Markdown ou a copia para a área de transferência.",
     "pause": "Impede a nota de rolar sozinha.",
     "play": "Rola a nota sozinha, na velocidade definida nas configurações de leitura.",

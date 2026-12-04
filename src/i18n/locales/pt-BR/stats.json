@@ -26,19 +26,19 @@
   },
   "count": {
     "meetings_one": "{{formatted}} reunião",
-    "meetings_many": "{{formatted}} reuniões",
+    "meetings_many": "{{formatted}} de reuniões",
     "meetings_other": "{{formatted}} reuniões",
     "openItems_one": "{{formatted}} tarefa em aberto",
-    "openItems_many": "{{formatted}} tarefas em aberto",
+    "openItems_many": "{{formatted}} de tarefas em aberto",
     "openItems_other": "{{formatted}} tarefas em aberto",
     "days_one": "{{count}} dia",
-    "days_many": "{{count}} dias",
+    "days_many": "{{count}} de dias",
     "days_other": "{{count}} dias",
     "turns_one": "{{count}} vez de fala",
-    "turns_many": "{{count}} vezes de fala",
+    "turns_many": "{{count}} de vezes de fala",
     "turns_other": "{{count}} vezes de fala",
     "recordings_one": "{{count}} gravação",
-    "recordings_many": "{{count}} gravações",
+    "recordings_many": "{{count}} de gravações",
     "recordings_other": "{{count}} gravações"
   },
   "rail": {
@@ -181,7 +181,7 @@
     "longest": "Seu trecho mais longo: {{length}}."
   },
   "follow": {
-    "title": "Cumprimento",
+    "title": "Conclusão das tarefas",
     "help": "As tarefas das reuniões deste período, concluídas ou ainda em aberto.",
     "empty": "Nenhuma tarefa neste período.",
     "label": "Tarefas: {{done}} de {{total}} concluídas, {{open}} ainda em aberto.",

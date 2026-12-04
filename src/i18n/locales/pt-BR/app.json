@@ -8,7 +8,7 @@
     "errorWizard": "Falha ao carregar o assistente de configuração",
     "errorSettings": "Falha ao carregar as configurações",
     "transcriptLinesUnsaved_one": "{{count}} linha da transcrição não pôde ser salva. A reunião continua aberta. Clique em Encerrar novamente.",
-    "transcriptLinesUnsaved_many": "{{count}} linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente.",
+    "transcriptLinesUnsaved_many": "{{count}} de linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente.",
     "transcriptLinesUnsaved_other": "{{count}} linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente."
   },
   "common": {
@@ -56,7 +56,7 @@
     "title": "O arquivo das suas reuniões tem alguns danos",
     "keepsWorking": "O NexQ continua funcionando com ele e não alterou nada.",
     "copies_one": "Existe {{count}} cópia das suas reuniões na pasta de dados do aplicativo: {{folder}}",
-    "copies_many": "Existem {{count}} cópias das suas reuniões na pasta de dados do aplicativo: {{folder}}",
+    "copies_many": "Existem {{count}} de cópias das suas reuniões na pasta de dados do aplicativo: {{folder}}",
     "copies_other": "Existem {{count}} cópias das suas reuniões na pasta de dados do aplicativo: {{folder}}",
     "noCopy": "Nenhuma cópia das suas reuniões foi encontrada ainda. O arquivo está na pasta de dados do aplicativo: {{folder}}"
   },
@@ -128,11 +128,11 @@
     "notesFailed": "Não foi possível carregar as notas desta atualização. Você ainda pode instalá-la ou ler as notas no GitHub.",
     "nothingToCallOut": "Pequenas melhorias, sem novidades a destacar.",
     "showOlder_one": "Mostrar {{count}} versão mais antiga",
-    "showOlder_many": "Mostrar {{count}} versões mais antigas",
+    "showOlder_many": "Mostrar {{count}} de versões mais antigas",
     "showOlder_other": "Mostrar {{count}} versões mais antigas",
     "youreOn": "Você está na versão {{version}}",
     "releasesSince_one": "{{count}} versão desde a sua",
-    "releasesSince_many": "{{count}} versões desde a sua",
+    "releasesSince_many": "{{count}} de versões desde a sua",
     "releasesSince_other": "{{count}} versões desde a sua",
     "released": "Lançada em {{date}}",
     "installAndRestart": "Instalar e reiniciar",
@@ -192,7 +192,7 @@
   "modelPicker": {
     "filterLabel": "Filtrar {{label}}",
     "filterModels": "Filtrar modelos",
-    "noProvider": "Nenhum provedor foi configurado ainda. Adicione uma chave ou entre em Provedores de LLM nas configurações.",
+    "noProvider": "Nenhum provedor foi configurado ainda. Adicione uma chave ou entre com sua conta em Provedores de LLM, nas configurações.",
     "capabilityToolsOff": "{{capability}}. {{toolsOff}}",
     "loading": "Carregando modelos",
     "listFailed": "Não foi possível listar os modelos.",
@@ -217,12 +217,12 @@
       "noteMinimum": "O NexQ precisa do Claude Code {{version}} ou mais recente. Atualize-o e depois verifique a conexão.",
       "noteNewer": "O NexQ precisa de um Claude Code mais novo. Atualize-o e depois verifique a conexão."
     },
-    "codexApiKey": "Este login do Codex usa uma chave de API. O NexQ precisa do Codex conectado com sua conta do ChatGPT: execute `codex login` e escolha Sign in with ChatGPT."
+    "codexApiKey": "Este login do Codex usa uma chave de API. O NexQ precisa do Codex conectado com sua conta do ChatGPT: execute `codex login` e escolha \"Sign in with ChatGPT\"."
   },
   "actionItems": {
     "none": "Nenhuma tarefa encontrada nesta reunião",
     "found_one": "{{count}} tarefa encontrada",
-    "found_many": "{{count}} tarefas encontradas",
+    "found_many": "{{count}} de tarefas encontradas",
     "found_other": "{{count}} tarefas encontradas",
     "parseFailed": "Não foi possível ler as tarefas da resposta da IA. Tente de novo."
   },
@@ -280,12 +280,12 @@
     "tooManyLines": "Você pode escolher até {{max}} linhas da transcrição por vez. Limpe algumas para adicionar mais.",
     "tooMuchText": "Isso é mais texto do que um pedido consegue levar. Escolha menos linhas.",
     "selectedLines_one": "{{count}} linha selecionada",
-    "selectedLines_many": "{{count}} linhas selecionadas",
+    "selectedLines_many": "{{count}} de linhas selecionadas",
     "selectedLines_other": "{{count}} linhas selecionadas"
   },
   "postMeeting": {
     "unknownError": "erro desconhecido",
-    "exportFailed": "Não foi possível salvar '{{title}}' em {{folder}}: {{reason}}",
+    "exportFailed": "Não foi possível salvar \"{{title}}\" em {{folder}}: {{reason}}",
     "chooseFolder": "Escolher pasta",
     "summaryFailed": "Não foi possível escrever o resumo",
     "tryAgain": "Tentar novamente"
@@ -306,7 +306,7 @@
   },
   "rag": {
     "ollamaConnected_one": "Ollama conectado: {{count}} modelo disponível",
-    "ollamaConnected_many": "Ollama conectado: {{count}} modelos disponíveis",
+    "ollamaConnected_many": "Ollama conectado: {{count}} de modelos disponíveis",
     "ollamaConnected_other": "Ollama conectado: {{count}} modelos disponíveis",
     "ollamaUnreachable": "Não foi possível acessar o Ollama",
     "ollamaConnectFailed": "Falha ao conectar ao Ollama",
@@ -384,13 +384,13 @@
   },
   "pills": {
     "documents_one": "{{count}} documento",
-    "documents_many": "{{count}} documentos",
+    "documents_many": "{{count}} de documentos",
     "documents_other": "{{count}} documentos",
     "notes_one": "{{count}} nota",
-    "notes_many": "{{count}} notas",
+    "notes_many": "{{count}} de notas",
     "notes_other": "{{count}} notas",
     "folders_one": "{{count}} pasta ({{labels}})",
-    "folders_many": "{{count}} pastas ({{labels}})",
+    "folders_many": "{{count}} de pastas ({{labels}})",
     "folders_other": "{{count}} pastas ({{labels}})",
     "serverTools": "{{label}} ({{allowed}} de {{total}} ferramentas)",
     "knowledge": {

@@ -10,7 +10,7 @@
     "inUse": "Em uso",
     "aria": "{{name}}, {{status}}, {{use}}",
     "ariaInUse": "em uso",
-    "ariaNotInUse": "fora de uso"
+    "ariaNotInUse": "não está em uso"
   },
   "status": {
     "checking": "Verificando…",
@@ -48,7 +48,7 @@
     },
     "openrouter": {
       "description": "Gateway de vários provedores",
-      "help": "Uma chave que alcança modelos de muitas empresas. Os preços variam por modelo, e o texto passa pelo OpenRouter até o fabricante do modelo."
+      "help": "Uma chave que dá acesso a modelos de muitas empresas. Os preços variam por modelo, e o texto passa pelo OpenRouter até o fabricante do modelo."
     },
     "custom": {
       "description": "Seu próprio endpoint",
@@ -186,7 +186,7 @@
     },
     "all": "Todos os modelos",
     "count_one": "{{count}} modelo",
-    "count_many": "{{count}} modelos",
+    "count_many": "{{count}} de modelos",
     "count_other": "{{count}} modelos",
     "filteredBy": "filtrado: {{filters}}",
     "noMatch": "Nenhum modelo corresponde aos seus filtros",

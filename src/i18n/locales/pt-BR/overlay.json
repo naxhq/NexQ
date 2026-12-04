@@ -4,7 +4,7 @@
     "current": "Atual",
     "contentLabel": "Conteúdo da resposta da IA",
     "historyLabel_one": "Histórico, {{count}} resposta",
-    "historyLabel_many": "Histórico, {{count}} respostas",
+    "historyLabel_many": "Histórico, {{count}} de respostas",
     "historyLabel_other": "Histórico, {{count}} respostas",
     "history": "Histórico ·",
     "emptyHint": "Pressione <k>{{key}}</k> para obter ajuda da IA",
@@ -60,7 +60,7 @@
     "option": {
       "default": "Padrão da ação",
       "since_last_any": "Desde a última resposta",
-      "since_last_same": "Desde a última mesma ação",
+      "since_last_same": "Desde a última vez desta ação",
       "all": "Reunião inteira",
       "minutes": "Últimos {{minutes}} min"
     },
@@ -94,11 +94,11 @@
     "unlock": "Desbloquear layout",
     "unlocked": "Layout desbloqueado",
     "collapse": "Recolher em uma faixa",
-    "collapsed": "{{title}} recolhido",
+    "collapsed": "Painel {{title}} recolhido",
     "hide": "Ocultar {{title}}",
-    "hidden": "{{title}} oculto",
-    "expanded": "{{title}} expandido",
-    "expand": "Expandir {{panels}} painel",
+    "hidden": "Painel {{title}} oculto",
+    "expanded": "Painel {{title}} expandido",
+    "expand": "Expandir: {{panels}}",
     "tabList": "Painéis de {{title}}",
     "tip": {
       "lockedTitle": "O layout está bloqueado",
@@ -160,7 +160,7 @@
     },
     "preview": {
       "groups_one": "{{count}} grupo de painéis",
-      "groups_many": "{{count}} grupos de painéis",
+      "groups_many": "{{count}} de grupos de painéis",
       "groups_other": "{{count}} grupos de painéis"
     },
     "menu": {
@@ -207,7 +207,7 @@
   },
   "speakerStats": {
     "speakers_one": "{{count}} falante",
-    "speakers_many": "{{count}} falantes",
+    "speakers_many": "{{count}} de falantes",
     "speakers_other": "{{count}} falantes",
     "none": "Nenhum falante acompanhado ainda.",
     "justNow": "agora mesmo",
@@ -226,10 +226,10 @@
     "cancelFailed": "Não foi possível cancelar a geração",
     "generateFailed": "Não foi possível gerar a resposta da IA",
     "sendFailed": "Não foi possível enviar a pergunta",
-    "screenshotQueued": "Captura de tela adicionada. A pergunta abre quando esta resposta terminar.",
+    "screenshotQueued": "Captura de tela adicionada. A caixa de pergunta abre quando esta resposta terminar.",
     "help": {
       "Assist": "Responde à última pergunta ou ao último assunto, usando a transcrição recente e seus documentos.",
-      "WhatToSay": "Escreve o que você poderia dizer em seguida, com a sua própria voz, pronto para ler em voz alta.",
+      "WhatToSay": "Escreve o que você poderia dizer em seguida, com suas próprias palavras, pronto para ler em voz alta.",
       "Shorten": "Condensa a resposta em algo que você consegue dizer em menos de 30 segundos.",
       "FollowUp": "Sugere duas ou três perguntas de acompanhamento que você poderia fazer às outras pessoas.",
       "Recap": "Resume a reunião até agora: tópicos, decisões e tarefas.",
@@ -348,7 +348,7 @@
     "notes": "Notas",
     "region": "Pontos de discussão: {{title}}",
     "readerHelp": "Enter marca a linha atual ou vai ao ponto sugerido. Backspace volta depois de um grande salto. Mais e menos alteram o tamanho do texto. Space inicia ou pausa a rolagem automática.",
-    "saveFailed": "Sua última alteração ainda não foi salva. Ele vai continuar tentando.",
+    "saveFailed": "Sua última alteração ainda não foi salva. O NexQ vai continuar tentando.",
     "empty": "Esta nota está vazia"
   },
   "questions": {
@@ -372,10 +372,10 @@
     "seconds": "{{value}} s",
     "noNewTranscript": "nenhuma transcrição nova desde a última resposta",
     "newLinesSent_one": "{{count}} linha nova da transcrição enviada",
-    "newLinesSent_many": "{{count}} linhas novas da transcrição enviadas",
+    "newLinesSent_many": "{{count}} de linhas novas da transcrição enviadas",
     "newLinesSent_other": "{{count}} linhas novas da transcrição enviadas",
     "lines_one": "{{count}} linha da transcrição",
-    "lines_many": "{{count}} linhas da transcrição",
+    "lines_many": "{{count}} de linhas da transcrição",
     "lines_other": "{{count}} linhas da transcrição"
   },
   "responseHistory": {
@@ -402,7 +402,7 @@
     "send": "Enviar pergunta sobre as linhas selecionadas",
     "selected": "{{count}} selecionadas",
     "modeAria": "{{name}}, sobre as linhas selecionadas",
-    "askAria": "{{name}}: uma pergunta sobre as linhas selecionadas",
+    "askAria": "{{name}} sobre as linhas selecionadas",
     "askName": "Perguntar",
     "clear": "Limpar seleção",
     "help": {
@@ -414,14 +414,14 @@
   },
   "sideLanguage": {
     "default": "Padrão: {{language}}",
-    "name": "Idioma de {{label}}",
+    "name": "Idioma de \"{{label}}\"",
     "summary": "{{name}}: {{language}}",
     "summaryNotice": "{{name}}: {{language}}. {{text}}",
     "summaryRestarting": "{{name}}: {{language}}. Reiniciando",
     "summaryNoticeRestarting": "{{name}}: {{language}}. {{text}}. Reiniciando",
     "restartingShort": "Reiniciando…",
-    "speaks": "{{label}} fala",
-    "restarting": "Reiniciando {{label}}…"
+    "speaks": "Idioma falado por \"{{label}}\"",
+    "restarting": "Reiniciando \"{{label}}\"…"
   },
   "transcriptLine": {
     "selectLine": "Selecionar a linha de {{speaker}} em {{time}}",
@@ -442,7 +442,7 @@
     "roomTooltip": "STT de \"Sala\": {{engine}}",
     "switchFailed": "Não foi possível trocar o provedor de IA: {{error}}",
     "speakersDetected_one": "{{count}} falante detectado",
-    "speakersDetected_many": "{{count}} falantes detectados",
+    "speakersDetected_many": "{{count}} de falantes detectados",
     "speakersDetected_other": "{{count}} falantes detectados",
     "updateAria": "Veja as novidades da v{{version}} e instale",
     "updateReady": "Atualização pronta · v{{version}}",
@@ -482,7 +482,7 @@
     "searchPlaceholder": "Pesquisar na transcrição...",
     "search": "Pesquisar na transcrição",
     "matches_one": "{{count}} correspondência",
-    "matches_many": "{{count}} correspondências",
+    "matches_many": "{{count}} de correspondências",
     "matches_other": "{{count}} correspondências",
     "clearSearch": "Limpar pesquisa",
     "text": "Texto",

@@ -77,7 +77,7 @@
   },
   "mcp": {
     "term": "MCP",
-    "body": "Uma forma padrão de aplicativos de IA se conectarem a ferramentas e dados. O NexQ pode compartilhar suas reuniões com um aplicativo de IA que a ofereça."
+    "body": "Uma forma padrão de aplicativos de IA se conectarem a ferramentas e dados. O NexQ pode compartilhar suas reuniões com um aplicativo de IA compatível."
   },
   "cliAgent": {
     "term": "Agente de CLI",

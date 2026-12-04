@@ -2,7 +2,7 @@
   "title": "Assinatura (CLI local)",
   "beta": {
     "label": "Beta",
-    "help": "Ainda em teste. Funciona, mas espere algumas arestas."
+    "help": "Ainda em teste. Funciona, mas pode ter algumas imperfeições."
   },
   "intro": "Usa o seu próprio login do Claude, Antigravity, Codex ou OpenCode neste PC. O NexQ nunca vê suas credenciais.",
   "tile": {
@@ -35,7 +35,7 @@
     "stopped": "A sessão parou",
     "google": "Conectado com o Google",
     "provider": "Conectado a um provedor",
-    "loggedIn": "Com login",
+    "loggedIn": "Conectado",
     "notSubscription": "Sem assinatura"
   },
   "outdated": {
@@ -75,7 +75,7 @@
     "line": "Exibindo {{name}}. O NexQ está usando {{inUse}}.",
     "anotherProvider": "outro provedor",
     "use": "Usar {{name}}",
-    "useHelp": "Faz de {{name}} a IA que responde no NexQ. Fica desativado até {{name}} estar instalado e com login.",
+    "useHelp": "Faz de {{name}} a IA que responde no NexQ. Fica desativado até {{name}} estar instalado e conectado.",
     "switchFailed": "Não foi possível mudar para {{name}}: {{message}}"
   },
   "check": {

@@ -16,7 +16,7 @@
   },
   "provider": {
     "title": "Mecanismo de reconhecimento de fala",
-    "description": "O mecanismo que ouve você. O outro lado escolhe o mecanismo dele em Áudio e dispositivos.",
+    "description": "O mecanismo que ouve você. O mecanismo do outro lado é escolhido em Áudio e dispositivos.",
     "groups": {
       "device": {
         "label": "Neste computador",
@@ -62,7 +62,7 @@
     },
     "parakeet_tdt": {
       "description": "Melhor precisão, offline, multilíngue",
-      "help": "O modelo Parakeet da NVIDIA rodando neste PC. A escolha no dispositivo mais precisa e mais rápida, e precisa de um download."
+      "help": "O modelo Parakeet da NVIDIA rodando neste PC. É a opção local mais precisa e mais rápida, e requer um download."
     },
     "deepgram": {
       "description": "Streaming em tempo real, melhor qualidade",
@@ -81,7 +81,7 @@
       "help": "O modelo de streaming MAI-Transcribe-2 da Microsoft, em versão prévia pública. Precisa da chave e da região de um recurso do Speech e não distingue falantes."
     },
     "groq_whisper": {
-      "description": "Inferência do Whisper ultrarrápida",
+      "description": "Inferência ultrarrápida do Whisper",
       "help": "O Whisper nos servidores rápidos do Groq, enviado em lotes curtos. Barato e preciso, mas as palavras aparecem alguns segundos depois."
     },
     "cartesia": {
@@ -208,7 +208,7 @@
     "testing": "Testando...",
     "noModel": "Nenhum modelo baixado. Baixe um modelo abaixo primeiro.",
     "readyModels_one": "Pronto: {{count}} modelo disponível",
-    "readyModels_many": "Pronto: {{count}} modelos disponíveis",
+    "readyModels_many": "Pronto: {{count}} de modelos disponíveis",
     "readyModels_other": "Pronto: {{count}} modelos disponíveis",
     "ready": "Pronto",
     "failed": "Falha na conexão"
@@ -224,17 +224,17 @@
   },
   "dualPass": {
     "title": "Ajuste da transcrição",
-    "description": "Dois passos: um passo rápido mostra as palavras na hora e depois um passo de correção as refina. As alterações valem na hora.",
+    "description": "Duas passagens: uma passagem rápida mostra as palavras na hora e depois uma passagem de correção as refina. As alterações valem na hora.",
     "fast": {
-      "label": "Intervalo do passo rápido",
+      "label": "Intervalo da passagem rápida",
       "description": "Menor = palavras mais rápidas, mas menos precisas",
-      "help": "Com que frequência o passo rápido mostra palavras novas. Menor mostra as palavras mais cedo, mas elas ficam menos precisas até o passo de correção firmá-las.",
+      "help": "Com que frequência a passagem rápida mostra palavras novas. Menor mostra as palavras mais cedo, mas elas ficam menos precisas até a passagem de correção consolidá-las.",
       "default": "1,0 s"
     },
     "correction": {
       "label": "Intervalo de correção",
       "description": "Maior = mais contexto para a correção",
-      "help": "Quanta fala o passo de correção examina de uma vez. Maior dá mais contexto e um texto melhor, mas as correções chegam mais tarde.",
+      "help": "Quanta fala a passagem de correção examina de uma vez. Maior dá mais contexto e um texto melhor, mas as correções chegam mais tarde.",
       "default": "3,0 s"
     },
     "pause": {
@@ -276,7 +276,7 @@
       }
     },
     "flux": {
-      "main": "O Flux avisa o NexQ quando cada pessoa terminou de falar, então a Resposta automática responde na hora em vez de esperar 1,5 s, e pode começar diante de um provável fim.",
+      "main": "O Flux avisa o NexQ quando cada pessoa terminou de falar, então a Resposta automática responde na hora em vez de esperar 1,5 s, e pode começar quando a fala provavelmente terminou.",
       "caveat": "Ele não distingue falantes. O NexQ envia silêncio a ele, então o tempo em silêncio conta no uso do Deepgram. O tempo silenciado não conta: silenciar fecha o stream."
     },
     "smartFormat": {
@@ -288,7 +288,7 @@
     "interim": {
       "label": "Resultados intermediários",
       "description": "Mostra transcrições parciais enquanto você fala (sensação de menor latência)",
-      "help": "Mostra as palavras enquanto alguém ainda está falando e depois as firma. Desative para ver só as frases concluídas.",
+      "help": "Mostra as palavras enquanto alguém ainda está falando e depois as consolida. Desative para ver só as frases concluídas.",
       "default": "Ativados"
     },
     "punctuate": {

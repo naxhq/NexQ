@@ -9,7 +9,7 @@
     "sectionLabel": "Pastas de notas",
     "title": "Notas",
     "help": "Pastas de notas (um cofre do Obsidian ou qualquer arquivo .md) que a IA pode pesquisar enquanto responde. Nada é copiado nem indexado, e os arquivos ficam onde estão.",
-    "addHelp": "Escolha uma pasta de arquivos .md para a IA pesquisar. Seus arquivos são lidos no lugar, nunca alterados.",
+    "addHelp": "Escolha uma pasta de arquivos .md para a IA pesquisar. Seus arquivos são lidos onde estão, nunca alterados.",
     "add": "Adicionar pasta",
     "empty": "Nenhuma pasta ainda. Adicione seu cofre do Obsidian ou qualquer pasta de arquivos .md.",
     "choose": "Escolher uma pasta de notas",
@@ -25,7 +25,7 @@
   },
   "guide": {
     "link": "Como isto funciona",
-    "linkHelp": "Um guia curto: o que a IA pode e não pode fazer aqui e quais provedores podem usá-lo.",
+    "linkHelp": "Um guia curto: o que a IA pode e não pode fazer aqui e quais provedores podem usar este recurso.",
     "notes": {
       "title": "Como funcionam as pastas de notas",
       "can": {
@@ -42,7 +42,7 @@
       },
       "slow": {
         "title": "Pode acrescentar alguns segundos",
-        "body": "Consultar leva um instante. Por isso o botão Notas em uma reunião decide, a cada resposta que você pede, se ela pode olhar nas suas notas. O botão fica como você o deixou."
+        "body": "Consultar leva um instante. Por isso o botão Notas em uma reunião decide, a cada resposta que você pede, se a IA pode consultar suas notas. O botão fica como você o deixou."
       },
       "add": {
         "title": "Como adicionar uma",
@@ -65,7 +65,7 @@
       },
       "slow": {
         "title": "Pode acrescentar alguns segundos",
-        "body": "Iniciar um servidor e chamar uma ferramenta leva um instante. Por isso o botão Ferramentas em uma reunião decide, a cada resposta que você pede, se ela pode usar suas ferramentas. O botão fica como você o deixou."
+        "body": "Iniciar um servidor e chamar uma ferramenta leva um instante. Por isso o botão Ferramentas em uma reunião decide, a cada resposta que você pede, se a IA pode usar suas ferramentas. O botão fica como você o deixou."
       },
       "add": {
         "title": "Como adicionar um",
@@ -85,7 +85,7 @@
     "looking": "Procurando…",
     "notFound": "Pasta não encontrada",
     "notes_one": "{{shown}} nota",
-    "notes_many": "{{shown}} notas",
+    "notes_many": "{{shown}} de notas",
     "notes_other": "{{shown}} notas",
     "nameHelp": "O nome mostrado para esta pasta. Pressione Enter para salvar, Esc para desfazer.",
     "nameOf": "Nome de {{path}}",
@@ -104,12 +104,12 @@
     "notChecked": "Não verificado",
     "notCheckedYet": "Ainda não verificado. Verifique para ativá-lo",
     "ready_one": "Pronto, com {{count}} ferramenta",
-    "ready_many": "Pronto, com {{count}} ferramentas",
+    "ready_many": "Pronto, com {{count}} de ferramentas",
     "ready_other": "Pronto, com {{count}} ferramentas",
     "failed": "Falhou: {{error}}",
     "didNotStart": "o servidor não iniciou",
     "switchHelp": "Ativado: a IA pode usar as ferramentas permitidas deste servidor quando o botão Ferramentas de uma reunião está ativado. Desativado: ele nunca é iniciado.",
-    "switchBlocked": "Execute a verificação primeiro. Um servidor só pode ser ativado depois que uma verificação passar.",
+    "switchBlocked": "Clique em Verificar primeiro. Um servidor só pode ser ativado depois que uma verificação passar.",
     "use": "Usar {{name}}",
     "checkHelp": "Inicia o servidor e lista as ferramentas dele. Nada é alterado.",
     "check": "Verificar",
@@ -124,7 +124,7 @@
     "removeLabel": "Remover",
     "toolsHelp": "Mostra ou oculta as ferramentas deste servidor. Desative qualquer ferramenta que você não quer que a IA use.",
     "toolsAllowed_one": "{{allowed}} de {{count}} ferramenta permitida",
-    "toolsAllowed_many": "{{allowed}} de {{count}} ferramentas permitidas",
+    "toolsAllowed_many": "{{allowed}} de {{count}} de ferramentas permitidas",
     "toolsAllowed_other": "{{allowed}} de {{count}} ferramentas permitidas",
     "toolHelp": "Ativado: a IA pode chamar esta ferramenta. Desativado: nunca chamará.",
     "allow": "Permitir {{name}}"
@@ -139,7 +139,7 @@
       "json": "Colar JSON",
       "jsonHelp": "O jeito mais rápido: cole o JSON de mcpServers do README do servidor.",
       "form": "Formulário",
-      "formHelp": "Preencha você mesmo o comando ou a URL.",
+      "formHelp": "Preencha o comando ou a URL manualmente.",
       "claude": "Importar do Claude Code",
       "claudeHelp": "Copie servidores que você já configurou no Claude Code."
     }

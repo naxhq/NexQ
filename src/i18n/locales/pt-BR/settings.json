@@ -95,14 +95,14 @@
       "statsHelp": "Mostra quem falou quanto até agora.",
       "bookmarksHelp": "Abre a lista dos momentos que você marcou.",
       "muteHelp": "Silencia ou reativa o seu microfone para o NexQ. As outras pessoas da chamada não são afetadas.",
-      "notesHelp": "Pede às notas ao vivo que atualizem agora em vez de esperar.",
+      "notesHelp": "Pede às notas ao vivo que se atualizem agora em vez de esperar.",
       "closePanelsHelp": "Fecha qualquer painel aberto e volta para a transcrição.",
       "settingsHelp": "Abre esta tela de Configurações de qualquer lugar do NexQ. Esta tecla é fixa."
     }
   },
   "retention": {
     "title": "Guardar gravações e transcrições",
-    "description": "Nada é excluído a menos que você escolha um período. O NexQ verifica uma vez por dia, nunca durante uma reunião. As reuniões que você fixa com Manter nunca são tocadas, nem as cópias salvas na sua pasta de exportação. As gravações vão para a {{trash}}.",
+    "description": "Nada é excluído a menos que você escolha um período. O NexQ verifica uma vez por dia, nunca durante uma reunião. As reuniões que você fixa com Manter nunca são afetadas, nem as cópias salvas na sua pasta de exportação. As gravações vão para a {{trash}}.",
     "previewFailed": "Não foi possível verificar o que seria removido, então nada foi alterado",
     "periods": {
       "forever": "Para sempre",
@@ -118,10 +118,10 @@
     },
     "transcripts": {
       "label": "Guardar transcrições",
-      "help": "Por quanto tempo a transcrição escrita de uma reunião é guardada. Um período menor libera espaço, mas não dá para desfazer depois que a transcrição se vai."
+      "help": "Por quanto tempo a transcrição escrita de uma reunião é guardada. Um período menor libera espaço, mas não dá para desfazer depois que a transcrição for removida."
     },
     "deleteMeeting": {
-      "label": "Excluir a reunião inteira",
+      "label": "Em vez disso, excluir a reunião inteira",
       "description": "Quando uma transcrição expira, a reunião vai junto: resumo, notas, tarefas e gravação.",
       "foreverNote": "Vale quando as transcrições não são guardadas para sempre.",
       "help": "Remove a reunião inteira quando a transcrição expira, não só a transcrição. Deixe desativado para manter o resumo, as notas e as tarefas."
@@ -163,7 +163,7 @@
     },
     "capture": {
       "label": "Capturar a tela para Perguntar",
-      "description": "Durante uma reunião, anexa à caixa Perguntar a tela em que o seu mouse está. Você mesmo a envia.",
+      "description": "Durante uma reunião, anexa à caixa Perguntar a tela em que o seu mouse está. Quem envia é você.",
       "noImages": "Desativado: esta IA não consegue ler imagens. Use o Claude (assinatura) ou o OpenCode.",
       "help": "Tira uma foto da tela em que o seu mouse está e a coloca na caixa Perguntar. Nada é enviado até você clicar em enviar."
     }
@@ -320,7 +320,7 @@
     "aiTitles": {
       "label": "Títulos por IA",
       "description": "Dá nome a cada reunião com base no que é dito. Um título que você digitou nunca é alterado.",
-      "help": "Dá a cada reunião um nome curto tirado da conversa, em vez da data. Um título que você mesmo digitou é deixado como está."
+      "help": "Dá a cada reunião um nome curto tirado da conversa, em vez da data. Um título que você digitou é deixado como está."
     },
     "startOnLogin": {
       "label": "Iniciar ao entrar",
@@ -359,10 +359,10 @@
     },
     "opacity": {
       "label": "Transparência da sobreposição",
-      "description": "O quanto da janela da reunião você consegue ver através. Valores menores mostram de verdade o que está atrás, painéis inclusive. O texto mantém um contorno fino da cor da janela para continuar legível. O botão de olho na janela da reunião percorre 100, 85, 65, 45 e 30%.",
-      "help": "Quão transparente é a janela da reunião. Menos mostra mais do que está atrás dela, mas fica mais difícil de ler.",
+      "description": "Quanto você consegue ver através da janela da reunião. Valores menores mostram de verdade o que está atrás, painéis inclusive. O texto mantém um contorno fino da cor da janela para continuar legível. O botão de olho na janela da reunião percorre 100, 85, 65, 45 e 30%.",
+      "help": "Quão transparente é a janela da reunião. Um valor menor mostra mais do que está atrás dela, mas deixa a leitura mais difícil.",
       "transparent": "Transparente",
-      "solid": "Sólida"
+      "solid": "Opaca"
     },
     "positions": {
       "label": "Posições das janelas",
@@ -401,7 +401,7 @@
       "justNow": "agora mesmo",
       "lastChecked": "Última verificação {{when}}",
       "notChecked": "Ainda não verificado",
-      "upToDate": "Você está atualizado",
+      "upToDate": "Tudo atualizado",
       "checking": "Verificando atualizações…",
       "connecting": "Conectando ao GitHub",
       "downloading": "Baixando a atualização",
@@ -426,7 +426,7 @@
       "skip": {
         "label": "Ignorar esta versão",
         "action": "Ignorar esta versão",
-        "help": "Para de oferecer esta versão. Você será avisado de novo quando sair uma mais nova."
+        "help": "Para de oferecer esta versão. Você receberá um aviso de novo quando sair uma mais nova."
       },
       "auto": {
         "label": "Atualizações automáticas",
@@ -677,7 +677,7 @@
     "wizardAria": "Executar o assistente de configuração",
     "wizardHelp": "Abre de novo o assistente da primeira execução para escolher microfone, fala e IA. Suas configurações atuais continuam até você alterá-las.",
     "closeAria": "Fechar as configurações",
-    "closeHelp": "Fechar as Configurações (Esc).",
+    "closeHelp": "Fecha as Configurações (Esc).",
     "groups": {
       "meeting": "Reunião",
       "providers": "Provedores",
