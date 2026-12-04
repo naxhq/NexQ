@@ -69,7 +69,7 @@ fn parse_price(value: &serde_json::Value) -> f64 {
 
 /// Parse optional price — returns None if the field is missing.
 fn parse_price_opt(obj: &serde_json::Value, key: &str) -> Option<f64> {
-    obj.get(key).map(|v| parse_price(v)).filter(|&p| p > 0.0)
+    obj.get(key).map(parse_price).filter(|&p| p > 0.0)
 }
 
 /// Extract provider display name from model ID prefix.

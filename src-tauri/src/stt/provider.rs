@@ -194,6 +194,8 @@ impl STTProviderType {
         }
     }
 
+    // Returns an `Option`, not a `Result`, so it cannot be a `FromStr` impl without changing every caller.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Option<Self> {
         match s {
             "windows_native" => Some(STTProviderType::WindowsNative),

@@ -4,9 +4,10 @@
 use crate::ai_runs::AiRuns;
 use crate::live_common::SystemClock;
 use crate::live_runtime::db::LiveDb;
-use crate::live_runtime::cheapest::{cheapest, CheapestChoice, CheapestInput};
+use crate::live_runtime::cheapest::{cheapest, CheapestInput};
 use crate::live_runtime::llm::AiRunsFactory;
-use crate::live_runtime::{Deps, Emitter, LiveRuntimes};
+use crate::live_runtime::llm::CheapestResolver;
+use crate::live_runtime::{Deps, Emitter, GenerationSeam, LiveRuntimes};
 use crate::llm::cli_agent::manager::{SessionKey, SessionScope, Tier};
 use crate::state::AppState;
 use serde_json::Value;
@@ -24,7 +25,7 @@ impl Emitter for TauriEmitter {
 
 /// The AI run service's scope generation (`AiRuns::generation`) of a meeting's
 /// notes or brief session scope; it moves whenever the meeting's sessions restart.
-pub fn generation_seam(runs: &Arc<AiRuns>) -> Arc<dyn Fn(&str, bool) -> u64 + Send + Sync> {
+pub fn generation_seam(runs: &Arc<AiRuns>) -> GenerationSeam {
     let runs = runs.clone();
     Arc::new(move |meeting: &str, brief: bool| {
         let scope = if brief { SessionScope::Brief(meeting.to_string()) } else { SessionScope::Notes(meeting.to_string()) };
@@ -43,7 +44,7 @@ pub fn build(app: &AppHandle, state: &AppState) -> Option<Arc<LiveRuntimes>> {
     let cli_settings = state.cli_settings.clone();
     let openrouter = state.openrouter_cache.clone();
     let list_runs = runs.clone();
-    let resolver: Arc<dyn Fn(Option<&str>) -> Option<CheapestChoice> + Send + Sync> = Arc::new(move |provider: Option<&str>| {
+    let resolver: CheapestResolver = Arc::new(move |provider: Option<&str>| {
         let (active_provider, active_model) = {
             let router = llm.as_ref()?.lock().ok()?;
             (router.active_provider_type()?.as_str().to_string(), router.active_model().to_string())

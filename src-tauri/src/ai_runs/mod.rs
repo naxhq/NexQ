@@ -554,6 +554,8 @@ pub struct AiRuns {
     /// Providers whose list is being fetched right now (one fetch each).
     models_inflight: Mutex<std::collections::HashSet<String>>,
     /// Told the provider whenever a list arrives (`automatic_model_updated`).
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     models_updated: Mutex<Option<Arc<dyn Fn(&str) + Send + Sync>>>,
     /// Where a chat's steps (a tool the agent used) go (`workspace_chat_step`).
     chat_steps: Mutex<Option<ChatStepEmitter>>,
@@ -1090,6 +1092,8 @@ impl AiRuns {
         })
     }
 
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     async fn ask_cli(
         &self,
         key: &SessionKey,

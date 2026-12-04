@@ -417,21 +417,19 @@ fn neutralise_text_with(text: &str, strict: bool) -> String {
                     gap[i] = true;
                 }
             }
-            'd' => {
-                if i + 5 <= n && look[i..i + 5] == ['d', 'a', 't', 'a', '-'] {
-                    // only where it looks like our own marker: right after `<`, inside `[[ ]]`, or followed by a nonce-shaped
-                    // code (8 or more letters and digits with a digit in them). `data-driven` and `data-id` are ordinary words.
-                    let after_angle = i > 0 && look[i - 1] == '<';
-                    let tail: Vec<char> = look[i + 5..].iter().copied().take_while(|c| c.is_ascii_alphanumeric()).collect();
-                    let nonce_shaped = tail.len() >= 8 && tail.iter().any(|c| c.is_ascii_digit());
-                    // looks back at most 200 characters (and not past the line): linear however long the text is
-                    let from = i.saturating_sub(200);
-                    let line_start = look[from..i].iter().rposition(|c| *c == '\n').map_or(from, |k| from + k + 1);
-                    let before: String = look[line_start..i].iter().collect();
-                    let in_brackets = before.rfind("[[").is_some_and(|k| !before[k..].contains("]]"));
-                    if after_angle || nonce_shaped || in_brackets {
-                        hyphen[i + 4] = true;
-                    }
+            'd' if i + 5 <= n && look[i..i + 5] == ['d', 'a', 't', 'a', '-'] => {
+                // only where it looks like our own marker: right after `<`, inside `[[ ]]`, or followed by a nonce-shaped
+                // code (8 or more letters and digits with a digit in them). `data-driven` and `data-id` are ordinary words.
+                let after_angle = i > 0 && look[i - 1] == '<';
+                let tail: Vec<char> = look[i + 5..].iter().copied().take_while(|c| c.is_ascii_alphanumeric()).collect();
+                let nonce_shaped = tail.len() >= 8 && tail.iter().any(|c| c.is_ascii_digit());
+                // looks back at most 200 characters (and not past the line): linear however long the text is
+                let from = i.saturating_sub(200);
+                let line_start = look[from..i].iter().rposition(|c| *c == '\n').map_or(from, |k| from + k + 1);
+                let before: String = look[line_start..i].iter().collect();
+                let in_brackets = before.rfind("[[").is_some_and(|k| !before[k..].contains("]]"));
+                if after_angle || nonce_shaped || in_brackets {
+                    hyphen[i + 4] = true;
                 }
             }
             _ => {}

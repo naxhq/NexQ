@@ -528,7 +528,7 @@ impl PcmConverter {
     pub fn process(&mut self, bytes: &[u8]) -> Vec<i16> {
         let usable = bytes.len() - bytes.len() % BYTES_PER_FRAME;
         let interleaved: Vec<i16> = bytes[..usable]
-            .chunks_exact(4)
+            .as_chunks::<4>().0.iter()
             .map(|b| {
                 let v = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
                 // NaN and infinities from a misbehaving driver become silence.

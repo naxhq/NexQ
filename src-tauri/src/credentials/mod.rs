@@ -117,9 +117,7 @@ impl CredentialManager {
             Self::normalize_provider(trimmed),
             trimmed.to_uppercase().to_lowercase(),
             trimmed.to_lowercase().to_uppercase().to_lowercase(),
-        ]
-        .iter()
-        .any(|form| *form == reserved)
+        ].contains(&reserved)
     }
 
     /// True when `provider` is the proxy password, which only the network

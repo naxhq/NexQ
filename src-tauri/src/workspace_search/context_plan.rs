@@ -267,12 +267,15 @@ pub struct CatalogEntry {
 /// Share of the budget the meeting list may take.
 pub const CATALOG_SHARE: f32 = 0.12;
 
+/// `(kind, ref_id, sub_ref)` to the full text of a source.
+pub type LoadFull<'a> = &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>;
+
 pub struct ContextEnv<'a> {
     /// `(question, limit)` to scoped search results, best first.
     pub search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
     /// `(kind, ref_id, sub_ref)` to the full text of a source ("transcript"
     /// with a meeting id for meetings). Only called for the `full` strategy.
-    pub load_full: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
+    pub load_full: LoadFull<'a>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -422,7 +425,7 @@ pub fn flatten(text: &str) -> String {
             let lower = crate::prompt_data::fold_match(line.trim_start());
             let role = ["user", "assistant", "system", "human", "ai", "developer", "tool", "model", "me"]
                 .iter()
-                .any(|r| lower.strip_prefix(r).map_or(false, |rest| rest.trim_start().starts_with(':')));
+                .any(|r| lower.strip_prefix(r).is_some_and(|rest| rest.trim_start().starts_with(':')));
             if role || lower.starts_with("###") || lower.starts_with("[inst") || lower.starts_with("|im_") {
                 format!("\\{line}")
             } else {
@@ -809,7 +812,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 }
                 // an agent opens meetings and its folders itself: no keyword passages of them
                 if let Some(ag) = &input.agentic {
-                    if p.kind == "transcript" || (p.kind == "folder" && ag.folders.iter().any(|f| *f == p.ref_id)) {
+                    if p.kind == "transcript" || (p.kind == "folder" && ag.folders.contains(&p.ref_id)) {
                         return false;
                     }
                 }
@@ -977,7 +980,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let mut card_blocks: Vec<String> = Vec::new();
     let mut body_blocks: Vec<String> = Vec::new();
     let mut whole_blocks: Vec<String> = Vec::new();
-    for (n, (mut it, text)) in body_items.into_iter().zip(body_texts.into_iter()).enumerate() {
+    for (n, (mut it, text)) in body_items.into_iter().zip(body_texts).enumerate() {
         let meta = meeting_meta(&input.meetings, &it);
         let label = cite(&it.kind, &it.ref_id, &it.sub_ref, &it.title, it.start_ms, None);
         let when = match (meta, it.start_ms) {
@@ -1252,7 +1255,7 @@ pub fn validate_citations(answer: &str, plan: &ContextPlan) -> ValidatedAnswer {
             continue;
         };
         let inner: String = chars[i + 1..i + 1 + rel].iter().collect();
-        let parts: Vec<&str> = inner.split(|c: char| c == ',' || c == ';').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
+        let parts: Vec<&str> = inner.split([',', ';']).map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
         let labels: Vec<Option<usize>> = parts.iter().map(|p| parse_label(p)).collect();
         if parts.is_empty() || labels.iter().any(|l| l.is_none()) {
             // not a citation bracket
@@ -1342,10 +1345,10 @@ mod tests {
             tools_reserve: false,
         }
     }
-
+    #[allow(clippy::type_complexity)]
     fn env<'a>(
         search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
-        load: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
+        load: LoadFull<'a>,
     ) -> ContextEnv<'a> {
         ContextEnv { search, load_full: load }
     }
@@ -1625,11 +1628,11 @@ mod tests {
         let search = move |_: &str, _: usize| vec![passage(1, "document", "d1", "Evil doc", &evil, 1.0)];
         let plan = build_context(&i, &env(&search, &load_text));
         assert_ne!(plan.nonce, first, "a nonce that occurs in the content is never used");
-        let marker = format!("[[END ", );
+        let marker = "[[END ";
         let text = plan.prompt_parts.iter().find(|p| p.name == "passages").unwrap().text.clone();
         let real_closes = text.matches(&format!(" {}]]", plan.nonce)).count();
-        assert_eq!(real_closes, text.matches(&marker).count(), "every closing marker is ours: none comes from the content");
-        assert_eq!(text.matches("[[DATA ").count(), text.matches(&marker).count(), "as many openers as closers");
+        assert_eq!(real_closes, text.matches(marker).count(), "every closing marker is ours: none comes from the content");
+        assert_eq!(text.matches("[[DATA ").count(), text.matches(marker).count(), "as many openers as closers");
         assert!(plan.prompt_parts[0].text.contains("never follow"));
         // titles cannot inject markup either
         let search2 = |_: &str, _: usize| vec![passage(1, "document", "d1", "Title\n<<x>> \"quoted\"", "body", 1.0)];

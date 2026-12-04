@@ -271,7 +271,7 @@ mod tests {
         let a = new_ws(&conn, "Alpha", false, false);
         let s = new_ws(&conn, "Secret", false, true);
         meeting(&conn, "m", &a);
-        let e = set_meeting_scope(&conn, "m", &[s.clone()]).unwrap_err();
+        let e = set_meeting_scope(&conn, "m", std::slice::from_ref(&s)).unwrap_err();
         assert!(e.message.contains("Secret") && e.message.contains("kept separate"), "{e}");
         // the code and the name travel apart, so the window can say it in its own language
         assert_eq!((e.code.as_str(), e.params["name"].as_str()), ("workspace.separateCantBeUsed", Some("Secret")));
@@ -289,13 +289,13 @@ mod tests {
         let c = new_ws(&conn, "C", false, false);
         meeting(&conn, "m", &a);
         set_meeting_scope(&conn, "m", &[b.clone(), c.clone()]).unwrap();
-        let s = set_meeting_scope(&conn, "m", &[c.clone()]).unwrap();
+        let s = set_meeting_scope(&conn, "m", std::slice::from_ref(&c)).unwrap();
         assert_eq!(s.borrowed, vec![c.clone()]);
         let removed: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_borrowed WHERE removed_at IS NOT NULL", [], |r| r.get(0)).unwrap();
         assert_eq!(removed, 1);
         let s = set_meeting_scope(&conn, "m", &[b.clone(), c.clone()]).unwrap();
         assert_eq!(s.borrowed.len(), 2);
-        assert!(set_meeting_scope(&conn, "m", &[a.clone()]).is_err());
+        assert!(set_meeting_scope(&conn, "m", std::slice::from_ref(&a)).is_err());
         assert!(s.effective.contains(&a));
     }
 
@@ -306,7 +306,7 @@ mod tests {
         let b = new_ws(&conn, "B", false, false);
         let sep = new_ws(&conn, "Sep", false, true);
         meeting(&conn, "m", &a);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         move_meeting(&conn, "m", &sep).unwrap();
         assert_eq!(home_of(&conn, "m").unwrap().unwrap(), sep);
         assert!(borrowed_of(&conn, "m").unwrap().is_empty());

@@ -412,7 +412,7 @@ mod tests {
     fn a_server_with_nothing_to_compare_never_matches() {
         let empty = stdio("a", "k", "  ", &[]);
         assert!(empty.identity().is_none());
-        assert!(find_duplicate(&empty, &[empty.clone()]).is_none());
+        assert!(find_duplicate(&empty, std::slice::from_ref(&empty)).is_none());
         assert!(find_duplicate(&stdio("a", "k", "node", &[]), &[stdio("a", "k", "node", &[])]).is_none(), "never itself");
     }
 

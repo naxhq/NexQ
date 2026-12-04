@@ -150,6 +150,8 @@ pub struct ChatHub {
     session_prov: Mutex<HashMap<String, Provenance>>,
     last_kick: Mutex<Option<std::time::Instant>>,
     /// The session generation (plain, with sources) a chat's session had when it last received a turn.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     session_gen: Mutex<HashMap<String, (Option<u64>, Option<u64>)>>,
     starter: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     /// The steps of each chat's running answer (searches, files and tools it used).
@@ -225,7 +227,7 @@ impl ChatHub {
     /// from the last time (the session must start again).
     pub fn fingerprint_changed(&self, chat_id: &str, fingerprint: &str) -> bool {
         let mut f = self.fingerprints.lock().unwrap();
-        let changed = f.get(chat_id).map_or(false, |old| old != fingerprint);
+        let changed = f.get(chat_id).is_some_and(|old| old != fingerprint);
         f.insert(chat_id.to_string(), fingerprint.to_string());
         changed
     }
@@ -417,7 +419,7 @@ impl ChatHub {
     /// running (a missed wake) must not become one pass per status poll.
     pub fn should_kick(&self, every: std::time::Duration) -> bool {
         let mut last = self.last_kick.lock().unwrap();
-        if last.map_or(true, |t| t.elapsed() >= every) {
+        if last.is_none_or(|t| t.elapsed() >= every) {
             *last = Some(std::time::Instant::now());
             true
         } else {

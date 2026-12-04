@@ -268,7 +268,7 @@ pub async fn translate_segments(
             segment_id: Some(seg_id.clone()),
             original_text: text.clone(),
             translated_text: translated,
-            source_lang: source.as_deref().unwrap_or("auto").to_string(),
+            source_lang: source.unwrap_or("auto").to_string(),
             target_lang: target.clone(),
             provider: provider_name.clone(),
         };

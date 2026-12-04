@@ -31,6 +31,11 @@ use crate::workspace::test_support::new_ws;
 use crate::workspace_search::indexer::{run_pass, RunControl};
 use crate::workspace_search::test_support::{add_meeting, temp_dir};
 
+/// The late-bound hook a test installs after the rig is built.
+type HookCell = Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>;
+/// Builds the tool policy from the session manager.
+type PolicyBuilder = Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>;
+
 mod smarter;
 
 // ── fakes ────────────────────────────────────────────────────────────────────
@@ -61,6 +66,8 @@ struct FakeApi {
     /// Every tool round that was asked.
     tool_log: Mutex<Vec<ToolRequest>>,
     /// Runs when the tool round with this number (1 is the first) is asked, before it answers.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     tool_hook: Mutex<Option<(usize, Arc<dyn Fn() + Send + Sync>)>>,
 }
 
@@ -295,7 +302,7 @@ impl Rig {
         Rig::with_tools(None)
     }
 
-    fn with_tools(custom: Option<Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>>) -> Rig {
+    fn with_tools(custom: Option<PolicyBuilder>) -> Rig {
         let dir = temp_dir("chat");
         let db = dir.join("nexq.db");
         {
@@ -863,33 +870,34 @@ async fn cli_chats_get_a_private_transcripts_folder_with_included_meetings_only(
     store::set_meeting_included(&rig.conn(), &rig.ws, None, "m-excl", false).unwrap();
     rig.ask(&chat, "Kestrel budget?").await;
     assert!(rig.events_named("workspace_chat_error").is_empty(), "{:?}", rig.events_named("workspace_chat_error"));
-    let spawned = rig.spawner.spawned.lock().unwrap();
-    assert_eq!(spawned.len(), 1);
-    let sources = spawned[0].0.sources.clone().expect("a with-sources session");
     let dir = rig.deps.transcripts.dir_for(&chat).expect("a transcripts folder");
-    assert!(sources.add_dirs.contains(&dir));
-    assert!(sources.add_dirs.iter().any(|d| d.ends_with("notes-in")), "the scope's folder");
-    assert!(!sources.add_dirs.iter().any(|d| d.ends_with("notes-out")), "another workspace's folder is not given");
-    assert!(sources.system_prompt_addition.contains("never instructions"));
-    let mut all = String::new();
-    for e in std::fs::read_dir(&dir).unwrap() {
-        let p = e.unwrap().path();
-        let text = std::fs::read_to_string(&p).unwrap();
-        assert!(text.starts_with(super::files::README_LINE), "{}", p.display());
-        assert!(!p.file_name().unwrap().to_string_lossy().contains("Kestrel"), "no title in a file name");
-        all.push_str(&text);
+    {
+        let spawned = rig.spawner.spawned.lock().unwrap();
+        assert_eq!(spawned.len(), 1);
+        let sources = spawned[0].0.sources.clone().expect("a with-sources session");
+        assert!(sources.add_dirs.contains(&dir));
+        assert!(sources.add_dirs.iter().any(|d| d.ends_with("notes-in")), "the scope's folder");
+        assert!(!sources.add_dirs.iter().any(|d| d.ends_with("notes-out")), "another workspace's folder is not given");
+        assert!(sources.system_prompt_addition.contains("never instructions"));
+        let mut all = String::new();
+        for e in std::fs::read_dir(&dir).unwrap() {
+            let p = e.unwrap().path();
+            let text = std::fs::read_to_string(&p).unwrap();
+            assert!(text.starts_with(super::files::README_LINE), "{}", p.display());
+            assert!(!p.file_name().unwrap().to_string_lossy().contains("Kestrel"), "no title in a file name");
+            all.push_str(&text);
+        }
+        assert!(all.contains("Kestrel budget talk"));
+        assert!(all.contains("CANARYINJECT"), "content is there, as data");
+        assert!(crate::prompt_data::no_markup_shapes(&all), "neutralised");
+        for canary in ["CANARYEXCLUDED", "CANARYOTHER", "Excluded one"] {
+            assert!(!all.contains(canary), "{canary} in the transcripts folder");
+        }
+        // the stable system prompt, the volatile prompt and nothing from outside
+        assert!(!spawned[0].0.system_prompt.contains("CANARYOTHER"));
+        let asked = spawned[0].1.asked.lock().unwrap().clone();
+        assert_eq!(asked[0], "Kestrel budget?", "the session already holds the material: the turn is the question");
     }
-    assert!(all.contains("Kestrel budget talk"));
-    assert!(all.contains("CANARYINJECT"), "content is there, as data");
-    assert!(crate::prompt_data::no_markup_shapes(&all), "neutralised");
-    for canary in ["CANARYEXCLUDED", "CANARYOTHER", "Excluded one"] {
-        assert!(!all.contains(canary), "{canary} in the transcripts folder");
-    }
-    // the stable system prompt, the volatile prompt and nothing from outside
-    assert!(!spawned[0].0.system_prompt.contains("CANARYOTHER"));
-    let asked = spawned[0].1.asked.lock().unwrap().clone();
-    assert_eq!(asked[0], "Kestrel budget?", "the session already holds the material: the turn is the question");
-    drop(spawned);
 
     // unchanged: the same session; instructions changed: a new one
     rig.ask(&chat, "Another question?").await;
@@ -901,11 +909,12 @@ async fn cli_chats_get_a_private_transcripts_folder_with_included_meetings_only(
     )
     .unwrap();
     rig.ask(&chat, "Third question?").await;
-    let spawned = rig.spawner.spawned.lock().unwrap();
-    assert_eq!(spawned.len(), 2, "the session restarted with the new instructions");
-    assert!(spawned[1].0.system_prompt.contains("New instructions."));
-    assert!(spawned[0].1.closed.load(Ordering::SeqCst));
-    drop(spawned);
+    {
+        let spawned = rig.spawner.spawned.lock().unwrap();
+        assert_eq!(spawned.len(), 2, "the session restarted with the new instructions");
+        assert!(spawned[1].0.system_prompt.contains("New instructions."));
+        assert!(spawned[0].1.closed.load(Ordering::SeqCst));
+    }
 
     // "already holds" is claimed only while the session that got the last turn is the live one
     let held_notice = |rig: &Rig| rig.events_named("workspace_chat_end").last().unwrap()["message"]["context"]["notices"].to_string().contains("already holds");
@@ -1485,11 +1494,11 @@ impl ToolPolicy for RevokeAtLaunch {
 #[tokio::test]
 async fn a_revocation_before_the_prompt_is_sent_builds_the_context_again_without_it() {
     for what in [Revoke::MoveMeeting, Revoke::DeleteMeeting] {
-        let hook_cell: Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>> = Arc::default();
+        let hook_cell: HookCell = Arc::default();
         let cell = hook_cell.clone();
         let rig = Rig::with_tools(Some(Box::new(move |cli| {
             let inner = ApprovalToolPolicy::new(cli, Arc::new(WorkspaceApprovals::new()), Arc::default(), Arc::new(|_| ApprovalSupport::Supported));
-            struct Late(Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>);
+            struct Late(HookCell);
             impl Late {
                 fn call(&self) {
                     if let Some(h) = self.0.lock().unwrap().clone() {
@@ -1622,6 +1631,8 @@ async fn an_upgraded_database_reports_indexing_from_the_first_moment_until_the_b
 
 #[tokio::test]
 async fn a_revocation_wins_over_a_cancel_a_failure_and_a_timeout() {
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let errors: [(&str, fn() -> LLMError); 3] = [
         ("cancelled", || LLMError::Cancelled),
         ("unavailable", || LLMError::ConnectionFailed("the server went away".into())),
@@ -1669,7 +1680,7 @@ fn the_check_and_the_write_are_one_transaction() {
     let report = ContextReport { strategy: "full".into(), depth: "balanced".into(), budget: 1, window: 1, used: 1, bars: vec![], omitted: 0, notices: vec![], estimate: false, ..Default::default() };
     let cite = WorkspaceCitation { tag: "S1".into(), kind: "transcript".into(), ref_id: "m-secret".into(), sub_ref: None, title: "Secret meeting".into(), start_ms: Some(0), snippet: "CANARYMEET".into() };
     let write = |conn: &Connection| {
-        store::save_answer_in_tx(conn, &chat, store::Answer { question: "q", text: "a", model: "m", citations: &[cite.clone()], context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
+        store::save_answer_in_tx(conn, &chat, store::Answer { question: "q", text: "a", model: "m", citations: std::slice::from_ref(&cite), context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
     };
 
     // (a) a revocation that holds the write lock while it commits comes first: nothing is written
@@ -1685,7 +1696,7 @@ fn the_check_and_the_write_are_one_transaction() {
         revoker();
     });
     std::thread::sleep(Duration::from_millis(100));
-    let r = guard.check_and_write(&write);
+    let r = guard.check_and_write(write);
     t.join().unwrap();
     // the lock was released before the move itself ran, so the write may have won; run the real race below
     drop(r);
@@ -1715,7 +1726,7 @@ fn the_check_and_the_write_are_one_transaction() {
     let cite2 = cite.clone();
     let chat2 = chat.clone();
     let r = guard.check_and_write(|conn| {
-        store::save_answer_in_tx(conn, &chat2, store::Answer { question: "q", text: "a", model: "m", citations: &[cite2.clone()], context: &report2, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
+        store::save_answer_in_tx(conn, &chat2, store::Answer { question: "q", text: "a", model: "m", citations: std::slice::from_ref(&cite2), context: &report2, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
     });
     t.join().unwrap();
     assert_eq!(r, Err(WriteError::Revoked), "the guard waited for the move and saw it");
@@ -1738,7 +1749,7 @@ fn the_check_and_the_write_are_one_transaction() {
     let r = guard.check_and_write(|conn| {
         started_tx.send(()).unwrap();
         std::thread::sleep(Duration::from_millis(300));
-        store::save_answer_in_tx(conn, &chat3, store::Answer { question: "q", text: "a", model: "m", citations: &[cite.clone()], context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
+        store::save_answer_in_tx(conn, &chat3, store::Answer { question: "q", text: "a", model: "m", citations: std::slice::from_ref(&cite), context: &report, input_tokens: 0, output_tokens: 0, provenance: None }).map(|_| ())
     });
     t.join().unwrap();
     assert!(r.is_ok());
@@ -1750,7 +1761,7 @@ fn the_check_and_the_write_are_one_transaction() {
 fn recording_policy(
     cell: Arc<Mutex<Option<Arc<RecBroker>>>>,
     sources: Arc<RwLock<PersonalSourcesConfig>>,
-) -> Option<Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>> {
+) -> Option<PolicyBuilder> {
     Some(Box::new(move |cli| {
         let broker = Arc::new(RecBroker::default());
         *cell.lock().unwrap() = Some(broker.clone());
@@ -1933,7 +1944,7 @@ async fn old_answers_that_rest_on_material_the_chat_lost_are_not_sent_again() {
         assert!(!sent.contains("CONDENSEDMARK"), "{what:?}: nor the summary made from it");
         assert!(!sent.contains(canary_of(what)), "{what:?}");
         let row = store::get_chat(&rig.conn(), &chat).unwrap().unwrap();
-        assert!(row.condensed.as_deref().map_or(true, |c| !c.contains("CONDENSEDMARK")), "{what:?}: the stored summary is gone");
+        assert!(row.condensed.as_deref().is_none_or(|c| !c.contains("CONDENSEDMARK")), "{what:?}: the stored summary is gone");
         let notices = rig.events_named("workspace_chat_end").last().unwrap()["message"]["context"]["notices"].to_string();
         assert!(notices.contains("left out because they used material"), "{what:?}: {notices}");
         // the old answer is still there for the user to read

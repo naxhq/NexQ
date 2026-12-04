@@ -42,6 +42,8 @@ pub enum ProviderType {
 }
 
 impl ProviderType {
+    // Returns `LLMError`, not a `FromStr::Err`, and callers use it without importing the trait.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Result<Self, LLMError> {
         match s {
             "ollama" => Ok(Self::Ollama),
@@ -290,6 +292,12 @@ pub struct LLMRouter {
     active_model: String,
     active_provider_type: Option<ProviderType>,
     cancel_token: Arc<TokioMutex<bool>>,
+}
+
+impl Default for LLMRouter {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LLMRouter {

@@ -521,10 +521,10 @@ mod visibility_hook {
             unsafe extern "system" fn(HWND, *mut WindowCompositionAttribData) -> i32;
 
         unsafe {
-            let Ok(module) = GetModuleHandleA(PCSTR(b"user32.dll\0".as_ptr())) else {
+            let Ok(module) = GetModuleHandleA(PCSTR(c"user32.dll".as_ptr().cast())) else {
                 return;
             };
-            let Some(proc) = GetProcAddress(module, PCSTR(b"SetWindowCompositionAttribute\0".as_ptr()))
+            let Some(proc) = GetProcAddress(module, PCSTR(c"SetWindowCompositionAttribute".as_ptr().cast()))
             else {
                 return;
             };
@@ -668,7 +668,7 @@ pub fn restore_on_startup(app: &AppHandle) {
         .app_data_dir()
         .ok()
         .and_then(|dir| std::fs::read_to_string(dir.join(FRONTEND_STORE)).ok())
-        .map_or(false, |text| saved_stealth(&text));
+        .is_some_and(|text| saved_stealth(&text));
     if !saved_on || !support().supported {
         return;
     }
@@ -754,6 +754,8 @@ mod tests {
     use std::cell::RefCell;
 
     /// Fake windows: (fails_when_set_to, current state).
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     fn windows(specs: &[(&str, Option<bool>)]) -> Vec<(String, (Option<bool>, RefCell<bool>))> {
         specs
             .iter()

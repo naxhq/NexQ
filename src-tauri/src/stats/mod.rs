@@ -601,7 +601,7 @@ fn length_stats(in_period: &[&MeetingRow]) -> LengthStats {
     // the longest, and the earliest of equals (the meetings arrive in start order)
     let mut longest: Option<(i64, &str)> = None;
     for (s, m) in &known {
-        if longest.map_or(true, |l| *s > l.0) {
+        if longest.is_none_or(|l| *s > l.0) {
             longest = Some((*s, m.id.as_str()));
         }
     }
@@ -724,7 +724,7 @@ pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZ
                 Side::You => {
                     you_turns.count += 1;
                     you_turns.ms += turn.ms;
-                    if longest_you.as_ref().map_or(true, |l| turn.ms > l.0) {
+                    if longest_you.as_ref().is_none_or(|l| turn.ms > l.0) {
                         longest_you = Some((turn.ms, m.id.clone()));
                     }
                 }

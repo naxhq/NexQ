@@ -302,10 +302,12 @@ fn reuse_for(status: &CliAgentStatus) -> std::time::Duration {
 }
 
 type Probed = (CliAgentStatus, Option<Vec<ClaudeModelInfo>>);
+/// The lock that serializes a probe and the last result with its time.
+type Slot = (tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>);
 
-fn status_slot(kind: CliAgentKind) -> &'static (tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>) {
+fn status_slot(kind: CliAgentKind) -> &'static Slot {
     use std::sync::OnceLock;
-    static SLOTS: OnceLock<Vec<(tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>)>> = OnceLock::new();
+    static SLOTS: OnceLock<Vec<Slot>> = OnceLock::new();
     let slots = SLOTS
         .get_or_init(|| (0..CliAgentKind::ALL.len()).map(|_| (tokio::sync::Mutex::new(()), std::sync::Mutex::new(None))).collect());
     &slots[match kind {

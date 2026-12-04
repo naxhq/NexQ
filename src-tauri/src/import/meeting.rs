@@ -106,7 +106,7 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
             speaker_tag: Some(tag),
             ..Default::default()
         };
-        meetings::append_transcript_segment(&tx, id, &segment).map_err(|e| UserError::db_write(e))?;
+        meetings::append_transcript_segment(&tx, id, &segment).map_err(UserError::db_write)?;
     }
 
     // Speakers: a number each; a lone speaker is "Speaker", ready to be renamed.
@@ -129,7 +129,7 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
             }
         })
         .collect();
-    meetings::save_meeting_speakers(&tx, id, &speakers).map_err(|e| UserError::db_write(e))?;
+    meetings::save_meeting_speakers(&tx, id, &speakers).map_err(UserError::db_write)?;
     tx.commit().map_err(|e| db_err("commit", e))?;
     Ok(())
 }

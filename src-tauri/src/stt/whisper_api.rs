@@ -246,6 +246,12 @@ pub struct WhisperApiSTT {
     segment_sample_threshold: usize,
 }
 
+impl Default for WhisperApiSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl WhisperApiSTT {
     pub fn new() -> Self {
         Self {

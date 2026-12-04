@@ -327,6 +327,12 @@ struct DeepgramWord {
     speaker: Option<u32>,
 }
 
+impl Default for DeepgramSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DeepgramSTT {
     pub fn new() -> Self {
         Self {
@@ -654,6 +660,8 @@ impl DeepgramSTT {
 
     /// Spawn the combined reader + keepalive + reconnect task.
     /// Tracks seen speaker IDs and emits `speaker_detected` events for new ones.
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     fn spawn_reader_task(
         mut read_half: futures::stream::SplitStream<
             WebSocketStream<MaybeTlsStream<TcpStream>>,
@@ -2018,6 +2026,8 @@ mod tests {
     /// Flux has no KeepAlive and needs audio to find a turn's end: while no
     /// audio is fed (idle loopback), silence goes out at about real-time pace.
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn flux_fills_gaps_with_silence_and_sends_no_keepalive() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -2434,7 +2444,7 @@ mod tests {
             let size = u32::from_le_bytes(wav[pos + 4..pos + 8].try_into().unwrap()) as usize;
             if &wav[pos..pos + 4] == b"data" {
                 let end = (pos + 8 + size).min(wav.len());
-                return wav[pos + 8..end].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+                return wav[pos + 8..end].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
             }
             pos += 8 + size + (size & 1);
         }

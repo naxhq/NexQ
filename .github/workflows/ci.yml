@@ -41,6 +41,8 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: clippy
 
       # The cached target dir keeps whisper-rs-sys's CMakeCache.txt, which pins
       # CMAKE_LINKER to the MSVC toolset of the image that built it. When a runner
@@ -89,6 +91,10 @@ jobs:
 
       - name: Rust check
         run: cargo check
+        working-directory: src-tauri
+
+      - name: Rust clippy
+        run: cargo clippy --all-targets -- -D warnings
         working-directory: src-tauri
 
       - name: Rust tests

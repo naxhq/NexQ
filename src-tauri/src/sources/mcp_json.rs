@@ -61,6 +61,8 @@ pub fn read_claude_code_servers(claude_json: &str) -> Result<Vec<(String, RawSer
 /// Every user-scope server of `~/.claude.json` by name, sorted, each with the
 /// reason it cannot be imported (SSE, a malformed entry) instead of failing
 /// the whole list.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 pub fn read_claude_code_entries(
     claude_json: &str,
 ) -> Result<Vec<(String, Result<RawServer, UserError>)>, UserError> {
@@ -256,7 +258,7 @@ pub fn unique_key(name: &str, taken: &[String]) -> String {
     }
     let mut key = base.clone();
     let mut n = 2;
-    while taken.iter().any(|t| *t == key) {
+    while taken.contains(&key) {
         key = format!("{base}-{n}");
         n += 1;
     }

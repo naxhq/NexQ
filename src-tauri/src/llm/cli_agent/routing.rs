@@ -863,6 +863,8 @@ fn retire(manager: &AgentSessionManager, key: &SessionKey) {
 ///   back so its segments go with the next request.
 /// - A full context resets the session to its preload plus a short replay
 ///   tail ([`AskFailure::ContextFull`]).
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub async fn ask_meeting_session(
     manager: &AgentSessionManager,
     sessions: &MeetingSessions,
@@ -1576,7 +1578,7 @@ mod tests {
         let mut cursor = DeltaCursor::default();
         cursor.take_new(&finals);
         let final_b = Seg { text: "What about the budget?".into(), speaker: "Them".into(), ..interim[0].clone() };
-        assert_eq!(cursor.take_new(&[final_b.clone()]), vec![final_b], "whole line, unmarked");
+        assert_eq!(cursor.take_new(std::slice::from_ref(&final_b)), vec![final_b], "whole line, unmarked");
     }
 
     #[test]

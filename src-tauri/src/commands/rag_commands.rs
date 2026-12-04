@@ -323,6 +323,8 @@ pub async fn test_rag_answer(
     // If the frontend passed a provider that differs from the active one, use a
     // temporary provider for this call. The router's active provider and model
     // are never changed by a test.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let mut temp_provider: Option<(
         Arc<tokio::sync::Mutex<Box<dyn crate::llm::provider::LLMProvider>>>,
         String,

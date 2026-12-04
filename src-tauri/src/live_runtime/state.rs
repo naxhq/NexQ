@@ -201,6 +201,8 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
 }
 
 /// The state of a feature that has no actor (never started, stopped, or after a restart).
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub fn idle_snapshot(meeting_id: &str, stored_status: Option<&str>, tokens_used: u64, cap: u64, reason: Option<UserError>, model: Option<ModelLabel>, not_covered: Option<(u64, u64)>, ended: Option<(String, Option<String>)>, over_cap: bool) -> RunSnapshot {
     let (status, can): (&'static str, Vec<&'static str>) = match stored_status {
         Some("done") if not_covered.is_some() => ("finished", if over_cap { vec!["update", "keep_going"] } else { vec!["update"] }),

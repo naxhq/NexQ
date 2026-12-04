@@ -225,6 +225,12 @@ pub struct ContextManager {
     revision: u64,
 }
 
+impl Default for ContextManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ContextManager {
     pub fn new() -> Self {
         // Determine the context directory: %APPDATA%/com.nexq.app/context/
@@ -315,10 +321,9 @@ impl ContextManager {
 
         // Extract text based on file type — clean up copied file on failure
         let text = extract_text(file_type, dest_path.to_str().unwrap_or(file_path))
-        .map_err(|e| {
-            let _ = fs::remove_file(&dest_path);
-            e
-        })?;
+            .inspect_err(|_| {
+                let _ = fs::remove_file(&dest_path);
+            })?;
 
         // Count tokens
         let token_count = count_tokens(&text);
@@ -846,7 +851,7 @@ fn point_blocks(ctx: &ScopedContext) -> Vec<RawBlock<'_>> {
 /// The talking points marked as context, as prompt sections.
 fn points_sections(ctx: &ScopedContext) -> Vec<String> {
     let nonce = document_nonce(&ctx.scope);
-    point_blocks(ctx).iter().map(|b| crate::prompt_data::wrap_block(&nonce, b.label, &b.attrs, &b.text)).collect()
+    point_blocks(ctx).iter().map(|b| crate::prompt_data::wrap_block(&nonce, b.label, &b.attrs, b.text)).collect()
 }
 
 #[cfg(test)]
@@ -1043,7 +1048,7 @@ mod tests {
             let Some(text) = m.get_resources_context_capped_for(&ctx, cap) else { continue };
             assert!(text.chars().count() <= cap, "cap {cap}");
             let opens = text.matches("[[DATA ").count();
-            let closes = text.matches(&format!("[[END ")).count();
+            let closes = text.matches("[[END ").count();
             assert_eq!(opens, closes, "cap {cap}: {text}");
             assert!(text.trim_end().ends_with(&format!("{nonce}]]")), "cap {cap}: last block is closed");
             for line in text.lines().filter(|l| l.starts_with("[[DATA ")) {
@@ -1109,7 +1114,6 @@ mod tests {
         let prose = "The quarterly plan covers hiring, budget and the launch date. ".repeat(33_000); // about 2 MB
         let attrs: String = (0..3_000).map(|i| format!("data-k{i}=\"v{i}\" ")).collect();
         let html = format!("<div {attrs}>{}</div>", "x".repeat(60_000)); // one line, about 300 KB
-        let html = html.repeat(1);
         let m = manager_with(&[("a", &prose), ("b", &html), ("c", "small note")]);
         let ctx = scoped(&["a", "b", "c"], "", &[]);
         // the first answer fills the wrapped copies; the ones after are measured

@@ -1142,7 +1142,8 @@ mod tests {
         let (you_tx, you_rx) = mpsc::channel(8);
         let (them_tx, them_rx) = mpsc::channel(8);
         let (you_signal, them_signal): (Arc<SwapSignal>, Arc<SwapSignal>) = (Arc::default(), Arc::default());
-        let (you_out, them_out): (Arc<Mutex<Vec<(String, bool)>>>, Arc<Mutex<Vec<(String, bool)>>>) =
+        type Out = Arc<Mutex<Vec<(String, bool)>>>;
+        let (you_out, them_out): (Out, Out) =
             (Default::default(), Default::default());
         let you_task = tokio::spawn(run_side(you_rx, you_signal.clone(), you_out.clone()));
         let them_task = tokio::spawn(run_side(them_rx, them_signal.clone(), them_out.clone()));

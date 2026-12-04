@@ -103,7 +103,7 @@ pub struct Frame {
 pub fn bgra_to_rgb(bgra: &[u8]) -> (Vec<u8>, bool) {
     let mut rgb = vec![0u8; bgra.len() / 4 * 3];
     let mut any = 0u8;
-    for (src, dst) in bgra.chunks_exact(4).zip(rgb.chunks_exact_mut(3)) {
+    for (src, dst) in bgra.as_chunks::<4>().0.iter().zip(rgb.as_chunks_mut::<3>().0.iter_mut()) {
         dst[0] = src[2];
         dst[1] = src[1];
         dst[2] = src[0];

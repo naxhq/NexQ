@@ -42,7 +42,7 @@ fn transcript_lines(user: &str) -> Vec<(String, String)> {
             if let Some(rest) = l.strip_prefix('[') {
                 if let Some(end) = rest.find(']') {
                     let text = rest[end + 1..].trim();
-                    let text = text.splitn(2, ": ").nth(1).unwrap_or(text);
+                    let text = text.split_once(": ").map(|x| x.1).unwrap_or(text);
                     out.push((rest[..end].to_string(), text.to_string()));
                 }
             }
@@ -63,7 +63,7 @@ impl LlmCall for SynthNotesLlm {
         };
         let kinds = ["bullet", "bullet", "decision", "task", "question", "bullet"];
         let mut ops = Vec::new();
-        if k % 4 == 0 {
+        if k.is_multiple_of(4) {
             if let Some((t, text)) = lines.first() {
                 let title: String = text.split_whitespace().take(5).collect::<Vec<_>>().join(" ");
                 ops.push(serde_json::json!({"op":"add","id":"nt","type":"topic","text":title,"t":t}));
@@ -224,7 +224,7 @@ pub fn simulate_brief(seed: u64, hours_secs: u64, drift_every: u32) -> BriefSim 
     let search = move |_q: &str, _t: u32, _m: usize| -> Vec<Passage> {
         let n = cnt2.fetch_add(1, Ordering::SeqCst);
         let topic = cur2.load(Ordering::SeqCst) as usize;
-        let drift = if drift_every == 0 { 0 } else { (n / drift_every) as usize };
+        let drift = n.checked_div(drift_every).unwrap_or(0) as usize;
         (0..6).map(|i| passage_for(topic, i + drift)).collect()
     };
     let mut e = BriefEngine::new(SynthBriefLlm, clock.clone(), search, "ws", BriefConfig::default(), Arc::new(NullBriefSink), Arc::new(NullBriefStore));

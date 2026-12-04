@@ -25,7 +25,6 @@ pub struct OpusMtModelDefinition {
 /// Base URL pattern: https://huggingface.co/Helsinki-NLP/opus-mt-{src}-{tgt}/resolve/main/
 /// ONNX files are exported via Optimum and available at onnx/ subdirectory.
 /// tokenizer.json and config.json are at the repo root.
-
 static OPUS_MT_MODELS: &[OpusMtModelDefinition] = &[
     // ── English → X ──
     OpusMtModelDefinition {

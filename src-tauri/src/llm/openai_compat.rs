@@ -276,14 +276,12 @@ impl LLMProvider for OpenAICompatClient {
         // Flush any remaining data in the buffer
         if let Some(remaining) = line_buffer.flush() {
             let events = SSEParser::parse_chunk(&remaining);
-            for event in events {
-                if let Some(data) = event {
-                    if let Some(token) = SSEParser::extract_openai_token(&data) {
-                        if !token.is_empty() {
-                            token_count += 1;
-                            check_cancelled(&params)?;
-                            emit_token(&app_handle, &params, &token, sink.as_ref());
-                        }
+            for data in events.into_iter().flatten() {
+                if let Some(token) = SSEParser::extract_openai_token(&data) {
+                    if !token.is_empty() {
+                        token_count += 1;
+                        check_cancelled(&params)?;
+                        emit_token(&app_handle, &params, &token, sink.as_ref());
                     }
                 }
             }

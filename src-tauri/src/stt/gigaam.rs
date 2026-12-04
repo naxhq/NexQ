@@ -228,10 +228,10 @@ impl Stream {
         let mut features = vec![0.0_f32; 64 * self.mel_frames];
         let mut fft = vec![Complex::new(0.0, 0.0); WINDOW];
         for t in 0..count {
-            for i in 0..WINDOW {
+            for (i, slot) in fft.iter_mut().enumerate() {
                 let window =
                     0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / WINDOW as f32).cos();
-                fft[i] = Complex::new(self.pending[t * HOP + i] * window, 0.0);
+                *slot = Complex::new(self.pending[t * HOP + i] * window, 0.0);
             }
             self.fft.process(&mut fft);
             for m in 0..64 {
@@ -383,6 +383,12 @@ pub struct GigaAmSTT {
     thread: Option<thread::JoinHandle<()>>,
     _local_session: crate::stt::local_threads::LocalSession,
 }
+impl Default for GigaAmSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GigaAmSTT {
     pub fn new() -> Self {
         Self::with_context_ms(DEFAULT_CONTEXT_MS)

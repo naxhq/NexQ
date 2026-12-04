@@ -47,7 +47,7 @@ pub(crate) fn current_sources_launch(
         .map_err(|_| UserError::new("sources.readFailed"))?
         .clone();
     let cfg = crate::workspace::assist::session_sources(&saved, scope, folders, servers);
-    Ok(build_sources_launch(&cfg, &crate::commands::sources_commands::saved_secret)?)
+    build_sources_launch(&cfg, &crate::commands::sources_commands::saved_secret)
 }
 
 /// `record` as a with-sources session starts it: the sources launch, and the
@@ -349,6 +349,8 @@ pub(crate) fn start_session_in_background(
 /// One try of [`start_session_in_background`]. The generation is read before
 /// the record is built: if the scope restarts in between, the session is not
 /// started from that record and (once) the record is built again.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn start_session_attempt(
     app: &AppHandle,
     key: SessionKey,
@@ -603,7 +605,7 @@ pub(crate) fn restart_chat_sessions(app: &AppHandle, chat_ids: Vec<String>) {
 }
 
 fn live_meeting_is(state: &AppState, meeting_id: &str) -> bool {
-    state.live_meeting.lock().ok().map_or(false, |m| m.as_ref().map_or(false, |m| m.id == meeting_id))
+    state.live_meeting.lock().ok().is_some_and(|m| m.as_ref().is_some_and(|m| m.id == meeting_id))
 }
 
 /// A meeting that no longer exists: every session of it ends and nothing
@@ -1237,7 +1239,6 @@ pub async fn write_export_file(
     let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore)?;
     crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
         .map(|p| p.to_string_lossy().to_string())
-        .map_err(UserError::from)
 }
 
 #[command]

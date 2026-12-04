@@ -129,7 +129,7 @@ pub fn refresh_backups(dir: &Path, now: SystemTime) -> usize {
             continue;
         }
         let backup = dir.join(format!("{name}.bak"));
-        let due = modified(&backup).map_or(true, |t| now.duration_since(t).unwrap_or_default() >= BACKUP_EVERY);
+        let due = modified(&backup).is_none_or(|t| now.duration_since(t).unwrap_or_default() >= BACKUP_EVERY);
         if due && write_atomic(&backup, &bytes).is_ok() {
             made += 1;
         }
@@ -192,7 +192,7 @@ mod tests {
         let d = dir("norestore");
         fs::write(d.join("nexq-settings.json"), "").unwrap(); // empty = unreadable
         let found = guard(&d, 7);
-        assert_eq!(found[0].restored, false);
+        assert!(!found[0].restored);
         assert!(!d.join("nexq-settings.json").exists());
         assert_eq!(fs::read_to_string(d.join(found[0].kept_as.clone().unwrap())).unwrap(), "");
         // A bad good copy is not used either, and valid JSON that is not an object is unreadable.

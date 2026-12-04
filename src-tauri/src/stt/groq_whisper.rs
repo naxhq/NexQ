@@ -160,6 +160,12 @@ pub struct GroqWhisperSTT {
     accumulator_tx: Option<mpsc::Sender<AccumulatorMsg>>,
 }
 
+impl Default for GroqWhisperSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GroqWhisperSTT {
     pub fn new() -> Self {
         Self {
@@ -285,7 +291,7 @@ impl GroqWhisperSTT {
             .trim()
             .trim_end_matches(|c: char| ".!?,…".contains(c))
             .trim();
-        HALLUCINATION_PHRASES.iter().any(|&p| trimmed == p)
+        HALLUCINATION_PHRASES.contains(&trimmed)
     }
 
     /// Encode accumulated PCM i16 samples as a WAV byte buffer (16-bit mono 16 kHz).
@@ -620,7 +626,7 @@ impl STTProvider for GroqWhisperSTT {
         if self.chunks_fed == 1 {
             self.emit_debug("info", "First audio chunk received");
         }
-        if self.chunks_fed % 500 == 0 {
+        if self.chunks_fed.is_multiple_of(500) {
             let config = self.current_config();
             let buf_secs = self.audio_buffer.len() as f32 / SAMPLE_RATE as f32;
             self.emit_debug(

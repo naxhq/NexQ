@@ -329,7 +329,7 @@ mod tests {
     fn the_list_of_all_messages_is_complete() {
         let mut seen = std::collections::HashSet::new();
         for msg in ALL {
-            let _exhaustive = match msg {
+            match msg {
                 Msg::OpenDashboard
                 | Msg::StartMeeting
                 | Msg::StopMeeting

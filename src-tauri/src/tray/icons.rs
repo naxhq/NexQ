@@ -85,11 +85,10 @@ impl IconSet {
 
         for y in (cy - radius)..=(cy + radius) {
             for x in (cx - radius)..=(cx + radius) {
-                if (x - cx).pow(2) + (y - cy).pow(2) <= radius.pow(2) {
-                    if x >= 0 && y >= 0 && (x as u32) < w && (y as u32) < h {
+                if (x - cx).pow(2) + (y - cy).pow(2) <= radius.pow(2)
+                    && x >= 0 && y >= 0 && (x as u32) < w && (y as u32) < h {
                         img.put_pixel(x as u32, y as u32, color);
                     }
-                }
             }
         }
     }

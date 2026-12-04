@@ -52,7 +52,7 @@ impl Default for GlobalDefaults {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
 pub struct InstructionPresets {
@@ -60,17 +60,6 @@ pub struct InstructionPresets {
     pub format: Option<String>,
     pub length: Option<String>,
     pub opinion: Option<String>,
-}
-
-impl Default for InstructionPresets {
-    fn default() -> Self {
-        Self {
-            tone: None,
-            format: None,
-            length: None,
-            opinion: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

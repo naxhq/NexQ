@@ -154,7 +154,7 @@ mod tests {
         seed(&conn, "m", &a);
         point(&conn, "own", &a);
         point(&conn, "borrowed", &b);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         mark(&conn, "m", "own");
         mark(&conn, "m", "borrowed");
         set_meeting_scope(&conn, "m", &[]).unwrap();
@@ -202,7 +202,7 @@ mod tests {
         // Keeping a borrowed workspace separate.
         seed(&conn, "n", &a);
         point(&conn, "b_point", &b);
-        set_meeting_scope(&conn, "n", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "n", std::slice::from_ref(&b)).unwrap();
         mark(&conn, "n", "b_point");
         store::update_workspace(&conn, &b, WorkspacePatch { keep_separate: Some(true), ..Default::default() }).unwrap();
         assert_eq!((count(&conn, "meeting_briefs"), count(&conn, "talking_point_edits")), (0, 0));
@@ -226,7 +226,7 @@ mod tests {
         let b = new_ws(&conn, "B", false, false);
         seed(&conn, "m", &a);
         point(&conn, "b_point", &b);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         mark(&conn, "m", "b_point");
         store::delete_workspace(&conn, &b, crate::workspace::types::DeleteMode::Move).unwrap();
         assert_eq!((count(&conn, "meeting_briefs"), count(&conn, "talking_point_edits")), (0, 0));
@@ -238,7 +238,7 @@ mod tests {
         let a = new_ws(&conn, "A", true, false);
         conn.execute("INSERT INTO workspace_memory (id, workspace_id, kind, status, created_at, updated_at) VALUES ('mem', 'general', 'fact', 'saved', 0, 0)", []).unwrap();
         conn.execute("INSERT INTO workspace_memory (id, workspace_id, kind, status, created_at, updated_at) VALUES ('sug', 'general', 'fact', 'suggested', 0, 0)", []).unwrap();
-        let lost = material_lost(&conn, &["general".to_string()], &[a.clone()]);
+        let lost = material_lost(&conn, &["general".to_string()], std::slice::from_ref(&a));
         assert_eq!(lost, vec![("memory".to_string(), "mem".to_string())], "saved only, never a suggestion");
         conn.execute("INSERT INTO workspace_chats (id, workspace_id, condensed, condensed_upto, created_at, updated_at) VALUES ('c', ?1, 'quotes CANARY', 5, 0, 0)", params![a]).unwrap();
         // Switching General off for A clears its chats' condensed text.
@@ -253,7 +253,7 @@ mod tests {
         let a = new_ws(&conn, "A", false, false);
         let b = new_ws(&conn, "B", false, false);
         seed(&conn, "m", &a);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         // Deleting the brief fails, as a disk error would.
         conn.execute_batch("CREATE TRIGGER no_brief_delete BEFORE DELETE ON meeting_briefs BEGIN SELECT RAISE(ABORT, 'disk'); END;").unwrap();
         assert!(set_meeting_scope(&conn, "m", &[]).is_err());

@@ -17,7 +17,7 @@ fn resolve_provider(
     provider: &str,
 ) -> Result<Arc<TokioMutex<Box<dyn LLMProvider>>>, UserError> {
     if let Ok(config) = serde_json::from_str::<ProviderConfig>(provider) {
-        let temp = create_provider(&config).map_err(|e| crate::llm::coded_setup_error(e))?;
+        let temp = create_provider(&config).map_err(crate::llm::coded_setup_error)?;
         return Ok(Arc::new(TokioMutex::new(temp)));
     }
 

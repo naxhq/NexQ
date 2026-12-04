@@ -41,6 +41,12 @@ pub struct VoiceActivityDetector {
     smoothing_alpha: f32,
 }
 
+impl Default for VoiceActivityDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl VoiceActivityDetector {
     /// Create a new VAD with default settings.
     /// Default speech threshold: 300 (for 16-bit PCM)

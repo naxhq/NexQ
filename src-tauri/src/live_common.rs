@@ -858,7 +858,7 @@ mod tests {
         assert!(es.contains(&"presupuesto".to_string()));
         let ja = content_terms("来月の予算を承認します");
         assert!(ja.contains(&"予算".to_string()), "{ja:?}");
-        assert!(!ja.iter().any(|t| t.chars().all(|c| is_hiragana(c))));
+        assert!(!ja.iter().any(|t| t.chars().all(is_hiragana)));
         let zh = content_terms("我们的预算已经批准了");
         assert!(zh.contains(&"预算".to_string()), "{zh:?}");
     }
@@ -977,7 +977,7 @@ mod tests {
         g.set_gate(true);
         g.begin();
         assert!(!g.can_start());
-        assert!(g.end_ok(60) == false);
+        assert!(!g.end_ok(60));
         g.begin();
         assert!(g.end_ok(60));
         assert_eq!(g.state, RunState::CapReached);

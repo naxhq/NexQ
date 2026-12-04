@@ -183,6 +183,8 @@ fn recognize(
     Ok(decode_tokens(&tokens, vocab))
 }
 
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     encoder: &mut Session, decoder: &mut Session, joiner: &mut Session,
     vocab: &HashMap<i64, String>, language: &str, stop: &AtomicBool,
@@ -194,7 +196,7 @@ pub(super) fn run(
     let blank: usize = metadata.custom("vocab_size").ok_or("NeMo encoder missing vocab_size")?.parse().map_err(|e| format!("NeMo vocab_size: {e}"))?;
     if metadata.custom("feat_dim").as_deref() != Some("128")
         || metadata.custom("normalize_type").as_deref() != Some("per_feature")
-        || metadata.custom("url").map_or(true, |url| !url.contains("tdt"))
+        || metadata.custom("url").is_none_or(|url| !url.contains("tdt"))
         || vocab.get(&(blank as i64)).map(String::as_str) != Some("<blk>") {
         return Err("Unsupported NeMo TDT feature or vocabulary contract".into());
     }

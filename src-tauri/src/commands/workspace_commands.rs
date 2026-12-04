@@ -229,7 +229,7 @@ pub(crate) fn dependents_of(state: &AppState, workspace_id: &str) -> Dependents 
 /// The live runtimes of the meetings that use `workspace_id` look their scope up again now.
 pub(crate) fn poke_live(state: &AppState, workspace_id: &str) {
     // the switch may just have gone off: automatic suggestions of this workspace stop
-    if !with_reader(state, |conn| store::get_workspace(conn, workspace_id)).map_or(false, |w| w.suggest_memory && !w.archived) {
+    if !with_reader(state, |conn| store::get_workspace(conn, workspace_id)).is_ok_and(|w| w.suggest_memory && !w.archived) {
         crate::live_runtime::memory::cancel_automatic_runs_of(workspace_id);
     }
     if let Some(rt) = crate::live_runtime::global() {
@@ -360,6 +360,7 @@ pub(crate) fn decisions(
 ///   was started for, loses its memory runs;
 /// - a touched workspace that is now archived or gone stops its automatic memory runs;
 ///   one with "suggest memory" off stops its automatic memory runs.
+///
 /// A run queued between a command's first cancel and the commit started with the old
 /// consent, so this runs again after the commit. The runs' own checks also hold.
 pub(crate) fn cancel_after_commit(conn: &Connection, _hub: &crate::workspace_chat::ChatHub, touch: &Touch, meetings: &[String]) {
@@ -1693,7 +1694,7 @@ mod tests {
 
     #[test]
     fn a_label_or_pin_touches_nothing_and_a_declared_revocation_forces_every_dependent_to_revoke() {
-        let cosmetic = item_touch("w", &ItemPatch { pinned: Some(true), label: Some(None), ..Default::default() });
+        let cosmetic = item_touch("w", &ItemPatch { pinned: Some(true), label: Some(None) });
         assert!(cosmetic.workspaces.is_empty() && cosmetic.meetings.is_empty() && cosmetic.chats_of.is_empty() && !cosmetic.revoke, "restarts nothing");
         let off = Touch::ws("w").revoking();
         // The declaration survives combining and forces every dependent to revoke

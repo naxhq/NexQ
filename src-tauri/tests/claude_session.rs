@@ -13,6 +13,9 @@ use nexq_lib::llm::cli_agent::session::{AgentError, ClaudeSession, SessionTimeou
 use nexq_lib::llm::provider::CancelToken;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
+
+/// A callback that receives each line the session reports.
+type Sink = Box<dyn Fn(&str) + Send + Sync>;
 use std::time::{Duration, Instant};
 
 /// Build `fake_claude` once and return its path (next to this test binary's
@@ -158,7 +161,7 @@ async fn spawn(mode: &str) -> ClaudeSession {
 }
 
 /// `on_delta` that appends into the returned buffer.
-fn collector() -> (Arc<Mutex<String>>, Box<dyn Fn(&str) + Send + Sync>) {
+fn collector() -> (Arc<Mutex<String>>, Sink) {
     let buf = Arc::new(Mutex::new(String::new()));
     let sink = buf.clone();
     (
@@ -217,7 +220,7 @@ async fn append_context_returns_without_query() {
 async fn concurrent_asks_are_fifo() {
     let session = spawn("normal").await;
     let order = Arc::new(Mutex::new(Vec::<(u8, String)>::new()));
-    let tagged = |tag: u8| -> (Arc<Mutex<String>>, Box<dyn Fn(&str) + Send + Sync>) {
+    let tagged = |tag: u8| -> (Arc<Mutex<String>>, Sink) {
         let buf = Arc::new(Mutex::new(String::new()));
         let (sink, order) = (buf.clone(), order.clone());
         let cb = Box::new(move |d: &str| {
@@ -278,7 +281,7 @@ async fn cancel_then_ask_has_no_bleed() {
 }
 
 /// `on_delta` that records every delta, empty ones included.
-fn recorder() -> (Arc<Mutex<Vec<String>>>, Box<dyn Fn(&str) + Send + Sync>) {
+fn recorder() -> (Arc<Mutex<Vec<String>>>, Sink) {
     let seen = Arc::new(Mutex::new(Vec::new()));
     let sink = seen.clone();
     (seen, Box::new(move |d: &str| sink.lock().unwrap().push(d.to_string())))

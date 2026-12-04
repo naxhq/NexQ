@@ -1079,7 +1079,7 @@ fn inference_thread_main(
                     Ok(out) => out,
                     Err(e) => {
                         let now = std::time::Instant::now();
-                        if last_decoder_error.map_or(true, |t| now.duration_since(t).as_secs() >= 5) {
+                        if last_decoder_error.is_none_or(|t| now.duration_since(t).as_secs() >= 5) {
                             debug("error", &format!("Decoder error: {}", e));
                             last_decoder_error = Some(now);
                         }
@@ -1312,7 +1312,7 @@ impl DecoderStateManager {
 
             let is_state = state_input_names.iter().any(|inp| {
                 name == format!("new_{}", inp)
-                    || name.strip_prefix("new_").map_or(false, |s| s == inp)
+                    || name.strip_prefix("new_").is_some_and(|s| s == inp)
             });
 
             if is_state {
@@ -1503,7 +1503,7 @@ impl DecoderStateManager {
     fn reset_states(&mut self, session: &ort::session::Session) {
         for input in session.inputs() {
             let inp_name = input.name().to_string();
-            if self.states.contains_key(&inp_name) {
+            if let Some(slot) = self.states.get_mut(&inp_name) {
                 if let ort::value::ValueType::Tensor { ty, shape, .. } = input.dtype() {
                     let dims: Vec<usize> = shape
                         .iter()
@@ -1516,7 +1516,7 @@ impl DecoderStateManager {
                     } else {
                         StateTensor::F32(ndarray::ArrayD::zeros(ndarray::IxDyn(&dims)))
                     };
-                    self.states.insert(inp_name, state);
+                    *slot = state;
                 }
             }
         }

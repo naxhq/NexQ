@@ -49,6 +49,12 @@ pub struct WindowsNativeSTT {
     party: String,
 }
 
+impl Default for WindowsNativeSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl WindowsNativeSTT {
     /// Create a new instance that reads directly from the default microphone.
     /// `feed_audio` calls are no-ops in this mode.
@@ -682,10 +688,7 @@ fn run_windows_speech_recognizer(
 
     // Start continuous recognition
     let start_err = match session.StartAsync() {
-        Ok(op) => match op.join() {
-            Ok(_) => None,
-            Err(e) => Some(e),
-        },
+        Ok(op) => op.join().err(),
         Err(e) => Some(e),
     };
     if let Some(e) = start_err {
@@ -780,7 +783,7 @@ fn run_windows_speech_recognizer(
             // ~5 seconds in
             log::info!("WindowsNativeSTT: COM message pump running (5s mark, still waiting for speech)");
         }
-        if pump_iterations % 600 == 0 {
+        if pump_iterations.is_multiple_of(600) {
             // Every ~30 seconds
             log::info!("WindowsNativeSTT: COM pump alive at {}s", pump_iterations * 50 / 1000);
         }

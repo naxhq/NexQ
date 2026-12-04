@@ -11,7 +11,7 @@
 use super::AiRuns;
 use crate::llm::cli_agent::approval::WorkspaceApprovals;
 use crate::sources::activity::SourceActivity;
-use crate::workspace_chat::types::ChatStep;
+use crate::workspace_chat::types::{ChatStep, EventEmitter, StrLookup};
 use std::sync::Arc;
 
 /// Event name of a chat's tool activity line.
@@ -42,11 +42,13 @@ pub fn activity_payload(chat_id: &str, request_id: &str, activity: &SourceActivi
 
 /// Connect the broker and the AI service to the chat's running answers and to
 /// `emit` (the app's event emitter).
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 pub fn wire(
     runs: &Arc<AiRuns>,
     broker: &Arc<WorkspaceApprovals>,
-    request_of: Arc<dyn Fn(&str) -> Option<String> + Send + Sync>,
-    emit: Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>,
+    request_of: StrLookup,
+    emit: EventEmitter,
     // keeps a step of the running answer and returns it as it is shown (see `ChatHub::record_step`)
     record_step: Arc<dyn Fn(&str, ChatStep) -> ChatStep + Send + Sync>,
 ) {

@@ -310,6 +310,8 @@ impl ToolBox {
         ToolOutput::limit(kind, target, "There is no room left in this answer for more reading. Answer now with what you have.")
     }
 
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     fn finish(&mut self, kind: &str, target: &str, count: Option<usize>, content: String, reads: Vec<(String, String)>, items: Vec<ContextItem>, citations: Vec<Citation>) -> ToolOutput {
         let tokens = self.account(&content);
         ToolOutput {
@@ -322,6 +324,8 @@ impl ToolBox {
         }
     }
 
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     fn item(&self, kind: &str, ref_id: &str, sub: &Option<String>, title: &str, start: Option<i64>, tokens: usize, label: &str, text: &str) -> ContextItem {
         ContextItem {
             layer: layer_of(kind).into(),

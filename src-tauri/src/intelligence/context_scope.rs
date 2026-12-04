@@ -42,7 +42,7 @@ pub struct ResolvedScope {
 impl ResolvedScope {
     /// A scope that changes nothing (absent or `default`).
     pub fn is_default(scope: Option<&ResolvedScope>) -> bool {
-        scope.map_or(true, |s| s.kind == ScopeKind::Default)
+        scope.is_none_or(|s| s.kind == ScopeKind::Default)
     }
 
     /// The label for the stream start payload; `None` for the default scope.
@@ -99,7 +99,7 @@ pub fn overlapping(starts: &[u64], window: TranscriptWindow) -> Vec<usize> {
         TranscriptWindow::Since(ms) => ms.max(0) as u64,
     };
     (0..starts.len())
-        .filter(|&i| starts[i] >= cutoff || starts.get(i + 1).map_or(true, |&next| next > cutoff))
+        .filter(|&i| starts[i] >= cutoff || starts.get(i + 1).is_none_or(|&next| next > cutoff))
         .collect()
 }
 

@@ -41,6 +41,8 @@ pub async fn get_recording_info(
 
     let conn = db.connection();
 
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let result: rusqlite::Result<(Option<String>, Option<i64>, Option<String>, Option<i64>)> =
         conn.query_row(
             "SELECT recording_path, recording_size, waveform_path, recording_offset_ms \
@@ -57,8 +59,8 @@ pub async fn get_recording_info(
         );
 
     match result {
-        Err(rusqlite::Error::QueryReturnedNoRows) => return Ok(None),
-        Err(e) => return Err(UserError::db_read(e)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(UserError::db_read(e)),
         Ok((Some(path), Some(size_bytes), Some(waveform_path), Some(offset_ms))) => {
             // Read and parse the full waveform JSON (includes peaks + duration_ms)
             let waveform_json = fs::read_to_string(&waveform_path)

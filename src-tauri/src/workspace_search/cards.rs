@@ -118,7 +118,7 @@ fn distinctive_terms(lines: &[SegmentInput], limit: usize) -> Vec<String> {
                 if tok.chars().count() >= 4 {
                     let lower = tok.to_lowercase();
                     if !COMMON.contains(&lower.as_str()) && !super::search::is_stopword(&lower) {
-                        let proper = tok.chars().next().map_or(false, |c| c.is_uppercase()) && !was_first;
+                        let proper = tok.chars().next().is_some_and(|c| c.is_uppercase()) && !was_first;
                         let e = counts.entry(lower).or_insert((0, false));
                         e.0 += 1;
                         e.1 |= proper;
@@ -241,7 +241,7 @@ fn clean_summary(summary: &str) -> String {
         let cut: String = out.chars().take(SUMMARY_CAP_CHARS).collect();
         // end at the last sentence end when there is one in the second half
         let end = cut
-            .rfind(|c| matches!(c, '.' | '!' | '?' | '。' | '！' | '？'))
+            .rfind(['.', '!', '?', '。', '！', '？'])
             .filter(|i| *i > cut.len() / 2)
             .map(|i| i + cut[i..].chars().next().map_or(1, |c| c.len_utf8()))
             .unwrap_or(cut.len());
@@ -326,7 +326,7 @@ pub fn put_card(conn: &Connection, c: &Card) -> rusqlite::Result<()> {
 
 /// True when the stored card is missing or built from older material.
 pub fn card_is_current(conn: &Connection, meeting_id: &str, key: &str) -> rusqlite::Result<bool> {
-    Ok(get_card(conn, meeting_id)?.map_or(false, |c| c.source_hash == key))
+    Ok(get_card(conn, meeting_id)?.is_some_and(|c| c.source_hash == key))
 }
 
 #[cfg(test)]

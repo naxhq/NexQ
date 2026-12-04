@@ -463,7 +463,6 @@ mod tests {
             .query_map([], |r| Ok((r.get(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0, r.get::<_, Option<String>>(3)?.is_some(), r.get::<_, i64>(4)? != 0)))
             .unwrap()
             .map(Result::unwrap)
-            .map(|(n, t, nn, d, pk)| (n, t, nn, d, pk))
             .collect();
         let mut names = Vec::new();
         let mut values: Vec<String> = Vec::new();

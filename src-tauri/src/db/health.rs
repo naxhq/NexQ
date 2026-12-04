@@ -456,12 +456,8 @@ fn rollback(dir: &Path, pending: &Pending) -> bool {
     for suffix in ["", "-wal", "-shm"] {
         let from = dir.join(aside_name(pending.stamp, suffix));
         let to = dir.join(format!("{DB_NAME}{suffix}"));
-        if from.exists() {
-            if to.exists() {
-                all = false;
-            } else if fs::rename(&from, &to).is_err() {
-                all = false;
-            }
+        if from.exists() && (to.exists() || fs::rename(&from, &to).is_err()) {
+            all = false;
         }
     }
     let _ = fs::remove_file(dir.join(RESTORE_TMP));
@@ -947,7 +943,7 @@ mod tests {
     #[test]
     fn io_failures_are_said_in_plain_words() {
         assert_eq!(plain_io(&std::io::Error::from_raw_os_error(32)), "it is open in another program");
-        let other = std::io::Error::new(std::io::ErrorKind::Other, "disk said no");
+        let other = std::io::Error::other("disk said no");
         assert_eq!(plain_io(&other), "disk said no");
         assert!(!plain_io(&std::io::Error::from(std::io::ErrorKind::TimedOut)).contains("os error"));
     }

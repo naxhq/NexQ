@@ -32,7 +32,7 @@ impl Rng {
     }
 
     fn chance(&mut self) -> bool {
-        self.next() % 2 == 0
+        self.next().is_multiple_of(2)
     }
 }
 
@@ -229,7 +229,7 @@ fn the_oracle_agrees_on_a_hand_made_case() {
     super::test_support::file(&conn, &b, "document", "doc-b");
     super::test_support::file(&conn, "general", "folder", "folder-g");
     assert!(oracle(&conn, "m").documents.is_empty());
-    set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+    set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
     assert!(oracle(&conn, "m").documents.contains("doc-b"));
     store::update_workspace(&conn, &b, WorkspacePatch { keep_separate: Some(true), ..Default::default() }).unwrap();
     assert!(oracle(&conn, "m").documents.is_empty(), "revoked at once");

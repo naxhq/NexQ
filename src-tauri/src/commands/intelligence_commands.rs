@@ -176,11 +176,11 @@ async fn retrieve_rag(
     // via Ollama *before* touching the index, so an empty index still cost
     // 1–2 embed round trips (and possibly an Ollama model swap) on every
     // Assist/Ask before the LLM call started. If the status query fails, search anyway.
-    let has_indexed_chunks = state.database.as_ref().map_or(false, |db| {
+    let has_indexed_chunks = state.database.as_ref().is_some_and(|db| {
         db.lock()
             .ok()
             .and_then(|guard| rag::RagManager::get_status(guard.connection()).ok())
-            .map_or(true, |status| status.total_chunks > 0)
+            .is_none_or(|status| status.total_chunks > 0)
     });
 
     if !(has_question || has_transcript) || !has_indexed_chunks {
@@ -1098,6 +1098,8 @@ pub(crate) fn private_assist_gate(state: &AppState, past_meeting_id: Option<&str
 }
 
 #[command]
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub async fn generate_assist(
     mode: String,
     custom_question: Option<String>,
@@ -2024,11 +2026,11 @@ mod tests {
         assert!(!request_plan(&state, "Shorten", &live, off, &scoped_with_folder()).with_sources());
         // ... and its note uses the current pills, all off when there are none.
         assert_eq!(
-            routing::sources_note_body(None.unwrap_or_default()),
+            routing::sources_note_body(SourceToggles::default()),
             "Knowledge: off. Tools: off. Use only the sources marked on."
         );
         assert_eq!(
-            routing::sources_note_body(on.unwrap_or_default()),
+            routing::sources_note_body(SourceToggles { library: true, tools: false }),
             "Knowledge: on. Tools: off. Use only the sources marked on."
         );
     }

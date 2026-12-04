@@ -346,6 +346,12 @@ pub struct CartesiaSTT {
     resume_hold: Vec<i16>,
 }
 
+impl Default for CartesiaSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CartesiaSTT {
     pub fn new() -> Self {
         Self {
@@ -529,8 +535,8 @@ impl CartesiaSTT {
 
     /// The reader or the writer has stopped: the connection is gone.
     fn session_ended(&self) -> bool {
-        self.reader_task.as_ref().map_or(true, |t| t.is_finished())
-            || self.audio_tx.as_ref().map_or(true, |tx| tx.is_closed())
+        self.reader_task.as_ref().is_none_or(|t| t.is_finished())
+            || self.audio_tx.as_ref().is_none_or(|tx| tx.is_closed())
     }
 
     /// Drop the dead connection, keep its open turn, and reconnect from
@@ -955,6 +961,8 @@ mod tests {
     /// The handshake carries the key header and the query, audio arrives in
     /// order, and stop sends the close command and returns the last turn.
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn streams_audio_and_returns_the_last_turn_on_stop() {
         let (listener, url) = local_server().await;
         let (seen_tx, mut seen_rx) = mpsc::channel::<String>(16);
@@ -1070,6 +1078,8 @@ mod tests {
     }
 
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn a_rejected_key_fails_without_streaming() {
         let (listener, url) = local_server().await;
         tokio::spawn(async move {
@@ -1509,7 +1519,7 @@ mod tests {
             let size = u32::from_le_bytes(wav[pos + 4..pos + 8].try_into().unwrap()) as usize;
             if &wav[pos..pos + 4] == b"data" {
                 let end = (pos + 8 + size).min(wav.len());
-                return wav[pos + 8..end].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+                return wav[pos + 8..end].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
             }
             pos += 8 + size + (size & 1);
         }

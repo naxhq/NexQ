@@ -319,7 +319,7 @@ fn a_thousand_meetings_are_read_quickly() {
                 l.execute(params![format!("{id}-{j}"), id, "so we will look at the numbers again before the next review", speaker, j as i64 * 9000]).unwrap();
             }
             for k in 0..3 {
-                a.execute(params![format!("{id}-a{k}"), id, (k % 2) as i32]).unwrap();
+                a.execute(params![format!("{id}-a{k}"), id, k % 2]).unwrap();
             }
         }
     }

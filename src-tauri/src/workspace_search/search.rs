@@ -484,7 +484,7 @@ fn mmr_pick(list: Vec<Cand>, limit: usize, max_per_source: usize) -> Vec<Passage
                 continue;
             }
             let mmr = c.p.score - 0.15 * max_sim[i];
-            if best.map_or(true, |(_, b)| mmr > b) {
+            if best.is_none_or(|(_, b)| mmr > b) {
                 best = Some((i, mmr));
             }
         }
