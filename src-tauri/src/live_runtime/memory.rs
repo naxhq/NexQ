@@ -343,7 +343,7 @@ pub fn clear_auto_failure(deps: &Deps, workspace_id: &str) {
 fn finish_auto_run(deps: &Deps, workspace_id: &str, meeting_id: &str, result: Result<Vec<MemoryItem>, UserError>) {
     match result {
         Ok(_) => clear_auto_failure(deps, workspace_id),
-        Err(e) if e.message == crate::ai_privacy::REFUSAL || e.message == crate::ai_privacy::NEEDS_OK => {
+        Err(e) if e.is("privacy.refusal") || e.is("privacy.needsOk") => {
             log::info!("Automatic memory suggestions skipped a meeting kept out of AI");
         }
         Err(e) => {

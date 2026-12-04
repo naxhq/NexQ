@@ -1636,11 +1636,11 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
     { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
     // the automatic run after the meeting: refused, whatever the flag says
     let e = super::memory::suggest_with(h.rt.deps(), &ws, &m, Some(100_000), true).await.unwrap_err();
-    assert_eq!(e.message, crate::ai_privacy::REFUSAL);
+    assert!(e.is("privacy.refusal"), "told by its code, not its English text");
     assert!(super::memory::suggest(h.rt.deps(), &ws, &m, Some(100_000)).await.is_err());
     // a click without the yes: refused
     let e = h.rt.suggest_memory_asked(&ws, &m, false).await.unwrap_err();
-    assert_eq!(e.message, crate::ai_privacy::NEEDS_OK);
+    assert!(e.is("privacy.needsOk"), "told by its code, not its English text");
     assert!(h.rt.suggest_memory(&ws, &m).await.is_err());
     assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing was sent");
     // a click after the window asked and the person said yes
