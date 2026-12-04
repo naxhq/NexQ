@@ -271,7 +271,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         size_bytes: 1_519_521_155,
         // ggerganov/whisper.cpp doesn't host this file; the distil-whisper team publishes it.
         download_url: "https://huggingface.co/distil-whisper/distil-large-v3-ggml/resolve/main/ggml-distil-large-v3.bin",
-        sha256: "",
+        sha256: "2883a11b90fb10ed592d826edeaee7d2929bf1ab985109fe9e1e7b4d2b69a298",
         accuracy_rating: 5,
         speed_rating: 3,
         is_streaming: false,
@@ -801,15 +801,9 @@ mod tests {
 
     #[test]
     fn every_download_has_a_sha256_that_agrees_for_a_shared_download() {
-        // This link is a 404, so there is no file to hash.
-        const UNHASHABLE: &str =
-            "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-distil-large-v3.bin";
         let models = every_model();
         for model in &models {
             let sha = model.sha256;
-            if model.download_url == UNHASHABLE {
-                continue;
-            }
             assert!(
                 sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
                 "{}: not a lowercase SHA-256: {sha:?}",
