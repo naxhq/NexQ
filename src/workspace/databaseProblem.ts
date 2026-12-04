@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../lib/invoke";
 import i18n from "../i18n";
 import type { DbBackup, DbProblem, DbProblemKind, RetryOpenResult } from "../lib/types";
 import { backendTextNow } from "../lib/backendMessage";
