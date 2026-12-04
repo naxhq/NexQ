@@ -4,12 +4,11 @@ import { HelpTip, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
 import { ContextWave, contextLayerLabel, formatTokens, type ContextSelection, type ContextStrategy } from "../../voiceprint";
 import { listWorkspaceMeetings } from "../../lib/ipc";
-import type { ContextBar, ContextReport, ItemPref, PrivateMeeting } from "../../lib/types";
+import type { ContextBar, ContextMode, ContextReport, ItemPref, PrivateMeeting } from "../../lib/types";
 import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
 import { openItem, openMeeting, type ChatOpeners } from "./open";
-import type { Capability } from "./models";
 import { displayTitle } from "./titles";
 import { TruncatedText } from "../../ui/TruncatedText";
 
@@ -44,7 +43,7 @@ export function ContextPanel({
   itemPrefs,
   openers,
   short = false,
-  capability = "passages",
+  mode: modeOverride,
 }: {
   report: ContextReport | null;
   subject: WaveSubject;
@@ -59,9 +58,16 @@ export function ContextPanel({
   /** The pane is short: only the one-line strip, never the expanded view. */
   short?: boolean;
   /** What this chat's model does with the material: reads it itself, asks for more, or gets a searched package. */
-  capability?: Capability;
+  /**
+   * How the answer finds its material when the report does not say (the library's own estimate): what the
+   * model of this chat can do. Help text follows the report's own mode when it has one.
+   */
+  mode?: ContextMode;
 }) {
   const t = useT("chatContext");
+  const mode: ContextMode = report?.mode ?? modeOverride ?? "rewrite";
+  // The preview from the backend names its mode; the library's own estimate (made before it arrives) has none.
+  const estimateHelp = t(report?.mode ? "help.estimatePreview" : "help.estimate");
   const [wanted, setOpen] = useState(readWaveOpen);
   const open = wanted && !short;
   const [selection, setSelection] = useState<ContextSelection | null>(null);
@@ -109,6 +115,8 @@ export function ContextPanel({
                 estimate={report.estimate}
                 layers={report.layers}
                 strategy={report.strategy}
+                mode={mode}
+                estimateHelp={estimateHelp}
                 height={22}
                 onSelect={(sel) => {
                   setSelection(sel);
@@ -121,16 +129,16 @@ export function ContextPanel({
           <span className="ui-meta shrink-0 tabular-nums text-muted-foreground" aria-live="polite">
             {numbers}
           </span>
-          {report?.estimate && <HelpTip label={t("estimateLabel")} body={t("help.estimate")} />}
+          {report?.estimate && <HelpTip label={t("estimateLabel")} body={estimateHelp} />}
         </div>
         {open && (
           <div id={`${id}-body`} className="pb-1 pt-1">
             <p className="ui-meta pb-1 font-medium text-foreground">{heading}</p>
             {report ? (
               <>
-                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} privateMeetings={report.private_meetings} height={52} onSelect={setSelection} />
+                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} mode={mode} estimateHelp={estimateHelp} privateMeetings={report.private_meetings} height={52} onSelect={setSelection} />
                 <p className="ui-meta mt-1.5 text-muted-foreground">
-                  {t(report.strategy === "full" ? "strategy.full" : `strategy.ladder.${capability}`)}
+                  {report.strategy === "full" ? t("strategy.full") : t("strategy.ladder", { context: mode })}
                   {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
                 </p>
                 {report.notices.map((n) => (
@@ -147,7 +155,7 @@ export function ContextPanel({
               <Inspector
                 selection={selection}
                 strategy={report?.strategy ?? "ladder"}
-                capability={capability}
+                mode={mode}
                 privateMeetings={report?.private_meetings}
                 workspaceId={workspaceId}
                 chatId={chatId}
@@ -232,7 +240,7 @@ function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: strin
 function Inspector({
   selection,
   strategy,
-  capability,
+  mode,
   privateMeetings,
   workspaceId,
   chatId,
@@ -243,7 +251,7 @@ function Inspector({
 }: {
   selection: ContextSelection;
   strategy: ContextStrategy;
-  capability: Capability;
+  mode: ContextMode;
   /** Meetings kept out of AI: listed with a lock under the summaries, never sent. */
   privateMeetings?: PrivateMeeting[];
   workspaceId: string;
@@ -258,15 +266,16 @@ function Inspector({
   const store = useWorkspaceChatStore;
   // The meetings of the legend are the summaries (or extracts) sent with the question: say so, and why each one is there.
   const summaries = selection.layer === "meetings" && strategy !== "full";
-  const facts = useNewestMeetings(workspaceId, summaries, excluded);
+  const list = summaries && mode === "agent";
+  const facts = useNewestMeetings(workspaceId, summaries && !list, excluded);
   const newest = facts?.newest ?? null;
-  const title = summaries ? t("inspector.summariesTitle") : contextLayerLabel(selection.layer, strategy);
+  const title = summaries ? t("inspector.summariesTitle", { context: mode }) : contextLayerLabel(selection.layer, strategy, mode);
   return (
-    <div role="region" aria-label={summaries ? t("inspector.summariesLabel") : t("inspector.label", { layer: title })} className="mt-2 rounded-lg border border-border bg-card px-3 py-2">
+    <div role="region" aria-label={summaries ? t("inspector.summariesLabel", { context: mode }) : t("inspector.label", { layer: title })} className="mt-2 rounded-lg border border-border bg-card px-3 py-2">
       <div className="flex items-center justify-between">
         <p className="ui-section flex items-center gap-1.5 text-foreground">
           {title}
-          {summaries && <HelpTip label={t("inspector.summariesTitle")} body={t(`inspector.summariesHelp.${capability}`)} />}
+          {summaries && <HelpTip label={t("inspector.summariesTitle", { context: mode })} body={t("inspector.summariesHelp", { context: mode })} />}
         </p>
         <button type="button" onClick={onClose} className={cn(rowBtn, "text-muted-foreground")}>
           {t("inspector.close")}
@@ -275,12 +284,13 @@ function Inspector({
       <ul className="mt-1 divide-y divide-border/50">
         {shown.map((bar) => {
           const { kind, ref, sub } = parseBar(bar);
-          const meeting = bar.layer === "meetings";
+          const isList = kind === "meeting_list";
+          const meeting = bar.layer === "meetings" && !isList;
           const left = excluded.includes(ref);
           const saved = itemPrefs.find((p) => p.kind === kind && p.ref_id === ref)?.pref;
           const pinned = bar.pinned || saved === "pin";
           const kept = saved === "exclude";
-          const fixed = bar.layer === "instructions" || bar.layer === "conversation";
+          const fixed = bar.layer === "instructions" || bar.layer === "conversation" || isList;
           // why a summary is sent: it is one of the newest meetings, or the question matched it (a pinned one says "pinned" already)
           const why = !summaries || pinned ? null : bar.why ? (bar.why === "recent" ? "newest" : "matches") : !newest ? null : newest.has(ref) ? "newest" : "matches";
           // what is sent of a meeting that is not pinned: its summary, or a short extract of its transcript when it has none

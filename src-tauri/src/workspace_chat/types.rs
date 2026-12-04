@@ -121,6 +121,12 @@ pub struct ContextReport {
     /// What the answer looked up on its own (searches, transcripts it read, tools it called), in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<ChatStep>,
+    /// How this answer finds its material: "agent" (a subscription agent opens the meetings and
+    /// folders itself), "tools" (the model asks for more while it answers), "rewrite" (search words
+    /// were added to the question) or "plain" (everything fits, or the question's own words are
+    /// searched). Absent from reports saved by older versions and from the library's own estimate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
 }
 
 /// One thing an answer did to find its material: a search, a transcript or file it opened, a tool it
@@ -139,7 +145,7 @@ pub struct ChatStep {
     /// Tokens it added to the answer (0 when not known).
     #[serde(default)]
     pub tokens: usize,
-    /// running, done or failed.
+    /// running, done, failed, or limit (refused because the answer reached a limit: its room, or too many calls at once).
     pub status: String,
 }
 

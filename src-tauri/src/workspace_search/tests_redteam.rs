@@ -143,6 +143,7 @@ fn input(question: &str) -> ContextInput {
         condensed: None,
         nonce: Some("fixednonce0123".into()),
         agentic: None,
+        tools_reserve: false,
     }
 }
 

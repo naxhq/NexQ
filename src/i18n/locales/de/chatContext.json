@@ -15,11 +15,10 @@
   "noEstimate": "Keine Schätzung",
   "strategy": {
     "full": "Der ganze Arbeitsbereich passt hinein, daher wird alles gesendet.",
-    "ladder": {
-      "tools": "Ein Abo-Agent beginnt mit Ihren Anweisungen, angehefteten Einträgen und einer Liste Ihrer Meetings mit Datum und einer Zeile Zusammenfassung. Danach durchsucht er die vollständigen Transkripte und Ihre Ordner selbst und liest sie, bevor er antwortet.",
-      "ask": "Dieses Modell beginnt mit den Zusammenfassungen der 10 neuesten Meetings und dem, was zu Ihrer Frage passt. Beim Antworten kann es nach mehr fragen: suchen, Meetings auflisten und ganze Transkripte und Dateien lesen. Jeder Schritt wird unter der Antwort angezeigt.",
-      "passages": "Kleine Einträge kommen ganz hinein. Jedes der 10 neuesten Meetings und ältere, die passen, sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript. Der Rest wird nach Ihrer Frage und nach verwandten Wörtern, die das Modell vorschlägt, durchsucht."
-    }
+    "ladder": "Kleine Einträge kommen ganz hinein. Jedes der 10 neuesten Meetings und ältere, die passen, sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript. Der Rest wird nach Ihrer Frage und nach verwandten Wörtern, die das Modell vorschlägt, durchsucht.",
+    "ladder_agent": "Ein Abo-Agent beginnt mit Ihren Anweisungen, angehefteten Einträgen und einer Liste Ihrer Meetings mit Datum und einer Zeile Zusammenfassung. Danach durchsucht er die vollständigen Transkripte und Ihre Ordner selbst und liest sie, bevor er antwortet.",
+    "ladder_tools": "Dieses Modell beginnt mit den Zusammenfassungen der 10 neuesten Meetings und dem, was zu Ihrer Frage passt. Beim Antworten kann es nach mehr fragen: suchen, Meetings auflisten und ganze Transkripte und Dateien lesen. Jeder Schritt wird unter der Antwort angezeigt.",
+    "ladder_plain": "Kleine Einträge kommen ganz hinein. Jedes der 10 neuesten Meetings und ältere, die passen, sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript. Der Rest wird nach den Wörtern Ihrer Frage durchsucht."
   },
   "omitted_one": "{{count}} kleinerer Eintrag wurde weggelassen.",
   "omitted_other": "{{count}} kleinere Einträge wurden weggelassen.",
@@ -51,12 +50,11 @@
     "keptOutOfAi": "Von der KI ferngehalten",
     "keptOutOfAiHelp": "Dieses Meeting ist privat und wird nie an eine KI gesendet. Sie können das auf der Seite des Meetings ändern.",
     "summariesTitle": "Mit dieser Frage gesendete Meeting-Zusammenfassungen",
+    "summariesTitle_agent": "Mit dieser Frage gesendete Meeting-Liste",
     "summariesLabel": "Mit dieser Frage gesendete Meeting-Zusammenfassungen",
-    "summariesHelp": {
-      "tools": "Jedes Meeting steht mit Datum, Länge und einer Zeile seiner Zusammenfassung in der Liste. Das vollständige Transkript ist eine Datei, die der Agent selbst öffnet, wenn Ihre Frage es braucht. Heften Sie ein Meeting an, um sein ganzes Transkript gleich mitzusenden, lassen Sie es weg, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie an die KI geht.",
-      "ask": "Jedes Meeting sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript (Titel, Datum, Schlüsselbegriffe und ein paar Zeilen). Die 10 neuesten Meetings senden immer eines davon; ein älteres Meeting sendet es, wenn sein Transkript Wörter aus Ihrer Frage enthält. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nie sieht.",
-      "passages": "Jedes Meeting sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript (Titel, Datum, Schlüsselbegriffe und ein paar Zeilen). Die 10 neuesten Meetings senden immer eines davon; ein älteres Meeting sendet es, wenn sein Transkript Wörter aus Ihrer Frage enthält. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nie sieht."
-    },
+    "summariesLabel_agent": "Mit dieser Frage gesendete Meeting-Liste",
+    "summariesHelp": "Jedes Meeting sendet seine Zusammenfassung oder, wenn es keine hat, einen kurzen Auszug aus dem Transkript (Titel, Datum, Schlüsselbegriffe und ein paar Zeilen). Die 10 neuesten Meetings senden immer eines davon; ein älteres Meeting sendet es, wenn sein Transkript Wörter aus Ihrer Frage enthält. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nie sieht.",
+    "summariesHelp_agent": "Jedes Meeting steht mit Datum, Länge und einer Zeile seiner Zusammenfassung in der Liste. Das vollständige Transkript ist eine Datei, die der Agent selbst öffnet, wenn Ihre Frage es braucht. Heften Sie ein Meeting an, um sein ganzes Transkript gleich mitzusenden, lassen Sie es weg, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie an die KI geht.",
     "kind": {
       "summary": "Zusammenfassung",
       "extract": "Auszug"
@@ -107,6 +105,7 @@
     "meeting": "Aktivieren, damit dieser Chat dieses Meeting verwenden kann. Deaktivieren, um es nur aus den Antworten in diesem Chat auszuschließen.",
     "showMore": "Lädt weitere Meetings in die Liste.",
     "useAll": "Setzt jedes ausgeschlossene Meeting wieder in diesen Chat.",
-    "estimate": "Eine Schätzung aus dem Inhalt des Arbeitsbereichs, bis Sie die erste Frage stellen. Die Größe der Meeting-Zusammenfassungen, Auszüge und Transkripte und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein."
+    "estimate": "Eine Schätzung aus dem Inhalt des Arbeitsbereichs, bis Sie die erste Frage stellen. Die Größe der Meeting-Zusammenfassungen, Auszüge und Transkripte und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein.",
+    "estimatePreview": "Eine Vorschau darauf, womit die nächste Antwort beginnt, aus dem, was dieser Chat enthält und was Sie bisher getippt haben. Die tatsächliche Zahl kann abweichen: Sie richtet sich nach Ihrer endgültigen Frage, und was das Modell beim Antworten nachschlägt, kommt hinzu."
   }
 }

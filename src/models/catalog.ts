@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CliAgentKind, ClaudeModelInfo, ModelInfo, WorkspaceChat } from "../lib/types";
+import type { CliAgentKind, ClaudeModelInfo, ContextMode, ModelInfo, WorkspaceChat } from "../lib/types";
 import { CLI_AGENTS, cliAgentInfo, cliEffectiveEffort, cliModelLabel, isCliAgent, resolveListedModel } from "../lib/cliAgents";
 import { STATIC_CLAUDE_MODELS, findClaudeModel } from "../lib/claudeModels";
 import { isOutdated } from "../lib/agentUsage";
@@ -75,6 +75,9 @@ export { PROVIDER_LABELS, providerLabel };
 const TOOL_CALLING_PROVIDERS = new Set(["anthropic", "openai", "groq", "openrouter", "lm_studio", "custom", "ollama"]);
 export const capabilityOf = (provider: string): Capability =>
   isCliAgent(provider) ? "tools" : TOOL_CALLING_PROVIDERS.has(provider) ? "ask" : "passages";
+
+/** What an answer of a model of this kind does to find its material, before a report says so (`ContextReport.mode`). */
+export const modeOfCapability = (cap: Capability): ContextMode => (cap === "tools" ? "agent" : cap === "ask" ? "tools" : "rewrite");
 
 export interface ModelChoice {
   provider: string;

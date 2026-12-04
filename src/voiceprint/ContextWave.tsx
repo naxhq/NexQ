@@ -4,7 +4,7 @@ import i18n, { formatNumber, useT } from "../i18n";
 import { HelpTip, Tooltip, TooltipBubble } from "../ui";
 import { anchorOf, type Anchor } from "../ui/portal";
 import { Lock } from "lucide-react";
-import type { ContextBar, ContextLayer, ContextLayerInfo, PrivateMeeting } from "../lib/types";
+import type { ContextBar, ContextLayer, ContextLayerInfo, ContextMode, PrivateMeeting } from "../lib/types";
 import {
   CONTEXT_LAYERS,
   STROKE,
@@ -55,6 +55,14 @@ export interface ContextWaveProps {
    * nothing is searched. "ladder" (the default): the meetings send summaries and their transcripts are searched.
    */
   strategy?: ContextStrategy;
+  /**
+   * How the answer finds its material (`ContextReport.mode`): the legend's help says what is true of it.
+   * A subscription agent ("agent") starts from a list of the meetings; without a mode the legend describes
+   * passages found by search.
+   */
+  mode?: ContextMode;
+  /** The help of the estimate mark, when the numbers are an estimate; the default is the library's own estimate. */
+  estimateHelp?: string;
   /** Meetings kept out of AI (`ContextReport.private_meetings`): named under the legend, never in the bars. */
   privateMeetings?: PrivateMeeting[];
   /** Click or Enter on a bar, a group, or a layer in the legend. */
@@ -65,8 +73,8 @@ export interface ContextWaveProps {
 }
 
 /** What a bar says in plain words, on hover, on focus and to a screen reader: "10 meeting summaries, 1,351 tokens". */
-function describe(seg: WaveSegment, strategy: ContextStrategy): string {
-  const layer = contextLayerLabel(seg.layer, strategy);
+function describe(seg: WaveSegment, strategy: ContextStrategy, mode?: ContextMode): string {
+  const layer = contextLayerLabel(seg.layer, strategy, mode);
   const tokens = formatNumber(seg.tokens);
   if (seg.count > 1) return i18n.t("context:voiceprint.context.describeGroup", { what: groupNoun(seg.layer, seg.count, strategy), tokens });
   return i18n.t(seg.pinned ? "context:voiceprint.context.describeItemPinned" : "context:voiceprint.context.describeItem", {
@@ -101,7 +109,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback = 640) {
  * room left. Bars move only when the data changes. Everything is also a list
  * ("View as list"), and the bars are reachable with the arrow keys.
  */
-export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, strategy = "ladder", privateMeetings, onSelect, height = 64, className }: ContextWaveProps) {
+export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, strategy = "ladder", mode, estimateHelp, privateMeetings, onSelect, height = 64, className }: ContextWaveProps) {
   const t = useT("context");
   const box = useRef<HTMLElement | null>(null);
   const width = useWidth(box);
@@ -115,7 +123,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
   const layout = useMemo(() => layoutContextBars(bars, { budget, widthPx: width, layers, total: used }), [bars, budget, width, layers, used]);
   // A workspace with no meetings keeps the same two entries (summaries, transcripts) as one with some, so the legend does not change shape.
   const hasMeetings = bars.some((b) => b.layer === "meetings") || (layers ?? []).some((l) => l.layer === "meetings");
-  const groups = useMemo(() => legendGroups(strategy === "full" && hasMeetings ? "full" : "ladder"), [strategy, hasMeetings]);
+  const groups = useMemo(() => legendGroups(strategy === "full" && hasMeetings ? "full" : "ladder", mode), [strategy, hasMeetings, mode]);
   const { segments, free, hints } = layout;
   const at = Math.min(focusIdx, Math.max(segments.length - 1, 0));
   const readoutSeg = segments.find((s) => s.id === hovered) ?? null;
@@ -155,7 +163,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
           <span className="font-medium text-foreground">{summary}</span>
           {estimate && (
             <span className="ml-1 inline-flex align-middle">
-              <HelpTip label={t("voiceprint.context.estimateLabel")} body={t("voiceprint.context.estimateHelp")} />
+              <HelpTip label={t("voiceprint.context.estimateLabel")} body={estimateHelp ?? t("voiceprint.context.estimateHelp")} />
             </span>
           )}
           <span className="ml-2">{sub}</span>
@@ -173,7 +181,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
       </div>
 
       {asList ? (
-        <ContextList bars={bars} layers={layers} strategy={strategy} onSelect={select} />
+        <ContextList bars={bars} layers={layers} strategy={strategy} mode={mode} onSelect={select} />
       ) : (
         <>
           <div
@@ -220,7 +228,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                   }}
                   type="button"
                   tabIndex={i === at ? 0 : -1}
-                  aria-label={describe(seg, strategy)}
+                  aria-label={describe(seg, strategy, mode)}
                   onClick={() => select(seg.layer, seg.members)}
                   onFocus={(e) => {
                     setFocusIdx(i);
@@ -272,10 +280,10 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
             })}
           </div>
 
-          {tip && readoutSeg ? <TooltipBubble anchor={tip.anchor}>{describe(readoutSeg, strategy)}</TooltipBubble> : null}
+          {tip && readoutSeg ? <TooltipBubble anchor={tip.anchor}>{describe(readoutSeg, strategy, mode)}</TooltipBubble> : null}
 
           <p role="status" aria-live="polite" className="ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground">
-            {readoutSeg ? describe(readoutSeg, strategy) : segments.length === 0 ? t("voiceprint.context.nothingYet") : " "}
+            {readoutSeg ? describe(readoutSeg, strategy, mode) : segments.length === 0 ? t("voiceprint.context.nothingYet") : " "}
           </p>
 
           <div data-wave-legend className="mt-1.5 flex flex-wrap gap-x-6 gap-y-2">
@@ -292,11 +300,11 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                       className={cn("h-2 w-3 rounded-[2px]", group === "sent" ? "bg-foreground/60" : "border border-dashed border-foreground/60")}
                     />
                     {name}
-                    <HelpTip label={name} body={t(group === "sent" ? "voiceprint.legend.groupSentHelp" : "voiceprint.legend.groupSearchedHelp")} />
+                    <HelpTip label={name} body={t(group === "sent" ? "voiceprint.legend.groupSentHelp" : "voiceprint.legend.groupSearchedHelp", { context: mode })} />
                   </p>
                   <ul aria-label={name} className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
                     {members.map((entry) => (
-                      <LegendItem key={entry.key} entry={entry} group={group} layout={layout} bars={bars} info={layers?.find((i) => i.layer === entry.layer)} onSelect={select} />
+                      <LegendItem key={entry.key} entry={entry} group={group} layout={layout} bars={bars} info={layers?.find((i) => i.layer === entry.layer)} mode={mode} onSelect={select} />
                     ))}
                   </ul>
                 </div>
@@ -335,6 +343,7 @@ function LegendItem({
   layout,
   bars,
   info,
+  mode,
   onSelect,
 }: {
   entry: LegendEntry;
@@ -342,6 +351,7 @@ function LegendItem({
   layout: ReturnType<typeof layoutContextBars>;
   bars: ContextBar[];
   info: ContextLayerInfo | undefined;
+  mode?: ContextMode;
   onSelect: (layer: ContextLayer, members: ContextBar[]) => void;
 }) {
   const t = useT("context");
@@ -351,7 +361,7 @@ function LegendItem({
   const empty = searchedOnly || span.count === 0;
   const dashed = searchedOnly || (group === "searched" && empty);
   const name = legendLabel(entry.key, entry.layer);
-  const helpKey = entry.key === "summaries" ? "summaries" : entry.key === "transcripts" ? "transcripts" : null;
+  const helpKey = entry.key === "summaries" ? "summaries" : entry.key === "list" ? "list" : entry.key === "transcripts" ? "transcripts" : null;
   const button = (
     <button
       type="button"
@@ -373,17 +383,17 @@ function LegendItem({
     <li data-legend-entry={entry.key} className={helpKey ? "inline-flex items-center gap-0.5" : undefined}>
       {helpKey ? (
         <>
-          <Tooltip content={t(`voiceprint.legend.${helpKey}Tip`)}>{button}</Tooltip>
-          <HelpTip label={name} title={name} body={t(`voiceprint.legend.${helpKey}Help`)} />
+          <Tooltip content={t(`voiceprint.legend.${helpKey}Tip`, { context: mode })}>{button}</Tooltip>
+          <HelpTip label={name} title={name} body={t(`voiceprint.legend.${helpKey}Help`, { context: mode })} />
         </>
       ) : (
-        <Tooltip content={t(`voiceprint.layerHelp.${entry.layer}`)}>{button}</Tooltip>
+        <Tooltip content={t(`voiceprint.layerHelp.${entry.layer}`, { context: mode })}>{button}</Tooltip>
       )}
     </li>
   );
 }
 
-function ContextList({ bars, layers, strategy, onSelect }: { bars: ContextBar[]; layers?: ContextLayerInfo[]; strategy: ContextStrategy; onSelect: (layer: ContextLayer, bars: ContextBar[]) => void }) {
+function ContextList({ bars, layers, strategy, mode, onSelect }: { bars: ContextBar[]; layers?: ContextLayerInfo[]; strategy: ContextStrategy; mode?: ContextMode; onSelect: (layer: ContextLayer, bars: ContextBar[]) => void }) {
   const t = useT("context");
   const rows = useMemo(
     () =>
@@ -411,7 +421,7 @@ function ContextList({ bars, layers, strategy, onSelect }: { bars: ContextBar[];
               <td className="max-w-[16rem] py-1 pr-3">
                 <TruncatedText as="button" text={b.title} className="max-w-full rounded-md text-left outline-none ui-focus hover:underline" type="button" onClick={() => onSelect(b.layer, [b])} />
               </td>
-              <td className="py-1 pr-3">{contextLayerLabel(b.layer, strategy)}</td>
+              <td className="py-1 pr-3">{contextLayerLabel(b.layer, strategy, mode)}</td>
               <td className="py-1 pr-3 text-right">{formatNumber(b.tokens)}</td>
               <td className="py-1 pr-3 text-right">{Math.round(b.relevance * 100)}%</td>
               <td className="py-1">

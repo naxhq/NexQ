@@ -158,6 +158,9 @@ pub struct ContextInput {
     /// starting package then holds a compact meeting list instead of the cards and
     /// the keyword passages of meetings and of the folders it can read.
     pub agentic: Option<Agentic>,
+    /// A model that can ask for more through tools: the starting package keeps half of the
+    /// room it would fill with cards and passages, so what the tools read still fits the budget.
+    pub tools_reserve: bool,
 }
 
 /// What a lean, agent-driven package is built from (see [`ContextInput::agentic`]).
@@ -715,6 +718,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         whole_count = body_items.len();
 
         let remaining = budget.saturating_sub(fixed_core).saturating_sub(whole_used);
+        let remaining = if input.tools_reserve { remaining / 2 } else { remaining };
         let card_cap = (remaining as f32 * CARD_SHARE) as usize;
         let mut card_used = 0usize;
 
@@ -925,6 +929,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         if !ag.catalog.is_empty() {
             let cap = ((budget as f32 * CATALOG_SHARE) as usize).max(600);
             let (shown, extracts, left_out) = pick_catalog(&ag.catalog, cap);
+            let shown_count = shown.len();
             let mut lines: Vec<String> = Vec::new();
             for e in shown {
                 let label = cite("meeting", &e.meeting_id, &None, &e.title, None, None);
@@ -933,10 +938,25 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
             if left_out > 0 {
                 lines.push(format!("({left_out} older meetings are not listed here: see 00-README.md in the folder.)"));
             }
-            catalog_part = Some(format!(
+            let text = format!(
                 "Meetings of this chat, newest first. The full transcript of each is the file named on its line: search them and read them before answering when the question needs detail. Cite a meeting with its label.\n{}",
                 wrap(&nonce, "meetings", "meetings", "Meetings of this chat", None, &lines.join("\n"))
-            ));
+            );
+            // the list is part of what is sent: it shows in the graphic and the inspector as one item
+            items.push(ContextItem {
+                layer: "meetings".into(),
+                kind: "meeting_list".into(),
+                ref_id: "list".into(),
+                sub_ref: None,
+                title: format!("Meeting list, {shown_count} meetings"),
+                start_ms: None,
+                tokens: tok(&text),
+                relevance: Some(1.0),
+                citation: None,
+                why: None,
+                text: String::new(),
+            });
+            catalog_part = Some(text);
         }
     }
 
@@ -1244,6 +1264,7 @@ mod tests {
             condensed: None,
             nonce: None,
             agentic: None,
+            tools_reserve: false,
         }
     }
 
@@ -1366,6 +1387,42 @@ mod tests {
         assert_eq!(names[0], ("instructions", true));
         let first_unstable = plan.prompt_parts.iter().position(|p| !p.stable).unwrap();
         assert!(plan.prompt_parts[first_unstable..].iter().all(|p| !p.stable));
+    }
+
+    #[test]
+    fn an_agents_meeting_list_is_one_item_the_graphic_can_name() {
+        let mut i = base_input();
+        i.meetings = (0..30).map(|n| meeting(&format!("m{n}"), &format!("Meeting {n}"), n, &format!("recap {n}"), 9_000)).collect();
+        i.agentic = Some(Agentic {
+            catalog: (0..30)
+                .map(|n| CatalogEntry { meeting_id: format!("m{n}"), title: format!("Meeting {n}"), file: format!("meeting-{:03}.md", n + 1), date: "2026-03-01".into(), duration: "20 min".into(), extract: "a line".into() })
+                .collect(),
+            folders: vec![],
+        });
+        let plan = build_context(&i, &env(&no_search, &load_text));
+        assert_eq!(plan.strategy, Strategy::Ladder);
+        let list: Vec<_> = plan.items.iter().filter(|x| x.kind == "meeting_list").collect();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].layer, "meetings");
+        assert!(list[0].title.starts_with("Meeting list, ") && list[0].title.ends_with(" meetings"), "{}", list[0].title);
+        assert!(list[0].tokens > 100, "what the list costs is counted: {}", list[0].tokens);
+        let part = plan.prompt_parts.iter().find(|p| p.name == "catalog").unwrap();
+        assert_eq!(list[0].tokens, estimate_tokens(&part.text), "the item is exactly the list that is sent");
+        assert!(plan.items.iter().all(|x| x.kind != "meeting"), "no recap cards beside the list");
+        assert!(plan.segments.iter().any(|s| s.layer == "meetings" && s.tokens >= list[0].tokens));
+    }
+
+    #[test]
+    fn a_model_that_can_ask_for_more_keeps_half_of_the_room_for_what_it_reads() {
+        let mut i = base_input();
+        i.meetings = (0..30).map(|n| meeting(&format!("m{n}"), "M", n, &"a recap of some length ".repeat(40), 9_000)).collect();
+        let big = "budget decision ".repeat(300);
+        let search = |_: &str, _: usize| (0..40).map(|n| passage(n, "transcript", &format!("m{n}"), "M", &big, 1.0 - n as f32 * 0.01)).collect();
+        let whole = build_context(&i, &env(&search, &load_text));
+        i.tools_reserve = true;
+        let reserved = build_context(&i, &env(&search, &load_text));
+        assert!(reserved.tokens < whole.tokens, "{} vs {}", reserved.tokens, whole.tokens);
+        assert!(reserved.tokens <= reserved.budget / 2 + reserved.instructions_tokens + 1_500, "{} of {}", reserved.tokens, reserved.budget);
     }
 
     #[test]

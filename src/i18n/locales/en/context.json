@@ -258,7 +258,8 @@
       "tools": "Tools",
       "transcripts": "Meeting transcripts",
       "meetingSummary": "Meeting summary",
-      "summaries": "Meeting summaries"
+      "summaries": "Meeting summaries",
+      "list": "Meeting list"
     },
     "legend": {
       "none": "none",
@@ -269,9 +270,16 @@
       "groupSent": "Always sent",
       "groupSearched": "Searched when you ask",
       "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and, when the workspace does not all fit, the summary of each of the 10 newest meetings and of older meetings that match the question (a meeting without a summary sends a short extract of its transcript). When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
+      "groupSentHelp_agent": "Goes to the agent with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and the list of your meetings. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
       "groupSearchedHelp": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
+      "groupSearchedHelp_agent": "The agent finds these itself. It reads the full meeting transcripts and the files of your folders when your question needs them, and uses a tool only when it needs it. The dotted boxes show what there is to read; they use none of the token budget.",
+      "groupSearchedHelp_tools": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question. The model can also ask for more while it answers: search, list meetings, read whole transcripts and files. What it reads is added within the token budget and shown under the answer. A tool is used only when the AI needs it.",
       "transcriptsTip": "The full text of your meetings. Short parts that match your question are sent.",
+      "transcriptsTip_agent": "The full text of your meetings. The agent opens one when your question needs it.",
+      "transcriptsTip_tools": "The full text of your meetings. Matching parts are sent, and the model can ask for more.",
       "transcriptsHelp": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages, which are short parts, are sent. Until something matches, they use none of the space. When everything fits, whole transcripts are sent instead. The number is how much text is indexed.",
+      "transcriptsHelp_agent": "The agent reads whole transcripts itself, from files NexQ prepares for this chat, and only when your question needs them. Until then they use none of the space. The number is how much text is indexed.",
+      "transcriptsHelp_tools": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages are sent. The model can also ask for a search or a whole transcript while it answers; what it reads is added under the answer, within the token budget. The number is how much text is indexed.",
       "poolMeetings_one": "{{count}} meeting",
       "poolMeetings_other": "{{count}} meetings",
       "poolFolders_one": "{{count}} folder",
@@ -280,7 +288,9 @@
       "poolTools_other": "{{count}} tools",
       "summariesSize": "{{count}} · {{tokens}}",
       "summariesTip": "The summary of each of your 10 newest meetings, and of older meetings that match the question, sent with every question. A meeting without a summary sends a short extract of its transcript instead.",
-      "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere."
+      "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere.",
+      "listTip": "A list of your meetings with their dates and a line of summary, sent with every question.",
+      "listHelp": "The subscription agent starts from this list: every meeting with its file, date, length and a line of its summary. It opens the full transcripts itself when your question needs them, so they use none of the token budget until then. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere."
     },
     "context": {
       "label": "What the answer saw",
@@ -354,7 +364,11 @@
       "documents": "Notes you wrote or pasted and files you attached. Small ones are sent whole with every question; larger ones are searched, like folders.",
       "conversation": "The messages of this chat. Empty until you ask the first question; later turns are sent as they are, and older ones are condensed.",
       "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries the summary of the 10 newest meetings and of older ones that match (a short extract of the transcript for a meeting without a summary), and matching passages of the transcripts are added. Meetings marked private are never sent.",
+      "meetings_agent": "Meetings of this workspace. The agent starts from a list of them with their dates and a line of summary, and opens the full transcripts itself when your question needs them. Meetings marked private are never sent.",
+      "meetings_tools": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries the summary of the 10 newest meetings and of older ones that match, with matching passages of the transcripts, and the model can ask for more while it answers. Meetings marked private are never sent.",
       "folders": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise they are searched for each question and only the passages that match are sent.",
+      "folders_agent": "Folders on your PC. The agent searches and reads their files itself when your question needs them.",
+      "folders_tools": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise matching passages are sent and the model can ask to open a file while it answers.",
       "tools": "Connected tools, such as MCP servers. The AI uses one only when a question needs it; a tool adds nothing to the context until then."
     }
   }

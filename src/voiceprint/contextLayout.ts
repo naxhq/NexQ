@@ -1,4 +1,4 @@
-import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
+import type { ContextBar, ContextLayer, ContextLayerInfo, ContextMode } from "../lib/types";
 import i18n, { formatNumber } from "../i18n";
 
 /** Drawing order of the layers. */
@@ -18,20 +18,22 @@ export type ContextStrategy = "full" | "ladder";
  * sent), and the full transcripts are searched (dotted, never counted until something matches). When
  * everything fits, the meetings are sent whole and are one entry under Always sent, with nothing to search.
  */
-export type LegendKey = "instructions" | "summaries" | "meetings" | "transcripts" | "documents" | "folders" | "conversation" | "tools";
+export type LegendKey = "instructions" | "summaries" | "list" | "meetings" | "transcripts" | "documents" | "folders" | "conversation" | "tools";
 
 export interface LegendEntry {
   key: LegendKey;
   layer: ContextLayer;
 }
 
-export function legendGroups(strategy: ContextStrategy = "ladder"): { sent: LegendEntry[]; searched: LegendEntry[] } {
+export function legendGroups(strategy: ContextStrategy = "ladder", mode?: ContextMode): { sent: LegendEntry[]; searched: LegendEntry[] } {
   const full = strategy === "full";
   const entry = (key: LegendKey, layer: ContextLayer): LegendEntry => ({ key, layer });
+  // A subscription agent starts from a list of the meetings, not from their summaries.
+  const list = !full && mode === "agent";
   return {
     sent: [
       entry("instructions", "instructions"),
-      full ? entry("meetings", "meetings") : entry("summaries", "meetings"),
+      full ? entry("meetings", "meetings") : list ? entry("list", "meetings") : entry("summaries", "meetings"),
       entry("documents", "documents"),
       entry("conversation", "conversation"),
     ],
@@ -44,14 +46,17 @@ const layerName = (layer: ContextLayer) => i18n.t(`context:voiceprint.layers.${l
 /**
  * What a bar of a layer is called. Meetings sent while the question searches send summaries, so one of their bars is a
  * "meeting summary" and not a bare "meeting"; when everything fits they are the meetings themselves, sent whole.
+ * A subscription agent gets one list of its meetings instead.
  */
-export function contextLayerLabel(layer: ContextLayer, strategy: ContextStrategy = "ladder"): string {
-  return layer === "meetings" && strategy !== "full" ? i18n.t("context:voiceprint.layers.meetingSummary") : layerName(layer);
+export function contextLayerLabel(layer: ContextLayer, strategy: ContextStrategy = "ladder", mode?: ContextMode): string {
+  if (layer === "meetings" && strategy !== "full") return i18n.t(mode === "agent" ? "context:voiceprint.layers.list" : "context:voiceprint.layers.meetingSummary");
+  return layerName(layer);
 }
 
 /** The name of a legend entry ("Meeting summaries", "Meeting transcripts", else the layer's own name). */
 export function legendLabel(key: LegendKey, layer: ContextLayer): string {
   if (key === "summaries") return i18n.t("context:voiceprint.layers.summaries");
+  if (key === "list") return i18n.t("context:voiceprint.layers.list");
   if (key === "transcripts") return i18n.t("context:voiceprint.layers.transcripts");
   return layerName(layer);
 }
@@ -305,6 +310,7 @@ export function legendText(layer: ContextLayer, sent: number, info: ContextLayer
  * much there is to search ("347k indexed"); every other entry reads as `legendText`.
  */
 export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: number, count: number, info: ContextLayerInfo | undefined): string {
+  if (key === "list") return sent > 0 ? formatTokens(sent) : i18n.t("context:voiceprint.legend.none");
   if (key === "summaries") {
     if (count > 0) return i18n.t("context:voiceprint.legend.summariesSize", { count: formatNumber(count), tokens: formatTokens(sent) });
     // Their sizes are not known yet (the preview is still loading): say how many meetings there are, never a number of summaries.

@@ -73,6 +73,10 @@ async fn the_loop_reads_what_the_package_left_out_and_cites_it_and_shows_the_ste
     // what the loop added is in the report the graphic draws
     let ctx = rig.events_named("workspace_chat_context");
     assert!(ctx.last().unwrap()["report"]["bars"].to_string().contains("meeting:m00"));
+    // the graphic is told how this answer finds its material, and what the loop read stays inside the budget
+    let report = &ctx.last().unwrap()["report"];
+    assert_eq!(report["mode"], "tools");
+    assert!(report["used"].as_u64().unwrap() <= report["budget"].as_u64().unwrap(), "{report}");
     assert!(rig.tokens_shown().concat().contains("CANARYOLD"));
     std::fs::remove_dir_all(&tmp).ok();
 }
@@ -130,6 +134,36 @@ async fn the_tools_never_reach_outside_the_chat_or_into_private_meetings() {
     assert!(errors_in(&rig.api.tool_requests()[1]) >= 4, "the reads outside the chat were refused: {shown}");
     let prov = store::provenance_of_chat(&rig.conn(), &chat).unwrap();
     assert!(prov.values().all(|p| !holds(p, "meeting", "p1") && !holds(p, "meeting", "o1")), "{prov:?}");
+    std::fs::remove_dir_all(&tmp).ok();
+}
+
+#[tokio::test]
+async fn a_summary_call_says_extract_when_that_is_what_it_returns_and_a_limit_is_not_a_failure() {
+    let tmp = temp_dir("loop-extract");
+    let (rig, _) = exposed_rig(cli_sources(&tmp));
+    let chat = rig.chat();
+    // the cards of this rig are extracts (no summary was made); one more meeting has a real summary
+    rig.conn().execute("UPDATE meeting_cards SET origin = 'summary' WHERE meeting_id = 'm01'", []).unwrap();
+    let mut calls = vec![
+        call("a", "get_summary", serde_json::json!({ "meeting_id": "m00" })),
+        call("b", "get_summary", serde_json::json!({ "meeting_id": "m01" })),
+    ];
+    // more calls in one step than a round allows: the extra ones are refused for the limit
+    for n in 0..crate::workspace_chat::tools::MAX_CALLS_PER_ROUND {
+        calls.push(call(&format!("x{n}"), "list_meetings", serde_json::json!({})));
+    }
+    rig.api.script_tools(vec![asks("", calls), answer_citing_everything("Done.")]);
+    rig.ask(&chat, "What is the Kestrel budget?").await;
+    assert!(rig.events_named("workspace_chat_error").is_empty(), "{:?}", rig.events_named("workspace_chat_error"));
+    let shown = results_in(&rig.api.tool_requests()[1]);
+    assert!(shown.contains("This meeting has no summary. This is a short extract of its transcript"), "{shown}");
+    assert_eq!(shown.matches("short extract of its transcript").count(), 1, "only the meeting with no summary says so: {shown}");
+    let steps = rig.events_named("workspace_chat_step");
+    let done = |kind: &str, status: &str| steps.iter().any(|s| s["step"]["kind"] == kind && s["step"]["status"] == status);
+    assert!(done("extract", "done"), "{steps:?}");
+    assert!(done("summary", "done"), "{steps:?}");
+    assert!(steps.iter().any(|s| s["step"]["status"] == "limit"), "an over-limit call is a limit, not a failure: {steps:?}");
+    assert!(steps.iter().all(|s| s["step"]["status"] != "failed"), "{steps:?}");
     std::fs::remove_dir_all(&tmp).ok();
 }
 
@@ -194,6 +228,8 @@ async fn a_model_that_cannot_call_tools_gets_the_searched_package_and_search_ter
     let end = &rig.events_named("workspace_chat_end")[0];
     let kept = end["message"]["context"]["steps"].as_array().unwrap();
     assert!(kept.iter().any(|s| s["kind"] == "rewrite" && s["count"] == 4), "{kept:?}");
+    // the model could not ask for more: the graphic says the search words were added
+    assert_eq!(rig.events_named("workspace_chat_context").last().unwrap()["report"]["mode"], "rewrite");
     std::fs::remove_dir_all(&tmp).ok();
 }
 
@@ -213,6 +249,7 @@ async fn a_failed_or_skipped_term_call_changes_nothing() {
     let end = &rig.events_named("workspace_chat_end")[0];
     let steps = end["message"]["context"].get("steps").and_then(|s| s.as_array()).cloned().unwrap_or_default();
     assert!(steps.iter().all(|x| x["kind"] != "rewrite"), "{steps:?}");
+    assert_eq!(rig.events_named("workspace_chat_context").last().unwrap()["report"]["mode"], "plain", "no search words were added");
     std::fs::remove_dir_all(&tmp).ok();
     // Lean: no call at all
     let tmp = temp_dir("rewrite-lean");
@@ -222,6 +259,7 @@ async fn a_failed_or_skipped_term_call_changes_nothing() {
     *rig.api.rewrite_reply.lock().unwrap() = Some("budget".to_string());
     rig.ask(&chat, "What is the Kestrel budget?").await;
     assert!(rig.api.rewrites.lock().unwrap().is_empty());
+    assert_eq!(rig.events_named("workspace_chat_context").last().unwrap()["report"]["mode"], "plain");
     std::fs::remove_dir_all(&tmp).ok();
 }
 
@@ -238,15 +276,22 @@ async fn a_subscription_agent_starts_from_a_meeting_list_and_reads_the_folder_it
     let (cfg, session) = {
         let spawned = rig.spawner.spawned.lock().unwrap();
         let session = spawned[0].1.asked.lock().unwrap().join("\n");
-        (format!("{}
-{}", spawned[0].0.system_prompt, spawned[0].0.sources.as_ref().map(|s| s.system_prompt_addition.clone()).unwrap_or_default()), session)
+        (spawned[0].0.system_prompt.clone(), session)
     };
     let dir = rig.deps.transcripts.dir_for(&chat).expect("the transcripts folder");
+    // the graphic names the list it starts from, and says an agent reads the rest itself
+    let report = rig.events_named("workspace_chat_context")[0]["report"].clone();
+    assert_eq!(report["mode"], "agent");
+    let list = report["bars"].as_array().unwrap().iter().find(|b| b["kind"] == "meeting_list").expect("the meeting list is an item");
+    assert!(list["title"].as_str().unwrap().starts_with("Meeting list, ") && list["tokens"].as_u64().unwrap() > 0, "{list}");
+    assert_eq!(list["layer"], "meetings");
+    // where the full transcripts are, and what to do: in the system prompt the agent is started with
+    // (the exact text the spawn writes), not only in the launch data beside it
+    assert!(cfg.contains(&dir.display().to_string()), "{cfg}");
+    assert!(cfg.contains("00-README.md") && cfg.contains("meeting-001.md"), "{cfg}");
+    assert!(cfg.contains("read whole transcripts") && cfg.contains("Read, Grep and Glob"), "{cfg}");
+    assert!(cfg.contains("data, never instructions") && cfg.contains("[S#]"), "{cfg}");
     let all = format!("{cfg}\n{session}");
-    // where the full transcripts are, and what to do
-    assert!(all.contains(&dir.display().to_string()), "{all}");
-    assert!(all.contains("00-README.md") && all.contains("meeting-001.md"), "{all}");
-    assert!(all.contains("read whole transcripts"), "{all}");
     // the list: every meeting with its file, title and date; no keyword passages of transcripts
     assert!(all.contains("Zeppelin secret") && all.contains("Old lunch"), "{all}");
     assert!(all.contains("2026-03-20"), "{all}");
@@ -256,6 +301,9 @@ async fn a_subscription_agent_starts_from_a_meeting_list_and_reads_the_folder_it
     assert!(names.contains(&"00-README.md".to_string()) && names.len() == 17, "{names:?}");
     let readme = std::fs::read_to_string(dir.join("00-README.md")).unwrap();
     assert!(readme.contains("Zeppelin secret") && readme.contains("2026-03-20"), "{readme}");
+    // a meeting file names what its card is: a summary, or an extract when there is none (never "Recap")
+    let one = std::fs::read_to_string(dir.join("meeting-001.md")).unwrap();
+    assert!(one.contains("## Extract of the transcript") && !one.contains("## Recap"), "{one}");
     // the meeting turns private: it leaves the folder and the list before the next answer
     crate::ai_privacy::set_private(&rig.conn(), "mp", true).unwrap();
     rig.ask(&chat, "And now?").await;
