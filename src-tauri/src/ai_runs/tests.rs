@@ -990,6 +990,41 @@ async fn a_memory_run_after_the_meeting_ended_is_not_stale() {
     assert_eq!(err.code, "scope_changed");
 }
 
+#[tokio::test]
+async fn a_provider_that_needs_a_model_and_has_none_is_no_ai_model() {
+    use crate::live_runtime::cheapest::{cheapest, CheapestInput};
+    use crate::live_runtime::llm::{AiRunsFactory, CheapestResolver, LlmFactory, Selection};
+    let r = rig();
+    let factory_with = |provider: &'static str, model: &'static str| {
+        let runs = Arc::new(AiRuns::with_parts(r.api.clone(), r.cli.clone(), r.gate.clone(), r.configs.clone()));
+        let resolver: CheapestResolver = Arc::new(move |p: Option<&str>| {
+            let provider = p.unwrap_or(provider).to_string();
+            Some(cheapest(&CheapestInput { provider: &provider, active_model: model, ..Default::default() }))
+        });
+        AiRunsFactory { runs, resolver }
+    };
+    let none = Selection::default();
+    let no_model = crate::user_error::UserError::new("ai.noProviderSelected").message;
+    // a fresh install: Ollama, empty model
+    let f = factory_with("ollama", "");
+    assert_eq!(f.make(AiPurpose::Memory, "m", &none).err(), Some(no_model.clone()));
+    assert_eq!(f.resolved(&none), Err(no_model.clone()));
+    assert!(f.provider_of(&none).is_none() && f.label(&none).is_none() && f.automatic(None).is_none());
+    // a provider named with no model: the same
+    let named = Selection { provider: Some("lm_studio".into()), ..Default::default() };
+    assert!(f.make(AiPurpose::Memory, "m", &named).is_err());
+    // a model the person chose is kept
+    let chosen = Selection { model: Some("llama3.2:3b".into()), ..Default::default() };
+    assert_eq!(f.resolved(&chosen), Ok("ollama|llama3.2:3b|".to_string()));
+    // a model set up: as before
+    let ok = factory_with("ollama", "llama3.2:3b");
+    assert!(ok.make(AiPurpose::Memory, "m", &none).is_ok());
+    assert_eq!(ok.automatic(None).map(|c| c.model), Some("llama3.2:3b".to_string()));
+    // subscriptions and custom endpoints can run with no model id
+    assert!(factory_with("claude_cli", "").make(AiPurpose::Memory, "m", &none).is_ok());
+    assert!(factory_with("custom", "").make(AiPurpose::Memory, "m", &none).is_ok());
+}
+
 // ---------------------------------------------------------------------------
 // The model lists "Automatic" picks from
 // ---------------------------------------------------------------------------

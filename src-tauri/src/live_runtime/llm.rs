@@ -6,7 +6,7 @@ use crate::live_common::{LlmCall, LlmError, LlmErrorKind, LlmReply, LlmRequest};
 use crate::user_error::UserError;
 use crate::llm::cli_agent::manager::{SessionKey, SessionScope, Tier};
 use crate::llm::provider::CancelToken;
-use crate::live_runtime::cheapest::{explicit_label, CheapestChoice};
+use crate::live_runtime::cheapest::{explicit_label, model_required, CheapestChoice};
 use crate::live_runtime::state::ModelLabel;
 use async_trait::async_trait;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -167,8 +167,14 @@ impl AiRunsFactory {
         match (provider, model) {
             (Some(p), Some(m)) => Ok(ModelSelection::new(p, m, effort)),
             _ => {
-                let c = (self.resolver)(provider).ok_or_else(|| UserError::new("ai.noProviderSelected").message)?;
-                let model = model.map(str::to_string).unwrap_or(c.model);
+                let no_model = || UserError::new("ai.noProviderSelected").message;
+                let c = (self.resolver)(provider).ok_or_else(no_model)?;
+                let model = model.map(str::to_string).unwrap_or_else(|| c.model.clone());
+                // Ollama with no model chosen (a fresh install) cannot answer: no AI model, said so,
+                // before any request goes out.
+                if model_required(&c.provider) && model.trim().is_empty() {
+                    return Err(no_model());
+                }
                 Ok(ModelSelection::new(&c.provider, &model, effort.or(c.effort.as_deref())))
             }
         }
@@ -193,7 +199,8 @@ impl LlmFactory for AiRunsFactory {
     }
 
     fn automatic(&self, provider: Option<&str>) -> Option<CheapestChoice> {
-        (self.resolver)(provider)
+        // a choice with no model id behind it is "no AI model", not a label to show
+        (self.resolver)(provider).filter(CheapestChoice::usable)
     }
 
     fn provider_of(&self, sel: &Selection) -> Option<String> {

@@ -243,7 +243,8 @@ fn selection_for(state: &AppState) -> Option<ModelSelection> {
         cli_fast: fast.as_ref().map(|c| (c.fast_model.as_str(), c.fast_effort.as_str())),
         priced: &priced,
     });
-    Some(ModelSelection::new(&c.provider, &c.model, c.effort.as_deref()))
+    // Ollama with no model chosen (a fresh install): no model, no title request
+    c.usable().then(|| ModelSelection::new(&c.provider, &c.model, c.effort.as_deref()))
 }
 
 /// Asks the user's model for a title and, if the meeting's title is still
