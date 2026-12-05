@@ -131,7 +131,7 @@ Chat can use any provider you have set up. It doesn't use the one that answers l
 
 | Provider | Finds | Tools |
 |----------|-------|-------|
-| Ollama, LM Studio, a custom server, OpenAI, Anthropic, Gemini, Groq, OpenRouter | Passages NexQ found | None. If the workspace has tools (MCP servers), the box says the model can't use them |
+| Ollama, LM Studio, a custom server, OpenAI, Anthropic, Gemini, Groq, OpenRouter | Passages NexQ found. A model that can use tools also looks things up itself with NexQ's read-only tools (list meetings, search, read a transcript, a file or a summary) in 1, 3 or 6 rounds (**Lean**, **Balanced**, **Deep**). A model without tools gets an extra search-words step instead | None. If the workspace has tools (MCP servers), the box says the model can't use them |
 | Claude (subscription) | Passages, plus it can open files in the workspace's folders and meeting files | Read-only tools run. Tools that could change something ask you first (see below) |
 | Codex, Antigravity (subscriptions) and OpenCode (Beta) | Passages, plus the same folders and meeting files, read through NexQ's own read-only notes tool | Tools that could change something are off, and the box says so. Read-only tools still run |
 

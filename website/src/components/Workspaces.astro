@@ -16,6 +16,11 @@
  *       src-tauri/src/live_runtime/mod.rs (the brief rides in every live answer; notes only in Recap and Follow-Up)
  *   memory: five kinds, suggested then saved by you, link to the moment ....... memory.md, src/memory/
  *   library, Knowledge and Tools pills (Tools start off) .................... library.md, src/stores/sourcesStore.ts
+ *   3.4.0 chat that looks things up itself, and each step shown .............. CHANGELOG.md 3.4.0 ("tool calling for API and local models", "step trace"),
+ *       src/i18n/locales/en/chat.json steps.help (a subscription agent reads your meetings and folders itself; an API or local model that can
+ *       call tools asks NexQ for more; other models get extra search words), src-tauri/src/workspace_chat/tools.rs (read-only tools)
+ *   3.4.0 context view before you ask .......................................... workspace-chat.md "See what it saw" ("What the next answer will see")
+ *   3.4.0 vocabulary per workspace ............................................. vocabulary.md "Every meeting or one workspace"
  */
 import { SECTION, doc } from '../data/site';
 import { GUIDES } from '../data/guides';
@@ -54,7 +59,7 @@ const need = (slug: string) => {
     <div class="ws-lead" data-reveal>
       <ul class="ws-facts">
         <li>
-          Each workspace has its own <strong>meetings, chats, Library, instructions, talking points and memory</strong>.
+          Each workspace has its own <strong>meetings, chats, Library, instructions, talking points, memory and vocabulary</strong>.
           Every workspace gets its own waveform mark, and each meeting is a bar: taller is longer.
         </li>
         <li>
@@ -75,7 +80,11 @@ const need = (slug: string) => {
           Ask across a workspace’s meetings, documents and folders. Every answer cites its sources, and a click opens the meeting at the moment it came from.
         </p>
         <ul class="ws-facts">
-          <li>The context view shows what the next answer will see, and what it only searched.</li>
+          <li>The context view shows what the next answer will see, even before you ask, and what it only searched.</li>
+          <li>
+            A model that can call tools looks further itself, with read-only tools, and every step it takes is shown. A Claude or
+            ChatGPT plan reads your meetings and folders itself. Other models get extra search words first.
+          </li>
           <li>
             Lean, Balanced and Deep set how much material goes in. The room follows the model’s window and never takes more than 60 percent of it.
           </li>

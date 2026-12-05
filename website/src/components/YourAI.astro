@@ -17,6 +17,10 @@
  *   thinking per provider ...... CHANGELOG.md 2.40.0 (L29), src/settings/ThinkingSettings.tsx,
  *                                src/lib/llmRequestOptions.ts:4-9 (Auto, Off, Low, High; Claude has its own)
  *
+ * 3.4.0: Orukeet (a second model under Parakeet) and GigaAM v4 as local engines: docs/user-guide/ai-providers.md (STT table, "GigaAM Streaming (Russian and
+ *   English)"), notes in data/site.ts. The model list: src/i18n/locales/en/models.json (manager: download, activate, delete; toolbar: language and Live or
+ *   Files only filters; speed: "Check speed on this PC"), CHANGELOG.md 3.4.0 ("Published accuracy with one link per source"). Codex on a Mac: ai-providers.md L134.
+ *
  * "Other AI apps" block (3.2.0): docs/user-guide/other-ai-apps.md
  *   which apps ................. intro and the "Add NexQ to an app" table; src-tauri/src/mcp_install/mod.rs:43 (ALL_APPS)
  *   MCP server that comes with NexQ  intro ("nexq.exe --mcp")
@@ -37,6 +41,8 @@ const tr = (w: string[]): Row[] => TRANSLATION_PROVIDERS.filter((p) => w.include
 
 // Short notes shown next to a name (the long ones in site.ts are for tooltips and the FAQ).
 const SHORT: Record<string, string> = {
+  Parakeet: 'includes Orukeet',
+  GigaAM: 'Russian and English',
   'ORT Streaming': 'includes Nemotron',
   'Whisper.cpp': 'recordings only',
   'Windows Speech': 'no key, but online, Windows, your mic only',
@@ -61,7 +67,8 @@ const POSITIONS = [
     label: 'All on this computer',
     tag: 'Stays here',
     verdict: 'Your audio and words stay on this computer.',
-    detail: 'Download the models once, and it all works offline.',
+    detail:
+      'Download the models once, and it all works offline. The model list shows each one’s license, languages and published accuracy, and can time a model on your PC.',
     nodes: [
       { title: 'Speech engine', sub: 'on this computer', where: 'here' },
       { title: 'AI model', sub: 'on this computer', where: 'here' },
