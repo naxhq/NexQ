@@ -11,6 +11,8 @@ pub mod cluster;
 pub mod embedder;
 #[cfg(test)]
 mod eval;
+#[cfg(test)]
+mod eval_fusion;
 pub mod fbank;
 pub mod fusion;
 pub mod live;
