@@ -140,7 +140,7 @@ Each card in **Settings > Audio & Devices** has a **Language** menu. It starts o
 
 ## Speakers
 
-**Settings > Audio & Devices > Speakers** has one switch, **Tell speakers apart** (off by default). It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
+**Settings > Audio & Devices > Speakers** has the switch **Tell speakers apart** (off by default). A second switch under it, [Recognize people I've named](#recognize-people), is off by default too. It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
 
 Under the switch, **How** picks who does the work:
 
