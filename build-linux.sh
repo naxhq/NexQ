@@ -83,6 +83,8 @@ for bin in node npm cargo; do
 done
 command -v cmake >/dev/null 2>&1 || \
   echo "⚠ cmake not found — whisper/opus (local models) may fail to build. Install it with your package manager."
+command -v unzip >/dev/null 2>&1 || \
+  echo "⚠ unzip not found — ONNX Runtime can't fall back to its NuGet package if the GitHub download fails."
 command -v pkg-config >/dev/null 2>&1 && ! pkg-config --exists webkit2gtk-4.1 libpipewire-0.3 dbus-1 2>/dev/null && \
   echo "⚠ WebKitGTK 4.1, PipeWire or D-Bus development files are missing — see docs/DEVELOPMENT.md for the packages."
 

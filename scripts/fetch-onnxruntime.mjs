@@ -155,15 +155,23 @@ export async function downloadRuntimeArchive({ primary, fallback, fetchImpl = fe
   return { bytes: verifyChecksum(primary.url, primaryBytes, primary.sha256), source: "primary" };
 }
 
-/** Extract one exact archive member using the system tar implementation. */
+/**
+ * Extract one exact archive member with the system tools: tar, which is bsdtar on
+ * Windows and macOS and reads ZIPs too, and unzip for ZIPs on Linux, where tar is
+ * GNU tar and can't.
+ */
 export function extractArchiveMember({ archivePath, destination, member, format, platform, extractionDir, execFileSyncImpl = execFileSync }) {
   if (!extractionDir) throw new Error("extractArchiveMember needs an extractionDir");
-  // Use Windows' system bsdtar so Git Bash's GNU tar cannot intercept ZIP extraction.
-  const tar = platform === "win32"
-    ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
-    : "tar";
-  const formatArgs = format === "tgz" ? ["-xzf"] : ["-xf"];
-  execFileSyncImpl(tar, [...formatArgs, archivePath, "-C", extractionDir, member], { stdio: "inherit" });
+  if (format === "zip" && platform === "linux") {
+    execFileSyncImpl("unzip", ["-q", "-o", archivePath, member, "-d", extractionDir], { stdio: "inherit" });
+  } else {
+    // Use Windows' system bsdtar so Git Bash's GNU tar cannot intercept ZIP extraction.
+    const tar = platform === "win32"
+      ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+      : "tar";
+    const formatArgs = format === "tgz" ? ["-xzf"] : ["-xf"];
+    execFileSyncImpl(tar, [...formatArgs, archivePath, "-C", extractionDir, member], { stdio: "inherit" });
+  }
   const extractedPath = join(extractionDir, ...member.split("/"));
   copyFileSync(extractedPath, destination);
 }

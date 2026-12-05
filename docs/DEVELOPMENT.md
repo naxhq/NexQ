@@ -29,17 +29,17 @@ Everything you need to build, run, test and debug NexQ locally. For how the code
   ```bash
   sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
     libpipewire-0.3-dev libspa-0.2-dev libdbus-1-dev libasound2-dev libssl-dev \
-    clang libclang-dev cmake ninja-build build-essential pkg-config
+    clang libclang-dev cmake ninja-build build-essential pkg-config unzip
   ```
   Fedora:
   ```bash
   sudo dnf install webkit2gtk4.1-devel gtk3-devel libappindicator-gtk3-devel librsvg2-devel \
-    pipewire-devel dbus-devel alsa-lib-devel openssl-devel clang-devel cmake ninja-build
+    pipewire-devel dbus-devel alsa-lib-devel openssl-devel clang-devel cmake ninja-build unzip
   ```
   Arch and its derivatives (CachyOS, EndeavourOS, Manjaro):
   ```bash
   sudo pacman -S --needed webkit2gtk-4.1 gtk3 libayatana-appindicator librsvg pipewire dbus \
-    alsa-lib openssl clang cmake ninja base-devel
+    alsa-lib openssl clang cmake ninja base-devel unzip
   ```
 - PipeWire 0.3.53 or newer, which is why Ubuntu 22.04 is too old: the "Them" side is recorded through PipeWire (an input stream on the selected output records what plays to it). Without a running PipeWire, NexQ falls back to ALSA and can't record the other side.
 - A Secret Service (GNOME Keyring, KWallet or KeePassXC) for saving API keys.

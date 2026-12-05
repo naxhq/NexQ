@@ -122,6 +122,28 @@ describe("extractArchiveMember", () => {
     }
   });
 
+  it("extracts the Linux library from the NuGet package with unzip, which GNU tar can't read", () => {
+    const member = "runtimes/linux-x64/native/libonnxruntime.so";
+    const tmp = mkdtempSync(join(tmpdir(), "nexq-ort-test-"));
+    const archivePath = join(tmp, "ort.nupkg");
+    const destination = join(tmp, "staged-library");
+    const execFileSyncImpl = vi.fn(() => {
+      const extracted = join(tmp, ...member.split("/"));
+      mkdirSync(dirname(extracted), { recursive: true });
+      writeFileSync(extracted, "native runtime");
+    });
+
+    try {
+      extractArchiveMember({ archivePath, destination, member, format: "zip", platform: "linux", extractionDir: tmp, execFileSyncImpl });
+      expect(execFileSyncImpl).toHaveBeenCalledExactlyOnceWith(
+        "unzip", ["-q", "-o", archivePath, member, "-d", tmp], { stdio: "inherit" },
+      );
+      expect(readFileSync(destination, "utf8")).toBe("native runtime");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it("needs to be told where to extract", () => {
     expect(() =>
       extractArchiveMember({ archivePath: "a.zip", destination: "out", member: "m", format: "zip", platform: "win32" }),
