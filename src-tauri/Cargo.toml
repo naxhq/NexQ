@@ -127,6 +127,15 @@ windows = { version = "0.62", features = [
     "Win32_System_Registry",
 ] }
 
+# Linux-specific
+[target.'cfg(target_os = "linux")'.dependencies]
+# PipeWire host (falls back to ALSA when PipeWire isn't running). An input stream
+# on a sink records what plays to it, which is how the "Them" side is captured.
+cpal = { version = "0.18", features = ["pipewire"] }
+# Secret Service (GNOME Keyring, KWallet, KeePassXC) for API keys
+# (src/credentials/linux_secret_service.rs).
+dbus-secret-service = { version = "4", features = ["crypto-rust"] }
+
 # macOS-specific
 [target.'cfg(target_os = "macos")'.dependencies]
 cpal = "0.18"

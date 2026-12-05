@@ -180,6 +180,11 @@ it("leaves the Assist shortcut to the overlay", async () => {
 });
 
 describe("capture screen shortcut", () => {
+  // Capturing is Windows only: pin the platform so the tests don't follow the host's.
+  beforeEach(() => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+  });
+
   async function overlayWithProvider(provider: LLMProviderType) {
     const overlay = await mountWindow("overlay");
     const { DEFAULT_CAPTURE_SHORTCUT, useConfigStore } = await import("../stores/configStore");
@@ -275,6 +280,13 @@ describe("capture screen shortcut", () => {
 
   it("is not registered on macOS (Windows only for now)", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)");
+    const { overlay, key } = await overlayWithProvider("claude_cli");
+    act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(shortcuts.has(key)).toBe(false);
+  });
+  it("is not registered on Linux (Windows only for now)", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
     const { overlay, key } = await overlayWithProvider("claude_cli");
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
     await new Promise((r) => setTimeout(r, 30));

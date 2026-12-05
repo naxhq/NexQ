@@ -1,0 +1,33 @@
+{
+  "bundle": {
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage"
+    ],
+    "category": "Productivity",
+    "resources": {
+      "ort/libonnxruntime.so": "libonnxruntime.so",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libpipewire-0.3-0",
+          "libdbus-1-3"
+        ],
+        "section": "utils"
+      },
+      "rpm": {
+        "depends": [
+          "pipewire-libs",
+          "dbus-libs"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "createUpdaterArtifacts": true
+  }
+}

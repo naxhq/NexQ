@@ -343,7 +343,7 @@ impl Notes {
         let segments = split_segments(rel)?;
         let mut joined = root.path.clone();
         for seg in &segments {
-            joined.push(seg);
+            joined = child_ignoring_case(&joined, seg);
         }
         let real = real_path(&joined)?;
         self.check_below(root, &real)?;
@@ -534,6 +534,29 @@ fn is_note_name(name: &str) -> bool {
         .is_some_and(|e| NOTE_EXTENSIONS.iter().any(|n| e.eq_ignore_ascii_case(n)))
 }
 
+/// `dir/seg`, or else the one entry of `dir` whose name is `seg` in another
+/// case. Note paths ignore case on every platform, as Windows and macOS file
+/// systems already do; on Linux's case-sensitive ones the match is made here.
+/// Two entries that differ only in case leave the exact (missing) path. The
+/// result still goes through the canonical containment checks.
+fn child_ignoring_case(dir: &Path, seg: &str) -> PathBuf {
+    let exact = dir.join(seg);
+    if std::fs::symlink_metadata(&exact).is_ok() {
+        return exact;
+    }
+    let wanted = seg.to_lowercase();
+    let mut matches = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().to_lowercase() == wanted)
+        .map(|e| e.path());
+    match (matches.next(), matches.next()) {
+        (Some(only), None) => only,
+        _ => exact,
+    }
+}
+
 #[cfg(windows)]
 fn attributes(meta: &std::fs::Metadata) -> u32 {
     use std::os::windows::fs::MetadataExt;
@@ -696,6 +719,21 @@ mod tests {
         assert!(out.lines().filter(|l| l.contains(": line")).count() <= MAX_SEARCH_RESULTS, "{out}");
         assert!(out.contains("search stopped"), "{out}");
         assert!(out.len() <= MAX_SEARCH_OUTPUT_BYTES + 200);
+    }
+
+    /// On a case-sensitive file system, two names that differ only in case
+    /// are both reachable exactly, and another spelling picks neither.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn read_ignores_case_only_when_one_name_matches() {
+        let t = Tree::new("casepair");
+        let n = t.notes();
+        std::fs::write(t.0.join("notes").join("Plan.md"), "upper").unwrap();
+        std::fs::write(t.0.join("notes").join("plan.md"), "lower").unwrap();
+        assert_eq!(n.read("Plan.md").unwrap(), "upper");
+        assert_eq!(n.read("plan.md").unwrap(), "lower");
+        assert!(n.read("PLAN.md").is_err());
+        assert!(n.read("A.MD").unwrap().starts_with("Alpha plan"));
     }
 
     #[test]

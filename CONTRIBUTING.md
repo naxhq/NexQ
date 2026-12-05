@@ -25,7 +25,7 @@ By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 You do not need to write Rust to help.
 
 - **Report bugs.** Use the [bug report form](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml). Your NexQ version, OS, providers and log make a bug fixable: copy the log from **Settings → About → Diagnostics** ([details](docs/user-guide/troubleshooting.md#collecting-logs-for-a-bug-report)).
-- **Test on macOS.** macOS support (Apple Silicon) is in beta. Real-world reports on different Macs, audio setups and meeting apps are very valuable.
+- **Test on macOS or Linux.** macOS (Apple Silicon) and Linux (x86_64) support are in beta. Real-world reports on different Macs, distributions, desktops (GNOME, KDE, Wayland or X11), audio setups and meeting apps are very valuable.
 - **Improve the docs.** The [user guide](docs/user-guide/) and developer docs ([architecture](docs/ARCHITECTURE.md), [development](docs/DEVELOPMENT.md)) always need clearer steps and fresh screenshots.
 - **Suggest features.** Use the [feature request form](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and describe the problem before the solution.
 - **Translate NexQ.** Adding a language is a folder of JSON files and one command, and you can send it one screen at a time. See [Adding a language](docs/contributing-translations.md).
@@ -40,12 +40,12 @@ For larger changes (a new provider, a new window, a database migration, or anyth
 
 ### Prerequisites
 
-| | Windows 10 / 11 | macOS (Apple Silicon) |
-|---|---|---|
-| Node.js | 20+ | 20+ |
-| Rust | stable via [rustup](https://rustup.rs/) | stable via rustup |
-| Platform SDK | [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on Windows 11) and the MSVC build tools | Xcode Command Line Tools: `xcode-select --install` |
-| Native build tools | CMake, Ninja and LLVM (needed by whisper.cpp) | CMake: `brew install cmake` |
+| | Windows 10 / 11 | macOS (Apple Silicon) | Linux (x86_64) |
+|---|---|---|---|
+| Node.js | 20+ | 20+ | 20+ |
+| Rust | stable via [rustup](https://rustup.rs/) | stable via rustup | stable via rustup |
+| Platform SDK | [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on Windows 11) and the MSVC build tools | Xcode Command Line Tools: `xcode-select --install` | WebKitGTK 4.1, PipeWire and D-Bus development packages ([list](docs/DEVELOPMENT.md#linux-x86_64)) |
+| Native build tools | CMake, Ninja and LLVM (needed by whisper.cpp) | CMake: `brew install cmake` | CMake and clang |
 
 On Windows, install the native tools with:
 
@@ -69,6 +69,8 @@ npx tauri dev
 `npx tauri dev` stages ONNX Runtime (`scripts/fetch-onnxruntime.mjs`), starts the Vite dev server on port 5173, compiles the Rust backend and opens the app. Frontend changes hot-reload; Rust changes trigger a rebuild. The first Rust build takes a while because whisper.cpp is compiled from source.
 
 On macOS, run `source scripts/macos-env.sh` once per shell before `npx tauri dev` (it overrides the Windows libclang/CMake defaults). `./build-mac.sh` builds the `.app` and `.dmg` and installs to `/Applications`; run `./build-mac.sh --help` for options.
+
+On Linux, run `source scripts/linux-env.sh` once per shell before `npx tauri dev`. `./build-linux.sh` builds the `.deb`, `.rpm` and AppImage and installs the AppImage for your user; run `./build-linux.sh --help` for options.
 
 More detail, including debugging and log locations, is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
@@ -150,7 +152,7 @@ Please include before/after screenshots for any visual change. The full design c
 - **Two-party audio:** "You" (mic) and "Them" (system audio) are independent streams with separate STT providers, mute controls and levels. Changes must handle both.
 - **Web Speech hot-swap:** recreating `SpeechRecognition` mid-session breaks the browser API. Stop cleanly before switching.
 - **RAG is async:** indexing reports progress via `rag_index_progress` events and must never block the UI thread.
-- **Platform code:** gate OS-specific Rust with `#[cfg(target_os = "...")]` and keep both Windows and macOS compiling.
+- **Platform code:** gate OS-specific Rust with `#[cfg(target_os = "...")]` and keep Windows, macOS and Linux compiling.
 
 ## Testing
 
@@ -163,7 +165,7 @@ npm run build                    # tsc + Vite production build
 cd src-tauri && cargo test --lib # Rust unit tests
 ```
 
-CI runs on pull requests to `main` that change more than docs or the website. The Windows job builds and tests the frontend, and both the Windows and macOS jobs run `cargo check` and `cargo test --lib`.
+CI runs on pull requests to `main` that change more than docs or the website. The Windows job builds and tests the frontend, and the Windows, macOS and Linux jobs run `cargo check` and `cargo test --lib`.
 
 - Add or update tests for behavior you change. Frontend tests live next to the code (`*.test.ts` / `*.test.tsx`); Rust tests are `#[cfg(test)]` modules in the same file.
 - For audio, STT and overlay changes, also do a manual smoke test with `npx tauri dev` and describe what you tested in the PR.
@@ -200,7 +202,7 @@ We use [Conventional Commits](https://www.conventionalcommits.org/). The changel
 
 A breaking change uses `feat!:` or a `BREAKING CHANGE:` footer and triggers a major bump.
 
-Common scopes: `stt`, `llm`, `claude`, `audio`, `overlay`, `launcher`, `settings`, `intelligence`, `rag`, `context`, `calllog`, `translation`, `meetings`, `db`, `updater`, `tray`, `ui`, `macos`, `build`.
+Common scopes: `stt`, `llm`, `claude`, `audio`, `overlay`, `launcher`, `settings`, `intelligence`, `rag`, `context`, `calllog`, `translation`, `meetings`, `db`, `updater`, `tray`, `ui`, `macos`, `linux`, `build`.
 
 ```
 feat(stt): add Deepgram Nova-3 provider
