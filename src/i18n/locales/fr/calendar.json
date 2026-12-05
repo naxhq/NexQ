@@ -1,16 +1,16 @@
 {
   "title": "Calendrier",
-  "intro": "Collez le lien secret d'un calendrier. Quand une réunion démarre, NexQ la nomme d'après l'événement et mémorise qui était invité, et l'écran d'accueil affiche votre prochaine réunion avec un bouton Rejoindre. NexQ lit le lien toutes les 15 minutes, selon vos paramètres réseau. Pas de connexion, pas de rappels, et rien d'autre ne quitte votre ordinateur. Le lien est conservé dans le Gestionnaire d'informations d'identification de Windows, pas dans les paramètres.",
+  "intro": "Collez le lien secret d'un calendrier. Quand une réunion démarre, NexQ la nomme d'après l'événement et mémorise qui était invité, et l'écran d'accueil affiche votre prochaine réunion avec un bouton Rejoindre. NexQ lit le lien toutes les 15 minutes, selon vos paramètres réseau. Pas de connexion, pas de rappels, et rien d'autre ne quitte votre ordinateur. Le lien est conservé {{store}}, pas dans les paramètres.",
   "list": "Calendriers",
   "remove": "Retirer",
   "removeNamed": "Retirer le calendrier {{name}}",
   "removeHelpLabel": "le retrait d'un calendrier",
-  "removeHelp": "Oublie ce calendrier et supprime son lien du Gestionnaire d'informations d'identification de Windows. Les réunions déjà nommées d'après lui gardent leur nom.",
+  "removeHelp": "Oublie ce calendrier et supprime son lien {{storeFrom}}. Les réunions déjà nommées d'après lui gardent leur nom.",
   "link": {
     "label": "Lien du calendrier",
     "description": "L'adresse ICS secrète de votre calendrier.",
     "full": "Vous pouvez ajouter jusqu'à {{max}} calendriers. Retirez-en un pour en ajouter un autre.",
-    "help": "L'adresse secrète (un lien ICS) d'un calendrier. NexQ la lit pour nommer vos réunions et afficher la prochaine. Toute personne qui a le lien peut lire ce calendrier : NexQ le conserve donc dans le Gestionnaire d'informations d'identification de Windows et ne l'affiche plus jamais, seulement une courte forme masquée.",
+    "help": "L'adresse secrète (un lien ICS) d'un calendrier. NexQ la lit pour nommer vos réunions et afficher la prochaine. Toute personne qui a le lien peut lire ce calendrier : NexQ le conserve donc {{store}} et ne l'affiche plus jamais, seulement une courte forme masquée.",
     "default": "Aucun calendrier"
   },
   "add": "Ajouter",

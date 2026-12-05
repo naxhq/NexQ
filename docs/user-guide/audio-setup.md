@@ -7,7 +7,7 @@ NexQ uses a dual-party audio model to capture and transcribe both sides of a con
 NexQ captures two independent audio streams:
 
 - **"You" channel** -- your microphone, capturing your voice
-- **"Them" channel** -- system output capture (WASAPI on Windows, Core Audio taps on macOS 14.2+), capturing remote participants
+- **"Them" channel** -- system output capture (WASAPI on Windows, Core Audio taps on macOS 14.2+, PipeWire on Linux), capturing remote participants
 
 Each channel has its own:
 - Audio device selection
@@ -56,6 +56,7 @@ NexQ records the audio playing through your selected output device, including Zo
 
 - **Windows 10 and 11:** native WASAPI loopback.
 - **macOS 14.2 and later:** a native Core Audio tap on the selected output. The input and output of the same audio interface remain independent.
+- **Linux (beta):** PipeWire records what plays to the selected output. Most distributions since 2022 run PipeWire (with `pipewire-pulse` in place of PulseAudio). Without it, NexQ falls back to ALSA and can't record the other side.
 - **No virtual cable required** on these platforms.
 - **macOS permissions:** grant NexQ microphone and system-audio recording access in **System Settings > Privacy & Security**. Reopen NexQ if macOS requests it.
 - **Older macOS:** native output capture is unavailable. A virtual loopback device exposed as an input can be selected instead.

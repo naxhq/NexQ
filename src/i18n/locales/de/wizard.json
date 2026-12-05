@@ -202,10 +202,10 @@
       "groq": "Sendet Ihre Fragen und den Meeting-Text für eine Antwort an die Server von Groq. Braucht Ihren eigenen Groq-API-Schlüssel."
     },
     "apiKey": "API-Schlüssel",
-    "apiKeyHelp": "Ihr Schlüssel für diesen Anbieter. NexQ bewahrt ihn in der Windows-Anmeldeinformationsverwaltung auf diesem PC auf und sendet ihn nur an diesen Anbieter.",
+    "apiKeyHelp": "Ihr Schlüssel für diesen Anbieter. NexQ bewahrt ihn {{store}} auf diesem PC auf und sendet ihn nur an diesen Anbieter.",
     "showKey": "API-Schlüssel anzeigen",
     "hideKey": "API-Schlüssel ausblenden",
-    "keyStored": "In der Windows-Anmeldeinformationsverwaltung auf diesem PC gespeichert",
+    "keyStored": "Gespeichert {{store}} auf diesem PC",
     "test": "Verbindung testen",
     "testHelp": "Sendet eine winzige Testanfrage an den Anbieter, um zu prüfen, ob der Schlüssel funktioniert. Aus einem Meeting wird nichts gesendet.",
     "loadModels": "Modelle laden",

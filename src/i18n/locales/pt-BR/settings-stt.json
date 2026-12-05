@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "Chave de API",
     "labelOptional": "Chave de API deste servidor (opcional)",
-    "help": "Sua chave para este provedor. Ela fica no Gerenciador de Credenciais do Windows neste PC, e Salvar e testar a verifica antes de salvá-la.",
-    "helpOptional": "Só é necessária se o seu servidor pedir uma. Ela fica no Gerenciador de Credenciais do Windows neste PC.",
+    "help": "Sua chave para este provedor. Ela fica {{store}} neste PC, e Salvar e testar a verifica antes de salvá-la.",
+    "helpOptional": "Só é necessária se o seu servidor pedir uma. Ela fica {{store}} neste PC.",
     "default": "Não definida",
     "show": "Mostrar chave de API",
     "hide": "Ocultar chave de API",

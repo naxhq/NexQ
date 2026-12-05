@@ -11,6 +11,8 @@ import { useConfigStore } from "../stores/configStore";
 import { useToastStore } from "../stores/toastStore";
 
 const NOTE = /can't read images/i;
+const WINDOWS_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+const LINUX_UA = "Mozilla/5.0 (X11; Linux x86_64)";
 
 beforeEach(() => {
   useConfigStore.setState({
@@ -25,6 +27,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("StealthSettings capture shortcut row", () => {
+  // Capturing is Windows only: pin the platform so the tests don't follow the host's.
+  beforeEach(() => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS_UA);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("shows the shortcut and no note while the AI can read images", () => {
     render(<StealthSettings />);
     expect(screen.getByText("Capture screen into Ask")).toBeTruthy();
@@ -68,6 +78,12 @@ describe("StealthSettings capture shortcut row", () => {
     render(<StealthSettings />);
     expect(screen.queryByText("Capture screen into Ask")).toBeNull();
     vi.restoreAllMocks();
+  });
+
+  it("is not offered on Linux, where capturing isn't supported yet", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX_UA);
+    render(<StealthSettings />);
+    expect(screen.queryByText("Capture screen into Ask")).toBeNull();
   });
 
   it("Reset applies the same collision check: a default another action took is refused, nothing saved", () => {

@@ -80,5 +80,17 @@
     "copy": "Copiar",
     "paste": "Pegar",
     "selectAll": "Seleccionar todo"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "en el Administrador de credenciales de Windows",
+      "mac": "en el Llavero de macOS",
+      "linux": "en el llavero del sistema (Secret Service)"
+    },
+    "from": {
+      "windows": "del Administrador de credenciales de Windows",
+      "mac": "del Llavero de macOS",
+      "linux": "del llavero del sistema (Secret Service)"
+    }
   }
 }

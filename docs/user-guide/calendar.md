@@ -39,7 +39,7 @@ If a read fails, the last good events stay and the status line says what happene
 
 ## Privacy
 
-- **The link is a secret.** Anyone who has it can read that calendar. NexQ keeps it in the Windows Credential Manager, not in your settings files, and never writes it to its log or to an error message. The settings page only ever shows a masked form.
+- **The link is a secret.** Anyone who has it can read that calendar. NexQ keeps it in the Windows Credential Manager (the macOS Keychain or the Linux Secret Service on those systems), not in your settings files, and never writes it to its log or to an error message. The settings page only ever shows a masked form.
 - **What leaves your computer.** Only the request for the calendar file, through your network settings (proxy included), to the address you pasted. NexQ sends no sign-in and nothing about you or your meetings.
 - **What is kept.** The events are held in memory for the window above. A meeting that was named from an event keeps that event's title, time, people and join link with the meeting.
 - **If the link gets out,** reset it in the calendar's own settings, then remove it here and paste the new one.

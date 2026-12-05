@@ -76,5 +76,17 @@
     "copy": "Kopieren",
     "paste": "Einfügen",
     "selectAll": "Alles auswählen"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "in der Windows-Anmeldeinformationsverwaltung",
+      "mac": "im macOS-Schlüsselbund",
+      "linux": "im Schlüsselbund des Systems (Secret Service)"
+    },
+    "from": {
+      "windows": "aus der Windows-Anmeldeinformationsverwaltung",
+      "mac": "aus dem macOS-Schlüsselbund",
+      "linux": "aus dem Schlüsselbund des Systems (Secret Service)"
+    }
   }
 }

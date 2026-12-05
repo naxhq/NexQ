@@ -16,7 +16,7 @@ export const DOCS = `${REPO}/tree/main/docs/user-guide`;
 /** Link to a user-guide page, e.g. doc('keyboard-shortcuts'). */
 export const doc = (name: string) => `${REPO}/blob/main/docs/user-guide/${name}.md`;
 
-export const SITE_TITLE = 'NexQ: Open-Source AI Meeting Assistant for Windows and Mac';
+export const SITE_TITLE = 'NexQ: Open-Source AI Meeting Assistant for Windows, Mac and Linux';
 // Keep at or under 160 characters (checked at build time in Layout.astro).
 export const SITE_DESCRIPTION =
   'Free, open-source meeting assistant with a workspace for every client or class. Hears both sides of a call and answers from your notes. No bot joins.';
@@ -319,7 +319,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Which platforms are supported?',
-    a: 'Windows 10 and 11 (x64), with a per-user installer that needs no admin rights. macOS on Apple Silicon is available as a beta. Intel Macs and Linux are not supported yet. Contributions are welcome. Detecting calls so NexQ can offer to start is Windows only for now.',
+    a: 'Windows 10 and 11 (x64), with a per-user installer that needs no admin rights. macOS on Apple Silicon and Linux (x86_64) are available as betas. Intel Macs are not supported yet. Contributions are welcome. Detecting calls so NexQ can offer to start is Windows only for now.',
   },
   {
     q: 'Do I need an API key?',
@@ -341,6 +341,10 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Why does my Mac say NexQ can’t be opened?',
     a: 'The macOS beta is not notarized, so Gatekeeper blocks the first launch. After you drag NexQ into Applications, run xattr -cr /Applications/NexQ.app once, then open it.',
+  },
+  {
+    q: 'How do I install the Linux beta?',
+    a: 'You need Ubuntu 24.04 or later, Debian 13 or later, Fedora 40 or later, or another system with glibc 2.39 or newer. On the release page pick the AppImage, the .deb or the .rpm. For the AppImage, run chmod +x on it and start it. Only the AppImage updates itself; a .deb or .rpm updates when you install the newer package. NexQ needs PipeWire for the other side of the call and a keyring such as GNOME Keyring or KWallet for your API keys. Meeting detection, Hide from screen share and capturing the screen into Ask are not on Linux yet.',
   },
   {
     q: 'What happens to my meetings when I update to 3.0?',

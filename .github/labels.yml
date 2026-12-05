@@ -88,6 +88,9 @@
 - name: "platform: macos"
   color: "555555"
   description: Specific to macOS (Apple Silicon)
+- name: "platform: linux"
+  color: "fcc624"
+  description: Specific to Linux (x86_64)
 
 # ── Area ──────────────────────────────────────────────────────────────────────
 - name: "area: stt"

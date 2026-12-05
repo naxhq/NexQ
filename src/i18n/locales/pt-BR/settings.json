@@ -198,7 +198,7 @@
     "password": {
       "label": "Senha",
       "description": "A senha fica no armazenamento de credenciais do sistema, não nas configurações.",
-      "help": "Salva no Gerenciador de Credenciais do Windows quando você sai do campo, nunca no arquivo de configurações do NexQ. O NexQ não consegue mostrá-la de volta.",
+      "help": "Salva {{store}} quando você sai do campo, nunca no arquivo de configurações do NexQ. O NexQ não consegue mostrá-la de volta.",
       "saved": "Salva. Digite para substituir",
       "remove": "Remover a senha salva",
       "saveFailed": "Não foi possível salvar a senha: {{error}}",
@@ -246,6 +246,7 @@
   },
   "detection": {
     "unsupported": "Disponível no Windows por enquanto; o suporte ao macOS está chegando.",
+    "unsupportedLinux": "Ainda não disponível no Linux. Por enquanto disponível no Windows.",
     "policy": {
       "ask": "Perguntar",
       "auto": "Iniciar sozinho",
@@ -327,6 +328,7 @@
     "startOnLogin": {
       "label": "Iniciar ao entrar",
       "description": "Iniciar o NexQ automaticamente quando você entrar",
+      "helpLinux": "Abre o NexQ na bandeja quando você entra na sessão, usando a lista de inicialização automática da sua área de trabalho. Nenhuma janela é exibida, e o NexQ nunca inicia a gravação por conta própria.",
       "help": "Abre o NexQ na bandeja quando você entra no Windows. Nenhuma janela é exibida, e o NexQ nunca inicia a gravação por conta própria."
     },
     "export": {

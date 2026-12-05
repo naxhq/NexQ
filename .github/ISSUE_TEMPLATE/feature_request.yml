@@ -46,6 +46,7 @@ body:
         - Translation
         - Privacy / Stealth Mode
         - macOS
+        - Linux
         - Other
     validations:
       required: true

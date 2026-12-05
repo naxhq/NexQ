@@ -72,5 +72,17 @@
     "copy": "复制",
     "paste": "粘贴",
     "selectAll": "全选"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "Windows 凭据管理器",
+      "mac": "macOS 钥匙串",
+      "linux": "系统密钥环（Secret Service）"
+    },
+    "from": {
+      "windows": "Windows 凭据管理器",
+      "mac": "macOS 钥匙串",
+      "linux": "系统密钥环（Secret Service）"
+    }
   }
 }

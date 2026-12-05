@@ -202,10 +202,10 @@
       "groq": "把你的问题和会议文本发送到 Groq 的服务器以获得回答。需要你自己的 Groq API 密钥。"
     },
     "apiKey": "API 密钥",
-    "apiKeyHelp": "你在此提供商的密钥。NexQ 把它保存在此电脑的 Windows 凭据管理器中，并且只发送给该提供商。",
+    "apiKeyHelp": "你在此提供商的密钥。NexQ 把它保存在此电脑的 {{store}}中，并且只发送给该提供商。",
     "showKey": "显示 API 密钥",
     "hideKey": "隐藏 API 密钥",
-    "keyStored": "保存在此电脑的 Windows 凭据管理器中",
+    "keyStored": "保存在此电脑的 {{store}}中",
     "test": "测试连接",
     "testHelp": "向提供商发送一个很小的测试请求，检查密钥是否有效。不会发送会议中的任何内容。",
     "loadModels": "加载模型",

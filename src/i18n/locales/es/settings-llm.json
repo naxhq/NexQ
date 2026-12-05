@@ -67,7 +67,7 @@
     "title": "Clave de API",
     "label": "Clave de API",
     "description": "Se guarda de forma segura en el llavero del sistema",
-    "help": "La clave se guarda en el Administrador de credenciales de Windows, nunca en un archivo de configuración, y solo se envía a {{provider}}. Se guarda al salir del cuadro.",
+    "help": "La clave se guarda {{store}}, nunca en un archivo de configuración, y solo se envía a {{provider}}. Se guarda al salir del cuadro.",
     "default": "Vacío",
     "placeholder": "Escribe la clave de API de {{provider}}",
     "show": "Mostrar clave de API",

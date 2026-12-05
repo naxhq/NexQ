@@ -1,8 +1,9 @@
 # Build configuration for whisper-rs (requires CMake + libclang).
 #
 # Windows defaults: LLVM's libclang and the Ninja generator. Cargo's [env] never
-# overrides a variable that is already set, so macOS builds export their own
-# values first: `source scripts/macos-env.sh` (build-mac.sh and CI do this).
+# overrides a variable that is already set, so macOS and Linux builds export their
+# own values first: `source scripts/macos-env.sh` or `source scripts/linux-env.sh`
+# (build-mac.sh, build-linux.sh and CI do this).
 [env]
 LIBCLANG_PATH = "C:\\Program Files\\LLVM\\bin"
 CMAKE_GENERATOR = "Ninja"

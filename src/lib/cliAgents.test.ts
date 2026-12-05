@@ -71,10 +71,12 @@ describe("OpenCode needs a model picked", () => {
 });
 
 describe("OpenCode is Windows only", () => {
-  it("is offered on Windows, not on macOS, and always in tests", () => {
-    expect(opencodeOffered(false, false)).toBe(true);
-    expect(opencodeOffered(true, false)).toBe(false);
-    expect(opencodeOffered(true, true)).toBe(true);
+  it("is offered on Windows, not on macOS or Linux, and always in tests", () => {
+    expect(opencodeOffered(false, false, false)).toBe(true);
+    expect(opencodeOffered(true, false, false)).toBe(false);
+    expect(opencodeOffered(false, false, true)).toBe(false);
+    expect(opencodeOffered(true, true, false)).toBe(true);
+    expect(opencodeOffered(false, true, true)).toBe(true);
   });
 });
 

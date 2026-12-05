@@ -149,3 +149,57 @@ jobs:
           source ../scripts/macos-env.sh
           cargo check
           cargo test --lib
+
+  check-linux:
+    # 24.04: cpal's PipeWire host needs libpipewire 0.3.53 or newer (22.04 has 0.3.48).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libdbus-1-dev libasound2-dev libssl-dev \
+            clang libclang-dev cmake ninja-build unzip
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          prefix-key: v1-ggml-portable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache ONNX Runtime
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src-tauri/ort
+          key: ort-${{ runner.os }}-${{ hashFiles('scripts/fetch-onnxruntime.mjs') }}
+
+      - name: Stage ONNX Runtime
+        run: node scripts/fetch-onnxruntime.mjs
+
+      - name: Rust check and tests
+        shell: bash
+        working-directory: src-tauri
+        env:
+          # A missing ONNX Runtime fails the Silero test instead of skipping it.
+          NEXQ_REQUIRE_ORT: "1"
+        run: |
+          source ../scripts/linux-env.sh
+          cargo check
+          cargo test --lib

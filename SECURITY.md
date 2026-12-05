@@ -45,7 +45,7 @@ We will keep you informed as we work on a fix, agree on a disclosure date with y
 
 NexQ is a local desktop application. In scope:
 
-- **Credential storage:** API keys and tokens leaking out of the OS credential store (Windows Credential Manager, macOS Keychain), into logs, the SQLite database, settings files, crash output or the AI Call Log.
+- **Credential storage:** API keys and tokens leaking out of the OS credential store (Windows Credential Manager, macOS Keychain, Linux Secret Service), into logs, the SQLite database, settings files, crash output or the AI Call Log.
 - **Claude CLI integration:** the Claude (subscription) provider runs the locally installed `claude` CLI as a child process with tools disabled. Issues such as executing unintended commands, enabling tools, prompt injection that escapes the intended sandbox, or leaking the user's Claude session are in scope.
 - **Updater:** bypassing Ed25519 signature verification, downgrade attacks or installing an unsigned update.
 - **Data exposure:** transcripts, recordings, documents or meeting data being sent somewhere the user did not configure, or readable by other local users.

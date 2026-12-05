@@ -67,7 +67,7 @@
     "title": "API-Schlüssel",
     "label": "API-Schlüssel",
     "description": "Sicher in Ihrem Systemschlüsselbund gespeichert",
-    "help": "Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung, nie in einer Einstellungsdatei, und wird nur an {{provider}} gesendet. Er wird gespeichert, wenn Sie das Feld verlassen.",
+    "help": "Der Schlüssel liegt {{store}}, nie in einer Einstellungsdatei, und wird nur an {{provider}} gesendet. Er wird gespeichert, wenn Sie das Feld verlassen.",
     "default": "Leer",
     "placeholder": "API-Schlüssel für {{provider}} eingeben",
     "show": "API-Schlüssel anzeigen",

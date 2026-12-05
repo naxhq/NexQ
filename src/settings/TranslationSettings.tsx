@@ -21,6 +21,7 @@ import type { OpusMtModelStatus } from "../lib/types";
 import { opusMtDescription } from "../lib/opusMt";
 import { backendTextNow } from "../lib/backendMessage";
 import { useT } from "../i18n";
+import { useSecretStore } from "../lib/secretStore";
 import { Button, IconButton, Select, SettingRow, Switch, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 
@@ -137,6 +138,7 @@ const langKey =(code: string) => `lang.${code.replace("-", "_")}`;
 
 export function TranslationSettings() {
   const t = useT("settings-translation");
+  const secretStore = useSecretStore();
   const provider = useTranslationStore((s) => s.provider);
   const setStoreProvider = useTranslationStore((s) => s.setProvider);
   const targetLang = useTranslationStore((s) => s.targetLang);
@@ -563,7 +565,7 @@ export function TranslationSettings() {
           {/* ── API Key Configuration (cloud providers only) ── */}
           {isCloud && (
             <SettingsSection title={t("apiKey.title")}>
-              <SettingRow layout="stacked" label={t("apiKey.label")} help={{ body: t("apiKey.help") }}>
+              <SettingRow layout="stacked" label={t("apiKey.label")} help={{ body: t("apiKey.help", secretStore) }}>
                 {({ controlId }) => (
                   <div>
                     <div className="flex gap-2">
@@ -602,7 +604,7 @@ export function TranslationSettings() {
 
                       {/* Clear stored key */}
                       {hasStoredKey && !keyDirty && (
-                        <Tooltip content={t("apiKey.clearHelp")}>
+                        <Tooltip content={t("apiKey.clearHelp", secretStore)}>
                           <Button variant="quiet" onClick={clearStoredKey} className="text-destructive">
                             <XCircle className="h-3.5 w-3.5" />
                             {t("apiKey.clear")}

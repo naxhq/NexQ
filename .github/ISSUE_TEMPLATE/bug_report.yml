@@ -58,6 +58,7 @@ body:
         - Windows 11
         - Windows 10
         - macOS (Apple Silicon)
+        - Linux (beta)
         - Other
     validations:
       required: true
@@ -67,7 +68,7 @@ body:
     attributes:
       label: OS version and hardware
       description: Optional, but helpful for audio, GPU and local-model issues.
-      placeholder: "e.g. Windows 11 24H2, Intel i7, no dedicated GPU / macOS 15.1, M2"
+      placeholder: "e.g. Windows 11 24H2, Intel i7, no dedicated GPU / macOS 15.1, M2 / Ubuntu 24.04, GNOME on Wayland"
 
   - type: dropdown
     id: area

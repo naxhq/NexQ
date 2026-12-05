@@ -57,6 +57,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { useT } from "../i18n";
+import { useSecretStore } from "../lib/secretStore";
 import { Button, IconButton, Select, SettingRow, Tooltip } from "../ui";
 import { LocalModelManager } from "./LocalModelManager";
 import { SettingsSection } from "./SettingsSection";
@@ -133,6 +134,7 @@ interface BadgeState { text: string; variant: BadgeVariant }
 
 export function STTSettings() {
   const t = useT("settings-stt");
+  const secretStore = useSecretStore();
   const sttProvider = useConfigStore((s) => s.sttProvider);
   const setConfigSTTProvider = useConfigStore((s) => s.setSTTProvider);
   const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
@@ -932,7 +934,7 @@ export function STTSettings() {
           <SettingRow
             layout="stacked"
             label={keyLabel}
-            help={{ body: whisperEndpointSet ? t("apiKey.helpOptional") : t("apiKey.help"), defaultValue: t("apiKey.default") }}
+            help={{ body: whisperEndpointSet ? t("apiKey.helpOptional", secretStore) : t("apiKey.help", secretStore), defaultValue: t("apiKey.default") }}
           >
             {({ controlId }) => (
               <div>

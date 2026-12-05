@@ -1,17 +1,19 @@
-//! "Start on Login": NexQ starts when the user signs in to Windows, hidden in the tray.
+//! "Start on Login": NexQ starts when the user signs in, hidden in the tray.
 //!
-//! The entry is one value in the current user's `Run` key (`HKCU`, so no admin rights and no
-//! other user is touched). Its command line is the quoted path of this exe plus
-//! [`AUTOSTART_ARG`]; a launch with that flag shows no window (the tray icon and the meeting
-//! detection run as usual) and never starts a meeting.
+//! On Windows the entry is one value in the current user's `Run` key (`HKCU`, so no admin
+//! rights and no other user is touched). On Linux it is a `.desktop` file in the user's
+//! autostart folder (`$XDG_CONFIG_HOME/autostart`, usually `~/.config/autostart`). Its command
+//! line is the quoted path of this exe plus [`AUTOSTART_ARG`]; a launch with that flag shows no
+//! window (the tray icon and the meeting detection run as usual) and never starts a meeting.
+//! Run as an AppImage, the path is the AppImage file itself, not the temporary mount it runs from.
 //!
 //! The entry is rewritten at every start from the saved setting, so a moved or updated exe never
 //! leaves a stale path. The value name is the product name (what the uninstaller deletes) for the
 //! real app; a build with another identifier (a test build) uses a name of its own, so it can
 //! never replace or remove the real app's entry.
 //!
-//! The registry sits behind [`RunEntries`]: the decisions are tested against an in-memory
-//! fake, never against the real `Run` key.
+//! The registry and the autostart folder sit behind [`RunEntries`]: the decisions are tested
+//! against an in-memory fake, never against the real `Run` key or the real autostart folder.
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -101,7 +103,9 @@ pub fn apply<K: RunEntries>(key: &mut K, name: &str, exe: &Path, enabled: bool) 
     let current = key.read(name)?;
     if enabled {
         let wanted = entry_value(exe);
-        if current.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(&wanted)) {
+        // Windows paths ignore case; Linux paths do not.
+        let same = |c: &str| if cfg!(windows) { c.eq_ignore_ascii_case(&wanted) } else { c == wanted };
+        if current.as_deref().is_some_and(same) {
             return Ok(Applied::Unchanged);
         }
         key.write(name, &wanted)?;
@@ -114,10 +118,25 @@ pub fn apply<K: RunEntries>(key: &mut K, name: &str, exe: &Path, enabled: bool) 
     }
 }
 
+/// The file a login must start. Run as an AppImage, that is the AppImage, not the binary inside
+/// the temporary mount it runs from (the mount is gone at the next login).
+#[cfg(target_os = "linux")]
+fn startup_file() -> Result<std::path::PathBuf, String> {
+    if let Some(appimage) = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).filter(|p| p.is_absolute() && p.is_file()) {
+        return Ok(appimage);
+    }
+    std::env::current_exe().map_err(|e| format!("cannot find NexQ's own file: {e}"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn startup_file() -> Result<std::path::PathBuf, String> {
+    std::env::current_exe().map_err(|e| format!("cannot find NexQ's own file: {e}"))
+}
+
 /// The value name and exe of this run.
 fn this_run(app: &tauri::AppHandle) -> Result<(String, std::path::PathBuf), String> {
     let product = app.config().product_name.clone().unwrap_or_else(|| "NexQ".to_string());
-    let exe = std::env::current_exe().map_err(|e| format!("cannot find NexQ's own file: {e}"))?;
+    let exe = startup_file()?;
     Ok((entry_name(&product, &app.config().identifier), exe))
 }
 
@@ -132,9 +151,15 @@ fn apply_to_registry(name: &str, exe: &Path, enabled: bool) -> Result<Applied, S
     apply(&mut key, name, exe, enabled)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn apply_to_registry(name: &str, exe: &Path, enabled: bool) -> Result<Applied, String> {
+    let mut folder = xdg_autostart::AutostartFolder::of_user()?;
+    apply(&mut folder, name, exe, enabled)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn apply_to_registry(_name: &str, _exe: &Path, _enabled: bool) -> Result<Applied, String> {
-    // Windows only for now: the setting is saved and shown, nothing else registers a login item.
+    // Windows and Linux only for now: the setting is saved and shown, nothing else registers a login item.
     Ok(Applied::Unchanged)
 }
 
@@ -166,6 +191,163 @@ pub fn sync_at_startup(app: &tauri::AppHandle) {
     match this_run(app).and_then(|(name, exe)| apply_to_registry(&name, &exe, enabled)) {
         Ok(done) => log::info!("Start on Login is {enabled} ({done:?})"),
         Err(e) => log::warn!("Start on Login could not be applied: {e}"),
+    }
+}
+
+/// The autostart folder of the freedesktop desktop session (GNOME, KDE, Xfce and others): a
+/// `.desktop` file in it starts at login. Compiled on every platform for the tests, used on Linux.
+#[cfg(any(target_os = "linux", test))]
+mod xdg_autostart {
+    use super::RunEntries;
+    use std::fs;
+    use std::io::ErrorKind;
+    use std::path::PathBuf;
+
+    pub struct AutostartFolder {
+        dir: PathBuf,
+    }
+
+    impl AutostartFolder {
+        pub fn new(dir: PathBuf) -> Self {
+            Self { dir }
+        }
+
+        /// `$XDG_CONFIG_HOME/autostart` (when that is an absolute path), else `~/.config/autostart`.
+        #[cfg(target_os = "linux")]
+        pub fn of_user() -> Result<Self, String> {
+            let base = std::env::var_os("XDG_CONFIG_HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+                .ok_or_else(|| "cannot find your config folder".to_string())?;
+            Ok(Self::new(base.join("autostart")))
+        }
+
+        fn file(&self, name: &str) -> PathBuf {
+            self.dir.join(format!("{}.desktop", file_stem(name)))
+        }
+    }
+
+    /// The file name for an entry name: letters, digits, `.`, `-` and `_` stay, the rest becomes `_`.
+    pub fn file_stem(name: &str) -> String {
+        name.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' }).collect()
+    }
+
+    /// The `Exec` line must hold the command as the desktop entry spec reads it. A path with a
+    /// character the spec asks to escape (`"`, `` ` ``, `$`, `\`, `%`) or a line break is
+    /// refused rather than escaped: no real install path has one.
+    fn check_command(command: &str) -> Result<(), String> {
+        if command.chars().any(|c| matches!(c, '`' | '$' | '\\' | '%' | '\n' | '\r')) || command.matches('"').count() != 2 {
+            return Err("the path of NexQ has a character a login item cannot hold".to_string());
+        }
+        Ok(())
+    }
+
+    fn contents(name: &str, command: &str) -> String {
+        format!(
+            "[Desktop Entry]\nType=Application\nName={name}\nComment=Starts NexQ in the tray when you log in\nExec={command}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+        )
+    }
+
+    impl RunEntries for AutostartFolder {
+        fn read(&self, name: &str) -> Result<Option<String>, String> {
+            match fs::read_to_string(self.file(name)) {
+                Ok(text) => Ok(text.lines().find_map(|l| l.strip_prefix("Exec=")).map(|c| c.trim().to_string()).or(Some(String::new()))),
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+                Err(e) => Err(format!("cannot read the login item: {e}")),
+            }
+        }
+
+        fn write(&mut self, name: &str, value: &str) -> Result<(), String> {
+            check_command(value)?;
+            fs::create_dir_all(&self.dir).map_err(|e| format!("cannot create the autostart folder: {e}"))?;
+            let path = self.file(name);
+            let temp = path.with_extension("desktop.tmp");
+            fs::write(&temp, contents(name, value)).map_err(|e| format!("cannot write the login item: {e}"))?;
+            fs::rename(&temp, &path).map_err(|e| {
+                let _ = fs::remove_file(&temp);
+                format!("cannot write the login item: {e}")
+            })
+        }
+
+        fn remove(&mut self, name: &str) -> Result<(), String> {
+            match fs::remove_file(self.file(name)) {
+                Ok(()) => Ok(()),
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+                Err(e) => Err(format!("cannot remove the login item: {e}")),
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::super::{apply, entry_value, Applied};
+        use super::*;
+        use std::path::Path;
+
+        /// A private folder in the temp dir, removed at the end.
+        struct TempFolder(PathBuf);
+
+        impl TempFolder {
+            fn new(tag: &str) -> Self {
+                let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+                Self(std::env::temp_dir().join(format!("nexq-autostart-{tag}-{}-{nanos}", std::process::id())))
+            }
+        }
+
+        impl Drop for TempFolder {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+
+        #[test]
+        fn the_entry_name_becomes_a_safe_file_name() {
+            assert_eq!(file_stem("NexQ"), "NexQ");
+            assert_eq!(file_stem("NexQ (com.nexq.r3ctest)"), "NexQ__com.nexq.r3ctest_");
+            assert_eq!(file_stem("../x"), ".._x");
+        }
+
+        #[test]
+        fn the_file_holds_the_command_and_round_trips() {
+            let tmp = TempFolder::new("round");
+            let mut folder = AutostartFolder::new(tmp.0.join("autostart"));
+            assert_eq!(folder.read("NexQ").unwrap(), None);
+            let exe = Path::new("/opt/NexQ App/nexq");
+            assert_eq!(apply(&mut folder, "NexQ", exe, true), Ok(Applied::Written));
+            let text = fs::read_to_string(tmp.0.join("autostart").join("NexQ.desktop")).unwrap();
+            assert!(text.starts_with("[Desktop Entry]\n"));
+            assert!(text.contains("Name=NexQ\n"));
+            assert!(text.contains("Exec=\"/opt/NexQ App/nexq\" --autostart\n"));
+            assert_eq!(folder.read("NexQ").unwrap(), Some(entry_value(exe)));
+            // Already right: left alone. Moved: rewritten (paths are case-sensitive here).
+            assert_eq!(apply(&mut folder, "NexQ", exe, true), Ok(Applied::Unchanged));
+            assert_eq!(apply(&mut folder, "NexQ", Path::new("/opt/Other/nexq"), true), Ok(Applied::Written));
+            assert_eq!(apply(&mut folder, "NexQ", Path::new("/opt/Other/nexq"), false), Ok(Applied::Removed));
+            assert_eq!(apply(&mut folder, "NexQ", Path::new("/opt/Other/nexq"), false), Ok(Applied::Unchanged));
+            assert!(!tmp.0.join("autostart").join("NexQ.desktop").exists());
+        }
+
+        #[test]
+        fn a_test_build_never_touches_the_real_apps_file() {
+            let tmp = TempFolder::new("ids");
+            let mut folder = AutostartFolder::new(tmp.0.join("autostart"));
+            let exe = Path::new("/opt/nexq/nexq");
+            apply(&mut folder, "NexQ", exe, true).unwrap();
+            apply(&mut folder, "NexQ (com.nexq.r3ctest)", exe, true).unwrap();
+            apply(&mut folder, "NexQ (com.nexq.r3ctest)", exe, false).unwrap();
+            assert!(folder.read("NexQ").unwrap().is_some());
+        }
+
+        #[test]
+        fn a_path_the_spec_would_need_escaped_is_refused() {
+            let tmp = TempFolder::new("bad");
+            let mut folder = AutostartFolder::new(tmp.0.join("autostart"));
+            for path in ["/opt/a$b/nexq", "/opt/a`b/nexq", "/opt/a%b/nexq", "/opt/a\\b/nexq", "/opt/a\"b/nexq", "/opt/a\nb/nexq"] {
+                assert!(apply(&mut folder, "NexQ", Path::new(path), true).is_err(), "{path} should be refused");
+            }
+            assert!(!tmp.0.join("autostart").exists());
+        }
     }
 }
 

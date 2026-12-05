@@ -10,6 +10,8 @@
 //! Platform library names:
 //!   - Windows:  `onnxruntime.dll` (bundled next to the executable)
 //!   - macOS:    `libonnxruntime.dylib` (bundled in `Contents/Resources`)
+//!   - Linux:    `libonnxruntime.so` (bundled in `/usr/lib/NexQ`, or
+//!     `$APPDIR/usr/lib/NexQ` in the AppImage)
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -39,6 +41,10 @@ fn library_candidates(exe_dir: &Path) -> Vec<PathBuf> {
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
+        // Bundled layout (deb, rpm and AppImage alike): <prefix>/bin/<exe> →
+        // <prefix>/lib/NexQ/libonnxruntime.so, Tauri's resource directory.
+        candidates.push(exe_dir.join("../lib/NexQ/libonnxruntime.so"));
+        // Fallbacks: next to the executable, then the dev-staged copy.
         candidates.push(exe_dir.join("libonnxruntime.so"));
         candidates.push(staged.join("libonnxruntime.so"));
     }

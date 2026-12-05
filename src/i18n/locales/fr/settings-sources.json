@@ -147,7 +147,7 @@
   "json": {
     "label": "JSON du serveur",
     "description": "Collez le JSON mcpServers du README du serveur. Vous pouvez coller plusieurs serveurs.",
-    "help": "NexQ lit les serveurs dans le JSON que vous collez, puis les vérifie. Les secrets qu'il contient sont déplacés vers le Gestionnaire d'informations d'identification de Windows, pas conservés en texte.",
+    "help": "NexQ lit les serveurs dans le JSON que vous collez, puis les vérifie. Les secrets qu'il contient sont conservés {{store}}, pas en texte.",
     "addHelp": "Ajoute les serveurs du JSON. Ils sont désactivés tant qu'une vérification n'a pas réussi.",
     "adding": "Ajout…",
     "add": "Ajouter les serveurs"
@@ -180,14 +180,14 @@
     },
     "env": {
       "label": "Variables d'environnement",
-      "help": "Paramètres que le serveur lit au démarrage, comme une clé d'API. Les noms qui ressemblent à des clés ou des jetons sont masqués et conservés dans le Gestionnaire d'informations d'identification de Windows.",
+      "help": "Paramètres que le serveur lit au démarrage, comme une clé d'API. Les noms qui ressemblent à des clés ou des jetons sont masqués et conservés {{store}}.",
       "removeRow": "Retirer la variable d'environnement {{n}}",
       "addHelp": "Ajoute un paramètre dont le serveur a besoin.",
       "add": "Ajouter une variable"
     },
     "headers": {
       "label": "En-têtes",
-      "help": "Lignes supplémentaires envoyées avec chaque requête, comme un jeton d'autorisation. Les valeurs sont masquées et conservées dans le Gestionnaire d'informations d'identification de Windows.",
+      "help": "Lignes supplémentaires envoyées avec chaque requête, comme un jeton d'autorisation. Les valeurs sont masquées et conservées {{store}}.",
       "removeRow": "Retirer l'en-tête {{n}}",
       "addHelp": "Ajoute un en-tête dont le serveur a besoin.",
       "add": "Ajouter un en-tête"
@@ -197,7 +197,7 @@
       "namePlaceholder": "NOM",
       "value": "{{title}}, valeur {{n}}",
       "saved": "Enregistré. Laissez vide pour le conserver",
-      "kept": "Conservé dans le Gestionnaire d'informations d'identification de Windows",
+      "kept": "Conservé {{store}}",
       "valuePlaceholder": "valeur",
       "removeHelp": "Retire cette ligne."
     },

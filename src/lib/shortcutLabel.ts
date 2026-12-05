@@ -5,9 +5,14 @@ export function isMacPlatform(): boolean {
   return typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
 }
 
+/** True on Linux (WebKitGTK reports "X11; Linux" even under Wayland). */
+export function isLinuxPlatform(): boolean {
+  return typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+}
+
 /** Capturing the screen into Ask works on Windows only for now. */
-export function screenCaptureSupported(mac = isMacPlatform()): boolean {
-  return !mac;
+export function screenCaptureSupported(mac = isMacPlatform(), linux = isLinuxPlatform()): boolean {
+  return !mac && !linux;
 }
 
 const MAC_SYMBOLS: Record<string, string> = {
@@ -26,13 +31,15 @@ const MAC_SYMBOLS: Record<string, string> = {
 
 /**
  * A Tauri accelerator ("CmdOrCtrl+Shift+H") as the user reads it:
- * "Ctrl+Shift+H" on Windows, "⌘⇧H" on macOS.
+ * "Ctrl+Shift+H" on Windows and Linux, "⌘⇧H" on macOS. The logo key reads
+ * "Win" on Windows and "Super" on Linux.
  */
-export function formatShortcut(accelerator: string, mac = isMacPlatform()): string {
+export function formatShortcut(accelerator: string, mac = isMacPlatform(), linux = isLinuxPlatform()): string {
   const parts = accelerator.split("+").filter(Boolean);
   if (mac) return parts.map((p) => MAC_SYMBOLS[p] ?? p).join("");
+  const logo = linux ? "Super" : "Win";
   return parts
-    .map((p) => (p === "CmdOrCtrl" || p === "CommandOrControl" ? "Ctrl" : p === "Super" || p === "Meta" ? "Win" : p))
+    .map((p) => (p === "CmdOrCtrl" || p === "CommandOrControl" ? "Ctrl" : p === "Super" || p === "Meta" ? logo : p))
     .join("+");
 }
 

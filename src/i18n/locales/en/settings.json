@@ -198,7 +198,7 @@
     "password": {
       "label": "Password",
       "description": "The password is kept in the system credential store, not in settings.",
-      "help": "Saved to the Windows Credential Manager when you leave the field, never in NexQ's settings file. NexQ cannot show it back to you.",
+      "help": "Saved {{store}} when you leave the field, never in NexQ's settings file. NexQ cannot show it back to you.",
       "saved": "Saved. Type to replace",
       "remove": "Remove saved password",
       "saveFailed": "Couldn't save the password: {{error}}",
@@ -246,6 +246,7 @@
   },
   "detection": {
     "unsupported": "Available on Windows for now; macOS support is coming.",
+    "unsupportedLinux": "Not available on Linux yet. Available on Windows for now.",
     "policy": {
       "ask": "Ask",
       "auto": "Auto-start",
@@ -327,6 +328,7 @@
     "startOnLogin": {
       "label": "Start on Login",
       "description": "Launch NexQ automatically when you log in",
+      "helpLinux": "Opens NexQ in the tray when you log in, using your desktop's autostart list. No window shows, and it never starts recording by itself.",
       "help": "Opens NexQ in the tray when you sign in to Windows. No window shows, and it never starts recording by itself."
     },
     "export": {

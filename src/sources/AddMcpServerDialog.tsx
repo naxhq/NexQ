@@ -11,6 +11,7 @@ import {
   saveMcpServerForm,
 } from "../lib/ipc";
 import { useT } from "../i18n";
+import { useSecretStore } from "../lib/secretStore";
 import { Button, IconButton, Segmented, SettingRow, Tooltip } from "../ui";
 import { SourcesModal } from "./SourcesModal";
 import { showToast } from "../stores/toastStore";
@@ -51,6 +52,7 @@ function formOf(s: McpServer): { form: McpServerForm } {
 
 export function AddMcpServerDialog({ onClose, onAdded, editing }: AddMcpServerDialogProps) {
   const t = useT("settings-sources");
+  const secretStore = useSecretStore();
   const [tab, setTab] = useState<Tab>("json");
   const edit = editing ? formOf(editing).form : null;
 
@@ -226,7 +228,7 @@ export function AddMcpServerDialog({ onClose, onAdded, editing }: AddMcpServerDi
             layout="stacked"
             label={t("json.label")}
             description={t("json.description")}
-            help={{ body: t("json.help") }}
+            help={{ body: t("json.help", secretStore) }}
           >
             {({ controlId }) => (
               <textarea
@@ -425,10 +427,11 @@ interface PairListProps {
 
 function PairList({ kind, pairs, onChange, isSecret, keepHint, invalidSecrets }: PairListProps) {
   const t = useT("settings-sources");
+  const secretStore = useSecretStore();
   const title = t(`form.${kind}.label`);
   const set = (i: number, patch: Partial<FormPair>) => onChange(pairs.map((p, at) => (at === i ? { ...p, ...patch } : p)));
   return (
-    <SettingRow layout="stacked" label={title} help={{ body: t(`form.${kind}.help`) }}>
+    <SettingRow layout="stacked" label={title} help={{ body: t(`form.${kind}.help`, secretStore) }}>
       <div>
         <div className="space-y-1.5">
           {pairs.map((p, i) => {
@@ -450,7 +453,7 @@ function PairList({ kind, pairs, onChange, isSecret, keepHint, invalidSecrets }:
                   autoComplete="off"
                   aria-label={t("form.pair.value", { title, n: i + 1 })}
                   aria-invalid={missing || undefined}
-                  placeholder={secret ? (keepHint ? t("form.pair.saved") : t("form.pair.kept")) : t("form.pair.valuePlaceholder")}
+                  placeholder={secret ? (keepHint ? t("form.pair.saved") : t("form.pair.kept", secretStore)) : t("form.pair.valuePlaceholder")}
                   className={`${inputClass} flex-1 font-mono ${missing ? "border-destructive/60" : ""}`}
                 />
                 <Tooltip content={t("form.pair.removeHelp")}>

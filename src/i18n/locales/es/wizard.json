@@ -202,10 +202,10 @@
       "groq": "Envía tus preguntas y el texto de la reunión a los servidores de Groq para obtener una respuesta. Necesita tu propia clave de API de Groq."
     },
     "apiKey": "Clave de API",
-    "apiKeyHelp": "Tu clave de este proveedor. NexQ la guarda en el Administrador de credenciales de Windows de este PC y solo la envía a ese proveedor.",
+    "apiKeyHelp": "Tu clave de este proveedor. NexQ la guarda {{store}} de este PC y solo la envía a ese proveedor.",
     "showKey": "Mostrar clave de API",
     "hideKey": "Ocultar clave de API",
-    "keyStored": "Guardada en el Administrador de credenciales de Windows de este PC",
+    "keyStored": "Guardada {{store}} de este PC",
     "test": "Probar conexión",
     "testHelp": "Envía una solicitud de prueba mínima al proveedor para comprobar que la clave funciona. No se envía nada de una reunión.",
     "loadModels": "Cargar modelos",

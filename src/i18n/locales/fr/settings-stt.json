@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "Clé d'API",
     "labelOptional": "Clé d'API pour ce serveur (facultative)",
-    "help": "Votre clé pour ce fournisseur. Elle est conservée dans le Gestionnaire d'informations d'identification de Windows sur ce PC, et Enregistrer et tester la vérifie avant de l'enregistrer.",
-    "helpOptional": "Nécessaire seulement si votre serveur en demande une. Elle est conservée dans le Gestionnaire d'informations d'identification de Windows sur ce PC.",
+    "help": "Votre clé pour ce fournisseur. Elle est conservée {{store}} sur ce PC, et Enregistrer et tester la vérifie avant de l'enregistrer.",
+    "helpOptional": "Nécessaire seulement si votre serveur en demande une. Elle est conservée {{store}} sur ce PC.",
     "default": "Non définie",
     "show": "Afficher la clé d'API",
     "hide": "Masquer la clé d'API",

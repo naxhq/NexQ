@@ -1,16 +1,16 @@
 {
   "title": "Kalender",
-  "intro": "Fügen Sie den geheimen Link eines Kalenders ein. Wenn ein Meeting beginnt, benennt NexQ es nach dem Termin und merkt sich, wer eingeladen war. Auf dem Startbildschirm sehen Sie Ihr nächstes Meeting mit einer Schaltfläche zum Teilnehmen. NexQ liest den Link alle 15 Minuten über Ihre Netzwerkeinstellungen. Es gibt keine Anmeldung, keine Erinnerungen, und sonst verlässt nichts Ihren Computer. Der Link wird in der Windows-Anmeldeinformationsverwaltung gespeichert, nicht in den Einstellungen.",
+  "intro": "Fügen Sie den geheimen Link eines Kalenders ein. Wenn ein Meeting beginnt, benennt NexQ es nach dem Termin und merkt sich, wer eingeladen war. Auf dem Startbildschirm sehen Sie Ihr nächstes Meeting mit einer Schaltfläche zum Teilnehmen. NexQ liest den Link alle 15 Minuten über Ihre Netzwerkeinstellungen. Es gibt keine Anmeldung, keine Erinnerungen, und sonst verlässt nichts Ihren Computer. Der Link wird {{store}} gespeichert, nicht in den Einstellungen.",
   "list": "Kalender",
   "remove": "Entfernen",
   "removeNamed": "Kalender {{name}} entfernen",
   "removeHelpLabel": "das Entfernen eines Kalenders",
-  "removeHelp": "Vergisst diesen Kalender und löscht seinen Link aus der Windows-Anmeldeinformationsverwaltung. Meetings, die bereits danach benannt wurden, behalten ihre Namen.",
+  "removeHelp": "Vergisst diesen Kalender und löscht seinen Link {{storeFrom}}. Meetings, die bereits danach benannt wurden, behalten ihre Namen.",
   "link": {
     "label": "Kalenderlink",
     "description": "Die geheime ICS-Adresse Ihres Kalenders.",
     "full": "Sie können bis zu {{max}} Kalender hinzufügen. Entfernen Sie einen, um einen weiteren hinzuzufügen.",
-    "help": "Die geheime Adresse (ein ICS-Link) eines Kalenders. NexQ liest sie, um Ihre Meetings zu benennen und das nächste anzuzeigen. Jeder, der den Link hat, kann diesen Kalender lesen. Deshalb speichert NexQ ihn in der Windows-Anmeldeinformationsverwaltung und zeigt ihn nie wieder an, nur eine kurze maskierte Form.",
+    "help": "Die geheime Adresse (ein ICS-Link) eines Kalenders. NexQ liest sie, um Ihre Meetings zu benennen und das nächste anzuzeigen. Jeder, der den Link hat, kann diesen Kalender lesen. Deshalb speichert NexQ ihn {{store}} und zeigt ihn nie wieder an, nur eine kurze maskierte Form.",
     "default": "Kein Kalender"
   },
   "add": "Hinzufügen",

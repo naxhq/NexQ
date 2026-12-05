@@ -53,7 +53,7 @@
   "apiKey": {
     "title": "API Key",
     "label": "API key",
-    "help": "The key that lets NexQ use this service. It is kept in Windows Credential Manager, not in NexQ's settings file.",
+    "help": "The key that lets NexQ use this service. It is kept {{store}}, not in NexQ's settings file.",
     "stored": "Key stored, type to replace",
     "enter": "Enter {{provider}} API key",
     "show": "Show API key",
@@ -63,7 +63,7 @@
     "test": "Test Connection",
     "testHelp": "Save the key and send a small test request to the service. This does not switch your active provider.",
     "clear": "Clear",
-    "clearHelp": "Delete the stored key from Windows Credential Manager.",
+    "clearHelp": "Delete the stored key {{storeFrom}}.",
     "getKey": "Get a free API key",
     "storedSecurely": "API key stored securely",
     "enterThenTest": "Enter your key and click Save & Test"

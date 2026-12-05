@@ -104,7 +104,11 @@ pub fn support() -> PerAppSupport {
     {
         PerAppSupport::unsupported("audio.perAppNotOnMac")
     }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(target_os = "linux")]
+    {
+        PerAppSupport::unsupported("audio.perAppNotOnLinux")
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {
         PerAppSupport::unsupported("audio.perAppNeedsWindows11")
     }

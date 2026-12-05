@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "API Key",
     "labelOptional": "API key for this server (optional)",
-    "help": "Your key for this provider. It is kept in Windows Credential Manager on this PC, and Save & Test checks it before it is saved.",
-    "helpOptional": "Only needed if your server asks for one. It is kept in Windows Credential Manager on this PC.",
+    "help": "Your key for this provider. It is kept {{store}} on this PC, and Save & Test checks it before it is saved.",
+    "helpOptional": "Only needed if your server asks for one. It is kept {{store}} on this PC.",
     "default": "Not set",
     "show": "Show API key",
     "hide": "Hide API key",

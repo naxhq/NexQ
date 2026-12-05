@@ -2,7 +2,7 @@
 
 When a call starts in Zoom, Microsoft Teams, Google Meet, Webex or another call app, NexQ notices. For each app you choose what happens: NexQ asks you, starts a meeting by itself, or leaves that app alone. When the call ends, NexQ can end the meeting too.
 
-Meeting detection is available on Windows. On macOS the switch is off and says so.
+Meeting detection is available on Windows. On macOS and Linux the switch is off and says so.
 
 ## How it works
 

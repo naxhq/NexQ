@@ -21,7 +21,7 @@ vi.mock("@tauri-apps/api/window", () => ({
     constructor(public x: number, public y: number) {}
   },
 }));
-vi.mock("../lib/shortcutLabel", () => ({ isMacPlatform: () => mac.value }));
+vi.mock("../lib/shortcutLabel", () => ({ isMacPlatform: () => mac.value, isLinuxPlatform: () => false }));
 
 import { OverlayResizeHandles } from "./OverlayResizeHandles";
 import { useConfigStore } from "../stores/configStore";

@@ -10,6 +10,7 @@ import { RetentionSettings } from "./RetentionSettings";
 import { SettingsSection } from "./SettingsSection";
 import { resetWindowPositions } from "../lib/windowReset";
 import { LANGUAGES, useT } from "../i18n";
+import { isLinuxPlatform } from "../lib/shortcutLabel";
 import { Button, Segmented, Select, SettingRow, Switch } from "../ui";
 import { TruncatedText } from "../ui/TruncatedText";
 
@@ -141,7 +142,7 @@ export function GeneralSettings() {
         <SettingRow
           label={t("general.startOnLogin.label")}
           description={t("general.startOnLogin.description")}
-          help={{ body: t("general.startOnLogin.help"), defaultValue: t("common:off") }}
+          help={{ body: t(isLinuxPlatform() ? "general.startOnLogin.helpLinux" : "general.startOnLogin.help"), defaultValue: t("common:off") }}
         >
           <Switch checked={startOnLogin} onChange={setStartOnLogin} aria-label={t("general.startOnLogin.label")} />
         </SettingRow>

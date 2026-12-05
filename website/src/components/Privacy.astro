@@ -33,7 +33,7 @@
  *                                         1 year to 1 day; recordings go to the Recycle Bin, transcripts are deleted; Keep pins a meeting)
  *   proxy (3.2.0) ....................... docs/user-guide/configuration.md "Network and proxy" (System, No proxy or Manual; AI, speech and
  *                                         translation services, the subscription tools and the update download; Ollama and LM Studio never use it)
- *   keys in the OS vault ................ README.md "Privacy" and "Personal sources" (Windows Credential Manager, macOS Keychain; personal
+ *   keys in the OS vault ................ README.md "Privacy" and "Personal sources" (Windows Credential Manager, macOS Keychain, Linux Secret Service; personal
  *                                         source secrets too); src-tauri/src/credentials/
  *   signed updates ...................... README.md "Quick start" (installs on quit, never mid-meeting) and "Privacy" (Ed25519)
  *   open source MIT ..................... README.md "Why NexQ", LICENSE
@@ -89,7 +89,7 @@ const ROWS: { k: string; h: string; p: string; link?: { href: string; label: str
   {
     k: 'keys',
     h: 'Keys in the system vault.',
-    p: 'API keys, and the secrets for your personal sources, go to Windows Credential Manager or the macOS Keychain. They are never written to NexQ’s settings file.',
+    p: 'API keys, and the secrets for your personal sources, go to Windows Credential Manager, the macOS Keychain or the Linux Secret Service. They are never written to NexQ’s settings file.',
   },
   {
     k: 'updates',

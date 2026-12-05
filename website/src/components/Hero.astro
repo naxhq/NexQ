@@ -68,8 +68,9 @@ const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunct
       <a href={RELEASES_LATEST} class="btn-primary nx-dl nx-dl--os">
         <span data-os="win"><Icon name="windows" class="h-[18px] w-[18px]" />Download for Windows</span>
         <span data-os="mac" hidden><Icon name="apple" class="h-[18px] w-[18px]" />Download for Mac</span>
+        <span data-os="linux" hidden><Icon name="terminal" class="h-[18px] w-[18px]" />Download for Linux</span>
       </a>
-      <a href={`#${SECTION.download}`} class="btn-primary nx-dl nx-dl--short">Get it for Windows or Mac</a>
+      <a href={`#${SECTION.download}`} class="btn-primary nx-dl nx-dl--short">Get it for Windows, Mac or Linux</a>
       <a href={REPO} class="btn-ghost">
         <span><Icon name="star" class="h-[18px] w-[18px]" />Star on GitHub{' '}{STARS_LABEL && <span class="star-count">{STARS_LABEL}<span class="sr-only"> stars</span></span>}</span>
       </a>
@@ -78,7 +79,7 @@ const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunct
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor" /></svg>Watch the demo
       </a>
     </div>
-    <p class="nx-small">Windows 10 and 11, macOS on Apple Silicon (beta). <a class="link" href={RELEASES_URL}>Other builds</a></p>
+    <p class="nx-small">Windows 10 and 11, macOS on Apple Silicon (beta), Linux x86_64 (beta). <a class="link" href={RELEASES_URL}>Other builds</a></p>
 
     <ul class="nx-proof" aria-label="At a glance">
       <li><b>{COUNTS.stt}</b> speech engines</li>

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
 import { setLanguage } from "../i18n";
 import { useConfigStore } from "../stores/configStore";
@@ -122,5 +122,19 @@ describe("MeetingDetectionSettings per-app choice", () => {
     expect(toggle).toHaveAttribute("aria-checked", "true");
     fireEvent.click(toggle);
     expect(useConfigStore.getState().meetingDetection.end_when_call_ends).toBe(false);
+  });
+});
+
+describe("MeetingDetectionSettings on Linux", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is switched off and offers no apps, because detection is not supported there yet", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    startingAs("team_meeting");
+    render(<MeetingDetectionSettings />);
+    const toggle = screen.getByRole("switch", { name: "Detect meetings" });
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByRole("radiogroup", { name: "Zoom" })).toBeNull();
   });
 });

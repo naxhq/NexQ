@@ -67,7 +67,7 @@
     "title": "Clé d'API",
     "label": "Clé d'API",
     "description": "Stockée de façon sécurisée dans le trousseau de votre système",
-    "help": "La clé est conservée dans le Gestionnaire d'informations d'identification de Windows, jamais dans un fichier de paramètres, et n'est envoyée qu'à {{provider}}. Elle est enregistrée quand vous quittez le champ.",
+    "help": "La clé est conservée {{store}}, jamais dans un fichier de paramètres, et n'est envoyée qu'à {{provider}}. Elle est enregistrée quand vous quittez le champ.",
     "default": "Vide",
     "placeholder": "Saisissez la clé d'API {{provider}}",
     "show": "Afficher la clé d'API",
