@@ -339,32 +339,6 @@ pub fn search_meetings(conn: &Connection, access: &Access, args: &Value) -> Resu
 
 // ---- get_meeting ---------------------------------------------------------
 
-type Names = std::collections::HashMap<String, String>;
-
-fn speaker_names(conn: &Connection, meeting_id: &str) -> Names {
-    let Ok(mut stmt) = conn.prepare("SELECT speaker_id, display_name FROM meeting_speakers WHERE meeting_id = ?1") else { return Names::new() };
-    stmt.query_map([meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .map(|rows| rows.flatten().collect())
-        .unwrap_or_default()
-}
-
-/// The name a line is shown under.
-fn line_speaker(l: &transcript::EffectiveLine, names: &Names) -> String {
-    use crate::db::meetings::{default_remote_speaker_name, remote_speaker_id};
-    let tag = l.speaker_tag.as_deref().filter(|t| !t.is_empty());
-    if let Some(t) = tag {
-        return names.get(&remote_speaker_id(t)).cloned().unwrap_or_else(|| default_remote_speaker_name(t));
-    }
-    if let Some(name) = l.speaker_id.as_deref().and_then(|id| names.get(id)) {
-        return name.clone();
-    }
-    match l.speaker.as_str() {
-        "User" => "You".into(),
-        "Interviewer" => "Them".into(),
-        other => other.to_string(),
-    }
-}
-
 pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<Value, String> {
     let id = str_arg(args, "id").ok_or("`id` is required (from list_meetings or search_meetings).")?;
     let not_found = || format!("No meeting with id {id}.");
@@ -397,7 +371,7 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
         })?;
     let (id, title, started, ended, duration, summary, ws_id, ws_name, audio_mode, scenario) = row;
     let start_ms = crate::live_common::parse_start_ms(&started);
-    let names = speaker_names(conn, &id);
+    let names = transcript::speaker_names(conn, &id);
 
     let speakers: Vec<Value> = conn
         .prepare("SELECT speaker_id, display_name, source, segment_count, word_count, talk_time_ms FROM meeting_speakers WHERE meeting_id = ?1")
@@ -504,7 +478,7 @@ pub fn get_transcript(conn: &Connection, access: &Access, args: &Value) -> Resul
 
     let started: Option<String> = conn.query_row("SELECT start_time FROM meetings WHERE id = ?1", [id], |r| r.get(0)).ok();
     let start_ms = started.as_deref().and_then(crate::live_common::parse_start_ms);
-    let names = speaker_names(conn, id);
+    let names = transcript::speaker_names(conn, id);
     let all = transcript::final_lines(conn, id).map_err(|e| err("Couldn't read the transcript", e))?;
     let base = crate::live_common::base_ms(start_ms, all.iter().map(|l| l.timestamp_ms));
 
@@ -514,7 +488,7 @@ pub fn get_transcript(conn: &Connection, access: &Access, args: &Value) -> Resul
         if from.is_some_and(|f| at < f) || to.is_some_and(|t| at > t) {
             continue;
         }
-        let who = line_speaker(l, &names);
+        let who = transcript::line_speaker(l, &names);
         if speaker.as_ref().is_some_and(|s| !who.to_lowercase().contains(s.as_str())) {
             continue;
         }

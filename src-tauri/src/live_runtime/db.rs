@@ -317,8 +317,9 @@ impl LiveDb {
     pub fn meeting_lines(&self, meeting_id: &str) -> (Vec<MemLine>, u64) {
         let start = self.meeting_start_ms(meeting_id);
         self.read(|c| {
+            let names = crate::db::transcript::speaker_names(c, meeting_id);
             let raw: Vec<(String, String, i64)> = match crate::db::transcript::final_lines(c, meeting_id) {
-                Ok(lines) => lines.into_iter().map(|l| (l.speaker, l.text, l.timestamp_ms)).collect(),
+                Ok(lines) => lines.into_iter().map(|l| (crate::db::transcript::line_speaker(&l, &names), l.text, l.timestamp_ms)).collect(),
                 Err(_) => return (Vec::new(), 0),
             };
             let base = crate::live_common::base_ms(start, raw.iter().map(|x| x.2));

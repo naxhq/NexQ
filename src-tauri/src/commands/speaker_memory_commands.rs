@@ -147,6 +147,8 @@ pub async fn rename_speaker_as(
     if outcome.person_id.is_some() {
         speakers_changed(&app, &meeting_id);
     }
+    // The search index writes the meeting's passages with the speakers' names: read the meeting again.
+    crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
     Ok(outcome)
 }
 
@@ -157,6 +159,7 @@ pub async fn confirm_speaker_suggestion(meeting_id: String, speaker_id: String, 
     let person = with_db(&state, |c| memory::confirm_suggestion(c, enabled, &meeting_id, &speaker_id))?;
     if person.is_some() {
         speakers_changed(&app, &meeting_id);
+        crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
     }
     Ok(())
 }
