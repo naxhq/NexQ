@@ -365,7 +365,7 @@
     "help": {
       "assist": "Beantwortet diese Frage anhand des aktuellen Transkripts. Ein Klick auf die Frage bewirkt dasselbe.",
       "dismiss": "Entfernt diese Frage aus der Liste. Eine bereits laufende Antwort wird nicht beendet.",
-      "asker": "Die Person, die diese Frage gestellt hat. Der Name folgt dem Sprecher: Benennst du ihn im Transkript um, ändert er sich auch hier. NexQ sagt der KI außerdem, wer gefragt hat, damit die Antwort zur Person passt."
+      "asker": "Die Person, die diese Frage gestellt hat. Der Name folgt dem Sprecher: Benennen Sie ihn im Transkript um, ändert er sich auch hier. NexQ sagt der KI außerdem, wer gefragt hat, damit die Antwort zur Person passt."
     }
   },
   "responseFormat": {

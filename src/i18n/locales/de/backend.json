@@ -667,7 +667,7 @@
     "noRecording": "Dieses Meeting hat keine Aufnahme, daher können seine Sprecher nicht gefunden werden.",
     "noSpeech": "Die Aufnahme enthält keine Sprache, die sich unterscheiden ließe.",
     "noTranscript": "Dieses Meeting hat kein Transkript.",
-    "nothingToPlace": "Es gibt keine Zeilen mehr, denen ein Sprecher zugewiesen werden kann: Sie gehören dir, wurden von dir benannt oder von dir geändert.",
+    "nothingToPlace": "Es gibt keine Zeilen mehr, denen ein Sprecher zugewiesen werden kann: Sie gehören Ihnen, wurden von Ihnen benannt oder von Ihnen geändert.",
     "recordingGone": "Die Aufnahme dieses Meetings ist nicht mehr vorhanden, daher können seine Sprecher nicht gefunden werden.",
     "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}"
   },
