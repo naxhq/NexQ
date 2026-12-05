@@ -41,18 +41,14 @@ export function stripHtml(src: string): string {
   // One pass can leave a tag behind that its own removal just joined ("<scr<b>ipt>"), so go
   // again until nothing changes. Every pass only removes text, so this ends.
   let s = src;
-  for (;;) {
-    const next = stripHtmlOnce(s);
-    if (next === s) return s;
-    s = next;
-  }
-}
-
-function stripHtmlOnce(src: string): string {
-  let s = src.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
-  s = s.replace(/<(script|style|iframe|object|embed|noscript|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "");
-  s = s.replace(/<(https?:\/\/[^>\s]+)>/gi, "$1");
-  s = s.replace(/<\/?[a-zA-Z!?][^>]*>/g, "");
+  let prev: string;
+  do {
+    prev = s;
+    s = s.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+    s = s.replace(/<(script|style|iframe|object|embed|noscript|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "");
+    s = s.replace(/<(https?:\/\/[^>\s]+)>/gi, "$1");
+    s = s.replace(/<\/?[a-zA-Z!?][^>]*>/g, "");
+  } while (s !== prev);
   return s;
 }
 
