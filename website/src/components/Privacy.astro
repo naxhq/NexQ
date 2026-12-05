@@ -19,6 +19,14 @@
  *                                           the 28 MB is the name in src-tauri/src/stt/local_engines/model_registry.rs (SPEAKER_MODEL_ID entry)
  *     model downloads checked ............. src-tauri/src/stt/local_engines/downloader.rs (SHA-256 compared, a mismatch deletes the file),
  *                                           model_registry.rs test every_download_has_a_sha256...; the translation models (OPUS-MT) are not covered
+ *   3.5.0 (docs/user-guide/audio-setup.md "Speakers", "Find speakers in a past meeting", "Recognize people"):
+ *     Recognize people I've named, off by default ... "Recognize people" (first paragraph); needs the voice model, so not with Web Speech or Windows Speech;
+ *                                           with Deepgram Nova the voice model only matches Deepgram's speakers to people, it never changes Deepgram's labels
+ *     what is stored ...................... "What is stored, and where": a name, a color, up to 8 voice signatures per person (plus up to 8 "not them"), one per speaker per meeting;
+ *                                           a list of numbers, not a recording, cannot be played; in NexQ's database on this PC; never sent to Deepgram, an AI provider or anyone;
+ *                                           exports, search, Ask meeting, workspace chat and the MCP server never include signatures or the people list; safety copies of the database hold them too
+ *     how to forget ....................... "Forget" and Forget everyone in Settings > Audio & Devices > People; deleting a meeting deletes its own signatures; turning the switch off asks whether to forget
+ *     Find speakers in a past meeting ..... "Find speakers in a past meeting": the saved recording is read on this PC, nothing leaves it
  *   workspaces, live notes and brief .... docs/user-guide/workspaces.md ("What is shared between workspaces", "Keep separate"),
  *                                         workspace-chat.md ("What leaves your PC"), live-notes-and-brief.md ("Privacy at a glance")
  *   how long it is kept (3.2.0) ........ docs/user-guide/configuration.md "Keeping recordings and transcripts" (Forever is the default;
@@ -50,7 +58,12 @@ const ROWS: { k: string; h: string; p: string; link?: { href: string; label: str
   {
     k: 'speakers',
     h: 'Speakers told apart on your PC.',
-    p: 'Tell speakers apart is off until you turn it on. Deepgram Nova can name the people on the other side itself. For every other engine except Web Speech and Windows Speech, a 28 MB voice model (CAM++) does it on your PC, and telling voices apart sends nothing anywhere. Only on this PC never asks an online service to tell speakers apart. The speech engine you chose is separate: an online engine still gets the audio to write the transcript.',
+    p: 'Tell speakers apart is off until you turn it on. Deepgram Nova can name the people on the other side itself. For every other engine except Web Speech and Windows Speech, a 28 MB voice model (CAM++) does it on your PC, and telling voices apart sends nothing anywhere. Only on this PC never asks an online service to tell speakers apart. Find speakers does the same for a meeting you already have, from its saved recording, on your PC. The speech engine you chose is separate: an online engine still gets the audio to write the transcript.',
+  },
+  {
+    k: 'people',
+    h: 'Voices you name stay on your PC.',
+    p: 'Recognize people I’ve named is off until you turn it on. With it on, NexQ keeps a voice signature for each person you name, so a later meeting can name them or suggest a name for you to confirm. A voice signature is a list of numbers, not a recording, and it cannot be played. It is stored on your PC and is never sent to Deepgram, to an AI model or to anyone else, and exports, search, chat and the MCP server never include it. The safety copies of NexQ’s database on your PC hold the signatures too. To forget someone, use Settings, Audio & Devices, People: Forget removes one person and their signatures, and Forget everyone removes them all. Deleting a meeting deletes the signatures it holds, but what a person learned from it stays with that person until you forget them. With Deepgram as your engine, Deepgram still gets the audio to write the transcript, and the voice model on your PC only matches its speakers to your people.',
   },
   {
     k: 'private',

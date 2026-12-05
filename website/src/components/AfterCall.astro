@@ -25,6 +25,11 @@
  * 3.4.0 additions: one summary per meeting, written 30 s after it ends (docs/user-guide/configuration.md "Write a summary after each meeting", workspaces.md
  *   "Summaries and extracts"; the 30 s: src-tauri/src/live_runtime/mod.rs AUTO_AI_GRACE); the Speakers tab lists each remote voice as its own speaker
  *   (CHANGELOG.md 3.4.0, audio-setup.md "Speakers"); Stats also shows pace for You and Them and the length of a turn (stats.md intro, "What it shows").
+ * 3.5.0 additions: Find speakers in a past meeting, a new version "Speakers found on this PC", on this PC, starts by itself after an import or Transcribe again
+ *   (docs/user-guide/audio-setup.md "Find speakers in a past meeting", import-recordings.md "Who transcribes it", transcript-versions.md); people NexQ recognizes, "John?" and
+ *   "Same Jack as in ...?" (audio-setup.md "Recognize people", off by default); Deepgram lines cut where the speaker changes (audio-setup.md "Speakers", import-recordings.md);
+ *   memory suggestions: Suggest memory in the meeting list's right-click menu, a note that says why an automatic run added nothing, a run that waits survives a restart,
+ *   an imported recording gets suggestions (docs/user-guide/memory.md "Suggest from a meeting" and the paragraphs after it).
  * Features list: README.md "Features" ("Audio recording with synced transcript playback", "Bookmarks,
  *   action items and topic sections", "Searchable meeting history, summaries and 'Ask a past
  *   meeting'", "AI Call Log: inspect every prompt, latency and token count").
@@ -185,6 +190,13 @@ const TABS = [
     <p class="lede">
       With an AI model set up, NexQ starts writing one summary for a meeting 30 seconds after it ends, which leaves time to keep that meeting out of AI first. Very short meetings, and meetings kept out of AI, get none, and you can turn the automatic summary off.
       With Tell speakers apart on, each voice on the other side shows as its own speaker in the Speakers tab.
+    </p>
+
+    <p class="lede">
+      A meeting you already have can get its speakers too. Press Find speakers on its Speakers tab and NexQ listens to the saved recording on your computer, then saves
+      the result as a new version, so the first transcript stays. It starts by itself after an import when Tell speakers apart is on, the voice model is downloaded and the transcript has no speakers. With Recognize people I’ve named
+      switched on, NexQ can name a speaker it has heard before, or suggest a name, such as John?, for you to confirm. Memory suggestions can start from the meeting
+      list’s right-click menu, and when an automatic run adds nothing, the Memory section says why.
     </p>
 
     <div class="ac-grid">

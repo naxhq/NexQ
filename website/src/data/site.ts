@@ -188,6 +188,9 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
+  // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Find speakers in a past meeting"),
+  // interview-copilot.md (question detection), docs/contributing-question-detection.md.
+  '3.5.0': 'NexQ can remember the people you name, find speakers in past meetings, and catch questions in six languages.',
   // CHANGELOG.md 3.4.0 and docs/user-guide/configuration.md (Language), workspace-chat.md, audio-setup.md (Speakers), calendar.md.
   '3.4.0': 'NexQ in eight languages, chat that looks things up itself, speakers told apart on your PC, and your calendar.',
   // CHANGELOG.md 3.3.0 (PR #200). 3.2.1 and 3.2.2 only fixed things, so they get no line: the timeline lists releases with new features.
@@ -265,6 +268,22 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Can I add a recording I made elsewhere?',
     a: 'Yes. Choose Add recording in a workspace’s meetings list, or drop an audio or video file on the NexQ window. It becomes a past meeting with a transcript, a summary and search, and it runs in the background while you work. Pick an engine on your PC or a cloud one: with an engine on your PC the recording never leaves it, and a cloud engine receives the whole file. The longest recording is 6 hours. Later you can transcribe it again with another engine, keep every version and compare two of them word by word.',
+  },
+  // docs/user-guide/audio-setup.md "Speakers" (Tell speakers apart, off by default), "Recognize people" (Recognize people I've named, off by default; what is stored, and where;
+  // Forget; Deepgram Nova names the lines and the voice model only matches them), "Find speakers in a past meeting".
+  {
+    q: 'Can NexQ tell who is speaking, and remember people?',
+    a: 'Yes, with two switches in Settings, Audio & Devices, both off until you turn them on. Tell speakers apart names the people on the other side as Speaker 1, Speaker 2 and so on: Deepgram Nova does it online, and for most other engines a 28 MB voice model does it on your PC. Recognize people I’ve named goes one step further. Rename a speaker once and NexQ keeps a voice signature for that person, so in a later meeting it can name them, or suggest a name with a question mark, such as John?, for you to confirm or reject. A name you typed is never changed. If you type a name that two people share, NexQ asks which one you mean, for example Same Jack as in Weekly sync?. A voice signature is a list of numbers, not a recording, and it cannot be played. It is stored on your PC only. It is never sent to Deepgram or an AI model, and exports, search, chat and the MCP server never include it. Settings, Audio & Devices, People lets you rename, merge or forget one person, or forget everyone. With Deepgram as your engine, Deepgram still receives the audio to write the transcript, and the voice model on your PC only matches its speakers to your people. Recognize people needs the voice model, so it is not available with Web Speech or Windows Speech. Matching is a guess, and a different room or microphone can mean fewer matches.',
+  },
+  // docs/user-guide/audio-setup.md "Find speakers in a past meeting"; import-recordings.md "Who transcribes it"; transcript-versions.md.
+  {
+    q: 'Can I get speakers in a meeting I already have?',
+    a: 'Yes, if NexQ still has its recording. Open the meeting’s Speakers tab and press Find speakers. NexQ listens to the saved recording on your PC with the voice model, tells the voices apart and saves the result as a new transcript version named Speakers found on this PC. The words stay the same, your own lines and any speaker you renamed are not touched, and the earlier version stays under Versions in case you want it back. Nothing leaves your PC. It works for a meeting recorded without speakers, an imported recording, or one you transcribed again with an engine that does not tell speakers apart. If Tell speakers apart is on and the voice model is downloaded, it starts by itself after an import or Transcribe again when the transcript has no speakers.',
+  },
+  // docs/user-guide/interview-copilot.md (question detection), docs/contributing-question-detection.md; src-tauri/resources/question-packs (en stable, the other five preview).
+  {
+    q: 'Does NexQ catch questions in languages other than English?',
+    a: 'Yes. Without a question mark, NexQ reads question words and openers in English, German, Spanish, French, Brazilian Portuguese and Russian, and each side uses the words of its own transcription language. Chinese and Japanese questions are caught as well. The five new word lists are marked preview until native speakers have checked them, so expect an odd miss. Anyone can add a language: the contributor guide explains how, and no Rust code is needed.',
   },
   // docs/user-guide/audio-setup.md "Listen to: what \"Them\" hears" and "One app" (3.4.0: one Listen to row; 3.3.0: the feature).
   {
