@@ -103,7 +103,7 @@ pub async fn brief_stop(meeting_id: String) -> Result<(), UserError> {
 
 #[command]
 pub async fn brief_refresh(meeting_id: String) -> Result<(), UserError> {
-    rt()?.brief_refresh(&meeting_id)
+    rt()?.brief_refresh(&meeting_id).await
 }
 
 /// The person saw "Automatic moved to an online model": the line goes away.

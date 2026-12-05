@@ -22,6 +22,9 @@ import "./liveBrief.css";
 /** A sheet older than this is no longer handed to live answers (spec 6b). */
 export const ANSWER_FRESH_MS = 4 * 60_000;
 
+/** How long "finding" shows after a topic change before the panel says nothing has come yet and offers Refresh. */
+export const FINDING_LIMIT_MS = 60_000;
+
 export function briefStatusWords(status: string | undefined, enabled: boolean): string {
   return runWords("brief", status as RunStatusName | undefined, enabled).word;
 }
@@ -34,6 +37,7 @@ export function BriefPanel() {
   const store = useLiveBriefStore;
   const sheet = store((s) => s.sheet);
   const hidden = store((s) => s.hidden);
+  const hiddenSince = store((s) => s.hiddenSince);
   const run = store((s) => s.run);
   const settings = store((s) => s.settings);
   const error = store((s) => s.error);
@@ -46,6 +50,18 @@ export function BriefPanel() {
   // Under stealth during a meeting the main window is never shown from here.
   const stealth = stealthMode && inMeeting;
   const [dialog, setDialog] = useState(false);
+
+  // The old sheet is hidden and no new one has come: after a minute it says so, with Refresh, rather than
+  // saying "finding" for as long as nobody speaks.
+  const finding = (workspaceEnabled ?? false) && !sheet && hidden;
+  const [foundNothingYet, setFoundNothingYet] = useState(false);
+  useEffect(() => {
+    setFoundNothingYet(false);
+    if (!finding) return;
+    const left = Math.max(0, FINDING_LIMIT_MS - (hiddenSince ? Date.now() - hiddenSince : 0));
+    const timer = setTimeout(() => setFoundNothingYet(true), left);
+    return () => clearTimeout(timer);
+  }, [finding, hiddenSince]);
 
   useEffect(() => {
     if (!meetingId) return;
@@ -208,6 +224,19 @@ export function BriefPanel() {
               </Button>
             </Tooltip>
           </div>
+        ) : !sheet && hidden && foundNothingYet && !busy ? (
+          <div className="rs-empty" role="status" data-testid="brief-finding-late">
+            <h3>{t("sheet.findingLate")}</h3>
+            <p>{t("sheet.findingLateBody")}</p>
+            {codedField(run, "reason") && <p>{codedField(run, "reason")}</p>}
+            {can(run, "update") && (
+              <Tooltip content={t("help.refresh")}>
+                <Button variant="primary" size="sm" className="mt-3" onClick={() => void store.getState().refresh()}>
+                  {t("actions.refresh")}
+                </Button>
+              </Tooltip>
+            )}
+          </div>
         ) : !sheet ? (
           <div className="rs-empty" role="status">
             <h3>{hidden ? t("sheet.finding") : t("sheet.listening")}</h3>
@@ -224,7 +253,7 @@ export function BriefPanel() {
                   </span>
                 </Tooltip>
               </div>
-              <h3 id="lb-now-title" className="lb-now-text"><CutText text={sheet.now} /></h3>
+              {sheet.now && <h3 id="lb-now-title" className="lb-now-text"><CutText text={sheet.now} /></h3>}
             </section>
             {stale && (
               <div className="lb-stale" role="status">
@@ -259,7 +288,7 @@ export function BriefPanel() {
                 </ul>
               </details>
             )}
-            {!stale && <p className="lb-uses">{t("sheet.fresh")}</p>}
+            {!stale && sheet.facts.length > 0 && <p className="lb-uses">{t("sheet.fresh")}</p>}
           </div>
         )}
       </div>

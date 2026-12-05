@@ -40,6 +40,7 @@ function seed(over: Record<string, unknown> = {}) {
     meetingId: "m1",
     sheet: sheet(),
     hidden: false,
+    hiddenSince: null,
     run: bs("waiting", undefined, { tokens_used: 1000, cap: 60000 }),
     settings: { ...DEFAULT_BRIEF_SETTINGS },
     workspaceEnabled: true,
@@ -98,6 +99,45 @@ describe("BriefPanel", () => {
     render(<BriefPanel />);
     expect(screen.getByRole("heading", { name: "Finding what’s known about the new topic" })).toBeInTheDocument();
     expect(screen.queryByText("Pricing for the Berlin launch")).toBeNull();
+  });
+
+  it("stops saying it is finding after a minute and offers Refresh, even when nobody speaks", async () => {
+    vi.useFakeTimers();
+    seed({ sheet: null, hidden: true, hiddenSince: Date.now() });
+    render(<BriefPanel />);
+    expect(screen.getByRole("heading", { name: "Finding what’s known about the new topic" })).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(59_000));
+    expect(screen.queryByTestId("brief-finding-late")).toBeNull();
+    act(() => void vi.advanceTimersByTime(2_000));
+    const late = screen.getByTestId("brief-finding-late");
+    expect(within(late).getByRole("heading", { name: "Nothing found for the new topic yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Finding what’s known about the new topic" })).toBeNull();
+    // Refresh is right there and runs a brief for the current topic
+    act(() => within(late).getByRole("button", { name: "Refresh" }).click());
+    expect(calls).toEqual(["refresh"]);
+  });
+
+  it("counts the minute from when the sheet was hidden, and ends it when a sheet arrives", () => {
+    vi.useFakeTimers();
+    seed({ sheet: null, hidden: true, hiddenSince: Date.now() - 50_000 });
+    render(<BriefPanel />);
+    act(() => void vi.advanceTimersByTime(11_000));
+    expect(screen.getByTestId("brief-finding-late")).toBeInTheDocument();
+    act(() => useLiveBriefStore.setState({ sheet: sheet({ now: "Travel plans", facts: [] }), hidden: false, hiddenSince: null }));
+    expect(screen.queryByTestId("brief-finding-late")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Travel plans" })).toBeInTheDocument();
+    // a sheet with no facts says nothing matches and does not claim answers use it
+    expect(screen.getByText("Nothing in the workspace matches this topic.")).toBeInTheDocument();
+    expect(screen.queryByText(/Answers use this brief/)).toBeNull();
+  });
+
+  it("does not say nothing was found while a model call is still running", () => {
+    vi.useFakeTimers();
+    seed({ sheet: null, hidden: true, hiddenSince: Date.now() - 120_000, run: bs("running", undefined, { tokens_used: 10, cap: 60000 }) });
+    render(<BriefPanel />);
+    act(() => void vi.advanceTimersByTime(1_000));
+    expect(screen.queryByTestId("brief-finding-late")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Finding what’s known about the new topic" })).toBeInTheDocument();
   });
 
   it("starts by explaining itself and what it sends, then turns on", async () => {

@@ -58,6 +58,8 @@
     "finding": "Bekanntes zum neuen Thema wird gesucht",
     "listening": "Es wird auf das Thema gewartet",
     "hidden": "Das alte Blatt ist ausgeblendet, damit Antworten es nicht verwenden.",
+    "findingLate": "Zum neuen Thema wurde noch nichts gefunden",
+    "findingLateBody": "Das dauert länger als erwartet. Klicken Sie auf Aktualisieren, um erneut zu suchen.",
     "first": "Das erste Blatt entsteht nach etwa einer Minute Gespräch.",
     "noFacts": "Im Arbeitsbereich passt nichts zu diesem Thema.",
     "facts": "Fakten zu diesem Thema",

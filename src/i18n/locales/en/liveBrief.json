@@ -58,6 +58,8 @@
     "finding": "Finding what’s known about the new topic",
     "listening": "Listening for the topic",
     "hidden": "The old sheet is hidden so answers do not use it.",
+    "findingLate": "Nothing found for the new topic yet",
+    "findingLateBody": "This is taking longer than expected. Press Refresh to look again.",
     "first": "The first sheet comes after about a minute of talk.",
     "noFacts": "Nothing in the workspace matches this topic.",
     "facts": "Facts about this topic",

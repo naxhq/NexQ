@@ -708,12 +708,22 @@ impl LiveRuntimes {
     }
 
     /// "Refresh": never a silent no-op (it starts the brief when it may, or says why not).
-    pub fn brief_refresh(&self, meeting_id: &str) -> Result<(), UserError> {
+    /// The brief itself says when there is nothing to look up (nothing has been said yet).
+    pub async fn brief_refresh(&self, meeting_id: &str) -> Result<(), UserError> {
         if !self.brief_alive(meeting_id) {
             self.brief_start(meeting_id)?;
         }
-        self.brief_cmd(meeting_id, BriefCmd::Refresh);
-        Ok(())
+        let tx = self.inner.lock().unwrap().briefs.get(meeting_id).map(|h| h.tx.clone());
+        let Some(tx) = tx else { return Ok(()) };
+        let (reply, rx) = oneshot::channel();
+        if tx.send(BriefCmd::Refresh(reply)).is_err() {
+            return Ok(());
+        }
+        // The answer comes at once, also while a call is in flight; a brief that ended meanwhile says nothing.
+        match tokio::time::timeout(Duration::from_secs(2), rx).await {
+            Ok(Ok(answer)) => answer,
+            _ => Ok(()),
+        }
     }
 
     pub fn brief_pause(&self, meeting_id: &str) -> Result<(), UserError> {

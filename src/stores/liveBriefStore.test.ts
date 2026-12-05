@@ -93,6 +93,25 @@ describe("liveBriefStore", () => {
     expect(useLiveBriefStore.getState()).toMatchObject({ hidden: false });
   });
 
+  it("follows the backend's own word on whether a topic change hid the sheet, and keeps when it began", async () => {
+    h.sheet = sheet("Old topic");
+    await useLiveBriefStore.getState().attach("m1");
+    h.onSheet!({ meeting_id: "m1", hidden: true, sheet: null });
+    const since = useLiveBriefStore.getState().hiddenSince;
+    expect(useLiveBriefStore.getState()).toMatchObject({ sheet: null, hidden: true });
+    expect(typeof since).toBe("number");
+    // the same hidden state again does not restart the clock
+    h.onSheet!({ meeting_id: "m1", hidden: true, sheet: null });
+    expect(useLiveBriefStore.getState().hiddenSince).toBe(since);
+    // a sheet that found nothing ends it
+    h.onSheet!({ meeting_id: "m1", hidden: false, sheet: sheet("New topic") });
+    expect(useLiveBriefStore.getState()).toMatchObject({ hidden: false, hiddenSince: null });
+    expect(useLiveBriefStore.getState().sheet?.now).toBe("New topic");
+    // a cleared sheet that no topic change hid (a scope change) is not "finding"
+    h.onSheet!({ meeting_id: "m1", hidden: false, sheet: null });
+    expect(useLiveBriefStore.getState()).toMatchObject({ sheet: null, hidden: false, hiddenSince: null });
+  });
+
   it("ignores another meeting's events", async () => {
     await useLiveBriefStore.getState().attach("m1");
     h.onSheet!({ meeting_id: "zzz", sheet: sheet("Nope") });

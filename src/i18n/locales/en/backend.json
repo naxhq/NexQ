@@ -328,6 +328,7 @@
     "briefCannotRun": "The brief cannot run: {{reason}}",
     "briefCannotStart": "The brief cannot start: {{reason}}",
     "briefNotRunning": "The brief is not running in this meeting.",
+    "briefNothingHeard": "Nothing has been said in this meeting yet, so there is nothing to look up.",
     "briefOff": "The brief is off in this workspace.",
     "briefSearchFailed": "The brief could not search your workspace: {{reason}}",
     "briefStopped": "The brief stopped: {{reason}}",

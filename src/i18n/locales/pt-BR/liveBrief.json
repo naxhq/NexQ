@@ -58,6 +58,8 @@
     "finding": "Buscando o que se sabe sobre o novo assunto",
     "listening": "Ouvindo para identificar o assunto",
     "hidden": "A folha antiga está oculta para que as respostas não a usem.",
+    "findingLate": "Ainda não foi encontrado nada sobre o novo assunto",
+    "findingLateBody": "Isso está demorando mais do que o esperado. Clique em Atualizar para buscar de novo.",
     "first": "A primeira folha chega depois de cerca de um minuto de conversa.",
     "noFacts": "Nada no espaço de trabalho corresponde a este assunto.",
     "facts": "Fatos sobre este assunto",

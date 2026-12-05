@@ -16,6 +16,11 @@ pub struct Passage {
 pub trait LocalSearch: Send + Sync {
     /// Best passages first. `limit_tokens` is a hint for how much the caller will keep.
     fn search(&self, query: &str, limit_tokens: u32, max: usize) -> Vec<Passage>;
+
+    /// True when the last search could not be done (so an empty answer does not mean "nothing is known").
+    fn failed(&self) -> bool {
+        false
+    }
 }
 
 impl<F> LocalSearch for F

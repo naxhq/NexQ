@@ -328,6 +328,7 @@
     "briefCannotRun": "O briefing não pode ser executado: {{reason}}",
     "briefCannotStart": "O briefing não pode começar: {{reason}}",
     "briefNotRunning": "O briefing não está em execução nesta reunião.",
+    "briefNothingHeard": "Ainda não foi dito nada nesta reunião, então não há nada para buscar.",
     "briefOff": "O briefing está desativado neste espaço de trabalho.",
     "briefSearchFailed": "O briefing não conseguiu pesquisar o seu espaço de trabalho: {{reason}}",
     "briefStopped": "O briefing parou: {{reason}}",

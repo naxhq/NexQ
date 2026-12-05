@@ -987,6 +987,36 @@ async fn a_generation_bump_during_a_run_drops_the_reply() {
 }
 
 #[tokio::test]
+async fn refresh_always_answers_nothing_said_is_refused_and_nothing_known_is_a_sheet_that_says_so() {
+    let h = harness();
+    let ws = brief_workspace(&h);
+    // the workspace knows nothing about what is said below
+    index_doc(&h, &ws, "d1", "Pricing.pdf", "DOCCANARYA Acme pays 12 dollars per seat in the annual pricing plan.");
+    let m = make_meeting(&h, &ws);
+    h.start_meeting(&m);
+    h.rt.brief_start(&m).unwrap();
+    // nobody has spoken: the person is told, not left with a button that does nothing
+    let refused = h.rt.brief_refresh(&m).await.unwrap_err();
+    assert_eq!(refused.code, "live.briefNothingHeard");
+    assert_eq!(h.fake.count(AiPurpose::Brief), 0);
+    // the talk is about something the workspace has nothing on
+    let line = "we plan the volcano excursion and the glacier boat tickets for the offsite";
+    for i in 0..4u64 {
+        h.clock.set(1_000 + i * 5_000);
+        h.rt.feed(&m, "Them", line, i * 5_000);
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+    until("lines read", || h.rt.inner.lock().unwrap().briefs.get(&m).map(|b| b.queued.load(Ordering::SeqCst) == 0).unwrap_or(false)).await;
+    h.rt.brief_refresh(&m).await.unwrap();
+    until("a sheet that says nothing matched", || {
+        h.events.of("brief_sheet").iter().any(|e| !e["sheet"].is_null() && e["sheet"]["facts"].as_array().is_some_and(|f| f.is_empty()) && e["hidden"] == false)
+    })
+    .await;
+    assert_eq!(h.fake.count(AiPurpose::Brief), 0, "nothing to ask the model about");
+    assert!(h.rt.answer_extras(&m, "Assist", None).map(|t| !t.contains("Live brief")).unwrap_or(true), "answers get no sheet without facts");
+}
+
+#[tokio::test]
 async fn a_new_scope_with_the_brief_off_clears_saves_an_empty_sheet_and_stops() {
     let h = harness();
     let (ws, m) = brief_with_sheet(&h).await;

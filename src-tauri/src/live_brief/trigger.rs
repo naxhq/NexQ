@@ -1,6 +1,7 @@
 //! When to search and when to call the model for the live brief. Pure.
 //!
-//! * a local search every 30 s of speech (cheap, no model);
+//! * a local search every 30 s of speech (cheap, no model), and one as soon as the topic
+//!   changed (at least 45 s after the last call), whether or not anyone keeps talking;
 //! * the model only when half of the top passages changed, the topic changed,
 //!   or the user pressed Refresh, and at least 45 s after the last call.
 
@@ -36,6 +37,8 @@ impl Default for BriefTriggerConfig {
 pub enum SearchReason {
     Speech,
     Manual,
+    /// The topic changed: the old sheet is hidden until a search has answered for the new one.
+    Topic,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +69,8 @@ pub struct BriefTrigger {
     last_call_ms: Option<u64>,
     last_top: Vec<String>,
     topic_dirty: bool,
+    /// A search for the new topic is still owed (the topic changed and no search has run since).
+    topic_search_due: bool,
     manual: bool,
     /// State before the call in flight, restored if it fails.
     prev_top: Vec<String>,
@@ -75,7 +80,7 @@ pub struct BriefTrigger {
 impl BriefTrigger {
     pub fn new(cfg: BriefTriggerConfig) -> Self {
         let guard = RunGuard::new(cfg.cap_tokens, cfg.max_failures);
-        Self { cfg, guard, speech_ms: 0, total_speech_ms: 0, last_call_ms: None, last_top: vec![], topic_dirty: false, manual: false, prev_top: vec![], prev_dirty: false }
+        Self { cfg, guard, speech_ms: 0, total_speech_ms: 0, last_call_ms: None, last_top: vec![], topic_dirty: false, topic_search_due: false, manual: false, prev_top: vec![], prev_dirty: false }
     }
 
     /// `ms` of speech just finished (silence never adds to this).
@@ -86,6 +91,17 @@ impl BriefTrigger {
 
     pub fn on_topic_change(&mut self) {
         self.topic_dirty = true;
+        self.topic_search_due = true;
+    }
+
+    /// Whether the last call is old enough for another one.
+    fn gap_passed(&self, now: u64) -> bool {
+        self.last_call_ms.is_none_or(|t| now.saturating_sub(t) >= self.cfg.min_gap_ms)
+    }
+
+    /// True while a search for the new topic is owed.
+    pub fn topic_search_pending(&self) -> bool {
+        self.topic_search_due
     }
 
     pub fn request_manual(&mut self) {
@@ -100,7 +116,7 @@ impl BriefTrigger {
         self.guard.state
     }
 
-    pub fn poll(&mut self, _now: u64) -> BriefAction {
+    pub fn poll(&mut self, now: u64) -> BriefAction {
         if self.manual {
             if self.total_speech_ms == 0 || matches!(self.guard.state, RunState::Stopped | RunState::CapReached) {
                 self.manual = false;
@@ -113,6 +129,11 @@ impl BriefTrigger {
         }
         if !self.guard.can_start() {
             return BriefAction::Wait;
+        }
+        // The old sheet is hidden at a topic change: look for the new topic as soon as a call may be
+        // made, without waiting for more speech (the talk may have stopped).
+        if self.topic_search_due && self.gap_passed(now) {
+            return BriefAction::Search(SearchReason::Topic);
         }
         if self.speech_ms >= self.cfg.search_every_speech_ms {
             return BriefAction::Search(SearchReason::Speech);
@@ -135,16 +156,19 @@ impl BriefTrigger {
         self.speech_ms = 0;
         let manual = std::mem::take(&mut self.manual);
         if top_ids.is_empty() {
+            // the search answered: nothing is known about the new topic (it is not asked for again)
+            self.topic_search_due = false;
             return ModelDecision::Skip;
         }
         if manual {
+            self.topic_search_due = false;
             return ModelDecision::Call(CallReason::Manual);
         }
-        if let Some(t) = self.last_call_ms {
-            if now.saturating_sub(t) < self.cfg.min_gap_ms {
-                return ModelDecision::Skip;
-            }
+        // Too soon after the last call: the search for a new topic stays owed and runs once the gap has passed.
+        if !self.gap_passed(now) {
+            return ModelDecision::Skip;
         }
+        self.topic_search_due = false;
         if self.topic_dirty {
             return ModelDecision::Call(CallReason::TopicChange);
         }
@@ -184,6 +208,7 @@ impl BriefTrigger {
     pub fn reset_scope(&mut self) {
         self.last_top.clear();
         self.topic_dirty = false;
+        self.topic_search_due = false;
         self.speech_ms = 0;
         self.last_call_ms = None;
     }
@@ -258,6 +283,45 @@ mod tests {
         b.on_topic_change();
         assert_eq!(b.after_search(40_000, &ids(&["x", "y"])), ModelDecision::Skip);
         assert_eq!(b.after_search(56_000, &ids(&["x", "y"])), ModelDecision::Call(CallReason::TopicChange));
+    }
+
+    #[test]
+    fn a_topic_change_is_searched_for_without_more_speech_once_the_gap_has_passed() {
+        let mut b = t();
+        b.on_speech(40_000);
+        b.begin_call(10_000, &ids(&["a"]));
+        b.end_ok(10);
+        b.after_search(10_000, &ids(&["a"]));
+        b.on_topic_change();
+        assert!(b.topic_search_pending());
+        // no speech counted since: too soon for a call, so nothing is searched yet ...
+        assert_eq!(b.poll(20_000), BriefAction::Wait);
+        // ... and once 45 s have passed it is, though nobody speaks any more
+        assert_eq!(b.poll(55_000), BriefAction::Search(SearchReason::Topic));
+        assert_eq!(b.after_search(55_000, &ids(&["x", "y"])), ModelDecision::Call(CallReason::TopicChange));
+        assert!(!b.topic_search_pending());
+        assert_eq!(b.poll(60_000), BriefAction::Wait, "asked once");
+    }
+
+    #[test]
+    fn a_topic_search_that_finds_nothing_is_not_repeated_and_a_failed_call_does_not_loop() {
+        let mut b = t();
+        b.on_topic_change();
+        assert_eq!(b.poll(1_000), BriefAction::Search(SearchReason::Topic));
+        assert_eq!(b.after_search(1_000, &[]), ModelDecision::Skip);
+        assert_eq!(b.poll(2_000), BriefAction::Wait, "the answer was: nothing known");
+        // a later search that finds something still reads as a topic change
+        assert_eq!(b.after_search(3_000, &ids(&["x"])), ModelDecision::Call(CallReason::TopicChange));
+        // a too early speech search leaves the topic search owed
+        let mut b = t();
+        b.begin_call(0, &ids(&["a"]));
+        b.end_ok(1);
+        b.on_topic_change();
+        assert_eq!(b.after_search(10_000, &ids(&["x"])), ModelDecision::Skip);
+        assert!(b.topic_search_pending());
+        // a scope change drops it
+        b.reset_scope();
+        assert!(!b.topic_search_pending());
     }
 
     #[test]

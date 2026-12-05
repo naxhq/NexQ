@@ -58,6 +58,8 @@
     "finding": "Buscando lo que se sabe del nuevo tema",
     "listening": "Escuchando para detectar el tema",
     "hidden": "La hoja anterior está oculta para que las respuestas no la usen.",
+    "findingLate": "Aún no se ha encontrado nada sobre el nuevo tema",
+    "findingLateBody": "Esto tarda más de lo esperado. Pulsa Actualizar para buscar de nuevo.",
     "first": "La primera hoja llega tras aproximadamente un minuto de conversación.",
     "noFacts": "Nada en el espacio de trabajo coincide con este tema.",
     "facts": "Datos sobre este tema",

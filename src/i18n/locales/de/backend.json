@@ -328,6 +328,7 @@
     "briefCannotRun": "Das Briefing kann nicht ausgeführt werden: {{reason}}",
     "briefCannotStart": "Das Briefing kann nicht gestartet werden: {{reason}}",
     "briefNotRunning": "Das Briefing läuft in diesem Meeting nicht.",
+    "briefNothingHeard": "In diesem Meeting wurde noch nichts gesagt, daher gibt es nichts nachzuschlagen.",
     "briefOff": "Das Briefing ist in diesem Arbeitsbereich ausgeschaltet.",
     "briefSearchFailed": "Das Briefing konnte Ihren Arbeitsbereich nicht durchsuchen: {{reason}}",
     "briefStopped": "Das Briefing wurde beendet: {{reason}}",
