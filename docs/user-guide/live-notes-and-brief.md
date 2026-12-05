@@ -169,7 +169,7 @@ Nothing is cut off on screen: a long fact, topic or source name wraps onto more 
 
 A source NexQ did not keep the origin of is shown as a plain dashed label, not a button, and its hover help says why.
 
-Opening a source brings up the main window and hides the meeting window; the green banner at the top of the main window brings the meeting back. With **Hide from screen share** on during a meeting, the main window is never shown from the brief: the source is made ready there, you get a message, and you can open it after the meeting.
+Opening a source brings up the main window and hides the meeting window; the **Return to meeting** button at the top of the main window brings the meeting back. With **Hide from screen share** on during a meeting, the main window is never shown from the brief: the source is made ready there, you get a message, and you can open it after the meeting.
 
 If the sheet is too old for answers, a **Refresh** button appears right under the topic.
 

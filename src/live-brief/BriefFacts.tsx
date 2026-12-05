@@ -8,9 +8,31 @@ import type { BriefFact, BriefSource } from "../lib/types";
 import { openBriefSource } from "./openSource";
 import { isOpenable, lookOf, opensKey, splitFigures, wasCut } from "./sources";
 
+/** The ellipsis a line ends with when it was cut short as the sheet was made, with the reason on hover. */
+export function CutMark() {
+  const t = useT("liveBrief");
+  return (
+    <Tooltip content={t("sheet.cut")}>
+      <span className="lb-cut" tabIndex={0} role="note" aria-label={t("sheet.cutLabel")}>
+        …
+      </span>
+    </Tooltip>
+  );
+}
+
+/** A line of text (the topic, an earlier point) that may end in a cut mark. */
+export function CutText({ text }: { text: string }) {
+  if (!wasCut(text)) return <>{text}</>;
+  return (
+    <>
+      {text.trimEnd().replace(/…+$/, "").trimEnd()}
+      <CutMark />
+    </>
+  );
+}
+
 /** A fact's words. Always text nodes (nothing here can inject markup); amounts and dates stand out, and a lead before a colon is bold. */
 function FactText({ text }: { text: string }) {
-  const t = useT("liveBrief");
   const cut = wasCut(text);
   const body = cut ? text.trimEnd().replace(/…+$/, "").trimEnd() : text;
   const lead = /^([^:\n]{3,48}):\s+(\S[\s\S]*)$/.exec(body);
@@ -33,13 +55,7 @@ function FactText({ text }: { text: string }) {
       ) : (
         render(body)
       )}
-      {cut && (
-        <Tooltip content={t("sheet.cut")}>
-          <span className="lb-cut" tabIndex={0} role="note" aria-label={t("sheet.cutLabel")}>
-            …
-          </span>
-        </Tooltip>
-      )}
+      {cut && <CutMark />}
     </p>
   );
 }

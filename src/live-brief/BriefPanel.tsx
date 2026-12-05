@@ -15,7 +15,7 @@ import { useAutomaticModel } from "../models/useAutomaticModel";
 import { Countdown, RunStatusHeader } from "../live-notes/RunStatusHeader";
 import { runWords, type RunStatusName } from "../live-notes/runState";
 import { BriefSettingsForm } from "./BriefSettingsForm";
-import { FactList } from "./BriefFacts";
+import { CutText, FactList } from "./BriefFacts";
 import "../live-notes/liveNotes.css";
 import "./liveBrief.css";
 
@@ -146,8 +146,14 @@ export function BriefPanel() {
           <div id="lb-cap-title" className="rs-notice-title">{t("capped.title")}</div>
           <p>{t("capped.body", { used: formatTokens(run?.tokens_used ?? 0), more: formatTokens(run?.cap || settings?.cap || 0) })}</p>
           <div className="rs-notice-actions">
-            {can(run, "keep_going") && <Button variant="primary" size="sm" onClick={() => void store.getState().keepGoing()}>{t("actions.keepGoing")}</Button>}
-            <Button size="sm"  onClick={() => void store.getState().pause()}>{t("actions.stop")}</Button>
+            {can(run, "keep_going") && (
+              <Tooltip content={t("help.keepGoing")}>
+                <Button variant="primary" size="sm" onClick={() => void store.getState().keepGoing()}>{t("actions.keepGoing")}</Button>
+              </Tooltip>
+            )}
+            <Tooltip content={t("help.stop")}>
+              <Button size="sm" onClick={() => void store.getState().pause()}>{t("actions.stop")}</Button>
+            </Tooltip>
           </div>
         </div>
       )}
@@ -156,8 +162,14 @@ export function BriefPanel() {
           <div className="rs-notice-title">{run?.status === "error" ? t("failed.stopped") : t("failed.paused")}</div>
           <p>{codedField(run, "reason") || t("failed.noAnswer")}</p>
           <div className="rs-notice-actions">
-            <button type="button" className="rs-tool rs-tool-solid" onClick={() => setDialog(true)}>{t("actions.changeModel")}</button>
-            {can(run, "try_again") && <button type="button" className="rs-tool" onClick={() => void store.getState().tryAgain()}>{t("actions.tryAgain")}</button>}
+            <Tooltip content={t("help.changeModel")}>
+              <button type="button" className="rs-tool rs-tool-solid" onClick={() => setDialog(true)}>{t("actions.changeModel")}</button>
+            </Tooltip>
+            {can(run, "try_again") && (
+              <Tooltip content={t("help.tryAgain")}>
+                <button type="button" className="rs-tool" onClick={() => void store.getState().tryAgain()}>{t("actions.tryAgain")}</button>
+              </Tooltip>
+            )}
           </div>
         </div>
       )}
@@ -166,7 +178,9 @@ export function BriefPanel() {
           <div className="rs-notice-title">{t("notice.title")}</div>
           <p>{notice}</p>
           <div className="rs-notice-actions">
-            <button type="button" className="rs-tool" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</button>
+            <Tooltip content={t("help.dismiss")}>
+              <button type="button" className="rs-tool" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</button>
+            </Tooltip>
           </div>
         </div>
       )}
@@ -175,7 +189,9 @@ export function BriefPanel() {
           <div className="rs-notice-title">{t("error.title")}</div>
           <p>{error}</p>
           <div className="rs-notice-actions">
-            <button type="button" className="rs-tool" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</button>
+            <Tooltip content={t("help.dismiss")}>
+              <button type="button" className="rs-tool" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</button>
+            </Tooltip>
           </div>
         </div>
       )}
@@ -208,15 +224,17 @@ export function BriefPanel() {
                   </span>
                 </Tooltip>
               </div>
-              <h3 id="lb-now-title" className="lb-now-text">{sheet.now}</h3>
+              <h3 id="lb-now-title" className="lb-now-text"><CutText text={sheet.now} /></h3>
             </section>
             {stale && (
               <div className="lb-stale" role="status">
                 <span>{t("sheet.stale")}</span>
                 {enabled && (can(run, "update") || busy) && (
-                  <Button variant="primary" size="sm" disabled={busy} onClick={() => void store.getState().refresh()}>
-                    {t("actions.refresh")}
-                  </Button>
+                  <Tooltip content={t("help.refresh")}>
+                    <Button variant="primary" size="sm" disabled={busy} onClick={() => void store.getState().refresh()}>
+                      {t("actions.refresh")}
+                    </Button>
+                  </Tooltip>
                 )}
               </div>
             )}
@@ -236,7 +254,7 @@ export function BriefPanel() {
                 </Tooltip>
                 <ul>
                   {sheet.earlier.map((e, i) => (
-                    <li key={i}>{e}</li>
+                    <li key={i}><CutText text={e} /></li>
                   ))}
                 </ul>
               </details>
@@ -250,7 +268,11 @@ export function BriefPanel() {
         open={dialog}
         onClose={() => setDialog(false)}
         title={t("dialog.title")}
-        footer={<Button variant="primary"  onClick={() => setDialog(false)}>{t("actions.done")}</Button>}
+        footer={
+          <Tooltip content={t("help.done")}>
+            <Button variant="primary" onClick={() => setDialog(false)}>{t("actions.done")}</Button>
+          </Tooltip>
+        }
       >
         {settings && <BriefSettingsForm settings={settings} onChange={(p) => void store.getState().patchSettings(p)} />}
       </Dialog>

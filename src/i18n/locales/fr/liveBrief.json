@@ -28,7 +28,13 @@
     "earlier": "Sujets abordés plus tôt dans cette réunion. Les réponses en direct peuvent aussi les utiliser.",
     "resume": "Reprend le briefing là où il s'était arrêté.",
     "startAgain": "Relance le briefing pour cette réunion.",
-    "turnOn": "Active le briefing pour cet espace de travail."
+    "turnOn": "Active le briefing pour cet espace de travail.",
+    "keepGoing": "Laisse le briefing utiliser plus de jetons et continuer.",
+    "stop": "Met le briefing en pause. Vous pourrez le reprendre plus tard.",
+    "changeModel": "Ouvre les réglages du modèle et de la limite du briefing.",
+    "tryAgain": "Redemande la fiche au modèle.",
+    "dismiss": "Masque ce message.",
+    "done": "Ferme les réglages."
   },
   "capped": {
     "title": "Continuer le briefing ?",

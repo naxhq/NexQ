@@ -91,6 +91,51 @@ describe("nothing is hidden", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Open the source to read the rest.");
   });
 
+  it("marks a topic line and an earlier point that were cut short, with the reason on hover", async () => {
+    useLiveBriefStore.setState({
+      meetingId: "m1",
+      sheet: { now: "Pricing for the Berlin launch and the renewal terms for…", facts: [], earlier: ["Hiring timeline for the Berlin office and who signs…"], generated_at: Date.now() },
+      hidden: false,
+      run: bs("waiting"),
+      settings: { ...DEFAULT_BRIEF_SETTINGS },
+      workspaceEnabled: true,
+      error: null,
+      watchSettings: async () => () => {},
+      attach: async () => () => {},
+    });
+    render(<BriefPanel />);
+    const marks = screen.getAllByRole("note", { name: "Cut short" });
+    expect(marks).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: /^Pricing for the Berlin launch and the renewal terms for/ })).toBeInTheDocument();
+    await userEvent.hover(marks[1]);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Open the source to read the rest.");
+  });
+
+  it("every button of the panel has hover help", async () => {
+    useLiveBriefStore.setState({
+      meetingId: "m1",
+      sheet: null,
+      hidden: false,
+      run: bs("capped", ["keep_going"], { tokens_used: 60000, cap: 60000 }),
+      settings: { ...DEFAULT_BRIEF_SETTINGS },
+      workspaceEnabled: true,
+      error: "Something went wrong",
+      watchSettings: async () => () => {},
+      attach: async () => () => {},
+    });
+    render(<BriefPanel />);
+    for (const [name, help] of [
+      ["Keep going", "Lets the brief use more tokens and carry on."],
+      ["Stop", "Pauses the brief. You can resume it later."],
+      ["Dismiss", "Hides this message."],
+    ] as const) {
+      await userEvent.hover(screen.getByRole("button", { name }));
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(help);
+      await userEvent.unhover(screen.getByRole("button", { name }));
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    }
+  });
+
   it("a long earlier point and a long topic line wrap in the panel", () => {
     const sheet: BriefSheet = { now: long, facts: [], earlier: [long], generated_at: Date.now() };
     useLiveBriefStore.setState({

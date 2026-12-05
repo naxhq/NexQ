@@ -28,7 +28,13 @@
     "earlier": "Assuntos de antes nesta reunião. As respostas ao vivo também podem usá-los.",
     "resume": "Continua o briefing de onde ele parou.",
     "startAgain": "Inicia o briefing de novo para esta reunião.",
-    "turnOn": "Ativa o briefing para este espaço de trabalho."
+    "turnOn": "Ativa o briefing para este espaço de trabalho.",
+    "keepGoing": "Deixa o briefing usar mais tokens e continuar.",
+    "stop": "Pausa o briefing. Você pode retomá-lo depois.",
+    "changeModel": "Abre as configurações de modelo e limite do briefing.",
+    "tryAgain": "Pede a folha ao modelo de novo.",
+    "dismiss": "Oculta esta mensagem.",
+    "done": "Fecha as configurações."
   },
   "capped": {
     "title": "Continuar o briefing?",

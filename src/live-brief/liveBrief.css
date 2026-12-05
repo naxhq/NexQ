@@ -88,9 +88,7 @@
   line-height: 1.5;
   animation: lb-reveal 200ms var(--ln-ease) both;
   animation-delay: calc(var(--i, 0) * 45ms);
-  transition: background-color 150ms var(--ln-ease), border-color 150ms var(--ln-ease);
 }
-.lb-fact:hover { background: hsl(var(--tone) / 0.07); border-color: hsl(var(--tone) / 0.35); border-left-color: hsl(var(--tone) / 0.9); }
 .lb-fact[data-tone="meeting"] { --tone: var(--info-text); }
 .lb-fact[data-tone="document"] { --tone: var(--violet-text); }
 .lb-fact[data-tone="folder"] { --tone: var(--warning-text); }
@@ -191,7 +189,7 @@ span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--m
 }
 @media (prefers-reduced-motion: reduce) {
   .lb-fact { animation: none; }
-  .lb-fact, .lb-chip { transition: none; }
+  .lb-chip { transition: none; }
 }
 
 /* A narrow panel: the badge goes, the fact takes the whole row. */

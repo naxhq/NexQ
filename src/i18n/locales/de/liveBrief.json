@@ -28,7 +28,13 @@
     "earlier": "Themen von früher in diesem Meeting. Live-Antworten können sie ebenfalls nutzen.",
     "resume": "Setzt das Briefing dort fort, wo es angehalten wurde.",
     "startAgain": "Startet das Briefing für dieses Meeting neu.",
-    "turnOn": "Schaltet das Briefing für diesen Arbeitsbereich ein."
+    "turnOn": "Schaltet das Briefing für diesen Arbeitsbereich ein.",
+    "keepGoing": "Lässt das Briefing mehr Tokens verbrauchen und weiterlaufen.",
+    "stop": "Hält das Briefing an. Sie können es später fortsetzen.",
+    "changeModel": "Öffnet die Einstellungen für Modell und Limit des Briefings.",
+    "tryAgain": "Fragt das Modell noch einmal nach dem Blatt.",
+    "dismiss": "Blendet diese Meldung aus.",
+    "done": "Schließt die Einstellungen."
   },
   "capped": {
     "title": "Briefing weiterlaufen lassen?",

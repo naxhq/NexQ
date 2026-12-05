@@ -28,7 +28,13 @@
     "earlier": "Topics from earlier in this meeting. Live answers can use them too.",
     "resume": "Continues the brief where it paused.",
     "startAgain": "Starts the brief again for this meeting.",
-    "turnOn": "Turns the brief on for this workspace."
+    "turnOn": "Turns the brief on for this workspace.",
+    "keepGoing": "Lets the brief use more tokens and carry on.",
+    "stop": "Pauses the brief. You can resume it later.",
+    "changeModel": "Opens the model and limit settings for the brief.",
+    "tryAgain": "Asks the model for the sheet again.",
+    "dismiss": "Hides this message.",
+    "done": "Closes the settings."
   },
   "capped": {
     "title": "Keep the brief going?",
