@@ -68,7 +68,6 @@
     },
     "job": {
       "working": "处理中",
-      "transcribing": "正在转录",
       "progress": "{{phase}}… {{percent}}",
       "waiting": "等待开始",
       "failed": "没有成功。",
@@ -126,23 +125,6 @@
     "start": "按这些选择开始会议：NexQ 开始收听和转录，并打开会议窗口。",
     "stealth": "让 NexQ 不出现在屏幕共享和录制中。它也会把窗口从任务栏中移除，所以请用这个按钮或快捷键把它们找回来。",
     "settings": "打开应用设置：音频、语音转文字、AI 模型等。"
-  },
-  "details": {
-    "loadFailed": "无法加载会议",
-    "loading": "正在加载会议…",
-    "notFound": "未找到会议",
-    "goBack": "返回",
-    "inProgress": "进行中",
-    "segments_other": "{{count}} 段",
-    "sections": "会议分区",
-    "transcript": "转录文本",
-    "aiLog": "AI 日志",
-    "summary": "摘要",
-    "noTranscript": "没有转录片段",
-    "noAi": "没有记录 AI 交互",
-    "latency": "{{ms}}ms",
-    "noSummary": "没有可用的摘要",
-    "summariesHint": "摘要会在会议结束时生成"
   },
   "next": {
     "lead": "{{lead}}：",

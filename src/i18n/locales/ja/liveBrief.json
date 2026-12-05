@@ -63,11 +63,5 @@
     "seconds": "{{n}}秒前",
     "minutes": "{{n}}分前",
     "hours": "{{n}}時間前"
-  },
-  "settings": {
-    "model": "モデル",
-    "limit": "1会議あたりの上限",
-    "capOption": "{{amount}}トークン",
-    "limitHint": "上限に達するとブリーフィングが一時停止し、続けるかどうかを確認します。"
   }
 }

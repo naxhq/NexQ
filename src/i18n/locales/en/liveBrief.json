@@ -63,11 +63,5 @@
     "seconds": "{{n}} s ago",
     "minutes": "{{n}} min ago",
     "hours": "{{n}} h ago"
-  },
-  "settings": {
-    "model": "Model",
-    "limit": "Limit per meeting",
-    "capOption": "{{amount}} tokens",
-    "limitHint": "At the limit, the brief pauses and asks whether to keep going."
   }
 }

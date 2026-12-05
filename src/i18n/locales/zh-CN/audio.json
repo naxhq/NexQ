@@ -258,8 +258,7 @@
     "thisProvider": "此语音转文字提供商",
     "thisModel": "（此模型）",
     "whisperModel": "Whisper 模型 {{model}}",
-    "whisperSelected": "所选 Whisper 模型",
-    "notTranscribed": "不会转录“{{side}}”：{{name}} 无法检测语言。请在“音频和设备”中更改，或选择一种语言。"
+    "whisperSelected": "所选 Whisper 模型"
   },
   "people": {
     "switchLabel": "识别我命名过的人",

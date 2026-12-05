@@ -68,7 +68,6 @@
     },
     "job": {
       "working": "Trabajando",
-      "transcribing": "Transcribiendo",
       "progress": "{{phase}}… {{percent}}",
       "waiting": "Esperando para empezar",
       "failed": "No funcionó.",
@@ -126,25 +125,6 @@
     "start": "Inicia la reunión con estas opciones: NexQ empieza a escuchar y transcribir, y se abre la ventana de la reunión.",
     "stealth": "Mantiene NexQ fuera de las pantallas compartidas y las grabaciones. También quita las ventanas de la barra de tareas, así que usa este botón o el atajo para recuperarlas.",
     "settings": "Abre la configuración de la aplicación: audio, reconocimiento de voz, modelos de IA y más."
-  },
-  "details": {
-    "loadFailed": "No se pudo cargar la reunión",
-    "loading": "Cargando reunión…",
-    "notFound": "Reunión no encontrada",
-    "goBack": "Volver",
-    "inProgress": "En curso",
-    "segments_one": "{{count}} segmento",
-    "segments_many": "{{count}} de segmentos",
-    "segments_other": "{{count}} segmentos",
-    "sections": "Secciones de la reunión",
-    "transcript": "Transcripción",
-    "aiLog": "Registro de IA",
-    "summary": "Resumen",
-    "noTranscript": "No hay segmentos de transcripción",
-    "noAi": "No se registraron interacciones con IA",
-    "latency": "{{ms}} ms",
-    "noSummary": "No hay resumen disponible",
-    "summariesHint": "Los resúmenes se generan cuando terminan las reuniones"
   },
   "next": {
     "lead": "{{lead}}: ",

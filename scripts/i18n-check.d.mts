@@ -32,6 +32,17 @@ export interface Allowlist {
   files?: Array<string | { path: string; reason: string }>;
   /** English that stays on purpose: the file, a piece of the text, and why. */
   logic?: Array<{ file: string; match?: string | string[]; kind?: string; reason: string }>;
+  /** English keys the scan for unused keys cannot see being used (built from data at run time): "ns:key" or "ns:branch.*", and why. */
+  unusedKeys?: Array<{ key: string; reason: string }>;
+}
+/** The strings a source can hand to t(): plain literals, and patterns where a template or format string leaves part open (the open part is a NUL character). */
+export interface ExtractedStrings {
+  literals: string[];
+  patterns: string[];
+}
+export interface UsageSide {
+  literals: Set<string>;
+  patterns: Array<{ re: RegExp; text: string }>;
 }
 export function flatten(tree: Record<string, unknown>): Map<string, string>;
 export function tokensOf(text: string): string[];
@@ -53,5 +64,10 @@ export function findLogicStrings(source: string, opts?: { file?: string }): RawL
 export function isLogicHit(hit: { kind: string; text: string }, allow?: Allowlist): boolean;
 export function scanLogicStrings(files: string[], allow?: Allowlist, options?: { prose?: boolean }): Array<{ file: string; line: number; kind: string; text: string }>;
 export function findMissingKeyUses(files: string[], catalogs: Catalog[]): Array<{ file: string; line: number; key: string }>;
+export function extractTsStrings(src: string): ExtractedStrings;
+export function extractRustStrings(src: string): ExtractedStrings;
+export function usageOf(sources: Array<{ kind: "ts" | "rust"; text: string }>): { ts: UsageSide; rust: UsageSide };
+export function findUnusedKeys(catalogs: Catalog[], usage: { ts: UsageSide; rust: UsageSide }, allow?: Allowlist): Array<{ ns: string; key: string }>;
+export function scanUnusedKeys(catalogs: Catalog[], allow?: Allowlist): Array<{ ns: string; key: string }>;
 export function main(argv?: string[]): number;
 export function walk(dir?: string, out?: string[]): string[];

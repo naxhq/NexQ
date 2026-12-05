@@ -133,7 +133,6 @@
       "resetTip": "Remettre le prompt intégré"
     },
     "sources": {
-      "title": "Sources de contexte",
       "transcript": {
         "label": "Transcription",
         "help": "Ajoute la conversation récente au prompt de cette action. Désactivez-la pour une action qui ne doit pas voir la réunion."

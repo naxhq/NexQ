@@ -63,11 +63,5 @@
     "seconds": "vor {{n}} s",
     "minutes": "vor {{n}} min",
     "hours": "vor {{n}} h"
-  },
-  "settings": {
-    "model": "Modell",
-    "limit": "Limit pro Meeting",
-    "capOption": "{{amount}} Tokens",
-    "limitHint": "Am Limit hält das Briefing an und fragt, ob es weitermachen soll."
   }
 }

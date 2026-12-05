@@ -311,5 +311,6 @@
       "match": "ms after the signal",
       "reason": "Detail of a line for the developer log (Ctrl+Shift+L), not shown in the app."
     }
-  ]
+  ],
+  "unusedKeys": []
 }

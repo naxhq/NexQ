@@ -66,9 +66,6 @@
     "dismiss": "Ausblenden"
   },
   "tokens": {
-    "thousand": "{{n}}k",
-    "million": "{{n}}M",
-    "amount": "{{amount}} Tokens",
     "footer": "{{used}} von {{cap}} Tokens",
     "footerTotal": "{{used}} von {{cap}} Tokens, insgesamt {{total}} gesehen",
     "meter": "Verbrauchte Tokens für Notizen"
@@ -198,40 +195,6 @@
   "clipboard": {
     "copied": "Kopiert",
     "failed": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn stattdessen."
-  },
-  "settings": {
-    "takeNotes": "Live-Notizen machen",
-    "takeNotesHint": "Sendet nur das Transkript des Gesprächs an das von Ihnen gewählte Modell. Niemals Ihre Dokumente, Ordner oder Ihren Arbeitsbereich.",
-    "turnOnFor": "Einschalten für",
-    "updates": "Aktualisierungen",
-    "updatesAutomatic": "Automatisch",
-    "updatesManual": "Manuell",
-    "updatesHint": "Manuell aktualisiert, wenn Sie „Jetzt aktualisieren“ oder im Meeting-Fenster N drücken.",
-    "detail": "Detailgrad",
-    "detailBrief": "Kurz",
-    "detailStandard": "Standard",
-    "detailDetailed": "Ausführlich",
-    "language": "Sprache der Notizen",
-    "model": "Modell",
-    "limit": "Limit pro Meeting",
-    "limitHint": "Am Limit halten die Notizen an und fragen, ob sie weitermachen sollen.",
-    "colours": "Personen und Orte farbig hervorheben",
-    "coloursHint": "Datumsangaben und Zahlen werden in jedem Fall in kräftigerer Schrift gesetzt."
-  },
-  "languages": {
-    "meeting": "Sprache des Meetings",
-    "en": "Englisch",
-    "es": "Spanisch",
-    "fr": "Französisch",
-    "de": "Deutsch",
-    "it": "Italienisch",
-    "pt": "Portugiesisch",
-    "nl": "Niederländisch",
-    "ja": "Japanisch",
-    "ko": "Koreanisch",
-    "zh": "Chinesisch",
-    "ar": "Arabisch",
-    "hi": "Hindi"
   },
   "store": {
     "noMeeting": "Es läuft kein Meeting, also gibt es nichts zu ändern.",

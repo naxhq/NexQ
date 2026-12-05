@@ -41,18 +41,6 @@
     "tokens": "Токены",
     "errors": "Ошибки"
   },
-  "mode": {
-    "Assist": "Помочь",
-    "WhatToSay": "Сказать",
-    "Shorten": "Сократить",
-    "FollowUp": "Уточнить",
-    "Recap": "Обзор",
-    "AskQuestion": "Спросить",
-    "MeetingSummary": "Сводка",
-    "ActionItemsExtraction": "Задачи",
-    "BookmarkSuggestions": "Закладки",
-    "MeetingAsk": "Спросить о встрече"
-  },
   "source": {
     "transcript": {
       "letter": "Р",

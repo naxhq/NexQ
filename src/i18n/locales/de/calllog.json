@@ -41,18 +41,6 @@
     "tokens": "Tokens",
     "errors": "Fehler"
   },
-  "mode": {
-    "Assist": "Helfen",
-    "WhatToSay": "Sagen",
-    "Shorten": "Kürzen",
-    "FollowUp": "Nachfragen",
-    "Recap": "Rückblick",
-    "AskQuestion": "Fragen",
-    "MeetingSummary": "Zusammenfassung",
-    "ActionItemsExtraction": "Aufgaben",
-    "BookmarkSuggestions": "Lesezeichen",
-    "MeetingAsk": "Meeting fragen"
-  },
   "source": {
     "transcript": {
       "letter": "T",

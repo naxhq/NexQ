@@ -125,13 +125,11 @@
   "summary": {
     "generating": "要約を生成しています…",
     "cancel": "キャンセル",
-    "regenerate": "要約を再生成",
     "aiGenerated": "AI生成",
     "copy": "コピー",
     "export": "エクスポート",
     "none": "要約はまだありません",
     "noneHint": "NexQがAIモデルで文字起こしから要約を書きます",
-    "generate": "要約を生成",
     "copied": "クリップボードにコピーしました",
     "copyFailed": "クリップボードにコピーできませんでした",
     "summarize": "要約する",
@@ -253,7 +251,6 @@
   },
   "help": {
     "export": "この会議を、Markdown、字幕、またはJSONのファイルとして保存します。",
-    "regenerateSummary": "文字起こしから要約を書き直します。現在の要約は置き換えられます。",
     "generateSummary": "AIモデルでこの会議の要約を作成します。",
     "aiActions": "文字起こしから、要約の作成、アクションアイテムの検索、ブックマークの提案を行います。",
     "ask": "この会議についての質問をAIモデルに送信します。回答は会議とともに保存されます。",
