@@ -84,7 +84,7 @@ fn forget_leftovers(store: &dyn SecretStore, secrets: &[SecretValue]) {
 
 /// The message for a secret that could not be saved. It names this PC's store: the Windows
 /// Credential Manager, the macOS Keychain or the Linux Secret Service.
-fn secret_save_failed_code() -> &'static str {
+fn keyring_failure_message_code() -> &'static str {
     if cfg!(target_os = "macos") {
         "sources.secretSaveFailedMac"
     } else if cfg!(target_os = "linux") {
@@ -108,7 +108,7 @@ fn store_secrets(store: &dyn SecretStore, secrets: &[SecretValue]) -> Result<(),
                     None => store.delete(id),
                 }
             }
-            return Err(UserError::because(secret_save_failed_code(), e));
+            return Err(UserError::because(keyring_failure_message_code(), e));
         }
         done.push((&secret.credential_id, previous));
     }
