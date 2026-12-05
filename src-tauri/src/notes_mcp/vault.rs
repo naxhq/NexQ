@@ -343,7 +343,15 @@ impl Notes {
         let segments = split_segments(rel)?;
         let mut joined = root.path.clone();
         for seg in &segments {
-            joined = child_ignoring_case(&joined, seg);
+            // Windows and macOS file systems already ignore case; Linux's do not, so match it here.
+            #[cfg(target_os = "linux")]
+            {
+                joined = child_ignoring_case(&joined, seg);
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                joined.push(seg);
+            }
         }
         let real = real_path(&joined)?;
         self.check_below(root, &real)?;
@@ -536,9 +544,11 @@ fn is_note_name(name: &str) -> bool {
 
 /// `dir/seg`, or else the one entry of `dir` whose name is `seg` in another
 /// case. Note paths ignore case on every platform, as Windows and macOS file
-/// systems already do; on Linux's case-sensitive ones the match is made here.
+/// systems already do; on Linux's case-sensitive ones the match is made here
+/// (the only place this runs).
 /// Two entries that differ only in case leave the exact (missing) path. The
 /// result still goes through the canonical containment checks.
+#[cfg(target_os = "linux")]
 fn child_ignoring_case(dir: &Path, seg: &str) -> PathBuf {
     let exact = dir.join(seg);
     if std::fs::symlink_metadata(&exact).is_ok() {
