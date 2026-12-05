@@ -195,8 +195,13 @@ pub fn similarity(speaker: &[f32], positives: &[Vec<f32>]) -> Option<f32> {
 /// as close to one of the person's reject prints as to their prints (less
 /// [`REJECT_MARGIN`]): the user already said "not this person".
 pub fn score(speaker: &[f32], person: &PersonPrints) -> Option<f32> {
+    score_with(speaker, person, &[])
+}
+
+/// [`score`] with more reject prints than the person has stored (the ones the user gave during this meeting).
+pub fn score_with(speaker: &[f32], person: &PersonPrints, extra_rejects: &[Vec<f32>]) -> Option<f32> {
     let similarity = similarity(speaker, &person.positives)?;
-    if person.rejects.iter().any(|r| cosine(speaker, r) >= similarity - REJECT_MARGIN) {
+    if person.rejects.iter().chain(extra_rejects).any(|r| cosine(speaker, r) >= similarity - REJECT_MARGIN) {
         return None;
     }
     Some(similarity + person.bonus)
@@ -217,10 +222,16 @@ pub struct Match {
 /// score first, each person and each speaker used at most once. Only pairs that
 /// reach a band are returned.
 pub fn assign(speakers: &[Vec<f32>], people: &[PersonPrints], thresholds: Thresholds) -> Vec<Match> {
+    assign_scored(speakers.len(), people.len(), thresholds, |s, p| score(&speakers[s], &people[p]))
+}
+
+/// [`assign`] over a score function `(speaker, person) -> score` (none: not a candidate), for callers
+/// whose scores depend on more than the person's prints (the live matcher adds the rejects of this meeting).
+pub fn assign_scored(speakers: usize, people: usize, thresholds: Thresholds, score_of: impl Fn(usize, usize) -> Option<f32>) -> Vec<Match> {
     let mut pairs: Vec<Match> = Vec::new();
-    for (s, speaker) in speakers.iter().enumerate() {
-        for (p, person) in people.iter().enumerate() {
-            if let Some(score) = score(speaker, person) {
+    for s in 0..speakers {
+        for p in 0..people {
+            if let Some(score) = score_of(s, p) {
                 if let Some(band) = thresholds.band(score) {
                     pairs.push(Match { speaker: s, person: p, score, band });
                 }
@@ -228,7 +239,7 @@ pub fn assign(speakers: &[Vec<f32>], people: &[PersonPrints], thresholds: Thresh
         }
     }
     pairs.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.speaker.cmp(&b.speaker)).then(a.person.cmp(&b.person)));
-    let (mut speaker_used, mut person_used) = (vec![false; speakers.len()], vec![false; people.len()]);
+    let (mut speaker_used, mut person_used) = (vec![false; speakers], vec![false; people]);
     let mut out = Vec::new();
     for pair in pairs {
         if speaker_used[pair.speaker] || person_used[pair.person] {

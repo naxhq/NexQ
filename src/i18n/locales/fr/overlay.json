@@ -478,6 +478,15 @@
     "save": "Enregistrer",
     "actuallyThis": "En fait, c'est…"
   },
+  "liveNames": {
+    "maybe": "{{name}} ?",
+    "maybeHelp": "NexQ pense qu'il pourrait s'agir de {{name}}, d'après une voix mémorisée. Répondez par oui ou non.",
+    "yes": "Oui, c'est {{name}}",
+    "no": "Non, ce n'est pas {{name}}",
+    "question": "{{speaker}} est-il {{name}} ?",
+    "recognized": "NexQ a nommé cet intervenant d'après une voix mémorisée. Renommez-le si c'est faux.",
+    "dismissHelp": "Ferme cette carte. La question reste sur le nom de l'intervenant."
+  },
   "transcriptPanel": {
     "capturing": "Capture audio en cours",
     "capturingHint": "La parole apparaîtra au fur et à mesure de sa détection",

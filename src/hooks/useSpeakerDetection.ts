@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { onSpeakerDetected } from "../lib/events";
+import { onSpeakerDetected, onSpeakerPersonMatched } from "../lib/events";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useMeetingStore } from "../stores/meetingStore";
 
@@ -8,6 +8,8 @@ import { useMeetingStore } from "../stores/meetingStore";
  * Deepgram diarization identifies a new speaker) and adds the speaker to the
  * speaker store.
  *
+ * It also listens for `speaker_person_matched` (speaker memory naming a live speaker).
+ *
  * Mount this hook in the OverlayView to enable automatic speaker discovery
  * during in-person meetings with diarization enabled. Online meetings keep
  * the fixed You / Them speakers and tell remote people apart by the lines'
@@ -15,6 +17,7 @@ import { useMeetingStore } from "../stores/meetingStore";
  */
 export function useSpeakerDetection() {
   const addSpeaker = useSpeakerStore((s) => s.addSpeaker);
+  const applyMatch = useSpeakerStore((s) => s.applyMatch);
 
   useEffect(() => {
     const unlisten = onSpeakerDetected((payload) => {
@@ -28,4 +31,12 @@ export function useSpeakerDetection() {
       unlisten.then((fn) => fn());
     };
   }, [addSpeaker]);
+
+  // "Recognize people I've named": a live speaker matched with a person (a name, or "John?").
+  useEffect(() => {
+    const unlisten = onSpeakerPersonMatched((payload) => applyMatch(payload));
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, [applyMatch]);
 }

@@ -295,6 +295,21 @@ export async function rejectSpeakerSuggestion(meetingId: string, speakerId: stri
   return invoke("reject_speaker_suggestion", { meetingId, speakerId });
 }
 
+/** The user typed a name for a live speaker (`them:S2`, `speaker_1`): no match touches it from now on. */
+export async function liveSpeakerNamed(speakerId: string, name: string): Promise<void> {
+  return invoke("live_speaker_named", { speakerId, name });
+}
+
+/** "John?" accepted on a live speaker. The person is linked, and the voice taught, when the meeting is saved. */
+export async function liveSpeakerConfirm(speakerId: string, personId: string): Promise<void> {
+  return invoke("live_speaker_confirm", { speakerId, personId });
+}
+
+/** "John?" rejected on a live speaker: it is not offered again for this voice. */
+export async function liveSpeakerReject(speakerId: string, personId: string): Promise<void> {
+  return invoke("live_speaker_reject", { speakerId, personId });
+}
+
 /** The speaker model "Tell speakers apart on this PC" uses, and whether it is on this PC. */
 export async function getSpeakerModelStatus(): Promise<SpeakerModelStatus> {
   return invoke<SpeakerModelStatus>("get_speaker_model_status");

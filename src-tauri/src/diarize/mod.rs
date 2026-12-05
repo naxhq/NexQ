@@ -19,6 +19,7 @@ mod eval_memory;
 pub mod fbank;
 pub mod fusion;
 pub mod live;
+pub mod live_names;
 pub mod memory;
 pub mod offline;
 pub mod past;

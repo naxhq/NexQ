@@ -12,6 +12,7 @@ import type {
   WorkspacesChangedEvent,
   DbIntegrityFinding,
   RetentionTotals,
+  SpeakerPersonMatchedEvent,
 } from "./types";
 import type {
   AIScenario,
@@ -291,6 +292,18 @@ export function onSpeakerDetected(
   handler: (payload: SpeakerDetectedEvent) => void
 ): Promise<UnlistenFn> {
   return listen<SpeakerDetectedEvent>("speaker_detected", (event) =>
+    handler(event.payload)
+  );
+}
+
+/**
+ * Speaker memory matched a live speaker with a person (`high`: name it, `mid`: "John?") or ended the match
+ * (`none`). Only a meeting that is running sends it, and only with "Recognize people I've named" on.
+ */
+export function onSpeakerPersonMatched(
+  handler: (payload: SpeakerPersonMatchedEvent) => void
+): Promise<UnlistenFn> {
+  return listen<SpeakerPersonMatchedEvent>("speaker_person_matched", (event) =>
     handler(event.payload)
   );
 }

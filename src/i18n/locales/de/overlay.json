@@ -472,6 +472,15 @@
     "save": "Speichern",
     "actuallyThis": "Eigentlich ist das…"
   },
+  "liveNames": {
+    "maybe": "{{name}}?",
+    "maybeHelp": "NexQ vermutet anhand einer gemerkten Stimme, dass dies {{name}} ist. Antworten Sie mit Ja oder Nein.",
+    "yes": "Ja, das ist {{name}}",
+    "no": "Nein, das ist nicht {{name}}",
+    "question": "Ist {{speaker}} {{name}}?",
+    "recognized": "NexQ hat diesen Sprecher anhand einer gemerkten Stimme benannt. Benennen Sie ihn um, falls das nicht stimmt.",
+    "dismissHelp": "Schließt diese Karte. Die Frage bleibt am Namen des Sprechers."
+  },
   "transcriptPanel": {
     "capturing": "Audio wird aufgenommen",
     "capturingHint": "Sprache erscheint, sobald sie erkannt wird",

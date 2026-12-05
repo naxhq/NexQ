@@ -5,8 +5,64 @@ import { UserPlus, X } from "lucide-react";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
 import { speakerDisplayName } from "../lib/displayNames";
+import { TruncatedText } from "../ui/TruncatedText";
+import { LiveSuggestion, usePersonName } from "./LiveSuggestion";
+import type { LivePersonRef } from "../lib/types";
+
+/**
+ * "Is Speaker 2 Alice?": speaker memory heard a voice close to a person you named before. One card at a time,
+ * with yes and no. Closing it keeps the question on the speaker's name ("Alice?") for later.
+ */
+function SuggestionCard() {
+  const t = useT("overlay");
+  const speakers = useSpeakerStore((s) => s.speakers);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const asked = Object.values(speakers).find((s) => s.live_suggestion && !closed.has(`${s.id}:${s.live_suggestion.id}`));
+  if (!asked?.live_suggestion) return null;
+  const suggestion = asked.live_suggestion;
+  const key = `${asked.id}:${suggestion.id}`;
+  return (
+    <SuggestionCardBody
+      speakerId={asked.id}
+      speakerName={speakerDisplayName(asked.display_name, t, asked.id)}
+      suggestion={suggestion}
+      onClose={() => setClosed((c) => new Set(c).add(key))}
+    />
+  );
+}
+
+function SuggestionCardBody({ speakerId, speakerName, suggestion, onClose }: { speakerId: string; speakerName: string; suggestion: LivePersonRef; onClose: () => void }) {
+  const t = useT("overlay");
+  const name = usePersonName(suggestion);
+  return (
+    <div className="mx-1 mb-1.5 flex items-center gap-2 rounded-lg border border-purple-400/20 bg-purple-400/5 px-3 py-2 animate-in slide-in-from-bottom-2 duration-200" data-testid="live-suggestion-card">
+      <UserPlus className="h-3.5 w-3.5 shrink-0 text-purple-400" />
+      <TruncatedText text={t("liveNames.question", { speaker: speakerName, name })} className="min-w-0 flex-1 text-xs text-muted-foreground/80" />
+      <LiveSuggestion speakerId={speakerId} suggestion={suggestion} showName={false} />
+      <Tooltip content={t("liveNames.dismissHelp")}>
+        <button
+          type="button"
+          onClick={onClose}
+          className="shrink-0 rounded-md p-0.5 text-muted-foreground/50 hover:text-muted-foreground/80 hover:bg-white/5 transition-colors cursor-pointer"
+          aria-label={t("speakerNaming.dismiss")}
+        >
+          <X className="h-3 w-3" />
+        </button>
+      </Tooltip>
+    </div>
+  );
+}
 
 export function SpeakerNamingBanner() {
+  return (
+    <>
+      <SuggestionCard />
+      <NamingCard />
+    </>
+  );
+}
+
+function NamingCard() {
   const t = useT("overlay");
   const pendingNaming = useSpeakerStore((s) => s.pendingNaming);
   const renameSpeaker = useSpeakerStore((s) => s.renameSpeaker);

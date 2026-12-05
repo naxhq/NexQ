@@ -466,6 +466,15 @@
     "save": "保存",
     "actuallyThis": "実際は次の人です…"
   },
+  "liveNames": {
+    "maybe": "{{name}}？",
+    "maybeHelp": "記憶している声から、NexQはこの人を{{name}}かもしれないと考えています。はいかいいえで答えてください。",
+    "yes": "はい、{{name}}です",
+    "no": "いいえ、{{name}}ではありません",
+    "question": "{{speaker}}は{{name}}ですか？",
+    "recognized": "NexQが記憶している声から、この話者に名前を付けました。違う場合は名前を変更してください。",
+    "dismissHelp": "このカードを閉じます。質問は話者の名前に残ります。"
+  },
   "transcriptPanel": {
     "capturing": "音声を取得しています",
     "capturingHint": "音声が検出されると、文字がここに表示されます",

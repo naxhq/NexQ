@@ -117,7 +117,9 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onC
   const t = useT("meeting");
   // The saved name is English for the built-in and numbered speakers; the UI language shows its own text
   // until the person types a name. The rename field starts with, and compares against, what is shown.
-  const shownName = speakerDisplayName(speaker.display_name, t, speaker.id);
+  const shownName = speakerDisplayName(speaker.display_name, t, speaker.id, people?.person?.is_self);
+  // The user's own voice is "You" in the interface language, wherever it is offered.
+  const suggestedName = people?.suggested ? (people.suggested.is_self ? t("audio:party.you") : people.suggested.name) : "";
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(shownName);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -220,25 +222,25 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onC
             )}
             {people?.suggested && !people.person && (
               <span className="ml-1 inline-flex items-center gap-0.5" data-testid="speaker-suggestion">
-                <Tooltip content={t("speakersTab.people.maybeHelp", { name: people.suggested.name })}>
+                <Tooltip content={t("speakersTab.people.maybeHelp", { name: suggestedName })}>
                   <span className="rounded px-1 text-[11px] font-medium" style={{ color: people.suggested.color }}>
-                    {t("speakersTab.people.maybe", { name: people.suggested.name })}
+                    {t("speakersTab.people.maybe", { name: suggestedName })}
                   </span>
                 </Tooltip>
-                <Tooltip content={t("speakersTab.people.yes", { name: people.suggested.name })}>
+                <Tooltip content={t("speakersTab.people.yes", { name: suggestedName })}>
                   <button
                     onClick={() => onConfirmSuggestion(speaker.id)}
                     className="rounded p-0.5 text-success hover:bg-success/10 cursor-pointer"
-                    aria-label={t("speakersTab.people.yes", { name: people.suggested.name })}
+                    aria-label={t("speakersTab.people.yes", { name: suggestedName })}
                   >
                     <Check className="h-3 w-3" />
                   </button>
                 </Tooltip>
-                <Tooltip content={t("speakersTab.people.no", { name: people.suggested.name })}>
+                <Tooltip content={t("speakersTab.people.no", { name: suggestedName })}>
                   <button
                     onClick={() => onRejectSuggestion(speaker.id)}
                     className="rounded p-0.5 text-muted-foreground hover:bg-secondary cursor-pointer"
-                    aria-label={t("speakersTab.people.no", { name: people.suggested.name })}
+                    aria-label={t("speakersTab.people.no", { name: suggestedName })}
                   >
                     <X className="h-3 w-3" />
                   </button>

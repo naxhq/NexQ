@@ -466,6 +466,15 @@
     "save": "保存",
     "actuallyThis": "其实这是…"
   },
+  "liveNames": {
+    "maybe": "{{name}}？",
+    "maybeHelp": "NexQ 根据记住的声音，认为这可能是{{name}}。请回答是或否。",
+    "yes": "是，这是{{name}}",
+    "no": "不是，这不是{{name}}",
+    "question": "{{speaker}}是{{name}}吗？",
+    "recognized": "NexQ 根据记住的声音为这位说话人命名。如果不对，请重命名。",
+    "dismissHelp": "关闭此卡片。问题会保留在说话人的名称上。"
+  },
   "transcriptPanel": {
     "capturing": "正在采集音频",
     "capturingHint": "检测到语音后会显示在这里",

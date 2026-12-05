@@ -8,6 +8,7 @@ import { BarChart3, Pencil } from "lucide-react";
 import { useT } from "../i18n";
 import { speakerDisplayName } from "../lib/displayNames";
 import { TruncatedText } from "../ui/TruncatedText";
+import { LiveSuggestion } from "./LiveSuggestion";
 
 interface SpeakerStatsPanelProps {
   isOpen: boolean;
@@ -105,8 +106,9 @@ export function SpeakerStatsPanel({ isOpen }: SpeakerStatsPanelProps) {
             const color = speaker.color ?? "#6366f1";
 
             return (
-              <div key={speaker.id} className="flex items-center gap-2">
-                <InlineRename speakerId={speaker.id} displayName={speakerDisplayName(speaker.display_name, t, speaker.id)} color={color} />
+              <div key={speaker.id}>
+              <div className="flex items-center gap-2">
+                <InlineRename speakerId={speaker.id} displayName={speakerDisplayName(speaker.display_name, t, speaker.id, speaker.live_match?.is_self)} color={color} />
 
                 <div className="flex-1 h-2 rounded-full bg-white/5 overflow-hidden">
                   <div
@@ -126,6 +128,12 @@ export function SpeakerStatsPanel({ isOpen }: SpeakerStatsPanelProps) {
                 <span className="shrink-0 text-meta text-muted-foreground/40 w-16 text-right">
                   {formatRelativeTime(speaker.stats.last_spoke_ms, t)}
                 </span>
+              </div>
+              {speaker.live_suggestion && (
+                <div className="pl-1">
+                  <LiveSuggestion speakerId={speaker.id} suggestion={speaker.live_suggestion} />
+                </div>
+              )}
               </div>
             );
           })}

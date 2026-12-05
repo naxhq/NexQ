@@ -23,6 +23,16 @@ export function matchLevel(person: Pick<PersonInfo, "positive_prints" | "seconds
   return "low";
 }
 
+/**
+ * How well your own voice is known. It has its own bar: it grows one sample per online meeting where you
+ * spoke for 10 seconds or more (the other bar counts people you named, with their speech in minutes).
+ */
+export function selfLevel(person: Pick<PersonInfo, "positive_prints">): Level {
+  if (person.positive_prints >= 4) return "high";
+  if (person.positive_prints >= 2) return "mid";
+  return "low";
+}
+
 const LEVEL_WIDTH: Record<Level, string> = { low: "33%", mid: "66%", high: "100%" };
 
 interface PersonRowProps {
@@ -33,14 +43,16 @@ interface PersonRowProps {
 
 function PersonRow({ person, others, onChanged }: PersonRowProps) {
   const t = useT("audio");
-  const label = labelOf(person);
+  const self = person.is_self;
+  // Your own voice is "You" in the interface language, and cannot be renamed, merged or forgotten alone.
+  const label = self ? t("party.you") : labelOf(person);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(person.name);
   const [merging, setMerging] = useState(false);
   const [mergeInto, setMergeInto] = useState<string | null>(null);
   const [meetings, setMeetings] = useState<PersonMeeting[] | null>(null);
   const [confirmForget, setConfirmForget] = useState(false);
-  const level = matchLevel(person);
+  const level = self ? selfLevel(person) : matchLevel(person);
   const levelText = t(level === "high" ? "people.levelHigh" : level === "mid" ? "people.levelMid" : "people.levelLow");
 
   const failed = () => showToast(t("people.failed"), "error");
@@ -103,12 +115,15 @@ function PersonRow({ person, others, onChanged }: PersonRowProps) {
               </Tooltip>
             </div>
           ) : (
-            <TruncatedText text={label} className="ui-body block text-foreground" />
+            <span className="flex min-w-0 items-center gap-1.5">
+              <TruncatedText text={label} className="ui-body block min-w-0 text-foreground" />
+              {self && <HelpTip label={t("people.youTitle")} body={t("people.youHelp")} />}
+            </span>
           )}
           <p className="ui-meta text-muted-foreground">
-            {t("people.meetings", { count: person.meetings })}
+            {self ? t("people.youSamples", { count: person.positive_prints }) : t("people.meetings", { count: person.meetings })}
             {" · "}
-            {person.last_heard ? t("people.lastHeard", { date: formatDate(person.last_heard) }) : t("people.neverHeard")}
+            {person.last_heard ? t("people.lastHeard", { date: formatDate(person.last_heard) }) : self ? t("people.youNeverMatched") : t("people.neverHeard")}
           </p>
           <div className="mt-1 flex items-center gap-1.5">
             <div
@@ -119,36 +134,42 @@ function PersonRow({ person, others, onChanged }: PersonRowProps) {
               <div className="h-full rounded-full" style={{ width: LEVEL_WIDTH[level], backgroundColor: person.color }} />
             </div>
             <span className="ui-meta text-muted-foreground">{levelText}</span>
-            <HelpTip label={t("people.quality")} body={t("people.qualityHelp")} />
+            <HelpTip label={t("people.quality")} body={self ? t("people.youQualityHelp") : t("people.qualityHelp")} />
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <Tooltip content={t("people.rename", { name: label })}>
-            <IconButton
-              aria-label={t("people.rename", { name: label })}
-              onClick={() => {
-                setName(person.name);
-                setEditing(true);
-              }}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip content={t("people.merge", { name: label })}>
-            <IconButton aria-label={t("people.merge", { name: label })} onClick={() => setMerging((m) => !m)} aria-expanded={merging}>
-              <GitMerge className="h-3.5 w-3.5" />
-            </IconButton>
-          </Tooltip>
+          {!self && (
+            <Tooltip content={t("people.rename", { name: label })}>
+              <IconButton
+                aria-label={t("people.rename", { name: label })}
+                onClick={() => {
+                  setName(person.name);
+                  setEditing(true);
+                }}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </IconButton>
+            </Tooltip>
+          )}
+          {!self && (
+            <Tooltip content={t("people.merge", { name: label })}>
+              <IconButton aria-label={t("people.merge", { name: label })} onClick={() => setMerging((m) => !m)} aria-expanded={merging}>
+                <GitMerge className="h-3.5 w-3.5" />
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip content={t("people.showMeetings", { name: label })}>
             <IconButton aria-label={t("people.showMeetings", { name: label })} onClick={toggleMeetings} aria-expanded={meetings !== null}>
               <CalendarDays className="h-3.5 w-3.5" />
             </IconButton>
           </Tooltip>
-          <Tooltip content={t("people.forget", { name: label })}>
-            <IconButton aria-label={t("people.forget", { name: label })} onClick={() => setConfirmForget(true)}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </IconButton>
-          </Tooltip>
+          {!self && (
+            <Tooltip content={t("people.forget", { name: label })}>
+              <IconButton aria-label={t("people.forget", { name: label })} onClick={() => setConfirmForget(true)}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </IconButton>
+            </Tooltip>
+          )}
         </div>
       </div>
 
@@ -266,7 +287,7 @@ export function PeopleSection() {
       ) : (
         <ul className="mt-1 divide-y divide-border/20">
           {people.map((person) => (
-            <PersonRow key={person.id} person={person} others={people.filter((o) => o.id !== person.id)} onChanged={refresh} />
+            <PersonRow key={person.id} person={person} others={people.filter((o) => o.id !== person.id && !o.is_self)} onChanged={refresh} />
           ))}
         </ul>
       )}
