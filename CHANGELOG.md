@@ -1,3 +1,30 @@
+# [3.6.0](https://github.com/naxhq/NexQ/compare/v3.5.0...v3.6.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **linux:** extract ONNX Runtime from the NuGet package with unzip ([9395caf](https://github.com/naxhq/NexQ/commit/9395caf2125f6af4a49cf5dc13a08adbe49210d9))
+* **linux:** PipeWire speakers no longer listed as microphones ([7b646a9](https://github.com/naxhq/NexQ/commit/7b646a98c118597c159b410790ff3a6b4b97c689))
+* **linux:** share one Secret Service connection and find a keyring without a default alias ([0284b23](https://github.com/naxhq/NexQ/commit/0284b23e1f8684f33093c77da7b9a33687df5a7a))
+* **linux:** shortcut labels and screen capture follow the platform ([0793867](https://github.com/naxhq/NexQ/commit/0793867d3b6823602fefd80f8d1a5333527da925))
+* **notes:** match note names ignoring case only on Linux ([c518ac6](https://github.com/naxhq/NexQ/commit/c518ac653db779f17da1a03fc0c35bb7d91b5cd0))
+* **notes:** note paths ignore case on Linux too ([9ad3614](https://github.com/naxhq/NexQ/commit/9ad36143a52d6f215c9fe4cff8e28979eee2ba9e))
+* **settings:** the Deepgram model cards use the small provider badge, on the latest model only ([c8f0c52](https://github.com/naxhq/NexQ/commit/c8f0c52078c76d088bf0b1691195ba4a96ca9ff5))
+* **sources:** name the keyring message helper for what it returns ([75d5fa9](https://github.com/naxhq/NexQ/commit/75d5fa9c878f3140a87a942aa73753e19215f468))
+* **ui:** cn keeps the text-meta size when a text colour follows it ([372cf0a](https://github.com/naxhq/NexQ/commit/372cf0a598bca8ee8590928c07db8afcc0619358))
+* **ui:** the Flux note reads at the row size inside a padded box, and the context card's highlight ring has room ([cc5a273](https://github.com/naxhq/NexQ/commit/cc5a273f3d33420361fb1020c64a24e66b6e4db7))
+* **updater:** a .deb or .rpm install on Linux sees no update entry as nothing to install ([454729f](https://github.com/naxhq/NexQ/commit/454729f10e594bfecc5deed64fb7f40a64002522))
+
+
+### Features
+
+* **brief:** redesign the live brief as topic cards ([953d853](https://github.com/naxhq/NexQ/commit/953d8532a3d20b4b6d6bf648f649780d915e9f43))
+* **brief:** topic cards in the sheet model (takeaway, topic id, topics kept for the meeting) ([14645ba](https://github.com/naxhq/NexQ/commit/14645ba586e26d9b8ca2d910ea01020c4c182840))
+* **linux:** API keys in the Secret Service, the other side through PipeWire ([013f468](https://github.com/naxhq/NexQ/commit/013f4681606216415ba66066fc0ce7bfd91fd624))
+* **linux:** name each platform's secret store and keep Windows-only features off Linux ([0ec969a](https://github.com/naxhq/NexQ/commit/0ec969aea7a5ca376ab4e92d73e11add2f7d7ded))
+* recognize people in past and imported meetings ([c9ccba4](https://github.com/naxhq/NexQ/commit/c9ccba4d100c22108c5e5e95e92312ab1743bad9))
+* **settings:** Deepgram model cards, flat Deepgram list, Speakers & People page, tab scroll reset ([75d79da](https://github.com/naxhq/NexQ/commit/75d79da440e912b5dbd8313db51000582f70c137))
+* **workspace:** one context card in the library panel, a slim strip over the chat box ([9c9ca1a](https://github.com/naxhq/NexQ/commit/9c9ca1aecf05de13266bacaf7c335a9f9f255d9e))
 # [3.5.0](https://github.com/naxhq/NexQ/compare/v3.4.0...v3.5.0) (2026-12-05)
 
 
