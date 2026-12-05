@@ -575,9 +575,15 @@ mod tests {
             let (questions, others) = (tp + fneg, fp + tn);
             let precision = if tp + fp == 0 { 1.0 } else { f64::from(tp) / f64::from(tp + fp) };
             let recall = f64::from(tp) / f64::from(questions.max(1));
+            // For information: the same cases when the language is not known (Auto-detect).
+            let on_auto = |wanted: bool| {
+                cases.iter().filter(|case| case.question == wanted && found(registry.auto(), &case.text).is_some()).count()
+            };
             report += &format!(
                 "  {stem}: {questions} questions, {others} others, found {tp}, missed {fneg}, false alarms {fp}, \
-                 precision {precision:.3}, recall {recall:.3}\n"
+                 precision {precision:.3}, recall {recall:.3}; on Auto: found {}, false alarms {}\n",
+                on_auto(true),
+                on_auto(false)
             );
             if questions < 30 || others < 30 {
                 failures.push(format!("{file}: needs at least 30 q and 30 n lines, has {questions} and {others}"));

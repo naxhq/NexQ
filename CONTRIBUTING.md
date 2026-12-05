@@ -13,6 +13,7 @@ By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 - [Project structure](#project-structure)
 - [Coding conventions](#coding-conventions)
 - [Testing](#testing)
+- [Adding a language to question detection](#adding-a-language-to-question-detection)
 - [Commit messages](#commit-messages)
 - [Branches and pull requests](#branches-and-pull-requests)
 - [How releases work](#how-releases-work)
@@ -28,6 +29,7 @@ You do not need to write Rust to help.
 - **Improve the docs.** The [user guide](docs/user-guide/) and developer docs ([architecture](docs/ARCHITECTURE.md), [development](docs/DEVELOPMENT.md)) always need clearer steps and fresh screenshots.
 - **Suggest features.** Use the [feature request form](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and describe the problem before the solution.
 - **Translate NexQ.** Adding a language is a folder of JSON files and one command, and you can send it one screen at a time. See [Adding a language](docs/contributing-translations.md).
+- **Teach question detection a language.** Finding a question that has no question mark is a word list per language, written as two text files. See [Adding a language to question detection](#adding-a-language-to-question-detection).
 - **Add providers.** New STT languages, translation targets, and STT or LLM providers are well-scoped contributions.
 - **Fix issues.** Look for [`good first issue`](https://github.com/naxhq/NexQ/labels/good%20first%20issue) and [`help wanted`](https://github.com/naxhq/NexQ/labels/help%20wanted).
 - **Review pull requests.** Trying a branch locally and reporting what you saw is real help.
@@ -165,6 +167,16 @@ CI runs on pull requests to `main` that change more than docs or the website. Th
 
 - Add or update tests for behavior you change. Frontend tests live next to the code (`*.test.ts` / `*.test.tsx`); Rust tests are `#[cfg(test)]` modules in the same file.
 - For audio, STT and overlay changes, also do a manual smoke test with `npx tauri dev` and describe what you tested in the PR.
+
+## Adding a language to question detection
+
+Each language has a pack in `src-tauri/resources/question-packs/`: `<code>.toml` (question words, interview prompts, tags and the most frequent words of the language) and `<code>.cases.tsv` (at least 30 questions and 30 other sentences, one per line, with `q` or `n` and a tab in front). Copy `_template.toml` and `_template.cases.tsv`, fill them in and run:
+
+```bash
+cd src-tauri && cargo test --lib question_packs -- --nocapture
+```
+
+The tests check the format and print precision and recall of your pack on its own cases, and a new pack can never change how another language reads its words. No Rust change is needed; the build embeds every pack it finds. The full guide, with the rules for each field, is [Adding a language to question detection](docs/contributing-question-detection.md).
 
 ## Commit messages
 
