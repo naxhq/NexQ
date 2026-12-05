@@ -112,7 +112,7 @@ pub enum DropWhy {
 pub struct Suggestions {
     pub proposals: Vec<Proposal>,
     pub dropped: Vec<(String, DropWhy)>,
-    /// The answer had no usable shape at all.
+    /// The answer had no usable shape at all (an empty answer too).
     pub unreadable: bool,
 }
 
@@ -307,7 +307,7 @@ pub fn parse_suggestions(raw: &str, input: &MemoryInput) -> Suggestions {
                 Some(l)
             }
         });
-    let Some(items) = items else { return Suggestions { proposals: vec![], dropped: vec![], unreadable: !raw.trim().is_empty() } };
+    let Some(items) = items else { return Suggestions { proposals: vec![], dropped: vec![], unreadable: true } };
 
     let mut proposals: Vec<Proposal> = Vec::new();
     let mut dropped: Vec<(String, DropWhy)> = Vec::new();
@@ -519,6 +519,7 @@ mod tests {
         let empty = parse_suggestions(r#"{"items":[]}"#, &input(vec![]));
         assert!(empty.proposals.is_empty() && !empty.unreadable);
         assert!(parse_suggestions("I cannot do that.", &input(vec![])).unreadable);
+        assert!(parse_suggestions("  ", &input(vec![])).unreadable, "an empty answer is not an answer");
         let trunc = r#"{"items":[{"kind":"fact","title":"T t","text":"Claim one two","t":"00:10"},{"kind":"fact","tit"#;
         assert_eq!(parse_suggestions(trunc, &input(vec![])).proposals.len(), 1);
     }

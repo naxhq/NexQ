@@ -273,34 +273,77 @@ describe("MemorySection", () => {
     let failure: unknown = { meeting_id: "hp", reason: "The provider said no", at: "2026-12-04T10:00:00Z" };
     const b = mockBackend({
       list_memory: [],
-      get_memory_auto_failure: () => failure,
-      dismiss_memory_auto_failure: () => {
+      get_memory_auto_run: () => failure,
+      dismiss_memory_auto_run: () => {
         failure = null;
         return null;
       },
     });
     render(<MemorySection workspaceId="acme" />);
-    const note = await screen.findByRole("status", { name: "the failed automatic suggestions" });
+    const note = await screen.findByRole("status", { name: "the last automatic suggestion run" });
     expect(note).toHaveTextContent("Automatic suggestions after Hiring panel did not work");
     expect(note).toHaveTextContent("The provider said no");
-    expect(within(note).getByRole("button", { name: "About the failed automatic suggestions" })).toBeInTheDocument();
+    expect(within(note).getByRole("button", { name: "About the last automatic suggestion run" })).toBeInTheDocument();
     await userEvent.click(within(note).getByRole("button", { name: "Dismiss" }));
-    await waitFor(() => expect(b.called("dismiss_memory_auto_failure")).toHaveLength(1));
-    expect(b.called("dismiss_memory_auto_failure")[0]?.args).toMatchObject({ workspaceId: "acme" });
-    expect(screen.queryByRole("status", { name: "the failed automatic suggestions" })).toBeNull();
+    await waitFor(() => expect(b.called("dismiss_memory_auto_run")).toHaveLength(1));
+    expect(b.called("dismiss_memory_auto_run")[0]?.args).toMatchObject({ workspaceId: "acme" });
+    expect(screen.queryByRole("status", { name: "the last automatic suggestion run" })).toBeNull();
   });
 
   it("shows no note when the last automatic run worked, and refreshes it when memory changes", async () => {
     let failure: unknown = null;
-    mockBackend({ list_memory: [], get_memory_auto_failure: () => failure });
+    mockBackend({ list_memory: [], get_memory_auto_run: () => failure });
     render(<MemorySection workspaceId="acme" />);
     await screen.findByText("Memory");
-    expect(screen.queryByRole("status", { name: "the failed automatic suggestions" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "the last automatic suggestion run" })).toBeNull();
     failure = { meeting_id: "gone", reason: "No model set", at: "2026-12-04T10:00:00Z" };
     const { emit } = await import("@tauri-apps/api/event");
     await emit("memory_changed", { workspace_id: "acme" });
     // a meeting that is not among the recent ones is named generically
     expect(await screen.findByText("Automatic suggestions after the meeting did not work")).toBeInTheDocument();
+  });
+
+  it("says when an automatic run was skipped and why, in the person's language and with the meeting's name", async () => {
+    mockBackend({
+      list_memory: [],
+      get_memory_auto_run: () => ({
+        meeting_id: "hp",
+        kind: "skipped",
+        reason: "Nothing was read: this meeting is kept out of AI. You can still ask for suggestions from the meeting itself, and NexQ asks first.",
+        reason_code: "live.memorySkippedPrivate",
+        at: "2026-12-04T10:00:00Z",
+      }),
+    });
+    render(<MemorySection workspaceId="acme" />);
+    const note = await screen.findByRole("status", { name: "the last automatic suggestion run" });
+    expect(note).toHaveTextContent("Automatic suggestions were skipped for Hiring panel");
+    expect(note).toHaveTextContent(/Nothing was read: this meeting is kept out of AI/);
+    expect(note).not.toHaveTextContent("did not work");
+  });
+
+  it("says when an automatic run read the meeting and found nothing new, so a run that did nothing is never invisible", async () => {
+    mockBackend({
+      list_memory: [],
+      get_memory_auto_run: () => ({ meeting_id: "hp", kind: "nothing_new", reason: "The meeting was read, and nothing in it was new enough to remember.", reason_code: "live.memoryNothingNew", at: "2026-12-04T10:00:00Z" }),
+    });
+    render(<MemorySection workspaceId="acme" />);
+    const note = await screen.findByRole("status", { name: "the last automatic suggestion run" });
+    expect(note).toHaveTextContent("Automatic suggestions read Hiring panel: nothing new");
+    expect(note).toHaveTextContent("nothing in it was new enough to remember");
+  });
+
+  it("treats a note without a kind (saved by an older version) as a failure", async () => {
+    mockBackend({ list_memory: [], get_memory_auto_run: () => ({ meeting_id: "hp", reason: "No model set", at: "2026-12-04T10:00:00Z" }) });
+    render(<MemorySection workspaceId="acme" />);
+    expect(await screen.findByText("Automatic suggestions after Hiring panel did not work")).toBeInTheDocument();
+  });
+
+  it("explains the note on hover", async () => {
+    mockBackend({ list_memory: [], get_memory_auto_run: () => ({ meeting_id: "hp", kind: "skipped", reason: "Nothing was read: this meeting has no transcript.", at: "2026-12-04T10:00:00Z" }) });
+    render(<MemorySection workspaceId="acme" />);
+    const note = await screen.findByRole("status", { name: "the last automatic suggestion run" });
+    await userEvent.hover(within(note).getByRole("button", { name: "Dismiss" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Hides this note\. It comes back only after another automatic try that adds nothing/);
   });
 });
 

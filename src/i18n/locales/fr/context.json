@@ -212,9 +212,11 @@
       "suggestFailed": "Impossible d'obtenir des suggestions : {{error}}",
       "suggestFailedHint": "Vérifiez le modèle d'IA dans les paramètres, puis réessayez depuis la réunion.",
       "autoFailed": "Les suggestions automatiques après {{meeting}} n'ont pas fonctionné",
-      "autoFailedAbout": "les suggestions automatiques ayant échoué",
-      "autoFailedInfo": "NexQ propose des éléments de lui-même après une réunion lorsque les suggestions après les réunions sont activées. La dernière tentative a échoué pour la raison indiquée et rien n'a été ajouté. Vous pouvez toujours demander des suggestions vous-même depuis la réunion. Cette note disparaît lorsqu'une tentative automatique ultérieure réussit.",
-      "autoFailedDismissHelp": "Masque cette note. Elle ne revient que si une autre tentative automatique échoue.",
+      "autoSkipped": "Les suggestions automatiques ont été ignorées pour {{meeting}}",
+      "autoNothingNew": "Les suggestions automatiques ont lu {{meeting}} : rien de nouveau",
+      "autoNoteAbout": "la dernière exécution des suggestions automatiques",
+      "autoNoteInfo": "NexQ propose lui-même des éléments de mémoire après une réunion lorsque les suggestions après les réunions sont activées. Cette note indique comment le dernier essai automatique s'est terminé lorsqu'il n'a rien ajouté : il n'a pas fonctionné, il a été ignoré pour la raison affichée, ou il a lu la réunion sans rien trouver de nouveau. Vous pouvez toujours demander des suggestions vous-même depuis la réunion. La note disparaît lorsqu'un essai automatique ultérieur ajoute des suggestions.",
+      "autoNoteDismissHelp": "Masque cette note. Elle ne revient qu'après un autre essai automatique qui n'ajoute rien.",
       "dismiss": "Ignorer",
       "none": "Rien de nouveau à retenir n'a été trouvé dans cette réunion.",
       "suggestions": "Suggestions",
@@ -261,6 +263,8 @@
       "waiting_other": "{{count}} suggestions en attente dans la mémoire de cet espace de travail",
       "nothingNew": "Rien de nouveau à retenir n'a été trouvé dans cette réunion",
       "failed": "Impossible d'obtenir des suggestions : {{error}}",
+      "busy": "Une autre suggestion de mémoire est en cours dans cet espace de travail. Attendez qu'elle se termine.",
+      "started": "Lecture de la réunion à la recherche de ce qui mérite d'être retenu",
       "help": "Lit cette réunion avec votre modèle d'IA et propose des faits à retenir dans cet espace de travail. Ils attendent dans sa Mémoire jusqu'à ce que vous les enregistriez ou les ignoriez. Si la réunion est tenue à l'écart de l'IA, NexQ demande d'abord.",
       "modelHelp": "Choisissez le modèle d'IA qui lit les réunions pour les suggestions de mémoire."
     }

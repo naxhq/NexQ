@@ -187,7 +187,7 @@ describe("MeetingCard status badges", () => {
 
 describe("MeetingCard right-click menu", () => {
   const props = () => ({ onSelect: vi.fn(), onDelete: vi.fn(), onRename: vi.fn(), onToggleFavorite: vi.fn(), onSetPrivate: vi.fn() });
-  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props> & { onSummarize: () => void; isLive: boolean }> = {}, isFavorite = false) {
+  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props> & { onSummarize: () => void; onSuggestMemory: (m: MeetingSummary) => void; isLive: boolean }> = {}, isFavorite = false) {
     const p = { ...props(), ...over };
     render(
       <>
@@ -290,6 +290,41 @@ describe("MeetingCard right-click menu", () => {
   ] as Array<[string, Partial<MeetingSummary>]>)("does not offer Summarize when the meeting %s", (_name, extra) => {
     setupMenu(extra, { onSummarize: vi.fn() });
     expect(screen.queryByRole("menuitem", { name: "Summarize" })).toBeNull();
+  });
+
+  it("offers Suggest memory for a past meeting, with help, and calls the handler with the meeting", async () => {
+    const onSuggestMemory = vi.fn();
+    setupMenu({}, { onSuggestMemory });
+    const item = screen.getByRole("menuitem", { name: "Suggest memory" });
+    await userEvent.hover(item);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Reads this meeting with your AI model and suggests facts to remember in its workspace/);
+    fireEvent.click(item);
+    expect(onSuggestMemory).toHaveBeenCalledWith(expect.objectContaining({ id: "m-1" }));
+  });
+
+  it("offers Suggest memory for a meeting kept out of AI too (the list asks first), and for one with a summary", () => {
+    setupMenu({ ai_private: true, has_summary: true }, { onSuggestMemory: vi.fn() });
+    expect(screen.getByRole("menuitem", { name: "Suggest memory" })).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it.each([
+    ["is live", { isLive: true } as const, {}, "Memory is suggested after the meeting ends."],
+    ["is not filed in a workspace", {} as const, { workspace_id: "unfiled:m-1" }, "File this meeting in a workspace first."],
+    ["has no lines", {} as const, { segment_count: 0 }, "This meeting has no transcript to read."],
+  ])("turns Suggest memory off, and says why on hover, when the meeting %s", async (_name, over, extra, why) => {
+    const onSuggestMemory = vi.fn();
+    setupMenu(extra as Partial<MeetingSummary>, { onSuggestMemory, ...over });
+    const item = screen.getByRole("menuitem", { name: "Suggest memory" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    await userEvent.hover(item);
+    await waitFor(() => expect(screen.getAllByRole("tooltip").map((t) => t.textContent)).toContain(why));
+    fireEvent.click(item);
+    expect(onSuggestMemory).not.toHaveBeenCalled();
+  });
+
+  it("has no Suggest memory item without a handler", () => {
+    setupMenu();
+    expect(screen.queryByRole("menuitem", { name: "Suggest memory" })).toBeNull();
   });
 
   it("Rename starts the rename box and Delete asks first", () => {

@@ -203,9 +203,11 @@
       "suggestFailed": "Vorschläge konnten nicht abgerufen werden: {{error}}",
       "suggestFailedHint": "Prüfen Sie das KI-Modell in den Einstellungen und versuchen Sie es dann im Meeting erneut.",
       "autoFailed": "Die automatischen Vorschläge nach {{meeting}} haben nicht funktioniert",
-      "autoFailedAbout": "die fehlgeschlagenen automatischen Vorschläge",
-      "autoFailedInfo": "NexQ schlägt nach einem Meeting von selbst Einträge vor, wenn Vorschläge nach Meetings eingeschaltet sind. Der letzte Versuch ist aus dem angezeigten Grund fehlgeschlagen, und es wurde nichts hinzugefügt. Sie können die Vorschläge weiterhin selbst im Meeting anfordern. Dieser Hinweis verschwindet, sobald ein späterer automatischer Versuch gelingt.",
-      "autoFailedDismissHelp": "Blendet diesen Hinweis aus. Er kommt nur wieder, wenn ein weiterer automatischer Versuch fehlschlägt.",
+      "autoSkipped": "Die automatischen Vorschläge wurden für {{meeting}} übersprungen",
+      "autoNothingNew": "Die automatischen Vorschläge haben {{meeting}} gelesen: nichts Neues",
+      "autoNoteAbout": "der letzte automatische Vorschlagslauf",
+      "autoNoteInfo": "NexQ schlägt nach einem Meeting von selbst Einträge vor, wenn Vorschläge nach Meetings eingeschaltet sind. Dieser Hinweis zeigt, wie der letzte automatische Versuch endete, wenn er nichts hinzugefügt hat: Er hat nicht funktioniert, wurde aus dem angezeigten Grund übersprungen oder hat das Meeting gelesen und nichts Neues gefunden. Sie können Vorschläge weiterhin selbst im Meeting anfordern. Dieser Hinweis verschwindet, sobald ein späterer automatischer Versuch Vorschläge hinzufügt.",
+      "autoNoteDismissHelp": "Blendet diesen Hinweis aus. Er kommt erst nach einem weiteren automatischen Versuch wieder, der nichts hinzufügt.",
       "dismiss": "Ausblenden",
       "none": "In diesem Meeting wurde nichts Neues zum Merken gefunden.",
       "suggestions": "Vorschläge",
@@ -249,6 +251,8 @@
       "waiting_other": "{{count}} Vorschläge warten im Gedächtnis dieses Arbeitsbereichs",
       "nothingNew": "In diesem Meeting wurde nichts Neues zum Merken gefunden",
       "failed": "Vorschläge konnten nicht abgerufen werden: {{error}}",
+      "busy": "In diesem Arbeitsbereich läuft gerade ein anderer Gedächtnisvorschlag. Warten Sie, bis er fertig ist.",
+      "started": "Das Meeting wird nach Merkenswertem durchsucht",
       "help": "Liest dieses Meeting mit Ihrem KI-Modell und schlägt Fakten vor, die sich dieser Arbeitsbereich merken soll. Sie warten im Gedächtnis, bis Sie sie speichern oder ausblenden. Ist das Meeting von der KI ferngehalten, fragt NexQ vorher nach.",
       "modelHelp": "Wählen Sie das KI-Modell, das Meetings für Gedächtnisvorschläge liest."
     }

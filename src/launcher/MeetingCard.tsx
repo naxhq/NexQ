@@ -12,6 +12,8 @@ import { Tooltip, openContextMenu, pointOf, editableOf, type MenuItemSpec } from
 import { useT } from "../i18n";
 import { KeyActionTip } from "./KeyActionTip";
 import { TruncatedText } from "../ui/TruncatedText";
+import { useMemoryStore } from "../memory/memoryStore";
+import { isUnfiledHome } from "../workspace/unfiled";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -32,6 +34,8 @@ interface MeetingCardProps {
   onSetPrivate?: (meetingId: string, value: boolean) => void | Promise<void>;
   /** Write the summary of a meeting that has none. Without it the menu has no such item. */
   onSummarize?: (meetingId: string) => void | Promise<void>;
+  /** Ask for memory suggestions from a past meeting. Without it the menu has no such item. The list asks first when the meeting is kept out of AI. */
+  onSuggestMemory?: (meeting: MeetingSummary) => void | Promise<void>;
 }
 
 type Tone = "primary" | "success" | "warning" | "info" | "muted";
@@ -86,8 +90,11 @@ export function MeetingCard({
   selected = false,
   onSetPrivate,
   onSummarize,
+  onSuggestMemory,
 }: MeetingCardProps) {
   const t = useT("launcher");
+  // one memory suggestion runs at a time in a workspace
+  const memoryBusy = useMemoryStore((s) => s.suggest[meeting.workspace_id ?? "general"]?.status === "running");
   const scenario = useScenarioStore((s) =>
     meeting.ai_scenario ? scenarioDisplayName(meeting.ai_scenario, s.customScenarios) : null
   );
@@ -224,6 +231,29 @@ export function MeetingCard({
               help: t("card.help.summarize"),
               onSelect: () => void onSummarize(meeting.id),
             } satisfies MenuItemSpec,
+          ]
+        : []),
+      // A meeting kept out of AI is offered too: the list asks first, naming the AI that would read it.
+      ...(onSuggestMemory
+        ? [
+            (() => {
+              const why = isLive
+                ? "card.help.suggestMemoryLive"
+                : isUnfiledHome(meeting.workspace_id)
+                  ? "card.help.suggestMemoryUnfiled"
+                  : (meeting.segment_count ?? 0) === 0
+                    ? "card.help.suggestMemoryNoTranscript"
+                    : memoryBusy
+                      ? "card.help.suggestMemoryBusy"
+                      : null;
+              return {
+                id: "suggest-memory",
+                label: t("card.suggestMemory"),
+                help: t(why ?? "card.help.suggestMemory"),
+                disabled: why !== null,
+                onSelect: () => void onSuggestMemory(meeting),
+              } satisfies MenuItemSpec;
+            })(),
           ]
         : []),
       ...(onSetPrivate

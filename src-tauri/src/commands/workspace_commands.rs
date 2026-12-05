@@ -1485,7 +1485,7 @@ mod tests {
         "notetaker_start", "notetaker_stop", "notetaker_update_now", "notetaker_continue", "get_notetaker_settings",
         "set_notetaker_settings", "get_meeting_notes", "save_meeting_notes_edit", "get_meeting_brief", "brief_start",
         "brief_stop", "brief_refresh", "brief_continue", "get_brief_settings", "set_brief_settings",
-        "get_memory_settings", "set_memory_settings", "suggest_memory", "get_memory_auto_failure", "dismiss_memory_auto_failure", "notetaker_pause", "notetaker_resume",
+        "get_memory_settings", "set_memory_settings", "suggest_memory", "get_memory_auto_run", "dismiss_memory_auto_run", "notetaker_pause", "notetaker_resume",
         "get_notetaker_state", "get_brief_state", "get_automatic_model", "brief_pause", "brief_resume", "notetaker_dismiss_moved", "brief_dismiss_moved",
     ];
 

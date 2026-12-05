@@ -107,6 +107,11 @@ impl ImportHost for AppHost {
     fn meeting_saved(&self, meeting_id: &str) {
         let state = self.state();
         crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, meeting_id);
+        // like a meeting that just ended: the workspace's automatic memory suggestions, after the same wait
+        if let Some(rt) = crate::live_runtime::global() {
+            let _in_runtime = self.runtime.enter();
+            rt.on_meeting_imported(meeting_id);
+        }
     }
 }
 
