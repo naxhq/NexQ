@@ -21,7 +21,7 @@ vi.mock("../../lib/ipc", async (orig) => ({
   }),
 }));
 
-import { ContextPanel } from "./ContextPanel";
+import { ContextCard } from "./ContextCard";
 import { resetWorkspaceChatForTests } from "../../stores/workspaceChatStore";
 
 const report: ContextReport = {
@@ -56,13 +56,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Context panel help", () => {
-  it("has hover help on every control, in the strip, the expanded view and the item list", async () => {
+  it("has hover help on every control, in the graph, the legend and the item list", async () => {
     const { container } = render(
-      <ContextPanel report={report} subject="estimate" estimating={false} failed={false} workspaceId="w1" chatId="c1" excluded={[]} itemPrefs={prefs} openers={{}} />,
+      <ContextCard report={report} subject="estimate" estimating={false} failed={false} workspaceId="w1" chatId="c1" excluded={[]} itemPrefs={prefs} openers={{}} />,
     );
     expectHelpOnEveryControl(container, { ignore: WAVE });
 
-    await userEvent.setup().click(screen.getByRole("button", { name: /What the next answer will see/ }));
     // Open a layer: one row per item, each with Open, Pin and Leave out.
     await userEvent.setup().click(screen.getByRole("button", { name: /^2 meeting summaries/ }));
     const recaps = screen.getByRole("region", { name: "Meeting summaries sent with this question" });

@@ -1,8 +1,12 @@
 {
   "section": "上下文",
-  "toggle": "上下文",
-  "toggleLabel": "{{heading}}：{{numbers}}",
   "nothingYet": "暂无",
+  "strip": {
+    "label": "{{heading}}：{{numbers}}。显示详情。",
+    "tokens": "{{used}} / {{budget}}",
+    "help": "下一条回答会占用多少 Token 预算。点击可在资料库的“上下文”部分查看详情。",
+    "helpEstimate": "对下一条回答会占用多少 Token 预算的估算，实际数量可能更高。点击可在资料库的“上下文”部分查看详情。"
+  },
   "heading": {
     "estimate": "下一个回答会看到什么",
     "answer": "上一个回答看到了什么",
@@ -10,7 +14,6 @@
   },
   "numbers": "{{used}}/{{budget}}",
   "numbersEstimate": "约 {{used}}/{{budget}}（估算）",
-  "estimateLabel": "估算",
   "estimating": "正在估算",
   "noEstimate": "无法估算",
   "strategy": {
@@ -89,7 +92,6 @@
     "useAll": "全部重新使用"
   },
   "help": {
-    "toggle": "打开或关闭一个列表，显示随你的问题发给模型的内容，以及它们占用了多少 Token 预算。你的选择会被记住。",
     "open": "打开此项目以便阅读。这不会改变模型看到的内容。",
     "pin": "在此聊天中始终随你的问题一起发送此项目，即使它不是最匹配的。已固定的项目会占用一部分 Token 预算。",
     "unpin": "恢复为只在此项目与问题相关时才发送。",

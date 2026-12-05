@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () => undefined, set: async () => {} }) }));
 
 import { ContextMeter } from "./ContextMeter";
-import { ContextPanel } from "./chat/ContextPanel";
+import { ContextCard } from "./chat/ContextCard";
 import { contextModeOf, resetContextBudgetForTests, useContextReport } from "./useContextReport";
-import { resetWorkspaceChatForTests, writeWaveOpen } from "../stores/workspaceChatStore";
+import { resetWorkspaceChatForTests } from "../stores/workspaceChatStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useMemoryStore } from "../memory/memoryStore";
 import { legendText } from "../voiceprint/contextLayout";
@@ -59,12 +59,11 @@ const rowOf = (c: HTMLElement, name: RegExp) => legendOf(c).getByRole("button", 
 
 function Panel() {
   const report = useContextReport("acme", null, true);
-  return <ContextPanel report={report} subject="estimate" estimating={false} failed={false} workspaceId="acme" chatId={null} excluded={[]} itemPrefs={[]} openers={{}} />;
+  return <ContextCard report={report} subject="estimate" estimating={false} failed={false} workspaceId="acme" chatId={null} excluded={[]} itemPrefs={[]} openers={{}} />;
 }
 
 describe("a subscription agent's folders and meetings, before any chat", () => {
   it("names the folders with their indexed size and who reads them, never 'none'", async () => {
-    writeWaveOpen(true);
     const { container } = render(<Panel />);
     await waitFor(() => expect(rowOf(container, /^Meeting list/)).toContain("417"));
     expect(rowOf(container, /^Folders/)).toContain("1.4M indexed · read by the agent");
@@ -72,7 +71,6 @@ describe("a subscription agent's folders and meetings, before any chat", () => {
   });
 
   it("the folder box says the agent reads it, not that it is searched when you ask", async () => {
-    writeWaveOpen(true);
     const { container } = render(<Panel />);
     await waitFor(() => expect(rowOf(container, /^Meeting list/)).toContain("417"));
     const box = await waitFor(() => {
@@ -86,8 +84,7 @@ describe("a subscription agent's folders and meetings, before any chat", () => {
     expect(tip).not.toHaveTextContent("searched when you ask");
   });
 
-  it("shows the same words in the Context panel and over the composer: the list, not summaries", async () => {
-    writeWaveOpen(true);
+  it("shows the same words in the card of a chat and in the library panel: the list, not summaries", async () => {
     const panel = render(<Panel />);
     await waitFor(() => expect(rowOf(panel.container, /^Meeting list/)).toContain("417"));
     const panelRows = [rowOf(panel.container, /^Meeting list/), rowOf(panel.container, /^Folders/), rowOf(panel.container, /^Meeting transcripts/)];

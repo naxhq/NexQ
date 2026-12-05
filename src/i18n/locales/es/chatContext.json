@@ -1,8 +1,12 @@
 {
   "section": "Contexto",
-  "toggle": "Contexto",
-  "toggleLabel": "{{heading}}: {{numbers}}",
   "nothingYet": "todavía nada",
+  "strip": {
+    "label": "{{heading}}: {{numbers}}. Mostrar detalles.",
+    "tokens": "{{used}} / {{budget}}",
+    "help": "Cuánto del presupuesto de tokens usaría la próxima respuesta. Haz clic para ver los detalles en la sección Contexto de la biblioteca.",
+    "helpEstimate": "Una estimación de cuánto del presupuesto de tokens usaría la próxima respuesta. La cifra real puede ser mayor. Haz clic para ver los detalles en la sección Contexto de la biblioteca."
+  },
   "heading": {
     "estimate": "Lo que verá la próxima respuesta",
     "answer": "Lo que vio la última respuesta",
@@ -10,7 +14,6 @@
   },
   "numbers": "{{used}} de {{budget}}",
   "numbersEstimate": "Unos {{used}} de {{budget}} (estimación)",
-  "estimateLabel": "Estimación",
   "estimating": "Estimando",
   "noEstimate": "Sin estimación",
   "strategy": {
@@ -93,7 +96,6 @@
     "useAll": "Usar todas de nuevo"
   },
   "help": {
-    "toggle": "Abre o cierra la lista de lo que se envía al modelo con tu pregunta y cuánto de su presupuesto de tokens usa. Tu elección se recuerda.",
     "open": "Abre este elemento para que lo leas. No cambia lo que ve el modelo.",
     "pin": "Envía siempre este elemento con tus preguntas en este chat, aunque no sea la mejor coincidencia. Un elemento anclado usa parte del presupuesto de tokens.",
     "unpin": "Vuelve a enviar este elemento solo cuando es relevante para la pregunta.",

@@ -5,7 +5,7 @@ import { useTauriFileDrop, describeAdd } from "../context/FileUpload";
 import { showToast } from "../stores/toastStore";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
-import { defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
+import { CONTEXT_CARD_REQUEST_MS, defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
 import { lazyNamed } from "../lib/lazyNamed";
 import { dropOverlayFor, isMediaPath } from "../launcher/import/importForm";
 
@@ -68,6 +68,7 @@ export function WorkspaceHome({
   const setLibraryWidth = useWorkspaceStore((s) => s.setLibraryWidth);
   const sheetOpen = useWorkspaceStore((s) => s.librarySheetOpen);
   const setSheetOpen = useWorkspaceStore((s) => s.setLibrarySheetOpen);
+  const cardRequest = useWorkspaceStore((s) => s.contextCardRequest);
   const noteVisible = useWorkspaceStore(shouldShowGeneralNote);
   const dismissNote = useWorkspaceStore((s) => s.dismissNote);
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
@@ -78,6 +79,12 @@ export function WorkspaceHome({
 
   const open = workspaceById(workspaces, openId) ?? defaultWorkspaceOf(workspaces);
   const openName = workspaceDisplayName(open, t);
+
+  // The strip over the chat asked for the context card: the sheet opens when the panel is not beside the chat.
+  useEffect(() => {
+    if (!cardRequest || mode === "wide" || Date.now() - cardRequest > CONTEXT_CARD_REQUEST_MS) return;
+    setSheetOpen(true);
+  }, [cardRequest, mode, setSheetOpen]);
 
   // Another workspace: a fresh search.
   useEffect(() => setMeetingQuery(""), [openId]);

@@ -8,10 +8,10 @@ vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () 
 
 import { loadAllNamespaces, setLanguage } from "../i18n";
 import { ContextMeter } from "./ContextMeter";
-import { ContextPanel } from "./chat/ContextPanel";
+import { ContextCard } from "./chat/ContextCard";
 import { ESTIMATE_BUDGET, INSTRUCTIONS_TOKEN_CAP, MEMORY_TOKEN_CAP, contextReportFor, estimateTokens, libraryContext } from "./contextEstimate";
 import { resetContextBudgetForTests, useContextReport } from "./useContextReport";
-import { resetWorkspaceChatForTests, writeWaveOpen } from "../stores/workspaceChatStore";
+import { resetWorkspaceChatForTests } from "../stores/workspaceChatStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useMemoryStore } from "../memory/memoryStore";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
@@ -258,20 +258,19 @@ describe("the pre-chat numbers say they are an estimate", () => {
     expect(await screen.findByText("About 764 of 24k tokens (estimate)")).toBeInTheDocument();
     const help = screen.getByRole("button", { name: "About Estimate" });
     await userEvent.hover(help);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/first estimate from what the workspace holds, shown until the real numbers arrive/);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out meeting summaries and transcripts and the question itself/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/estimate from what the workspace holds, until you ask your first question/);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out the size of meeting summaries, extracts and transcripts and the question itself/);
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
   });
 
-  it("labels the strip over the question box (and its aria label), with the same help", async () => {
+  it("labels the card of a chat with the same help", async () => {
     setup([NOTE, FOLDER]);
-    writeWaveOpen(false);
     function Panel() {
       const report = useContextReport("acme", null, true);
-      return <ContextPanel report={report} subject="estimate" estimating={false} failed={false} workspaceId="acme" chatId={null} excluded={[]} itemPrefs={[]} openers={{}} />;
+      return <ContextCard report={report} subject="estimate" estimating={false} failed={false} workspaceId="acme" chatId={null} excluded={[]} itemPrefs={[]} openers={{}} />;
     }
     render(<Panel />);
-    expect(await screen.findByLabelText("What the next answer will see: About 764 of 24k (estimate)")).toBeInTheDocument();
+    expect(await screen.findByText("About 764 of 24k tokens (estimate)")).toBeInTheDocument();
     const helps = screen.getAllByRole("button", { name: "About Estimate" });
     await userEvent.hover(helps[0]);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/until you ask your first question/);
@@ -318,7 +317,7 @@ describe("the legend says what is really sent", () => {
     expect(sent).toMatch(/the summary of each of the 10 newest meetings and of older meetings that match the question \(a meeting without a summary sends a short extract of its transcript\)/);
     expect(sent).toMatch(/When everything fits the token budget, all of it is sent whole, transcripts included/);
     const searched = await hoverRead(group(container, "searched"));
-    expect(searched).toMatch(/matching passages \(short parts\) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent/);
+    expect(searched).toMatch(/matching passages \(short parts\) of meeting transcripts, folders and larger notes and files are found for each question/);
   });
 
   it("is in German: the Zusammenfassungen of the 10 newest meetings, whole transcripts when everything fits", async () => {
@@ -336,7 +335,7 @@ describe("the legend says what is really sent", () => {
     const searched = await hoverRead(group(container, "searched"));
     expect(searched).toContain("passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden");
     await userEvent.hover(screen.getAllByRole("button", { name: "Über Schätzung" })[0]);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/bis die echten Zahlen da sind/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/bis Sie die erste Frage stellen/);
   });
 
   it("is in Japanese: the 要約 of the 10 newest meetings, whole transcripts when everything fits", async () => {
@@ -354,7 +353,7 @@ describe("the legend says what is really sent", () => {
     const searched = await hoverRead(group(container, "searched"));
     expect(searched).toContain("会議の文字起こし、フォルダー、大きめのノートやファイルから質問に合う部分（短い抜粋）が質問のたびに見つけられ");
     await userEvent.hover(screen.getAllByRole("button", { name: "見積もりについて" })[0]);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/実際の数が届くまで/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/最初の質問をするまで/);
   });
 });
 

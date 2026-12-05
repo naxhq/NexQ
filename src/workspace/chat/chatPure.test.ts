@@ -6,7 +6,7 @@ import { buildExamples } from "./StartState";
 import { buildTurns, isCondensed } from "./Transcript";
 import { filterChats } from "./ChatSwitcher";
 import { prettyArgs } from "./ApprovalCard";
-import { parseBar } from "./ContextPanel";
+import { parseBar } from "./ContextCard";
 import { INSTRUCTION_CAP, plainAnswer, plainInstructionText } from "./AnswerActions";
 import { scopeSummary } from "./ScopeControl";
 
@@ -190,7 +190,7 @@ describe("small helpers", () => {
 
 import { vi } from "vitest";
 import { displayTitle, removedItem } from "./titles";
-import { openBar } from "./ContextPanel";
+import { openBar } from "./ContextCard";
 
 describe("names, never ids", () => {
   it.each([

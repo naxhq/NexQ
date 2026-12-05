@@ -1,8 +1,12 @@
 {
   "section": "Contexte",
-  "toggle": "Contexte",
-  "toggleLabel": "{{heading}} : {{numbers}}",
   "nothingYet": "rien pour le moment",
+  "strip": {
+    "label": "{{heading}} : {{numbers}}. Afficher les détails.",
+    "tokens": "{{used}} / {{budget}}",
+    "help": "La part du budget de jetons que la prochaine réponse utiliserait. Cliquez pour voir les détails dans la section Contexte de la bibliothèque.",
+    "helpEstimate": "Une estimation de la part du budget de jetons que la prochaine réponse utiliserait. Le chiffre réel peut être plus élevé. Cliquez pour voir les détails dans la section Contexte de la bibliothèque."
+  },
   "heading": {
     "estimate": "Ce que verra la prochaine réponse",
     "answer": "Ce qu'a vu la dernière réponse",
@@ -10,7 +14,6 @@
   },
   "numbers": "{{used}} sur {{budget}}",
   "numbersEstimate": "Environ {{used}} sur {{budget}} (estimation)",
-  "estimateLabel": "Estimation",
   "estimating": "Estimation",
   "noEstimate": "Aucune estimation",
   "strategy": {
@@ -93,7 +96,6 @@
     "useAll": "Tout réutiliser"
   },
   "help": {
-    "toggle": "Ouvre ou ferme la liste de ce qui est envoyé au modèle avec votre question, et la part de son budget de jetons qu'elle utilise. Votre choix est mémorisé.",
     "open": "Ouvre cet élément pour que vous puissiez le lire. Cela ne change pas ce que voit le modèle.",
     "pin": "Envoie toujours cet élément avec vos questions dans ce chat, même s'il n'est pas la meilleure correspondance. Un élément épinglé utilise une partie du budget de jetons.",
     "unpin": "Revient à n'envoyer cet élément que lorsqu'il est pertinent pour la question.",

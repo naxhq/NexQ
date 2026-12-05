@@ -77,7 +77,7 @@ function depthOf(target: EventTarget): ContextDepth | null {
   return depthOptions().find((d) => d.label === label)?.value ?? null;
 }
 
-function selectionText(sel: Selection): string {
+export function selectionText(sel: Selection): string {
   const base = providerLabel(sel.provider);
   const model = isCliAgent(sel.provider) ? cliModelLabel(sel.provider, sel.model) : sel.model || i18n.t("chat:composer.defaultModel");
   return `${base} ${model}`;

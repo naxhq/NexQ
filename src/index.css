@@ -843,6 +843,31 @@ select option {
 .ui-wave-rect {
   transition: y 280ms var(--ui-ease), height 280ms var(--ui-ease);
 }
+/* Context graph: a bar run slides and grows to its new place when the numbers change; the one under the
+   pointer (or its legend entry) lifts, the others dim. */
+.ui-wave-seg {
+  transition: left 250ms ease, width 250ms ease;
+}
+.ui-wave-svg {
+  transform-origin: center;
+  transition: width 250ms ease, opacity 160ms var(--ui-ease), transform 160ms var(--ui-ease);
+}
+[data-wave-seg][data-hot="on"] > svg { transform: scaleY(1.08); }
+.ui-wave-hint {
+  transition: left 250ms ease, width 250ms ease, opacity 160ms var(--ui-ease);
+}
+/* The context card, for a moment after the strip over the chat box pointed to it. */
+.ui-context-flash {
+  animation: ui-context-flash 1400ms ease-out both;
+}
+@keyframes ui-context-flash {
+  0%, 35% { box-shadow: 0 0 0 2px hsl(var(--ring) / 0.9), 0 0 0 6px hsl(var(--ring) / 0.2); }
+  100% { box-shadow: 0 0 0 2px hsl(var(--ring) / 0), 0 0 0 6px hsl(var(--ring) / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-wave-rect, .ui-wave-seg, .ui-wave-svg, .ui-wave-hint { transition: none; }
+  .ui-context-flash { animation: none; box-shadow: 0 0 0 2px hsl(var(--ring) / 0.9); }
+}
 
 /* Focus-ring corner radius that matches each control's own corners (rounded-md, -lg, -xl). */
 .ui-r-md { --ui-r: 8px; }

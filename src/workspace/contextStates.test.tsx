@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () => undefined, set: async () => {} }) }));
 
 import { ContextMeter } from "./ContextMeter";
-import { ContextPanel } from "./chat/ContextPanel";
+import { ContextCard } from "./chat/ContextCard";
 import { libraryContext, mergeLayers } from "./contextEstimate";
 import { resetContextBudgetForTests, useContextReport } from "./useContextReport";
-import { resetWorkspaceChatForTests, writeWaveOpen } from "../stores/workspaceChatStore";
+import { resetWorkspaceChatForTests } from "../stores/workspaceChatStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useMemoryStore } from "../memory/memoryStore";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
@@ -178,38 +178,27 @@ describe("the context graphic in the Library panel, in every state", () => {
   });
 });
 
-describe("the context graphic over the question box, in every state", () => {
+describe("the context card, in every state", () => {
   function Panel() {
     const report = useContextReport("acme", null, true);
-    return <ContextPanel report={report} subject="estimate" estimating={false} failed={false} workspaceId="acme" chatId={null} excluded={[]} itemPrefs={[]} openers={{}} />;
+    return <ContextCard report={report} subject="estimate" estimating={false} failed={false} workspaceId="acme" chatId={null} excluded={[]} itemPrefs={[]} openers={{}} />;
   }
 
   it("is there before the first question, even with nothing in the library", async () => {
     setup("empty");
-    writeWaveOpen(true);
     const { container } = render(<Panel />);
     expect(await screen.findByText("What the next answer will see")).toBeInTheDocument();
-    expect(screen.getByLabelText(/next answer will see: About 0 of 24k/)).toBeInTheDocument();
+    expect(screen.getByText("About 0 of 24k tokens (estimate)")).toBeInTheDocument();
     for (const n of NAMES) expect(row(container, n)).toBe("none");
     expect(screen.queryByText(/Start typing to see what would be sent/)).toBeNull();
   });
 
   it("shows the notes and the dotted folders before any chat, as the Library panel does", async () => {
     setup("noteAndFolders");
-    writeWaveOpen(true);
     const { container } = render(<Panel />);
-    expect(await screen.findByLabelText(/next answer will see: About 764 of 24k/)).toBeInTheDocument();
+    expect(await screen.findByText("About 764 of 24k tokens (estimate)")).toBeInTheDocument();
     expect(row(container, "Documents")).toBe("664");
     expect(hints(container)).toEqual(["meetings", "folders", "tools"]);
-  });
-
-  it("is a one-line strip with the same boxes when it is closed", async () => {
-    setup("noteAndFolders");
-    writeWaveOpen(false);
-    const { container } = render(<Panel />);
-    expect(await screen.findByLabelText(/next answer will see: About 764 of 24k/)).toBeInTheDocument();
-    expect(hints(container)).toEqual(["meetings", "folders", "tools"]);
-    expect(container.querySelector("[data-wave-legend]")).not.toBeNull(); // present, hidden by the strip's CSS
   });
 });
 

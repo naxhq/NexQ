@@ -41,6 +41,7 @@ const ipc = vi.hoisted(() => ({
 vi.mock("../../lib/ipc", async (orig) => ({ ...(await orig<typeof import("../../lib/ipc")>()), ...ipc }));
 
 import { ChatPane } from "./ChatPane";
+import { ContextMeter } from "../ContextMeter";
 import { VIRTUALISE_AFTER } from "./Transcript";
 import { resetWorkspaceChatForTests, useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 import { FALLBACK_GENERAL, useWorkspaceStore } from "../../stores/workspaceStore";
@@ -564,18 +565,27 @@ describe("room for the answer", () => {
     useConfigStore.setState({ llmProvider: "ollama", llmModel: "" });
   });
 
-  it("the context is a strip until you open it, then it says what it shows", async () => {
+  it("the context over the box is one slim line: the model, the scope and a token meter, with no second card", async () => {
     setup({ chats: [chat("c1")], messages: pairs(1) });
-    const toggle = await screen.findByRole("button", { name: /What the next answer will see/ }, { timeout: 2000 });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const meter = await screen.findByRole("button", { name: /What the next answer will see: About 1.2k of 24k \(estimate\)\. Show details\./ }, { timeout: 2000 });
+    const strip = document.querySelector("[data-context-strip]") as HTMLElement;
+    expect(strip.contains(meter)).toBe(true);
+    expect(within(strip).getByText("All meetings")).toBeInTheDocument();
+    expect(strip.querySelector("[data-strip-tokens]")).toHaveTextContent("1.2k / 24k");
+    // the full card (graph, legend, explanation) is in the library panel only
+    expect(document.querySelector("[data-wave-legend]")).toBeNull();
     expect(screen.queryByText("What the next answer will see")).toBeNull();
-    await userEvent.setup().click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("What the next answer will see")).toBeInTheDocument();
-    expect(localStorage.getItem("nexq_ws_chat_wave_open")).toBe("1");
+    expect(screen.queryByRole("button", { name: /^Context$/ })).toBeNull();
   });
 
-  it("keeps the question box outside every scroll box, with only the Context panel scrolling above it", async () => {
+  it("asks for the context card when the meter is clicked", async () => {
+    const before = useWorkspaceStore.getState().contextCardRequest;
+    setup({ chats: [chat("c1")], messages: pairs(1) });
+    await userEvent.setup().click(await screen.findByRole("button", { name: /What the next answer will see: About 1.2k of 24k/ }, { timeout: 2000 }));
+    expect(useWorkspaceStore.getState().contextCardRequest).toBeGreaterThan(before);
+  });
+
+  it("keeps the question box outside every scroll box", async () => {
     setup({ chats: [chat("c1")], messages: pairs(1) });
     const box = await screen.findByRole("textbox", { name: /ask about this workspace/i });
     const bottom = document.querySelector("[data-chat-bottom]") as HTMLElement;
@@ -584,10 +594,19 @@ describe("room for the answer", () => {
     for (let el: HTMLElement | null = box.parentElement; el && el !== document.querySelector("[data-workspace-chat]"); el = el.parentElement) {
       expect(el.className).not.toMatch(/overflow-y-auto|overflow-auto|overflow-y-scroll/);
     }
-    const ctx = bottom.querySelector("[data-context-scroll]") as HTMLElement;
-    expect(ctx.className).toContain("overflow-y-auto");
-    expect(ctx.contains(box)).toBe(false);
     expect(document.querySelector("[data-workspace-chat]")?.className).toContain("overflow-hidden");
+  });
+
+  it("shows the context card once, in the library panel, next to the strip over the box", async () => {
+    ipc.previewChatContext.mockResolvedValue({ ...report, strategy: "ladder", bars: [{ id: "document:d1", kind: "document", ref_id: "d1", layer: "documents", title: "Pricing sheet", tokens: 300, relevance: 0.5, pinned: false, included: true }] });
+    setup({ chats: [chat("c1")], messages: pairs(1) });
+    render(<ContextMeter workspaceId={WS} />);
+    await screen.findByRole("button", { name: /What the next answer will see: About/ }, { timeout: 2000 });
+    await waitFor(() => expect(document.querySelectorAll("[data-wave-legend]")).toHaveLength(1));
+    expect(document.querySelectorAll("[data-context-card]")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-context-strip]")).toHaveLength(1);
+    expect(screen.getAllByText("What the next answer will see")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-context-body]")).toHaveLength(1);
   });
 });
 
@@ -810,8 +829,8 @@ describe("removed answers and saved pins, in words", () => {
       { kind: "meeting", ref_id: "3f2b8c1e-9d4a-4c1b-8a55-0f1e2d3c4b5a", pref: "exclude", title: "" },
     ]);
     setup({ chats: [chat("c1")], messages: pairs(1) });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /What the next answer will see/ }, { timeout: 2000 }));
-    const list = await screen.findByRole("list", { name: "Pinned and left out" });
+    render(<ContextMeter workspaceId={WS} />);
+    const list = await screen.findByRole("list", { name: "Pinned and left out" }, { timeout: 2000 });
     expect(within(list).getByText("Master agreement")).toBeInTheDocument();
     expect(within(list).getByText("Removed item")).toBeInTheDocument();
     expect(list.textContent).not.toContain("3f2b8c1e");
@@ -926,16 +945,17 @@ describe("entities and the question itself", () => {
   });
 });
 
-describe("the session note lives in the Context panel only", () => {
+describe("the session note lives in the context card only", () => {
   const note = "This chat's session already holds 4,200 tokens (instructions, pinned items and the material that fits); only your question and what is new goes in this turn.";
-  it("is not repeated under an answer or in the composer, but is in the Context panel", async () => {
+  it("is not repeated under an answer, in the composer or in the strip, but is in the card of the library panel", async () => {
     const r = { ...report, estimate: false, notices: [note, "Still indexing: 3 of 9 meetings are searchable"], bars: [] };
     ipc.previewChatContext.mockResolvedValue({ ...report, notices: [note, "Still indexing: 3 of 9 meetings are searchable"] });
     setup({ chats: [chat("c1")], messages: [message(1, "user", "Q"), message(2, "assistant", "A", { context: r as never })] });
-    expect((await screen.findAllByText(/Still indexing: 3 of 9/)).length).toBeGreaterThan(0);
+    await screen.findByRole("button", { name: /What the next answer will see/ }, { timeout: 2000 });
     expect(screen.queryByText(/already holds/)).toBeNull();
-    await userEvent.setup().click(await screen.findByRole("button", { name: /What the next answer will see/ }, { timeout: 2000 }));
+    render(<ContextMeter workspaceId={WS} />);
     expect(await screen.findByText(/already holds 4,200 tokens/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Still indexing: 3 of 9/)).length).toBeGreaterThan(0);
   });
 });
 

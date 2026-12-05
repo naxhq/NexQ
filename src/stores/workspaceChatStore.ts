@@ -131,7 +131,6 @@ const PREF = {
   active: (ws: string) => `nexq_ws_chat_active_${ws}`,
   draft: (key: string) => `nexq_ws_chat_draft_${key}`,
   excluded: (chat: string) => `nexq_ws_chat_excluded_${chat}`,
-  wave: "nexq_ws_chat_wave_open",
 } as const;
 
 function readPref(key: string): string | null {
@@ -150,12 +149,6 @@ function writePref(key: string, value: string | null) {
   }
 }
 
-export function readWaveOpen(): boolean {
-  return readPref(PREF.wave) === "1";
-}
-export function writeWaveOpen(open: boolean) {
-  writePref(PREF.wave, open ? "1" : "0");
-}
 
 /** Where the draft of a chat lives; a chat that doesn't exist yet uses its workspace. */
 export function draftKey(chatId: string | null, workspaceId: string): string {

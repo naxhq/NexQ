@@ -1,14 +1,13 @@
-import { useEffect, useId, useMemo, useState } from "react";
-import { ChevronRight, Lock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Lock } from "lucide-react";
 import { HelpTip, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
 import { noticeText } from "../../lib/codedText";
 import { ContextWave, contextLayerLabel, formatTokens, type ContextSelection, type ContextStrategy } from "../../voiceprint";
 import { listWorkspaceMeetings } from "../../lib/ipc";
 import type { ContextBar, ContextMode, ContextReport, ItemPref, PrivateMeeting } from "../../lib/types";
-import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores/workspaceChatStore";
+import { useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
-import { COLUMN } from "./column";
 import { openItem, openMeeting, type ChatOpeners } from "./open";
 import { contextModeOf } from "../useContextReport";
 import { displayTitle } from "./titles";
@@ -25,16 +24,12 @@ export const refOfBar = (bar: ContextBar) => parseBar(bar).ref;
 
 export type WaveSubject = "estimate" | "answer" | "live";
 
-// At rest the wave is a strip: only the bars (hover or focus reads one). The summary line, the
-// readout and the layer legend come with the expanded view.
-const STRIP_ONLY = "[&_section>div:first-child]:hidden [&_[role=status]]:hidden [&_ul]:hidden [&_[data-wave-legend]]:hidden";
-
 /**
- * The context wave for the current question, as a 22 px strip over the composer. Click it (or
- * a bar) to expand: legend, notes and the items of a layer, where a meeting can be left out and
- * any item pinned or left out for this chat. Remembered.
+ * Everything a chat's context says, in one card: the graph with its legend, how the material is found,
+ * notices, pins, and the items of a layer (where a meeting can be left out and any item pinned or left out
+ * for this chat). It lives in the library panel; the strip over the question box only points to it.
  */
-export function ContextPanel({
+export function ContextCard({
   report,
   subject,
   estimating,
@@ -44,7 +39,6 @@ export function ContextPanel({
   excluded,
   itemPrefs,
   openers,
-  short = false,
   mode: modeOverride,
 }: {
   report: ContextReport | null;
@@ -57,9 +51,6 @@ export function ContextPanel({
   /** Saved pins and exclusions (they persist across reloads). */
   itemPrefs: ItemPref[];
   openers: ChatOpeners;
-  /** The pane is short: only the one-line strip, never the expanded view. */
-  short?: boolean;
-  /** What this chat's model does with the material: reads it itself, asks for more, or gets a searched package. */
   /**
    * How the answer finds its material when the report does not say (the library's own estimate): what the
    * model of this chat can do. Help text follows the report's own mode when it has one.
@@ -70,108 +61,46 @@ export function ContextPanel({
   const mode: ContextMode = contextModeOf(report, modeOverride);
   // The preview from the backend names its mode; the library's own estimate (made before it arrives) has none.
   const estimateHelp = t(report?.mode ? "help.estimatePreview" : "help.estimate");
-  const [wanted, setOpen] = useState(readWaveOpen);
-  const open = wanted && !short;
   const [selection, setSelection] = useState<ContextSelection | null>(null);
-  const id = useId();
-  const set = (next: boolean) => {
-    if (short) return;
-    writeWaveOpen(next);
-    setOpen(next);
-  };
   // Bars with no usable name read "Removed item", never an id.
   const bars = useMemo(() => report?.bars.map((b) => ({ ...b, title: displayTitle(b.title, b.id) })) ?? [], [report]);
   const heading = t(`heading.${subject}`);
-  const numbers = report
-    ? t(report.estimate ? "numbersEstimate" : "numbers", { used: formatTokens(report.used), budget: formatTokens(report.budget) })
-    : estimating
-      ? t("estimating")
-      : failed
-        ? t("noEstimate")
-        : "";
 
   return (
-    <section aria-label={t("section")} className="pb-1.5">
-      <div className={COLUMN}>
-        <div className="flex items-center gap-2">
-          <Tooltip content={t("help.toggle")}>
-            <button
-              type="button"
-              onClick={() => set(!open)}
-              aria-expanded={open}
-              aria-controls={`${id}-body`}
-              aria-label={t("toggleLabel", { heading, numbers: numbers || t("nothingYet") })}
-              className="ui-meta inline-flex h-[22px] shrink-0 items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"
-            >
-              <ChevronRight className={cn("h-3 w-3 transition-transform motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
-              {t("toggle")}
-            </button>
-          </Tooltip>
-          {!open && report && (
-            <div className={cn("h-[22px] min-w-0 flex-1 overflow-hidden", STRIP_ONLY)}>
-              <ContextWave
-                bars={bars}
-                window={report.window}
-                budget={report.budget}
-                used={report.used}
-                estimate={report.estimate}
-                layers={report.layers}
-                strategy={report.strategy}
-                mode={mode}
-                estimateHelp={estimateHelp}
-                height={22}
-                onSelect={(sel) => {
-                  setSelection(sel);
-                  set(true);
-                }}
-              />
-            </div>
-          )}
-          {(open || !report) && <span className="flex-1" />}
-          <span className="ui-meta shrink-0 tabular-nums text-muted-foreground" aria-live="polite">
-            {numbers}
-          </span>
-          {/* open: the graph's own summary line carries the one estimate help */}
-          {!open && report?.estimate && <HelpTip label={t("estimateLabel")} body={estimateHelp} />}
-        </div>
-        {open && (
-          <div id={`${id}-body`} className="pb-1 pt-1">
-            <p className="ui-meta pb-1 font-medium text-foreground">{heading}</p>
-            {report ? (
-              <>
-                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} mode={mode} estimateHelp={estimateHelp} privateMeetings={report.private_meetings} height={52} onSelect={setSelection} />
-                <p className="ui-meta mt-1.5 text-muted-foreground">
-                  {report.strategy === "full" ? t("strategy.full") : t("strategy.ladder", { context: mode })}
-                  {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
-                </p>
-                {report.notices.map(noticeText).map((n) => (
-                  <p key={n} className="ui-meta mt-0.5 text-foreground/80">
-                    {n}
-                  </p>
-                ))}
-              </>
-            ) : (
-              <p className="ui-meta py-2 text-muted-foreground">{failed ? t("empty.failed") : estimating ? t("empty.estimating") : t("empty.idle")}</p>
-            )}
-            <PrefList prefs={itemPrefs} chatId={chatId} />
-            {selection && (
-              <Inspector
-                selection={selection}
-                strategy={report?.strategy ?? "ladder"}
-                mode={mode}
-                privateMeetings={report?.private_meetings}
-                workspaceId={workspaceId}
-                chatId={chatId}
-                excluded={excluded}
-                itemPrefs={itemPrefs}
-                openers={openers}
-                onClose={() => setSelection(null)}
-              />
-            )}
-          </div>
-        )}
-      </div>
-    </section>
+    <div data-context-body>
+      <p className="ui-meta pb-1 font-medium text-foreground">{heading}</p>
+      {report ? (
+        <>
+          <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} mode={mode} estimateHelp={estimateHelp} privateMeetings={report.private_meetings} height={52} onSelect={setSelection} />
+          <p className="ui-meta mt-2 text-muted-foreground">
+            {report.strategy === "full" ? t("strategy.full") : t("strategy.ladder", { context: mode })}
+            {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
+          </p>
+          {report.notices.map(noticeText).map((n) => (
+            <p key={n} className="ui-meta mt-0.5 text-foreground/80">
+              {n}
+            </p>
+          ))}
+        </>
+      ) : (
+        <p className="ui-meta py-2 text-muted-foreground">{failed ? t("empty.failed") : estimating ? t("empty.estimating") : t("empty.idle")}</p>
+      )}
+      <PrefList prefs={itemPrefs} chatId={chatId} />
+      {selection && (
+        <Inspector
+          selection={selection}
+          strategy={report?.strategy ?? "ladder"}
+          mode={mode}
+          privateMeetings={report?.private_meetings}
+          workspaceId={workspaceId}
+          chatId={chatId}
+          excluded={excluded}
+          itemPrefs={itemPrefs}
+          openers={openers}
+          onClose={() => setSelection(null)}
+        />
+      )}
+    </div>
   );
 }
 

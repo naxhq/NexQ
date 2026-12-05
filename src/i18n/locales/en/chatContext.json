@@ -1,8 +1,12 @@
 {
   "section": "Context",
-  "toggle": "Context",
-  "toggleLabel": "{{heading}}: {{numbers}}",
   "nothingYet": "nothing yet",
+  "strip": {
+    "label": "{{heading}}: {{numbers}}. Show details.",
+    "tokens": "{{used}} / {{budget}}",
+    "help": "How much of the token budget the next answer would use. Click to see the details in the Context section of the library panel.",
+    "helpEstimate": "An estimate of how much of the token budget the next answer would use. The real count can be higher. Click to see the details in the Context section of the library panel."
+  },
   "heading": {
     "estimate": "What the next answer will see",
     "answer": "What the last answer saw",
@@ -10,7 +14,6 @@
   },
   "numbers": "{{used}} of {{budget}}",
   "numbersEstimate": "About {{used}} of {{budget}} (estimate)",
-  "estimateLabel": "Estimate",
   "estimating": "Estimating",
   "noEstimate": "No estimate",
   "strategy": {
@@ -91,7 +94,6 @@
     "useAll": "Use all again"
   },
   "help": {
-    "toggle": "Opens or closes the list of what goes to the model with your question, and how much of its token budget it uses. Your choice is remembered.",
     "open": "Opens this item so you can read it. It does not change what the model sees.",
     "pin": "Always sends this item with your questions in this chat, even when it is not the best match. A pinned item uses part of the token budget.",
     "unpin": "Goes back to sending this item only when it is relevant to the question.",
