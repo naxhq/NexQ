@@ -57,6 +57,7 @@ pub fn pack_passages(found: &[Passage], budget_tokens: u32) -> Vec<SentPassage> 
             title: p.title.clone(),
             text,
             start_ms: p.start_ms,
+            sub_ref: p.sub_ref.clone(),
         });
     }
     out
@@ -98,7 +99,7 @@ mod tests {
     use super::*;
 
     fn p(id: &str, text: &str) -> Passage {
-        Passage { id: id.into(), title: format!("T {id}"), text: text.into(), start_ms: None }
+        Passage { id: id.into(), title: format!("T {id}"), text: text.into(), start_ms: None, sub_ref: None }
     }
 
     #[test]

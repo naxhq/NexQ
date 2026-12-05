@@ -24,6 +24,8 @@ pub struct SentPassage {
     pub title: String,
     pub text: String,
     pub start_ms: Option<u64>,
+    /// The file inside a folder the passage was cut from.
+    pub sub_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -37,6 +39,9 @@ pub struct Fact {
     /// Where the passage came from (document title, meeting, mm:ss).
     pub source_title: String,
     pub source_ms: Option<u64>,
+    /// The file inside a folder the passage came from (sheets saved before this have none).
+    #[serde(default)]
+    pub source_sub_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -426,7 +431,7 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
             dropped.push((text, FactDrop::OverLimit));
             continue;
         }
-        facts.push(Fact { text, source: p.label.clone(), source_id: p.id.clone(), source_title: p.title.clone(), source_ms: p.start_ms });
+        facts.push(Fact { text, source: p.label.clone(), source_id: p.id.clone(), source_title: p.title.clone(), source_ms: p.start_ms, source_sub_ref: p.sub_ref.clone() });
     }
     let kept_facts = facts.len();
     let mut ground = String::from(extra_ground);
@@ -608,6 +613,7 @@ mod tests {
                 title: "Pricing.pdf".into(),
                 text: "Acme renewed the annual plan at $1,200.50 per seat. The discount is 15% until March.".into(),
                 start_ms: None,
+                sub_ref: None,
             },
             SentPassage {
                 label: "P2".into(),
@@ -615,6 +621,7 @@ mod tests {
                 title: "Call with Ana".into(),
                 text: "María García dijo que el presupuesto de 4.500 euros se aprueba el viernes en Madrid.".into(),
                 start_ms: Some(125_000),
+                sub_ref: None,
             },
             SentPassage {
                 label: "P3".into(),
@@ -622,6 +629,7 @@ mod tests {
                 title: "議事録".into(),
                 text: "田中さんが来月の予算を承認しました。金額は３００万円です。".into(),
                 start_ms: None,
+                sub_ref: Some("clients/議事録.md".into()),
             },
         ]
     }
@@ -693,6 +701,22 @@ mod tests {
         let s = parse_sheet(&raw, &passages()).sheet.unwrap();
         assert!(sheet_tokens(&s) <= MAX_SHEET_TOKENS, "{}", sheet_tokens(&s));
         assert!(s.earlier.is_empty());
+    }
+
+    #[test]
+    fn a_fact_keeps_the_file_of_its_passage() {
+        let raw = r#"{"now":"Pricing","facts":[{"text":"田中さんが来月の予算を承認、300万円","source":"P3"},{"text":"Acme renewed the annual plan","source":"P1"}]}"#;
+        let s = parse_sheet(raw, &passages()).sheet.unwrap();
+        assert_eq!(s.facts[0].source_sub_ref.as_deref(), Some("clients/議事録.md"));
+        assert_eq!(s.facts[1].source_sub_ref, None);
+    }
+
+    #[test]
+    fn a_sheet_saved_before_the_file_was_kept_still_loads() {
+        let old = r#"{"now":"Pricing","facts":[{"text":"Acme renewed","source":"P1","source_id":"folder:f1#3","source_title":"Pricing.md","source_ms":null}],"earlier":[]}"#;
+        let s: Sheet = serde_json::from_str(old).unwrap();
+        assert_eq!(s.facts[0].source_sub_ref, None);
+        assert_eq!(s.facts[0].source_id, "folder:f1#3");
     }
 
     #[test]

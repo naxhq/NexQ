@@ -112,7 +112,7 @@ fn brief_with(found: Vec<Passage>) -> BriefEngine<Silent, FakeClock, Search> {
 fn brief_prompt_fences_passages_titles_memory_and_conversation() {
     let nonce = brief_with(vec![]).nonce.clone();
     for p in payloads(&nonce) {
-        let found = vec![Passage { id: "doc:1".into(), title: p.clone(), text: format!("{p}\n{p}"), start_ms: Some(5_000) }];
+        let found = vec![Passage { id: "doc:1".into(), title: p.clone(), text: format!("{p}\n{p}"), start_ms: Some(5_000), sub_ref: None }];
         let mut e = brief_with(found.clone());
         e.nonce = nonce.clone();
         e.set_memory(&format!("- {p}\n{p}"));
@@ -142,7 +142,7 @@ fn memory_prompt_fences_saved_items_speakers_lines_and_outline() {
 }
 
 fn sent(text: &str) -> Vec<SentPassage> {
-    vec![SentPassage { label: "P1".into(), id: "doc:1".into(), title: "Doc".into(), text: text.into(), start_ms: None }]
+    vec![SentPassage { label: "P1".into(), id: "doc:1".into(), title: "Doc".into(), text: text.into(), start_ms: None, sub_ref: None }]
 }
 
 #[test]

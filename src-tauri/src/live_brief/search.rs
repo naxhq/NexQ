@@ -9,6 +9,8 @@ pub struct Passage {
     pub title: String,
     pub text: String,
     pub start_ms: Option<u64>,
+    /// The part of the source it was cut from (a file inside a folder).
+    pub sub_ref: Option<String>,
 }
 
 pub trait LocalSearch: Send + Sync {

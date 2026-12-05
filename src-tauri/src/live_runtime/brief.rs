@@ -139,17 +139,36 @@ impl LocalSearch for SearchFn {
     }
 }
 
+/// Where a passage id (`kind:ref_id#n`) points: its kind, the source's id and the passage row.
+/// None when the id does not name a source (a sheet saved without one), so nothing is offered to open.
+pub fn split_passage_id(id: &str) -> Option<(&str, &str, Option<i64>)> {
+    let (kind, rest) = id.split_once(':')?;
+    let (ref_id, row) = match rest.rsplit_once('#') {
+        Some((r, n)) => (r, n.parse::<i64>().ok()),
+        None => (rest, None),
+    };
+    if ref_id.is_empty() || crate::workspace_search::PassageKind::parse(kind).is_none() {
+        return None;
+    }
+    Some((kind, ref_id, row))
+}
+
 pub fn sheet_to_contract(sheet: &Sheet, generated_at: i64) -> Value {
     json!({
         "now": sheet.now,
         "facts": sheet.facts.iter().map(|f| {
-            // the passage id is `kind:ref_id#n`
-            let (kind, rest) = f.source_id.split_once(':').unwrap_or(("", f.source_id.as_str()));
-            let ref_id = rest.rsplit_once('#').map(|(r, _)| r).unwrap_or(rest);
-            let pid = rest.rsplit_once('#').and_then(|(_, n)| n.parse::<i64>().ok());
+            let parsed = split_passage_id(&f.source_id);
+            // A fact whose source cannot be named lists no source, so the panel shows a label, not a button.
+            let sources = match parsed {
+                Some((kind, ref_id, _)) => vec![json!({
+                    "kind": kind, "ref_id": ref_id, "sub_ref": f.source_sub_ref,
+                    "title": f.source_title, "start_ms": f.source_ms,
+                })],
+                None => Vec::new(),
+            };
             json!({
-                "text": f.text, "source": f.source_title, "passage_id": pid,
-                "sources": [{"kind": kind, "ref_id": ref_id, "sub_ref": Value::Null, "title": f.source_title, "start_ms": f.source_ms}],
+                "text": f.text, "source": f.source_title, "passage_id": parsed.and_then(|p| p.2),
+                "sources": sources,
             })
         }).collect::<Vec<_>>(),
         "earlier": sheet.earlier,
