@@ -299,13 +299,13 @@
   "findSpeakers": {
     "title": "Sprecher unterscheiden",
     "description": "Hört die Aufnahme auf diesem PC ab und weist jeder Stimme einen Sprecher zu.",
-    "descriptionVoices": "Dieses Meeting hat bereits Sprecher. NexQ kann ihre Stimmen auf diesem PC lernen, um sie mit von dir benannten Personen abzugleichen.",
+    "descriptionVoices": "Dieses Meeting hat bereits Sprecher. NexQ kann ihre Stimmen auf diesem PC lernen, um sie mit von Ihnen benannten Personen abzugleichen.",
     "action": "Sprecher finden",
     "actionVoices": "Stimmen abgleichen",
-    "tip": "Unterscheidet die Stimmen der Aufnahme auf diesem PC. Das Ergebnis ist ein neues Transkript unter Versionen, du kannst also zurückgehen.",
-    "tipVoices": "Lernt die Stimme jedes Sprechers auf diesem PC und gleicht sie mit von dir benannten Personen ab. Das Transkript ändert sich nicht.",
-    "help": "Läuft auf diesem PC mit dem Sprechermodell, die Aufnahme verlässt ihn also nie. Zeilen der anderen Personen bekommen einen Sprecher. Deine eigenen Zeilen, von dir benannte Sprecher und von dir geänderte Zeilen bleiben, wie sie sind. Das Ergebnis wird als neues Transkript unter Versionen gespeichert.",
-    "helpVoices": "Läuft auf diesem PC. Das Transkript behält seine Sprecher. Nur ihre Stimmen werden berechnet, damit sie mit von dir benannten Personen abgeglichen werden können.",
+    "tip": "Unterscheidet die Stimmen der Aufnahme auf diesem PC. Das Ergebnis ist ein neues Transkript unter Versionen, Sie können also zurückgehen.",
+    "tipVoices": "Lernt die Stimme jedes Sprechers auf diesem PC und gleicht sie mit von Ihnen benannten Personen ab. Das Transkript ändert sich nicht.",
+    "help": "Läuft auf diesem PC mit dem Sprechermodell, die Aufnahme verlässt ihn also nie. Zeilen der anderen Personen bekommen einen Sprecher. Ihre eigenen Zeilen, von Ihnen benannte Sprecher und von Ihnen geänderte Zeilen bleiben, wie sie sind. Das Ergebnis wird als neues Transkript unter Versionen gespeichert.",
+    "helpVoices": "Läuft auf diesem PC. Das Transkript behält seine Sprecher. Nur ihre Stimmen werden berechnet, damit sie mit von Ihnen benannten Personen abgeglichen werden können.",
     "working": "Sprecher werden gesucht",
     "stopped": "Die Sprechersuche wurde angehalten",
     "cancel": "Abbrechen",
@@ -316,7 +316,7 @@
     "removeTip": "Nimmt dies aus der Liste.",
     "resultNew": "Sprecher gefunden. Das neue Transkript ist in Gebrauch, das frühere bleibt unter Versionen erhalten.",
     "resultNewKept": "Sprecher gefunden. Das neue Transkript ist unter Versionen gespeichert. Wechsle dorthin, um es zu verwenden.",
-    "resultVoices": "Stimmen berechnet. Sie werden mit den von dir benannten Personen abgeglichen.",
+    "resultVoices": "Stimmen berechnet. Sie werden mit den von Ihnen benannten Personen abgeglichen.",
     "resultSingle": "In dieser Aufnahme wurde nur eine Stimme gefunden, daher hat sich nichts geändert.",
     "resultNothing": "Es musste nichts geändert werden."
   }
