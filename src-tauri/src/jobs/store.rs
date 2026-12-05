@@ -24,6 +24,8 @@ pub enum JobKind {
     Import,
     /// Transcribe a saved meeting's recording again (a later feature).
     Retranscribe,
+    /// Tell the speakers of a saved meeting apart from its recording ("Find speakers").
+    Speakers,
 }
 
 impl JobKind {
@@ -31,6 +33,7 @@ impl JobKind {
         match self {
             JobKind::Import => "import",
             JobKind::Retranscribe => "retranscribe",
+            JobKind::Speakers => "speakers",
         }
     }
 
@@ -38,6 +41,7 @@ impl JobKind {
         match value {
             "import" => Some(JobKind::Import),
             "retranscribe" => Some(JobKind::Retranscribe),
+            "speakers" => Some(JobKind::Speakers),
             _ => None,
         }
     }
@@ -118,14 +122,15 @@ pub struct Job {
 
 /// Providers that run on this PC. Their jobs wait while a meeting is live.
 pub fn is_local_provider(provider: Option<&str>) -> bool {
-    matches!(provider, Some("whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt"))
+    matches!(provider, Some("whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt" | crate::diarize::past::PROVIDER))
 }
 
 /// Engines that run on this PC while a meeting is live: the providers of jobs, and GigaAM, which only works
 /// live (a job can not use it: it is not an import or retranscribe provider, see `import::providers`). The
 /// speaker labeler asks this to know a live engine shares the PC with it.
 pub fn is_local_live_engine(provider: Option<&str>) -> bool {
-    is_local_provider(provider) || provider == Some("gigaam")
+    // The speaker model of "Find speakers" is a job's, not a live speech engine.
+    (is_local_provider(provider) && provider != Some(crate::diarize::past::PROVIDER)) || provider == Some("gigaam")
 }
 
 fn now() -> String {

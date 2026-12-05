@@ -11,7 +11,7 @@ import type {
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
-  TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
+  TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest, SpeakersInfo,
   StatsReport, StatsLine, StatsPeriod,
 } from "./types";
 import type {
@@ -900,6 +900,16 @@ export async function reindexMeetingTranscript(meetingId: string): Promise<void>
 }
 
 /** Whether "Transcribe again" is possible for a meeting, and why not when it is not. */
+/** Whether "Find speakers" can run for a past meeting, and why not. */
+export async function getSpeakersInfo(meetingId: string): Promise<SpeakersInfo> {
+  return invoke<SpeakersInfo>("get_speakers_info", { meetingId });
+}
+
+/** Queues "Find speakers" for a past meeting (the result is a new transcript version). */
+export async function startFindSpeakers(meetingId: string): Promise<JobView> {
+  return invoke<JobView>("start_find_speakers", { meetingId });
+}
+
 export async function getRetranscribeInfo(meetingId: string): Promise<RetranscribeInfo> {
   return invoke<RetranscribeInfo>("get_retranscribe_info", { meetingId });
 }

@@ -289,6 +289,7 @@
   },
   "job": {
     "phaseDone": "Fertig",
+    "phaseFindingSpeakers": "Sprecher unterscheiden",
     "phaseReadingFile": "Datei wird gelesen",
     "phaseReadingRecording": "Aufnahme wird gelesen",
     "phaseSavingMeeting": "Meeting wird gespeichert",
@@ -652,6 +653,23 @@
     "tryingSoon": "Es wird in weniger als einer Minute erneut versucht.",
     "unavailableNotice": "Ihre Quellen wurden für diese Antwort nicht verwendet. Sie funktionieren nur in einem Meeting mit einem Abo-Anbieter (Claude, Antigravity oder Codex) oder mit OpenCode.",
     "workspacesUnavailable": "Die Arbeitsbereiche sind nicht verfügbar."
+  },
+  "speakers": {
+    "alreadyHasSpeakers": "Dieses Meeting hat bereits Sprecher von seinem Spracherkennungsdienst. Aktiviere \"Von mir benannte Personen erkennen\", um ihre Stimmen mit Personen abzugleichen.",
+    "alreadyRunning": "Für dieses Meeting werden bereits Sprecher gesucht.",
+    "jobSettings": "NexQ hat die Einstellungen dieser Aufgabe verloren. Entferne sie und starte sie neu.",
+    "jobsNotReady": "NexQ startet noch. Versuche es gleich noch einmal.",
+    "lastTryFailed": "Der letzte Versuch ist fehlgeschlagen. Wiederhole oder entferne ihn zuerst.",
+    "lastTryInterrupted": "Der letzte Versuch wurde beim Schließen von NexQ unterbrochen. Wiederhole oder entferne ihn zuerst.",
+    "meetingLive": "Dieses Meeting wird noch aufgezeichnet. Suche die Sprecher, wenn es beendet ist.",
+    "modelFailed": "Das Sprechermodell konnte nicht gestartet werden: {{reason}}",
+    "noModel": "Das Sprechermodell ist nicht auf diesem PC. Lade es in den Einstellungen unter Audio und Geräte herunter.",
+    "noRecording": "Dieses Meeting hat keine Aufnahme, daher können seine Sprecher nicht gefunden werden.",
+    "noSpeech": "Die Aufnahme enthält keine Sprache, die sich unterscheiden ließe.",
+    "noTranscript": "Dieses Meeting hat kein Transkript.",
+    "nothingToPlace": "Es gibt keine Zeilen mehr, denen ein Sprecher zugewiesen werden kann: Sie gehören dir, wurden von dir benannt oder von dir geändert.",
+    "recordingGone": "Die Aufnahme dieses Meetings ist nicht mehr vorhanden, daher können seine Sprecher nicht gefunden werden.",
+    "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}). NexQ bleibt bei Bildschirmfreigabe ausgeblendet.",

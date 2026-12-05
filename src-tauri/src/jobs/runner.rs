@@ -12,6 +12,7 @@ use tokio::sync::Notify;
 
 use super::engine::{Engine, JobDb, JobError, PROGRESS_EVENT};
 use super::store::{JobKind, JobStatus};
+use crate::diarize::past::{run_speakers, SpeakersHost};
 use crate::import::providers::{self, Inventory};
 use crate::import::run::{run_import, ImportHost};
 use crate::retranscribe::{run_retranscribe, RetranscribeHost};
@@ -112,6 +113,7 @@ impl ImportHost for AppHost {
             let _in_runtime = self.runtime.enter();
             rt.on_meeting_imported(meeting_id);
         }
+        self.find_speakers_after(meeting_id, None);
     }
 }
 
@@ -148,8 +150,71 @@ impl RetranscribeHost for AppHost {
         crate::import::transcribe::transcribe(&self.runtime, provider, samples, language, vocabulary, check, progress)
     }
 
-    fn version_saved(&self, meeting_id: &str) {
+    fn version_saved(&self, meeting_id: &str, version_id: &str) {
         let _ = self.app.emit("transcript_versions_changed", serde_json::json!({ "meeting_id": meeting_id }));
+        // With "Tell speakers apart on this PC" on, a transcript without speakers is given them (it stays unused like the new one).
+        self.find_speakers_after(meeting_id, Some(version_id));
+    }
+}
+
+impl SpeakersHost for AppHost {
+    fn db(&self) -> Arc<dyn JobDb> {
+        ImportHost::db(self)
+    }
+
+    fn decode(&self, path: &Path) -> Result<crate::audio::recording_decode::RecordingPcm, String> {
+        crate::audio::recording_decode::decode_recording(path)
+    }
+
+    fn analyze(&self, audio: &[f32], cancelled: &dyn Fn() -> bool, progress: &dyn Fn(f32)) -> Result<crate::diarize::offline::Analysis, crate::user_error::UserError> {
+        use crate::user_error::UserError;
+        let model = crate::diarize::session::model_path(&self.state()).ok_or_else(|| UserError::new("speakers.noModel"))?;
+        let mut embedder = crate::diarize::embedder::SpeakerEmbedder::load(&model).map_err(|e| UserError::because("speakers.modelFailed", e))?;
+        Ok(crate::diarize::offline::analyze(audio, crate::stt::vad::create(), &mut embedder, crate::diarize::cluster::RefineConfig::default(), cancelled, progress))
+    }
+
+    fn memory_on(&self) -> bool {
+        self.state().speaker_memory.load(Ordering::Relaxed)
+    }
+
+    fn finished(&self, outcome: &crate::diarize::past::Outcome) {
+        let payload = serde_json::json!({ "meeting_id": outcome.meeting_id });
+        if outcome.kind == crate::diarize::past::Kind::NewVersion {
+            let _ = self.app.emit("transcript_versions_changed", &payload);
+            if outcome.active {
+                // Search and the AI read the transcript in use: they read this one now.
+                crate::commands::transcript_commands::reindex(&self.state(), &outcome.meeting_id);
+            }
+        }
+        let _ = self.app.emit("meeting_speakers_updated", &payload);
+        let _ = self.app.emit(crate::diarize::past::EVENT, outcome);
+    }
+}
+
+impl AppHost {
+    /// Queues "Find speakers" for a meeting that was just made (an import, or a transcript made again) when
+    /// "Tell speakers apart on this PC" is on, its model is on this PC, and the transcript has no speakers.
+    fn find_speakers_after(&self, meeting_id: &str, base_version: Option<&str>) {
+        let state = self.state();
+        if !state.local_diarization.load(Ordering::Relaxed) || crate::diarize::session::model_path(&state).is_none() {
+            return;
+        }
+        let Some(runner) = global() else { return };
+        let Some(db) = state.database.as_ref() else { return };
+        let Ok(db) = db.lock() else { return };
+        let conn = db.connection();
+        let Ok(facts) = crate::diarize::past::load_facts(conn, meeting_id, base_version) else { return };
+        if !crate::diarize::past::would_find(&facts) {
+            return;
+        }
+        let title: String = conn.query_row("SELECT title FROM meetings WHERE id = ?1", [meeting_id], |r| r.get(0)).unwrap_or_default();
+        drop(db);
+        let params = crate::diarize::past::SpeakersParams { meeting_id: meeting_id.to_string(), title, base_version_id: base_version.map(str::to_string) };
+        let Ok(value) = serde_json::to_value(&params) else { return };
+        match runner.engine().enqueue_for_meeting(JobKind::Speakers, Some(crate::diarize::past::PROVIDER), &value, meeting_id) {
+            Ok(_) => runner.wake(),
+            Err(error) => log::warn!("Find speakers: could not queue it for {meeting_id}: {}", error.message),
+        }
     }
 }
 
@@ -169,6 +234,7 @@ pub fn attach(app: &AppHandle) {
             Arc::new(move |ctx: &super::engine::JobCtx| match ctx.job.kind {
                 JobKind::Import => run_import(host.as_ref(), ctx),
                 JobKind::Retranscribe => run_retranscribe(host.as_ref(), ctx),
+                JobKind::Speakers => run_speakers(host.as_ref(), ctx),
             })
         };
         let engine = Arc::new(Engine::new(

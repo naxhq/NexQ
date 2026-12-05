@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, TranscriptSegment, TranscriptVersion, TranslationResult } from "../../lib/types";
+import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, SpeakersFound, TranscriptSegment, TranscriptVersion, TranslationResult } from "../../lib/types";
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -42,6 +42,7 @@ import i18n, { useT } from "../../i18n";
 import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
+import { FindSpeakers } from "./FindSpeakers";
 import { ActionItemsTab } from "./ActionItemsTab";
 import { BookmarksTab } from "./BookmarksTab";
 import { AskMeetingTab } from "./AskMeetingTab";
@@ -314,6 +315,34 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       .catch(() => {});
     return () => { cancelled = true; unlisten?.(); };
   }, [meetingId, canEditTranscript, refreshVersions]);
+
+  // "Find speakers" made a new transcript: the list of versions looks again, and when it is the one in use the
+  // meeting is read again (the Speakers tab starts over from the new lines).
+  const [speakersRev, setSpeakersRev] = useState(0);
+  const handleSpeakersFound = useCallback((found: SpeakersFound) => {
+    refreshVersions();
+    if (!found.active) return;
+    getMeeting(meetingId)
+      .then((data) => {
+        setMeeting(data);
+        setSpeakersRev((n) => n + 1);
+        editing.refreshStatus();
+      })
+      .catch((err) => console.error("[MeetingDetails] could not read the meeting after finding speakers:", err));
+  }, [meetingId, refreshVersions, editing]);
+
+  // Whatever tab is open (also when the job started by itself after an import): a new transcript is read.
+  useEffect(() => {
+    if (isDemoActive) return;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onSpeakersFound((found) => {
+      if (found.meeting_id === meetingId && found.kind === "new_version") handleSpeakersFound(found);
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, isDemoActive, handleSpeakersFound]);
 
   // Another transcript is in use: the meeting is read again, and the summary may be written anew.
   const handleSwitched = useCallback(async (version: TranscriptVersion) => {
@@ -729,8 +758,12 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
             onToggle={(id) => setExpandedInteraction(expandedInteraction === id ? null : id)}
           />
         )}
+        {activeTab === "speakers" && !isDemoActive && (
+          <FindSpeakers meetingId={meetingId} />
+        )}
         {activeTab === "speakers" && (
           <SpeakersTab
+            key={speakersRev}
             meeting={meeting}
             persist={!isDemoActive}
             onSpeakerRenamed={handleSpeakerRenamed}

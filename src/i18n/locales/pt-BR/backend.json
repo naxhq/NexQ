@@ -289,6 +289,7 @@
   },
   "job": {
     "phaseDone": "Concluído",
+    "phaseFindingSpeakers": "Distinguindo falantes",
     "phaseReadingFile": "Lendo o arquivo",
     "phaseReadingRecording": "Lendo a gravação",
     "phaseSavingMeeting": "Salvando a reunião",
@@ -652,6 +653,23 @@
     "tryingSoon": "Tentando de novo em menos de um minuto.",
     "unavailableNotice": "As suas fontes não foram usadas nesta resposta. Elas só funcionam em uma reunião com um provedor por assinatura (Claude, Antigravity ou Codex) ou com o OpenCode.",
     "workspacesUnavailable": "Os espaços de trabalho não estão disponíveis."
+  },
+  "speakers": {
+    "alreadyHasSpeakers": "Esta reunião já tem falantes do serviço de fala. Ative \"Reconhecer pessoas que nomeei\" para associar as vozes a pessoas.",
+    "alreadyRunning": "Os falantes desta reunião já estão sendo procurados.",
+    "jobSettings": "O NexQ perdeu as configurações desta tarefa. Remova-a e inicie de novo.",
+    "jobsNotReady": "O NexQ ainda está iniciando. Tente de novo em instantes.",
+    "lastTryFailed": "A última tentativa falhou. Tente de novo ou remova-a primeiro.",
+    "lastTryInterrupted": "A última tentativa foi interrompida quando o NexQ fechou. Tente de novo ou remova-a primeiro.",
+    "meetingLive": "Esta reunião ainda está sendo gravada. Procure os falantes quando ela terminar.",
+    "modelFailed": "Não foi possível iniciar o modelo de falantes: {{reason}}",
+    "noModel": "O modelo de falantes não está neste PC. Baixe-o em Configurações, em Áudio e dispositivos.",
+    "noRecording": "Esta reunião não tem gravação, então não é possível encontrar os falantes.",
+    "noSpeech": "A gravação não tem fala para distinguir.",
+    "noTranscript": "Esta reunião não tem transcrição.",
+    "nothingToPlace": "Não restam linhas para atribuir a um falante: são suas, foram nomeadas ou alteradas por você.",
+    "recordingGone": "A gravação desta reunião não existe mais, então não é possível encontrar os falantes.",
+    "recordingUnreadable": "O NexQ não conseguiu ler a gravação: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "Não foi possível alterar a visibilidade no compartilhamento de tela ({{window}}: {{reason}}). O NexQ continua oculto no compartilhamento de tela.",

@@ -109,7 +109,7 @@ pub fn speaker_key(tag: &str, in_person: bool) -> Option<String> {
 }
 
 /// The placeholder name a speaker row gets (and the tag number it stands for).
-fn default_name_of(key: &str) -> String {
+pub(super) fn default_name_of(key: &str) -> String {
     if let Some(tag) = key.strip_prefix("them:") {
         return default_remote_speaker_name(tag);
     }
@@ -194,6 +194,12 @@ pub fn store_meeting_prints(conn: &Connection, meeting_id: &str, prints: &BTreeM
             params![meeting_id, key, voiceprint::to_blob(&print.embedding), print.seconds],
         )?;
     }
+    Ok(())
+}
+
+/// Forgets the voice stored for one speaker of a meeting.
+pub fn forget_meeting_print(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM meeting_speaker_prints WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id])?;
     Ok(())
 }
 
@@ -322,7 +328,7 @@ fn rows_of(conn: &Connection, meeting_id: &str) -> rusqlite::Result<HashMap<Stri
 }
 
 /// A row for `key` with the placeholder name, when the meeting has none yet.
-fn ensure_row(conn: &Connection, meeting_id: &str, key: &str, in_person: bool) -> rusqlite::Result<()> {
+pub(super) fn ensure_row(conn: &Connection, meeting_id: &str, key: &str, in_person: bool) -> rusqlite::Result<()> {
     let exists: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, key], |r| r.get(0))?;
     if exists > 0 {
         return Ok(());

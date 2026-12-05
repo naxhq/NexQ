@@ -89,6 +89,7 @@ use commands::sources_commands;
 // == MODULE COMMANDS: models ==
 use commands::diarization_commands;
 use commands::speaker_memory_commands;
+use commands::speakers_job_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
@@ -823,6 +824,8 @@ pub fn run() {
             diarization_commands::set_local_diarization,
             diarization_commands::get_speaker_model_status,
             speaker_memory_commands::set_speaker_memory,
+            speakers_job_commands::get_speakers_info,
+            speakers_job_commands::start_find_speakers,
             speaker_memory_commands::list_people,
             speaker_memory_commands::list_person_meetings,
             speaker_memory_commands::rename_person,

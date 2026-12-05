@@ -13,7 +13,7 @@ Every meeting starts with one version:
 - **Live**: made while the meeting ran.
 - **Imported**: made when you [added the recording](import-recordings.md).
 
-A version you make with **Transcribe again** is named after the engine, for example **Transcribed again · Deepgram nova-3**.
+A version you make with **Transcribe again** is named after the engine, for example **Transcribed again · Deepgram nova-3**. A version made by **Find speakers** is named **Speakers found on this PC**: the same words, with speakers told apart from the recording (see [Find speakers in a past meeting](audio-setup.md#find-speakers-in-a-past-meeting)).
 
 Each version in the panel shows its name, **In use** if it is the one the meeting uses, where it came from (**Made while the meeting ran**, **Made when the recording was added**, or **Transcribed again with** the engine), when it was made, and its size in lines and words. A version with edits says how many lines are edited.
 

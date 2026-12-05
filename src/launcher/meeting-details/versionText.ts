@@ -48,6 +48,8 @@ export function versionOrigin(version: TranscriptVersion): string {
     case "import":
       return i18n.t("meetingTranscript:versions.originImport");
     default: {
+      // Made by "Find speakers": the words are the earlier transcript's, only the speakers are new.
+      if (version.provider === "speaker_model") return i18n.t("meetingTranscript:versions.originSpeakers");
       const who = providerName(version.provider, version.model);
       return who
         ? i18n.t("meetingTranscript:versions.originAgainWith", { who })

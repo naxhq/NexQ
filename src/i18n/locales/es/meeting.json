@@ -304,5 +304,29 @@
       "which": "¿Cuál {{name}}?",
       "dismiss": "Cancelar el cambio de nombre"
     }
+  },
+  "findSpeakers": {
+    "title": "Distinguir hablantes",
+    "description": "Escucha la grabación en este PC y asigna un hablante a cada voz.",
+    "descriptionVoices": "Esta reunión ya tiene hablantes. NexQ puede aprender sus voces en este PC para asociarlas con personas que has nombrado.",
+    "action": "Buscar hablantes",
+    "actionVoices": "Asociar voces",
+    "tip": "Distingue las voces de la grabación en este PC. El resultado es una transcripción nueva en Versiones, así que puedes volver atrás.",
+    "tipVoices": "Aprende la voz de cada hablante en este PC y la asocia con personas que has nombrado. La transcripción no cambia.",
+    "help": "Se ejecuta en este PC con el modelo de hablantes, así que la grabación no sale de él. Las líneas de las demás personas reciben un hablante. Tus propias líneas, los hablantes que nombraste y las líneas que cambiaste se quedan como están. El resultado se guarda como una transcripción nueva en Versiones.",
+    "helpVoices": "Se ejecuta en este PC. La transcripción conserva sus hablantes. Solo se calculan sus voces, para poder asociarlas con personas que has nombrado.",
+    "working": "Buscando hablantes",
+    "stopped": "La búsqueda de hablantes se detuvo",
+    "cancel": "Cancelar",
+    "cancelTip": "Se detiene ahora. No se guarda nada.",
+    "retry": "Reintentar",
+    "retryTip": "Vuelve a intentarlo desde el principio.",
+    "remove": "Quitar",
+    "removeTip": "Lo quita de la lista.",
+    "resultNew": "Hablantes encontrados. La transcripción nueva está en uso y la anterior se conserva en Versiones.",
+    "resultNewKept": "Hablantes encontrados. La transcripción nueva se guardó en Versiones. Cambia a ella para usarla.",
+    "resultVoices": "Voces calculadas. Se asocian con las personas que has nombrado.",
+    "resultSingle": "Solo se encontró una voz en esta grabación, así que no cambió nada.",
+    "resultNothing": "No hizo falta cambiar nada."
   }
 }

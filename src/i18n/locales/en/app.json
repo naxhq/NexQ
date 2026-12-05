@@ -285,7 +285,9 @@
   },
   "jobs": {
     "retranscribed": "A new transcript of \"{{title}}\" is ready. Open Versions in the meeting to compare it or use it.",
-    "imported": "Added \"{{title}}\" as a meeting"
+    "imported": "Added \"{{title}}\" as a meeting",
+    "speakersFound": "Found speakers in \"{{title}}\". The earlier transcript is kept under Versions.",
+    "speakersFoundKept": "Found speakers in \"{{title}}\". The new transcript is under Versions in the meeting."
   },
   "callLog": {
     "stalled": "No response yet"
