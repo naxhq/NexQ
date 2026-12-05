@@ -537,7 +537,7 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
         if label.is_empty() {
             return false;
         }
-        self.holder.lock().unwrap().set_nothing_found(Sheet { now: label, facts: vec![], earlier: vec![] }, now);
+        self.holder.lock().unwrap().set_nothing_found(Sheet { now: label, ..Default::default() }, now);
         self.save();
         self.sink.sheet(&self.view());
         true
@@ -699,6 +699,43 @@ mod tests {
         let s = second_call_at.expect("call after topic change");
         assert!(s >= h && s - h <= 60_000, "{s} {h}");
         assert!(e.sheet_for_answer("ws:a").unwrap().contains("Acme travel"));
+        // the first topic is kept for the screen, newest first, and answers never see it
+        let v = e.view();
+        assert_eq!(v.history.len(), 1);
+        assert_eq!(v.history[0].sheet.now, "Acme pricing");
+        assert_eq!(v.history[0].sheet.facts.len(), 1);
+        assert!(v.sheet.unwrap().topic_id > v.history[0].sheet.topic_id);
+        assert!(!e.sheet_for_answer("ws:a").unwrap().contains("Acme pricing"));
+    }
+
+    #[tokio::test]
+    async fn a_refresh_of_the_same_topic_updates_its_card_and_a_new_scope_forgets_the_topics() {
+        let first = r#"{"now":"Acme pricing","takeaway":"Acme pays $1,200 per seat","facts":[{"text":"Acme pays $1,200 per seat","source":"P1"}]}"#;
+        let (mut e, c, _r) = engine(vec![reply(first), reply(GOOD)], vec![pass("a", "Acme renewed at $1,200 per seat, Globex was 800.")]);
+        speak(&mut e, 0, 35);
+        e.tick().await;
+        let v = e.view();
+        assert_eq!(v.sheet.as_ref().unwrap().takeaway, "Acme pays $1,200 per seat");
+        let id = v.sheet.unwrap().topic_id;
+        c.advance(60_000);
+        e.request_refresh().unwrap();
+        e.tick().await;
+        let v = e.view();
+        assert_eq!(v.sheet.as_ref().unwrap().topic_id, id, "the same topic keeps its card");
+        assert!(v.history.is_empty());
+        e.set_scope("ws:b", "");
+        assert!(e.view().history.is_empty() && e.view().sheet.is_none());
+    }
+
+    #[tokio::test]
+    async fn nothing_in_the_workspace_means_no_model_call_and_no_topic_to_keep() {
+        let (mut e, _c, _r) = engine(vec![], vec![]);
+        speak(&mut e, 0, 35);
+        e.request_refresh().unwrap();
+        let t = e.tick().await;
+        assert!(t.call.is_none() && t.nothing_found);
+        assert!(e.llm.requests.lock().unwrap().is_empty(), "nothing was sent");
+        assert!(e.view().history.is_empty());
     }
 
     /// An engine whose search answers with whatever `results` holds now, and whose model calls are 10 minutes

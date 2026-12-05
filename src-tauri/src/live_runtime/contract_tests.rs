@@ -5,7 +5,7 @@
 
 use super::notes::{doc_to_contract, NoteEdit};
 use super::settings::{merge, BriefSettings, MemorySettings, NotetakerSettings};
-use super::brief::sheet_to_contract;
+use super::brief::{history_to_contract, sheet_to_contract, sheet_with_history};
 use super::state::{Ended, ModelLabel, MovedOnline, NotCovered, RunSnapshot};
 use crate::assert_contract;
 use crate::contract::read;
@@ -162,15 +162,30 @@ fn a_hand_written_memory_item_fits_without_unsupported() {
 #[test]
 fn getter_documents_and_the_brief_sheet_event() {
     use crate::live_brief::sheet::{Fact, Sheet};
+    use crate::live_brief::sheet::PastTopic;
+    let fact = |text: &str, id: &str, title: &str| Fact { text: text.into(), source: "P1".into(), source_id: id.into(), source_title: title.into(), source_ms: None, source_sub_ref: None };
     let sheet = Sheet {
         now: "Acme pricing".into(),
-        facts: vec![Fact { text: "Acme pays 12 dollars per seat".into(), source: "P1".into(), source_id: "document:d1#3".into(), source_title: "Pricing.pdf".into(), source_ms: None, source_sub_ref: None }],
+        takeaway: "Acme pays 12 dollars a seat".into(),
+        facts: vec![fact("Acme pays 12 dollars per seat", "document:d1#3", "Pricing.pdf")],
         earlier: vec!["Intro done".into()],
+        topic_id: 2,
+    };
+    let past = PastTopic {
+        sheet: Sheet {
+            now: "Travel".into(),
+            takeaway: "Flights are booked for March".into(),
+            facts: vec![fact("Flights are booked for March", "transcript:m-old#4", "Planning call")],
+            earlier: vec![],
+            topic_id: 1,
+        },
+        at_ms: 1_699_999_000_000,
     };
     let one = sheet_to_contract(&sheet, 1_700_000_000_000);
-    assert_contract!("brief_sheet", json!({"meeting_id": "m1", "hidden": false, "sheet": one}));
-    // `get_meeting_brief` returns the sheet itself
-    assert_contract!("get_meeting_brief", one);
+    let history = history_to_contract(&[past.clone()]);
+    assert_contract!("brief_sheet", json!({"meeting_id": "m1", "hidden": false, "sheet": one, "history": history}));
+    // `get_meeting_brief` returns the sheet itself, with the topics that are over under `history`
+    assert_contract!("get_meeting_brief", sheet_with_history(&sheet, &[past], 1_700_000_000_000));
     let mut d = crate::live_notes::doc::NoteDoc::new();
     d.user_add(crate::live_notes::doc::BlockKind::Topic, None, "Plan", 5_000).unwrap();
     let mut v = doc_to_contract(&d);
@@ -201,7 +216,7 @@ fn brief_sources_say_where_to_open() {
             fact("memory:x#1", None, None),
             fact("document:#1", None, None),
         ],
-        earlier: vec![],
+        ..Default::default()
     };
     let v = sheet_to_contract(&sheet, 1);
     let src = |i: usize| v["facts"][i]["sources"].clone();
