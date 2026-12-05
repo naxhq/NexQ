@@ -73,3 +73,7 @@ common_words = [
   "parte", "forma", "caso", "lugar", "obrigado", "obrigada", "claro", "bom", "boa", "muitos", "poucos", "pouco",
   "só", "assim", "depois", "antes", "então", "porque", "pois", "embora", "enquanto",
 ]
+
+# Starters of this language that Auto reads although every word of them is also a common word of Spanish. They are the
+# core question words of Portuguese ("o que", "como", "por que"); the Spanish ones carry an accent (qué, cómo).
+auto_keep = ["como", "o que", "por que", "para que", "de que"]

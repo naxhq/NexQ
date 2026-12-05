@@ -55,3 +55,9 @@ lead_ins = [
 common_words = [
   # "the", "of", "and",
 ]
+
+# Optional. Starters and patterns of this pack that Auto-detect should read although every word of them is also a
+# common word of another pack. Use it for the core question words of the language, and only when the other
+# language says the same word as a statement (Portuguese "como" is Spanish "como", but Spanish asks with "cómo").
+# The tests print what Auto does with the cases of every pack, and it may not get worse.
+auto_keep = []

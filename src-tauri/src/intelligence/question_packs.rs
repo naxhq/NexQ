@@ -9,10 +9,9 @@
 //! A language that is configured reads only its own pack. The one shared part is that the English tags and
 //! lead-ins ("right", "so", "okay") are read for every language, as they always were. On Auto-detect, where
 //! the language is not known, a line is read with the English pack plus those entries of the other packs
-//! that no other language uses as an ordinary word, and that set is worked out here from the packs' own
+//! that no other language uses as everyday words, worked out here from the packs' own
 //! `common_words`, so a new pack can only shrink what the other packs add to Auto.
 
-use std::collections::HashSet;
 use std::sync::OnceLock;
 
 use toml_edit::{DocumentMut, Item};
@@ -85,11 +84,15 @@ pub struct Pack {
     pub status: Status,
     pub lists: Lexicon,
     pub common_words: Vec<String>,
+    /// Starters and patterns the pack keeps in Auto although they are made of words another language uses
+    /// too, because they are the language's own question words (see `Registry::auto_split`).
+    pub auto_keep: Vec<String>,
 }
 
 /// The fields of a pack file. Anything else is a typo and is refused.
-const PACK_KEYS: [&str; 9] =
-    ["code", "name", "status", "starters", "patterns", "not_questions", "tags", "lead_ins", "common_words"];
+const PACK_KEYS: [&str; 10] = [
+    "code", "name", "status", "starters", "patterns", "not_questions", "tags", "lead_ins", "common_words", "auto_keep",
+];
 
 /// Read one pack file.
 pub fn parse_pack(text: &str) -> Result<Pack, String> {
@@ -133,6 +136,7 @@ pub fn parse_pack(text: &str) -> Result<Pack, String> {
             lead_ins: list("lead_ins")?,
         },
         common_words: list("common_words")?,
+        auto_keep: if doc.get("auto_keep").is_some() { list("auto_keep")? } else { Vec::new() },
     })
 }
 
@@ -203,21 +207,35 @@ impl Registry {
         &self.auto
     }
 
-    /// The entries of the pack `code` that Auto reads and the ones it leaves out: an entry joins Auto only
-    /// when none of its words is a common word of any other pack.
+    /// The entries of the pack `code` that Auto reads and the ones it leaves out.
+    ///
+    /// - An entry that has an ordinary English word stays out, whatever it is: English is always read, and
+    ///   an entry such as "so was" or "no importa" would turn English sentences into questions or hide them.
+    /// - The phrases that only stop a match (`not_questions` and `tags`) are otherwise always read: they can
+    ///   hide a question, never make one.
+    /// - Any other entry (a starter, a pattern, a lead-in) stays out when every word of it is a common word of
+    ///   another pack: the other language uses it as everyday words. An entry with a word that
+    ///   language does not use ("hast du", "fale sobre") is not mistaken for it. It is read anyway when it is
+    ///   itself a starter or a pattern of that pack (a question word two languages share is a question word
+    ///   in both), or when its own pack lists it in `auto_keep`.
     pub fn auto_split(&self, code: &str) -> Option<(Lexicon, Lexicon)> {
         let pack = self.pack(code)?;
-        let others: HashSet<&str> = self
-            .packs
-            .iter()
-            .filter(|other| other.code != pack.code)
-            .flat_map(|other| other.common_words.iter().map(String::as_str))
-            .collect();
+        let others: Vec<&Pack> = self.packs.iter().filter(|other| other.code != pack.code).collect();
         let (mut joins, mut stays_out) = (Lexicon::default(), Lexicon::default());
         let targets = joins.lists_mut().into_iter().zip(stays_out.lists_mut());
-        for ((_, entries), (join, out)) in pack.lists.lists().into_iter().zip(targets) {
+        for ((list, entries), (join, out)) in pack.lists.lists().into_iter().zip(targets) {
+            let only_hides = matches!(list, "not_questions" | "tags");
             for entry in entries {
-                let shared = entry_words(entry).any(|word| others.contains(word));
+                let kept = pack.auto_keep.contains(entry);
+                let shared = others.iter().any(|other| {
+                    let is_common = |word: &str| other.common_words.iter().any(|w| w == word);
+                    if other.code == ENGLISH {
+                        return entry_words(entry).any(is_common);
+                    }
+                    let all_common = entry_words(entry).next().is_some() && entry_words(entry).all(is_common);
+                    let question_of_other = other.lists.starters.contains(entry) || other.lists.patterns.contains(entry);
+                    all_common && !only_hides && !question_of_other && !kept
+                });
                 if shared { out.push(entry.clone()) } else { join.push(entry.clone()) }
             }
         }
@@ -248,7 +266,7 @@ pub fn registry() -> &'static Registry {
 mod tests {
     use super::*;
     use crate::intelligence::question_detector::{normalized, QuestionDetector, QuestionLanguage};
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::{BTreeMap, BTreeSet, HashSet};
 
     /// One line of a cases file.
     struct Case {
@@ -355,6 +373,21 @@ mod tests {
                 assert!(!starters.contains(phrase), "{who}: \"{phrase}\" is both a starter and a not_question");
             }
             assert!(!pack.lists.starters.is_empty(), "{who}: no starters");
+            let english_words: HashSet<&str> = packs
+                .iter()
+                .filter(|p| p.code == ENGLISH)
+                .flat_map(|p| p.common_words.iter().map(String::as_str))
+                .collect();
+            let mut kept = HashSet::new();
+            for entry in &pack.auto_keep {
+                let place = format!("{who} auto_keep \"{entry}\"");
+                assert!(
+                    pack.lists.starters.contains(entry) || pack.lists.patterns.contains(entry),
+                    "{place}: keep only starters and patterns of the pack"
+                );
+                assert!(!entry_words(entry).any(|word| english_words.contains(word)), "{place}: has an English word");
+                assert!(kept.insert(entry), "{place}: listed twice");
+            }
             let mut seen = HashSet::new();
             for word in &pack.common_words {
                 let place = format!("{who} common word \"{word}\"");
@@ -445,7 +478,7 @@ mod tests {
         }
         let read_in_auto = |entry: &str| registry.auto().lists().iter().any(|(_, list)| list.iter().any(|e| e == entry));
         // Words that would turn an ordinary English sentence into a question stay out of Auto.
-        for entry in ["was", "will", "die", "so", "come", "pour", "comment", "war", "hat", "so was", "como"] {
+        for entry in ["was", "will", "die", "so", "come", "pour", "comment", "war", "hat", "so was"] {
             let own = registry.packs().iter().filter(|p| p.code != ENGLISH).any(|p| {
                 p.lists.lists().iter().any(|(_, list)| list.iter().any(|e| e == entry))
             });
@@ -457,25 +490,30 @@ mod tests {
                 assert_eq!(from_other.count(), 0, "\"{entry}\" is an ordinary word of another language and must stay out of Auto");
             }
         }
-        for entry in ["warum", "können", "erzählen sie", "cómo", "pourquoi", "почему"] {
+        for entry in ["warum", "können", "erzählen sie", "cómo", "pourquoi", "почему", "como", "o que"] {
             assert!(read_in_auto(entry), "\"{entry}\" is distinctive and must be read in Auto");
         }
-        // No entry that Auto reads from another pack has a common word of any other pack.
+        // An entry that Auto reads from another pack has no ordinary English word. It is made only of common words
+        // of another pack just when it cannot make a match (a "whatever" phrase or a tag), is a starter or a pattern
+        // of that pack too, or is kept by its own pack.
         for pack in registry.packs().iter().filter(|p| p.code != ENGLISH) {
-            let others: HashSet<&str> = registry
-                .packs()
-                .iter()
-                .filter(|o| o.code != pack.code)
-                .flat_map(|o| o.common_words.iter().map(String::as_str))
-                .collect();
             let (joins, _) = registry.auto_split(&pack.code).unwrap();
             for (list, entries) in joins.lists() {
                 for entry in entries {
-                    assert!(
-                        !entry_words(entry).any(|word| others.contains(word)),
-                        "{} \"{entry}\" ({list}) shares a word with another language",
-                        pack.code
-                    );
+                    for other in registry.packs().iter().filter(|o| o.code != pack.code) {
+                        let is_common = |word: &str| other.common_words.iter().any(|w| w == word);
+                        if other.code == ENGLISH {
+                            assert!(!entry_words(entry).any(is_common), "{} \"{entry}\" ({list}) has an English word", pack.code);
+                            continue;
+                        }
+                        let all_common = entry_words(entry).all(is_common);
+                        let question_of_other = other.lists.starters.contains(entry) || other.lists.patterns.contains(entry);
+                        let allowed = !all_common
+                            || matches!(list, "not_questions" | "tags")
+                            || question_of_other
+                            || pack.auto_keep.contains(entry);
+                        assert!(allowed, "{} \"{entry}\" ({list}) is only common words of {}", pack.code, other.code);
+                    }
                 }
             }
         }
@@ -498,13 +536,14 @@ mod tests {
             name: "Crowded".to_string(),
             status: Status::Preview,
             lists: Lexicon {
-                starters: all(|l| &l.starters),
-                patterns: all(|l| &l.patterns),
+                starters: vec!["zzstart".to_string()],
+                patterns: vec!["zzpattern".to_string()],
                 not_questions: all(|l| &l.starters),
                 tags: all(|l| &l.starters),
                 lead_ins: all(|l| &l.starters),
             },
             common_words: common,
+            auto_keep: Vec::new(),
         }
     }
 
@@ -594,6 +633,31 @@ mod tests {
         }
         eprintln!("question detection against the cases of every pack:\n{report}");
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// What the cases of each pack gave on Auto-detect under the first rule, "an entry joins Auto only when no
+    /// word of it is a common word of any other pack": (code, questions found, false alarms). Auto must never
+    /// do worse than this. Raise the numbers when Auto gets better; never lower them.
+    const AUTO_BEFORE: [(&str, usize, usize); 6] =
+        [("de", 34, 4), ("en", 36, 9), ("es", 28, 1), ("fr", 29, 2), ("pt-BR", 30, 3), ("ru", 33, 1)];
+
+    #[test]
+    fn auto_is_never_worse_than_it_was() {
+        let registry = registry();
+        for (code, found_before, false_alarms_before) in AUTO_BEFORE {
+            let text = PACK_FILES.iter().find(|(stem, _, _)| *stem == code).unwrap().2;
+            let cases = cases(text, code);
+            let count = |wanted: bool| {
+                cases.iter().filter(|c| c.question == wanted && found(registry.auto(), &c.text).is_some()).count()
+            };
+            let (found_now, false_alarms_now) = (count(true), count(false));
+            eprintln!("Auto on the {code} cases: found {found_now} (was {found_before}), false alarms {false_alarms_now} (was {false_alarms_before})");
+            assert!(found_now >= found_before, "{code}: Auto finds {found_now} questions, it found {found_before}");
+            assert!(
+                false_alarms_now <= false_alarms_before,
+                "{code}: Auto has {false_alarms_now} false alarms, it had {false_alarms_before}"
+            );
+        }
     }
 
     #[test]

@@ -806,11 +806,10 @@ mod tests {
                 }
             }
         }
-        // The words the issue and the decision name are held back from Auto, and so is "como", a Spanish
-        // word that is also a Portuguese starter.
+        // The words the issue and the decision name are held back from Auto.
         let auto = registry.auto();
         let read_on_auto = |entry: &str| auto.lists().iter().any(|(_, list)| list.iter().any(|e| e == entry));
-        for entry in ["was", "will", "die", "so", "come", "pour", "comment", "war", "hat", "so was", "como"] {
+        for entry in ["was", "will", "die", "so", "come", "pour", "comment", "war", "hat", "so was"] {
             let english_own = registry.pack("en").unwrap().lists.lists().iter().any(|(_, l)| l.iter().any(|e| e == entry));
             let from_others = registry.packs().iter().filter(|p| p.code != "en").any(|p| {
                 registry.auto_split(&p.code).unwrap().0.lists().iter().any(|(_, l)| l.iter().any(|e| e == entry))
@@ -818,7 +817,8 @@ mod tests {
             assert!(!from_others, "{entry}");
             assert_eq!(read_on_auto(entry), english_own, "{entry}");
         }
-        for entry in ["warum", "können", "erzählen sie", "cómo", "pourquoi", "почему"] {
+        // "como" is a Spanish word too, but it is the Portuguese question word and the pack keeps it.
+        for entry in ["warum", "können", "erzählen sie", "cómo", "pourquoi", "почему", "como", "o que"] {
             assert!(read_on_auto(entry), "{entry}");
         }
     }

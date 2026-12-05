@@ -53,11 +53,17 @@ n	Wie gesagt, das dauert
 
 ## Auto-detect and `common_words`
 
-When a side is set to Auto-detect and the speech engine has not said which language it hears yet, NexQ does not know which pack to use. It reads English in full plus only those entries of the other packs that no other language uses as an ordinary word. Otherwise "It was fine" would be read as the German question "Was ..." and "Come in" as a French one.
+When a side is set to Auto-detect and the speech engine has not said which language it hears yet, NexQ does not know which pack to use. It reads English in full plus those entries of the other packs that no other language uses as everyday words. Otherwise "It was fine" would be read as the German question "Was ..." and "Come in" as a French one.
 
-This set is worked out automatically from the `common_words` of all packs: an entry stays out of Auto when any of its words is a common word of another pack. So the `common_words` of your pack matter for the other languages too. Write them as a frequency list says, not as your entries need them, and do not leave a frequent word out to keep an entry in Auto.
+This set is worked out automatically from the `common_words` of all packs:
 
-A new pack can only take entries out of what the other packs add to Auto. It never changes how a language that is picked for a side reads its own pack. The tests check both. The test output lists the entries a pack has in common with another pack and the entries it leaves out of Auto, so you can see what Auto gains and loses.
+- An entry stays out of Auto when one of its words is a common English word, because English is always read.
+- A `not_questions` phrase or a tag is always read otherwise: it can only hide a match, never make one.
+- Any other entry stays out when every word of it is a common word of another pack, unless it is a starter or a pattern of that pack too (a question word two languages share is a question word in both), or your pack keeps it with the optional `auto_keep` list. Use `auto_keep` for the core question words of your language that another language says as a statement, such as Portuguese "como" (Spanish asks with "cómo"), and for nothing else.
+
+So the `common_words` of your pack matter for the other languages too. Write them as a frequency list says, not as your entries need them, and do not leave a frequent word out to keep an entry in Auto.
+
+The tests print what Auto does with the cases of every pack and refuse a change that finds fewer questions or raises more false alarms than before. A new pack can only take entries out of what the other packs add to Auto. It never changes how a language that is picked for a side reads its own pack. The tests check both. The test output lists the entries a pack has in common with another pack and the entries it leaves out of Auto, so you can see what Auto gains and loses.
 
 One thing is shared on purpose: the English `tags` and `lead_ins` are read in every language ("ok", "right", "so", "well"), as they were before packs existed.
 
@@ -65,6 +71,6 @@ One thing is shared on purpose: the English `tags` and `lead_ins` are read in ev
 
 - The file parses, has every field, and has no unknown field. The code is the file name and is one of the transcription languages of the app, and no other pack reads the same language.
 - Every entry is written as above, with no duplicates.
-- `common_words` has 100 to 300 single words.
+- `common_words` has 100 to 300 single words. `auto_keep` lists only starters and patterns of the pack, without an English word.
 - The cases file has the right format and meets the numbers above.
 - Adding a pack does not change any other pack or Auto except by leaving entries out.
