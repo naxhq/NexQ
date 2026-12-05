@@ -121,8 +121,8 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 
 ### In the meeting
 
-- **Both sides, apart.** Your mic and the system audio, each with its own engine, language and mute, with speaker labels, remote-speaker separation and echo cancellation.
-- **One key answers.** Assist, What to Say, Shorten, Follow-Up, Recap and free-form Ask. Question detection catches what was asked, with optional Auto-Answer. Scenarios for interviews, lectures, oral exam practice, webinars and team meetings, with editable prompts.
+- **Both sides, apart.** Your mic and the system audio, each with its own engine, language and mute, with speaker labels, remote-speaker separation and echo cancellation. **Recognize people I've named** (off by default) can name a speaker you named before, from a voice signature kept on your PC.
+- **One key answers.** Assist, What to Say, Shorten, Follow-Up, Recap and free-form Ask. Question detection catches what was asked, in English, German, Spanish, French, Brazilian Portuguese, Russian, Chinese and Japanese, with optional Auto-Answer. Scenarios for interviews, lectures, oral exam practice, webinars and team meetings, with editable prompts.
 - **Knowledge and Tools pills.** Decide per answer whether it may use the meeting's workspace files and tools. Ask about your screen with a screenshot (Claude subscription).
 - **Talking points that follow you.** Manual, Auto-scroll or **My voice**, which follows what you say on your own PC. Lines you have said are ticked off, and **Go to** offers the point you seem to be on.
 - **Live notes and the brief.** A tidy page of topics, decisions, tasks and questions as you talk, and a short sheet of what the workspace knows about the topic that your answers can use.
@@ -141,7 +141,8 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 
 - Recording with synced transcript playback, searchable history, and "Ask a past meeting" with the same Knowledge and Tools pills.
 - Summaries, action items, bookmarks and topic sections, and the live notes you took, editable and exportable as Markdown.
-- Memory suggestions from the transcript, each linked to the moment it came from.
+- **Find speakers** in a meeting you already have, an imported recording or a transcript made again: NexQ listens to the saved recording on your PC and saves a new transcript version with speakers.
+- Memory suggestions from the transcript, each linked to the moment it came from. Start one from the meeting list's right-click menu, and an automatic run that adds nothing says why.
 - Search across one workspace or all of them.
 
 ### Your AI
@@ -149,7 +150,7 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 - 13 speech-to-text engines, 10 LLM providers and 5 translation providers. Run everything on your PC, or use your own keys.
 - Use your **Claude** or **ChatGPT (Codex)** subscription with no API key (beta), including personal sources: notes folders and MCP servers.
 - Thinking control per provider, and an AI Call Log with every prompt, latency and token count.
-- **Your language.** NexQ's screens are in English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Japanese. The six translations are marked Preview. Pick one in **Settings > General > Language**, and add your own by following [Adding a language](docs/contributing-translations.md).
+- **Your language.** NexQ's screens are in English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese, Japanese and Russian. The seven translations are marked Preview. Pick one in **Settings > General > Language**, and add your own by following [Adding a language](docs/contributing-translations.md).
 
 ### Privacy
 
@@ -259,11 +260,12 @@ Details: [The Library](docs/user-guide/library.md) and the [Claude subscription 
 
 ## Privacy
 
-- **Nothing leaves your machine unless you use a cloud provider.** The defaults are: Web Speech for your mic and Deepgram for the other side. A local speech engine on both sides plus a local LLM works offline.
+- **Nothing leaves your machine unless you use a cloud provider.** A new install starts on your PC: Parakeet for both sides, and nothing goes to an online service unless you pick one. A local speech engine on both sides plus a local LLM works offline.
 - **Your data stays on disk you control.** Meetings, transcripts, recordings, models, memory and the search indexes live in the app data folder (`%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS).
 - **Workspaces keep material apart.** A meeting or chat reads only its own workspace, plus General or workspaces you chose to also use. **Keep separate** makes a workspace unusable by any other. Other workspaces' meetings and chats are never included.
 - **Searching happens on your PC.** Indexing your files and meetings for the workspace chat and the brief sends nothing anywhere. The one exception is **Write a summary after each meeting**, which sends one meeting's transcript to your model when the meeting ends (never for a meeting you keep out of AI, and you can switch it off).
 - **Live notes, the brief and memory suggestions** use the model you pick for them, so the transcript goes to that provider. With Ollama or LM Studio on your PC it stays there. Live notes and the brief are off until you turn them on.
+- **Voice signatures stay on your PC.** With **Recognize people I've named** on (off by default), NexQ keeps a voice signature, a list of numbers that is not a recording, for each person you name. It is never sent to a speech or AI provider, and exports, search, chat and the MCP server never include it. **Settings > Audio & Devices > People** forgets one person or everyone. A speech engine you pick, such as Deepgram, still receives the audio to write the transcript.
 - **Secrets go to the OS credential store.** Windows Credential Manager or the macOS Keychain.
 - **No telemetry or analytics.** Besides the providers you configure and the models you download, NexQ only contacts GitHub, to check for signed updates and show release notes.
 - **Hide from screen share** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) works on Windows 10 version 2004 and later, and on macOS. On macOS 14 and later, some recorders that use ScreenCaptureKit can still capture NexQ, so run a test share first. It also hides NexQ from the taskbar (Windows) or the Dock and <kbd>Cmd</kbd>+<kbd>Tab</kbd> (macOS).
