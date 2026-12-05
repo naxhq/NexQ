@@ -281,7 +281,11 @@
     "retranscribed": "「{{title}}」の新しい文字起こしができました。会議の「バージョン」を開いて、比較または使用できます。",
     "imported": "「{{title}}」を会議として追加しました",
     "speakersFound": "「{{title}}」で話者が見つかりました。以前の文字起こしは「バージョン」に残ります。",
-    "speakersFoundKept": "「{{title}}」で話者が見つかりました。新しい文字起こしは会議の「バージョン」にあります。"
+    "speakersFoundKept": "「{{title}}」で話者が見つかりました。新しい文字起こしは会議の「バージョン」にあります。",
+    "recognized_other": "「{{title}}」で{{count}}人を認識しました",
+    "recognizedMaybe": "「{{title}}」では確実に一致した人はいませんが、名前を付けた人かもしれない話者がいます。「話者」タブで確認してください。",
+    "recognizedNone": "「{{title}}」では、名前を付けた人は見つかりませんでした",
+    "viewPeople": "人を表示"
   },
   "callLog": {
     "stalled": "まだ応答がありません"

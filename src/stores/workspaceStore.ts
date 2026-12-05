@@ -120,6 +120,8 @@ interface WorkspaceState {
   librarySheetOpen: boolean;
   noteSeen: boolean;
   focus: OpenFocus | null;
+  /** The strip over the chat box asked to be shown the context card: when (ms), 0 when never. */
+  contextCardRequest: number;
   setFocus: (f: Omit<OpenFocus, "nonce"> | null) => void;
 
   load: () => Promise<void>;
@@ -143,6 +145,17 @@ interface WorkspaceState {
 }
 
 /** The workspace new meetings start in (shortcut, tray and detection); General when none says so. */
+/**
+ * Ask for the context card of the library panel to be shown: the sheet opens when the panel is not beside the
+ * chat, then the card scrolls into view and is highlighted for a moment (see `ContextMeter`).
+ */
+export function requestContextCard() {
+  useWorkspaceStore.setState({ contextCardRequest: Date.now() + Math.random() });
+}
+
+/** A request is only worth showing while it is fresh: a card that mounts much later was not asked for. */
+export const CONTEXT_CARD_REQUEST_MS = 4000;
+
 export function defaultWorkspaceOf(workspaces: WorkspaceSummary[]): WorkspaceSummary {
   return (
     workspaces.find((w) => w.is_default && !w.archived) ??
@@ -172,6 +185,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   librarySheetOpen: false,
   noteSeen: readPref(PREF_KEYS.note) === "1",
   focus: null,
+  contextCardRequest: 0,
   setFocus: (f) => set({ focus: f ? { ...f, nonce: Date.now() + Math.random() } : null }),
 
   load: async () => {

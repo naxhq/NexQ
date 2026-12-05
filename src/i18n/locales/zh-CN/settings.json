@@ -198,7 +198,7 @@
     "password": {
       "label": "密码",
       "description": "密码保存在系统凭据存储中，而不是设置里。",
-      "help": "你离开此字段时会保存到 Windows 凭据管理器，绝不会保存在 NexQ 的设置文件里。NexQ 无法再把它显示给你。",
+      "help": "你离开此字段时会保存到 {{store}}，绝不会保存在 NexQ 的设置文件里。NexQ 无法再把它显示给你。",
       "saved": "已保存。输入新密码可替换",
       "remove": "移除已保存的密码",
       "saveFailed": "无法保存密码：{{error}}",
@@ -246,6 +246,7 @@
   },
   "detection": {
     "unsupported": "目前仅在 Windows 上可用；macOS 支持即将推出。",
+    "unsupportedLinux": "Linux 上暂不可用。目前可在 Windows 上使用。",
     "policy": {
       "ask": "询问",
       "auto": "自动开始",
@@ -327,6 +328,7 @@
     "startOnLogin": {
       "label": "登录时启动",
       "description": "登录时自动启动 NexQ",
+      "helpLinux": "你登录时，NexQ 会通过桌面的自启动列表在托盘中打开。不会显示任何窗口，也绝不会自行开始录音。",
       "help": "你登录 Windows 时，NexQ 会在托盘中打开。不会显示任何窗口，也绝不会自行开始录音。"
     },
     "export": {
@@ -690,6 +692,7 @@
       "meeting_audio": "音频和设备",
       "vocabulary": "词汇表",
       "calendar": "日历",
+      "speakers": "说话人和人员",
       "llm": "LLM 提供商",
       "stt": "STT 提供商",
       "translation": "翻译",
@@ -709,6 +712,7 @@
       "meeting_audio": "选择 NexQ 在通话两方各听什么。",
       "vocabulary": "让 NexQ 学会你的会议中使用的名称和术语。",
       "calendar": "添加日历链接，显示你即将进行的会议。",
+      "speakers": "区分不同的声音，并管理 NexQ 记住的人员。",
       "llm": "选择回答问题和撰写摘要的 AI。",
       "stt": "选择把音频变成文字的语音转文字引擎。",
       "translation": "在人们说话时翻译转录文本。",

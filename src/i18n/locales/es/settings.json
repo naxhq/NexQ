@@ -198,7 +198,7 @@
     "password": {
       "label": "Contraseña",
       "description": "La contraseña se guarda en el almacén de credenciales del sistema, no en la configuración.",
-      "help": "Se guarda en el Administrador de credenciales de Windows al salir del campo, nunca en el archivo de configuración de NexQ. NexQ no puede mostrártela de nuevo.",
+      "help": "Se guarda {{store}} al salir del campo, nunca en el archivo de configuración de NexQ. NexQ no puede mostrártela de nuevo.",
       "saved": "Guardada. Escribe para reemplazarla",
       "remove": "Quitar la contraseña guardada",
       "saveFailed": "No se pudo guardar la contraseña: {{error}}",
@@ -246,6 +246,7 @@
   },
   "detection": {
     "unsupported": "Por ahora disponible en Windows; la compatibilidad con macOS llegará pronto.",
+    "unsupportedLinux": "Aún no disponible en Linux. Por ahora disponible en Windows.",
     "policy": {
       "ask": "Preguntar",
       "auto": "Inicio automático",
@@ -327,6 +328,7 @@
     "startOnLogin": {
       "label": "Abrir al iniciar sesión",
       "description": "Inicia NexQ automáticamente cuando inicias sesión",
+      "helpLinux": "Abre NexQ en la bandeja cuando inicias sesión, mediante la lista de inicio automático de tu escritorio. No se muestra ninguna ventana y nunca empieza a grabar por sí solo.",
       "help": "Abre NexQ en la bandeja cuando inicias sesión en Windows. No se muestra ninguna ventana y nunca empieza a grabar por sí solo."
     },
     "export": {
@@ -690,6 +692,7 @@
       "meeting_audio": "Audio y dispositivos",
       "vocabulary": "Vocabulario",
       "calendar": "Calendario",
+      "speakers": "Hablantes y personas",
       "llm": "Proveedores de LLM",
       "stt": "Proveedores de STT",
       "translation": "Traducción",
@@ -709,6 +712,7 @@
       "meeting_audio": "Elige qué escucha NexQ en cada lado de una llamada.",
       "vocabulary": "Enseña a NexQ los nombres y términos que usan tus reuniones.",
       "calendar": "Muestra tus próximas reuniones agregando un enlace de calendario.",
+      "speakers": "Distingue las voces y gestiona a las personas que NexQ recuerda.",
       "llm": "Elige la IA que responde preguntas y escribe resúmenes.",
       "stt": "Elige los motores de reconocimiento de voz que convierten el audio en palabras.",
       "translation": "Traduce la transcripción mientras la gente habla.",

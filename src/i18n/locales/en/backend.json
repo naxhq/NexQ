@@ -63,6 +63,7 @@
     "micFailed": "Couldn't capture your microphone ({{reason}}). The other side is still transcribed.",
     "micReplaced": "Your microphone '{{device}}' isn't available, so NexQ is using the default microphone.",
     "perAppNeedsWindows11": "Needs Windows 11.",
+    "perAppNotOnLinux": "Per-app audio isn't available on Linux yet.",
     "perAppNotOnMac": "Per-app audio isn't available on macOS yet.",
     "perAppUnavailable": "Capturing one app's audio isn't available on this PC ({{reason}}), so NexQ is capturing all system audio.",
     "recoveredDual": "Now using {{device}} for you and the other side.",
@@ -297,7 +298,8 @@
     "phaseTranscribing": "Transcribing",
     "unexpected": "NexQ hit an unexpected problem while working on this.",
     "untitledRecording": "Recording",
-    "waitingForMeeting": "Waiting for your meeting to end"
+    "waitingForMeeting": "Waiting for your meeting to end",
+    "phaseRecognizing": "Recognizing people"
   },
   "library": {
     "copyFailed": "Couldn't copy the file into the library: {{reason}}",
@@ -640,6 +642,8 @@
     "readFailed": "Couldn't read your sources.",
     "saveFailed": "Couldn't save your sources.",
     "secretSaveFailed": "Couldn't save a secret in Windows Credential Manager: {{reason}}",
+    "secretSaveFailedLinux": "Couldn't save a secret in your system keyring (Secret Service): {{reason}}",
+    "secretSaveFailedMac": "Couldn't save a secret in the macOS Keychain: {{reason}}",
     "serverNoCommand": "Server \"{{name}}\" needs a \"command\" (or an http \"url\").",
     "serverNoUrl": "Server \"{{name}}\" is missing its \"url\".",
     "serverNotObject": "Server \"{{name}}\" must be an object.",
@@ -670,7 +674,8 @@
     "noTranscript": "This meeting has no transcript.",
     "nothingToPlace": "There are no lines left to give a speaker: they are yours, named by you or changed by you.",
     "recordingGone": "The recording of this meeting is gone, so its speakers can not be found.",
-    "recordingUnreadable": "NexQ could not read the recording: {{reason}}"
+    "recordingUnreadable": "NexQ could not read the recording: {{reason}}",
+    "memoryOff": "Turn on \"Recognize people I've named\" in Settings to use this."
   },
   "stealth": {
     "changeFailedHidden": "Couldn't change screen-share visibility ({{window}}: {{reason}}). NexQ is still hidden from screen share.",

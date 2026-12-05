@@ -63,6 +63,7 @@
     "micFailed": "无法捕获你的麦克风（{{reason}}）。对方的声音仍会被转录。",
     "micReplaced": "你的麦克风“{{device}}”不可用，因此 NexQ 改用默认麦克风。",
     "perAppNeedsWindows11": "需要 Windows 11。",
+    "perAppNotOnLinux": "Linux 暂不支持按应用捕获音频。",
     "perAppNotOnMac": "macOS 暂不支持按应用捕获音频。",
     "perAppUnavailable": "此电脑无法捕获单个应用的音频（{{reason}}），因此 NexQ 改为捕获此电脑的所有声音。",
     "recoveredDual": "现在使用 {{device}} 同时捕获你和对方。",
@@ -297,7 +298,8 @@
     "phaseTranscribing": "正在转录",
     "unexpected": "NexQ 在处理时遇到了意外问题。",
     "untitledRecording": "录音",
-    "waitingForMeeting": "正在等待会议结束"
+    "waitingForMeeting": "正在等待会议结束",
+    "phaseRecognizing": "正在识别人员"
   },
   "library": {
     "copyFailed": "无法把文件复制到资料库：{{reason}}",
@@ -640,6 +642,8 @@
     "readFailed": "无法读取你的来源。",
     "saveFailed": "无法保存你的来源。",
     "secretSaveFailed": "无法把机密信息保存到 Windows 凭据管理器：{{reason}}",
+    "secretSaveFailedLinux": "无法把机密信息保存到 系统密钥环（Secret Service）：{{reason}}",
+    "secretSaveFailedMac": "无法把机密信息保存到 macOS 钥匙串：{{reason}}",
     "serverNoCommand": "服务器“{{name}}”需要“command”（或 http 的“url”）。",
     "serverNoUrl": "服务器“{{name}}”缺少“url”。",
     "serverNotObject": "服务器“{{name}}”必须是一个对象。",
@@ -670,7 +674,8 @@
     "noTranscript": "此会议没有转写文本。",
     "nothingToPlace": "没有可指定发言人的行了：它们是你的、由你命名或由你修改过。",
     "recordingGone": "此会议的录音已不存在，因此无法查找发言人。",
-    "recordingUnreadable": "NexQ 无法读取录音：{{reason}}"
+    "recordingUnreadable": "NexQ 无法读取录音：{{reason}}",
+    "memoryOff": "请先在设置中开启“识别我命名过的人”。"
   },
   "stealth": {
     "changeFailedHidden": "无法更改在屏幕共享中的可见性（{{window}}：{{reason}}）。NexQ 在屏幕共享中仍然是隐藏的。",

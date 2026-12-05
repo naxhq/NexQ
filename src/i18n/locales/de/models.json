@@ -2,9 +2,9 @@
   "stt": {
     "speakers": {
       "label": "Sprecher der Gegenseite unterscheiden",
-      "description": "Jetzt eine Einstellung für alle Engines, unter „Audio und Geräte“, bei „Sprecher“.",
-      "help": "Beschriftet jede Person auf der anderen Seite als Sprecher 1, 2 und so weiter. Die Einstellung gilt für alle Engines und wird unter „Audio und Geräte“ bei „Sprecher“ festgelegt.",
-      "open": "Audio und Geräte öffnen"
+      "description": "Eine Einstellung für alle Engines, auf der Seite „Sprecher und Personen“.",
+      "help": "Beschriftet jede Person auf der anderen Seite als Sprecher 1, 2 und so weiter. Die Einstellung gilt für alle Engines und wird auf der Seite „Sprecher und Personen“ festgelegt.",
+      "open": "Sprecher und Personen öffnen"
     },
     "groqPrompt": {
       "label": "Zusätzlicher Prompt (optional)",

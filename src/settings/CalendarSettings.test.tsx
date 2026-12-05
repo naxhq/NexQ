@@ -29,16 +29,34 @@ beforeEach(() => {
   ipc.removeCalendarFeed.mockResolvedValue(status());
   ipc.refreshCalendar.mockResolvedValue(status([google]));
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("CalendarSettings", () => {
+  // Pin the platform so the tests don't follow the host's.
+  beforeEach(() => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+  });
+
+  it("names the store of the platform it runs on", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    const linux = render(<CalendarSettings />);
+    expect(screen.getByText(/in your system keyring \(Secret Service\), not in settings/)).toBeInTheDocument();
+    linux.unmount();
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    render(<CalendarSettings />);
+    expect(screen.getByText(/in the macOS Keychain, not in settings/)).toBeInTheDocument();
+  });
+
   it("explains where the link is for Google and for Outlook, and that it is a secret", () => {
     render(<CalendarSettings />);
     expect(GOOGLE_STEPS).toMatch(/Secret address in iCal format/);
     expect(OUTLOOK_STEPS).toMatch(/Publish a calendar/);
     expect(screen.getByText(GOOGLE_STEPS)).toBeInTheDocument();
     expect(screen.getByText(OUTLOOK_STEPS)).toBeInTheDocument();
-    expect(screen.getByText(/Windows Credential Manager, not in settings/)).toBeInTheDocument();
+    expect(screen.getByText(/in the Windows Credential Manager, not in settings/)).toBeInTheDocument();
     expect(screen.getAllByText(/Anyone who has the link/).length).toBeGreaterThan(0);
   });
 

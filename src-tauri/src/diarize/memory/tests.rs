@@ -1118,3 +1118,81 @@ fn with_the_switch_off_naming_a_speaker_you_is_the_plain_rename() {
     assert_eq!(row(&conn, "m1", "them:S1"), Some(("You".into(), None, None)));
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1);
 }
+
+// ---------------------------------------------------------------- remember and update after a rename
+
+#[test]
+fn a_rename_is_saved_first_then_remember_adds_a_new_person_and_update_adds_a_voice_to_the_same_one() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S1", 8.0);
+    save(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    let asked = resolve_person_for_name(&conn, true, "m1", "them:S1", "Jill").unwrap();
+    assert!(asked.has_print && asked.can_learn && asked.candidates.is_empty() && asked.auto_link.is_none(), "a new name: the window asks \"Remember Jill's voice?\"");
+    // The name is saved and nothing is learned yet ("Not now" stops here).
+    rename_and_learn(&conn, true, "m1", "them:S1", "Jill", &Choice::Skip).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Jill".into(), None, None)));
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 0);
+    // Remember.
+    let out = rename_and_learn(&conn, true, "m1", "them:S1", "Jill", &Choice::New).unwrap();
+    assert!(out.created);
+    let jill = out.person_id.unwrap();
+    assert_eq!(prints_count(&conn, &jill, "positive"), 1);
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().1.as_deref(), Some(jill.as_str()));
+    // Another meeting: the same name now belongs to a person, whose voice agrees.
+    put_print(&conn, "m2", "them:S1", 14.0);
+    save(&conn, "m2", &[("them:S1", "Speaker 1")]);
+    let asked = resolve_person_for_name(&conn, true, "m2", "them:S1", "Jill").unwrap();
+    assert_eq!(asked.auto_link.as_deref(), Some(jill.as_str()), "the window asks \"Update Jill's voice with this meeting?\"");
+    rename_and_learn(&conn, true, "m2", "them:S1", "Jill", &Choice::Skip).unwrap();
+    assert_eq!(prints_count(&conn, &jill, "positive"), 1, "not yet");
+    rename_and_learn(&conn, true, "m2", "them:S1", "Jill", &Choice::Person(jill.clone())).unwrap();
+    assert_eq!(prints_count(&conn, &jill, "positive"), 2);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "still one Jill");
+    // Pressing Update again adds nothing: this meeting's voice is already in.
+    link(&conn, "m2", "them:S1", &person_by_id(&conn, &jill).unwrap().unwrap(), false).unwrap();
+    assert_eq!(prints_count(&conn, &jill, "positive"), 2);
+}
+
+#[test]
+fn update_keeps_eight_voices_and_the_two_anchors() {
+    let conn = db();
+    let jill = create_person(&conn, "Jill", None).unwrap();
+    for i in 0..8 {
+        add_positive(&conn, &jill.id, None, &vp(i as f32 * 5.0, 20.0)).unwrap();
+    }
+    put_print(&conn, "m1", "them:S1", 12.0);
+    save(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Jill", &Choice::Skip).unwrap();
+    rename_and_learn(&conn, true, "m1", "them:S1", "Jill", &Choice::Person(jill.id.clone())).unwrap();
+    let rows = prints_of(&conn, &jill.id, "positive").unwrap();
+    assert_eq!(rows.len(), 8, "the cap");
+    assert_eq!(rows.iter().filter(|p| p.is_anchor).count(), 2);
+    let anchors: Vec<f32> = rows.iter().filter(|p| p.is_anchor).map(|p| p.embedding[1].atan2(p.embedding[0]).to_degrees().round()).collect();
+    assert_eq!(anchors, [0.0, 5.0], "the first two stay");
+    assert!(rows.iter().any(|p| (p.embedding[1].atan2(p.embedding[0]).to_degrees() - 12.0).abs() < 0.1), "this meeting's voice is in");
+}
+
+#[test]
+fn with_the_switch_off_a_rename_asks_nothing_and_learns_nothing() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S1", 8.0);
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    let asked = resolve_person_for_name(&conn, false, "m1", "them:S1", "Jill").unwrap();
+    assert!(!asked.enabled && !asked.has_print && !asked.can_learn && asked.candidates.is_empty());
+    let out = rename_and_learn(&conn, false, "m1", "them:S1", "Jill", &Choice::New).unwrap();
+    assert_eq!(out, RenameOutcome::default());
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Jill".into(), None, None)));
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 0);
+}
+
+#[test]
+fn a_placeholder_name_or_you_cannot_be_remembered() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S1", 8.0);
+    save(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    for name in ["Speaker 3", "You"] {
+        assert!(!resolve_person_for_name(&conn, true, "m1", "them:S1", name).unwrap().can_learn, "{name}");
+    }
+}

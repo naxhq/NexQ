@@ -11,6 +11,7 @@ import { showToast } from "../../stores/toastStore";
 import { jobStatusText } from "../import/importForm";
 import { useT } from "../../i18n";
 import { ActionTip } from "./ActionTip";
+import { JobProgressBar } from "../import/JobRows";
 
 interface Props {
   meetingId: string;
@@ -36,7 +37,7 @@ export function FindSpeakers({ meetingId }: Props) {
   const cancelJob = useJobStore((s) => s.cancel);
   const retryJob = useJobStore((s) => s.retry);
   const dismissJob = useJobStore((s) => s.dismiss);
-  const job = openJobsOf(jobs).find((j) => j.kind === "speakers" && j.meeting_id === meetingId) ?? null;
+  const job = openJobsOf(jobs).find((j) => j.kind === "speakers" && j.meeting_id === meetingId && !j.recognize) ?? null;
 
   const reload = useCallback(() => {
     getSpeakersInfo(meetingId).then(setInfo).catch(() => setInfo(null));
@@ -59,7 +60,8 @@ export function FindSpeakers({ meetingId }: Props) {
     }));
     keep(onSpeakersFound((outcome) => {
       if (outcome.meeting_id !== meetingId) return;
-      setResult(outcome);
+      // "Recognize people" says what it did in its own panel.
+      if (!outcome.recognize) setResult(outcome);
       reload();
     }));
     return () => { cancelled = true; stops.forEach((fn) => fn()); };
@@ -116,6 +118,7 @@ export function FindSpeakers({ meetingId }: Props) {
           ) : (
             <p className="ui-meta mt-0.5 text-muted-foreground">{t(voices ? "findSpeakers.descriptionVoices" : "findSpeakers.description")}</p>
           )}
+          {running && job && <JobProgressBar job={job} />}
           {!job && reason && (
             <p data-testid="find-speakers-reason" className="ui-meta mt-1 text-muted-foreground">
               {reason}

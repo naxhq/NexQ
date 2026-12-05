@@ -120,11 +120,11 @@ export function SourceChip({ fact, stealth }: { fact: BriefFact; stealth: boolea
   );
 }
 
-/** The facts of the sheet: one card each, coloured by where it comes from. */
-export function FactList({ facts, stealth }: { facts: BriefFact[]; stealth: boolean }) {
+/** The facts of the sheet: one card each, coloured by where it comes from. `flat` is for inside a topic card: no box of their own. */
+export function FactList({ facts, stealth, flat = false }: { facts: BriefFact[]; stealth: boolean; flat?: boolean }) {
   const t = useT("liveBrief");
   return (
-    <ul className="lb-facts" aria-label={t("sheet.facts")}>
+    <ul className={flat ? "lb-facts lb-facts-flat" : "lb-facts"} aria-label={t("sheet.facts")}>
       {facts.map((f, i) => {
         const look = lookOf(f.sources?.[0]);
         return (

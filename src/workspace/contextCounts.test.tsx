@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () => undefined, set: async () => {} }) }));
 
 import { ContextMeter } from "./ContextMeter";
-import { resetWorkspaceChatForTests, useWorkspaceChatStore } from "../stores/workspaceChatStore";
+import { EMPTY_SESSION, resetWorkspaceChatForTests, useWorkspaceChatStore } from "../stores/workspaceChatStore";
 import type { ContextReport } from "../lib/types";
 import { mockBackend, seedWorkspaces, ws } from "./testUtils";
 
@@ -37,7 +37,7 @@ describe("one number for the context", () => {
     expect(await screen.findByText(/About 1.8k of 60k tokens [(]estimate[)]/)).toBeInTheDocument();
     // the person types a question: the open chat's estimate (what the composer shows) now holds the found passages
     act(() => {
-      useWorkspaceChatStore.setState({ activeChat: { acme: "c1" }, sessions: { c1: { ...useWorkspaceChatStore.getState().sessions.c1, preview: report(5400) } as never } });
+      useWorkspaceChatStore.setState({ activeChat: { acme: "c1" }, sessions: { c1: { ...EMPTY_SESSION, ...useWorkspaceChatStore.getState().sessions.c1, preview: report(5400) } as never } });
     });
     expect(await screen.findByText(/About 5.4k of 60k tokens [(]estimate[)]/)).toBeInTheDocument();
     expect(screen.getByText("1.2M indexed")).toBeInTheDocument();

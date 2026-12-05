@@ -1,8 +1,12 @@
 {
   "section": "Kontext",
-  "toggle": "Kontext",
-  "toggleLabel": "{{heading}}: {{numbers}}",
   "nothingYet": "noch nichts",
+  "strip": {
+    "label": "{{heading}}: {{numbers}}. Details anzeigen.",
+    "tokens": "{{used}} / {{budget}}",
+    "help": "Wie viel vom Token-Budget die nächste Antwort brauchen würde. Klicken Sie, um die Details im Bereich „Kontext“ der Bibliothek zu sehen.",
+    "helpEstimate": "Eine Schätzung, wie viel vom Token-Budget die nächste Antwort brauchen würde. Die tatsächliche Zahl kann höher sein. Klicken Sie, um die Details im Bereich „Kontext“ der Bibliothek zu sehen."
+  },
   "heading": {
     "estimate": "Was die nächste Antwort sehen wird",
     "answer": "Was die letzte Antwort gesehen hat",
@@ -10,7 +14,6 @@
   },
   "numbers": "{{used}} von {{budget}}",
   "numbersEstimate": "Etwa {{used}} von {{budget}} (Schätzung)",
-  "estimateLabel": "Schätzung",
   "estimating": "Wird geschätzt",
   "noEstimate": "Keine Schätzung",
   "strategy": {
@@ -91,7 +94,6 @@
     "useAll": "Alle wieder verwenden"
   },
   "help": {
-    "toggle": "Öffnet oder schließt die Liste dessen, was mit Ihrer Frage an das Modell geht, und wie viel vom Token-Budget es braucht. Ihre Auswahl wird gemerkt.",
     "open": "Öffnet diesen Eintrag zum Lesen. Was das Modell sieht, ändert sich dadurch nicht.",
     "pin": "Sendet diesen Eintrag in diesem Chat immer mit Ihren Fragen, auch wenn er nicht am besten passt. Ein angehefteter Eintrag verbraucht einen Teil des Token-Budgets.",
     "unpin": "Kehrt dazu zurück, diesen Eintrag nur zu senden, wenn er für die Frage relevant ist.",

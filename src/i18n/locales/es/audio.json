@@ -108,7 +108,7 @@
   },
   "callout": {
     "title": "Dos formas de usarlo.",
-    "body": "En las reuniones en línea, la etiqueta \"Tú\" es tu micrófono y \"Otros\" es el sonido de este PC (o de una aplicación). En las reuniones presenciales, un micrófono capta la sala y Hablantes puede nombrar las voces."
+    "body": "En las reuniones en línea, la etiqueta \"Tú\" es tu micrófono y \"Otros\" es el sonido de este PC (o de una aplicación). En las reuniones presenciales, un micrófono capta la sala y Hablantes y personas puede nombrar las voces."
   },
   "provider": {
     "noFallback": "No hay ningún motor STT de respaldo disponible. Configura primero una clave de API o descarga un modelo local.",

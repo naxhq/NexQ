@@ -19,5 +19,32 @@
     }
   ],
   "generated_at": 1700000000000,
-  "now": "Acme pricing"
+  "history": [
+    {
+      "earlier": [],
+      "facts": [
+        {
+          "passage_id": 4,
+          "source": "Planning call",
+          "sources": [
+            {
+              "kind": "transcript",
+              "ref_id": "m-old",
+              "start_ms": null,
+              "sub_ref": null,
+              "title": "Planning call"
+            }
+          ],
+          "text": "Flights are booked for March"
+        }
+      ],
+      "generated_at": 1699999000000,
+      "now": "Travel",
+      "takeaway": "Flights are booked for March",
+      "topic_id": 1
+    }
+  ],
+  "now": "Acme pricing",
+  "takeaway": "Acme pays 12 dollars a seat",
+  "topic_id": 2
 }

@@ -1,5 +1,6 @@
 // Stages the ONNX Runtime shared library into src-tauri/ort/ so Tauri can bundle
-// it with the app (see bundle.resources in tauri.windows.conf.json / tauri.macos.conf.json).
+// it with the app (see bundle.resources in tauri.windows.conf.json / tauri.macos.conf.json /
+// tauri.linux.conf.json).
 //
 // Why a shared library instead of the `ort` crate's prebuilt static build: that
 // static build is compiled with BMI2/AVX2 code in shared STL functions, which
@@ -43,6 +44,8 @@ const NUGET_SHA256 = "782564d3d68e87269ea1812cc94710ad06fe014faf093f01a6f89d0bd5
  * Where each platform's library comes from: the primary archive and the NuGet
  * fallback, each with its checksum, the one archive member to extract and the
  * archive format. macOS: Microsoft publishes arm64 only for 1.24.2 (Apple Silicon).
+ * Linux: x86_64 (glibc). The release archive's libonnxruntime.so and .so.1 are
+ * symlinks, so the versioned file is the member to extract.
  */
 const SOURCES = {
   win32: {
@@ -70,6 +73,20 @@ const SOURCES = {
       url: NUGET_URL,
       sha256: NUGET_SHA256,
       member: "runtimes/osx-arm64/native/libonnxruntime.dylib",
+      format: "zip", // a .nupkg is a zip
+    },
+  },
+  linux: {
+    primary: {
+      url: `${RELEASE_URL}/onnxruntime-linux-x64-${ORT_VERSION}.tgz`,
+      sha256: "43725474ba5663642e17684717946693850e2005efbd724ac72da278fead25e6",
+      member: `onnxruntime-linux-x64-${ORT_VERSION}/lib/libonnxruntime.so.${ORT_VERSION}`,
+      format: "tgz",
+    },
+    fallback: {
+      url: NUGET_URL,
+      sha256: NUGET_SHA256,
+      member: "runtimes/linux-x64/native/libonnxruntime.so",
       format: "zip", // a .nupkg is a zip
     },
   },
@@ -138,15 +155,23 @@ export async function downloadRuntimeArchive({ primary, fallback, fetchImpl = fe
   return { bytes: verifyChecksum(primary.url, primaryBytes, primary.sha256), source: "primary" };
 }
 
-/** Extract one exact archive member using the system tar implementation. */
+/**
+ * Extract one exact archive member with the system tools: tar, which is bsdtar on
+ * Windows and macOS and reads ZIPs too, and unzip for ZIPs on Linux, where tar is
+ * GNU tar and can't.
+ */
 export function extractArchiveMember({ archivePath, destination, member, format, platform, extractionDir, execFileSyncImpl = execFileSync }) {
   if (!extractionDir) throw new Error("extractArchiveMember needs an extractionDir");
-  // Use Windows' system bsdtar so Git Bash's GNU tar cannot intercept ZIP extraction.
-  const tar = platform === "win32"
-    ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
-    : "tar";
-  const formatArgs = format === "tgz" ? ["-xzf"] : ["-xf"];
-  execFileSyncImpl(tar, [...formatArgs, archivePath, "-C", extractionDir, member], { stdio: "inherit" });
+  if (format === "zip" && platform === "linux") {
+    execFileSyncImpl("unzip", ["-q", "-o", archivePath, member, "-d", extractionDir], { stdio: "inherit" });
+  } else {
+    // Use Windows' system bsdtar so Git Bash's GNU tar cannot intercept ZIP extraction.
+    const tar = platform === "win32"
+      ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+      : "tar";
+    const formatArgs = format === "tgz" ? ["-xzf"] : ["-xf"];
+    execFileSyncImpl(tar, [...formatArgs, archivePath, "-C", extractionDir, member], { stdio: "inherit" });
+  }
   const extractedPath = join(extractionDir, ...member.split("/"));
   copyFileSync(extractedPath, destination);
 }
@@ -193,6 +218,23 @@ async function stageMac() {
   await downloadAndExtract("darwin", join(outDir, dylib));
   writeFileSync(stampPath, ORT_VERSION + "\n");
   console.log(`[fetch-onnxruntime] staged ${dylib} ${ORT_VERSION}`);
+}
+
+async function stageLinux() {
+  const so = "libonnxruntime.so";
+  if (isCurrent(so)) {
+    console.log(`[fetch-onnxruntime] ${so} ${ORT_VERSION} already staged`);
+    return;
+  }
+  if (process.arch !== "x64") {
+    throw new Error(
+      `Only the x86_64 Linux ONNX Runtime is staged for v${ORT_VERSION}. ` +
+        "Build on an x86_64 machine (or build without local ONNX features)."
+    );
+  }
+  await downloadAndExtract("linux", join(outDir, so));
+  writeFileSync(stampPath, ORT_VERSION + "\n");
+  console.log(`[fetch-onnxruntime] staged ${so} ${ORT_VERSION}`);
 }
 
 /** Newest Microsoft.VC14x.CRT folder from the installed Visual Studio / Build Tools. */
@@ -243,6 +285,8 @@ async function main() {
       await stageWindows();
     } else if (process.platform === "darwin") {
       await stageMac();
+    } else if (process.platform === "linux") {
+      await stageLinux();
     } else {
       console.log(`[fetch-onnxruntime] ${process.platform} — skipping (no bundled ONNX Runtime)`);
     }

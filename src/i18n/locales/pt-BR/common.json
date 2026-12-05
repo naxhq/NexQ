@@ -80,5 +80,17 @@
     "copy": "Copiar",
     "paste": "Colar",
     "selectAll": "Selecionar tudo"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "no Gerenciador de Credenciais do Windows",
+      "mac": "no Acesso às Chaves do macOS",
+      "linux": "no chaveiro do sistema (Secret Service)"
+    },
+    "from": {
+      "windows": "do Gerenciador de Credenciais do Windows",
+      "mac": "do Acesso às Chaves do macOS",
+      "linux": "do chaveiro do sistema (Secret Service)"
+    }
   }
 }

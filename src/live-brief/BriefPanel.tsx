@@ -15,7 +15,8 @@ import { useAutomaticModel } from "../models/useAutomaticModel";
 import { Countdown, RunStatusHeader } from "../live-notes/RunStatusHeader";
 import { runWords, type RunStatusName } from "../live-notes/runState";
 import { BriefSettingsForm } from "./BriefSettingsForm";
-import { CutText, FactList } from "./BriefFacts";
+import { CutText } from "./BriefFacts";
+import { TopicCards } from "./TopicCards";
 import "../live-notes/liveNotes.css";
 import "./liveBrief.css";
 
@@ -50,6 +51,8 @@ export function BriefPanel() {
   // Under stealth during a meeting the main window is never shown from here.
   const stealth = stealthMode && inMeeting;
   const [dialog, setDialog] = useState(false);
+  const history = store((s) => s.history);
+  const pinned = store((s) => s.pinned);
 
   // The old sheet is hidden and no new one has come: after a minute it says so, with Refresh, rather than
   // saying "finding" for as long as nobody speaks.
@@ -106,6 +109,12 @@ export function BriefPanel() {
   const waiting = run?.status === "waiting" || run?.status === "on";
   const at = sheet ? sheetTimeMs(sheet) : 0;
   const stale = sheet ? Date.now() - at > ANSWER_FRESH_MS : false;
+  // While the new topic is being looked up, the topics that are over are still here.
+  const cards = history.length > 0 ? (
+    <div className="lb-sheet">
+      <TopicCards current={null} history={history} pinned={pinned} onPin={(id) => store.getState().togglePin(id)} stealth={stealth} />
+    </div>
+  ) : null;
 
   const menu: MenuItemSpec[] = [
     ...(enabled && can(run, "pause") ? [{ id: "pause", label: t("menu.pause"), onSelect: () => void store.getState().pause() }] : []),
@@ -225,28 +234,34 @@ export function BriefPanel() {
             </Tooltip>
           </div>
         ) : !sheet && hidden && foundNothingYet && !busy ? (
-          <div className="rs-empty" role="status" data-testid="brief-finding-late">
-            <h3>{t("sheet.findingLate")}</h3>
-            <p>{t("sheet.findingLateBody")}</p>
-            {codedField(run, "reason") && <p>{codedField(run, "reason")}</p>}
-            {can(run, "update") && (
-              <Tooltip content={t("help.refresh")}>
-                <Button variant="primary" size="sm" className="mt-3" onClick={() => void store.getState().refresh()}>
-                  {t("actions.refresh")}
-                </Button>
-              </Tooltip>
-            )}
-          </div>
+          <>
+            <div className="rs-empty" role="status" data-testid="brief-finding-late">
+              <h3>{t("sheet.findingLate")}</h3>
+              <p>{t("sheet.findingLateBody")}</p>
+              {codedField(run, "reason") && <p>{codedField(run, "reason")}</p>}
+              {can(run, "update") && (
+                <Tooltip content={t("help.refresh")}>
+                  <Button variant="primary" size="sm" className="mt-3" onClick={() => void store.getState().refresh()}>
+                    {t("actions.refresh")}
+                  </Button>
+                </Tooltip>
+              )}
+            </div>
+            {cards}
+          </>
         ) : !sheet ? (
-          <div className="rs-empty" role="status">
-            <h3>{hidden ? t("sheet.finding") : t("sheet.listening")}</h3>
-            <p>{hidden ? t("sheet.hidden") : t("sheet.first")}</p>
-          </div>
+          <>
+            <div className="rs-empty" role="status">
+              <h3>{hidden ? t("sheet.finding") : t("sheet.listening")}</h3>
+              <p>{hidden ? t("sheet.hidden") : t("sheet.first")}</p>
+            </div>
+            {cards}
+          </>
         ) : (
           <div className="lb-sheet">
             <section className="lb-now" aria-labelledby="lb-now-title">
               <div className="lb-now-head">
-                <span className="lb-eyebrow">{t("sheet.now")}</span>
+                <span className="lb-eyebrow">{t("sheet.nowDiscussing")}</span>
                 <Tooltip content={t("help.age")}>
                   <span className="lb-age-wrap" tabIndex={0}>
                     <Age at={at} />
@@ -267,27 +282,7 @@ export function BriefPanel() {
                 )}
               </div>
             )}
-            <div className="lb-section">
-              <h4>{t("sheet.factsHeading")}</h4>
-              <span className="lb-count" aria-hidden>{sheet.facts.length}</span>
-            </div>
-            {sheet.facts.length === 0 ? (
-              <p className="lb-nofacts">{t("sheet.noFacts")}</p>
-            ) : (
-              <FactList facts={sheet.facts} stealth={stealth} />
-            )}
-            {sheet.earlier.length > 0 && (
-              <details className="lb-earlier">
-                <Tooltip content={t("help.earlier")}>
-                  <summary>{t("sheet.earlier", { n: sheet.earlier.length })}</summary>
-                </Tooltip>
-                <ul>
-                  {sheet.earlier.map((e, i) => (
-                    <li key={i}><CutText text={e} /></li>
-                  ))}
-                </ul>
-              </details>
-            )}
+            <TopicCards current={sheet} history={history} pinned={pinned} onPin={(id) => store.getState().togglePin(id)} stealth={stealth} />
             {!stale && sheet.facts.length > 0 && <p className="lb-uses">{t("sheet.fresh")}</p>}
           </div>
         )}

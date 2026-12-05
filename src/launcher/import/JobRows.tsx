@@ -8,12 +8,22 @@ import { jobTitle } from "../../lib/jobs";
 import { useT } from "../../i18n";
 import { TruncatedText } from "../../ui/TruncatedText";
 
+/** The bar under a running job: the list of jobs and the meeting use this one. */
+export function JobProgressBar({ job }: { job: JobView }) {
+  const t = useT("launcher");
+  const percent = Math.round(Math.min(1, Math.max(0, job.progress)) * 100);
+  return (
+    <div role="progressbar" aria-label={t("import.job.progressLabel", { title: jobTitle(job) })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-1.5 h-1 overflow-hidden rounded-full bg-secondary">
+      <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
 /** One job: "Transcribing… 42%" with Cancel, the reason it waits, or why it failed with Retry. */
 export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCancel: () => void; onRetry: () => void; onDismiss: () => void }) {
   const t = useT("launcher");
   const stopped = job.status === "failed" || job.status === "interrupted";
   const running = job.status === "running";
-  const percent = Math.round(Math.min(1, Math.max(0, job.progress)) * 100);
   const text = jobStatusText(job);
   const title = jobTitle(job);
   return (
@@ -50,11 +60,7 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
           )}
         </div>
       </div>
-      {running && (
-        <div role="progressbar" aria-label={t("import.job.progressLabel", { title })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-1.5 h-1 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
-        </div>
-      )}
+      {running && <JobProgressBar job={job} />}
     </li>
   );
 }

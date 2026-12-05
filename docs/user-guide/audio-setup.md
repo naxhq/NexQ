@@ -7,7 +7,7 @@ NexQ uses a dual-party audio model to capture and transcribe both sides of a con
 NexQ captures two independent audio streams:
 
 - **"You" channel** -- your microphone, capturing your voice
-- **"Them" channel** -- system output capture (WASAPI on Windows, Core Audio taps on macOS 14.2+), capturing remote participants
+- **"Them" channel** -- system output capture (WASAPI on Windows, Core Audio taps on macOS 14.2+, PipeWire on Linux), capturing remote participants
 
 Each channel has its own:
 - Audio device selection
@@ -56,6 +56,7 @@ NexQ records the audio playing through your selected output device, including Zo
 
 - **Windows 10 and 11:** native WASAPI loopback.
 - **macOS 14.2 and later:** a native Core Audio tap on the selected output. The input and output of the same audio interface remain independent.
+- **Linux (beta):** PipeWire records what plays to the selected output. Most distributions since 2022 run PipeWire (with `pipewire-pulse` in place of PulseAudio). Without it, NexQ falls back to ALSA and can't record the other side.
 - **No virtual cable required** on these platforms.
 - **macOS permissions:** grant NexQ microphone and system-audio recording access in **System Settings > Privacy & Security**. Reopen NexQ if macOS requests it.
 - **Older macOS:** native output capture is unavailable. A virtual loopback device exposed as an input can be selected instead.
@@ -140,7 +141,7 @@ Each card in **Settings > Audio & Devices** has a **Language** menu. It starts o
 
 ## Speakers
 
-**Settings > Audio & Devices > Speakers** has the switch **Tell speakers apart** (off by default). A second switch under it, [Recognize people I've named](#recognize-people), is off by default too. It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
+**Settings > Speakers & People** (in the Meeting group, right after Calendar) has a **Speakers** card with the switch **Tell speakers apart** (off by default). A second switch under it, [Recognize people I've named](#recognize-people), is off by default too. It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
 
 Under the switch, **How** picks who does the work:
 
@@ -182,15 +183,36 @@ Under the **Tell speakers apart** switch there is a second one, **Recognize peop
 
 How it works:
 
-- Name a speaker (on the Speakers tab, or in the overlay during the meeting). NexQ adds that person and keeps a voice signature for them from that meeting. A speaker needs about 10 seconds of speech in the meeting to have one.
+- Name a speaker (on the Speakers tab, or in the overlay during the meeting). During a live meeting, NexQ adds that person and keeps a voice signature for them when the meeting is saved. In a meeting you already have, NexQ asks first (see [Past and imported meetings](#past-and-imported-meetings)). A speaker needs about 10 seconds of speech in the meeting to have one.
 - During a later meeting, once a speaker has talked for about 10 seconds of clear speech, NexQ compares the voice with the people it knows, and looks again every 10 seconds or so. A close match names the speaker in the live transcript and the speaker list, with a small mark that says the name came from a voice NexQ remembers. A fair match shows a name with a question mark, for example **John?**, with a check to confirm and a cross to say no (also on a card at the bottom of the overlay). Anything weaker stays **Speaker 1**.
 - A name that is already shown only changes when a different person is clearly a better match on two checks in a row. The meeting never creates people or voice signatures by itself: a voice is stored only after the meeting is saved, and a match you did not confirm teaches NexQ nothing.
 - When the meeting ends NexQ checks every voice once more on the whole recording. What you decided during the meeting (a name you typed, a **John?** you confirmed or rejected) always wins over that final check.
 - A name you typed is never changed by a match, live or after the meeting. Each person is used once per meeting. Saying no to **John?** teaches NexQ that this voice is not John.
-- If you type a name that already belongs to someone (a second **Jack**), NexQ checks the voice. When one known Jack clearly sounds like it, the speaker is linked to that Jack without asking. Otherwise NexQ asks **Same Jack as in Weekly sync?** with one button per person and **New person**. People who share a name show as **Jack** and **Jack · 2**.
+- If you type a name that already belongs to someone (a second **Jack**) in a past meeting, NexQ checks the voice. When one known Jack clearly sounds like it, it asks **Update Jack's voice with this meeting?**. Otherwise it asks **Same Jack as in Weekly sync?** with one button per person and **New person**. People who share a name show as **Jack** and **Jack · 2**.
 - A person keeps one color in every meeting. If a meeting has the person on its calendar invite, that makes a match slightly more likely.
-- Only meetings held while the switch is on can be matched. Meetings you already have have no voice signature.
+- Meetings held while the switch is on are matched automatically. For meetings you already have, or imported ones, use **Recognize people** (next section).
 - Matching is a guess. In our tests on meeting recordings it named nobody wrongly at the setting NexQ uses, but those recordings were made on the same microphones; expect fewer matches, not more mistakes, across different rooms and devices.
+
+#### Past and imported meetings
+
+You can teach NexQ voices from a meeting you already have, not only from meetings recorded after you turned the switch on. It needs the saved recording and the voice model, and everything runs on this PC.
+
+**Recognize people.** Right-click a meeting in the list and choose **Recognize people** (next to **Summarize** and **Suggest memory**), or press **Recognize people** on the meeting's Speakers tab. With **Recognize people I've named** off, the menu item is off, its hover text says to turn the switch on in Settings, and **Open Settings** in the same menu opens it.
+
+- NexQ works out the voice of each speaker from the recording and matches the voices with the people you have named, with the same rules as after a live meeting: a close match names the speaker, a fair one shows **John?**, and a name you typed is never changed. The voices of speakers you already named are stored too, so you can teach them to NexQ.
+- If the meeting has no speakers yet, NexQ first tells them apart as **Find speakers** does and saves that as a new transcript under **Versions**. If the meeting already has its voices stored (it was recorded with the switch on), the recording is not read again.
+- It runs in the background. The Speakers tab shows a progress bar with **Cancel**, and the meeting list shows the job too. When it is done a message says **Recognized 2 people in "Weekly sync"** (or that no one you have named was recognized), with **View People** to open the People list. The meeting's speakers update by themselves.
+- If the meeting has no recording, or the voice model is not on this PC, the button is off and its hover text says why.
+
+**Renaming a speaker in a meeting you already have.** With the switch on, the new name is saved at once. If the speaker has a voice signature in that meeting, a short question appears under the name, with no window:
+
+- A name nobody has: **Remember Jill's voice?** with **Remember** and **Not now**. **Remember** adds Jill as a person with this voice.
+- The name of a person NexQ knows, and the voice agrees: **Update Jill's voice with this meeting?** with **Update** and **Not now**. **Update** adds this meeting's voice to Jill. NexQ keeps up to 8 voices per person, and the first 2 are never dropped.
+- A name several people share still asks **Same Jack as in Weekly sync?** first.
+- **Not now** keeps the name and learns nothing.
+- If the speaker has no voice signature in this meeting yet, the question is **Find this voice**, which runs **Recognize people** for this meeting and then asks again.
+
+With the switch off, a rename is just a rename, and nothing is asked or stored.
 
 #### Your own voice
 
@@ -200,7 +222,7 @@ In an in-person meeting, a speaker whose voice matches yours is shown as **You**
 
 In **People**, **You** is listed first with its own quality bar (it grows with each online meeting you were heard in). You can't rename, merge or forget it on its own. **Forget everyone** removes it too, and NexQ learns it again from your next online meeting. NexQ learns and uses it only while **Recognize people I've named** is on.
 
-**Settings > Audio & Devices > People** lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
+**Settings > Speakers & People**, under the Speakers card, has a **People** section. It lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
 
 What is stored, and where:
 

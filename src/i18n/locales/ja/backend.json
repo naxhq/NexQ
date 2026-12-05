@@ -63,6 +63,7 @@
     "micFailed": "マイクの音声を取り込めませんでした（{{reason}}）。相手の音声は、引き続き文字起こしされます。",
     "micReplaced": "マイク「{{device}}」を利用できないため、NexQは既定のマイクを使用しています。",
     "perAppNeedsWindows11": "Windows 11が必要です。",
+    "perAppNotOnLinux": "アプリごとの音声の取り込みは、Linuxではまだ利用できません。",
     "perAppNotOnMac": "アプリごとの音声の取り込みは、macOSではまだ利用できません。",
     "perAppUnavailable": "特定のアプリの音声の取り込みは、このPCでは利用できません（{{reason}}）。そのため、NexQはシステム全体の音声を取り込んでいます。",
     "recoveredDual": "自分と相手の音声に{{device}}を使用しています。",
@@ -297,7 +298,8 @@
     "phaseTranscribing": "文字起こし中",
     "unexpected": "NexQで、この処理中に予期しない問題が発生しました。",
     "untitledRecording": "録音",
-    "waitingForMeeting": "会議の終了を待っています"
+    "waitingForMeeting": "会議の終了を待っています",
+    "phaseRecognizing": "人を認識中"
   },
   "library": {
     "copyFailed": "ファイルをライブラリにコピーできませんでした。{{reason}}",
@@ -640,6 +642,8 @@
     "readFailed": "ソースを読み取れませんでした。",
     "saveFailed": "ソースを保存できませんでした。",
     "secretSaveFailed": "Windowsの資格情報マネージャーにシークレットを保存できませんでした。{{reason}}",
+    "secretSaveFailedLinux": "システムのキーリング（Secret Service）にシークレットを保存できませんでした。{{reason}}",
+    "secretSaveFailedMac": "macOSのキーチェーンにシークレットを保存できませんでした。{{reason}}",
     "serverNoCommand": "サーバー「{{name}}」には「command」（またはhttpの「url」）が必要です。",
     "serverNoUrl": "サーバー「{{name}}」に「url」がありません。",
     "serverNotObject": "サーバー「{{name}}」はオブジェクトである必要があります。",
@@ -670,7 +674,8 @@
     "noTranscript": "この会議には文字起こしがありません。",
     "nothingToPlace": "話者を割り当てられる行が残っていません。あなたの発言、あなたが名前を付けた話者、またはあなたが変更した行です。",
     "recordingGone": "この会議の録音がなくなっているため、話者を検出できません。",
-    "recordingUnreadable": "NexQ は録音を読み込めませんでした: {{reason}}"
+    "recordingUnreadable": "NexQ は録音を読み込めませんでした: {{reason}}",
+    "memoryOff": "これを使うには、設定で「名前を付けた人を認識」をオンにしてください。"
   },
   "stealth": {
     "changeFailedHidden": "画面共有での表示を変更できませんでした（{{window}}：{{reason}}）。NexQは引き続き画面共有から隠れています。",

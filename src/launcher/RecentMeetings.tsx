@@ -22,6 +22,8 @@ interface RecentMeetingsProps {
   onSummarize?: (meetingId: string) => void | Promise<void>;
   /** Ask for memory suggestions from a past meeting (the context menu offers it when this is given). */
   onSuggestMemory?: (meeting: MeetingSummary) => void | Promise<void>;
+  /** Match the voices of a past meeting with the people you named (the context menu offers it when this is given). */
+  onRecognizePeople?: (meetingId: string) => void | Promise<void>;
 }
 
 /** Meetings grouped by when they happened: Today, Yesterday, This week, Earlier. */
@@ -38,6 +40,7 @@ export function RecentMeetings({
   onSetPrivate,
   onSummarize,
   onSuggestMemory,
+  onRecognizePeople,
 }: RecentMeetingsProps) {
   const t = useT("launcher");
   if (meetings.length === 0) {
@@ -80,6 +83,7 @@ export function RecentMeetings({
                 onSetPrivate={onSetPrivate}
                 onSummarize={onSummarize}
                 onSuggestMemory={onSuggestMemory}
+                onRecognizePeople={onRecognizePeople}
                 workspace={workspaces ? (isUnfiledHome(meeting.workspace_id) ? NOT_FILED : workspaces.find((w) => w.id === (meeting.workspace_id ?? "general"))) : undefined}
               />
             ))}

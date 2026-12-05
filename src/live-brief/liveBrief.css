@@ -145,26 +145,96 @@ button.lb-chip:hover { background: hsl(var(--tone) / 0.18); }
 /* No way to open it: not a button, a quiet dashed label (the reason is in its hover help). */
 span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--muted-foreground)); cursor: default; }
 
-/* -- Earlier points ------------------------------------------------------------------ */
-.lb-earlier {
-  border: 1px solid hsl(var(--border) / 0.8);
-  border-radius: 0.5rem;
-  font-size: 0.78125rem;
-  line-height: 1.45;
+/* -- Topic cards ------------------------------------------------------------------------ */
+.lb-topics { display: flex; flex-direction: column; gap: 0.5rem; }
+.lb-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.lb-cards-past { gap: 0.3rem; }
+.lb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem 0.65rem 0.55rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.625rem;
+  background: hsl(var(--card) / 0.55);
+  animation: lb-reveal 200ms var(--ln-ease) both;
 }
-.lb-earlier summary {
-  padding: 0.35rem 0.625rem;
+.lb-card[data-current] { border-color: hsl(var(--primary) / 0.35); }
+.lb-card[data-pinned] { border-color: hsl(var(--primary) / 0.55); background: hsl(var(--primary) / 0.06); }
+.lb-card-topic {
+  font-size: 0.71875rem;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+/* The line to remember: the loudest thing on the card. */
+.lb-take {
+  font-size: 0.90625rem;
+  line-height: 1.4;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* Inside a card the facts have no box of their own: the card is the box. */
+.lb-facts-flat { gap: 0.3rem; }
+.lb-facts-flat .lb-fact {
+  border-color: transparent;
+  border-left-color: hsl(var(--tone) / 0.75);
+  background: hsl(var(--muted) / 0.35);
+}
+.lb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding-top: 0.1rem; }
+.lb-ask { border-color: hsl(var(--primary) / 0.5); color: hsl(var(--primary-text)); font-weight: 600; }
+.lb-ask:hover:not(:disabled) { background: hsl(var(--primary) / 0.12); }
+.lb-ask[aria-disabled="true"] { border-color: hsl(var(--border)); background: transparent; color: hsl(var(--muted-foreground)); cursor: default; }
+.lb-actions .rs-tool[data-pinned] { color: hsl(var(--primary-text)); }
+
+/* A topic that is over: one line, a click opens it. */
+.lb-card-past { padding: 0; gap: 0; background: transparent; border-color: hsl(var(--border) / 0.8); }
+.lb-card-past[data-open] { background: hsl(var(--card) / 0.55); border-color: hsl(var(--border)); }
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 1.875rem;
+  padding: 0.3rem 0.55rem;
   border-radius: 0.5rem;
-  font-weight: 550;
+  background: transparent;
+  text-align: left;
+  font-size: 0.78125rem;
+  line-height: 1.4;
   color: hsl(var(--muted-foreground));
   cursor: pointer;
   outline: none;
+  transition: background-color 150ms var(--ln-ease), color 150ms var(--ln-ease);
 }
-.lb-earlier summary:hover { color: hsl(var(--foreground)); }
-.lb-earlier summary:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
-.lb-earlier ul { margin: 0; padding: 0 0.625rem 0.5rem 1.6rem; list-style: disc; display: flex; flex-direction: column; gap: 0.25rem; }
-.lb-earlier li { overflow-wrap: anywhere; }
-.lb-earlier li::marker { color: hsl(var(--primary-text)); }
+.lb-row:hover { background: hsl(var(--muted) / 0.5); color: hsl(var(--foreground)); }
+.lb-row:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
+.lb-row-chev { flex-shrink: 0; transition: transform 160ms var(--ln-ease); }
+.lb-card-past[data-open] .lb-row-chev { transform: rotate(90deg); }
+.lb-row-kind { flex-shrink: 0; color: hsl(var(--info-text)); }
+.lb-row-kind[data-tone="document"] { color: hsl(var(--violet-text)); }
+.lb-row-kind[data-tone="folder"] { color: hsl(var(--warning-text)); }
+.lb-row-kind[data-tone="point"] { color: hsl(var(--success-text)); }
+.lb-row-text { min-width: 0; flex: 1 1 auto; }
+.lb-row-open { font-weight: 650; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
+.lb-row-topic { font-weight: 650; color: hsl(var(--foreground)); }
+.lb-card-open { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.15rem 0.65rem 0.55rem; }
+
+/* Folding and unfolding: the height grows from nothing and the content fades in. */
+.lb-fold { display: grid; grid-template-rows: 1fr; animation: lb-unfold 160ms var(--ln-ease) both; }
+.lb-fold[data-closing] { animation: lb-fold-away 160ms var(--ln-ease) both; }
+.lb-fold-inner { min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
+@keyframes lb-unfold {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+@keyframes lb-fold-away {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
 
 /* -- Notes under the list ------------------------------------------------------------ */
 .lb-uses { padding: 0 0.125rem; font-size: 0.71875rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
@@ -188,8 +258,8 @@ span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--m
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lb-fact { animation: none; }
-  .lb-chip { transition: none; }
+  .lb-fact, .lb-card, .lb-fold, .lb-fold[data-closing] { animation: none; }
+  .lb-chip, .lb-row, .lb-row-chev { transition: none; }
 }
 
 /* A narrow panel: the badge goes, the fact takes the whole row. */

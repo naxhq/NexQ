@@ -1,10 +1,11 @@
 # Getting Started with NexQ
 
-NexQ is an AI Meeting Assistant and Real-Time Interview Copilot for Windows. It runs as a desktop application with real-time transcription, AI-powered assistance, and an always-on-top overlay you can use during meetings.
+NexQ is an AI Meeting Assistant and Real-Time Interview Copilot for Windows, with a macOS and a Linux beta. It runs as a desktop application with real-time transcription, AI-powered assistance, and an always-on-top overlay you can use during meetings.
 
 ## System Requirements
 
 - Windows 10 or Windows 11
+- Linux (beta, x86_64): Ubuntu 24.04 or later, Debian 13 or later, Fedora 40 or later (glibc 2.39 or newer), with PipeWire for the other side of the call and a Secret Service such as GNOME Keyring or KWallet for your API keys
 - 8 GB RAM minimum (16 GB recommended for local STT/LLM)
 - Microphone for voice capture
 - Internet connection (for cloud STT/LLM providers) or local models installed
@@ -25,6 +26,10 @@ Double-click the downloaded `.exe` file. You may see a Windows SmartScreen warni
 2. Click **"Run anyway"**
 
 The installer uses NSIS and installs per-user (no admin rights required). The default location is `%LOCALAPPDATA%\NexQ`.
+
+### Linux (beta)
+
+Download the AppImage, the `.deb` or the `.rpm` from the same releases page. For the AppImage, run `chmod +x NexQ_*.AppImage`, then start it. Only the AppImage updates itself; a `.deb` or `.rpm` install updates when you install the newer package. Meeting detection, listening to one app only, hiding NexQ from screen share and capturing the screen into Ask are not on Linux yet.
 
 ### 3. First Launch
 

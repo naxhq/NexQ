@@ -54,7 +54,7 @@
   "apiKey": {
     "title": "Clé d'API",
     "label": "Clé d'API",
-    "help": "La clé qui permet à NexQ d'utiliser ce service. Elle est conservée dans le Gestionnaire d'informations d'identification de Windows, pas dans le fichier de paramètres de NexQ.",
+    "help": "La clé qui permet à NexQ d'utiliser ce service. Elle est conservée {{store}}, pas dans le fichier de paramètres de NexQ.",
     "stored": "Clé enregistrée, saisissez pour remplacer",
     "enter": "Saisissez la clé d'API {{provider}}",
     "show": "Afficher la clé d'API",
@@ -64,7 +64,7 @@
     "test": "Tester la connexion",
     "testHelp": "Enregistre la clé et envoie une petite requête de test au service. Cela ne change pas votre fournisseur actif.",
     "clear": "Effacer",
-    "clearHelp": "Supprime la clé enregistrée du Gestionnaire d'informations d'identification de Windows.",
+    "clearHelp": "Supprime la clé enregistrée {{storeFrom}}.",
     "getKey": "Obtenir une clé d'API gratuite",
     "storedSecurely": "Clé d'API enregistrée de façon sécurisée",
     "enterThenTest": "Saisissez votre clé et cliquez sur Enregistrer et tester"

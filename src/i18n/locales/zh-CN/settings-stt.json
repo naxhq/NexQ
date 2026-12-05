@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "API 密钥",
     "labelOptional": "此服务器的 API 密钥（可选）",
-    "help": "你在此提供商的密钥。它保存在此电脑的 Windows 凭据管理器中，“保存并测试”会在保存之前先检查它。",
-    "helpOptional": "只有你的服务器要求时才需要。它保存在此电脑的 Windows 凭据管理器中。",
+    "help": "你在此提供商的密钥。它保存在此电脑的 {{store}}中，“保存并测试”会在保存之前先检查它。",
+    "helpOptional": "只有你的服务器要求时才需要。它保存在此电脑的 {{store}}中。",
     "default": "未设置",
     "show": "显示 API 密钥",
     "hide": "隐藏 API 密钥",
@@ -257,7 +257,9 @@
       "label": "模型",
       "help": "用哪个 Deepgram 模型转录你的声音。较新的模型更准确，有些费用稍高；Flux 模型还能察觉说话人何时说完。",
       "default": "Nova 3",
-      "option": "{{description}} · {{price}}",
+      "tier": {
+        "latest": "最新"
+      },
       "desc": {
         "nova-3": "准确度最高，最新模型",
         "flux-general-en": "能判断说话人何时说完，因此“自动回答”会立即回复（英语）",
@@ -316,10 +318,6 @@
         "slow": "2000 毫秒（慢）",
         "ms": "{{value}} 毫秒"
       }
-    },
-    "advanced": {
-      "show": "高级设置",
-      "help": "显示或隐藏很少用到的 Deepgram 选项。"
     },
     "numerals": {
       "label": "数字",

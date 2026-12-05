@@ -144,7 +144,7 @@
   "json": {
     "label": "Server JSON",
     "description": "Paste the mcpServers JSON from the server's README. You can paste more than one server.",
-    "help": "NexQ reads the servers from the JSON you paste, then checks them. Secrets in it are moved to Windows Credential Manager, not kept as text.",
+    "help": "NexQ reads the servers from the JSON you paste, then checks them. Secrets in it are kept {{store}}, not as text.",
     "addHelp": "Add the servers in the JSON. They start switched off until a Check passes.",
     "adding": "Adding…",
     "add": "Add servers"
@@ -177,14 +177,14 @@
     },
     "env": {
       "label": "Environment variables",
-      "help": "Settings the server reads when it starts, such as an API key. Names that look like keys or tokens are hidden and kept in Windows Credential Manager.",
+      "help": "Settings the server reads when it starts, such as an API key. Names that look like keys or tokens are hidden and kept {{store}}.",
       "removeRow": "Remove environment variable {{n}}",
       "addHelp": "Add one setting the server needs.",
       "add": "Add variable"
     },
     "headers": {
       "label": "Headers",
-      "help": "Extra lines sent with every request, such as an authorization token. Values are hidden and kept in Windows Credential Manager.",
+      "help": "Extra lines sent with every request, such as an authorization token. Values are hidden and kept {{store}}.",
       "removeRow": "Remove header {{n}}",
       "addHelp": "Add one header the server needs.",
       "add": "Add header"
@@ -194,7 +194,7 @@
       "namePlaceholder": "NAME",
       "value": "{{title}} value {{n}}",
       "saved": "Saved. Leave blank to keep it",
-      "kept": "Kept in Windows Credential Manager",
+      "kept": "Kept {{store}}",
       "valuePlaceholder": "value",
       "removeHelp": "Remove this row."
     },

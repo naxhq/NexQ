@@ -13,7 +13,7 @@ vi.mock("../../lib/ipc", async (orig) => ({
   listWorkspaceMeetings: vi.fn().mockResolvedValue({ meetings: [], total: 0 }),
 }));
 
-import { ContextPanel } from "./ContextPanel";
+import { ContextCard } from "./ContextCard";
 import { resetWorkspaceChatForTests } from "../../stores/workspaceChatStore";
 
 const LIST_BAR: ContextBar = { id: "meeting_list:list", kind: "meeting_list", ref_id: "list", layer: "meetings", title: "Meeting list, 12 meetings", tokens: 900, relevance: 1, pinned: false, included: true };
@@ -33,7 +33,7 @@ const reportOf = (mode: ContextMode | undefined, estimate = false): ContextRepor
 });
 
 const panel = (report: ContextReport, fallback?: ContextMode) => (
-  <ContextPanel report={report} subject="estimate" estimating={false} failed={false} workspaceId="w1" chatId="c1" excluded={[]} itemPrefs={[]} openers={{}} mode={fallback} />
+  <ContextCard report={report} subject="estimate" estimating={false} failed={false} workspaceId="w1" chatId="c1" excluded={[]} itemPrefs={[]} openers={{}} mode={fallback} />
 );
 
 beforeEach(() => {
@@ -42,9 +42,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function open() {
-  await userEvent.setup().click(screen.getByRole("button", { name: /What the next answer will see/ }));
-}
 
 describe("the graphic says what is true of how the answer finds its material", () => {
   const texts: Array<[ContextMode, RegExp]> = [
@@ -56,13 +53,11 @@ describe("the graphic says what is true of how the answer finds its material", (
   it.each(texts)("the %s mode has its own text under the graphic, whatever the model of the chat is", async (mode, text) => {
     // the report's own mode wins over what the model could do
     render(panel(reportOf(mode), mode === "agent" ? "rewrite" : "agent"));
-    await open();
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it("shows the agent's meeting list as one labelled item in the legend and the inspector, with no meeting actions", async () => {
     const { container } = render(panel(reportOf("agent")));
-    await open();
     expectHelpOnEveryControl(container, { ignore: '[aria-label="What the answer saw"] *' });
     const legend = container.querySelector<HTMLElement>("[data-wave-legend]")!;
     expect(within(legend).getByRole("button", { name: /^Meeting list/ })).toHaveTextContent("900");
@@ -77,7 +72,6 @@ describe("the graphic says what is true of how the answer finds its material", (
   // each help is read from a fresh panel, by hovering the label (or the (i)) that carries it
   async function helpOf(report: ContextReport, name: string, expand: boolean): Promise<string> {
     const { container, unmount } = render(panel(report));
-    if (expand) await open();
     const target = name.startsWith("About ")
       ? within(container).getAllByRole("button", { name })[0]
       : container.querySelector<HTMLElement>(`[data-legend-group="${name}"]`)!;

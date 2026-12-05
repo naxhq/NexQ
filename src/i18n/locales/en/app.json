@@ -287,7 +287,12 @@
     "retranscribed": "A new transcript of \"{{title}}\" is ready. Open Versions in the meeting to compare it or use it.",
     "imported": "Added \"{{title}}\" as a meeting",
     "speakersFound": "Found speakers in \"{{title}}\". The earlier transcript is kept under Versions.",
-    "speakersFoundKept": "Found speakers in \"{{title}}\". The new transcript is under Versions in the meeting."
+    "speakersFoundKept": "Found speakers in \"{{title}}\". The new transcript is under Versions in the meeting.",
+    "recognized_one": "Recognized {{count}} person in \"{{title}}\"",
+    "recognized_other": "Recognized {{count}} people in \"{{title}}\"",
+    "recognizedMaybe": "No sure match in \"{{title}}\", but some speakers may be people you named. Check the Speakers tab.",
+    "recognizedNone": "No one you've named was recognized in \"{{title}}\"",
+    "viewPeople": "View People"
   },
   "callLog": {
     "stalled": "No response yet"

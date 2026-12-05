@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "Chave de API",
     "labelOptional": "Chave de API deste servidor (opcional)",
-    "help": "Sua chave para este provedor. Ela fica no Gerenciador de Credenciais do Windows neste PC, e Salvar e testar a verifica antes de salvá-la.",
-    "helpOptional": "Só é necessária se o seu servidor pedir uma. Ela fica no Gerenciador de Credenciais do Windows neste PC.",
+    "help": "Sua chave para este provedor. Ela fica {{store}} neste PC, e Salvar e testar a verifica antes de salvá-la.",
+    "helpOptional": "Só é necessária se o seu servidor pedir uma. Ela fica {{store}} neste PC.",
     "default": "Não definida",
     "show": "Mostrar chave de API",
     "hide": "Ocultar chave de API",
@@ -259,7 +259,9 @@
       "label": "Modelo",
       "help": "Qual modelo do Deepgram transcreve você. Modelos mais novos são mais precisos e alguns custam um pouco mais; os modelos Flux também percebem quando alguém terminou de falar.",
       "default": "Nova 3",
-      "option": "{{description}} · {{price}}",
+      "tier": {
+        "latest": "Recente"
+      },
       "desc": {
         "nova-3": "Melhor precisão, modelo mais recente",
         "flux-general-en": "Sabe quando alguém terminou de falar, então a Resposta automática responde na hora (inglês)",
@@ -318,10 +320,6 @@
         "slow": "2000 ms (lento)",
         "ms": "{{value}} ms"
       }
-    },
-    "advanced": {
-      "show": "Configurações avançadas",
-      "help": "Mostra ou oculta as opções do Deepgram raramente necessárias."
     },
     "numerals": {
       "label": "Numerais",

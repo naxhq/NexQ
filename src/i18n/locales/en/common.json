@@ -76,5 +76,17 @@
     "copy": "Copy",
     "paste": "Paste",
     "selectAll": "Select all"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "in the Windows Credential Manager",
+      "mac": "in the macOS Keychain",
+      "linux": "in your system keyring (Secret Service)"
+    },
+    "from": {
+      "windows": "from the Windows Credential Manager",
+      "mac": "from the macOS Keychain",
+      "linux": "from your system keyring (Secret Service)"
+    }
   }
 }

@@ -293,7 +293,20 @@
       "newPerson": "New person",
       "newPersonHelp": "This is a different {{name}}. A new person is added.",
       "which": "Which {{name}}?",
-      "dismiss": "Cancel the rename"
+      "dismiss": "Cancel the rename",
+      "remember": "Remember {{name}}'s voice?",
+      "rememberHelp": "Saves a short voice signature for {{name}} on this PC, so other meetings can name them. It is never sent anywhere.",
+      "rememberYes": "Remember",
+      "update": "Update {{name}}'s voice with this meeting?",
+      "updateHelp": "Adds this meeting's voice to what NexQ knows about {{name}}. Up to 8 voices are kept per person.",
+      "updateYes": "Update",
+      "notNow": "Not now",
+      "notNowHelp": "Keeps the name and learns nothing.",
+      "noPrint": "NexQ has no voice for this speaker in this meeting yet.",
+      "findVoice": "Find this voice",
+      "findVoiceHelp": "Listens to the recording on this PC and works out the voices in this meeting. Nothing leaves this PC.",
+      "finding": "Looking for this voice",
+      "notFound": "NexQ could not find this voice in the recording."
     }
   },
   "findSpeakers": {
@@ -319,5 +332,17 @@
     "resultVoices": "Voices worked out. They are matched with the people you have named.",
     "resultSingle": "Only one voice was found in this recording, so nothing changed.",
     "resultNothing": "Nothing needed to change."
+  },
+  "recognize": {
+    "title": "Recognize people",
+    "description": "Works out each speaker's voice on this PC and matches it with the people you have named.",
+    "action": "Recognize people",
+    "tip": "Matches the voices in this meeting with people you have named. Speakers you named keep their names.",
+    "help": "Runs on this PC with the speaker model, so the recording never leaves it. Voices in this meeting are matched with people you named before. Speakers you named keep their names. If the meeting has no speakers yet, NexQ also tells them apart and saves that as a new transcript under Versions.",
+    "offReason": "Turn on \"Recognize people I've named\" in Settings to use this.",
+    "openSettings": "Open Settings",
+    "openSettingsTip": "Opens Settings, where you can turn on \"Recognize people I've named\".",
+    "working": "Recognizing people",
+    "stopped": "Recognizing people stopped"
   }
 }

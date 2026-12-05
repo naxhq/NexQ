@@ -8,7 +8,7 @@ import i18n from "../i18n";
 export interface JobDoneDeps {
   /** The meeting list and the open workspace show what was saved. */
   refresh: () => void;
-  toast: (message: string) => void;
+  toast: (message: string, action?: { label: string; onClick: () => void }) => void;
   /** The after-meeting flow for a meeting id. */
   postMeeting: (meetingId: string) => Promise<void>;
 }
@@ -19,8 +19,8 @@ export function realJobDoneDeps(): JobDoneDeps {
       void import("../stores/meetingStore").then(({ useMeetingStore }) => useMeetingStore.getState().loadRecentMeetings());
       void import("../stores/workspaceStore").then(({ useWorkspaceStore }) => useWorkspaceStore.getState().refresh());
     },
-    toast: (message) => {
-      void import("../stores/toastStore").then(({ showToast }) => showToast(message, "success"));
+    toast: (message, action) => {
+      void import("../stores/toastStore").then(({ showToast }) => showToast(message, "success", action));
     },
     postMeeting: async (id) => runPostMeeting(id, await realPostMeetingDeps()),
   };
@@ -63,8 +63,29 @@ export async function onJobReported(job: JobView, deps: JobDoneDeps): Promise<bo
   return true;
 }
 
-/** "Find speakers" made a new transcript: say so once (the other results are shown in the meeting itself). */
-export function speakersFoundToast(found: SpeakersFound, toast: (message: string) => void = realJobDoneDeps().toast): void {
+/** What "Recognize people" did for a meeting, in one sentence: who was recognized, or that no one was. */
+export function recognizedMessage(found: SpeakersFound): string {
+  const title = found.title.trim() || String(i18n.t("backend:job.untitledRecording"));
+  if ((found.recognized ?? 0) > 0) return i18n.t("app:jobs.recognized", { count: found.recognized, title });
+  if ((found.suggested ?? 0) > 0) return i18n.t("app:jobs.recognizedMaybe", { title });
+  return i18n.t("app:jobs.recognizedNone", { title });
+}
+
+/** Opens the People settings (loaded when it is needed: this file is read by every window). */
+function openPeople(): void {
+  void import("../settings/peopleSettings").then((m) => m.openPeopleSettings());
+}
+
+/**
+ * "Find speakers" made a new transcript: say so once (the other results are shown in the meeting itself).
+ * "Recognize people" says who it recognized, with a way to the People settings; its new transcript, if it made one,
+ * is not announced again.
+ */
+export function speakersFoundToast(found: SpeakersFound, toast: JobDoneDeps["toast"] = realJobDoneDeps().toast, viewPeople: () => void = openPeople): void {
+  if (found.recognize) {
+    toast(recognizedMessage(found), { label: String(i18n.t("app:jobs.viewPeople")), onClick: viewPeople });
+    return;
+  }
   if (found.kind !== "new_version") return;
   const title = found.title.trim() || String(i18n.t("backend:job.untitledRecording"));
   toast(i18n.t(found.active ? "app:jobs.speakersFound" : "app:jobs.speakersFoundKept", { title }));

@@ -63,6 +63,7 @@
     "micFailed": "Ihr Mikrofon konnte nicht aufgenommen werden ({{reason}}). Die andere Seite wird weiterhin transkribiert.",
     "micReplaced": "Ihr Mikrofon „{{device}}“ ist nicht verfügbar, deshalb verwendet NexQ das Standardmikrofon.",
     "perAppNeedsWindows11": "Erfordert Windows 11.",
+    "perAppNotOnLinux": "Die Audioaufnahme pro App ist unter Linux noch nicht verfügbar.",
     "perAppNotOnMac": "Die Audioaufnahme pro App ist unter macOS noch nicht verfügbar.",
     "perAppUnavailable": "Die Aufnahme des Audios einer einzelnen App ist auf diesem PC nicht verfügbar ({{reason}}), deshalb nimmt NexQ den gesamten Systemton auf.",
     "recoveredDual": "{{device}} wird jetzt für Sie und die andere Seite verwendet.",
@@ -297,7 +298,8 @@
     "phaseTranscribing": "Wird transkribiert",
     "unexpected": "NexQ ist dabei auf ein unerwartetes Problem gestoßen.",
     "untitledRecording": "Aufnahme",
-    "waitingForMeeting": "Wartet auf das Ende Ihres Meetings"
+    "waitingForMeeting": "Wartet auf das Ende Ihres Meetings",
+    "phaseRecognizing": "Personen erkennen"
   },
   "library": {
     "copyFailed": "Die Datei konnte nicht in die Bibliothek kopiert werden: {{reason}}",
@@ -640,6 +642,8 @@
     "readFailed": "Ihre Quellen konnten nicht gelesen werden.",
     "saveFailed": "Ihre Quellen konnten nicht gespeichert werden.",
     "secretSaveFailed": "Ein geheimer Wert konnte nicht in der Windows-Anmeldeinformationsverwaltung gespeichert werden: {{reason}}",
+    "secretSaveFailedLinux": "Ein geheimer Wert konnte nicht im Schlüsselbund des Systems (Secret Service) gespeichert werden: {{reason}}",
+    "secretSaveFailedMac": "Ein geheimer Wert konnte nicht im macOS-Schlüsselbund gespeichert werden: {{reason}}",
     "serverNoCommand": "Der Server „{{name}}“ braucht ein Feld „command“ (oder ein Feld „url“ mit einer http-Adresse).",
     "serverNoUrl": "Beim Server „{{name}}“ fehlt das Feld „url“.",
     "serverNotObject": "Der Server „{{name}}“ muss ein Objekt sein.",
@@ -670,7 +674,8 @@
     "noTranscript": "Dieses Meeting hat kein Transkript.",
     "nothingToPlace": "Es gibt keine Zeilen mehr, denen ein Sprecher zugewiesen werden kann: Sie gehören Ihnen, wurden von Ihnen benannt oder von Ihnen geändert.",
     "recordingGone": "Die Aufnahme dieses Meetings ist nicht mehr vorhanden, daher können seine Sprecher nicht gefunden werden.",
-    "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}"
+    "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}",
+    "memoryOff": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen."
   },
   "stealth": {
     "changeFailedHidden": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}). NexQ bleibt bei Bildschirmfreigabe ausgeblendet.",

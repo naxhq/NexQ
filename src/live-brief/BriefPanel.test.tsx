@@ -25,6 +25,8 @@ const calls = vi.hoisted(() => [] as string[]);
 
 const sheet = (over: Partial<BriefSheet> = {}): BriefSheet => ({
   now: "Pricing for the Berlin launch",
+  takeaway: "The Berlin plan is 40k.",
+  topic_id: 2,
   facts: [
     { text: "The Berlin plan was set at 40k in March.", source: "Launch notes", passage_id: 7, sources: [{ kind: "transcript", ref_id: "m-old", sub_ref: null, title: "Launch notes", start_ms: 5000 }] },
     { text: "Support is covered by Omar.", source: "Weekly sync, 3 Mar", passage_id: 9 },
@@ -39,6 +41,8 @@ function seed(over: Record<string, unknown> = {}) {
   useLiveBriefStore.setState({
     meetingId: "m1",
     sheet: sheet(),
+    history: [],
+    pinned: [],
     hidden: false,
     hiddenSince: null,
     run: bs("waiting", undefined, { tokens_used: 1000, cap: 60000 }),
@@ -65,17 +69,37 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("BriefPanel", () => {
-  it("shows the topic line, facts with source chips, earlier points folded, and the age", () => {
+  it("shows the topic under Now discussing, the current card with its takeaway and facts, and the age", () => {
     seed();
     render(<BriefPanel />);
     expect(screen.getByText("Brief: Waiting for speech")).toBeInTheDocument();
+    expect(screen.getByText("Now discussing")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pricing for the Berlin launch" })).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Facts about this topic" })).getAllByRole("listitem")).toHaveLength(2);
+    const card = screen.getByTestId("topic-card");
+    expect(within(card).getByText("The Berlin plan is 40k.")).toBeInTheDocument();
+    expect(within(within(card).getByRole("list", { name: "Facts about this topic" })).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Open source: Launch notes" })).toBeInTheDocument();
     expect(screen.getByText("12 s ago")).toBeInTheDocument();
-    const earlier = screen.getByText(/Earlier points \(2\)/).closest("details")!;
-    expect(earlier.open).toBe(false);
+    // no topic is over yet, and the old "earlier points" fold is gone
+    expect(screen.queryByText("Earlier topics")).toBeNull();
+    expect(screen.queryByText(/Earlier points/)).toBeNull();
     expect(screen.getByText(/Answers use this brief/)).toBeInTheDocument();
+  });
+
+  it("before any topic, says calmly that the brief fills in as the meeting goes", () => {
+    seed({ sheet: null });
+    render(<BriefPanel />);
+    expect(screen.getByRole("heading", { name: "Nothing to show yet" })).toBeInTheDocument();
+    expect(screen.getByText("The brief fills in as the meeting goes. Each topic gets its own card.")).toBeInTheDocument();
+    expect(screen.queryByTestId("topic-card")).toBeNull();
+  });
+
+  it("keeps the topics that are over on screen while the new topic is being looked up", () => {
+    seed({ sheet: null, hidden: true, history: [sheet({ now: "Hiring timeline", takeaway: "Two hires start in May", topic_id: 1 })] });
+    render(<BriefPanel />);
+    expect(screen.getByRole("heading", { name: "Finding what’s known about the new topic" })).toBeInTheDocument();
+    expect(screen.getByText("Earlier topics")).toBeInTheDocument();
+    expect(screen.getByTestId("topic-row")).toHaveTextContent("Hiring timeline: Two hires start in May");
   });
 
   it("shows every fact the sheet has and never renders markup from the model", () => {

@@ -52,7 +52,7 @@
   "apiKey": {
     "title": "API 密钥",
     "label": "API 密钥",
-    "help": "让 NexQ 使用此服务的密钥。它保存在 Windows 凭据管理器中，而不是 NexQ 的设置文件里。",
+    "help": "让 NexQ 使用此服务的密钥。它保存在 {{store}}中，而不是 NexQ 的设置文件里。",
     "stored": "密钥已保存，输入新密钥可替换",
     "enter": "输入 {{provider}} API 密钥",
     "show": "显示 API 密钥",
@@ -62,7 +62,7 @@
     "test": "测试连接",
     "testHelp": "保存密钥，并向服务发送一个很小的测试请求。这不会切换你当前的提供商。",
     "clear": "清除",
-    "clearHelp": "从 Windows 凭据管理器中删除已保存的密钥。",
+    "clearHelp": "从 {{storeFrom}}中删除已保存的密钥。",
     "getKey": "获取免费 API 密钥",
     "storedSecurely": "API 密钥已安全保存",
     "enterThenTest": "输入你的密钥，然后点击“保存并测试”"

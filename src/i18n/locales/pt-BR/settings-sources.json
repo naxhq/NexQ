@@ -147,7 +147,7 @@
   "json": {
     "label": "JSON do servidor",
     "description": "Cole o JSON de mcpServers do README do servidor. Você pode colar mais de um servidor.",
-    "help": "O NexQ lê os servidores do JSON que você colar e depois os verifica. Os segredos nele são movidos para o Gerenciador de Credenciais do Windows, não ficam como texto.",
+    "help": "O NexQ lê os servidores do JSON que você colar e depois os verifica. Os segredos nele ficam guardados {{store}}, não como texto.",
     "addHelp": "Adiciona os servidores do JSON. Eles começam desativados até uma verificação passar.",
     "adding": "Adicionando…",
     "add": "Adicionar servidores"
@@ -180,14 +180,14 @@
     },
     "env": {
       "label": "Variáveis de ambiente",
-      "help": "Configurações que o servidor lê ao iniciar, como uma chave de API. Nomes que parecem chaves ou tokens ficam ocultos e guardados no Gerenciador de Credenciais do Windows.",
+      "help": "Configurações que o servidor lê ao iniciar, como uma chave de API. Nomes que parecem chaves ou tokens ficam ocultos e guardados {{store}}.",
       "removeRow": "Remover a variável de ambiente {{n}}",
       "addHelp": "Adiciona uma configuração de que o servidor precisa.",
       "add": "Adicionar variável"
     },
     "headers": {
       "label": "Cabeçalhos",
-      "help": "Linhas extras enviadas em toda solicitação, como um token de autorização. Os valores ficam ocultos e guardados no Gerenciador de Credenciais do Windows.",
+      "help": "Linhas extras enviadas em toda solicitação, como um token de autorização. Os valores ficam ocultos e guardados {{store}}.",
       "removeRow": "Remover o cabeçalho {{n}}",
       "addHelp": "Adiciona um cabeçalho de que o servidor precisa.",
       "add": "Adicionar cabeçalho"
@@ -197,7 +197,7 @@
       "namePlaceholder": "NOME",
       "value": "{{title}}, valor {{n}}",
       "saved": "Salvo. Deixe em branco para mantê-lo",
-      "kept": "Guardado no Gerenciador de Credenciais do Windows",
+      "kept": "Guardado {{store}}",
       "valuePlaceholder": "valor",
       "removeHelp": "Remove esta linha."
     },

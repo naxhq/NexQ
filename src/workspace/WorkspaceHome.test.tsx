@@ -193,6 +193,18 @@ describe("the home at other widths", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /Library of/ })).toBeNull());
   });
 
+  it("the strip's meter opens the closed Library sheet and the card in it is highlighted", async () => {
+    setWidth(900);
+    backend();
+    mount();
+    expect(screen.queryByRole("dialog", { name: /Library of Acme account/ })).toBeNull();
+    // the meter in the strip over the question box
+    const meter = await screen.findByRole("button", { name: /Show details\./ });
+    await userEvent.click(meter);
+    const sheet = await screen.findByRole("dialog", { name: /Library of Acme account/ });
+    await waitFor(() => expect(sheet.querySelector("[data-context-card][data-highlighted]")).not.toBeNull());
+  });
+
   it("below 820 the rail is marks only, with the meetings in a sheet", async () => {
     setWidth(700);
     backend();

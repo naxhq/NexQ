@@ -67,6 +67,10 @@ pub struct SpeakersParams {
     /// The version to work from; the meeting's one in use when none.
     #[serde(default)]
     pub base_version_id: Option<String>,
+    /// "Recognize people": the same pass, but it always works out the voices of the speakers (also of the
+    /// ones the person named) and matches them with the people. Needs speaker memory on.
+    #[serde(default)]
+    pub recognize: bool,
 }
 
 /// How a job ended, for the window.
@@ -96,6 +100,12 @@ pub struct Outcome {
     pub version_id: Option<String>,
     /// The new version is the one in use.
     pub active: bool,
+    /// The job was "Recognize people" (the window says what it recognized, not what it found).
+    pub recognize: bool,
+    /// Speakers a remembered person was matched with (named), by "Recognize people".
+    pub recognized: usize,
+    /// Speakers a remembered person was suggested for ("Alice?"), by "Recognize people".
+    pub suggested: usize,
 }
 
 /// What the job needs from the app. The app implements it ([`crate::jobs::runner`]); the tests use their own.
@@ -544,11 +554,33 @@ fn voices_by_cluster(facts: &Facts, analysis: &Analysis, plan: &Plan) -> BTreeMa
 // ---------------------------------------------------------------- the job
 
 fn none_found(meeting_id: &str, kind: Kind) -> Outcome {
-    Outcome { meeting_id: meeting_id.to_string(), title: String::new(), kind, speakers: 0, lines: 0, version_id: None, active: false }
+    Outcome { meeting_id: meeting_id.to_string(), title: String::new(), kind, speakers: 0, lines: 0, version_id: None, active: false, recognize: false, recognized: 0, suggested: 0 }
 }
 
 fn db_gone() -> JobError {
     JobError::Failed(UserError::db_not_ready())
+}
+
+/// Reads the recording and finds the voices in it. Stops the job (cancelled) when the person asks.
+fn read_and_analyze(host: &dyn SpeakersHost, ctx: &JobCtx, facts: &Facts, analyzing: &'static str) -> Result<Analysis, JobError> {
+    let recording = facts.recording.clone().ok_or_else(|| JobError::Failed(UserError::new("speakers.noRecording")))?;
+    ctx.progress(0.0, phase::READING_RECORDING);
+    let pcm = host.decode(&recording).map_err(|e| JobError::Failed(UserError::because("speakers.recordingUnreadable", e)))?;
+    ctx.check()?;
+    let audio = pick_track(&pcm, facts.in_person).map_err(JobError::Failed)?;
+    drop(pcm);
+    ctx.progress(READ_SHARE, analyzing);
+
+    let analysis = host
+        .analyze(&audio, &|| ctx.check().is_err(), &|f| ctx.progress(READ_SHARE + ANALYZE_SHARE * f.clamp(0.0, 1.0) as f64, analyzing))
+        .map_err(JobError::Failed)?;
+    if analysis.stopped {
+        ctx.check()?;
+        return Err(JobError::Cancelled);
+    }
+    // The last moment to stop: from here on the result is written.
+    ctx.check()?;
+    Ok(analysis)
 }
 
 /// Runs one `speakers` job to the end. Returns the meeting's id.
@@ -556,6 +588,10 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
     let params: SpeakersParams = serde_json::from_value(ctx.job.params.clone()).map_err(|_| JobError::Failed(UserError::new("speakers.jobSettings")))?;
     let meeting_id = params.meeting_id.as_str();
     ctx.check()?;
+
+    if params.recognize {
+        return run_recognize(host, ctx, &params);
+    }
 
     let memory_on = host.memory_on();
     let facts = query(host.db().as_ref(), |c| load_facts(c, meeting_id, params.base_version_id.as_deref())).ok_or_else(db_gone)?.map_err(JobError::Failed)?;
@@ -569,24 +605,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
             other => Err(JobError::Failed(UserError::new(other))),
         };
     }
-    let recording = facts.recording.clone().ok_or_else(|| JobError::Failed(UserError::new("speakers.noRecording")))?;
-
-    ctx.progress(0.0, phase::READING_RECORDING);
-    let pcm = host.decode(&recording).map_err(|e| JobError::Failed(UserError::because("speakers.recordingUnreadable", e)))?;
-    ctx.check()?;
-    let audio = pick_track(&pcm, facts.in_person).map_err(JobError::Failed)?;
-    drop(pcm);
-    ctx.progress(READ_SHARE, phase::FINDING_SPEAKERS);
-
-    let analysis = host
-        .analyze(&audio, &|| ctx.check().is_err(), &|f| ctx.progress(READ_SHARE + ANALYZE_SHARE * f.clamp(0.0, 1.0) as f64, phase::FINDING_SPEAKERS))
-        .map_err(JobError::Failed)?;
-    if analysis.stopped {
-        ctx.check()?;
-        return Err(JobError::Cancelled);
-    }
-    // The last moment to stop: from here on the result is written.
-    ctx.check()?;
+    let analysis = read_and_analyze(host, ctx, &facts, phase::FINDING_SPEAKERS)?;
     ctx.progress(0.96, phase::SAVING_TRANSCRIPT);
 
     let outcome = match facts.mode() {
@@ -607,7 +626,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
                         log::warn!("Find speakers: could not store or match the voices of {meeting_id}: {error}");
                     }
                 }
-                Outcome { meeting_id: meeting_id.to_string(), title: String::new(), kind: Kind::NewVersion, speakers: plan.tags.len(), lines: plan.retag.len(), version_id: Some(version), active: facts.base_active }
+                Outcome { meeting_id: meeting_id.to_string(), title: String::new(), kind: Kind::NewVersion, speakers: plan.tags.len(), lines: plan.retag.len(), version_id: Some(version), active: facts.base_active, recognize: false, recognized: 0, suggested: 0 }
             }
         }
         Mode::Voices => {
@@ -624,6 +643,132 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
         }
     };
     host.finished(&Outcome { title: params.title.clone(), ..outcome });
+    ctx.progress(1.0, phase::DONE);
+    Ok(meeting_id.to_string())
+}
+
+// ---------------------------------------------------------------- recognize people
+
+/// The links of a meeting's speaker rows: (person, person offered with "Alice?").
+type Links = HashMap<String, (Option<String>, Option<String>)>;
+
+fn links_of(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Links> {
+    let mut stmt = conn.prepare("SELECT speaker_id, person_id, suggested_person_id FROM meeting_speakers WHERE meeting_id = ?1")?;
+    let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?))))?;
+    rows.collect()
+}
+
+/// What matching added since `before`: (speakers a person was matched with, speakers a person was offered for).
+fn new_matches(before: &Links, after: &Links) -> (usize, usize) {
+    let (mut named, mut suggested) = (0, 0);
+    for (key, (person, suggestion)) in after {
+        let old = before.get(key);
+        if person.is_some() && !old.is_some_and(|o| o.0.is_some()) {
+            named += 1;
+        } else if person.is_none() && suggestion.is_some() && !old.is_some_and(|o| o.1.is_some()) {
+            suggested += 1;
+        }
+    }
+    (named, suggested)
+}
+
+/// Whether the recording must be read: some speaker of the meeting has no voice stored yet (or the lines
+/// name no speaker at all). A meeting recorded with speaker memory on has them all, and is only matched.
+pub fn needs_analysis(facts: &Facts, prints: &BTreeMap<String, Voiceprint>) -> bool {
+    let keys: HashSet<String> = facts.remote().filter_map(|l| l.tag.as_deref().and_then(|t| facts.key_of(t))).collect();
+    keys.is_empty() || !keys.iter().all(|k| prints.contains_key(k))
+}
+
+/// Why "Recognize people" cannot run for this meeting now, as a code of `backend.json` (`None` when it can).
+/// `prints` are the voices already stored for the meeting.
+pub fn recognize_blocked(facts: &Facts, prints: &BTreeMap<String, Voiceprint>, memory_on: bool) -> Option<&'static str> {
+    if !memory_on {
+        return Some("speakers.memoryOff");
+    }
+    if !needs_analysis(facts, prints) {
+        return None;
+    }
+    match facts.recording.as_ref() {
+        None => Some("speakers.noRecording"),
+        Some(path) if !path.is_file() => Some("speakers.recordingGone"),
+        Some(_) => None,
+    }
+}
+
+/// Whether "Find speakers" would write a new transcript for this plan (the same rule `run_speakers` follows).
+fn makes_version(facts: &Facts, plan: &Plan) -> bool {
+    !plan.tags.is_empty() && (plan.tags.len() >= 2 || !facts.reserved().is_empty()) && !plan.retag.is_empty()
+}
+
+/// Stores the voices the meeting has none of yet and matches the speakers nobody named with the people.
+/// A voice already stored is kept, a speaker the person named is never given another name, and no person is
+/// made from a name on the meeting. Returns what the matching added (see [`new_matches`]).
+fn store_and_match(conn: &Connection, facts: &Facts, meeting_id: &str, prints: &BTreeMap<String, Voiceprint>) -> rusqlite::Result<(usize, usize)> {
+    let before = links_of(conn, meeting_id)?;
+    let stored = memory::meeting_prints(conn, meeting_id)?;
+    let fresh: BTreeMap<String, Voiceprint> = prints.iter().filter(|(key, _)| !stored.contains_key(*key)).map(|(k, v)| (k.clone(), v.clone())).collect();
+    memory::store_meeting_prints(conn, meeting_id, &fresh)?;
+    memory::reconcile(conn, meeting_id, &memory::Options { match_speakers: true, learn_names: false, in_person: facts.in_person, attendees: facts.attendees.clone() })?;
+    Ok(new_matches(&before, &links_of(conn, meeting_id)?))
+}
+
+/// "Recognize people": works out the voice of every speaker of a past meeting that has none stored (also the
+/// speakers the person named) and matches them with the people they have named. With every voice already
+/// stored (a meeting recorded with speaker memory on) it only matches. Speaker memory must be on.
+fn run_recognize(host: &dyn SpeakersHost, ctx: &JobCtx, params: &SpeakersParams) -> Result<String, JobError> {
+    let meeting_id = params.meeting_id.as_str();
+    ctx.check()?;
+    let fail = |code: &str| JobError::Failed(UserError::new(code));
+    let memory_on = host.memory_on();
+    if !memory_on {
+        return Err(fail("speakers.memoryOff"));
+    }
+    let loaded = query(host.db().as_ref(), |c| {
+        let facts = load_facts(c, meeting_id, params.base_version_id.as_deref())?;
+        let stored = memory::meeting_prints(c, meeting_id).map_err(UserError::db_read)?;
+        Ok::<_, UserError>((facts, stored))
+    });
+    let (facts, stored) = loaded.ok_or_else(db_gone)?.map_err(JobError::Failed)?;
+    if let Some(code) = recognize_blocked(&facts, &stored, memory_on) {
+        return Err(fail(code));
+    }
+    let warn = |error: rusqlite::Error| {
+        log::warn!("Recognize people: could not store or match the voices of {meeting_id}: {error}");
+        (0, 0)
+    };
+
+    let mut outcome = Outcome { recognize: true, title: params.title.clone(), ..none_found(meeting_id, Kind::NothingToChange) };
+    if !needs_analysis(&facts, &stored) {
+        ctx.progress(0.5, phase::RECOGNIZING_PEOPLE);
+        let matched = query(host.db().as_ref(), |c| store_and_match(c, &facts, meeting_id, &BTreeMap::new())).ok_or_else(db_gone)?.unwrap_or_else(warn);
+        outcome = Outcome { kind: Kind::Voices, speakers: stored.len(), recognized: matched.0, suggested: matched.1, ..outcome };
+    } else {
+        let analysis = read_and_analyze(host, ctx, &facts, phase::RECOGNIZING_PEOPLE)?;
+        ctx.progress(0.96, phase::SAVING_TRANSCRIPT);
+        let plan = (facts.mode() == Mode::Find).then(|| plan_find(&facts, &analysis)).filter(|plan| makes_version(&facts, plan));
+        let prints = match &plan {
+            Some(plan) => {
+                let version = query(host.db().as_ref(), |c| write_version(c, &facts, meeting_id, plan)).ok_or_else(db_gone)?.map_err(|e| JobError::Failed(UserError::from(e)))?;
+                // Every speaker of the new version, the ones the person named too; the new voices from their clusters.
+                let made = query(host.db().as_ref(), |c| load_facts(c, meeting_id, Some(&version))).ok_or_else(db_gone)?.map_err(JobError::Failed)?;
+                let mut prints = voices_by_tag(&made, &analysis);
+                prints.extend(voices_by_cluster(&facts, &analysis, plan));
+                outcome = Outcome { kind: Kind::NewVersion, speakers: plan.tags.len(), lines: plan.retag.len(), version_id: Some(version), active: facts.base_active, ..outcome };
+                prints
+            }
+            None => voices_by_tag(&facts, &analysis),
+        };
+        if !prints.is_empty() {
+            let matched = query(host.db().as_ref(), |c| store_and_match(c, &facts, meeting_id, &prints)).ok_or_else(db_gone)?.unwrap_or_else(warn);
+            if outcome.kind == Kind::NothingToChange {
+                outcome.kind = Kind::Voices;
+                outcome.speakers = prints.len();
+            }
+            outcome.recognized = matched.0;
+            outcome.suggested = matched.1;
+        }
+    }
+    host.finished(&outcome);
     ctx.progress(1.0, phase::DONE);
     Ok(meeting_id.to_string())
 }

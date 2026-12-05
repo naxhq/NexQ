@@ -1,5 +1,5 @@
 // Settings > Audio & Devices: what NexQ hears on each side of a meeting and which engine writes it down.
-// Two panels, You (left) and Them (right), then Speakers, recording, echo cancellation and the levels.
+// Two panels, You (left) and Them (right), then recording, echo cancellation and the levels. Speakers and People have their own page.
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useConfigStore } from "../stores/configStore";
@@ -46,8 +46,6 @@ import {
   Info,
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
-import { SpeakersCard } from "./SpeakersCard";
-import { PeopleSection } from "./PeopleSection";
 import { ThemListenTo } from "./ThemListenTo";
 import { AudioLevelsBox } from "./AudioLevelsBox";
 import { changeListenTo, changeThemDevice } from "./listenTo";
@@ -508,10 +506,6 @@ export function MeetingAudioSettings() {
           onChange={(updates) => updateParty("them", updates)}
         />
       </div>
-
-      {/* ── Speakers: one card for Deepgram and this PC alike ── */}
-      <SpeakersCard />
-      <PeopleSection />
 
       {/* ── Recording Toggle ── */}
       <div className="rounded-xl border border-border/20 bg-card/40 px-4">

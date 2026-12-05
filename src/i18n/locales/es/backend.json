@@ -63,6 +63,7 @@
     "micFailed": "No se pudo capturar tu micrófono ({{reason}}). La otra parte se sigue transcribiendo.",
     "micReplaced": "Tu micrófono \"{{device}}\" no está disponible, así que NexQ usa el micrófono predeterminado.",
     "perAppNeedsWindows11": "Requiere Windows 11.",
+    "perAppNotOnLinux": "El audio por aplicación todavía no está disponible en Linux.",
     "perAppNotOnMac": "El audio por aplicación todavía no está disponible en macOS.",
     "perAppUnavailable": "Capturar el audio de una sola aplicación no está disponible en este PC ({{reason}}), así que NexQ captura todo el audio del sistema.",
     "recoveredDual": "Ahora se usa {{device}} para ti y para la otra parte.",
@@ -297,7 +298,8 @@
     "phaseTranscribing": "Transcribiendo",
     "unexpected": "NexQ tuvo un problema inesperado mientras trabajaba en esto.",
     "untitledRecording": "Grabación",
-    "waitingForMeeting": "Esperando a que termine tu reunión"
+    "waitingForMeeting": "Esperando a que termine tu reunión",
+    "phaseRecognizing": "Reconociendo personas"
   },
   "library": {
     "copyFailed": "No se pudo copiar el archivo a la biblioteca: {{reason}}",
@@ -640,6 +642,8 @@
     "readFailed": "No se pudieron leer tus fuentes.",
     "saveFailed": "No se pudieron guardar tus fuentes.",
     "secretSaveFailed": "No se pudo guardar un secreto en el Administrador de credenciales de Windows: {{reason}}",
+    "secretSaveFailedLinux": "No se pudo guardar un secreto en el llavero del sistema (Secret Service): {{reason}}",
+    "secretSaveFailedMac": "No se pudo guardar un secreto en el Llavero de macOS: {{reason}}",
     "serverNoCommand": "El servidor \"{{name}}\" necesita un \"command\" (o una \"url\" http).",
     "serverNoUrl": "Al servidor \"{{name}}\" le falta su \"url\".",
     "serverNotObject": "El servidor \"{{name}}\" debe ser un objeto.",
@@ -670,7 +674,8 @@
     "noTranscript": "Esta reunión no tiene transcripción.",
     "nothingToPlace": "No quedan líneas a las que asignar un hablante: son tuyas, las nombraste tú o las cambiaste tú.",
     "recordingGone": "La grabación de esta reunión ya no existe, así que no se pueden encontrar sus hablantes.",
-    "recordingUnreadable": "NexQ no pudo leer la grabación: {{reason}}"
+    "recordingUnreadable": "NexQ no pudo leer la grabación: {{reason}}",
+    "memoryOff": "Activa «Reconocer a las personas que he nombrado» en Ajustes para usar esto."
   },
   "stealth": {
     "changeFailedHidden": "No se pudo cambiar la visibilidad al compartir pantalla ({{window}}: {{reason}}). NexQ sigue oculto al compartir pantalla.",

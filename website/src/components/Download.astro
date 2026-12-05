@@ -1,6 +1,6 @@
 ---
 /**
- * #download: two builds, one wave. Both buttons go to the latest release page (no direct asset
+ * #download: three builds, one wave. Both buttons go to the latest release page (no direct asset
  * URLs, which change with every version). The visitor's platform is highlighted by
  * scripts/dl-detect.ts; without JS Windows keeps the blue button.
  */
@@ -45,7 +45,7 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
           </a>
         </article>
 
-        <!-- src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Intel Macs and Linux are not supported yet" -->
+        <!-- src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Which platforms are supported?" -->
         <article class="dl-card dl-card--mac" aria-labelledby="dl-mac">
           <div class="dl-head">
             <Icon name="apple" class="h-7 w-7" />
@@ -66,6 +66,36 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
           <a href={RELEASES_LATEST} class="btn-ghost dl-btn" data-dl-btn="mac">
             <Icon name="download" class="h-[18px] w-[18px]" />
             Download for Mac
+          </a>
+        </article>
+
+        <!-- src: README.md "Quick start" (Linux x86_64 beta: glibc 2.39 or newer, AppImage, .deb, .rpm, only the AppImage updates itself, PipeWire and a Secret Service); docs/user-guide/getting-started.md "Linux (beta)" -->
+        <article class="dl-card dl-card--linux" aria-labelledby="dl-linux">
+          <div class="dl-head">
+            <Icon name="terminal" class="h-7 w-7" />
+            <h3 id="dl-linux" class="dl-title">Linux</h3>
+            <span class="tag">Beta</span>
+            <span class="dl-here">Your system</span>
+          </div>
+          <p class="dl-spec">x86_64. Ubuntu 24.04+, Debian 13+, Fedora 40+ (glibc 2.39 or newer).</p>
+          <ul class="dl-list">
+            <li>
+              On the release page, pick the <code class="dl-file">.AppImage</code>, the <code class="dl-file">.deb</code>
+              (Debian, Ubuntu) or the <code class="dl-file">.rpm</code> (Fedora, openSUSE).
+            </li>
+            <li>
+              For the AppImage, make it executable and start it:
+              <code class="dl-code">chmod +x NexQ_*.AppImage</code>
+              Only the AppImage updates itself. A .deb or .rpm updates when you install the newer package.
+            </li>
+            <li>
+              NexQ needs PipeWire for the other side of the call and a keyring (GNOME Keyring or KWallet) for your API keys.
+              Meeting detection and Hide from screen share are not on Linux yet.
+            </li>
+          </ul>
+          <a href={RELEASES_LATEST} class="btn-ghost dl-btn" data-dl-btn="linux">
+            <Icon name="download" class="h-[18px] w-[18px]" />
+            Download for Linux
           </a>
         </article>
       </div>
@@ -146,11 +176,13 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
     color: hsl(var(--foreground));
   }
   .dl[data-os='windows'] .dl-card--windows .dl-here,
-  .dl[data-os='mac'] .dl-card--mac .dl-here {
+  .dl[data-os='mac'] .dl-card--mac .dl-here,
+  .dl[data-os='linux'] .dl-card--linux .dl-here {
     visibility: visible;
   }
   .dl[data-os='windows'] .dl-card--windows,
-  .dl[data-os='mac'] .dl-card--mac {
+  .dl[data-os='mac'] .dl-card--mac,
+  .dl[data-os='linux'] .dl-card--linux {
     background-color: hsl(var(--card));
   }
   .dl-spec {
@@ -260,6 +292,12 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
       border-top: 0;
       border-left: 1px solid hsl(var(--border));
     }
+    /* Two cards a row from 768px: Linux takes the row under them until three fit (1024px). */
+    .dl-card + .dl-card--linux {
+      grid-column: 1 / -1;
+      border-left: 0;
+      border-top: 1px solid hsl(var(--border));
+    }
     .dl-btn {
       width: auto;
     }
@@ -271,6 +309,17 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
     }
     .dl-wave .nx-wave {
       --wave-h: 5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .dl-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .dl-card + .dl-card--linux {
+      grid-column: auto;
+      border-top: 0;
+      border-left: 1px solid hsl(var(--border));
     }
   }
 

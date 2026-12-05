@@ -638,7 +638,7 @@ export interface DeepgramConfig {
 }
 
 /**
- * Telling the people on the other side apart (Settings > Audio & Devices > Speakers). Names voices on
+ * Telling the people on the other side apart (Settings > Speakers & People). Names voices on
  * Them / the Room as Speaker 1, 2, ...; You is always You. Off by default.
  */
 export interface SpeakersSetting {
@@ -710,6 +710,8 @@ export interface SpeakerPeople {
 export interface PersonResolution {
   enabled: boolean;
   has_print: boolean;
+  /** The name could be a person's (not "Speaker 2", not "You"): without a voice signature "Find this voice" is offered. */
+  can_learn?: boolean;
   candidates: PersonCandidate[];
   auto_link: string | null;
 }
@@ -2529,12 +2531,19 @@ export interface BriefSource {
   start_ms: number | null;
 }
 
-/** A short sheet of facts about what is being discussed now. */
+/** A topic card: what is being discussed, the one line to remember about it, and a few facts from the workspace. */
 export interface BriefSheet {
+  /** The topic's name. */
   now: string;
+  /** The one line to remember about the topic; empty when the model gave none that held up. */
+  takeaway?: string;
+  /** Which topic this is (1, 2, 3... for the meeting). A refresh of the same topic keeps it. Absent or 0 on a sheet saved before topics had ids. */
+  topic_id?: number;
   facts: BriefFact[];
   earlier: string[];
   generated_at: number;
+  /** Only on what `get_meeting_brief` returns: the topics of this meeting that are over, newest first. */
+  history?: BriefSheet[];
 }
 
 export type BriefStatus = NotetakerStatus;
@@ -2572,6 +2581,8 @@ export interface BriefSheetEvent {
   /** True while a topic change has hidden the old sheet and no new one is here yet. */
   hidden?: boolean;
   sheet: BriefSheet | null;
+  /** The topics of this meeting that are over, newest first (at most 12). */
+  history?: BriefSheet[];
 }
 
 // -- Memory ------------------------------------------------------------------------------
@@ -2817,6 +2828,8 @@ export interface JobView {
   /** It runs on this PC; a cloud job sends the audio to its provider. */
   local: boolean;
   workspace_id: string | null;
+  /** A "Recognize people" job (a `speakers` job that matches the voices with people). */
+  recognize?: boolean;
 }
 
 /** Mirrors `MediaInfo` in src-tauri/src/import/decode.rs. */
@@ -2940,8 +2953,8 @@ export interface SpeakersInfo {
   reason: string | null;
   reason_code?: string | null;
   reason_params?: Record<string, unknown> | null;
-  /** "find" (the lines get speakers) or "voices" (the lines keep theirs; only the voices are worked out). */
-  mode: "find" | "voices";
+  /** "find" (the lines get speakers), "voices" (the lines keep theirs; only the voices are worked out) or "recognize". */
+  mode: "find" | "voices" | "recognize";
   running_job: string | null;
 }
 
@@ -2955,6 +2968,12 @@ export interface SpeakersFound {
   version_id: string | null;
   /** The new transcript is the one in use. */
   active: boolean;
+  /** The job was "Recognize people". */
+  recognize?: boolean;
+  /** Recognize people: speakers a remembered person was matched with. */
+  recognized?: number;
+  /** Recognize people: speakers a person was suggested for ("Alice?"). */
+  suggested?: number;
 }
 
 /** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */

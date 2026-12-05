@@ -14,6 +14,9 @@ import { KeyActionTip } from "./KeyActionTip";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useMemoryStore } from "../memory/memoryStore";
 import { isUnfiledHome } from "../workspace/unfiled";
+import { useConfigStore } from "../stores/configStore";
+import { speakerMemoryWanted } from "../lib/speakers";
+import { openPeopleSettings } from "../settings/peopleSettings";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -36,6 +39,8 @@ interface MeetingCardProps {
   onSummarize?: (meetingId: string) => void | Promise<void>;
   /** Ask for memory suggestions from a past meeting. Without it the menu has no such item. The list asks first when the meeting is kept out of AI. */
   onSuggestMemory?: (meeting: MeetingSummary) => void | Promise<void>;
+  /** Match the voices of a past meeting with the people you named. Without it the menu has no such item. */
+  onRecognizePeople?: (meetingId: string) => void | Promise<void>;
 }
 
 type Tone = "primary" | "success" | "warning" | "info" | "muted";
@@ -91,9 +96,11 @@ export function MeetingCard({
   onSetPrivate,
   onSummarize,
   onSuggestMemory,
+  onRecognizePeople,
 }: MeetingCardProps) {
   const t = useT("launcher");
   // one memory suggestion runs at a time in a workspace
+  const recognizeOn = useConfigStore((s) => speakerMemoryWanted(s.speakers));
   const memoryBusy = useMemoryStore((s) => s.suggest[meeting.workspace_id ?? "general"]?.status === "running");
   const scenario = useScenarioStore((s) =>
     meeting.ai_scenario ? scenarioDisplayName(meeting.ai_scenario, s.customScenarios) : null
@@ -254,6 +261,28 @@ export function MeetingCard({
                 onSelect: () => void onSuggestMemory(meeting),
               } satisfies MenuItemSpec;
             })(),
+          ]
+        : []),
+      // The voices stay on this PC, so a meeting kept out of AI is offered too. Off: the item says why, and the next one opens the setting.
+      ...(onRecognizePeople
+        ? [
+            {
+              id: "recognize-people",
+              label: t("card.recognizePeople"),
+              help: t(!recognizeOn ? "card.help.recognizePeopleOff" : isLive ? "card.help.recognizePeopleLive" : "card.help.recognizePeople"),
+              disabled: !recognizeOn || isLive,
+              onSelect: () => void onRecognizePeople(meeting.id),
+            } satisfies MenuItemSpec,
+            ...(!recognizeOn
+              ? [
+                  {
+                    id: "recognize-people-settings",
+                    label: t("card.openSettings"),
+                    help: t("card.help.openSettings"),
+                    onSelect: () => openPeopleSettings(),
+                  } satisfies MenuItemSpec,
+                ]
+              : []),
           ]
         : []),
       ...(onSetPrivate

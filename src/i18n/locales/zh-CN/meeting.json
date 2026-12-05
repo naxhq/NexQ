@@ -287,7 +287,20 @@
       "newPerson": "新的人",
       "newPersonHelp": "这是另一个 {{name}}。将添加一个新的人。",
       "which": "是哪位 {{name}}？",
-      "dismiss": "取消重命名"
+      "dismiss": "取消重命名",
+      "remember": "记住 {{name}} 的声音吗？",
+      "rememberHelp": "在此电脑上保存 {{name}} 的简短声纹，让其他会议能认出此人。声纹不会发送到任何地方。",
+      "rememberYes": "记住",
+      "update": "用本次会议更新 {{name}} 的声音吗？",
+      "updateHelp": "将本次会议中的声音加入 NexQ 已知的 {{name}} 的声纹。每个人最多保留 8 条。",
+      "updateYes": "更新",
+      "notNow": "暂不",
+      "notNowHelp": "保留名称，不学习任何内容。",
+      "noPrint": "NexQ 还没有此发言人在本次会议中的声音。",
+      "findVoice": "查找这个声音",
+      "findVoiceHelp": "在此电脑上听取录音并分析本会议中的声音。数据不会离开此电脑。",
+      "finding": "正在查找这个声音",
+      "notFound": "NexQ 在录音中没有找到这个声音。"
     }
   },
   "findSpeakers": {
@@ -313,5 +326,17 @@
     "resultVoices": "已计算出声音。它们会与你命名过的人对应。",
     "resultSingle": "此录音中只找到一个声音，因此没有任何改变。",
     "resultNothing": "无需任何改变。"
+  },
+  "recognize": {
+    "title": "识别人员",
+    "description": "在此电脑上分析每位发言人的声音，并与你命名过的人匹配。",
+    "action": "识别人员",
+    "tip": "将本会议中的声音与你命名过的人匹配。你已命名的发言人保持原名。",
+    "help": "使用发言人模型在此电脑上运行，录音不会离开本机。本会议中的声音会与你之前命名过的人匹配。你已命名的发言人保持原名。如果会议还没有发言人，NexQ 也会区分他们，并保存为“版本”中的新转写文本。",
+    "offReason": "请先在设置中开启“识别我命名过的人”。",
+    "openSettings": "打开设置",
+    "openSettingsTip": "打开设置，你可以在那里开启“识别我命名过的人”。",
+    "working": "正在识别人员",
+    "stopped": "人员识别已停止"
   }
 }

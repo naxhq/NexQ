@@ -6,7 +6,7 @@
 use crate::ai_runs::AiPurpose;
 use crate::live_brief::engine::{BriefConfig, BriefEngine, BriefLine, BriefSink, BriefSnapshot, BriefStatus, BriefStore};
 use crate::live_brief::search::{LocalSearch, Passage};
-use crate::live_brief::sheet::{Sheet, SheetHolder, SheetView};
+use crate::live_brief::sheet::{PastTopic, Sheet, SheetHolder, SheetView};
 use crate::live_common::{Clock, LlmCall};
 use crate::user_error::UserError;
 use crate::live_runtime::db::{LiveDb, LiveScope};
@@ -161,6 +161,8 @@ pub fn split_passage_id(id: &str) -> Option<(&str, &str, Option<i64>)> {
 pub fn sheet_to_contract(sheet: &Sheet, generated_at: i64) -> Value {
     json!({
         "now": sheet.now,
+        "takeaway": sheet.takeaway,
+        "topic_id": sheet.topic_id,
         "facts": sheet.facts.iter().map(|f| {
             let parsed = split_passage_id(&f.source_id);
             // A fact whose source cannot be named lists no source, so the panel shows a label, not a button.
@@ -179,6 +181,19 @@ pub fn sheet_to_contract(sheet: &Sheet, generated_at: i64) -> Value {
         "earlier": sheet.earlier,
         "generated_at": generated_at,
     })
+}
+
+/// The topics that are over, newest first, each as a sheet with the time it was made. For the screen only.
+pub fn history_to_contract(history: &[PastTopic]) -> Value {
+    Value::Array(history.iter().map(|t| sheet_to_contract(&t.sheet, t.at_ms as i64)).collect())
+}
+
+/// What `get_meeting_brief` returns for a running brief: the sheet, with the topics that are over under `history`
+/// (so a window opened late still shows them).
+pub fn sheet_with_history(sheet: &Sheet, history: &[PastTopic], generated_at: i64) -> Value {
+    let mut v = sheet_to_contract(sheet, generated_at);
+    v["history"] = history_to_contract(history);
+    v
 }
 
 /// How often the meeting's notes are read again for the brief.
@@ -293,7 +308,12 @@ impl Actor {
             self.last_rev = Some(v.rev);
             if !self.discarded.load(Ordering::SeqCst) {
                 // `hidden`: a topic change hid the old sheet and no new one is here yet (the panel says it is looking).
-                let payload = json!({"meeting_id": self.p.meeting_id, "hidden": v.hidden, "sheet": v.sheet.as_ref().map(|s| sheet_to_contract(s, self.p.clock.now_ms() as i64))});
+                let payload = json!({
+                    "meeting_id": self.p.meeting_id,
+                    "hidden": v.hidden,
+                    "sheet": v.sheet.as_ref().map(|s| sheet_to_contract(s, self.p.clock.now_ms() as i64)),
+                    "history": history_to_contract(&v.history),
+                });
                 self.p.emitter.emit("brief_sheet", payload);
             }
         }
@@ -402,7 +422,8 @@ impl Actor {
                 self.quitting = true;
             }
             BriefCmd::Get(reply) => {
-                let _ = reply.send(json!(self.engine.view().sheet.as_ref().map(|s| sheet_to_contract(s, self.p.clock.now_ms() as i64))));
+                let view = self.engine.view();
+                let _ = reply.send(json!(view.sheet.as_ref().map(|s| sheet_with_history(s, &view.history, self.p.clock.now_ms() as i64))));
             }
         }
     }
@@ -418,6 +439,10 @@ impl Actor {
     async fn maybe_run(&mut self, rx: &mut mpsc::UnboundedReceiver<BriefCmd>) -> bool {
         // What the request is built from is read first; if either changed when
         // the answer comes, the answer is dropped without being looked at.
+        // A meeting kept out of AI sends nothing, whatever it was when the brief started: no search, no prompt.
+        if self.p.db.meeting_ai_private(&self.p.meeting_id) {
+            return true;
+        }
         let counter0 = self.shared.counter.load(Ordering::SeqCst);
         let gen0 = (self.p.generation)(&self.p.meeting_id, true);
         self.swap.set_expected(Some(gen0));
@@ -427,7 +452,7 @@ impl Actor {
         // the workspace's switch is read again before every run: off (or a new scope) means this prompt is never sent
         let before = self.engine.scope();
         self.refresh_scope();
-        if self.quitting || self.engine.scope() != before {
+        if self.quitting || self.engine.scope() != before || self.p.db.meeting_ai_private(&self.p.meeting_id) {
             self.engine.abort(prep);
             return !self.quitting;
         }

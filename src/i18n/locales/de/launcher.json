@@ -41,10 +41,16 @@
       "rename": "Ändert den Titel dieses Meetings. Mit Enter speichern, mit Escape abbrechen.",
       "addFavorite": "Merkt dieses Meeting als Favorit vor, damit Sie es schnell wiederfinden.",
       "removeFavorite": "Entfernt dieses Meeting aus Ihren Favoriten. Das Meeting selbst bleibt erhalten.",
-      "keepOutOfAiLive": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist."
+      "keepOutOfAiLive": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist.",
+      "recognizePeople": "Ermittelt auf diesem PC die Stimme jedes Sprechers und ordnet sie den Personen zu, die Sie benannt haben. Von Ihnen benannte Sprecher behalten ihre Namen.",
+      "recognizePeopleOff": "Schalten Sie zuerst in den Einstellungen „Von mir benannte Personen erkennen“ ein. Nutzen Sie dafür „Einstellungen öffnen“ in diesem Menü.",
+      "recognizePeopleLive": "Verfügbar, wenn das Meeting beendet ist.",
+      "openSettings": "Öffnet die Einstellungen, in denen Sie „Von mir benannte Personen erkennen“ einschalten können."
     },
     "summarize": "Zusammenfassen",
-    "suggestMemory": "Für Gedächtnis vorschlagen"
+    "suggestMemory": "Für Gedächtnis vorschlagen",
+    "recognizePeople": "Personen erkennen",
+    "openSettings": "Einstellungen öffnen"
   },
   "import": {
     "form": {

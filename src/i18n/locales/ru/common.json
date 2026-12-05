@@ -84,5 +84,17 @@
     "copy": "Копировать",
     "paste": "Вставить",
     "selectAll": "Выделить всё"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "в диспетчере учётных данных Windows",
+      "mac": "в связке ключей macOS",
+      "linux": "в системной связке ключей (Secret Service)"
+    },
+    "from": {
+      "windows": "из диспетчера учётных данных Windows",
+      "mac": "из связки ключей macOS",
+      "linux": "из системной связки ключей (Secret Service)"
+    }
   }
 }

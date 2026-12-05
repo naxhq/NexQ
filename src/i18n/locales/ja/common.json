@@ -72,5 +72,17 @@
     "copy": "コピー",
     "paste": "貼り付け",
     "selectAll": "すべて選択"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "Windowsの資格情報マネージャー",
+      "mac": "macOSのキーチェーン",
+      "linux": "システムのキーリング（Secret Service）"
+    },
+    "from": {
+      "windows": "Windowsの資格情報マネージャー",
+      "mac": "macOSのキーチェーン",
+      "linux": "システムのキーリング（Secret Service）"
+    }
   }
 }

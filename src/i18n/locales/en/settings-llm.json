@@ -67,7 +67,7 @@
     "title": "API Key",
     "label": "API key",
     "description": "Stored securely in your system keychain",
-    "help": "The key is kept in Windows Credential Manager, never in a settings file, and is sent only to {{provider}}. It is saved when you leave the box.",
+    "help": "The key is kept {{store}}, never in a settings file, and is sent only to {{provider}}. It is saved when you leave the box.",
     "default": "Empty",
     "placeholder": "Enter {{provider}} API key",
     "show": "Show API key",

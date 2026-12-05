@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "API Key",
     "labelOptional": "API key for this server (optional)",
-    "help": "Your key for this provider. It is kept in Windows Credential Manager on this PC, and Save & Test checks it before it is saved.",
-    "helpOptional": "Only needed if your server asks for one. It is kept in Windows Credential Manager on this PC.",
+    "help": "Your key for this provider. It is kept {{store}} on this PC, and Save & Test checks it before it is saved.",
+    "helpOptional": "Only needed if your server asks for one. It is kept {{store}} on this PC.",
     "default": "Not set",
     "show": "Show API key",
     "hide": "Hide API key",
@@ -258,7 +258,9 @@
       "label": "Model",
       "help": "Which Deepgram model transcribes you. Newer models are more accurate and some cost a little more; the Flux models also notice when a speaker is done.",
       "default": "Nova 3",
-      "option": "{{description}} · {{price}}",
+      "tier": {
+        "latest": "Latest"
+      },
       "desc": {
         "nova-3": "Best accuracy, latest model",
         "flux-general-en": "Knows when a speaker is done, so Auto-Answer replies at once (English)",
@@ -317,10 +319,6 @@
         "slow": "2000ms (slow)",
         "ms": "{{value}}ms"
       }
-    },
-    "advanced": {
-      "show": "Advanced Settings",
-      "help": "Shows or hides the rarely needed Deepgram options."
     },
     "numerals": {
       "label": "Numerals",

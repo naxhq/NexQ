@@ -29,6 +29,7 @@ import {
 } from "../../lib/cliAgents";
 import { ProviderLogo } from "../icons/ProviderLogos";
 import { useT } from "../../i18n";
+import { useSecretStore } from "../../lib/secretStore";
 import { HelpTip } from "../../ui";
 import type { LLMProviderType, ModelInfo } from "../../lib/types";
 import {
@@ -92,6 +93,7 @@ export function LLMSetupStep({
   lmStudioModels,
 }: LLMSetupStepProps) {
   const t = useT("wizard");
+  const secretStore = useSecretStore();
   const llmProvider = useConfigStore((s) => s.llmProvider);
   const llmModel = useConfigStore((s) => s.llmModel);
   const activateLLMProvider = useConfigStore((s) => s.activateLLMProvider);
@@ -521,7 +523,7 @@ export function LLMSetupStep({
               <label htmlFor="wizard-llm-key" className="text-sm font-medium text-foreground">
                 {t("llm.apiKey")}
               </label>
-              <HelpTip label={t("llm.apiKey")} body={t("llm.apiKeyHelp")} />
+              <HelpTip label={t("llm.apiKey")} body={t("llm.apiKeyHelp", secretStore)} />
             </div>
             <div className="relative">
               <input
@@ -548,7 +550,7 @@ export function LLMSetupStep({
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("llm.keyStored")}
+              {t("llm.keyStored", secretStore)}
             </p>
           </div>
         )}
