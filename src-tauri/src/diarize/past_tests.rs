@@ -352,6 +352,30 @@ fn voices_of_a_tagged_meeting_are_matched_with_remembered_people() {
     assert_eq!(names(&host).iter().find(|n| n.0 == "them:S2").map(|n| n.1.as_str()), Some("Bo"));
 }
 
+/// Rows the person named, no people: what a meeting looks like after "Forget everyone" (the names stay on it).
+fn named_after_forgetting(host: &FakeHost) {
+    row(host, "them:S1", "Alice");
+    row(host, "them:S2", "Bob");
+    memory::forget_everyone(&host.db.lock().unwrap()).unwrap();
+}
+
+fn people_and_prints(host: &FakeHost) -> (usize, i64) {
+    let people = memory::list_people(&host.db.lock().unwrap()).unwrap();
+    (people.len(), people.iter().map(|p| p.positive_prints).sum())
+}
+
+#[test]
+fn match_voices_never_makes_people_from_the_names_on_the_meeting() {
+    let tagged = vec![L("a1", "A one", "Them", Some("S1"), A1), L("b1", "B one", "Them", Some("S2"), B1), L("a2", "A two", "Them", Some("S1"), A2), L("b2", "B two", "Them", Some("S2"), B2)];
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "dg-forgotten", "import", "online", &tagged);
+    named_after_forgetting(&host);
+    run(&host).unwrap();
+    assert_eq!(prints(&host), ["them:S1", "them:S2"], "the voices are stored for this meeting");
+    assert_eq!(people_and_prints(&host), (0, 0), "but nobody is remembered again, and no voice teaches a person");
+    assert_eq!(names(&host), [("them:S1".into(), "Alice".into()), ("them:S2".into(), "Bob".into())], "the names stay");
+}
+
 // ---------------------------------------------------------------- stopping and refusing
 
 #[test]

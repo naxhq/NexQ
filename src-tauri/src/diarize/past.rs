@@ -479,7 +479,8 @@ fn remember(conn: &Connection, facts: &Facts, meeting_id: &str, prints: &BTreeMa
         return Ok(false);
     }
     memory::store_meeting_prints(conn, meeting_id, prints)?;
-    memory::reconcile(conn, meeting_id, &memory::Options { match_speakers: true, in_person: facts.in_person, attendees: facts.attendees.clone() })
+    // A name already on a past meeting is never turned into a person here: people come from a rename or a confirm.
+    memory::reconcile(conn, meeting_id, &memory::Options { match_speakers: true, learn_names: false, in_person: facts.in_person, attendees: facts.attendees.clone() })
 }
 
 /// The voice of each tag of a meeting that keeps its tags, from the utterances that fall inside the lines
