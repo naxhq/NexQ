@@ -845,7 +845,9 @@ mod tests {
         let isolation = Isolation::in_dir(root);
         // Expected paths are joined the way the code joins them, so the test holds on every OS.
         let at = |leaf: &str| root.join(leaf).to_string_lossy().into_owned();
-        let env = opencode_env(&isolation, "{}", "pw-1");
+        // The same kind of password the spawner makes.
+        let pw = uuid::Uuid::new_v4().to_string();
+        let env = opencode_env(&isolation, "{}", &pw);
         let get = |k: &str| env.iter().find(|(key, _)| key == k).map(|(_, v)| v.as_str());
         assert_eq!(get("OPENCODE_CONFIG_CONTENT"), Some("{}"));
         for flag in [
@@ -863,7 +865,7 @@ mod tests {
         // The conversation (meeting text included) is kept in memory only: no database file anywhere.
         assert_eq!(get("OPENCODE_DB"), Some(":memory:"));
         assert!(get("XDG_DATA_HOME").is_none() && get("XDG_STATE_HOME").is_none() && get("XDG_CACHE_HOME").is_none());
-        assert_eq!(get("OPENCODE_SERVER_PASSWORD"), Some("pw-1"));
+        assert_eq!(get("OPENCODE_SERVER_PASSWORD"), Some(pw.as_str()));
         // The default plugins are the sign-in plugins of some providers: not switched off.
         assert!(get("OPENCODE_DISABLE_DEFAULT_PLUGINS").is_none());
         for key in ["OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR", "OPENCODE_PERMISSION", "OPENCODE_EXPERIMENTAL"] {

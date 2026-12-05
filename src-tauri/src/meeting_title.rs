@@ -386,9 +386,10 @@ mod tests {
 
     #[test]
     fn the_prompt_wraps_the_text_and_names_the_call() {
-        let msg = user_message("abc123", "transcript", "You: hello", "Standup \u{2014} Meeting 2026-10-23 15:02");
+        let nonce = crate::prompt_data::new_nonce();
+        let msg = user_message(&nonce, "transcript", "You: hello", "Standup \u{2014} Meeting 2026-10-23 15:02");
         assert!(msg.contains("Standup") && msg.contains("You: hello"));
-        let plain = user_message("abc123", "summary", "Notes", "Meeting 2026-10-23 15:02");
+        let plain = user_message(&nonce, "summary", "Notes", "Meeting 2026-10-23 15:02");
         assert!(!plain.contains("detected in"));
     }
 

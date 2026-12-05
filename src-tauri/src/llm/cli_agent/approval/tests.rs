@@ -224,8 +224,8 @@ fn shown_arguments_hide_secrets_by_key_name_and_are_shown_whole() {
     assert!(display_args(&long).unwrap().contains(&"x".repeat(50_000)));
     assert!(display_args(&json!({"body": "x".repeat(MAX_ARGS_BYTES + 1)})).is_none());
     // Only known secret names are hidden; nothing else.
-    for secret in ["X-Api-Key", "accessToken", "refresh_token", "password", "Authorization", "client_secret", "api_key", "apiKey", "private_key", "Cookie"] {
-        assert!(is_secret_key(secret), "{secret}");
+    for name in ["X-Api-Key", "accessToken", "refresh_token", "password", "Authorization", "client_secret", "api_key", "apiKey", "private_key", "Cookie"] {
+        assert!(is_secret_key(name), "{name}");
     }
     for plain in ["query", "max_tokens", "author", "keyword", "key", "token_count", "monkey", "session_id", "title", "authorName"] {
         assert!(!is_secret_key(plain), "{plain}");
