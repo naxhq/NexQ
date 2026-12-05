@@ -210,6 +210,42 @@ export interface SpeakerIdentity {
   source: SpeakerSource;
   color?: string;
   stats: SpeakerStats;
+  /** Set by speaker memory when the speaker is a person you named before. */
+  person_id?: string;
+  suggested_person_id?: string;
+  /**
+   * Overlay only, never saved: speaker memory matched this speaker with a person while the meeting runs.
+   * The name and color shown are the person's; `placeholder` is what the speaker was called before.
+   */
+  live_match?: LiveMatch;
+  /** Overlay only: "John?", a fair match that waits for a yes or a no. */
+  live_suggestion?: LivePersonRef;
+  /** Overlay only: the user named this speaker, so no match touches it. */
+  typed?: boolean;
+}
+
+/** A person speaker memory matched with a live speaker. */
+export interface LivePersonRef {
+  id: string;
+  name: string;
+  color: string;
+  /** The user's own voice ("You"). */
+  is_self: boolean;
+}
+
+export interface LiveMatch extends LivePersonRef {
+  /** `high`: matched by voice. `confirmed`: the user said yes to "John?". */
+  band: "high" | "confirmed";
+  placeholder: string;
+  placeholder_color?: string;
+}
+
+/** `speaker_person_matched`: a live speaker was matched with a person, offered one, or the offer ended. */
+export interface SpeakerPersonMatchedEvent {
+  speaker_id: string;
+  band: "high" | "mid" | "none";
+  person: LivePersonRef | null;
+  score: number | null;
 }
 
 export interface SpeakerStats {
@@ -609,6 +645,84 @@ export interface SpeakersSetting {
   enabled: boolean;
   /** "Only on this PC": never ask an online service (Deepgram gets diarize=false). Default is "Best available". */
   localOnly: boolean;
+  /**
+   * "Recognize people I've named" (3.5.0): keeps a voice signature on this PC for each person you name, so
+   * the same voice is named again in later meetings. Off by default; a config saved before it reads as off.
+   */
+  recognizePeople: boolean;
+}
+
+// == SPEAKER MEMORY (people you have named) ==
+
+/** One row of Settings > People. */
+export interface PersonInfo {
+  id: string;
+  name: string;
+  color: string;
+  /** The user's own voice: listed first, learned from the microphone of online meetings, kept until "Forget everyone". */
+  is_self: boolean;
+  /** 2, 3... for people who share a name with an earlier person; null for the first. */
+  suffix: number | null;
+  meetings: number;
+  /** Start time of the last meeting the person was in. */
+  last_heard: string | null;
+  positive_prints: number;
+  seconds: number;
+}
+
+export interface PersonMeeting {
+  meeting_id: string;
+  title: string;
+  start_time: string;
+}
+
+export interface PersonRef {
+  id: string;
+  name: string;
+  color: string;
+  /** The user's own voice ("You"). */
+  is_self: boolean;
+}
+
+/** A person a speaker's name might mean ("Same Jack as in ...?"). */
+export interface PersonCandidate {
+  person_id: string;
+  name: string;
+  color: string;
+  /** How alike the voices are, 0 to 1; null when either has no voice signature. */
+  similarity: number | null;
+  last_meeting_title: string | null;
+  last_meeting_date: string | null;
+  meetings: number;
+}
+
+/** What a meeting's speaker is, as far as speaker memory knows. */
+export interface SpeakerPeople {
+  speaker_id: string;
+  person: PersonRef | null;
+  /** "John?": a possible person (a middling voice match). */
+  suggested: PersonRef | null;
+  match_score: number | null;
+  /** Named with a name several people share: pick one. */
+  pending: PersonCandidate[];
+}
+
+export interface PersonResolution {
+  enabled: boolean;
+  has_print: boolean;
+  candidates: PersonCandidate[];
+  auto_link: string | null;
+}
+
+/** How a rename teaches speaker memory. */
+export type PersonChoice =
+  | { kind: "auto" | "new" | "skip" }
+  | { kind: "person"; person_id: string };
+
+export interface RenameOutcome {
+  person_id: string | null;
+  created: boolean;
+  needs_choice: boolean;
 }
 
 // == GROQ CONFIG ==
@@ -929,6 +1043,13 @@ export interface DetectedQuestion {
   confidence: number;
   timestamp_ms: number;
   source: Speaker;
+  /** The event only: diarization tag ("S2") of the person who asked, when their line had one. */
+  speaker_tag?: string;
+  /**
+   * Frontend only: speaker-store key of the person who asked (`them:S2`, `speaker_0`). A key, never a name:
+   * the name is looked up when the card is drawn and when an answer is asked for (see `questionAsker.ts`).
+   */
+  speakerKey?: string | null;
 }
 
 // == CONFIG TYPES ==
@@ -1100,6 +1221,12 @@ export interface GenerateAssistOptions {
    * about a private `pastMeetingId` without it (and refuses it in the background even with it).
    */
   confirmPrivate?: boolean;
+  /**
+   * The person who asked the question being answered, as the speaker store names them now. Leave it out
+   * and a live Assist answer looks the asker up from the question panel (`askedByForRequest`). Never
+   * sent for a past meeting.
+   */
+  askedBy?: string;
 }
 
 /** What a meeting action (summary, action items, bookmarks) is run with after the window asked about a private meeting. */
@@ -2439,9 +2566,11 @@ export interface BriefSettings {
   cap: number;
 }
 
-/** `brief_sheet`: `sheet` is null when a topic change hid the old one. */
+/** `brief_sheet`: `sheet` is null when a topic change hid the old one (`hidden`) or the scope changed. */
 export interface BriefSheetEvent {
   meeting_id: string;
+  /** True while a topic change has hidden the old sheet and no new one is here yet. */
+  hidden?: boolean;
   sheet: BriefSheet | null;
 }
 
@@ -2457,9 +2586,14 @@ export interface MemorySettings {
   effort: string | null;
 }
 
-/** Why the last automatic memory suggestion run of a workspace failed (`get_memory_auto_failure`). */
-export interface MemoryAutoFailure {
+/**
+ * How the last automatic memory suggestion run of a workspace that added nothing ended (`get_memory_auto_run`):
+ * it failed, it was skipped for a reason the person can act on, or it read the meeting and found nothing new.
+ */
+export interface MemoryAutoRun {
   meeting_id: string;
+  /** A note saved by an older version has none: it is a failure. */
+  kind?: "failed" | "skipped" | "nothing_new";
   reason: string;
   /** With `reason`, when it is a sentence NexQ wrote: read it with `codedField`. */
   reason_code?: string;
@@ -2653,7 +2787,7 @@ export interface McpChange {
 
 // == ADD A MEETING FROM A RECORDING, AND JOBS ==
 
-export type JobKind = "import" | "retranscribe";
+export type JobKind = "import" | "retranscribe" | "speakers";
 export type JobStatus = "queued" | "running" | "done" | "failed" | "interrupted" | "cancelled";
 
 /** Mirrors `JobView` in src-tauri/src/jobs/engine.rs (also the payload of the `job_progress` event). */
@@ -2798,6 +2932,29 @@ export interface RetranscribeInfo {
   /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
   layout: string;
   running_job: string | null;
+}
+
+/** Mirrors `SpeakersInfo` in src-tauri/src/commands/speakers_job_commands.rs. */
+export interface SpeakersInfo {
+  available: boolean;
+  reason: string | null;
+  reason_code?: string | null;
+  reason_params?: Record<string, unknown> | null;
+  /** "find" (the lines get speakers) or "voices" (the lines keep theirs; only the voices are worked out). */
+  mode: "find" | "voices";
+  running_job: string | null;
+}
+
+/** The payload of the `speakers_found` event (`Outcome` in src-tauri/src/diarize/past.rs). */
+export interface SpeakersFound {
+  meeting_id: string;
+  title: string;
+  kind: "new_version" | "voices" | "single_speaker" | "nothing_to_change";
+  speakers: number;
+  lines: number;
+  version_id: string | null;
+  /** The new transcript is the one in use. */
+  active: boolean;
 }
 
 /** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */

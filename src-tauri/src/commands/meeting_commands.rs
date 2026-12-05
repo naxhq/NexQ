@@ -1317,6 +1317,7 @@ pub async fn append_transcript_segment(
 pub async fn save_meeting_speakers(
     meeting_id: String,
     speakers_json: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let db = state
@@ -1331,8 +1332,25 @@ pub async fn save_meeting_speakers(
     let speakers: Vec<MeetingSpeaker> = serde_json::from_str(&speakers_json)
         .map_err(UserError::internal)?;
 
-    meetings::save_meeting_speakers(db.connection(), &meeting_id, &speakers)
-        .map_err(UserError::db_write)
+    let memory_on = state.speaker_memory.load(std::sync::atomic::Ordering::Relaxed);
+    meetings::save_meeting_speakers_learning(db.connection(), &meeting_id, &speakers, memory_on)
+        .map_err(UserError::db_write)?;
+
+    // Speaker memory: names typed in the overlay become people now that the rows are saved
+    // (the pass after the meeting may have run before this save, or may run after it).
+    if memory_on {
+        match crate::diarize::memory::after_speakers_saved(db.connection(), &meeting_id) {
+            Ok(true) => {
+                let _ = tauri::Emitter::emit(&app, "meeting_speakers_updated", serde_json::json!({ "meeting_id": meeting_id }));
+            }
+            Ok(false) => {}
+            Err(e) => log::warn!("Speaker memory: could not link the saved speakers of {meeting_id}: {e}"),
+        }
+    }
+    drop(db);
+    // The search index writes the meeting's passages with these names: read the meeting again.
+    crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
+    Ok(())
 }
 
 #[command]
@@ -1538,8 +1556,15 @@ pub async fn rename_speaker(
         .lock()
         .map_err(|_| UserError::busy())?;
 
-    meetings::rename_speaker(db.connection(), &meeting_id, &speaker_id, &new_name)
-        .map_err(UserError::db_write)
+    // With speaker memory off this is the plain rename. With it on, the voice teaches a person when
+    // that is unambiguous (the Speakers tab asks first when it is not: `rename_speaker_as`).
+    let memory = state.speaker_memory.load(std::sync::atomic::Ordering::Relaxed);
+    crate::diarize::memory::rename_and_learn(db.connection(), memory, &meeting_id, &speaker_id, &new_name, &crate::diarize::memory::Choice::Auto)
+        .map_err(UserError::db_write)?;
+    drop(db);
+    // The search index writes the meeting's passages with the speakers' names: read the meeting again.
+    crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
+    Ok(())
 }
 
 #[cfg(test)]

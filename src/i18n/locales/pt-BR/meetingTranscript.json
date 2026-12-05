@@ -168,7 +168,8 @@
     "empty": "Esta reunião ainda não tem transcrição salva.",
     "deleteTitle": "Excluir esta transcrição?",
     "deleteBody": "\"{{label}}\" e as edições feitas nela serão removidas de vez. A gravação e a transcrição em uso não são afetadas.",
-    "deleteConfirm": "Excluir transcrição"
+    "deleteConfirm": "Excluir transcrição",
+    "originSpeakers": "Falantes encontrados a partir da gravação"
   },
   "help": {
     "showOriginal": "Mostra cada linha como foi dita, com as suas edições postas de lado. Desative para ver suas edições de novo.",

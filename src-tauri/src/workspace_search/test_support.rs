@@ -29,6 +29,17 @@ CREATE TABLE IF NOT EXISTS transcript_segments (
     confidence REAL NOT NULL DEFAULT 0.0,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS meeting_speakers (
+    id TEXT PRIMARY KEY NOT NULL,
+    meeting_id TEXT NOT NULL,
+    speaker_id TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'mic',
+    color TEXT,
+    segment_count INTEGER,
+    word_count INTEGER,
+    talk_time_ms INTEGER
+);
 ";
 
 pub fn migrate(conn: &mut Connection) {

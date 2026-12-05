@@ -133,7 +133,6 @@
       "resetTip": "Den integrierten Prompt wiederherstellen"
     },
     "sources": {
-      "title": "Kontextquellen",
       "transcript": {
         "label": "Transkript",
         "help": "Fügt das aktuelle Gespräch zum Prompt dieser Aktion hinzu. Schalten Sie es für eine Aktion aus, die das Meeting nicht sehen soll."

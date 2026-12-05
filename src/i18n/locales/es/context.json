@@ -212,9 +212,11 @@
       "suggestFailed": "No se pudieron obtener sugerencias: {{error}}",
       "suggestFailedHint": "Comprueba el modelo de IA en Configuración y vuelve a intentarlo desde la reunión.",
       "autoFailed": "Las sugerencias automáticas después de {{meeting}} no funcionaron",
-      "autoFailedAbout": "las sugerencias automáticas fallidas",
-      "autoFailedInfo": "NexQ sugiere elementos de memoria por sí mismo después de una reunión cuando está activado sugerir después de las reuniones. El último intento falló por el motivo indicado y no se agregó nada. Aun así, puedes pedir sugerencias manualmente desde la reunión. Esta nota desaparece cuando un intento automático posterior funciona.",
-      "autoFailedDismissHelp": "Oculta esta nota. Solo vuelve si falla otro intento automático.",
+      "autoSkipped": "Se omitieron las sugerencias automáticas de {{meeting}}",
+      "autoNothingNew": "Las sugerencias automáticas leyeron {{meeting}}: nada nuevo",
+      "autoNoteAbout": "la última ejecución de sugerencias automáticas",
+      "autoNoteInfo": "NexQ sugiere elementos de memoria por sí mismo después de una reunión cuando las sugerencias tras las reuniones están activadas. Esta nota dice cómo terminó el último intento automático cuando no añadió nada: no funcionó, se omitió por el motivo indicado, o leyó la reunión y no encontró nada nuevo. Siempre puedes pedir sugerencias tú mismo desde la reunión. La nota desaparece cuando un intento automático posterior añade sugerencias.",
+      "autoNoteDismissHelp": "Oculta esta nota. Solo vuelve a aparecer tras otro intento automático que no añada nada.",
       "dismiss": "Descartar",
       "none": "No se encontró nada nuevo que recordar en esa reunión.",
       "suggestions": "Sugerencias",
@@ -261,6 +263,8 @@
       "waiting_other": "{{count}} sugerencias esperando en la memoria de este espacio de trabajo",
       "nothingNew": "No se encontró nada nuevo que recordar en esta reunión",
       "failed": "No se pudieron obtener sugerencias: {{error}}",
+      "busy": "Ya se está ejecutando otra sugerencia de memoria en este espacio de trabajo. Espera a que termine.",
+      "started": "Leyendo la reunión en busca de cosas que valga la pena recordar",
       "help": "Lee esta reunión con tu modelo de IA y sugiere datos para recordar en este espacio de trabajo. Esperan en su Memoria hasta que los guardes o los descartes. Si la reunión está fuera de la IA, NexQ pregunta antes.",
       "modelHelp": "Elige el modelo de IA que lee las reuniones para las sugerencias de memoria."
     }

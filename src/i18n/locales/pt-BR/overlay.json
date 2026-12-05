@@ -361,11 +361,14 @@
     "answered": "Respondida",
     "assist": "Ajudar",
     "dismiss": "Dispensar pergunta",
+    "askedBy": "{{name}} perguntou",
+    "askerTitle": "Quem perguntou",
     "stillRunning": "Outra resposta ainda está em andamento",
     "generateFailed": "Não foi possível gerar a resposta da IA",
     "help": {
       "assist": "Responde a esta pergunta usando a transcrição recente. Clicar na pergunta faz o mesmo.",
-      "dismiss": "Remove esta pergunta da lista. Isso não interrompe uma resposta que já está em andamento."
+      "dismiss": "Remove esta pergunta da lista. Isso não interrompe uma resposta que já está em andamento.",
+      "asker": "A pessoa que fez esta pergunta. O nome acompanha o falante: se você o renomear na transcrição, ele muda aqui também. O NexQ também diz à IA quem perguntou, para a resposta combinar com essa pessoa."
     }
   },
   "responseFormat": {
@@ -474,6 +477,15 @@
     "placeholder": "ex.: Professor Silva",
     "save": "Salvar",
     "actuallyThis": "Na verdade, este é…"
+  },
+  "liveNames": {
+    "maybe": "{{name}}?",
+    "maybeHelp": "O NexQ acha que pode ser {{name}}, por uma voz que ele lembra. Responda sim ou não.",
+    "yes": "Sim, é {{name}}",
+    "no": "Não, não é {{name}}",
+    "question": "{{speaker}} é {{name}}?",
+    "recognized": "O NexQ nomeou este falante por uma voz que ele lembra. Renomeie se estiver errado.",
+    "dismissHelp": "Fecha este cartão. A pergunta fica no nome do falante."
   },
   "transcriptPanel": {
     "capturing": "Capturando áudio",

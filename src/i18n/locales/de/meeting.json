@@ -126,13 +126,11 @@
   "summary": {
     "generating": "Zusammenfassung wird erstellt…",
     "cancel": "Abbrechen",
-    "regenerate": "Zusammenfassung neu erstellen",
     "aiGenerated": "KI-generiert",
     "copy": "Kopieren",
     "export": "Exportieren",
     "none": "Noch keine Zusammenfassung",
     "noneHint": "NexQ schreibt mit Ihrem KI-Modell eine Zusammenfassung aus dem Transkript",
-    "generate": "Zusammenfassung erstellen",
     "copied": "In die Zwischenablage kopiert",
     "copyFailed": "Kopieren in die Zwischenablage nicht möglich",
     "summarize": "Zusammenfassen",
@@ -256,7 +254,6 @@
   },
   "help": {
     "export": "Speichert dieses Meeting als Markdown-, Untertitel- oder JSON-Datei.",
-    "regenerateSummary": "Schreibt die Zusammenfassung aus dem Transkript neu. Sie ersetzt die jetzige.",
     "generateSummary": "Schreibt mit Ihrem KI-Modell eine Zusammenfassung dieses Meetings.",
     "aiActions": "Schreiben Sie eine Zusammenfassung, finden Sie Aufgaben oder lassen Sie Lesezeichen vorschlagen, alles aus dem Transkript.",
     "ask": "Sendet Ihre Frage zu diesem Meeting an Ihr KI-Modell. Die Antwort wird mit dem Meeting gespeichert.",
@@ -282,6 +279,45 @@
     "emptyTitle": "Keine Sprecherdaten",
     "emptyBody": "Sprecherdaten erscheinen nach Meetings mit Sprechertrennung",
     "header_one": "{{count}} Sprecher",
-    "header_other": "{{count}} Sprecher"
+    "header_other": "{{count}} Sprecher",
+    "people": {
+      "maybe": "{{name}}?",
+      "maybeHelp": "Diese Stimme ähnelt {{name}}, aber nicht genug, um sicher zu sein.",
+      "yes": "Ja, das ist {{name}}",
+      "no": "Nein, das ist nicht {{name}}",
+      "recognized": "Anhand einer gemerkten Stimme benannt. Benennen Sie um, falls das nicht stimmt.",
+      "same": "Ist das {{name}} aus {{meeting}}?",
+      "sameBefore": "Ist das {{name}} von früher?",
+      "candidateHelp": "Diesen Sprecher mit {{name}} verknüpfen. Die Stimme hilft dann, die Person beim nächsten Mal zu benennen.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "Neue Person",
+      "newPersonHelp": "Das ist eine andere Person namens {{name}}. Eine neue Person wird angelegt.",
+      "which": "Welche Person heißt {{name}}?",
+      "dismiss": "Umbenennen abbrechen"
+    }
+  },
+  "findSpeakers": {
+    "title": "Sprecher unterscheiden",
+    "description": "Hört die Aufnahme auf diesem PC ab und weist jeder Stimme einen Sprecher zu.",
+    "descriptionVoices": "Dieses Meeting hat bereits Sprecher. NexQ kann ihre Stimmen auf diesem PC lernen, um sie mit von Ihnen benannten Personen abzugleichen.",
+    "action": "Sprecher finden",
+    "actionVoices": "Stimmen abgleichen",
+    "tip": "Unterscheidet die Stimmen der Aufnahme auf diesem PC. Das Ergebnis ist ein neues Transkript unter Versionen, Sie können also zurückgehen.",
+    "tipVoices": "Lernt die Stimme jedes Sprechers auf diesem PC und gleicht sie mit von Ihnen benannten Personen ab. Das Transkript ändert sich nicht.",
+    "help": "Läuft auf diesem PC mit dem Sprechermodell, die Aufnahme verlässt ihn also nie. Zeilen der anderen Personen bekommen einen Sprecher. Ihre eigenen Zeilen, von Ihnen benannte Sprecher und von Ihnen geänderte Zeilen bleiben, wie sie sind. Das Ergebnis wird als neues Transkript unter Versionen gespeichert.",
+    "helpVoices": "Läuft auf diesem PC. Das Transkript behält seine Sprecher. Nur ihre Stimmen werden berechnet, damit sie mit von Ihnen benannten Personen abgeglichen werden können.",
+    "working": "Sprecher werden gesucht",
+    "stopped": "Die Sprechersuche wurde angehalten",
+    "cancel": "Abbrechen",
+    "cancelTip": "Hält sofort an. Es wird nichts gespeichert.",
+    "retry": "Wiederholen",
+    "retryTip": "Versucht es von vorn.",
+    "remove": "Entfernen",
+    "removeTip": "Nimmt dies aus der Liste.",
+    "resultNew": "Sprecher gefunden. Das neue Transkript ist in Gebrauch, das frühere bleibt unter Versionen erhalten.",
+    "resultNewKept": "Sprecher gefunden. Das neue Transkript ist unter Versionen gespeichert. Wechsle dorthin, um es zu verwenden.",
+    "resultVoices": "Stimmen berechnet. Sie werden mit den von Ihnen benannten Personen abgeglichen.",
+    "resultSingle": "In dieser Aufnahme wurde nur eine Stimme gefunden, daher hat sich nichts geändert.",
+    "resultNothing": "Es musste nichts geändert werden."
   }
 }

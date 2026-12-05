@@ -67,6 +67,10 @@ pub fn credential_read(provider: &str) -> Result<Option<String>, String> {
 
         match result {
             Ok(()) => {
+                // Windows hands back a record on success; do not trust that blindly.
+                if pcred.is_null() {
+                    return Err(format!("Failed to read credential for {}: empty result", provider));
+                }
                 let cred = &*pcred;
                 let blob_size = cred.CredentialBlobSize as usize;
                 let blob_ptr = cred.CredentialBlob;

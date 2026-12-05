@@ -147,7 +147,7 @@ const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunct
       <div class="nx-still"><BeatFrame beat="a" /></div>
     </article>
 
-    <!-- Beat b: docs/user-guide/configuration.md (AI Actions), interview-copilot.md (question cards) -->
+    <!-- Beat b: docs/user-guide/configuration.md (AI Actions), interview-copilot.md (question cards; 3.5.0: question words in six languages, by each side's transcription language, Chinese and Japanese always), docs/contributing-question-detection.md -->
     <article class="nx-beat" data-beat-id="b" data-t={TIMES.b} data-t0={T0.b} data-hint="A question becomes a card" aria-labelledby="beat-b">
       <p class="eyebrow">{mmss(TIMES.b)}</p>
       <h3 id="beat-b" class="h3">The question, caught.</h3>
@@ -155,6 +155,7 @@ const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunct
         A question from the other side becomes a card, and one click on it gets you an answer.
       </p>
       <ul class="nx-facts">
+        <li>A question without a question mark is caught in English, German, Spanish, French, Brazilian Portuguese and Russian, by each side’s language. Chinese and Japanese too.</li>
         <li>Auto-Answer is off by default and needs Question Detection.</li>
         <li>With it on, NexQ answers after 1.5 seconds of quiet, or as soon as Cartesia or Deepgram Flux hear the speaker finish.</li>
       </ul>

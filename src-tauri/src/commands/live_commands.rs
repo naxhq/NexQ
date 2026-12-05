@@ -103,7 +103,7 @@ pub async fn brief_stop(meeting_id: String) -> Result<(), UserError> {
 
 #[command]
 pub async fn brief_refresh(meeting_id: String) -> Result<(), UserError> {
-    rt()?.brief_refresh(&meeting_id)
+    rt()?.brief_refresh(&meeting_id).await
 }
 
 /// The person saw "Automatic moved to an online model": the line goes away.
@@ -155,21 +155,21 @@ pub async fn set_memory_settings(patch: Value) -> Result<Value, UserError> {
     serde_json::to_value(rt()?.patch_memory(&patch)?).map_err(UserError::internal)
 }
 
-/// One AI call per chunk of the finished meeting; proposals come back as `suggested`. A meeting kept out of AI
-/// is read only with `confirm_private` (the window asked the person first).
-/// Why the last automatic suggestion run of this workspace failed (`{meeting_id, reason, reason_code, reason_params, at}`), or null.
+/// How the last automatic suggestion run of this workspace that added nothing ended (`{meeting_id, kind, reason, reason_code, reason_params, at}`; kind: failed, skipped, nothing_new), or null.
 #[command]
-pub async fn get_memory_auto_failure(workspace_id: String) -> Result<Value, UserError> {
-    serde_json::to_value(rt()?.memory_auto_failure(&workspace_id)).map_err(UserError::internal)
+pub async fn get_memory_auto_run(workspace_id: String) -> Result<Value, UserError> {
+    serde_json::to_value(rt()?.memory_auto_run(&workspace_id)).map_err(UserError::internal)
 }
 
-/// The person dismissed the notice about a failed automatic suggestion run.
+/// The person dismissed the note about an automatic suggestion run.
 #[command]
-pub async fn dismiss_memory_auto_failure(workspace_id: String) -> Result<(), UserError> {
-    rt()?.dismiss_memory_auto_failure(&workspace_id);
+pub async fn dismiss_memory_auto_run(workspace_id: String) -> Result<(), UserError> {
+    rt()?.dismiss_memory_auto_run(&workspace_id);
     Ok(())
 }
 
+/// One AI call per chunk of the finished meeting; proposals come back as `suggested`. A meeting kept out of AI
+/// is read only with `confirm_private` (the window asked the person first).
 #[command]
 pub async fn suggest_memory(workspace_id: String, meeting_id: String, confirm_private: Option<bool>) -> Result<Vec<MemoryItem>, UserError> {
     rt()?.suggest_memory_asked(&workspace_id, &meeting_id, confirm_private == Some(true)).await

@@ -1,14 +1,13 @@
 import { BookmarkPlus, Loader2 } from "lucide-react";
-import { showToast } from "../stores/toastStore";
 import { cn } from "../lib/utils";
 import { useMemoryStore } from "./memoryStore";
-import { Button, ConfirmDialog, Dialog, Tooltip } from "../ui";
-import { useConfigStore } from "../stores/configStore";
-import { aiSend } from "../lib/privateSend";
+import { Button, Dialog, Tooltip } from "../ui";
 import { useState } from "react";
 import { ModelField, describeModel } from "../models/ModelField";
 import { useMemoryModel } from "./useMemoryModel";
 import { isUnfiledHome } from "../workspace/unfiled";
+import { suggestForMeeting } from "./suggestForMeeting";
+import { SuggestMemoryAsk } from "./SuggestMemoryAsk";
 import { useT } from "../i18n";
 
 /**
@@ -19,22 +18,14 @@ import { useT } from "../i18n";
 export function SuggestFromMeeting({ meetingId, workspaceId = "general", className, aiPrivate = false }: { meetingId: string; workspaceId?: string; className?: string; aiPrivate?: boolean }) {
   const t = useT("context");
   const state = useMemoryStore((s) => s.suggest[workspaceId]);
-  const run = useMemoryStore((s) => s.runSuggest);
   const mine = state?.meetingId === meetingId ? state : undefined;
   const running = state?.status === "running";
   const [choosing, setChoosing] = useState(false);
   const model = useMemoryModel();
   // A meeting kept out of AI is read only after the person says yes, naming the AI that would read it.
   const [asking, setAsking] = useState(false);
-  const llmProvider = useConfigStore((s) => s.llmProvider);
 
-  const click = async (confirmPrivate = false) => {
-    await run(workspaceId, meetingId, confirmPrivate || undefined);
-    const after = useMemoryStore.getState().suggest[workspaceId];
-    if (after?.status === "done") showToast(t("memory.suggestFromMeeting.waiting", { count: after.count }), "success");
-    else if (after?.status === "none") showToast(t("memory.suggestFromMeeting.nothingNew"), "info");
-    else if (after?.status === "failed") showToast(t("memory.suggestFromMeeting.failed", { error: after.error }), "error");
-  };
+  const click = (confirmPrivate = false) => suggestForMeeting(workspaceId, meetingId, { confirmPrivate });
 
   // An unfiled meeting has no workspace to remember for: file it first.
   if (isUnfiledHome(workspaceId)) {
@@ -57,7 +48,7 @@ export function SuggestFromMeeting({ meetingId, workspaceId = "general", classNa
 
   return (
     <>
-      <Tooltip content={t("memory.suggestFromMeeting.help")}>
+      <Tooltip content={running && !mine ? t("memory.suggestFromMeeting.busy") : t("memory.suggestFromMeeting.help")}>
         <Button variant="ghost" onClick={() => (aiPrivate ? setAsking(true) : void click())} disabled={running} aria-busy={running} className={cn(className)}>
           {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />}
           {running && mine ? t("memory.suggestFromMeeting.reading") : t("memory.suggestFromMeeting.button")}
@@ -68,12 +59,8 @@ export function SuggestFromMeeting({ meetingId, workspaceId = "general", classNa
           {t("memory.suggestFromMeeting.model")}
         </Button>
       </Tooltip>
-      <ConfirmDialog
+      <SuggestMemoryAsk
         open={asking}
-        title={t("meeting:container.privateAsk.ai.title")}
-        body={t("meeting:container.privateAsk.ai.body", { service: aiSend(model.value.provider ?? llmProvider).service })}
-        confirmLabel={t("meeting:container.privateAsk.ai.confirm")}
-        cancelLabel={t("meeting:container.privateAsk.cancel")}
         onConfirm={() => {
           setAsking(false);
           void click(true);

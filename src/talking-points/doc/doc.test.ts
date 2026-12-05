@@ -214,6 +214,29 @@ describe("Markdown import", () => {
     expect(stripHtml("a<b>b</b>c<!-- x -->d")).toBe("abcd");
   });
 
+  it("stripHtml leaves no tag behind when removing one joins the pieces of another", () => {
+    expect(stripHtml("<scr<b></b>ipt>x</scr<b></b>ipt>y")).not.toMatch(/<\/?script/i);
+    expect(stripHtml("<<b></b>script>alert(1)")).not.toContain("<script");
+    expect(stripHtml("<!<!-- -->-- x -->ok")).not.toContain("<!--");
+    expect(stripHtml("1 < 2 and 3 > 2")).toBe("1 < 2 and 3 > 2");
+    expect(stripHtml("<<<i>b>b>ok")).toBe("ok");
+    expect(stripHtml("</<i>b>ok")).toBe("ok");
+    expect(stripHtml("see <https://x.io/a> now")).toBe("see https://x.io/a now");
+    expect(stripHtml("<https://a<svg/onload=alert(1)>>")).not.toMatch(/<[a-z]/i);
+    expect(stripHtml("a<style>p{}</style>b<script>x</SCRIPT >c")).toBe("abc");
+  });
+
+  it("stripHtml stays fast on nested broken tags", () => {
+    const n = 100_000;
+    const nested = "<".repeat(n) + "b>".repeat(n);
+    const start = performance.now();
+    const out = stripHtml(nested);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(out).not.toMatch(/<[a-z]/i);
+    const loose = "< ".repeat(n) + ">";
+    expect(stripHtml(loose)).toBe(loose);
+  });
+
   it("finds a title", () => {
     expect(markdownTitle("intro\n\n## **Kick off** plan", "x")).toBe("Kick off plan");
     expect(markdownTitle("no heading", "fallback")).toBe("fallback");

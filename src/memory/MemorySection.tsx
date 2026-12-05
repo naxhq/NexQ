@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { AlertTriangle, Brain, Loader2, MessageSquareQuote, Plus, User } from "lucide-react";
+import { AlertTriangle, Brain, Info, Loader2, MessageSquareQuote, Plus, User } from "lucide-react";
 import { Select, Switch, Button, HelpTip, Dialog, ConfirmDialog, Tooltip, type MenuItemSpec } from "../ui";
-import { dismissMemoryAutoFailure, getMemoryAutoFailure } from "../lib/ipc";
-import type { MemoryAutoFailure } from "../lib/types";
+import { dismissMemoryAutoRun, getMemoryAutoRun } from "../lib/ipc";
+import type { MemoryAutoRun } from "../lib/types";
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
@@ -334,14 +334,14 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
   const [showAll, setShowAll] = useState(false);
   const [choosingModel, setChoosingModel] = useState(false);
   const [reviewed, setReviewed] = useState<Set<string>>(new Set());
-  const [autoFailure, setAutoFailure] = useState<MemoryAutoFailure | null>(null);
+  const [autoRun, setAutoRun] = useState<MemoryAutoRun | null>(null);
 
   useEffect(() => {
     let gone = false;
     const loadFailure = () => {
-      getMemoryAutoFailure(workspaceId)
-        .then((f) => !gone && setAutoFailure(f))
-        .catch(() => !gone && setAutoFailure(null));
+      getMemoryAutoRun(workspaceId)
+        .then((f) => !gone && setAutoRun(f))
+        .catch(() => !gone && setAutoRun(null));
     };
     void load(workspaceId);
     loadFailure();
@@ -364,7 +364,7 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
     setForgetting(null);
     setShowAll(false);
     setReviewed(new Set());
-    setAutoFailure(null);
+    setAutoRun(null);
   }, [workspaceId]);
 
   const all = items ?? [];
@@ -433,25 +433,31 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
           </button>
         </div>
       )}
-      {autoFailure && (
-        <div role="status" aria-label={t("memory.section.autoFailedAbout")} className="ui-meta flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-muted-foreground">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
+      {autoRun && (
+        <div role="status" aria-label={t("memory.section.autoNoteAbout")} className="ui-meta flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-muted-foreground">
+          {autoRun.kind === "nothing_new" ? (
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", autoRun.kind === "skipped" ? "text-warning" : "text-destructive")} aria-hidden="true" />
+          )}
           <div className="min-w-0 flex-1 space-y-0.5">
             <TruncatedText
               as="p"
               className="block font-medium text-foreground"
-              text={t("memory.section.autoFailed", { meeting: meetings.find((m) => m.id === autoFailure.meeting_id)?.title ?? t("memory.provenance.theMeeting") })}
+              text={t(autoRun.kind === "skipped" ? "memory.section.autoSkipped" : autoRun.kind === "nothing_new" ? "memory.section.autoNothingNew" : "memory.section.autoFailed", {
+                meeting: meetings.find((m) => m.id === autoRun.meeting_id)?.title ?? t("memory.provenance.theMeeting"),
+              })}
             />
-            <TruncatedText as="p" lines={2} className="block" text={codedField(autoFailure, "reason")} />
+            <TruncatedText as="p" lines={2} className="block" text={codedField(autoRun, "reason")} />
           </div>
-          <HelpTip label={t("memory.section.autoFailedAbout")}>{t("memory.section.autoFailedInfo")}</HelpTip>
-          <Tooltip content={t("memory.section.autoFailedDismissHelp")}>
+          <HelpTip label={t("memory.section.autoNoteAbout")}>{t("memory.section.autoNoteInfo")}</HelpTip>
+          <Tooltip content={t("memory.section.autoNoteDismissHelp")}>
             <button
               type="button"
               className="shrink-0 rounded underline underline-offset-2 outline-none ui-focus ui-focus-sm"
               onClick={() => {
-                setAutoFailure(null);
-                void dismissMemoryAutoFailure(workspaceId).catch(() => {});
+                setAutoRun(null);
+                void dismissMemoryAutoRun(workspaceId).catch(() => {});
               }}
             >
               {t("memory.section.dismiss")}

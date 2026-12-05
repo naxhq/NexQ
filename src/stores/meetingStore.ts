@@ -535,17 +535,22 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         const speakers = [...speakerState.getAllSpeakers(), ...speakerState.getRemoteSpeakers()];
         if (speakers.length > 0) {
           const { saveMeetingSpeakers } = await import("../lib/ipc");
-          const transformed = speakers.map((s) => ({
-            id: crypto.randomUUID(),
-            meeting_id: meeting.id,
-            speaker_id: s.id,
-            display_name: s.display_name,
-            source: s.source,
-            color: s.color ?? null,
-            segment_count: s.stats.segment_count,
-            word_count: s.stats.word_count,
-            talk_time_ms: s.stats.talk_time_ms,
-          }));
+          const transformed = speakers.map((s) => {
+            // A name that came from a voice match (not typed, not accepted) is saved as the placeholder it replaced:
+            // the match is stored by the backend, which knows the person. A typed or accepted name is saved as it is.
+            const matchOnly = s.live_match?.band === "high" && s.display_name === s.live_match.name;
+            return {
+              id: crypto.randomUUID(),
+              meeting_id: meeting.id,
+              speaker_id: s.id,
+              display_name: matchOnly && s.live_match ? s.live_match.placeholder : s.display_name,
+              source: s.source,
+              color: (matchOnly && s.live_match ? s.live_match.placeholder_color : s.color) ?? null,
+              segment_count: s.stats.segment_count,
+              word_count: s.stats.word_count,
+              talk_time_ms: s.stats.talk_time_ms,
+            };
+          });
           await saveMeetingSpeakers(meeting.id, JSON.stringify(transformed));
           console.log(`[meetingStore] Persisted ${speakers.length} speaker(s) for ${meeting.id}`);
         }

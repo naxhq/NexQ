@@ -13,7 +13,6 @@
       "room": "Sala",
       "ai": "IA"
     },
-    "ai": "Respostas, resumos e chat da IA",
     "aiDetail": "Uma referência curta de grafia: os primeiros {{n}} de {{total}}, cerca de 800 caracteres.",
     "aiDetailLoading": "Uma referência curta de grafia, cerca de 800 caracteres."
   },
@@ -28,7 +27,6 @@
   },
   "providers": {
     "heading": "Todos os provedores",
-    "summary": "O que cada provedor aproveita da lista",
     "intro": "O que cada provedor aproveita da lista (os primeiros termos da lista são usados antes).",
     "deepgramName": "Deepgram (Nova-3 e Flux)",
     "deepgramDetail": "Usa os primeiros {{max}}.",

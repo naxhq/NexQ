@@ -23,7 +23,18 @@
   },
   "help": {
     "refresh": "Monta uma folha nova com o que foi dito e o que o espaço de trabalho sabe sobre o assunto.",
-    "briefOptions": "Opções do briefing. Pause o briefing, altere o modelo e o limite ou desative-o."
+    "briefOptions": "Opções do briefing. Pause o briefing, altere o modelo e o limite ou desative-o.",
+    "age": "Quando esta folha foi feita.",
+    "earlier": "Assuntos de antes nesta reunião. As respostas ao vivo também podem usá-los.",
+    "resume": "Continua o briefing de onde ele parou.",
+    "startAgain": "Inicia o briefing de novo para esta reunião.",
+    "turnOn": "Ativa o briefing para este espaço de trabalho.",
+    "keepGoing": "Deixa o briefing usar mais tokens e continuar.",
+    "stop": "Pausa o briefing. Você pode retomá-lo depois.",
+    "changeModel": "Abre as configurações de modelo e limite do briefing.",
+    "tryAgain": "Pede a folha ao modelo de novo.",
+    "dismiss": "Oculta esta mensagem.",
+    "done": "Fecha as configurações."
   },
   "capped": {
     "title": "Continuar o briefing?",
@@ -47,13 +58,19 @@
     "finding": "Buscando o que se sabe sobre o novo assunto",
     "listening": "Ouvindo para identificar o assunto",
     "hidden": "A folha antiga está oculta para que as respostas não a usem.",
+    "findingLate": "Ainda não foi encontrado nada sobre o novo assunto",
+    "findingLateBody": "Isso está demorando mais do que o esperado. Clique em Atualizar para buscar de novo.",
     "first": "A primeira folha chega depois de cerca de um minuto de conversa.",
     "noFacts": "Nada no espaço de trabalho corresponde a este assunto.",
     "facts": "Fatos sobre este assunto",
     "earlier": "Pontos anteriores ({{n}})",
     "stale": "Antigo demais para as respostas. Atualize para usá-lo de novo.",
     "fresh": "As respostas usam este briefing enquanto ele estiver recente.",
-    "openSource": "Abrir fonte: {{title}}"
+    "openSource": "Abrir fonte: {{title}}",
+    "now": "Agora",
+    "factsHeading": "Do seu espaço de trabalho",
+    "cut": "Encurtado porque é muito longo. Abra a fonte para ler o resto.",
+    "cutLabel": "Encurtado"
   },
   "dialog": {
     "title": "Configurações do briefing"
@@ -64,10 +81,25 @@
     "minutes": "há {{n}} min",
     "hours": "há {{n}} h"
   },
-  "settings": {
-    "model": "Modelo",
-    "limit": "Limite por reunião",
-    "capOption": "{{amount}} tokens",
-    "limitHint": "No limite, o briefing pausa e pergunta se deve continuar."
+  "source": {
+    "kind": {
+      "meeting": "Reunião",
+      "document": "Documento",
+      "folder": "Arquivo da pasta",
+      "talkingPoint": "Ponto de discussão"
+    },
+    "kindAt": "{{kind}} em {{time}}",
+    "opens": {
+      "meetingAt": "Abre esta reunião na janela principal, em {{time}}.",
+      "meeting": "Abre esta reunião na janela principal.",
+      "document": "Abre este documento na Biblioteca.",
+      "file": "Mostra este arquivo da sua pasta na janela principal.",
+      "folder": "Abre esta pasta na Biblioteca.",
+      "talkingPoint": "Abre este ponto de discussão na janela principal."
+    },
+    "opensStealth": "\"Ocultar no compartilhamento de tela\" está ativado, então a janela principal continua oculta. Ela fica pronta lá para depois.",
+    "noTarget": "Esta fonte não pode ser aberta. O NexQ não guardou de onde ela veio.",
+    "label": "Fonte: {{title}}",
+    "readyToast": "Pronto na janela principal. \"Ocultar no compartilhamento de tela\" está ativado, então essa janela continua oculta."
   }
 }

@@ -358,11 +358,14 @@
     "answered": "Answered",
     "assist": "Assist",
     "dismiss": "Dismiss question",
+    "askedBy": "{{name}} asked",
+    "askerTitle": "Who asked",
     "stillRunning": "Another answer is still running",
     "generateFailed": "Couldn't generate AI response",
     "help": {
       "assist": "Answers this question using the recent transcript. Clicking the question does the same.",
-      "dismiss": "Removes this question from the list. It does not stop an answer that is already running."
+      "dismiss": "Removes this question from the list. It does not stop an answer that is already running.",
+      "asker": "The person who asked this question. The name follows the speaker: rename them in the transcript and it changes here. NexQ also tells the AI who asked, so the answer can fit them."
     }
   },
   "responseFormat": {
@@ -468,6 +471,15 @@
     "placeholder": "e.g. Professor Smith",
     "save": "Save",
     "actuallyThis": "Actually this is…"
+  },
+  "liveNames": {
+    "maybe": "{{name}}?",
+    "maybeHelp": "NexQ thinks this may be {{name}}, from a voice it remembers. Say yes or no.",
+    "yes": "Yes, this is {{name}}",
+    "no": "No, this is not {{name}}",
+    "question": "Is {{speaker}} {{name}}?",
+    "recognized": "NexQ named this speaker from a voice it remembers. Rename it if it is wrong.",
+    "dismissHelp": "Closes this card. The question stays on the speaker's name."
   },
   "transcriptPanel": {
     "capturing": "Capturing audio",

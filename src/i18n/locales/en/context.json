@@ -203,9 +203,11 @@
       "suggestFailed": "Couldn't get suggestions: {{error}}",
       "suggestFailedHint": "Check the AI model in Settings, then try again from the meeting.",
       "autoFailed": "Automatic suggestions after {{meeting}} did not work",
-      "autoFailedAbout": "the failed automatic suggestions",
-      "autoFailedInfo": "NexQ suggests memory items by itself after a meeting when suggesting after meetings is on. The last try failed for the reason shown, and nothing was added. You can still ask for suggestions from the meeting yourself. This note goes away when a later automatic try works.",
-      "autoFailedDismissHelp": "Hides this note. It comes back only if another automatic try fails.",
+      "autoSkipped": "Automatic suggestions were skipped for {{meeting}}",
+      "autoNothingNew": "Automatic suggestions read {{meeting}}: nothing new",
+      "autoNoteAbout": "the last automatic suggestion run",
+      "autoNoteInfo": "NexQ suggests memory items by itself after a meeting when suggesting after meetings is on. This note says how the last automatic try ended when it added nothing: it did not work, it was skipped for the reason shown, or it read the meeting and found nothing new. You can always ask for suggestions from the meeting yourself. The note goes away when a later automatic try adds suggestions.",
+      "autoNoteDismissHelp": "Hides this note. It comes back only after another automatic try that adds nothing.",
       "dismiss": "Dismiss",
       "none": "Nothing new to remember was found in that meeting.",
       "suggestions": "Suggestions",
@@ -249,6 +251,8 @@
       "waiting_other": "{{count}} suggestions waiting in this workspace's memory",
       "nothingNew": "Nothing new to remember was found in this meeting",
       "failed": "Couldn't get suggestions: {{error}}",
+      "busy": "Another memory suggestion is running in this workspace. Wait for it to finish.",
+      "started": "Reading the meeting for things worth remembering",
       "help": "Reads this meeting with your AI model and suggests facts to remember in this workspace. They wait in its Memory until you save or dismiss them. If the meeting is kept out of AI, NexQ asks first.",
       "modelHelp": "Choose the AI model that reads meetings for memory suggestions."
     }

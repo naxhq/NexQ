@@ -9,10 +9,14 @@ use serde_json::Value;
 pub const MAX_SHEET_TOKENS: u32 = 350;
 pub const MAX_FACTS: usize = 6;
 pub const STALE_MS: u64 = 4 * 60 * 1000;
-const MAX_NOW_CHARS: usize = 120;
-const MAX_FACT_CHARS: usize = 220;
 const MAX_EARLIER: usize = 4;
-const MAX_EARLIER_CHARS: usize = 100;
+/// What the sheet keeps of a fact, the topic line or an earlier point to show on screen: the whole
+/// grounded text, cut at a sentence or word boundary only when it is this long (a safety limit).
+pub const DISPLAY_MAX_CHARS: usize = 1000;
+/// What a live answer is given of each: the sheet is kept short for the prompt (see `prompt_form`).
+const PROMPT_NOW_CHARS: usize = 120;
+const PROMPT_FACT_CHARS: usize = 220;
+const PROMPT_EARLIER_CHARS: usize = 100;
 
 /// A passage as it was sent to the model.
 #[derive(Debug, Clone, PartialEq)]
@@ -24,6 +28,8 @@ pub struct SentPassage {
     pub title: String,
     pub text: String,
     pub start_ms: Option<u64>,
+    /// The file inside a folder the passage was cut from.
+    pub sub_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -37,6 +43,9 @@ pub struct Fact {
     /// Where the passage came from (document title, meeting, mm:ss).
     pub source_title: String,
     pub source_ms: Option<u64>,
+    /// The file inside a folder the passage came from (sheets saved before this have none).
+    #[serde(default)]
+    pub source_sub_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -67,6 +76,28 @@ pub struct SheetParse {
     pub dropped: Vec<(String, FactDrop)>,
     /// Facts kept before the token budget trimmed.
     pub kept_facts: usize,
+}
+
+/// `text` cut to at most `max` characters, ending with an ellipsis, at the last sentence end or word
+/// boundary in its second half (a hard cut when there is none). Text that fits is returned as it is.
+fn cut_at_boundary(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_string();
+    }
+    let head: Vec<char> = text.chars().take(max.saturating_sub(1)).collect();
+    let floor = head.len() / 2;
+    let sentence = head.iter().rposition(|c| matches!(c, '.' | '!' | '?' | '。' | '！' | '？')).filter(|i| *i >= floor).map(|i| i + 1);
+    let word = head.iter().rposition(|c| c.is_whitespace()).filter(|i| *i >= floor);
+    let end = sentence.or(word).unwrap_or(head.len());
+    let mut out: String = head[..end].iter().collect();
+    out = out.trim_end().to_string();
+    out.push('…');
+    out
+}
+
+/// A fact, topic or earlier point for the screen: `plain_fact`'s clean line, whole, up to `DISPLAY_MAX_CHARS`.
+fn plain_display(text: &str) -> Option<String> {
+    crate::prompt_data::plain_fact(text, 100_000).map(|t| cut_at_boundary(&t, DISPLAY_MAX_CHARS))
 }
 
 fn clip(s: &str, max: usize) -> String {
@@ -323,7 +354,18 @@ fn raw_from_lines(raw: &str) -> Option<RawSheet> {
     }
 }
 
+/// The sheet as a live answer sees it: the topic, each fact and each earlier point cut to the prompt's
+/// lengths. The screen shows the whole text; only this copy is measured against the token budget and sent.
+fn prompt_form(s: &Sheet) -> Sheet {
+    Sheet {
+        now: clip(&s.now, PROMPT_NOW_CHARS),
+        facts: s.facts.iter().map(|f| Fact { text: clip(&f.text, PROMPT_FACT_CHARS), ..f.clone() }).collect(),
+        earlier: s.earlier.iter().map(|e| clip(e, PROMPT_EARLIER_CHARS)).collect(),
+    }
+}
+
 fn sheet_tokens(s: &Sheet) -> u32 {
+    let s = prompt_form(s);
     let mut t = estimate_tokens(&s.now);
     for f in &s.facts {
         t += estimate_tokens(&f.text) + 3;
@@ -374,6 +416,12 @@ fn label_grounded(label: &str, recent: &str, ground: &str) -> bool {
     hit as f32 / terms.len() as f32 >= 0.5 && numbers_in(label).iter().all(|n| all_numbers.contains(n))
 }
 
+/// A label for what is being talked about, from the most frequent content words of the recent talk
+/// (empty when there are none).
+pub fn topic_label(recent: &str) -> String {
+    fallback_label(recent)
+}
+
 /// The most frequent content words of the recent talk, as a label.
 fn fallback_label(recent: &str) -> String {
     let mut counts: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
@@ -395,7 +443,7 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
     let mut dropped = Vec::new();
     let mut facts: Vec<Fact> = Vec::new();
     for rf in rs.facts {
-        let text = match crate::prompt_data::plain_fact(&rf.text, MAX_FACT_CHARS) {
+        let text = match plain_display(&rf.text) {
             Some(t) => t,
             None => {
                 let kind = if rf.text.trim().is_empty() { FactDrop::Empty } else { FactDrop::Instruction };
@@ -426,7 +474,7 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
             dropped.push((text, FactDrop::OverLimit));
             continue;
         }
-        facts.push(Fact { text, source: p.label.clone(), source_id: p.id.clone(), source_title: p.title.clone(), source_ms: p.start_ms });
+        facts.push(Fact { text, source: p.label.clone(), source_id: p.id.clone(), source_title: p.title.clone(), source_ms: p.start_ms, source_sub_ref: p.sub_ref.clone() });
     }
     let kept_facts = facts.len();
     let mut ground = String::from(extra_ground);
@@ -437,15 +485,15 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
     // The topic line is a label: it only has to be about the conversation
     // (half of its content words are in the recent talk or the passages). When it is not,
     // or the model gave none, a label is made locally from the most frequent recent words.
-    let mut now = crate::prompt_data::plain_fact(&rs.now, MAX_NOW_CHARS).filter(|n| label_grounded(n, extra_ground, &ground)).unwrap_or_default();
+    let mut now = plain_display(&rs.now).filter(|n| label_grounded(n, extra_ground, &ground)).unwrap_or_default();
     if now.is_empty() && !facts.is_empty() {
         now = fallback_label(extra_ground);
         if now.is_empty() {
             now = facts[0].source_title.clone();
         }
     }
-    let mut keep_title = |t: &str, max: usize| -> Option<String> {
-        let clean = crate::prompt_data::plain_fact(t, max)?;
+    let mut keep_title = |t: &str| -> Option<String> {
+        let clean = plain_display(t)?;
         if title_grounded(&clean, &ground) {
             Some(clean)
         } else {
@@ -453,7 +501,7 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
             None
         }
     };
-    let earlier: Vec<String> = rs.earlier.iter().filter_map(|e| keep_title(e, MAX_EARLIER_CHARS)).take(MAX_EARLIER).collect();
+    let earlier: Vec<String> = rs.earlier.iter().filter_map(|e| keep_title(e)).take(MAX_EARLIER).collect();
     let mut sheet = Sheet { now, facts, earlier };
     // token budget: earlier points first, then the last facts
     while sheet_tokens(&sheet) > MAX_SHEET_TOKENS && !sheet.earlier.is_empty() {
@@ -485,6 +533,8 @@ struct Stored {
     sheet: Sheet,
     at_ms: u64,
     rev: u64,
+    /// The search found nothing in the workspace: the sheet is only the topic line, for the panel.
+    found_nothing: bool,
 }
 
 /// The newest sheet and the rules for showing it.
@@ -519,9 +569,19 @@ impl SheetHolder {
 
     pub fn set(&mut self, sheet: Sheet, now: u64) -> u64 {
         self.rev += 1;
-        self.stored = Some(Stored { sheet, at_ms: now, rev: self.rev });
+        self.stored = Some(Stored { sheet, at_ms: now, rev: self.rev, found_nothing: false });
         self.hidden = false;
         self.rev
+    }
+
+    /// The search found nothing for what is being talked about: the panel shows the topic line and "nothing
+    /// in the workspace matches", and live answers get no sheet.
+    pub fn set_nothing_found(&mut self, sheet: Sheet, now: u64) -> u64 {
+        let rev = self.set(sheet, now);
+        if let Some(s) = self.stored.as_mut() {
+            s.found_nothing = true;
+        }
+        rev
     }
 
     /// The topic changed: the old sheet is no longer about the conversation.
@@ -530,6 +590,11 @@ impl SheetHolder {
             self.hidden = true;
             self.rev += 1;
         }
+    }
+
+    /// True while a topic change has hidden the old sheet and no new one has taken its place.
+    pub fn is_hidden(&self) -> bool {
+        self.hidden
     }
 
     pub fn clear(&mut self) {
@@ -543,7 +608,8 @@ impl SheetHolder {
             return None;
         }
         let s = self.stored.as_ref()?;
-        if now.saturating_sub(s.at_ms) > STALE_MS {
+        // A sheet that says nothing was found in the workspace has nothing for an answer to use.
+        if now.saturating_sub(s.at_ms) > STALE_MS || s.found_nothing {
             return None;
         }
         Some(s)
@@ -582,6 +648,7 @@ pub fn render_wrapped(nonce: &str, s: &Sheet) -> String {
 }
 
 pub fn render_compact(s: &Sheet) -> String {
+    let s = &prompt_form(s);
     let mut out = String::from("Live brief (from the workspace, may be incomplete):\n");
     if !s.now.is_empty() {
         out.push_str(&format!("Now: {}\n", s.now));
@@ -608,6 +675,7 @@ mod tests {
                 title: "Pricing.pdf".into(),
                 text: "Acme renewed the annual plan at $1,200.50 per seat. The discount is 15% until March.".into(),
                 start_ms: None,
+                sub_ref: None,
             },
             SentPassage {
                 label: "P2".into(),
@@ -615,6 +683,7 @@ mod tests {
                 title: "Call with Ana".into(),
                 text: "María García dijo que el presupuesto de 4.500 euros se aprueba el viernes en Madrid.".into(),
                 start_ms: Some(125_000),
+                sub_ref: None,
             },
             SentPassage {
                 label: "P3".into(),
@@ -622,6 +691,7 @@ mod tests {
                 title: "議事録".into(),
                 text: "田中さんが来月の予算を承認しました。金額は３００万円です。".into(),
                 start_ms: None,
+                sub_ref: Some("clients/議事録.md".into()),
             },
         ]
     }
@@ -696,6 +766,77 @@ mod tests {
     }
 
     #[test]
+    fn a_fact_keeps_the_file_of_its_passage() {
+        let raw = r#"{"now":"Pricing","facts":[{"text":"田中さんが来月の予算を承認、300万円","source":"P3"},{"text":"Acme renewed the annual plan","source":"P1"}]}"#;
+        let s = parse_sheet(raw, &passages()).sheet.unwrap();
+        assert_eq!(s.facts[0].source_sub_ref.as_deref(), Some("clients/議事録.md"));
+        assert_eq!(s.facts[1].source_sub_ref, None);
+    }
+
+    #[test]
+    fn a_sheet_saved_before_the_file_was_kept_still_loads() {
+        let old = r#"{"now":"Pricing","facts":[{"text":"Acme renewed","source":"P1","source_id":"folder:f1#3","source_title":"Pricing.md","source_ms":null}],"earlier":[]}"#;
+        let s: Sheet = serde_json::from_str(old).unwrap();
+        assert_eq!(s.facts[0].source_sub_ref, None);
+        assert_eq!(s.facts[0].source_id, "folder:f1#3");
+    }
+
+    /// A passage the long-text tests cite: P1 of `passages()`.
+    fn long_fact(words: usize, tail: &str) -> String {
+        format!("Acme renewed the annual plan {}{}", "and the plan continues under the same terms ".repeat(words), tail)
+    }
+
+    #[test]
+    fn the_screen_gets_the_whole_text_and_the_prompt_stays_short() {
+        let fact = long_fact(8, "until March.");
+        let topic = "Acme renewed the annual plan and the discount of 15% until March, with the support terms still to be agreed between the two teams";
+        let earlier = "Acme renewed the annual plan at $1,200.50 per seat and the discount is 15% until March for every seat in the order";
+        assert!(fact.chars().count() > 300 && topic.chars().count() > 120 && earlier.chars().count() > 100);
+        let raw = serde_json::json!({"now": topic, "facts": [{"text": fact, "source": "P1"}], "earlier": [earlier]}).to_string();
+        let s = parse_sheet_with(&raw, &passages(), topic).sheet.unwrap();
+        assert_eq!(s.facts[0].text, fact, "the fact is kept whole");
+        assert_eq!(s.now, topic);
+        assert_eq!(s.earlier, [earlier]);
+        assert!(!s.facts[0].text.ends_with('…') && !s.now.ends_with('…') && !s.earlier[0].ends_with('…'));
+        // what a live answer is given is still the short form
+        let prompt = render_compact(&s);
+        let line = prompt.lines().find(|l| l.starts_with("- ")).unwrap();
+        assert!(line.contains('…') && line.chars().count() < 220 + 40, "{line}");
+        let now = prompt.lines().find(|l| l.starts_with("Now: ")).unwrap();
+        assert_eq!(now.trim_start_matches("Now: ").chars().count(), PROMPT_NOW_CHARS);
+        let earlier_line = prompt.lines().find(|l| l.starts_with("Earlier: ")).unwrap();
+        assert_eq!(earlier_line.trim_start_matches("Earlier: ").chars().count(), PROMPT_EARLIER_CHARS);
+        // and the budget is measured on that short form, so long text does not cost more
+        assert_eq!(sheet_tokens(&s), sheet_tokens(&prompt_form(&s)));
+        assert!(sheet_tokens(&s) <= MAX_SHEET_TOKENS);
+    }
+
+    #[test]
+    fn only_a_very_long_fact_is_cut_for_the_screen_and_at_a_boundary() {
+        let fact = long_fact(60, "until March.");
+        assert!(fact.chars().count() > DISPLAY_MAX_CHARS);
+        let raw = serde_json::json!({"now": "n", "facts": [{"text": fact, "source": "P1"}]}).to_string();
+        let shown = parse_sheet(&raw, &passages()).sheet.unwrap().facts.remove(0).text;
+        assert!(shown.chars().count() <= DISPLAY_MAX_CHARS && shown.ends_with('…'), "{}", shown.chars().count());
+        // at a word boundary: what is left is a whole run of words
+        let body = shown.trim_end_matches('…');
+        assert!(body.ends_with("terms") || body.ends_with("under") || body.ends_with("same") || body.ends_with("the") || body.ends_with("continues") || body.ends_with("and") || body.ends_with("plan"), "{body}");
+        assert_eq!(cut_at_boundary("Alpha beta gamma. Delta epsilon zeta eta theta", 30), "Alpha beta gamma.…");
+        assert_eq!(cut_at_boundary("Alpha beta gamma delta epsilon zeta", 20), "Alpha beta gamma…");
+        assert_eq!(cut_at_boundary("short", 20), "short");
+    }
+
+    #[test]
+    fn what_is_shown_is_what_was_grounded() {
+        // a number only in the tail of a long fact is checked, since the tail is shown now
+        let fact = long_fact(8, "and the price is $999.");
+        let raw = serde_json::json!({"now": "n", "facts": [{"text": fact, "source": "P1"}]}).to_string();
+        let r = parse_sheet(&raw, &passages());
+        assert!(r.sheet.map(|s| s.facts.is_empty()).unwrap_or(true));
+        assert!(r.dropped.iter().any(|d| d.1 == FactDrop::NumberNotInPassage));
+    }
+
+    #[test]
     fn tolerant_and_line_formats() {
         let fenced = "```json\n{'now':'Pricing','facts':[{'text':'Acme renewed the annual plan','source':'P1'},],}\n```";
         assert_eq!(parse_sheet(fenced, &passages()).sheet.unwrap().facts.len(), 1);
@@ -749,6 +890,21 @@ mod tests {
         let s = Sheet { now: "New".into(), facts: vec![], earlier: vec![] };
         h.set(s, 20);
         assert!(h.sheet_for_answer(30, "ws:a").unwrap().contains("Now: New"));
+    }
+
+    #[test]
+    fn a_sheet_that_found_nothing_replaces_the_hidden_one_and_gives_answers_nothing() {
+        let mut h = holder_with_sheet(0);
+        h.hide_on_topic_change();
+        assert!(h.is_hidden());
+        h.set_nothing_found(Sheet { now: "Berlin travel".into(), facts: vec![], earlier: vec![] }, 20);
+        let v = h.view(30);
+        assert!(!h.is_hidden() && !v.hidden && v.sheet.is_some_and(|s| s.now == "Berlin travel" && s.facts.is_empty()));
+        assert!(h.sheet_for_answer(30, "ws:a").is_none());
+        assert!(h.changed_since(30, "ws:a", None).is_none());
+        // a real sheet after it is used again
+        h.set(Sheet { now: "Berlin travel".into(), facts: vec![], earlier: vec![] }, 40);
+        assert!(h.sheet_for_answer(50, "ws:a").is_some());
     }
 
     #[test]

@@ -42,7 +42,7 @@ describe("initMeetingSpeakers in person", () => {
   const room = (stt_provider: string, model: string) => {
     const config = useConfigStore.getState();
     useConfigStore.setState({
-      speakers: { enabled: true, localOnly: false },
+      speakers: { enabled: true, localOnly: false, recognizePeople: false },
       sttProvider: stt_provider as never,
       meetingAudioConfig: undefined as never,
       deepgramConfig: { ...config.deepgramConfig, model },
@@ -64,7 +64,7 @@ describe("initMeetingSpeakers in person with local speaker detection", () => {
   const room = (local: boolean, ready: boolean, stt_provider: string) => {
     const config = useConfigStore.getState();
     useConfigStore.setState({
-      speakers: { enabled: local, localOnly: false },
+      speakers: { enabled: local, localOnly: false, recognizePeople: false },
       speakerModelReady: ready,
       sttProvider: stt_provider as never,
       meetingAudioConfig: undefined as never,
@@ -101,7 +101,7 @@ describe("initMeetingSpeakers in person follows the Room engine, not the You eng
   const set = (over: Record<string, unknown>) => {
     const config = useConfigStore.getState();
     useConfigStore.setState({
-      speakers: { enabled: true, localOnly: false },
+      speakers: { enabled: true, localOnly: false, recognizePeople: false },
       speakerModelReady: false,
       deepgramConfig: { ...config.deepgramConfig, model: "nova-3" },
       ...over,
@@ -124,7 +124,7 @@ describe("initMeetingSpeakers in person follows the Room engine, not the You eng
   });
 
   it("Only on this PC keeps the Deepgram room local, so it needs the voice model", () => {
-    set({ meetingAudioConfig: audio("web_speech", "deepgram"), speakers: { enabled: true, localOnly: true } });
+    set({ meetingAudioConfig: audio("web_speech", "deepgram"), speakers: { enabled: true, localOnly: true, recognizePeople: false } });
     expect(initMeetingSpeakers("in_person")).toBe(false);
   });
 });

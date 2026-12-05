@@ -35,6 +35,7 @@ import { useConfigStore } from "../stores/configStore";
 import { DEFAULT_SOURCES_CONFIG, useSourcesStore } from "../stores/sourcesStore";
 import { resetMeetingScopedStores } from "../stores/resetMeeting";
 import { useTranscriptStore } from "../stores/transcriptStore";
+import { useSpeakerStore } from "../stores/speakerStore";
 import type { GlobalDefaults, TranscriptSegment, TurnSignal } from "../lib/types";
 
 const seg = (text: string, is_final = true): TranscriptSegment =>
@@ -499,5 +500,88 @@ describe("Personal sources and automatic answers", () => {
     expect(vi.mocked(runUserAction)).toHaveBeenCalledWith(
       "Assist", "Which database did you pick?", { sources: { library: true, tools: true } },
     );
+  });
+});
+
+describe("who asked", () => {
+  const onlineLine = (id: string, text: string, tag: string): TranscriptSegment =>
+    ({ id, text, speaker: "Them", speaker_id: "them", speaker_tag: tag, timestamp_ms: 1, is_final: true, confidence: 1 }) as TranscriptSegment;
+
+  function twoRemotePeople() {
+    const speakers = useSpeakerStore.getState();
+    speakers.initForOnline();
+    speakers.ensureRemoteSpeaker("S1");
+    speakers.ensureRemoteSpeaker("S2");
+  }
+
+  afterEach(() => {
+    useSpeakerStore.getState().reset();
+    useTranscriptStore.setState({ segments: [] });
+  });
+
+  it("shows 'Alice asked' with the full question, and follows a rename made after the question", () => {
+    twoRemotePeople();
+    useSpeakerStore.getState().renameSpeaker("them:S1", "Alice");
+    const long = "Could you walk us through how you would design the retry policy for the payment service when the upstream provider is slow?";
+    render(<QuestionDetector />);
+    act(() => { useTranscriptStore.setState({ segments: [onlineLine("l1", long, "S1")] }); });
+    expect(screen.getByTestId("question-asker").textContent).toBe("Alice asked");
+    // the whole question is on the card, not cut
+    expect(screen.getByText(new RegExp(long.slice(0, 40)))).toBeTruthy();
+    expect(screen.getByText(/retry policy for the payment service when the upstream provider is slow\?/)).toBeTruthy();
+    act(() => { useSpeakerStore.getState().renameSpeaker("them:S1", "Alice Chen"); });
+    expect(screen.getByTestId("question-asker").textContent).toBe("Alice Chen asked");
+  });
+
+  it("a name given after an unnamed question was asked shows up on the same card", () => {
+    twoRemotePeople();
+    render(<QuestionDetector />);
+    act(() => { useTranscriptStore.setState({ segments: [onlineLine("l1", "What is your notice period?", "S2")] }); });
+    expect(screen.getByTestId("question-asker").textContent).toBe("Speaker 2 asked");
+    act(() => { useSpeakerStore.getState().renameSpeaker("them:S2", "Bob"); });
+    expect(screen.getByTestId("question-asker").textContent).toBe("Bob asked");
+  });
+
+  it("says nothing extra when the other side is one unnamed voice", () => {
+    useSpeakerStore.getState().initForOnline();
+    useSpeakerStore.getState().ensureRemoteSpeaker("S1");
+    render(<QuestionDetector />);
+    act(() => { useTranscriptStore.setState({ segments: [onlineLine("l1", "What is your notice period?", "S1")] }); });
+    expect(screen.getByText(/What is your notice period\?/)).toBeTruthy();
+    expect(screen.queryByTestId("question-asker")).toBeNull();
+  });
+
+  it("an in-person question belongs to the diarized person who asked", () => {
+    useSpeakerStore.getState().initForInPerson(true);
+    useSpeakerStore.getState().addSpeaker("speaker_0");
+    useSpeakerStore.getState().addSpeaker("speaker_1");
+    useSpeakerStore.getState().renameSpeaker("speaker_1", "Carol");
+    render(<QuestionDetector />);
+    act(() => {
+      useTranscriptStore.setState({
+        segments: [{ id: "l1", text: "How big is the team?", speaker: "Them", speaker_id: "speaker_1", timestamp_ms: 1, is_final: true, confidence: 1 } as TranscriptSegment],
+      });
+    });
+    expect(screen.getByTestId("question-asker").textContent).toBe("Carol asked");
+  });
+
+  it("the question remembers the speaker, not the name", () => {
+    twoRemotePeople();
+    useSpeakerStore.getState().renameSpeaker("them:S2", "Bob");
+    render(<QuestionDetector />);
+    act(() => { useTranscriptStore.setState({ segments: [onlineLine("l1", "What is your notice period?", "S2")] }); });
+    expect(useQuestionStore.getState().questions[0]).toMatchObject({ speakerKey: "them:S2" });
+    expect(JSON.stringify(useQuestionStore.getState().questions[0])).not.toContain("Bob");
+  });
+
+  it("an Auto-Answer turn line carries its speaker too", async () => {
+    vi.useFakeTimers();
+    setAutoTrigger(true);
+    twoRemotePeople();
+    const line = { ...turnLine("What would you do first?", "end"), speaker_id: "them", speaker_tag: "S1" } as TranscriptSegment;
+    render(<QuestionDetector />);
+    send(line);
+    await settle();
+    expect(useQuestionStore.getState().questions[0]).toMatchObject({ speakerKey: "them:S1", assisted: true });
   });
 });

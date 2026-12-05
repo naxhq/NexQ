@@ -102,7 +102,7 @@ beforeEach(() => {
     sttLanguage: "en-US",
     themAudioSource: { mode: "all" },
     meetingAudioConfig: audio(),
-    speakers: { enabled: false, localOnly: false },
+    speakers: { enabled: false, localOnly: false, recognizePeople: false },
   });
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -229,7 +229,7 @@ describe("Audio & Devices: help on every control and axe (no allowlist)", () => 
   });
 
   it("Speakers on, voice model on this PC", async () => {
-    useConfigStore.setState({ speakers: { enabled: true, localOnly: true } });
+    useConfigStore.setState({ speakers: { enabled: true, localOnly: true, recognizePeople: false } });
     const { container } = render(<MeetingAudioSettings />);
     await settled();
     await check(container);
@@ -240,7 +240,7 @@ describe("Audio & Devices: the Speakers card when the voice model status cannot 
   it("says so and offers Try again (with help), never 'Needs the  voice model'", async () => {
     ipc.speakerModel = "fail";
     useConfigStore.setState({
-      speakers: { enabled: true, localOnly: true },
+      speakers: { enabled: true, localOnly: true, recognizePeople: false },
       speakerModelReady: false,
       meetingAudioConfig: audio({ them: { ...them, stt_provider: "parakeet_tdt", local_model_id: "parakeet-tdt-0.6b-v3-int8" } }),
     });

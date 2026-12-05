@@ -31,6 +31,7 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use crate::audio::AudioChunk;
 use crate::stt::deepgram_flux::{self, FluxMessage, FluxTurns};
 use crate::stt::provider::{diarized_speaker_id, STTProviderType, STTProvider, TranscriptResult};
+use crate::stt::speaker_runs::{speaker_runs, words_make_transcript, WordSpeaker};
 
 /// All configurable Deepgram streaming parameters.
 /// Serialized to/from JSON for the IPC boundary. A saved config can lack fields (an older or
@@ -321,10 +322,24 @@ struct DeepgramAlternative {
 
 #[derive(Debug, Deserialize)]
 struct DeepgramWord {
-    #[allow(dead_code)]
     word: String,
+    /// The word with its punctuation and capitals (present with punctuate / smart_format)
+    #[serde(default)]
+    punctuated_word: Option<String>,
+    /// Seconds on Deepgram's clock, the same one `start` of the result is on
+    #[serde(default)]
+    start: Option<f64>,
+    #[serde(default)]
+    end: Option<f64>,
     /// Speaker ID assigned by diarization (0, 1, 2, ...)
     speaker: Option<u32>,
+}
+
+impl DeepgramWord {
+    /// The word as written in the transcript.
+    fn text(&self) -> &str {
+        self.punctuated_word.as_deref().unwrap_or(&self.word)
+    }
 }
 
 impl Default for DeepgramSTT {
@@ -564,14 +579,31 @@ impl DeepgramSTT {
         }
     }
 
-    /// Parse a Deepgram JSON response into a TranscriptResult.
-    /// When diarization is active, the speaker is extracted from the dominant
-    /// speaker ID in the word-level data (e.g. "speaker_0", "speaker_1").
+    /// Parse a Deepgram JSON response into transcript results: one, except for a
+    /// final whose words are spoken by more than one speaker, which comes out as
+    /// one final result per speaker run (see [`split_by_speaker`]).
+    /// When diarization is active, an interim (or a final of one speaker) takes the
+    /// dominant speaker ID in the word-level data ("S1" for speaker 0).
     fn parse_response(
         json_str: &str,
         speaker: &str,
         timeline: &AudioTimeline,
-    ) -> Option<TranscriptResult> {
+    ) -> Vec<TranscriptResult> {
+        let Some((whole, words)) = Self::parse_whole(json_str, speaker, timeline) else {
+            return Vec::new();
+        };
+        if !whole.is_final {
+            return vec![whole];
+        }
+        split_by_speaker(whole, &words, timeline)
+    }
+
+    /// The whole result as one line, with the words it was made of.
+    fn parse_whole(
+        json_str: &str,
+        speaker: &str,
+        timeline: &AudioTimeline,
+    ) -> Option<(TranscriptResult, Vec<DeepgramWord>)> {
         let response: DeepgramResponse = serde_json::from_str(json_str).ok()?;
 
         // Only process "Results" type messages
@@ -580,12 +612,12 @@ impl DeepgramSTT {
             return None;
         }
 
-        let channel = response.channel?;
+        let mut channel = response.channel?;
         if channel.alternatives.is_empty() {
             return None;
         }
 
-        let alt = &channel.alternatives[0];
+        let alt = channel.alternatives.swap_remove(0);
         let text = alt.transcript.trim().to_string();
 
         // Skip empty transcripts
@@ -618,7 +650,7 @@ impl DeepgramSTT {
             .and_then(|s| timeline.epoch_at((s.max(0.0) * 1000.0) as u64))
             .unwrap_or_else(|| epoch_now_ms().saturating_sub(duration_ms.unwrap_or(0)));
 
-        Some(TranscriptResult {
+        let result = TranscriptResult {
             text,
             is_final,
             confidence,
@@ -629,7 +661,8 @@ impl DeepgramSTT {
             duration_ms,
             speaker_tag,
             turn: None,
-        })
+        };
+        Some((result, alt.words))
     }
 
     /// A Flux message as a transcript result, if it carries one. Errors and
@@ -681,21 +714,22 @@ impl DeepgramSTT {
                 std::collections::HashSet::new();
             let mut flux_turns = FluxTurns::new(&speaker);
 
-            while let Some(msg_result) = read_half.next().await {
+            'read: while let Some(msg_result) = read_half.next().await {
                 if stop_flag.load(Ordering::SeqCst) {
                     break;
                 }
 
                 match msg_result {
                     Ok(Message::Text(text)) => {
-                        let parsed = if flux {
+                        let parsed: Vec<TranscriptResult> = if flux {
                             let timeline = timeline.lock().unwrap_or_else(|e| e.into_inner());
-                            Self::on_flux_message(&text, &speaker, &mut flux_turns, &timeline)
+                            Self::on_flux_message(&text, &speaker, &mut flux_turns, &timeline).into_iter().collect()
                         } else {
                             let timeline = timeline.lock().unwrap_or_else(|e| e.into_inner());
                             Self::parse_response(&text, &speaker, &timeline)
                         };
-                        if let Some(result) = parsed {
+                        // More than one only for a final of several speakers.
+                        for result in parsed {
                             // Emit speaker_detected for new diarization speaker IDs
                             // (in-person mode adds them as speakers; online mode
                             // ignores the event and labels lines by tag instead).
@@ -717,7 +751,7 @@ impl DeepgramSTT {
 
                             if result_tx.send(result).await.is_err() {
                                 log::warn!("DeepgramSTT: Result channel closed");
-                                break;
+                                break 'read;
                             }
                         }
                     }
@@ -1415,6 +1449,45 @@ fn log_preview(text: &str) -> String {
     text.chars().take(40).collect()
 }
 
+/// A final result as one final per run of a speaker in its words (see
+/// `speaker_runs`), each with its own tag, start and duration. The result stays
+/// one line (with the dominant speaker's tag) when its words are all one
+/// speaker's, when any word lacks its times, or when the words do not read as
+/// the transcript (languages written without spaces).
+fn split_by_speaker(whole: TranscriptResult, words: &[DeepgramWord], timeline: &AudioTimeline) -> Vec<TranscriptResult> {
+    if words.len() < 2 || words.iter().any(|w| w.start.is_none() || w.end.is_none()) {
+        return vec![whole];
+    }
+    let texts: Vec<&str> = words.iter().map(DeepgramWord::text).collect();
+    if !words_make_transcript(&texts, &whole.text) {
+        return vec![whole];
+    }
+    let marks: Vec<WordSpeaker> = words.iter().map(|w| WordSpeaker { start: w.start, end: w.end, speaker: w.speaker }).collect();
+    let runs = speaker_runs(&marks);
+    if runs.len() < 2 {
+        return vec![whole];
+    }
+    let first_start = words[0].start.unwrap_or(0.0);
+    runs.iter()
+        .map(|run| {
+            let start = words[run.lo].start.unwrap_or(first_start);
+            let end = words[run.hi - 1].end.unwrap_or(start);
+            // On the epoch clock when the audio is mapped, else after the result's own start.
+            let offset_ms = ((start - first_start).max(0.0) * 1000.0).round() as u64;
+            let timestamp_ms = timeline
+                .epoch_at((start.max(0.0) * 1000.0) as u64)
+                .unwrap_or(whole.timestamp_ms + offset_ms);
+            TranscriptResult {
+                text: texts[run.lo..run.hi].join(" "),
+                timestamp_ms,
+                duration_ms: Some(((end - start).max(0.0) * 1000.0).round() as u64),
+                speaker_tag: run.speaker.map(|sid| format!("S{}", sid + 1)),
+                ..whole.clone()
+            }
+        })
+        .collect()
+}
+
 /// The speaker ID most words carry (ties go to the lower ID), if any word has one.
 fn dominant_speaker(words: &[DeepgramWord]) -> Option<u32> {
     let mut counts: std::collections::BTreeMap<u32, usize> = std::collections::BTreeMap::new();
@@ -1605,9 +1678,134 @@ mod tests {
         .to_string()
     }
 
+    /// The first (usually only) result of a message.
+    fn parse_one(json: &str, party: &str, timeline: &AudioTimeline) -> TranscriptResult {
+        DeepgramSTT::parse_response(json, party, timeline).into_iter().next().unwrap()
+    }
+
+    /// A message whose words have times and speakers: (word, start, end, speaker).
+    fn spoken_json(is_final: bool, words: &[(&str, f64, f64, Option<u32>)]) -> String {
+        let transcript = words.iter().map(|w| w.0).collect::<Vec<_>>().join(" ");
+        let words: Vec<serde_json::Value> = words
+            .iter()
+            .map(|(w, start, end, sid)| {
+                let mut word = serde_json::json!({"word": w.to_lowercase(), "punctuated_word": w, "start": start, "end": end});
+                if let Some(sid) = sid {
+                    word["speaker"] = serde_json::json!(sid);
+                }
+                word
+            })
+            .collect();
+        let start = words.first().map_or(0.0, |w| w["start"].as_f64().unwrap());
+        let end = words.last().map_or(0.0, |w| w["end"].as_f64().unwrap());
+        serde_json::json!({
+            "type": "Results",
+            "is_final": is_final,
+            "start": start,
+            "duration": end - start,
+            "channel": {"alternatives": [{"transcript": transcript, "confidence": 0.97, "words": words}]}
+        })
+        .to_string()
+    }
+
+    const TWO_SPEAKERS: [(&str, f64, f64, Option<u32>); 6] = [
+        ("Where", 10.0, 10.3, Some(0)),
+        ("are", 10.3, 10.5, Some(0)),
+        ("we", 10.5, 10.8, Some(0)),
+        ("Right,", 11.0, 11.4, Some(1)),
+        ("let's", 11.4, 11.7, Some(1)),
+        ("check.", 11.7, 12.2, Some(1)),
+    ];
+
+    #[test]
+    fn a_final_of_two_speakers_is_one_final_per_speaker() {
+        let lines = DeepgramSTT::parse_response(&spoken_json(true, &TWO_SPEAKERS), "Them", &AudioTimeline::new());
+        assert_eq!(lines.len(), 2);
+        assert_eq!((lines[0].text.as_str(), lines[0].speaker_tag.as_deref(), lines[0].duration_ms), ("Where are we", Some("S1"), Some(800)));
+        assert_eq!((lines[1].text.as_str(), lines[1].speaker_tag.as_deref(), lines[1].duration_ms), ("Right, let's check.", Some("S2"), Some(1_200)));
+        assert_eq!(lines[1].timestamp_ms - lines[0].timestamp_ms, 1_000, "each starts where its first word does");
+        for line in &lines {
+            assert!(line.is_final);
+            assert_eq!(line.speaker.as_deref(), Some("Them"), "the party label is unchanged");
+            assert!((line.confidence - 0.97).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn the_split_lines_start_on_the_audio_clock_when_it_is_mapped() {
+        let t0 = 1_800_000_000_000;
+        let mut tl = AudioTimeline::new();
+        for i in 1..=300 {
+            tl.sent(CHUNK, t0 + i * 100);
+        }
+        let lines = DeepgramSTT::parse_response(&spoken_json(true, &TWO_SPEAKERS), "Them", &tl);
+        assert_eq!(lines[0].timestamp_ms, tl.epoch_at(10_000).unwrap());
+        assert_eq!(lines[1].timestamp_ms, tl.epoch_at(11_000).unwrap());
+    }
+
+    #[test]
+    fn a_one_word_interjection_stays_in_the_speakers_line() {
+        let words = [
+            ("We", 0.0, 0.3, Some(0)),
+            ("should", 0.3, 0.6, Some(0)),
+            ("yeah", 0.6, 0.9, Some(1)),
+            ("ship", 0.9, 1.2, Some(0)),
+            ("it.", 1.2, 1.5, Some(0)),
+        ];
+        let lines = DeepgramSTT::parse_response(&spoken_json(true, &words), "Them", &AudioTimeline::new());
+        assert_eq!(lines.len(), 1);
+        assert_eq!((lines[0].text.as_str(), lines[0].speaker_tag.as_deref()), ("We should yeah ship it.", Some("S1")));
+    }
+
+    #[test]
+    fn an_interim_is_never_split() {
+        let lines = DeepgramSTT::parse_response(&spoken_json(false, &TWO_SPEAKERS), "Them", &AudioTimeline::new());
+        assert_eq!(lines.len(), 1);
+        assert!(!lines[0].is_final);
+        assert_eq!(lines[0].text, "Where are we Right, let's check.");
+        assert_eq!(lines[0].speaker_tag.as_deref(), Some("S1"), "the tie goes to the lower id, as before");
+    }
+
+    #[test]
+    fn a_final_without_speakers_or_times_stays_one_line() {
+        let no_speakers = TWO_SPEAKERS.map(|(w, s, e, _)| (w, s, e, None));
+        let lines = DeepgramSTT::parse_response(&spoken_json(true, &no_speakers), "Them", &AudioTimeline::new());
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].speaker_tag, None);
+        // Words of the old shape (a speaker only): nothing to cut by.
+        let lines = DeepgramSTT::parse_response(&results_json(0.0, 4.0, &[0, 0, 1, 1, 1]), "Them", &AudioTimeline::new());
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].speaker_tag.as_deref(), Some("S2"), "the dominant speaker, as before");
+    }
+
+    #[test]
+    fn a_final_whose_words_do_not_read_as_its_transcript_stays_one_line() {
+        let mut message: serde_json::Value = serde_json::from_str(&spoken_json(true, &TWO_SPEAKERS)).unwrap();
+        message["channel"]["alternatives"][0]["transcript"] = serde_json::json!("Where are we. Right, let's check.");
+        let lines = DeepgramSTT::parse_response(&message.to_string(), "Them", &AudioTimeline::new());
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "Where are we. Right, let's check.");
+    }
+
+    #[test]
+    fn split_finals_become_separate_lines_in_the_accumulator() {
+        let mut acc = crate::stt::segment_accumulator::SegmentAccumulator::new(3_000);
+        let out: Vec<_> = DeepgramSTT::parse_response(&spoken_json(true, &TWO_SPEAKERS), "Them", &AudioTimeline::new())
+            .into_iter()
+            .flat_map(|r| acc.feed_result(r))
+            .collect();
+        // The second final closes the first line (re-sent as it was) and opens its own.
+        let texts: Vec<_> = out.iter().map(|o| (o.id.as_str(), o.text.as_str(), o.speaker_tag.as_deref())).collect();
+        assert_eq!(texts, [("acc_1", "Where are we", Some("S1")), ("acc_1", "Where are we", Some("S1")), ("acc_2", "Right, let's check.", Some("S2"))]);
+        // The same speaker's next final continues the second line.
+        let next = spoken_json(true, &[("Now.", 12.4, 12.8, Some(1))]);
+        let out = acc.feed_result(parse_one(&next, "Them", &AudioTimeline::new()));
+        assert_eq!((out[0].id.as_str(), out[0].text.as_str()), ("acc_2", "Right, let's check. Now."));
+    }
+
     #[test]
     fn parse_reads_duration_and_dominant_speaker_tag() {
-        let r = DeepgramSTT::parse_response(&results_json(1.5, 4.23, &[1, 0, 1]), "Them", &AudioTimeline::new()).unwrap();
+        let r = parse_one(&results_json(1.5, 4.23, &[1, 0, 1]), "Them", &AudioTimeline::new());
         assert_eq!(r.text, "hello world");
         assert!(r.is_final);
         assert_eq!(r.duration_ms, Some(4_230));
@@ -1628,12 +1826,7 @@ mod tests {
                 "words": []
             }]}
         });
-        let result = DeepgramSTT::parse_response(
-            &response.to_string(),
-            "Them",
-            &AudioTimeline::new(),
-        )
-        .unwrap();
+        let result = parse_one(&response.to_string(), "Them", &AudioTimeline::new());
         assert_eq!(result.text, "Так, let's review the proposal");
     }
 
@@ -1686,8 +1879,8 @@ mod tests {
         for i in 1..=30 {
             tl.sent(CHUNK, t0 + 100_000 + i * 100);
         }
-        let first = DeepgramSTT::parse_response(&results_json(0.0, 2.9, &[]), "Them", &tl).unwrap();
-        let late = DeepgramSTT::parse_response(&results_json(3.0, 2.5, &[]), "Them", &tl).unwrap();
+        let first = parse_one(&results_json(0.0, 2.9, &[]), "Them", &tl);
+        let late = parse_one(&results_json(3.0, 2.5, &[]), "Them", &tl);
         assert_eq!(first.timestamp_ms, t0);
         assert_eq!(late.timestamp_ms, t0 + 100_000);
 
@@ -1712,8 +1905,8 @@ mod tests {
             tl.sent(CHUNK, t0 + 100_000 + i * 100);
         }
         let interim_json = results_json(3.0, 1.5, &[]).replace("\"is_final\":true", "\"is_final\":false");
-        let first = DeepgramSTT::parse_response(&results_json(0.0, 2.9, &[]), "Them", &tl).unwrap();
-        let late = DeepgramSTT::parse_response(&interim_json, "Them", &tl).unwrap();
+        let first = parse_one(&results_json(0.0, 2.9, &[]), "Them", &tl);
+        let late = parse_one(&interim_json, "Them", &tl);
         assert!(!late.is_final);
         assert_eq!(late.timestamp_ms, t0 + 100_000);
 
@@ -1729,16 +1922,16 @@ mod tests {
     #[test]
     fn without_a_mapping_a_result_is_dated_by_its_arrival() {
         let before = epoch_now_ms();
-        let r = DeepgramSTT::parse_response(&results_json(5.0, 2.0, &[]), "Them", &AudioTimeline::new()).unwrap();
+        let r = parse_one(&results_json(5.0, 2.0, &[]), "Them", &AudioTimeline::new());
         assert!(r.timestamp_ms + 2_000 >= before && r.timestamp_ms <= epoch_now_ms());
     }
 
     #[test]
     fn parse_without_diarization_has_no_tag() {
-        let r = DeepgramSTT::parse_response(&results_json(0.0, 1.0, &[]), "Them", &AudioTimeline::new()).unwrap();
+        let r = parse_one(&results_json(0.0, 1.0, &[]), "Them", &AudioTimeline::new());
         assert_eq!(r.speaker_tag, None);
         // Tie between speakers 0 and 3: the lower id wins (stable across calls).
-        let r = DeepgramSTT::parse_response(&results_json(0.0, 1.0, &[3, 0]), "Them", &AudioTimeline::new()).unwrap();
+        let r = parse_one(&results_json(0.0, 1.0, &[3, 0]), "Them", &AudioTimeline::new());
         assert_eq!(r.speaker_tag.as_deref(), Some("S1"));
     }
 

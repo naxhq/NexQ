@@ -47,6 +47,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 24, name: "calendar_event", run: crate::calendar::apply::migrate },
     Step { version: 25, name: "ai_private", run: crate::ai_privacy::migrate },
     Step { version: 26, name: "one_summary", run: crate::workspace_search::migrate::migrate_one_summary },
+    Step { version: 27, name: "speaker_memory", run: crate::diarize::memory::migrate },
 ];
 
 /// The last step that belongs to the workspace group (one transaction, and
@@ -683,7 +684,7 @@ mod tests {
         let versions: Vec<i64> = STEPS.iter().map(|s| s.version).collect();
         let expected: Vec<i64> = (1..=STEPS.len() as i64).map(|n| n + versions[0] - 1).collect();
         assert_eq!(versions, expected, "steps must be listed in order, each version once");
-        assert_eq!(newest_version(), 26, "3.3.0 adds jobs (22) and transcript versions (23) after retention (21); 3.4.0 adds the calendar event (24), Keep out of AI (25) and the one summary cleanup (26)");
+        assert_eq!(newest_version(), 27, "3.3.0 adds jobs (22) and transcript versions (23) after retention (21); 3.4.0 adds the calendar event (24), Keep out of AI (25) and the one summary cleanup (26); speaker memory adds people and voiceprints (27)");
         let names: std::collections::HashSet<&str> = STEPS.iter().map(|s| s.name).collect();
         assert_eq!(names.len(), STEPS.len(), "step names are unique");
     }
@@ -706,7 +707,7 @@ mod tests {
 
         let outcome = run_steps_detailed(&conn, Some(&path), STEPS);
         assert!(outcome.workspaces_ok() && outcome.later.is_empty(), "{:?}", outcome.later);
-        assert_eq!(count(&conn, "PRAGMA user_version"), 26);
+        assert_eq!(count(&conn, "PRAGMA user_version"), 27);
         assert!(table_exists(&conn, "jobs") && table_exists(&conn, "transcript_versions"));
         assert!(column_exists(&conn, "meetings", "calendar_event").unwrap(), "the calendar step (24) ran too");
         assert!(column_exists(&conn, "meetings", "ai_private").unwrap(), "so did Keep out of AI (25)");
@@ -1079,25 +1080,25 @@ mod tests {
     fn any_pending_step_copies_the_database_first_as_nexq_before_v_target() {
         let dir = temp_dir("upgrade-copy");
         let (conn, path) = v8_database(&dir);
-        // a database already on step 25: only the one summary step is pending
-        run_steps(&conn, Some(&path), &steps_up_to(25)).unwrap();
+        // a database already on step 26: only speaker memory (27) is pending
+        run_steps(&conn, Some(&path), &steps_up_to(26)).unwrap();
         let _ = std::fs::remove_file(backup_path(&path));
         let target = STEPS.iter().map(|s| s.version).max().unwrap();
-        assert_eq!(target, 26);
+        assert_eq!(target, 27);
         let copy = upgrade_backup_path(&path, target);
         assert!(!copy.exists(), "nothing was pending, so nothing was copied");
         run_steps(&conn, Some(&path), STEPS).unwrap();
         assert!(copy.exists());
-        assert_eq!(copy.file_name().unwrap().to_string_lossy(), "nexq-before-v26.db");
+        assert_eq!(copy.file_name().unwrap().to_string_lossy(), "nexq-before-v27.db");
         assert!(!copy.with_extension("db.tmp").exists());
-        // the copy is the database as it was: the meeting is there, the one summary step is not
+        // the copy is the database as it was: the meeting is there, speaker memory is not
         let before = Connection::open(&copy).unwrap();
         assert_eq!(count(&before, "SELECT COUNT(*) FROM meetings"), 1);
-        assert_eq!(count(&before, "SELECT COUNT(*) FROM schema_steps WHERE version = 26"), 0);
-        assert_eq!(count(&before, "SELECT COUNT(*) FROM schema_steps WHERE version = 25"), 1);
+        assert_eq!(count(&before, "SELECT COUNT(*) FROM schema_steps WHERE version = 27"), 0);
+        assert_eq!(count(&before, "SELECT COUNT(*) FROM schema_steps WHERE version = 26"), 1);
         drop(before);
         // the recovery screen offers it
-        assert!(crate::db::health::list_backups(&dir).iter().any(|b| b.name == "nexq-before-v26.db"));
+        assert!(crate::db::health::list_backups(&dir).iter().any(|b| b.name == "nexq-before-v27.db"));
         // a start with nothing pending leaves the copy alone and makes no other
         let stamp = std::fs::metadata(&copy).unwrap().modified().unwrap();
         run_steps(&conn, Some(&path), STEPS).unwrap();
@@ -1182,7 +1183,7 @@ mod tests {
         let (conn, path) = v8_database(&dir);
         run_steps(&conn, Some(&path), STEPS).unwrap();
         assert!(backup_path(&path).exists());
-        assert!(!upgrade_backup_path(&path, 26).exists());
+        assert!(!upgrade_backup_path(&path, 27).exists());
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1194,7 +1195,7 @@ mod tests {
         migrations::run(&conn).unwrap();
         run_steps(&conn, Some(&path), &steps_up_to(25)).unwrap();
         run_steps(&conn, Some(&path), STEPS).unwrap();
-        assert!(!upgrade_backup_path(&path, 26).exists(), "nothing in it worth a copy");
+        assert!(!upgrade_backup_path(&path, 27).exists(), "nothing in it worth a copy");
         let (conn2, _) = v8_database(&temp_dir("upgrade-gone"));
         run_steps(&conn2, Some(&dir.join("gone").join("nexq.db")), &steps_up_to(25)).unwrap();
         run_steps(&conn2, Some(&dir.join("gone").join("nexq.db")), STEPS).unwrap();
@@ -1210,7 +1211,7 @@ mod tests {
         let (recent, old, tmp, other) = (
             upgrade_backup_path(&path, 24),
             upgrade_backup_path(&path, 25),
-            dir.join("nexq-before-v26.db.tmp"),
+            dir.join("nexq-before-v27.db.tmp"),
             dir.join("nexq-before-vx.db"),
         );
         for f in [&recent, &old, &tmp, &other] {

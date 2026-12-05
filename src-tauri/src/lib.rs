@@ -88,6 +88,8 @@ use commands::network_commands;
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
 use commands::diarization_commands;
+use commands::speaker_memory_commands;
+use commands::speakers_job_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
@@ -501,7 +503,9 @@ pub fn run() {
 
             let _ = app_state.app_handle.set(app.handle().clone());
             if let Some(rt) = live_runtime::app::build(app.handle(), &app_state) {
-                live_runtime::init(rt);
+                live_runtime::init(rt.clone());
+                // Automatic memory suggestions that were waiting out their 30 s when NexQ last closed carry on.
+                tauri::async_runtime::spawn(async move { rt.resume_memory_runs() });
             }
             // Models that stay loaded between meetings are freed when idle.
             commands::model_commands::init_idle_unload(app.handle(), &app_state);
@@ -819,6 +823,23 @@ pub fn run() {
             them_source_commands::get_them_source_status,
             diarization_commands::set_local_diarization,
             diarization_commands::get_speaker_model_status,
+            speaker_memory_commands::set_speaker_memory,
+            speaker_memory_commands::live_speaker_named,
+            speaker_memory_commands::live_speaker_confirm,
+            speaker_memory_commands::live_speaker_reject,
+            speakers_job_commands::get_speakers_info,
+            speakers_job_commands::start_find_speakers,
+            speaker_memory_commands::list_people,
+            speaker_memory_commands::list_person_meetings,
+            speaker_memory_commands::rename_person,
+            speaker_memory_commands::merge_people,
+            speaker_memory_commands::forget_person,
+            speaker_memory_commands::forget_everyone,
+            speaker_memory_commands::get_meeting_people,
+            speaker_memory_commands::resolve_person_for_name,
+            speaker_memory_commands::rename_speaker_as,
+            speaker_memory_commands::confirm_speaker_suggestion,
+            speaker_memory_commands::reject_speaker_suggestion,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,
@@ -1075,8 +1096,8 @@ pub fn run() {
             live_commands::brief_resume,
             live_commands::set_memory_settings,
             live_commands::suggest_memory,
-            live_commands::get_memory_auto_failure,
-            live_commands::dismiss_memory_auto_failure,
+            live_commands::get_memory_auto_run,
+            live_commands::dismiss_memory_auto_run,
             workspace_commands::list_workspaces,
             workspace_commands::get_workspace,
             workspace_commands::create_workspace,

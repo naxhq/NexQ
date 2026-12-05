@@ -257,6 +257,61 @@ pub fn add_retranscribed(conn: &Connection, new: &NewVersion<'_>, lines: &[NewLi
     Ok(id)
 }
 
+/// A line of a copied version that gets another speaker tag (and speaker id).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Retag {
+    pub tag: String,
+    pub speaker_id: Option<String>,
+}
+
+/// Saves a copy of `base_version_id` as a new version, all of its lines with their edits (the text the person
+/// fixed, lines hidden, speakers the person set), except that the lines in `retag` get a new speaker tag.
+/// `activate` makes the copy the version in use. Run it inside a transaction the caller owns (`conn` may be one):
+/// the caller commits. Returns the new version's id.
+pub fn add_copy(conn: &Connection, new: &NewVersion<'_>, base_version_id: &str, activate: bool, retag: &std::collections::HashMap<String, Retag>) -> Result<String, String> {
+    if !present(conn) {
+        return Err("This meeting file has no transcript versions yet.".to_string());
+    }
+    let failed = |e: rusqlite::Error| format!("Could not save the new transcript: {e}");
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+    if activate {
+        conn.execute("UPDATE transcript_versions SET is_active = 0 WHERE meeting_id = ?1 AND is_active = 1", params![new.meeting_id]).map_err(failed)?;
+    }
+    conn.execute(
+        "INSERT INTO transcript_versions (id, meeting_id, label, source, provider, model, language, created_at, status, is_active)
+         VALUES (?1, ?2, ?3, 'retranscribe', ?4, ?5, ?6, ?7, 'ready', ?8)",
+        params![id, new.meeting_id, new.label, new.provider, new.model, new.language, now, activate as i64],
+    )
+    .map_err(failed)?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, text, speaker, speaker_id, speaker_tag, timestamp_ms, confidence, edited_text, edited_at, hidden, edited_speaker
+             FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 ORDER BY timestamp_ms, id",
+        )
+        .map_err(failed)?;
+    type Row = (String, String, String, Option<String>, Option<String>, i64, f64, Option<String>, Option<String>, i64, Option<String>);
+    let rows: Vec<Row> = stmt
+        .query_map(params![new.meeting_id, base_version_id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?))
+        })
+        .and_then(|rows| rows.collect())
+        .map_err(failed)?;
+    for (old_id, text, speaker, speaker_id, tag, ts, confidence, edited_text, edited_at, hidden, edited_speaker) in rows {
+        let (speaker_id, tag) = match retag.get(&old_id) {
+            Some(r) => (r.speaker_id.clone().or(speaker_id), Some(r.tag.clone())),
+            None => (speaker_id, tag),
+        };
+        conn.execute(
+            "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, speaker_tag, timestamp_ms, is_final, confidence, created_at, version_id, edited_text, edited_at, hidden, edited_speaker)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+            params![Uuid::new_v4().to_string(), new.meeting_id, text, speaker, speaker_id, tag, ts, confidence, now, id, edited_text, edited_at, hidden, edited_speaker],
+        )
+        .map_err(failed)?;
+    }
+    Ok(id)
+}
+
 /// Makes `version_id` the one the app reads. The old one is kept.
 pub fn set_active(conn: &Connection, meeting_id: &str, version_id: &str) -> Result<(), UserError> {
     let found = get(conn, meeting_id, version_id).map_err(UserError::db_read)?.ok_or_else(|| UserError::new("transcript.versionNotInMeeting"))?;
@@ -264,9 +319,12 @@ pub fn set_active(conn: &Connection, meeting_id: &str, version_id: &str) -> Resu
         return Err(UserError::new("transcript.versionUnfinished"));
     }
     let tx = super::immediate_tx(conn).map_err(UserError::db_write)?;
+    let before = active_id(&tx, meeting_id);
     // The unique index allows one active version: the old one goes first.
     tx.execute("UPDATE transcript_versions SET is_active = 0 WHERE meeting_id = ?1 AND is_active = 1", params![meeting_id]).map_err(UserError::db_write)?;
     tx.execute("UPDATE transcript_versions SET is_active = 1 WHERE meeting_id = ?1 AND id = ?2", params![meeting_id, version_id]).map_err(UserError::db_write)?;
+    // Speakers found on this PC made rows for the version they made; going to or from it puts them back.
+    crate::diarize::past::speakers_follow_version(&tx, meeting_id, before.as_deref(), version_id)?;
     tx.commit().map_err(UserError::db_write)
 }
 

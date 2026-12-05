@@ -71,7 +71,7 @@ pub trait RetranscribeHost: Send + Sync {
     /// Speech-to-text of one buffer (16 kHz mono).
     fn transcribe(&self, provider: &FileProvider, samples: &[i16], language: &str, vocabulary: &[String], check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Transcribed, JobError>;
     /// A new version is saved (the meeting list and the open meeting look again).
-    fn version_saved(&self, meeting_id: &str);
+    fn version_saved(&self, meeting_id: &str, version_id: &str);
 }
 
 /// What the job reads about the meeting.
@@ -248,10 +248,10 @@ pub fn run_retranscribe(host: &dyn RetranscribeHost, ctx: &JobCtx) -> Result<Str
     ctx.progress(0.97, phase::SAVING_TRANSCRIPT);
     let language = (params.language != "auto").then_some(params.language.as_str());
     let new = NewVersion { meeting_id: &params.meeting_id, label: &label, provider: Some(&params.them.id), model: params.them.model.as_deref(), language };
-    query(host.db().as_ref(), |c| transcript_versions::add_retranscribed(c, &new, &lines))
+    let version_id = query(host.db().as_ref(), |c| transcript_versions::add_retranscribed(c, &new, &lines))
         .ok_or_else(|| JobError::Failed(UserError::db_not_ready()))?
         .map_err(|e| JobError::Failed(UserError::db_write(e)))?;
-    host.version_saved(&params.meeting_id);
+    host.version_saved(&params.meeting_id, &version_id);
     ctx.progress(1.0, phase::DONE);
     Ok(params.meeting_id)
 }

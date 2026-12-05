@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { JobView } from "./types";
-import { jobTitle, onJobReported, resetHandledJobs, type JobDoneDeps } from "./jobs";
+import { jobTitle, onJobReported, resetHandledJobs, speakersFoundToast, type JobDoneDeps } from "./jobs";
+import type { SpeakersFound } from "./types";
 
 function job(over: Partial<JobView> = {}): JobView {
   return {
@@ -96,5 +97,29 @@ describe("what the launcher does when a job reports in", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await onJobReported(job(), d)).toBe(true);
     expect(d.refresh).toHaveBeenCalled();
+  });
+});
+
+describe("speakersFoundToast", () => {
+  const found = (over: Partial<SpeakersFound>): SpeakersFound => ({ meeting_id: "m1", title: "Budget call", kind: "new_version", speakers: 2, lines: 9, version_id: "v2", active: true, ...over });
+
+  it("says once that speakers were found, naming the meeting", () => {
+    const toast = vi.fn();
+    speakersFoundToast(found({}), toast);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast.mock.calls[0][0]).toContain("Budget call");
+    expect(toast.mock.calls[0][0]).toContain("earlier transcript is kept");
+  });
+
+  it("says where the new transcript is when it is not the one in use", () => {
+    const toast = vi.fn();
+    speakersFoundToast(found({ active: false }), toast);
+    expect(toast.mock.calls[0][0]).toContain("under Versions in the meeting");
+  });
+
+  it("stays quiet when nothing was made (the meeting says what happened)", () => {
+    const toast = vi.fn();
+    for (const kind of ["voices", "single_speaker", "nothing_to_change"] as const) speakersFoundToast(found({ kind }), toast);
+    expect(toast).not.toHaveBeenCalled();
   });
 });

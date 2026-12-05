@@ -455,10 +455,10 @@ async fn a_failed_turn_without_a_cause_is_classified_from_its_text() {
 
 #[tokio::test]
 async fn only_a_chatgpt_subscription_login_starts_a_session() {
-    for (account, needle) in [("none", "not signed in"), ("apikey", "API key")] {
-        let err = match CodexSession::spawn(launch(&[&format!("fake_account={account}")])).await {
+    for (login, needle) in [("none", "not signed in"), ("apikey", "API key")] {
+        let err = match CodexSession::spawn(launch(&[&format!("fake_account={login}")])).await {
             Err(e) => e,
-            Ok(_) => panic!("started with account {account}"),
+            Ok(_) => panic!("started with login {login}"),
         };
         match &err {
             AgentError::Cli(AgentErrorKind::NotLoggedIn, message) => {

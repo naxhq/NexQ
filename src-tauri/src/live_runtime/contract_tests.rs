@@ -164,11 +164,11 @@ fn getter_documents_and_the_brief_sheet_event() {
     use crate::live_brief::sheet::{Fact, Sheet};
     let sheet = Sheet {
         now: "Acme pricing".into(),
-        facts: vec![Fact { text: "Acme pays 12 dollars per seat".into(), source: "P1".into(), source_id: "document:d1#3".into(), source_title: "Pricing.pdf".into(), source_ms: None }],
+        facts: vec![Fact { text: "Acme pays 12 dollars per seat".into(), source: "P1".into(), source_id: "document:d1#3".into(), source_title: "Pricing.pdf".into(), source_ms: None, source_sub_ref: None }],
         earlier: vec!["Intro done".into()],
     };
     let one = sheet_to_contract(&sheet, 1_700_000_000_000);
-    assert_contract!("brief_sheet", json!({"meeting_id": "m1", "sheet": one}));
+    assert_contract!("brief_sheet", json!({"meeting_id": "m1", "hidden": false, "sheet": one}));
     // `get_meeting_brief` returns the sheet itself
     assert_contract!("get_meeting_brief", one);
     let mut d = crate::live_notes::doc::NoteDoc::new();
@@ -176,6 +176,42 @@ fn getter_documents_and_the_brief_sheet_event() {
     let mut v = doc_to_contract(&d);
     v["blocks"][0]["id"] = json!("b0");
     assert_contract!("get_meeting_notes", v);
+}
+
+/// What the panel needs to open a source: the kind, the source's id with any `:` or `#` of a folder path
+/// kept whole, the file inside a folder, and no source at all when the id does not name one.
+#[test]
+fn brief_sources_say_where_to_open() {
+    use crate::live_brief::sheet::{Fact, Sheet};
+    let fact = |id: &str, sub: Option<&str>, ms: Option<u64>| Fact {
+        text: "Acme pays 12 dollars per seat".into(),
+        source: "P1".into(),
+        source_id: id.into(),
+        source_title: "Source".into(),
+        source_ms: ms,
+        source_sub_ref: sub.map(|s| s.to_string()),
+    };
+    let sheet = Sheet {
+        now: "n".into(),
+        facts: vec![
+            fact("folder:C:/Users/a/Notes#12", Some("clients/acme.md"), None),
+            fact("transcript:m-old#4", None, Some(5_000)),
+            fact("talking_point:tp1#2", None, None),
+            fact("", None, None),
+            fact("memory:x#1", None, None),
+            fact("document:#1", None, None),
+        ],
+        earlier: vec![],
+    };
+    let v = sheet_to_contract(&sheet, 1);
+    let src = |i: usize| v["facts"][i]["sources"].clone();
+    assert_eq!(src(0), json!([{"kind": "folder", "ref_id": "C:/Users/a/Notes", "sub_ref": "clients/acme.md", "title": "Source", "start_ms": null}]));
+    assert_eq!(src(1), json!([{"kind": "transcript", "ref_id": "m-old", "sub_ref": null, "title": "Source", "start_ms": 5000}]));
+    assert_eq!(src(2)[0]["kind"], "talking_point");
+    assert_eq!(v["facts"][0]["passage_id"], 12);
+    for i in 3..6 {
+        assert_eq!(src(i), json!([]), "fact {i} has no openable source");
+    }
 }
 
 /// The kinds a person can see when the notes did not cover everything, each with its own true detail.

@@ -156,10 +156,22 @@ The brief is turned on **per workspace**, and that is its only switch. In the **
 
 A short sheet that follows the conversation:
 
-- A line with the **topic** being discussed
-- Up to **6 facts** from your workspace, each with a **source chip** you can click to open the meeting, document or note it came from
+- A card with the **topic** being discussed, and how old the sheet is (for example "12 s ago")
+- Up to **6 facts** from your workspace, under **From your workspace**. Each fact has a color and an icon for where it comes from: a past meeting (blue), a document (violet), a file in your folder (amber) or a talking point (green). Amounts, dates and percentages are in bold, and so is a short lead before a colon.
+- Under each fact, a **source chip**. Click it to open where the fact came from, in the main window:
+  - a **meeting** opens at the moment that was cited (the chip shows the time, like 1:05)
+  - a **document** opens the Library with its row marked
+  - a **file in a folder** shows that file, with a button to open its folder
+  - a **talking point** opens it in the talking points editor
 - **Earlier points**, folded away
-- How old the sheet is (for example "12 s ago")
+
+Nothing is cut off on screen: a long fact, topic or source name wraps onto more lines, and the sheet keeps the whole text. Only a text of about 1,000 characters or more is cut, and it then ends with an ellipsis (...); hovering it says so, and its source has the rest. (Live answers are given a shorter form of each line, so the length of what you see does not change what they cost.) Hover a source chip to see its full name, what it is and what a click does.
+
+A source NexQ did not keep the origin of is shown as a plain dashed label, not a button, and its hover help says why.
+
+Opening a source brings up the main window and hides the meeting window; the **Return to meeting** button at the top of the main window brings the meeting back. With **Hide from screen share** on during a meeting, the main window is never shown from the brief: the source is made ready there, you get a message, and you can open it after the meeting.
+
+If the sheet is too old for answers, a **Refresh** button appears right under the topic.
 
 If nothing in the workspace matches, the sheet says "Nothing in the workspace matches this topic."
 

@@ -154,7 +154,8 @@
     "empty": "这场会议还没有已保存的转录文本。",
     "deleteTitle": "删除这份转录文本？",
     "deleteBody": "“{{label}}”及其所有编辑将被永久移除。录音和使用中的转录文本不受影响。",
-    "deleteConfirm": "删除转录文本"
+    "deleteConfirm": "删除转录文本",
+    "originSpeakers": "根据录音找到发言人"
   },
   "help": {
     "showOriginal": "按所说的原样显示每一行，把你的编辑暂时放在一边。关闭它即可再次看到你的编辑。",

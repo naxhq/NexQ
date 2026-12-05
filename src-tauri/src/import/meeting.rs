@@ -126,6 +126,7 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
                 segment_count: own.len() as i64,
                 word_count: own.iter().map(|l| l.text.split_whitespace().count() as i64).sum(),
                 talk_time_ms: own.iter().map(|l| l.end_ms.saturating_sub(l.start_ms) as i64).sum(),
+                ..Default::default()
             }
         })
         .collect();

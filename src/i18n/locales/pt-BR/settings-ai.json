@@ -133,7 +133,6 @@
       "resetTip": "Devolver o prompt integrado"
     },
     "sources": {
-      "title": "Fontes de contexto",
       "transcript": {
         "label": "Transcrição",
         "help": "Adiciona a conversa recente ao prompt desta ação. Desative em uma ação que não deve ver a reunião."

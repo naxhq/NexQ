@@ -54,8 +54,10 @@ pub(super) fn mmss(ms: i64) -> String {
 }
 
 pub(super) fn transcript_lines(conn: &Connection, meeting_id: &str, started_ms: Option<i64>) -> Vec<(String, String, i64)> {
+    // each line under the name saved for its speaker ("Erin"), as the transcript view shows it
+    let names = crate::db::transcript::speaker_names(conn, meeting_id);
     let raw: Vec<(String, String, i64)> = crate::db::transcript::final_lines(conn, meeting_id)
-        .map(|lines| lines.into_iter().map(|l| (l.speaker, l.text, l.timestamp_ms)).collect())
+        .map(|lines| lines.into_iter().map(|l| (crate::db::transcript::line_speaker(&l, &names), l.text, l.timestamp_ms)).collect())
         .unwrap_or_default();
     // times since the meeting started, whatever the speech provider stamped
     let base = crate::live_common::base_ms(started_ms, raw.iter().map(|x| x.2));
@@ -144,5 +146,22 @@ mod time_tests {
             assert_eq!(lines[0].2, 83_000, "{id}");
             assert_eq!(mmss(lines[0].2), "01:23");
         }
+    }
+
+    #[test]
+    fn transcript_files_and_reads_name_each_speaker_as_the_meeting_does() {
+        let conn = crate::workspace_search::test_support::mem_db();
+        crate::workspace_search::test_support::add_meeting(&conn, "m", "M", "2026-01-02T10:00:00Z", None, &[
+            ("User", "Shall we start?", 1_000),
+            ("Them", "Yes, the budget first.", 2_000),
+            ("Them", "Agreed.", 3_000),
+        ]);
+        conn.execute("UPDATE transcript_segments SET speaker_id = 'them', speaker_tag = 'S1' WHERE id = 'm-1'", []).unwrap();
+        conn.execute("UPDATE transcript_segments SET speaker_id = 'them', speaker_tag = 'S2' WHERE id = 'm-2'", []).unwrap();
+        conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('s1','m','them:S1','Zed','system')", []).unwrap();
+        let who = |conn: &Connection| transcript_lines(conn, "m", None).into_iter().map(|l| l.0).collect::<Vec<_>>();
+        assert_eq!(who(&conn), ["You", "Zed", "Speaker 2"]);
+        crate::db::meetings::rename_speaker(&conn, "m", "them:S1", "Quinn").unwrap();
+        assert_eq!(who(&conn), ["You", "Quinn", "Speaker 2"]);
     }
 }

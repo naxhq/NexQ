@@ -25,7 +25,7 @@ fn with_connection<T>(state: &AppState, f: impl FnOnce(&rusqlite::Connection) ->
 
 /// What read the old transcript is told to read again: the live search chunks of the
 /// meeting go (they hold the old text), and the search index looks at the meeting.
-fn reindex(state: &AppState, meeting_id: &str) {
+pub(crate) fn reindex(state: &AppState, meeting_id: &str) {
     if let Err(e) = with_connection(state, |conn| crate::workspace::purge::purge_transcript_chunks(conn, meeting_id).map_err(UserError::from)) {
         log::warn!("transcript: the live search chunks of {meeting_id} were not cleared: {e}");
     }
@@ -46,11 +46,13 @@ pub async fn get_transcript_version_lines(meeting_id: String, version_id: String
 
 /// Makes a version the one the meeting uses. Search and the AI read it from now on.
 #[command]
-pub async fn set_active_transcript_version(meeting_id: String, version_id: String, state: State<'_, AppState>) -> Result<Vec<Version>, UserError> {
+pub async fn set_active_transcript_version(meeting_id: String, version_id: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Vec<Version>, UserError> {
     let versions = with_connection(&state, |conn| {
         transcript_versions::set_active(conn, &meeting_id, &version_id)?;
         transcript_versions::list(conn, &meeting_id).map_err(UserError::db_read)
     })?;
+    // The speaker rows may have followed the version (Speakers found on this PC): every window reads them again.
+    let _ = tauri::Emitter::emit(&app, "meeting_speakers_updated", serde_json::json!({ "meeting_id": meeting_id }));
     reindex(&state, &meeting_id);
     Ok(versions)
 }

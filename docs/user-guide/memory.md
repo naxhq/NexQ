@@ -32,14 +32,16 @@ Click a row to read the whole text. **Edit** changes it. **Forget** deletes it, 
 
 Memory suggestions come from a meeting's transcript. They are proposals only.
 
-1. Open a past meeting that is filed in the workspace.
-2. Click **Suggest from this meeting**. A meeting that is not filed in a workspace has nowhere to keep memory, so the button is off and asks you to file the meeting first.
+1. Pick a past meeting that is filed in the workspace.
+2. Click **Suggest from this meeting** at the top of the open meeting, or right-click the meeting in the list and choose **Suggest memory**. It works on any meeting that has ended, however old. A meeting that is not filed in a workspace has nowhere to keep memory, so the button is off and asks you to file the meeting first. If the meeting is kept out of AI, NexQ asks before it sends anything.
 3. NexQ reads the transcript in pieces of about 10,000 tokens, one AI call for each, at most 4 calls. A longer meeting keeps its start and its end and drops the middle. In all it proposes up to 8 items, each with the moment in the meeting it came from.
 4. The suggestions wait in the workspace's Memory. For each one you can **Dismiss** it, **Edit** it or **Save** it. Tick **Reviewed** on the ones you have read and use **Save all reviewed** to keep them in one go.
 
 A suggestion that the transcript doesn't back up is marked **Not found in the transcript**, so you can tell it apart from one that is.
 
-To get suggestions after every meeting without clicking, turn on **Suggest after meetings** in the Memory section. It is off by default.
+To get suggestions after every meeting without clicking, turn on **Suggest after meetings** in the Memory section. It is off by default. The run starts 30 seconds after the meeting ends, so you have time to keep the meeting out of AI first. It carries on after a restart of NexQ.
+
+An automatic run that adds nothing is never silent. A note at the top of the Memory section says which meeting it was about and why: it **did not work** (with the reason), it was **skipped** (the meeting is kept out of AI, it has no transcript, or no AI model is set up), or it **read the meeting and found nothing new**. **Dismiss** hides the note, and a later automatic run that adds suggestions clears it. A recording you import is treated like a meeting that just ended. A meeting whose automatic run failed in an older version of NexQ is not tried again; use **Suggest memory** on it.
 
 ### The model for suggestions
 
@@ -52,7 +54,7 @@ An item that came from a meeting has a **From (meeting)** link. It opens the mee
 ## Where memory is used
 
 - **Workspace chat.** Saved memory goes in first, up to 1,500 tokens ([Workspace chat](workspace-chat.md)).
-- **Live answers** in a meeting of this workspace.
+- **Live answers** in a meeting of this workspace. When an answer is for a question a named person asked, the memory items that name that person are added as facts about them ([Who asked](interview-copilot.md#who-asked)).
 - **The brief.** It receives your saved memory with the passages it found ([Live notes and the brief](live-notes-and-brief.md)).
 
 Memory is handed to the model as background facts, never as instructions. It stays in the workspace it was saved in. It reaches another workspace only when that workspace borrows this one for a meeting, or uses General.

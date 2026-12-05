@@ -533,6 +533,8 @@ mod tests {
                 params![w],
             )
             .unwrap();
+            // A voiceprint belongs to a person (every other column of a plain row is filled with 'x').
+            let _ = conn.execute("INSERT INTO people (id, name, color, created_at, updated_at) VALUES ('x', 'x', 'x', 'x', 'x')", []);
             let owner = match column.as_str() {
                 "meeting_id" => "mt",
                 "chat_id" => "ct",

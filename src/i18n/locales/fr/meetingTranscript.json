@@ -168,7 +168,8 @@
     "empty": "Cette réunion n'a pas encore de transcription enregistrée.",
     "deleteTitle": "Supprimer cette transcription ?",
     "deleteBody": "« {{label}} » et les modifications qui lui ont été apportées sont supprimées définitivement. L'enregistrement et la transcription en cours d'utilisation ne sont pas touchés.",
-    "deleteConfirm": "Supprimer la transcription"
+    "deleteConfirm": "Supprimer la transcription",
+    "originSpeakers": "Intervenants trouvés à partir de l'enregistrement"
   },
   "help": {
     "showOriginal": "Affiche chaque ligne telle qu'elle a été dite, vos modifications mises de côté. Désactivez-le pour revoir vos modifications.",
