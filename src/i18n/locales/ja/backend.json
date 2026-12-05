@@ -289,6 +289,7 @@
   },
   "job": {
     "phaseDone": "完了",
+    "phaseFindingSpeakers": "話者を区別中",
     "phaseReadingFile": "ファイルを読み取り中",
     "phaseReadingRecording": "録音を読み取り中",
     "phaseSavingMeeting": "会議を保存中",
@@ -652,6 +653,23 @@
     "tryingSoon": "1分以内にもう一度試します。",
     "unavailableNotice": "この回答では、ソースは使用されませんでした。ソースが使えるのは、サブスクリプションのプロバイダー（Claude、Antigravity、Codex）またはOpenCodeを使う会議だけです。",
     "workspacesUnavailable": "ワークスペースを利用できません。"
+  },
+  "speakers": {
+    "alreadyHasSpeakers": "この会議には、音声認識サービスによる話者がすでにあります。「名前を付けた人を認識する」をオンにすると、声を人物と照合できます。",
+    "alreadyRunning": "この会議の話者はすでに検出中です。",
+    "jobSettings": "NexQ がこのジョブの設定を失いました。削除してもう一度開始してください。",
+    "jobsNotReady": "NexQ はまだ起動中です。少ししてからもう一度お試しください。",
+    "lastTryFailed": "前回の試行は失敗しました。先に再試行するか削除してください。",
+    "lastTryInterrupted": "前回の試行は NexQ の終了時に中断されました。先に再試行するか削除してください。",
+    "meetingLive": "この会議はまだ録音中です。終了してから話者を検出してください。",
+    "modelFailed": "話者モデルを起動できませんでした: {{reason}}",
+    "noModel": "話者モデルがこの PC にありません。設定の「オーディオとデバイス」でダウンロードしてください。",
+    "noRecording": "この会議には録音がないため、話者を検出できません。",
+    "noSpeech": "録音に区別できる音声がありません。",
+    "noTranscript": "この会議には文字起こしがありません。",
+    "nothingToPlace": "話者を割り当てられる行が残っていません。あなたの発言、あなたが名前を付けた話者、またはあなたが変更した行です。",
+    "recordingGone": "この会議の録音がなくなっているため、話者を検出できません。",
+    "recordingUnreadable": "NexQ は録音を読み込めませんでした: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "画面共有での表示を変更できませんでした（{{window}}：{{reason}}）。NexQは引き続き画面共有から隠れています。",

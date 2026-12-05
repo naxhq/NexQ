@@ -286,6 +286,18 @@ pub fn embed_recording(
     embedder: &mut dyn Embed,
     cancelled: &dyn Fn() -> bool,
 ) -> Vec<LabelledUtterance> {
+    embed_recording_progress(audio, vad, config, embedder, cancelled, &|_| {})
+}
+
+/// [`embed_recording`] that also reports how far through the audio it is (0.0 to 1.0).
+pub fn embed_recording_progress(
+    audio: &[f32],
+    vad: Box<dyn Vad>,
+    config: SegmenterConfig,
+    embedder: &mut dyn Embed,
+    cancelled: &dyn Fn() -> bool,
+    progress: &dyn Fn(f32),
+) -> Vec<LabelledUtterance> {
     let mut segmenter = UtteranceSegmenter::with_config(vad, config);
     let mut out = Vec::new();
     let emit = |u: Utterance, out: &mut Vec<LabelledUtterance>, embedder: &mut dyn Embed| {
@@ -300,6 +312,7 @@ pub fn embed_recording(
             seconds,
         });
     };
+    let mut done = 0usize;
     for chunk in audio.chunks(SAMPLE_RATE) {
         if cancelled() {
             return out;
@@ -307,10 +320,13 @@ pub fn embed_recording(
         for u in segmenter.push(chunk) {
             emit(u, &mut out, embedder);
         }
+        done += chunk.len();
+        progress(done as f32 / audio.len().max(1) as f32);
     }
     if let Some(u) = segmenter.flush() {
         emit(u, &mut out, embedder);
     }
+    progress(1.0);
     out
 }
 

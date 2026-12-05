@@ -25,7 +25,7 @@ fn with_connection<T>(state: &AppState, f: impl FnOnce(&rusqlite::Connection) ->
 
 /// What read the old transcript is told to read again: the live search chunks of the
 /// meeting go (they hold the old text), and the search index looks at the meeting.
-fn reindex(state: &AppState, meeting_id: &str) {
+pub(crate) fn reindex(state: &AppState, meeting_id: &str) {
     if let Err(e) = with_connection(state, |conn| crate::workspace::purge::purge_transcript_chunks(conn, meeting_id).map_err(UserError::from)) {
         log::warn!("transcript: the live search chunks of {meeting_id} were not cleared: {e}");
     }

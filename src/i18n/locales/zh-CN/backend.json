@@ -289,6 +289,7 @@
   },
   "job": {
     "phaseDone": "完成",
+    "phaseFindingSpeakers": "正在区分发言人",
     "phaseReadingFile": "正在读取文件",
     "phaseReadingRecording": "正在读取录音",
     "phaseSavingMeeting": "正在保存会议",
@@ -652,6 +653,23 @@
     "tryingSoon": "将在不到一分钟后重试。",
     "unavailableNotice": "这个回答没有使用你的来源。它们只能在使用订阅提供商（Claude、Antigravity 或 Codex）或 OpenCode 的会议中生效。",
     "workspacesUnavailable": "工作区不可用。"
+  },
+  "speakers": {
+    "alreadyHasSpeakers": "此会议已有语音服务给出的发言人。打开“识别我命名过的人”，即可把他们的声音与人物对应起来。",
+    "alreadyRunning": "正在查找此会议的发言人。",
+    "jobSettings": "NexQ 丢失了此任务的设置。请移除后重新开始。",
+    "jobsNotReady": "NexQ 仍在启动。请稍后再试。",
+    "lastTryFailed": "上次尝试失败。请先重试或移除它。",
+    "lastTryInterrupted": "上次尝试在 NexQ 关闭时中断。请先重试或移除它。",
+    "meetingLive": "此会议仍在录制。请在结束后再查找发言人。",
+    "modelFailed": "无法启动发言人模型：{{reason}}",
+    "noModel": "此电脑上没有发言人模型。请在“设置”的“音频和设备”中下载。",
+    "noRecording": "此会议没有录音，因此无法查找发言人。",
+    "noSpeech": "录音中没有可区分的语音。",
+    "noTranscript": "此会议没有转写文本。",
+    "nothingToPlace": "没有可指定发言人的行了：它们是你的、由你命名或由你修改过。",
+    "recordingGone": "此会议的录音已不存在，因此无法查找发言人。",
+    "recordingUnreadable": "NexQ 无法读取录音：{{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "无法更改在屏幕共享中的可见性（{{window}}：{{reason}}）。NexQ 在屏幕共享中仍然是隐藏的。",

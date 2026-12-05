@@ -289,6 +289,7 @@
   },
   "job": {
     "phaseDone": "Terminé",
+    "phaseFindingSpeakers": "Distinction des intervenants",
     "phaseReadingFile": "Lecture du fichier",
     "phaseReadingRecording": "Lecture de l'enregistrement",
     "phaseSavingMeeting": "Enregistrement de la réunion",
@@ -652,6 +653,23 @@
     "tryingSoon": "Nouvelle tentative dans moins d'une minute.",
     "unavailableNotice": "Vos sources n'ont pas été utilisées pour cette réponse. Elles ne fonctionnent que dans une réunion avec un fournisseur par abonnement (Claude, Antigravity ou Codex) ou OpenCode.",
     "workspacesUnavailable": "Les espaces de travail ne sont pas disponibles."
+  },
+  "speakers": {
+    "alreadyHasSpeakers": "Cette réunion a déjà des intervenants fournis par son service de reconnaissance vocale. Active \"Reconnaître les personnes que j'ai nommées\" pour associer leurs voix à des personnes.",
+    "alreadyRunning": "Les intervenants de cette réunion sont déjà en cours de recherche.",
+    "jobSettings": "NexQ a perdu les réglages de cette tâche. Supprime-la et relance-la.",
+    "jobsNotReady": "NexQ démarre encore. Réessaie dans un instant.",
+    "lastTryFailed": "Le dernier essai a échoué. Relance-le ou supprime-le d'abord.",
+    "lastTryInterrupted": "Le dernier essai a été interrompu à la fermeture de NexQ. Relance-le ou supprime-le d'abord.",
+    "meetingLive": "Cette réunion est encore en cours d'enregistrement. Cherche les intervenants quand elle sera terminée.",
+    "modelFailed": "Le modèle d'intervenants n'a pas pu démarrer : {{reason}}",
+    "noModel": "Le modèle d'intervenants n'est pas sur ce PC. Télécharge-le dans Réglages, sous Audio et appareils.",
+    "noRecording": "Cette réunion n'a pas d'enregistrement, donc ses intervenants ne peuvent pas être trouvés.",
+    "noSpeech": "L'enregistrement ne contient pas de parole à distinguer.",
+    "noTranscript": "Cette réunion n'a pas de transcription.",
+    "nothingToPlace": "Il ne reste aucune ligne à attribuer à un intervenant : elles sont à toi, nommées par toi ou modifiées par toi.",
+    "recordingGone": "L'enregistrement de cette réunion n'existe plus, donc ses intervenants ne peuvent pas être trouvés.",
+    "recordingUnreadable": "NexQ n'a pas pu lire l'enregistrement : {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "Impossible de modifier la visibilité lors du partage d'écran ({{window}} : {{reason}}). NexQ reste masqué lors du partage d'écran.",

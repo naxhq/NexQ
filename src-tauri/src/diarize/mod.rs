@@ -7,6 +7,7 @@
 //! recording is clustered again with hindsight. Deepgram's own speaker
 //! numbers, when it diarizes too, are mapped onto the local people.
 
+pub mod assign;
 pub mod cluster;
 pub mod embedder;
 #[cfg(test)]
@@ -19,6 +20,8 @@ pub mod fbank;
 pub mod fusion;
 pub mod live;
 pub mod memory;
+pub mod offline;
+pub mod past;
 pub mod pipeline;
 pub mod post;
 pub mod session;

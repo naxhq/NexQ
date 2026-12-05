@@ -233,12 +233,18 @@ const MAX_WINDOW_MS: u64 = 15_000;
 /// start and duration; the local engines stamp the moment they emit, so the
 /// audio is estimated from the text and ends a pause before the stamp.
 pub fn line_window(result: &TranscriptResult) -> (u64, u64) {
-    if let Some(duration) = result.duration_ms {
-        return (result.timestamp_ms, result.timestamp_ms + duration.max(MIN_WINDOW_MS));
+    window_of(&result.text, result.timestamp_ms, result.duration_ms)
+}
+
+/// [`line_window`] from the parts of a line: its text, its stamp (any clock, the answer is on the same one)
+/// and its duration when the provider reports one. A saved line has no duration.
+pub fn window_of(text: &str, timestamp_ms: u64, duration_ms: Option<u64>) -> (u64, u64) {
+    if let Some(duration) = duration_ms {
+        return (timestamp_ms, timestamp_ms + duration.max(MIN_WINDOW_MS));
     }
-    let words = result.text.split_whitespace().count() as f64;
+    let words = text.split_whitespace().count() as f64;
     let spoken = ((words / WORDS_PER_SECOND * 1000.0) as u64).clamp(MIN_WINDOW_MS, MAX_WINDOW_MS);
-    let end = result.timestamp_ms.saturating_sub(FINAL_LAG_MS);
+    let end = timestamp_ms.saturating_sub(FINAL_LAG_MS);
     (end.saturating_sub(spoken), end)
 }
 
