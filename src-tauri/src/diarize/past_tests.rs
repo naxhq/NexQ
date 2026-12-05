@@ -207,6 +207,17 @@ fn going_back_to_the_first_transcript_keeps_what_the_person_named() {
 }
 
 #[test]
+fn going_back_leaves_a_numbered_lone_speaker_of_a_live_meeting_as_it_was() {
+    let host = FakeHost::new(mixed(two_voice_audio()), false);
+    let base = meeting(&host, "revert-live", "live", "online", &four_lines(Some("S1")));
+    row(&host, "them:S1", "Speaker 1");
+    run(&host).unwrap();
+    assert_eq!(names(&host).len(), 2);
+    transcript_versions::set_active(&host.db.lock().unwrap(), "m1", &base).unwrap();
+    assert_eq!(names(&host), [("them:S1".into(), "Speaker 1".into())], "the empty second row goes; the name was never 'Speaker'");
+}
+
+#[test]
 fn memory_stores_voices_and_names_remembered_people_only_when_it_is_on() {
     for on in [false, true] {
         let host = FakeHost::new(mixed(two_voice_audio()), on);
@@ -380,6 +391,19 @@ fn voices_of_a_tagged_meeting_are_matched_with_remembered_people() {
     }
     run(&host).unwrap();
     assert_eq!(names(&host).iter().find(|n| n.0 == "them:S2").map(|n| n.1.as_str()), Some("Bo"));
+}
+
+#[test]
+fn find_speakers_never_makes_people_from_a_named_speaker_of_the_meeting() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    // As in `a_speaker_the_person_named_keeps_its_lines_and_its_number`: Alice is S1, the rest has no speaker.
+    let lines = vec![L("al", "Alice says", "Them", Some("S1"), 30_000), L("a1", "A one", "Them", None, A1 + 8_000), L("b1", "B one", "Them", None, B1 + 8_000)];
+    meeting(&host, "find-forgotten", "import", "online", &lines);
+    row(&host, "them:S1", "Alice");
+    memory::forget_everyone(&host.db.lock().unwrap()).unwrap();
+    run(&host).unwrap();
+    assert!(!prints(&host).is_empty(), "the pass ran and stored voices");
+    assert_eq!(people_and_prints(&host), (0, 0), "the name Alice makes nobody");
 }
 
 /// Rows the person named, no people: what a meeting looks like after "Forget everyone" (the names stay on it).

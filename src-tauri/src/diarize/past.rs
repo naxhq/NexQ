@@ -426,11 +426,12 @@ fn tags_in_use(facts: &Facts, plan: &Plan) -> HashSet<String> {
 /// Updates the meeting's speaker rows for the new version: a row for each tag in use, and no stale row
 /// or voice for a speaker nobody named. Speakers the person named, and the voices stored for them, are not touched.
 fn write_speakers(conn: &Connection, facts: &Facts, meeting_id: &str, plan: &Plan) -> rusqlite::Result<()> {
-    write_rows(conn, facts, meeting_id, &tags_in_use(facts, plan))
+    write_rows(conn, facts, meeting_id, &tags_in_use(facts, plan), false)
 }
 
-/// [`write_speakers`] for the tags `in_use` by the version that is now the one read.
-fn write_rows(conn: &Connection, facts: &Facts, meeting_id: &str, in_use: &HashSet<String>) -> rusqlite::Result<()> {
+/// [`write_speakers`] for the tags `in_use` by the version that is now the one read. `lone_is_plain`: a lone
+/// speaker of that version is the "Speaker" an imported file gives (not a numbered speaker of a live meeting).
+fn write_rows(conn: &Connection, facts: &Facts, meeting_id: &str, in_use: &HashSet<String>, lone_is_plain: bool) -> rusqlite::Result<()> {
     let keys_in_use: HashSet<String> = in_use.iter().filter_map(|t| facts.key_of(t)).collect();
     let many = keys_in_use.len() > 1;
     for (key, row) in &facts.rows {
@@ -449,7 +450,7 @@ fn write_rows(conn: &Connection, facts: &Facts, meeting_id: &str, in_use: &HashS
                 conn.execute("UPDATE meeting_speakers SET display_name = ?3 WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, key, memory::default_name_of(key)])?;
             }
             // Back to a version with one speaker: the number the lone "Speaker" was given goes again.
-            if keys_in_use.len() == 1 && row.display_name.trim() == memory::default_name_of(key) {
+            if lone_is_plain && keys_in_use.len() == 1 && row.display_name.trim() == memory::default_name_of(key) {
                 conn.execute("UPDATE meeting_speakers SET display_name = 'Speaker' WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, key])?;
             }
         } else {
@@ -467,14 +468,16 @@ fn write_rows(conn: &Connection, facts: &Facts, meeting_id: &str, in_use: &HashS
 /// number a lone "Speaker" was given goes again. (Rows the person named, and their voices, are never touched.)
 /// Returns whether a row changed. Run it in the transaction that switched the version.
 pub fn speakers_follow_version(conn: &Connection, meeting_id: &str, from: Option<&str>, to: &str) -> Result<bool, UserError> {
-    let made_here = |id: &str| transcript_versions::get(conn, meeting_id, id).ok().flatten().is_some_and(|v| v.provider.as_deref() == Some(PROVIDER));
+    let version = |id: &str| transcript_versions::get(conn, meeting_id, id).ok().flatten();
+    let made_here = |id: &str| version(id).is_some_and(|v| v.provider.as_deref() == Some(PROVIDER));
     if from == Some(to) || !(from.is_some_and(made_here) || made_here(to)) {
         return Ok(false);
     }
+    let lone_is_plain = version(to).is_some_and(|v| v.source == transcript_versions::SOURCE_IMPORT);
     let facts = load_facts(conn, meeting_id, Some(to))?;
     let before = facts.rows.clone();
     let in_use: HashSet<String> = facts.lines.iter().filter(|l| l.is_remote() && !l.hidden).filter_map(|l| l.tag.clone()).collect();
-    write_rows(conn, &facts, meeting_id, &in_use).map_err(UserError::db_write)?;
+    write_rows(conn, &facts, meeting_id, &in_use, lone_is_plain).map_err(UserError::db_write)?;
     Ok(load_facts(conn, meeting_id, Some(to))?.rows != before)
 }
 
