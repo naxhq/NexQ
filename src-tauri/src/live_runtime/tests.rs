@@ -84,7 +84,7 @@ impl LlmCall for FakeLlm {
             return r;
         }
         let text = match self.purpose {
-            AiPurpose::Brief => r#"{"now":"Acme pricing","facts":[{"text":"Acme pays 12 dollars per seat","source":"P1"}]}"#,
+            AiPurpose::Brief => r#"{"now":"Acme pricing","takeaway":"Acme pays 12 dollars per seat","facts":[{"text":"Acme pays 12 dollars per seat","source":"P1"}]}"#,
             AiPurpose::Memory => r#"{"items":[{"kind":"fact","title":"Acme price","text":"Acme pays 12 dollars per seat","t":"00:10"}]}"#,
             _ => r#"{"ops":[{"op":"add","type":"bullet","text":"Something was said","t":"00:10"}]}"#,
         };
@@ -624,6 +624,11 @@ async fn brief_searches_the_scope_calls_once_and_feeds_live_answers() {
     assert_eq!(fact["source"], "Pricing.pdf");
     assert_eq!(fact["sources"][0]["kind"], "document");
     assert_eq!(fact["sources"][0]["ref_id"], "d1");
+    // the sheet is a topic card: the topic, its takeaway and its facts, with the topics that are over beside it
+    assert_eq!(sheet["sheet"]["now"], "Acme pricing");
+    assert_eq!(sheet["sheet"]["takeaway"], "Acme pays 12 dollars per seat");
+    assert!(sheet["sheet"]["topic_id"].as_u64().unwrap_or(0) >= 1);
+    assert_eq!(sheet["history"], serde_json::json!([]));
     // live answers get it: wrapped, only in answer modes, only once per session
     let t = h.rt.answer_extras(&m, "Assist", None).unwrap();
     assert!(t.contains("Acme pays 12 dollars") && t.contains("[[DATA brief "));
@@ -642,6 +647,31 @@ async fn brief_searches_the_scope_calls_once_and_feeds_live_answers() {
     // the prompt is fenced and says where the data is
     let p = &h.fake.prompts(AiPurpose::Brief)[0];
     assert!(p.contains("[[DATA passages ") && p.contains("Pricing.pdf"));
+    // the takeaway is for the screen: an answer is given the topic and the facts, not that line
+    assert!(!t.contains("Takeaway") && t.matches("Acme pays 12 dollars per seat").count() == 1, "{t}");
+}
+
+#[tokio::test]
+async fn a_meeting_kept_out_of_ai_is_never_searched_or_sent_by_the_brief() {
+    let h = harness();
+    let ws = brief_workspace(&h);
+    index_doc(&h, &ws, "d1", "Pricing.pdf", "Acme pays 12 dollars per seat in the annual pricing plan. Renewal is in November.");
+    let m = make_meeting(&h, &ws);
+    h.start_meeting(&m);
+    h.rt.brief_start(&m).unwrap();
+    // marked private after the brief started
+    { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
+    let line = "we talk about the annual pricing plan and the Acme seat renewal";
+    for i in 0..8u64 {
+        h.clock.set(1_000 + i * 5_000);
+        h.rt.feed(&m, "Them", line, i * 5_000);
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+    // Refresh asks for a search at once; a private meeting gets none
+    let _ = h.rt.brief_refresh(&m).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert_eq!(h.fake.count(AiPurpose::Brief), 0, "nothing was sent for a meeting kept out of AI");
+    assert!(h.events.of("brief_sheet").iter().all(|e| e["sheet"].is_null()), "and no sheet was made from it");
 }
 
 #[tokio::test]

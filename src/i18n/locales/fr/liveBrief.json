@@ -25,7 +25,6 @@
     "refresh": "Établit une nouvelle fiche à partir de ce qui a été dit et de ce que l'espace de travail en sait.",
     "briefOptions": "Options du briefing. Mettez-le en pause, changez son modèle et sa limite, ou désactivez-le.",
     "age": "Quand cette fiche a été créée.",
-    "earlier": "Sujets abordés plus tôt dans cette réunion. Les réponses en direct peuvent aussi les utiliser.",
     "resume": "Reprend le briefing là où il s'était arrêté.",
     "startAgain": "Relance le briefing pour cette réunion.",
     "turnOn": "Active le briefing pour cet espace de travail.",
@@ -34,7 +33,28 @@
     "changeModel": "Ouvre les réglages du modèle et de la limite du briefing.",
     "tryAgain": "Redemande la fiche au modèle.",
     "dismiss": "Masque ce message.",
-    "done": "Ferme les réglages."
+    "done": "Ferme les réglages.",
+    "pin": "Garde ce sujet en haut et ouvert, même quand la discussion passe à autre chose.",
+    "unpin": "Laisse ce sujet se replier de nouveau quand la discussion passe à autre chose.",
+    "ask": "Pose une question à l'assistant sur ce sujet. Il reçoit le sujet, le point clé et ces faits.",
+    "askBusy": "Une réponse est en cours d'écriture. Posez votre question à nouveau quand elle est terminée.",
+    "fold": "Replie ce sujet sur une seule ligne.",
+    "unfold": "Affiche le point clé et les faits de ce sujet."
+  },
+  "card": {
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "ask": "Poser une question",
+    "askLabel": "Poser une question sur ce sujet : {{topic}}",
+    "pinLabel": "Épingler ce sujet : {{topic}}",
+    "unpinLabel": "Désépingler ce sujet : {{topic}}"
+  },
+  "ask": {
+    "failed": "La question sur ce sujet n'a pas pu être envoyée.",
+    "question": "Dites-moi en plus sur ce sujet de la réunion : {{topic}}.",
+    "questionPoint": "Dites-moi en plus sur ce sujet de la réunion : {{topic}}. Point clé : {{point}}",
+    "questionFacts": "Dites-moi en plus sur ce sujet de la réunion : {{topic}}. Ce que dit l'espace de travail : {{facts}}",
+    "questionPointFacts": "Dites-moi en plus sur ce sujet de la réunion : {{topic}}. Point clé : {{point}} Ce que dit l'espace de travail : {{facts}}"
   },
   "capped": {
     "title": "Continuer le briefing ?",
@@ -56,21 +76,21 @@
   },
   "sheet": {
     "finding": "Recherche de ce que l'on sait du nouveau sujet",
-    "listening": "À l'écoute du sujet",
+    "listening": "Rien à afficher pour l'instant",
     "hidden": "L'ancienne fiche est masquée pour que les réponses ne l'utilisent pas.",
     "findingLate": "Rien trouvé pour l'instant sur le nouveau sujet",
     "findingLateBody": "Cela prend plus de temps que prévu. Cliquez sur Actualiser pour chercher à nouveau.",
-    "first": "La première fiche arrive après environ une minute de discussion.",
+    "first": "Le briefing se remplit au fil de la réunion. Chaque sujet a sa propre carte.",
     "noFacts": "Rien dans l'espace de travail ne correspond à ce sujet.",
     "facts": "Faits sur ce sujet",
-    "earlier": "Points précédents ({{n}})",
     "stale": "Trop ancienne pour les réponses. Actualisez pour la réutiliser.",
     "fresh": "Les réponses utilisent ce briefing tant qu'il est récent.",
     "openSource": "Ouvrir la source : {{title}}",
-    "now": "En ce moment",
-    "factsHeading": "De votre espace de travail",
     "cut": "Raccourci parce qu'il est très long. Ouvrez la source pour lire la suite.",
-    "cutLabel": "Raccourci"
+    "cutLabel": "Raccourci",
+    "nowDiscussing": "Sujet en cours",
+    "topics": "Sujets de cette réunion",
+    "earlierTopics": "Sujets précédents"
   },
   "dialog": {
     "title": "Paramètres du briefing"

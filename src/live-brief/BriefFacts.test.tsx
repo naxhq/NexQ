@@ -91,10 +91,10 @@ describe("nothing is hidden", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Open the source to read the rest.");
   });
 
-  it("marks a topic line and an earlier point that were cut short, with the reason on hover", async () => {
+  it("marks a topic line and a takeaway that were cut short, with the reason on hover", async () => {
     useLiveBriefStore.setState({
       meetingId: "m1",
-      sheet: { now: "Pricing for the Berlin launch and the renewal terms for…", facts: [], earlier: ["Hiring timeline for the Berlin office and who signs…"], generated_at: Date.now() },
+      sheet: { now: "Pricing for the Berlin launch and the renewal terms for…", takeaway: "Hiring for the Berlin office needs one more signature from…", facts: [], earlier: [], generated_at: Date.now() },
       hidden: false,
       run: bs("waiting"),
       settings: { ...DEFAULT_BRIEF_SETTINGS },
@@ -136,8 +136,8 @@ describe("nothing is hidden", () => {
     }
   });
 
-  it("a long earlier point and a long topic line wrap in the panel", () => {
-    const sheet: BriefSheet = { now: long, facts: [], earlier: [long], generated_at: Date.now() };
+  it("a long takeaway and a long topic line wrap in the panel", () => {
+    const sheet: BriefSheet = { now: long, takeaway: long, facts: [], earlier: [], generated_at: Date.now() };
     useLiveBriefStore.setState({
       meetingId: "m1",
       sheet,
@@ -151,7 +151,7 @@ describe("nothing is hidden", () => {
     });
     render(<BriefPanel />);
     expect(screen.getByRole("heading", { name: long })).toBeInTheDocument();
-    expect(screen.getByText(long, { selector: "li" })).toBeInTheDocument();
+    expect(screen.getByText(long, { selector: "p.lb-take" })).toBeInTheDocument();
   });
 });
 

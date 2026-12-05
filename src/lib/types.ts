@@ -2529,12 +2529,19 @@ export interface BriefSource {
   start_ms: number | null;
 }
 
-/** A short sheet of facts about what is being discussed now. */
+/** A topic card: what is being discussed, the one line to remember about it, and a few facts from the workspace. */
 export interface BriefSheet {
+  /** The topic's name. */
   now: string;
+  /** The one line to remember about the topic; empty when the model gave none that held up. */
+  takeaway?: string;
+  /** Which topic this is (1, 2, 3... for the meeting). A refresh of the same topic keeps it. Absent or 0 on a sheet saved before topics had ids. */
+  topic_id?: number;
   facts: BriefFact[];
   earlier: string[];
   generated_at: number;
+  /** Only on what `get_meeting_brief` returns: the topics of this meeting that are over, newest first. */
+  history?: BriefSheet[];
 }
 
 export type BriefStatus = NotetakerStatus;
@@ -2572,6 +2579,8 @@ export interface BriefSheetEvent {
   /** True while a topic change has hidden the old sheet and no new one is here yet. */
   hidden?: boolean;
   sheet: BriefSheet | null;
+  /** The topics of this meeting that are over, newest first (at most 12). */
+  history?: BriefSheet[];
 }
 
 // -- Memory ------------------------------------------------------------------------------
