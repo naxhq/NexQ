@@ -299,7 +299,20 @@
       "newPerson": "Nova pessoa",
       "newPersonHelp": "É outro {{name}}. Uma nova pessoa é adicionada.",
       "which": "Qual {{name}}?",
-      "dismiss": "Cancelar a renomeação"
+      "dismiss": "Cancelar a renomeação",
+      "remember": "Lembrar a voz de {{name}}?",
+      "rememberHelp": "Salva neste PC uma breve assinatura de voz de {{name}}, para que outras reuniões a nomeiem. Ela nunca é enviada a lugar nenhum.",
+      "rememberYes": "Lembrar",
+      "update": "Atualizar a voz de {{name}} com esta reunião?",
+      "updateHelp": "Adiciona a voz desta reunião ao que o NexQ sabe sobre {{name}}. Até 8 vozes são mantidas por pessoa.",
+      "updateYes": "Atualizar",
+      "notNow": "Agora não",
+      "notNowHelp": "Mantém o nome e não aprende nada.",
+      "noPrint": "O NexQ ainda não tem a voz deste falante nesta reunião.",
+      "findVoice": "Encontrar esta voz",
+      "findVoiceHelp": "Ouve a gravação neste PC e calcula as vozes desta reunião. Nada sai deste PC.",
+      "finding": "Procurando esta voz",
+      "notFound": "O NexQ não encontrou esta voz na gravação."
     }
   },
   "findSpeakers": {
@@ -325,5 +338,17 @@
     "resultVoices": "Vozes calculadas. Elas são associadas às pessoas que você nomeou.",
     "resultSingle": "Só uma voz foi encontrada nesta gravação, então nada mudou.",
     "resultNothing": "Não foi preciso mudar nada."
+  },
+  "recognize": {
+    "title": "Reconhecer pessoas",
+    "description": "Calcula neste PC a voz de cada falante e a compara com as pessoas que você nomeou.",
+    "action": "Reconhecer pessoas",
+    "tip": "Compara as vozes desta reunião com as pessoas que você nomeou. Falantes que você nomeou mantêm o nome.",
+    "help": "Roda neste PC com o modelo de falantes, então a gravação nunca sai dele. As vozes desta reunião são comparadas com pessoas que você nomeou antes. Falantes que você nomeou mantêm o nome. Se a reunião ainda não tem falantes, o NexQ também os distingue e salva isso como uma nova transcrição em Versões.",
+    "offReason": "Ative \"Reconhecer pessoas que nomeei\" em Configurações para usar isto.",
+    "openSettings": "Abrir Configurações",
+    "openSettingsTip": "Abre Configurações, onde você pode ativar \"Reconhecer pessoas que nomeei\".",
+    "working": "Reconhecendo pessoas",
+    "stopped": "O reconhecimento de pessoas parou"
   }
 }

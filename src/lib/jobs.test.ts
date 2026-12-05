@@ -123,3 +123,41 @@ describe("speakersFoundToast", () => {
     expect(toast).not.toHaveBeenCalled();
   });
 });
+
+describe("speakersFoundToast for Recognize people", () => {
+  const recognized = (over: Partial<SpeakersFound>): SpeakersFound => ({
+    meeting_id: "m1", title: "Budget call", kind: "voices", speakers: 2, lines: 0, version_id: null, active: false, recognize: true, recognized: 2, suggested: 0, ...over,
+  });
+
+  it("says how many people were recognized, with a View People action that opens the People settings", () => {
+    const toast = vi.fn();
+    const view = vi.fn();
+    speakersFoundToast(recognized({}), toast, view);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast.mock.calls[0][0]).toBe('Recognized 2 people in "Budget call"');
+    expect(toast.mock.calls[0][1]).toMatchObject({ label: "View People" });
+    toast.mock.calls[0][1].onClick();
+    expect(view).toHaveBeenCalledTimes(1);
+  });
+
+  it("says one person in the singular", () => {
+    const toast = vi.fn();
+    speakersFoundToast(recognized({ recognized: 1 }), toast, vi.fn());
+    expect(toast.mock.calls[0][0]).toBe('Recognized 1 person in "Budget call"');
+  });
+
+  it("says when no one you named was recognized, and when there are only suggestions", () => {
+    const toast = vi.fn();
+    speakersFoundToast(recognized({ recognized: 0, suggested: 0 }), toast, vi.fn());
+    expect(toast.mock.calls[0][0]).toBe('No one you\'ve named was recognized in "Budget call"');
+    speakersFoundToast(recognized({ recognized: 0, suggested: 2 }), toast, vi.fn());
+    expect(toast.mock.calls[1][0]).toContain("Check the Speakers tab");
+  });
+
+  it("does not add the Find speakers message when Recognize people also made a new transcript", () => {
+    const toast = vi.fn();
+    speakersFoundToast(recognized({ kind: "new_version", active: true }), toast, vi.fn());
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast.mock.calls[0][0]).not.toContain("earlier transcript");
+  });
+});

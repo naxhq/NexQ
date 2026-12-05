@@ -187,6 +187,10 @@ impl SpeakersHost for AppHost {
             }
         }
         let _ = self.app.emit("meeting_speakers_updated", &payload);
+        if outcome.recognize {
+            // The People list counts the meetings of each person.
+            let _ = self.app.emit(crate::commands::speaker_memory_commands::PEOPLE_EVENT, serde_json::json!({}));
+        }
         let _ = self.app.emit(crate::diarize::past::EVENT, outcome);
     }
 }
@@ -209,7 +213,7 @@ impl AppHost {
         }
         let title: String = conn.query_row("SELECT title FROM meetings WHERE id = ?1", [meeting_id], |r| r.get(0)).unwrap_or_default();
         drop(db);
-        let params = crate::diarize::past::SpeakersParams { meeting_id: meeting_id.to_string(), title, base_version_id: base_version.map(str::to_string) };
+        let params = crate::diarize::past::SpeakersParams { meeting_id: meeting_id.to_string(), title, base_version_id: base_version.map(str::to_string), recognize: false };
         let Ok(value) = serde_json::to_value(&params) else { return };
         match runner.engine().enqueue_for_meeting(JobKind::Speakers, Some(crate::diarize::past::PROVIDER), &value, meeting_id) {
             Ok(_) => runner.wake(),
@@ -294,6 +298,7 @@ mod tests {
             title: "t".into(),
             local: true,
             workspace_id: None,
+            recognize: false,
         }
     }
 

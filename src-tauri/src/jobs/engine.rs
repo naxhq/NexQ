@@ -157,6 +157,8 @@ pub struct JobView {
     /// It runs on this PC (a cloud job sends the audio to its provider).
     pub local: bool,
     pub workspace_id: Option<String>,
+    /// A "Recognize people" job (a `speakers` job that always works out the voices and matches them with people).
+    pub recognize: bool,
 }
 
 fn title_of(job: &Job) -> String {
@@ -220,6 +222,7 @@ impl Shared {
             title: title_of(job),
             local: is_local_provider(job.provider.as_deref()),
             workspace_id: job.params.get("workspace_id").and_then(|w| w.as_str()).map(str::to_string),
+            recognize: job.params.get("recognize").and_then(|r| r.as_bool()).unwrap_or(false),
         }
     }
 

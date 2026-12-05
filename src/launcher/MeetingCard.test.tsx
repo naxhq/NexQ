@@ -6,6 +6,9 @@ import { ContextMenuHost } from "../ui/ContextMenu";
 import { closeContextMenu } from "../ui/contextMenuStore";
 import { useScenarioStore } from "../stores/scenarioStore";
 import type { MeetingSummary, ScenarioTemplate } from "../lib/types";
+import { useConfigStore } from "../stores/configStore";
+import { DEFAULT_SPEAKERS } from "../lib/speakers";
+import * as peopleSettings from "../settings/peopleSettings";
 
 const TITLE = "Meeting 2026-10-19 13:00";
 
@@ -320,6 +323,52 @@ describe("MeetingCard right-click menu", () => {
     await waitFor(() => expect(screen.getAllByRole("tooltip").map((t) => t.textContent)).toContain(why));
     fireEvent.click(item);
     expect(onSuggestMemory).not.toHaveBeenCalled();
+  });
+
+  describe("Recognize people", () => {
+    const setMemory = (on: boolean) => useConfigStore.setState({ speakers: { ...DEFAULT_SPEAKERS, enabled: on, recognizePeople: on } });
+    afterEach(() => setMemory(false));
+
+    it("is offered for a past meeting when speaker memory is on, with help, and calls the handler with the meeting id", async () => {
+      setMemory(true);
+      const onRecognizePeople = vi.fn();
+      setupMenu({}, { onRecognizePeople } as never);
+      const item = screen.getByRole("menuitem", { name: "Recognize people" });
+      expect(item).not.toHaveAttribute("aria-disabled", "true");
+      await userEvent.hover(item);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Works out each speaker's voice on this PC/);
+      fireEvent.click(item);
+      expect(onRecognizePeople).toHaveBeenCalledWith("m-1");
+      expect(screen.queryByRole("menuitem", { name: "Open Settings" })).toBeNull();
+    });
+
+    it("is off when speaker memory is off, says to turn it on in Settings, and has a button that opens it", async () => {
+      setMemory(false);
+      const onRecognizePeople = vi.fn();
+      const open = vi.spyOn(peopleSettings, "openPeopleSettings").mockImplementation(() => {});
+      setupMenu({}, { onRecognizePeople } as never);
+      const item = screen.getByRole("menuitem", { name: "Recognize people" });
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      await userEvent.hover(item);
+      await waitFor(() => expect(screen.getAllByRole("tooltip").map((t) => t.textContent).join(" ")).toContain("Turn on \"Recognize people I've named\" in Settings first"));
+      fireEvent.click(item);
+      expect(onRecognizePeople).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open Settings" }));
+      expect(open).toHaveBeenCalledTimes(1);
+      open.mockRestore();
+    });
+
+    it("is off for a live meeting", () => {
+      setMemory(true);
+      setupMenu({}, { onRecognizePeople: vi.fn(), isLive: true } as never);
+      expect(screen.getByRole("menuitem", { name: "Recognize people" })).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("is absent without a handler", () => {
+      setMemory(true);
+      setupMenu();
+      expect(screen.queryByRole("menuitem", { name: "Recognize people" })).toBeNull();
+    });
   });
 
   it("has no Suggest memory item without a handler", () => {

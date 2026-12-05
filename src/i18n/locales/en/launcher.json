@@ -41,10 +41,16 @@
       "rename": "Changes the title of this meeting. Press Enter to save, or Escape to cancel.",
       "addFavorite": "Pins this meeting to your favorites so you can find it quickly.",
       "removeFavorite": "Takes this meeting out of your favorites. The meeting itself stays.",
-      "keepOutOfAiLive": "You can keep a meeting out of AI after it ends."
+      "keepOutOfAiLive": "You can keep a meeting out of AI after it ends.",
+      "recognizePeople": "Works out each speaker's voice on this PC and matches it with the people you have named. Speakers you named keep their names.",
+      "recognizePeopleOff": "Turn on \"Recognize people I've named\" in Settings first. Use \"Open Settings\" in this menu.",
+      "recognizePeopleLive": "Available when the meeting has ended.",
+      "openSettings": "Opens Settings, where you can turn on \"Recognize people I've named\"."
     },
     "summarize": "Summarize",
-    "suggestMemory": "Suggest memory"
+    "suggestMemory": "Suggest memory",
+    "recognizePeople": "Recognize people",
+    "openSettings": "Open Settings"
   },
   "import": {
     "form": {

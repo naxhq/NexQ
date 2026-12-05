@@ -943,6 +943,16 @@ export async function startFindSpeakers(meetingId: string): Promise<JobView> {
   return invoke<JobView>("start_find_speakers", { meetingId });
 }
 
+/** Whether "Recognize people" can run for a past meeting, and why not. */
+export async function getRecognizeInfo(meetingId: string): Promise<SpeakersInfo> {
+  return invoke<SpeakersInfo>("get_recognize_info", { meetingId });
+}
+
+/** Queues "Recognize people" for a past meeting: its voices are worked out and matched with the people you named. */
+export async function startRecognizePeople(meetingId: string): Promise<JobView> {
+  return invoke<JobView>("start_recognize_people", { meetingId });
+}
+
 export async function getRetranscribeInfo(meetingId: string): Promise<RetranscribeInfo> {
   return invoke<RetranscribeInfo>("get_retranscribe_info", { meetingId });
 }

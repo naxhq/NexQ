@@ -299,7 +299,20 @@
       "newPerson": "Nouvelle personne",
       "newPersonHelp": "C'est un autre {{name}}. Une nouvelle personne est ajoutée.",
       "which": "Quel {{name}} ?",
-      "dismiss": "Annuler le changement de nom"
+      "dismiss": "Annuler le changement de nom",
+      "remember": "Retenir la voix de {{name}} ?",
+      "rememberHelp": "Enregistre sur ce PC une courte signature vocale de {{name}}, pour que d'autres réunions la nomment. Elle n'est envoyée nulle part.",
+      "rememberYes": "Retenir",
+      "update": "Mettre à jour la voix de {{name}} avec cette réunion ?",
+      "updateHelp": "Ajoute la voix de cette réunion à ce que NexQ sait de {{name}}. Jusqu'à 8 voix sont conservées par personne.",
+      "updateYes": "Mettre à jour",
+      "notNow": "Pas maintenant",
+      "notNowHelp": "Garde le nom et n'apprend rien.",
+      "noPrint": "NexQ n'a pas encore la voix de cet intervenant dans cette réunion.",
+      "findVoice": "Trouver cette voix",
+      "findVoiceHelp": "Écoute l'enregistrement sur ce PC et calcule les voix de cette réunion. Rien ne quitte ce PC.",
+      "finding": "Recherche de cette voix",
+      "notFound": "NexQ n'a pas trouvé cette voix dans l'enregistrement."
     }
   },
   "findSpeakers": {
@@ -325,5 +338,17 @@
     "resultVoices": "Voix calculées. Elles sont associées aux personnes que tu as nommées.",
     "resultSingle": "Une seule voix a été trouvée dans cet enregistrement, donc rien n'a changé.",
     "resultNothing": "Rien n'avait besoin de changer."
+  },
+  "recognize": {
+    "title": "Reconnaître les personnes",
+    "description": "Calcule sur ce PC la voix de chaque intervenant et la compare aux personnes que tu as nommées.",
+    "action": "Reconnaître les personnes",
+    "tip": "Compare les voix de cette réunion aux personnes que tu as nommées. Les intervenants que tu as nommés gardent leur nom.",
+    "help": "S'exécute sur ce PC avec le modèle d'intervenants : l'enregistrement ne le quitte jamais. Les voix de cette réunion sont comparées aux personnes que tu as nommées avant. Les intervenants que tu as nommés gardent leur nom. Si la réunion n'a pas encore d'intervenants, NexQ les distingue aussi et l'enregistre comme une nouvelle transcription sous Versions.",
+    "offReason": "Active « Reconnaître les personnes que j'ai nommées » dans Réglages pour l'utiliser.",
+    "openSettings": "Ouvrir Réglages",
+    "openSettingsTip": "Ouvre Réglages, où tu peux activer « Reconnaître les personnes que j'ai nommées ».",
+    "working": "Reconnaissance des personnes",
+    "stopped": "La reconnaissance des personnes s'est arrêtée"
   }
 }

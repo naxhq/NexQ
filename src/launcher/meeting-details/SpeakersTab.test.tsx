@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,9 @@ const ipc = vi.hoisted(() => ({
   getMeetingPeople: vi.fn(),
   confirmSpeakerSuggestion: vi.fn(),
   rejectSpeakerSuggestion: vi.fn(),
+  getRecognizeInfo: vi.fn(),
+  startRecognizePeople: vi.fn(),
+  found: undefined as ((found: unknown) => void) | undefined,
 }));
 vi.mock("../../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ipc")>()),
@@ -22,11 +25,21 @@ vi.mock("../../lib/ipc", async (importOriginal) => ({
   getMeetingPeople: (...args: unknown[]) => ipc.getMeetingPeople(...args),
   confirmSpeakerSuggestion: (...args: unknown[]) => ipc.confirmSpeakerSuggestion(...args),
   rejectSpeakerSuggestion: (...args: unknown[]) => ipc.rejectSpeakerSuggestion(...args),
+  getRecognizeInfo: (...args: unknown[]) => ipc.getRecognizeInfo(...args),
+  startRecognizePeople: (...args: unknown[]) => ipc.startRecognizePeople(...args),
+}));
+vi.mock("../../lib/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/events")>()),
+  onSpeakersFound: (fn: (found: unknown) => void) => {
+    ipc.found = fn;
+    return Promise.resolve(() => {});
+  },
 }));
 
 import i18n from "../../i18n";
 import { SpeakersTab } from "./SpeakersTab";
 import { useToastStore } from "../../stores/toastStore";
+import { useJobStore } from "../../stores/jobStore";
 import type { Meeting, SpeakerIdentity, TranscriptSegment } from "../../lib/types";
 
 const T0 = 1_700_000_000_000;
@@ -75,6 +88,10 @@ beforeEach(() => {
   ipc.getMeetingPeople.mockReset().mockResolvedValue([]);
   ipc.confirmSpeakerSuggestion.mockReset().mockResolvedValue(undefined);
   ipc.rejectSpeakerSuggestion.mockReset().mockResolvedValue(undefined);
+  ipc.getRecognizeInfo.mockReset().mockResolvedValue({ available: true, reason: null, mode: "recognize", running_job: null });
+  ipc.startRecognizePeople.mockReset().mockResolvedValue({ id: "j1", kind: "speakers", meeting_id: "past-1", status: "queued", progress: 0, recognize: true });
+  ipc.found = undefined;
+  useJobStore.setState({ jobs: {}, loaded: true });
   useToastStore.setState({ toasts: [] });
 });
 afterEach(cleanup);
@@ -195,13 +212,98 @@ describe("SpeakersTab speaker memory", () => {
     expect(screen.queryByTestId("person-prompt")).toBeNull();
   });
 
-  it("a name no other person has is saved by the plain rename (the backend makes the person)", async () => {
-    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, candidates: [], auto_link: null });
+  it("a name nobody has is saved at once, then asks 'Remember Erin's voice?' and learns nothing yet", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await waitFor(() => expect(ipc.renameSpeakerAs).toHaveBeenCalledWith("past-1", "0", "Erin", { kind: "skip" }));
+    const prompt = await screen.findByTestId("learn-prompt-remember");
+    expect(within(prompt).getByText("Remember Erin's voice?")).toBeInTheDocument();
+    expect(ipc.renameSpeakerAs).toHaveBeenCalledTimes(1);
+    expect(ipc.renameSpeaker).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("person-prompt")).toBeNull();
+  });
+
+  it("Remember makes the person and links the speaker", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await userEvent.click(within(await screen.findByTestId("learn-prompt-remember")).getByRole("button", { name: "Remember" }));
+    await waitFor(() => expect(ipc.renameSpeakerAs).toHaveBeenLastCalledWith("past-1", "0", "Erin", { kind: "new" }));
+    await waitFor(() => expect(screen.queryByTestId("learn-prompt-remember")).toBeNull());
+  });
+
+  it("Not now keeps the name and learns nothing", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await userEvent.click(within(await screen.findByTestId("learn-prompt-remember")).getByRole("button", { name: "Not now" }));
+    expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
+    expect(ipc.renameSpeakerAs).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Rename Erin" })).toBeInTheDocument();
+  });
+
+  it("the name of a person NexQ knows asks 'Update Jack's voice with this meeting?' and Update adds the voice", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [jack()], auto_link: "p-jack" });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Jack");
+    const prompt = await screen.findByTestId("learn-prompt-update");
+    expect(within(prompt).getByText("Update Jack's voice with this meeting?")).toBeInTheDocument();
+    expect(ipc.renameSpeakerAs).toHaveBeenCalledWith("past-1", "0", "Jack", { kind: "skip" });
+    await userEvent.click(within(prompt).getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(ipc.renameSpeakerAs).toHaveBeenLastCalledWith("past-1", "0", "Jack", { kind: "person", person_id: "p-jack" }));
+  });
+
+  it("a speaker with no voice in this meeting offers 'Find this voice', which runs Recognize people and then asks again", async () => {
+    ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    const prompt = await screen.findByTestId("learn-prompt-find");
+    expect(within(prompt).getByText("NexQ has no voice for this speaker in this meeting yet.")).toBeInTheDocument();
+    await waitFor(() => expect(ipc.getRecognizeInfo).toHaveBeenCalledWith("past-1"));
+    await userEvent.click(within(prompt).getByRole("button", { name: "Find this voice" }));
+    expect(ipc.startRecognizePeople).toHaveBeenCalledWith("past-1");
+    await screen.findByTestId("learn-prompt-progress");
+    // The job ended and the speaker now has a voice: the question changes.
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
+    await waitFor(() => expect(ipc.found).toBeDefined());
+    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", recognized: 0, suggested: 0 }));
+    expect(await screen.findByTestId("learn-prompt-remember")).toBeInTheDocument();
+  });
+
+  it("says so when the voice still cannot be found, and the button is off when Recognize people cannot run", async () => {
+    ipc.getRecognizeInfo.mockResolvedValue({ available: false, reason: "This meeting has no recording, so its speakers can not be found.", reason_code: "speakers.noRecording", mode: "recognize", running_job: null });
+    ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    const prompt = await screen.findByTestId("learn-prompt-find");
+    await waitFor(() => expect(within(prompt).getByRole("button", { name: "Find this voice" })).toHaveAttribute("aria-disabled", "true"));
+    await userEvent.click(within(prompt).getByRole("button", { name: "Find this voice" }));
+    expect(ipc.startRecognizePeople).not.toHaveBeenCalled();
+  });
+
+  it("a placeholder name or You asks nothing and is the plain rename", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: false, can_learn: false, candidates: [], auto_link: null });
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Speaker 4");
+    await waitFor(() => expect(ipc.renameSpeaker).toHaveBeenCalledWith("past-1", "0", "Speaker 4"));
+    expect(screen.queryByTestId("learn-prompt-find")).toBeNull();
+    expect(ipc.renameSpeakerAs).not.toHaveBeenCalled();
+  });
+
+  it("with speaker memory off nothing is asked, even for a speaker with a voice", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: false, has_print: false, can_learn: false, candidates: [], auto_link: null });
     ipc.renameSpeaker.mockResolvedValue(undefined);
     render(<SpeakersTab meeting={meeting} />);
     await renameTo("Erin");
     await waitFor(() => expect(ipc.renameSpeaker).toHaveBeenCalledWith("past-1", "0", "Erin"));
-    expect(screen.queryByTestId("person-prompt")).toBeNull();
+    expect(ipc.renameSpeakerAs).not.toHaveBeenCalled();
+    expect(ipc.getRecognizeInfo).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
+    expect(screen.queryByTestId("learn-prompt-find")).toBeNull();
   });
 
   it("a name one person has asks 'Same Jack as in Weekly sync?' before saving anything", async () => {

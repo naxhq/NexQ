@@ -40,6 +40,7 @@ import { CalendarSettings } from "./CalendarSettings";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
 import { onOpenSettingsTab } from "./settingsNav";
+import { PEOPLE_SETTINGS_FALLBACK_TAB, PEOPLE_SETTINGS_TAB } from "./peopleSettings";
 import { TruncatedText } from "../ui/TruncatedText";
 
 type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
@@ -98,6 +99,14 @@ const TAB_GROUPS: TabGroup[] = [
 // Flat list for modal tabs (same order)
 const ALL_TABS: TabItem[] = TAB_GROUPS.flatMap((g) => g.items);
 
+/** The tab to show for a requested id: itself when it exists, the page the People settings used to be on while
+ *  that page does not exist yet, else nothing (an unknown tab is ignored, never shown blank). */
+function tabOrFallback(requested: string | null): SettingsTab | null {
+  if (!requested) return null;
+  if (ALL_TABS.some((i) => i.id === requested)) return requested as SettingsTab;
+  return requested === PEOPLE_SETTINGS_TAB ? (PEOPLE_SETTINGS_FALLBACK_TAB as SettingsTab) : null;
+}
+
 interface SettingsOverlayProps {
   isModal?: boolean;
 }
@@ -108,9 +117,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   const setSettingsOpen = useMeetingStore((s) => s.setSettingsOpen);
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
   const previousView = useMeetingStore((s) => s.previousView);
-  const [activeTab, setActiveTab] = useState<SettingsTab>(
-    () => (useMeetingStore.getState().settingsTab as SettingsTab | null) ?? "meeting_audio",
-  );
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => tabOrFallback(useMeetingStore.getState().settingsTab) ?? "meeting_audio");
   // The requested tab applies to this opening only.
   useEffect(() => {
     useMeetingStore.setState({ settingsTab: null });
@@ -119,7 +126,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   useEffect(
     () =>
       onOpenSettingsTab((tab) => {
-        if (TAB_GROUPS.some((g) => g.items.some((i) => i.id === tab))) setActiveTab(tab as SettingsTab);
+        const shown = tabOrFallback(tab);
+        if (shown) setActiveTab(shown);
       }),
     [],
   );

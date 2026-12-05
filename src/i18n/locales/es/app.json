@@ -293,7 +293,13 @@
     "retranscribed": "Ya está lista una transcripción nueva de \"{{title}}\". Abre Versiones en la reunión para compararla o usarla.",
     "imported": "Se agregó \"{{title}}\" como reunión",
     "speakersFound": "Se encontraron hablantes en \"{{title}}\". La transcripción anterior se conserva en Versiones.",
-    "speakersFoundKept": "Se encontraron hablantes en \"{{title}}\". La transcripción nueva está en Versiones, dentro de la reunión."
+    "speakersFoundKept": "Se encontraron hablantes en \"{{title}}\". La transcripción nueva está en Versiones, dentro de la reunión.",
+    "recognized_one": "Se reconoció a {{count}} persona en \"{{title}}\"",
+    "recognized_many": "Se reconoció a {{count}} de personas en \"{{title}}\"",
+    "recognized_other": "Se reconoció a {{count}} personas en \"{{title}}\"",
+    "recognizedMaybe": "Ninguna coincidencia segura en \"{{title}}\", pero algunos hablantes podrían ser personas que nombraste. Revisa la pestaña Hablantes.",
+    "recognizedNone": "No se reconoció a nadie de los que nombraste en \"{{title}}\"",
+    "viewPeople": "Ver personas"
   },
   "callLog": {
     "stalled": "Aún sin respuesta"
