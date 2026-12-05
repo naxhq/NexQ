@@ -168,7 +168,7 @@ fn getter_documents_and_the_brief_sheet_event() {
         earlier: vec!["Intro done".into()],
     };
     let one = sheet_to_contract(&sheet, 1_700_000_000_000);
-    assert_contract!("brief_sheet", json!({"meeting_id": "m1", "sheet": one}));
+    assert_contract!("brief_sheet", json!({"meeting_id": "m1", "hidden": false, "sheet": one}));
     // `get_meeting_brief` returns the sheet itself
     assert_contract!("get_meeting_brief", one);
     let mut d = crate::live_notes::doc::NoteDoc::new();

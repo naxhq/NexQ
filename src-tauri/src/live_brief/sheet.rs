@@ -416,6 +416,12 @@ fn label_grounded(label: &str, recent: &str, ground: &str) -> bool {
     hit as f32 / terms.len() as f32 >= 0.5 && numbers_in(label).iter().all(|n| all_numbers.contains(n))
 }
 
+/// A label for what is being talked about, from the most frequent content words of the recent talk
+/// (empty when there are none).
+pub fn topic_label(recent: &str) -> String {
+    fallback_label(recent)
+}
+
 /// The most frequent content words of the recent talk, as a label.
 fn fallback_label(recent: &str) -> String {
     let mut counts: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
@@ -527,6 +533,8 @@ struct Stored {
     sheet: Sheet,
     at_ms: u64,
     rev: u64,
+    /// The search found nothing in the workspace: the sheet is only the topic line, for the panel.
+    found_nothing: bool,
 }
 
 /// The newest sheet and the rules for showing it.
@@ -561,9 +569,19 @@ impl SheetHolder {
 
     pub fn set(&mut self, sheet: Sheet, now: u64) -> u64 {
         self.rev += 1;
-        self.stored = Some(Stored { sheet, at_ms: now, rev: self.rev });
+        self.stored = Some(Stored { sheet, at_ms: now, rev: self.rev, found_nothing: false });
         self.hidden = false;
         self.rev
+    }
+
+    /// The search found nothing for what is being talked about: the panel shows the topic line and "nothing
+    /// in the workspace matches", and live answers get no sheet.
+    pub fn set_nothing_found(&mut self, sheet: Sheet, now: u64) -> u64 {
+        let rev = self.set(sheet, now);
+        if let Some(s) = self.stored.as_mut() {
+            s.found_nothing = true;
+        }
+        rev
     }
 
     /// The topic changed: the old sheet is no longer about the conversation.
@@ -572,6 +590,11 @@ impl SheetHolder {
             self.hidden = true;
             self.rev += 1;
         }
+    }
+
+    /// True while a topic change has hidden the old sheet and no new one has taken its place.
+    pub fn is_hidden(&self) -> bool {
+        self.hidden
     }
 
     pub fn clear(&mut self) {
@@ -585,7 +608,8 @@ impl SheetHolder {
             return None;
         }
         let s = self.stored.as_ref()?;
-        if now.saturating_sub(s.at_ms) > STALE_MS {
+        // A sheet that says nothing was found in the workspace has nothing for an answer to use.
+        if now.saturating_sub(s.at_ms) > STALE_MS || s.found_nothing {
             return None;
         }
         Some(s)
@@ -866,6 +890,21 @@ mod tests {
         let s = Sheet { now: "New".into(), facts: vec![], earlier: vec![] };
         h.set(s, 20);
         assert!(h.sheet_for_answer(30, "ws:a").unwrap().contains("Now: New"));
+    }
+
+    #[test]
+    fn a_sheet_that_found_nothing_replaces_the_hidden_one_and_gives_answers_nothing() {
+        let mut h = holder_with_sheet(0);
+        h.hide_on_topic_change();
+        assert!(h.is_hidden());
+        h.set_nothing_found(Sheet { now: "Berlin travel".into(), facts: vec![], earlier: vec![] }, 20);
+        let v = h.view(30);
+        assert!(!h.is_hidden() && !v.hidden && v.sheet.is_some_and(|s| s.now == "Berlin travel" && s.facts.is_empty()));
+        assert!(h.sheet_for_answer(30, "ws:a").is_none());
+        assert!(h.changed_since(30, "ws:a", None).is_none());
+        // a real sheet after it is used again
+        h.set(Sheet { now: "Berlin travel".into(), facts: vec![], earlier: vec![] }, 40);
+        assert!(h.sheet_for_answer(50, "ws:a").is_some());
     }
 
     #[test]

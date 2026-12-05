@@ -328,6 +328,7 @@
     "briefCannotRun": "ブリーフィングを実行できません。{{reason}}",
     "briefCannotStart": "ブリーフィングを開始できません。{{reason}}",
     "briefNotRunning": "この会議では、ブリーフィングは実行されていません。",
+    "briefNothingHeard": "この会議ではまだ何も話されていないため、調べる内容がありません。",
     "briefOff": "このワークスペースでは、ブリーフィングはオフです。",
     "briefSearchFailed": "ブリーフィングがワークスペースを検索できませんでした。{{reason}}",
     "briefStopped": "ブリーフィングが停止しました。{{reason}}",

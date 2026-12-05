@@ -22,7 +22,8 @@ use tokio::sync::{mpsc, oneshot};
 
 pub enum BriefCmd {
     Line { ms: u64, text: String },
-    Refresh,
+    /// "Refresh": looks up the current topic now. The reply says when there is nothing to look up.
+    Refresh(oneshot::Sender<Result<(), UserError>>),
     /// The meeting's scope changed: resolve it again now.
     ScopeChanged,
     Pause,
@@ -136,6 +137,10 @@ impl LocalSearch for SearchFn {
                 Vec::new()
             }
         }
+    }
+
+    fn failed(&self) -> bool {
+        self.error.lock().unwrap().is_some()
     }
 }
 
@@ -287,7 +292,8 @@ impl Actor {
         if self.last_rev != Some(v.rev) {
             self.last_rev = Some(v.rev);
             if !self.discarded.load(Ordering::SeqCst) {
-                let payload = json!({"meeting_id": self.p.meeting_id, "sheet": v.sheet.as_ref().map(|s| sheet_to_contract(s, self.p.clock.now_ms() as i64))});
+                // `hidden`: a topic change hid the old sheet and no new one is here yet (the panel says it is looking).
+                let payload = json!({"meeting_id": self.p.meeting_id, "hidden": v.hidden, "sheet": v.sheet.as_ref().map(|s| sheet_to_contract(s, self.p.clock.now_ms() as i64))});
                 self.p.emitter.emit("brief_sheet", payload);
             }
         }
@@ -348,7 +354,10 @@ impl Actor {
                 self.queued.fetch_sub(1, Ordering::SeqCst);
                 self.engine.feed(BriefLine { start_ms: ms, end_ms: None, text });
             }
-            BriefCmd::Refresh => self.engine.request_refresh(),
+            BriefCmd::Refresh(reply) => {
+                let answer = self.engine.request_refresh().map_err(UserError::new);
+                let _ = reply.send(answer);
+            }
             BriefCmd::ScopeChanged => self.last_scope_check = std::time::Instant::now() - self.p.scope_check - Duration::from_secs(1),
             BriefCmd::Pause => self.engine.pause(),
             BriefCmd::Resume => self.engine.resume(),

@@ -328,6 +328,7 @@
     "briefCannotRun": "简报无法运行：{{reason}}",
     "briefCannotStart": "简报无法启动：{{reason}}",
     "briefNotRunning": "简报没有在这场会议中运行。",
+    "briefNothingHeard": "本次会议还没有人发言，没有可查找的内容。",
     "briefOff": "此工作区已关闭简报。",
     "briefSearchFailed": "简报无法搜索你的工作区：{{reason}}",
     "briefStopped": "简报已停止：{{reason}}",

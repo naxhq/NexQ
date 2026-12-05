@@ -56,6 +56,8 @@ interface LiveBriefState {
   sheet: BriefSheet | null;
   /** A topic change hid the old sheet and the new one is not here yet. */
   hidden: boolean;
+  /** When `hidden` became true (ms epoch), so the panel can stop saying "finding" after a while. */
+  hiddenSince: number | null;
   run: BriefState | null;
   /** When the next model call is due (ms epoch), from `next_in_ms` at the moment it arrived. */
   deadline: number | null;
@@ -137,6 +139,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
     meetingId: null,
     sheet: null,
     hidden: false,
+    hiddenSince: null,
     run: null,
     deadline: null,
     settings: null,
@@ -147,7 +150,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
 
     attach: async (meetingId, workspaceId = null) => {
       if (get().meetingId !== meetingId) {
-        set({ meetingId, sheet: null, hidden: false, run: null, error: null });
+        set({ meetingId, sheet: null, hidden: false, hiddenSince: null, run: null, error: null });
       }
       set({ workspaceId, workspaceEnabled: null });
       void rereadWorkspace();
@@ -161,8 +164,14 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         onBriefSheet((e) => {
           if (!alive || !e || e.meeting_id !== get().meetingId) return;
           const next = cleanSheet(e.sheet);
-          if (next) set({ sheet: next, hidden: false });
-          else set((s) => ({ sheet: null, hidden: s.sheet !== null || s.hidden }));
+          if (next) set({ sheet: next, hidden: false, hiddenSince: null });
+          else {
+            // The backend says whether a topic change hid the sheet; an older one only sent "no sheet".
+            set((s) => {
+              const hidden = typeof e.hidden === "boolean" ? e.hidden : s.sheet !== null || s.hidden;
+              return { sheet: null, hidden, hiddenSince: hidden ? (s.hidden && s.hiddenSince ? s.hiddenSince : Date.now()) : null };
+            });
+          }
         }),
       ]);
       void getBriefState(meetingId)
@@ -196,7 +205,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         set({ error: describeError(e) });
       }
     },
-    reset: () => set({ meetingId: null, sheet: null, hidden: false, run: null, deadline: null, workspaceId: null, workspaceEnabled: null, error: null }),
+    reset: () => set({ meetingId: null, sheet: null, hidden: false, hiddenSince: null, run: null, deadline: null, workspaceId: null, workspaceEnabled: null, error: null }),
 
     turnOn: async () => {
       const ws = get().workspaceId;

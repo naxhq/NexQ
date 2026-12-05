@@ -2566,9 +2566,11 @@ export interface BriefSettings {
   cap: number;
 }
 
-/** `brief_sheet`: `sheet` is null when a topic change hid the old one. */
+/** `brief_sheet`: `sheet` is null when a topic change hid the old one (`hidden`) or the scope changed. */
 export interface BriefSheetEvent {
   meeting_id: string;
+  /** True while a topic change has hidden the old sheet and no new one is here yet. */
+  hidden?: boolean;
   sheet: BriefSheet | null;
 }
 

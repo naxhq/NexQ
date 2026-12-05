@@ -223,22 +223,24 @@ fn meeting_sig(conn: &Connection, id: &str) -> rusqlite::Result<(i64, i64)> {
         params![id],
         // `+ TIME_CONTRACT_SIG`: transcripts indexed before times were made relative to the meeting start read as changed once.
         // `change_stamp`: an edit of the same length, or another transcript version, reads as changed too.
-        |r| Ok((r.get(0)?, r.get::<_, i64>(1)? + TIME_CONTRACT_SIG + crate::db::transcript::change_stamp(conn, id))),
+        // `names_stamp`: a speaker renamed (or named by speaker memory) after the meeting was indexed reads as changed too.
+        |r| {
+            Ok((
+                r.get(0)?,
+                r.get::<_, i64>(1)? + TIME_CONTRACT_SIG + crate::db::transcript::change_stamp(conn, id) + crate::db::transcript::names_stamp(&crate::db::transcript::speaker_names(conn, id)),
+            ))
+        },
     )
 }
 
 const TIME_CONTRACT_SIG: i64 = 7;
 
 fn load_segments(conn: &Connection, id: &str, start: Option<i64>) -> rusqlite::Result<Vec<SegmentInput>> {
+    // Lines carry the names saved with the meeting (the ones the transcript view shows), never "Speaker 1" for a speaker that has a name.
+    let names = crate::db::transcript::speaker_names(conn, id);
     let mut segs: Vec<SegmentInput> = crate::db::transcript::final_lines(conn, id)?
         .into_iter()
-        .map(|l| {
-            let label = match (l.speaker.as_str(), l.speaker_tag.as_deref()) {
-                ("Them", Some(t)) if !t.is_empty() => crate::db::meetings::default_remote_speaker_name(t),
-                _ => l.speaker,
-            };
-            SegmentInput { speaker: label, text: l.text, start_ms: l.timestamp_ms }
-        })
+        .map(|l| SegmentInput { speaker: crate::db::transcript::line_speaker(&l, &names), text: l.text, start_ms: l.timestamp_ms })
         .collect();
     // times since the meeting started, whatever the speech provider stamped
     let base = crate::live_common::base_ms(start, segs.iter().map(|s| s.start_ms));
@@ -1227,6 +1229,42 @@ mod tests {
         .unwrap();
         run(&mut conn, &MeetingsOnly);
         assert!(q(&conn, &scope, "interimquokka").is_empty());
+    }
+
+    #[test]
+    fn passages_of_a_past_meeting_carry_the_saved_speaker_names_and_follow_a_rename() {
+        let mut conn = mem_db();
+        add_meeting(&conn, "m1", "Sync", "2026-01-02T10:00:00Z", None, &[
+            ("User", "The quokka rollout needs a date.", 0),
+            ("Them", "Friday works for the quokka rollout.", 5000),
+            ("Them", "I can write the quokka plan today.", 9000),
+        ]);
+        conn.execute("UPDATE transcript_segments SET speaker_id = 'them', speaker_tag = 'S1' WHERE id = 'm1-1'", []).unwrap();
+        conn.execute("UPDATE transcript_segments SET speaker_id = 'them', speaker_tag = 'S2' WHERE id = 'm1-2'", []).unwrap();
+        let scope = SearchScope::with_meetings(["m1"]);
+        let text = |conn: &Connection| -> String { search(conn, &scope, "quokka", &[], 20).unwrap().into_iter().map(|p| p.text).collect::<Vec<_>>().join("\n") };
+
+        // nobody was named: the defaults, the side the user is on as "You"
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        let t = text(&conn);
+        assert!(t.contains("You: The quokka") && t.contains("Speaker 1: Friday") && t.contains("Speaker 2: I can"), "{t}");
+
+        // the meeting's saved speakers (built-in rows with their default names change nothing)
+        conn.execute_batch(
+            "INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('s0','m1','you','You','mic');
+             INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('s1','m1','them:S1','Zed','system');",
+        )
+        .unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1, "a speaker named after the meeting was indexed is read again");
+        let t = text(&conn);
+        assert!(t.contains("Zed: Friday") && !t.contains("Speaker 1") && t.contains("Speaker 2: I can"), "{t}");
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 0, "nothing changed");
+
+        // a rename follows too
+        crate::db::meetings::rename_speaker(&conn, "m1", "them:S1", "Quinn").unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        let t = text(&conn);
+        assert!(t.contains("Quinn: Friday") && !t.contains("Zed"), "{t}");
     }
 
     #[test]

@@ -58,6 +58,8 @@
     "finding": "Recherche de ce que l'on sait du nouveau sujet",
     "listening": "À l'écoute du sujet",
     "hidden": "L'ancienne fiche est masquée pour que les réponses ne l'utilisent pas.",
+    "findingLate": "Rien trouvé pour l'instant sur le nouveau sujet",
+    "findingLateBody": "Cela prend plus de temps que prévu. Cliquez sur Actualiser pour chercher à nouveau.",
     "first": "La première fiche arrive après environ une minute de discussion.",
     "noFacts": "Rien dans l'espace de travail ne correspond à ce sujet.",
     "facts": "Faits sur ce sujet",
