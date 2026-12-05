@@ -525,8 +525,12 @@ fn learn(conn: &Connection, meeting_id: &str, speaker_id: &str, name: &str, choi
     Ok(RenameOutcome { person_id: Some(person.id), created, needs_choice: false })
 }
 
-/// The user accepts "John?": the speaker is John, and the voice teaches him.
-pub fn confirm_suggestion(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<Option<Person>> {
+/// The user accepts "John?": the speaker is John, and the voice teaches him. With speaker memory off
+/// nothing is shown to accept and nothing is stored.
+pub fn confirm_suggestion(conn: &Connection, enabled: bool, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<Option<Person>> {
+    if !enabled {
+        return Ok(None);
+    }
     let Some(row) = rows_of(conn, meeting_id)?.remove(speaker_id) else { return Ok(None) };
     let Some(person) = row.suggested_person_id.as_deref().map(|id| person_by_id(conn, id)).transpose()?.flatten() else { return Ok(None) };
     if is_default_name(&row.display_name) {
@@ -539,8 +543,12 @@ pub fn confirm_suggestion(conn: &Connection, meeting_id: &str, speaker_id: &str)
     Ok(Some(person))
 }
 
-/// The user rejects "John?": this voice is not John, and no suggestion remains.
-pub fn reject_suggestion(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<bool> {
+/// The user rejects "John?": this voice is not John, and no suggestion remains. With speaker memory
+/// off nothing is shown to reject and nothing is stored.
+pub fn reject_suggestion(conn: &Connection, enabled: bool, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<bool> {
+    if !enabled {
+        return Ok(false);
+    }
     let Some(row) = rows_of(conn, meeting_id)?.remove(speaker_id) else { return Ok(false) };
     let Some(person_id) = row.suggested_person_id else { return Ok(false) };
     if let Some(print) = meeting_prints(conn, meeting_id)?.remove(speaker_id) {
@@ -834,8 +842,10 @@ pub struct SpeakerPeople {
     pub pending: Vec<Candidate>,
 }
 
-/// The people behind a meeting's speakers, for the Speakers tab and the transcript.
-pub fn meeting_people(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<SpeakerPeople>> {
+/// The people behind a meeting's speakers, for the Speakers tab and the transcript. With speaker memory
+/// off the linked person still shows (its name and color are already in the meeting) but no "John?" and
+/// no question about a shared name is offered.
+pub fn meeting_people(conn: &Connection, enabled: bool, meeting_id: &str) -> rusqlite::Result<Vec<SpeakerPeople>> {
     if !table_has_column(conn, "meeting_speakers", "person_id") {
         return Ok(Vec::new());
     }
@@ -845,10 +855,10 @@ pub fn meeting_people(conn: &Connection, meeting_id: &str) -> rusqlite::Result<V
     rows.sort_by(|a, b| a.0.cmp(&b.0));
     for (key, row) in rows {
         let person = row.person_id.as_deref().map(|id| person_by_id(conn, id)).transpose()?.flatten();
-        let suggested = row.suggested_person_id.as_deref().map(|id| person_by_id(conn, id)).transpose()?.flatten();
+        let suggested = row.suggested_person_id.as_deref().filter(|_| enabled).map(|id| person_by_id(conn, id)).transpose()?.flatten();
         let score: Option<f64> = conn.query_row("SELECT match_score FROM meeting_speakers WHERE id = ?1", params![row.id], |r| r.get(0))?;
         let mut pending = Vec::new();
-        if person.is_none() && !is_default_name(&row.display_name) {
+        if enabled && person.is_none() && !is_default_name(&row.display_name) {
             if let Some(print) = prints.get(&key) {
                 let candidates = candidates_for_name(conn, &row.display_name, Some(print), Some(meeting_id))?;
                 if !candidates.is_empty() {

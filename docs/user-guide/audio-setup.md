@@ -168,9 +168,9 @@ How it works:
 - Name a speaker (on the Speakers tab, or in the overlay during the meeting). NexQ adds that person and keeps a voice signature for them from that meeting. A speaker needs about 10 seconds of speech in the meeting to have one.
 - After a later meeting ends, NexQ compares each speaker's voice with the people it knows. A close match names the speaker. A fair match shows a name with a question mark, for example **John?**, with a check to confirm and a cross to say no. Anything weaker is left as **Speaker 1**.
 - A name you typed is never changed by a match. Each person is used once per meeting. Saying no to **John?** teaches NexQ that this voice is not John.
-- If you type a name that already belongs to someone (a second **Jack**), NexQ asks **Same Jack as in Weekly sync?** with one button per person and **New person**. People who share a name show as **Jack** and **Jack · 2**.
+- If you type a name that already belongs to someone (a second **Jack**), NexQ checks the voice. When one known Jack clearly sounds like it, the speaker is linked to that Jack without asking. Otherwise NexQ asks **Same Jack as in Weekly sync?** with one button per person and **New person**. People who share a name show as **Jack** and **Jack · 2**.
 - A person keeps one color in every meeting. If a meeting has the person on its calendar invite, that makes a match slightly more likely.
-- Only meetings recorded while the switch is on can be matched. Meetings you already have have no voice signature.
+- Only meetings held while the switch is on can be matched. Meetings you already have have no voice signature.
 - Matching is a guess. In our tests on meeting recordings it named nobody wrongly at the setting NexQ uses, but those recordings were made on the same microphones; expect fewer matches, not more mistakes, across different rooms and devices.
 
 **Settings > Audio & Devices > People** lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
@@ -178,7 +178,7 @@ How it works:
 What is stored, and where:
 
 - For each person: a name, a color, and up to 8 voice signatures (plus up to 8 "this is not them" signatures). For each speaker of a meeting: one voice signature of that meeting. A voice signature is a list of numbers that describes a voice. It is not a recording and cannot be played.
-- Everything is stored in NexQ's database on this PC. It is never sent to Deepgram, to an AI provider or to anyone else. It is not part of exports, search, the Ask meeting chat, workspace chat or the MCP server, which only see the names and colors shown in a meeting.
+- Everything is stored in NexQ's database on this PC. It is never sent to Deepgram, to an AI provider or to anyone else. Exports, search, the Ask meeting chat, workspace chat and the MCP server never include voice signatures or the list of people. They only see the speaker names written into a meeting.
 - NexQ keeps local safety copies of its database file (for example before an upgrade, and recovery copies). They sit next to the database on this PC and contain these signatures too.
 - Deleting a meeting deletes its own voice signatures. Signatures a person learned from it stay with that person until you forget the person.
 - **Forget** removes the person and all their signatures. Names already written into meetings stay, but are no longer linked to anyone and use their normal color.

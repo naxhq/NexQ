@@ -82,7 +82,8 @@ pub async fn forget_everyone(app: AppHandle, state: State<'_, AppState>) -> Resu
 /// The people behind a meeting's speakers, with "John?" suggestions and the names that need a choice.
 #[command]
 pub async fn get_meeting_people(meeting_id: String, state: State<'_, AppState>) -> Result<Vec<SpeakerPeople>, UserError> {
-    with_db(&state, |c| memory::meeting_people(c, &meeting_id))
+    let enabled = state.speaker_memory.load(Ordering::Relaxed);
+    with_db(&state, |c| memory::meeting_people(c, enabled, &meeting_id))
 }
 
 /// What renaming a speaker would do with people: who else has that name and whether to link without asking.
@@ -117,7 +118,8 @@ pub async fn rename_speaker_as(
 /// "John?" accepted.
 #[command]
 pub async fn confirm_speaker_suggestion(meeting_id: String, speaker_id: String, app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
-    let person = with_db(&state, |c| memory::confirm_suggestion(c, &meeting_id, &speaker_id))?;
+    let enabled = state.speaker_memory.load(Ordering::Relaxed);
+    let person = with_db(&state, |c| memory::confirm_suggestion(c, enabled, &meeting_id, &speaker_id))?;
     if person.is_some() {
         speakers_changed(&app, &meeting_id);
     }
@@ -127,7 +129,8 @@ pub async fn confirm_speaker_suggestion(meeting_id: String, speaker_id: String, 
 /// "John?" rejected: this voice is not John.
 #[command]
 pub async fn reject_speaker_suggestion(meeting_id: String, speaker_id: String, app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
-    let done = with_db(&state, |c| memory::reject_suggestion(c, &meeting_id, &speaker_id))?;
+    let enabled = state.speaker_memory.load(Ordering::Relaxed);
+    let done = with_db(&state, |c| memory::reject_suggestion(c, enabled, &meeting_id, &speaker_id))?;
     if done {
         speakers_changed(&app, &meeting_id);
     }

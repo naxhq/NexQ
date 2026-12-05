@@ -146,7 +146,7 @@ fn a_database_without_the_step_still_saves_lists_renames_and_deletes() {
     assert_eq!(meetings::list_meeting_speakers(&conn, "m").unwrap()[0].display_name, "Erin");
     rename_and_learn(&conn, true, "m", "them:S1", "Mia", &Choice::Auto).unwrap();
     assert_eq!(meetings::list_meeting_speakers(&conn, "m").unwrap()[0].display_name, "Mia");
-    assert!(meeting_people(&conn, "m").unwrap().is_empty());
+    assert!(meeting_people(&conn, true, "m").unwrap().is_empty());
     meetings::delete_meeting(&conn, "m").unwrap();
 }
 
@@ -433,12 +433,12 @@ fn a_name_several_people_share_asks_instead_of_guessing() {
     let out = rename_and_learn(&conn, true, "m1", "them:S1", "Jack", &Choice::Auto).unwrap();
     assert!(out.needs_choice && out.person_id.is_none());
     assert_eq!(row(&conn, "m1", "them:S1").unwrap().0, "Jack", "renamed, link pending");
-    let pending = meeting_people(&conn, "m1").unwrap();
+    let pending = meeting_people(&conn, true, "m1").unwrap();
     assert_eq!(pending[0].pending.len(), 2, "the Speakers tab asks which Jack");
     // The user picks the second one, or a new Jack.
     let out = rename_and_learn(&conn, true, "m1", "them:S1", "Jack", &Choice::Person(b.id.clone())).unwrap();
     assert_eq!(out.person_id.as_deref(), Some(b.id.as_str()));
-    assert!(meeting_people(&conn, "m1").unwrap()[0].pending.is_empty());
+    assert!(meeting_people(&conn, true, "m1").unwrap()[0].pending.is_empty());
     let out = rename_and_learn(&conn, true, "m1", "them:S1", "Jack", &Choice::New);
     assert!(out.is_ok());
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM people WHERE name = 'Jack'"), 2, "same name and the name is already the linked person's: nothing new");
@@ -489,18 +489,18 @@ fn confirming_a_suggestion_links_and_teaches_rejecting_teaches_the_opposite() {
     reconcile(&conn, "m2", &matching()).unwrap();
     assert_eq!(row(&conn, "m1", "them:S1").unwrap().2.as_deref(), Some(mia.id.as_str()));
 
-    let person = confirm_suggestion(&conn, "m1", "them:S1").unwrap().unwrap();
+    let person = confirm_suggestion(&conn, true, "m1", "them:S1").unwrap().unwrap();
     assert_eq!(person.id, mia.id);
     assert_eq!(row(&conn, "m1", "them:S1"), Some(("Mia".into(), Some(mia.id.clone()), None)));
     assert_eq!(prints_count(&conn, &mia.id, "positive"), 2);
     // Confirming twice adds nothing (nothing is suggested any more).
-    assert!(confirm_suggestion(&conn, "m1", "them:S1").unwrap().is_none());
+    assert!(confirm_suggestion(&conn, true, "m1", "them:S1").unwrap().is_none());
     assert_eq!(prints_count(&conn, &mia.id, "positive"), 2);
 
-    assert!(reject_suggestion(&conn, "m2", "them:S1").unwrap());
+    assert!(reject_suggestion(&conn, true, "m2", "them:S1").unwrap());
     assert_eq!(row(&conn, "m2", "them:S1"), Some(("Speaker 1".into(), None, None)));
     assert_eq!(prints_count(&conn, &mia.id, "reject"), 1);
-    assert!(!reject_suggestion(&conn, "m2", "them:S1").unwrap(), "nothing left to reject");
+    assert!(!reject_suggestion(&conn, true, "m2", "them:S1").unwrap(), "nothing left to reject");
 }
 
 #[test]
@@ -815,7 +815,7 @@ fn the_screens_get_scores_and_names_never_the_numbers_of_a_voice() {
     known_person(&conn, "John", 0.0, "m0");
     put_print(&conn, "m1", "them:S1", 3.0);
     reconcile(&conn, "m1", &matching()).unwrap();
-    let shown = serde_json::to_string(&(meeting_people(&conn, "m1").unwrap(), list_people(&conn).unwrap(), meetings::list_meeting_speakers(&conn, "m1").unwrap())).unwrap();
+    let shown = serde_json::to_string(&(meeting_people(&conn, true, "m1").unwrap(), list_people(&conn).unwrap(), meetings::list_meeting_speakers(&conn, "m1").unwrap())).unwrap();
     assert!(!shown.contains("embedding"));
     // No list of numbers anywhere: a voice would be one (a score is a single number).
     fn has_number_list(v: &serde_json::Value) -> bool {
@@ -850,4 +850,33 @@ fn a_linked_speaker_has_the_color_of_its_person_across_a_save_a_merge_and_a_forg
     assert_eq!(row(&conn, "m1", "them:S1").unwrap().0, "Jon", "the merged meetings take the name too");
     assert!(forget_person(&conn, &jon.id).unwrap());
     assert_eq!(color_of(&conn, "m1", "them:S1"), None, "back to the tag's color");
+}
+
+#[test]
+fn with_the_switch_off_no_suggestion_or_question_is_shown_and_confirm_or_reject_store_nothing() {
+    let conn = db();
+    let mia = known_person(&conn, "Mia", 0.0, "m0");
+    let jack = known_person(&conn, "Jack", 100.0, "m0");
+    known_person(&conn, "Jack", 200.0, "m0");
+    put_print(&conn, "m1", "them:S1", 50.0); // a suggestion for Mia while it was on
+    reconcile(&conn, "m1", &matching()).unwrap();
+    put_print(&conn, "m2", "them:S1", 101.0);
+    save(&conn, "m2", &[("them:S1", "Jack")]);
+    rename_and_learn(&conn, true, "m2", "them:S1", "Jack", &Choice::Auto).unwrap(); // two Jacks: needs a choice
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().2.as_deref(), Some(mia.id.as_str()));
+    assert!(meeting_people(&conn, true, "m1").unwrap().iter().any(|p| p.suggested.is_some()), "shown while it is on");
+    assert!(meeting_people(&conn, true, "m2").unwrap().iter().any(|p| !p.pending.is_empty()), "asked while it is on");
+
+    // The switch goes off ("Keep remembered voices").
+    let stored = |c: &Connection| count(c, "SELECT COUNT(*) FROM voiceprints");
+    let before = stored(&conn);
+    for meeting in ["m1", "m2"] {
+        let off = meeting_people(&conn, false, meeting).unwrap();
+        assert!(off.iter().all(|p| p.suggested.is_none() && p.pending.is_empty()), "nothing to confirm, nothing to ask in {meeting}");
+    }
+    assert!(confirm_suggestion(&conn, false, "m1", "them:S1").unwrap().is_none());
+    assert!(!reject_suggestion(&conn, false, "m1", "them:S1").unwrap());
+    assert_eq!(stored(&conn), before, "no voiceprint added");
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().2.as_deref(), Some(mia.id.as_str()), "the suggestion is left as it was");
+    let _ = jack;
 }
