@@ -3,7 +3,7 @@ import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, Speaker
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -330,6 +330,19 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       })
       .catch((err) => console.error("[MeetingDetails] could not read the meeting after finding speakers:", err));
   }, [meetingId, refreshVersions, editing]);
+
+  // Whatever tab is open (also when the job started by itself after an import): a new transcript is read.
+  useEffect(() => {
+    if (isDemoActive) return;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onSpeakersFound((found) => {
+      if (found.meeting_id === meetingId && found.kind === "new_version") handleSpeakersFound(found);
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, isDemoActive, handleSpeakersFound]);
 
   // Another transcript is in use: the meeting is read again, and the summary may be written anew.
   const handleSwitched = useCallback(async (version: TranscriptVersion) => {
@@ -746,7 +759,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           />
         )}
         {activeTab === "speakers" && !isDemoActive && (
-          <FindSpeakers meetingId={meetingId} onFound={handleSpeakersFound} />
+          <FindSpeakers meetingId={meetingId} />
         )}
         {activeTab === "speakers" && (
           <SpeakersTab

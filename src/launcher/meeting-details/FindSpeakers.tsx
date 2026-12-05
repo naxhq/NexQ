@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check, Clock, Loader2, RotateCcw, Users } from "lucide-react";
 import { Button, HelpTip } from "../../ui";
 import { getSpeakersInfo, startFindSpeakers } from "../../lib/ipc";
@@ -14,8 +14,6 @@ import { ActionTip } from "./ActionTip";
 
 interface Props {
   meetingId: string;
-  /** The job ended with a new transcript: the open meeting reads it again. */
-  onFound: (found: SpeakersFound) => void;
 }
 
 /** Why "Find speakers" is off, in the UI language (null when it is on). */
@@ -29,7 +27,7 @@ export function speakersReason(info: SpeakersInfo | null): string | null {
  * this PC. Shows its progress with Cancel, and says what it did when it is done. When it cannot run, the
  * button stays in place and its hover text says why.
  */
-export function FindSpeakers({ meetingId, onFound }: Props) {
+export function FindSpeakers({ meetingId }: Props) {
   const t = useT("meeting");
   const [info, setInfo] = useState<SpeakersInfo | null>(null);
   const [starting, setStarting] = useState(false);
@@ -38,9 +36,6 @@ export function FindSpeakers({ meetingId, onFound }: Props) {
   const cancelJob = useJobStore((s) => s.cancel);
   const retryJob = useJobStore((s) => s.retry);
   const dismissJob = useJobStore((s) => s.dismiss);
-  // The newest callback, so a parent that makes a new one on every render does not re-subscribe the listeners.
-  const found = useRef(onFound);
-  found.current = onFound;
   const job = openJobsOf(jobs).find((j) => j.kind === "speakers" && j.meeting_id === meetingId) ?? null;
 
   const reload = useCallback(() => {
@@ -66,7 +61,6 @@ export function FindSpeakers({ meetingId, onFound }: Props) {
       if (outcome.meeting_id !== meetingId) return;
       setResult(outcome);
       reload();
-      if (outcome.kind === "new_version") found.current(outcome);
     }));
     return () => { cancelled = true; stops.forEach((fn) => fn()); };
   }, [meetingId, reload]);

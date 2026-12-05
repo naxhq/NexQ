@@ -83,7 +83,7 @@ afterEach(cleanup);
 
 describe("FindSpeakers", () => {
   it("starts the job for this meeting from the button", async () => {
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     const button = await screen.findByRole("button", { name: "Find speakers" });
     await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
     await userEvent.click(button);
@@ -92,7 +92,7 @@ describe("FindSpeakers", () => {
 
   it("explains on the page why it is off, and does nothing when pressed", async () => {
     h.info.mockResolvedValue(OFF);
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     expect(await screen.findByTestId("find-speakers-reason")).toHaveTextContent("The speaker model is not on this PC");
     const button = screen.getByRole("button", { name: "Find speakers" });
     expect(button).toHaveAttribute("aria-disabled", "true");
@@ -102,14 +102,14 @@ describe("FindSpeakers", () => {
 
   it("shows the reason in the hover text of the button", async () => {
     h.info.mockResolvedValue(OFF);
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     await screen.findByTestId("find-speakers-reason");
     await userEvent.hover(screen.getByRole("button", { name: "Find speakers" }));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("The speaker model is not on this PC");
   });
 
   it("has a help tip that says it runs on this PC", async () => {
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     const tip = await screen.findByRole("button", { name: "About Tell speakers apart" });
     await userEvent.hover(tip);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Runs on this PC");
@@ -117,13 +117,13 @@ describe("FindSpeakers", () => {
 
   it("is called Match voices when the meeting already has speakers", async () => {
     h.info.mockResolvedValue({ ...ON, mode: "voices" });
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     expect(await screen.findByRole("button", { name: "Match voices" })).toBeInTheDocument();
   });
 
   it("shows progress with a Cancel that stops the job", async () => {
     useJobStore.setState({ jobs: { j1: job() } });
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     expect(await screen.findByTestId("find-speakers-status")).toHaveTextContent("Telling speakers apart");
     expect(screen.queryByRole("button", { name: "Find speakers" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -132,38 +132,32 @@ describe("FindSpeakers", () => {
 
   it("ignores the job of another meeting", async () => {
     useJobStore.setState({ jobs: { j9: job({ id: "j9", meeting_id: "other" }) } });
-    render(<FindSpeakers meetingId="m1" onFound={() => {}} />);
+    render(<FindSpeakers meetingId="m1" />);
     expect(await screen.findByRole("button", { name: "Find speakers" })).toBeInTheDocument();
     expect(screen.queryByTestId("find-speakers-status")).toBeNull();
   });
 
-  it("says what it found and tells the meeting when there is a new transcript", async () => {
-    const onFound = vi.fn();
-    render(<FindSpeakers meetingId="m1" onFound={onFound} />);
+  it("says what it found when there is a new transcript", async () => {
+    render(<FindSpeakers meetingId="m1" />);
     await screen.findByRole("button", { name: "Find speakers" });
     await waitFor(() => expect(h.found).toBeDefined());
     act(() => h.found?.(found({})));
     expect(await screen.findByTestId("find-speakers-result")).toHaveTextContent("The new transcript is in use");
-    expect(onFound).toHaveBeenCalledTimes(1);
   });
 
   it("says so when the new transcript is only saved, and when there was one voice", async () => {
-    const onFound = vi.fn();
-    render(<FindSpeakers meetingId="m1" onFound={onFound} />);
+    render(<FindSpeakers meetingId="m1" />);
     await waitFor(() => expect(h.found).toBeDefined());
     act(() => h.found?.(found({ active: false })));
     expect(await screen.findByTestId("find-speakers-result")).toHaveTextContent("saved under Versions");
     act(() => h.found?.(found({ kind: "single_speaker", version_id: null })));
     expect(await screen.findByTestId("find-speakers-result")).toHaveTextContent("Only one voice");
-    expect(onFound).toHaveBeenCalledTimes(1);
   });
 
   it("does not react to the result of another meeting", async () => {
-    const onFound = vi.fn();
-    render(<FindSpeakers meetingId="m1" onFound={onFound} />);
+    render(<FindSpeakers meetingId="m1" />);
     await waitFor(() => expect(h.found).toBeDefined());
     act(() => h.found?.(found({ meeting_id: "other" })));
     expect(screen.queryByTestId("find-speakers-result")).toBeNull();
-    expect(onFound).not.toHaveBeenCalled();
   });
 });
