@@ -297,7 +297,8 @@
     "phaseTranscribing": "正在转录",
     "unexpected": "NexQ 在处理时遇到了意外问题。",
     "untitledRecording": "录音",
-    "waitingForMeeting": "正在等待会议结束"
+    "waitingForMeeting": "正在等待会议结束",
+    "phaseRecognizing": "正在识别人员"
   },
   "library": {
     "copyFailed": "无法把文件复制到资料库：{{reason}}",
@@ -670,7 +671,8 @@
     "noTranscript": "此会议没有转写文本。",
     "nothingToPlace": "没有可指定发言人的行了：它们是你的、由你命名或由你修改过。",
     "recordingGone": "此会议的录音已不存在，因此无法查找发言人。",
-    "recordingUnreadable": "NexQ 无法读取录音：{{reason}}"
+    "recordingUnreadable": "NexQ 无法读取录音：{{reason}}",
+    "memoryOff": "请先在设置中开启“识别我命名过的人”。"
   },
   "stealth": {
     "changeFailedHidden": "无法更改在屏幕共享中的可见性（{{window}}：{{reason}}）。NexQ 在屏幕共享中仍然是隐藏的。",

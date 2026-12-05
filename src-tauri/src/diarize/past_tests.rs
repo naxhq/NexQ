@@ -104,7 +104,7 @@ fn row(host: &FakeHost, key: &str, name: &str) {
 }
 
 fn job_ctx(host: &FakeHost, cancel: Arc<AtomicBool>, base: Option<&str>) -> JobCtx {
-    let params = serde_json::to_value(SpeakersParams { meeting_id: "m1".into(), title: "Planning".into(), base_version_id: base.map(str::to_string) }).unwrap();
+    let params = serde_json::to_value(SpeakersParams { meeting_id: "m1".into(), title: "Planning".into(), base_version_id: base.map(str::to_string), recognize: false }).unwrap();
     let job = store::enqueue(&host.db.lock().unwrap(), JobKind::Speakers, Some(PROVIDER), &params).unwrap();
     JobCtx::for_test(job, cancel, Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(Vec::new())))
 }
@@ -490,4 +490,159 @@ fn the_job_is_queued_as_a_local_one_so_it_waits_for_a_live_meeting() {
     assert!(is_local_provider(Some(PROVIDER)));
     assert!(!is_local_live_engine(Some(PROVIDER)), "it is not a speech engine that shares the PC with the live labeller");
     assert_eq!(JobKind::from_db("speakers"), Some(JobKind::Speakers));
+}
+
+// ---------------------------------------------------------------- recognize people
+
+fn recognize_ctx(host: &FakeHost, cancel: Arc<AtomicBool>) -> JobCtx {
+    let params = serde_json::to_value(SpeakersParams { meeting_id: "m1".into(), title: "Planning".into(), base_version_id: None, recognize: true }).unwrap();
+    let job = store::enqueue(&host.db.lock().unwrap(), JobKind::Speakers, Some(PROVIDER), &params).unwrap();
+    JobCtx::for_test(job, cancel, Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(Vec::new())))
+}
+
+fn recognize(host: &FakeHost) -> Result<String, JobError> {
+    run_speakers(host, &recognize_ctx(host, Arc::new(AtomicBool::new(false))))
+}
+
+fn last_outcome(host: &FakeHost) -> Outcome {
+    host.finished.lock().unwrap().last().cloned().expect("the job ended with a result")
+}
+
+fn tagged_lines() -> Vec<L> {
+    vec![L("a1", "A one", "Them", Some("S1"), A1), L("b1", "B one", "Them", Some("S2"), B1), L("a2", "A two", "Them", Some("S1"), A2), L("b2", "B two", "Them", Some("S2"), B2)]
+}
+
+/// A person whose voice is the one the tone embedder gives `angle` (80 degrees is the 200 Hz voice A, 200 is B).
+fn person_at(host: &FakeHost, name: &str, angle: f32) -> memory::Person {
+    let conn = host.db.lock().unwrap();
+    let person = memory::create_person(&conn, name, None).unwrap();
+    let a = angle.to_radians();
+    memory::add_positive(&conn, &person.id, None, &Voiceprint { embedding: vec![a.cos(), a.sin(), 0.0, 0.0], seconds: 30.0 }).unwrap();
+    person
+}
+
+fn put_print(host: &FakeHost, key: &str, angle: f32) {
+    let a = angle.to_radians();
+    memory::store_meeting_prints(&host.db.lock().unwrap(), "m1", &BTreeMap::from([(key.to_string(), Voiceprint { embedding: vec![a.cos(), a.sin(), 0.0, 0.0], seconds: 30.0 })])).unwrap();
+}
+
+fn linked(host: &FakeHost, key: &str) -> (Option<String>, Option<String>) {
+    host.db
+        .lock()
+        .unwrap()
+        .query_row("SELECT person_id, suggested_person_id FROM meeting_speakers WHERE meeting_id = 'm1' AND speaker_id = ?1", params![key], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+}
+
+#[test]
+fn old_job_settings_without_the_recognize_flag_still_read() {
+    let old: SpeakersParams = serde_json::from_str(r#"{"meeting_id":"m1","title":"T"}"#).unwrap();
+    assert!(!old.recognize);
+}
+
+#[test]
+fn recognize_works_out_the_voices_of_an_import_and_names_a_remembered_person() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-import", "import", "online", &four_lines(Some("S1")));
+    let ana = person_at(&host, "Ana", 80.0);
+    recognize(&host).unwrap();
+    assert_eq!(prints(&host), ["them:S1", "them:S2"]);
+    assert_eq!(linked(&host, "them:S1").0, Some(ana.id));
+    let out = last_outcome(&host);
+    assert!(out.recognize);
+    assert_eq!((out.kind, out.recognized, out.suggested), (Kind::NewVersion, 1, 0));
+    assert_eq!(versions(&host).len(), 2, "the speakers were found, as Find speakers does");
+}
+
+#[test]
+fn recognize_with_the_switch_off_stores_nothing_and_reads_nothing() {
+    let host = FakeHost::new(mixed(two_voice_audio()), false);
+    meeting(&host, "rec-off", "import", "online", &four_lines(Some("S1")));
+    match recognize(&host) {
+        Err(JobError::Failed(e)) => assert_eq!(e.code, "speakers.memoryOff"),
+        other => panic!("{other:?}"),
+    }
+    assert!(prints(&host).is_empty());
+    assert_eq!((versions(&host).len(), *host.decoded.lock().unwrap()), (1, 0));
+    assert!(host.finished.lock().unwrap().is_empty());
+}
+
+#[test]
+fn recognize_never_renames_a_named_speaker_but_learns_its_voice() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-named", "import", "online", &tagged_lines());
+    row(&host, "them:S1", "Alice");
+    row(&host, "them:S2", "Speaker 2");
+    let _ana = person_at(&host, "Ana", 80.0);
+    let bo = person_at(&host, "Bo", 200.0);
+    recognize(&host).unwrap();
+    assert_eq!(prints(&host), ["them:S1", "them:S2"], "Alice's voice is stored too");
+    assert_eq!(names(&host), [("them:S1".into(), "Alice".into()), ("them:S2".into(), "Bo".into())], "Alice stays Alice although Ana sounds like her");
+    assert_eq!(linked(&host, "them:S1"), (None, None));
+    assert_eq!(linked(&host, "them:S2").0, Some(bo.id));
+    assert_eq!(last_outcome(&host).recognized, 1);
+    assert_eq!(versions(&host).len(), 1, "the lines keep their speakers");
+}
+
+#[test]
+fn recognize_stores_the_voice_of_a_lone_speaker_the_person_named() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    // An import whose lines all say S1, and the person has already named that speaker.
+    meeting(&host, "rec-lone", "import", "online", &four_lines(Some("S1")));
+    row(&host, "them:S1", "Alice");
+    recognize(&host).unwrap();
+    assert_eq!(prints(&host), ["them:S1"]);
+    assert_eq!(versions(&host).len(), 1);
+    assert_eq!(names(&host), [("them:S1".into(), "Alice".into())]);
+    assert_eq!(last_outcome(&host).kind, Kind::Voices);
+}
+
+#[test]
+fn recognize_with_every_voice_stored_only_matches_and_needs_no_recording() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-stored", "import", "online", &tagged_lines());
+    put_print(&host, "them:S1", 80.0);
+    put_print(&host, "them:S2", 200.0);
+    let ana = person_at(&host, "Ana", 80.0);
+    host.db.lock().unwrap().execute("UPDATE meetings SET recording_path = NULL", []).unwrap();
+    recognize(&host).unwrap();
+    assert_eq!(*host.decoded.lock().unwrap(), 0, "the recording is not read");
+    assert_eq!(linked(&host, "them:S1").0, Some(ana.id));
+    assert_eq!(last_outcome(&host).recognized, 1);
+}
+
+#[test]
+fn recognize_counts_a_suggestion_apart_from_a_name() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-mid", "import", "online", &tagged_lines());
+    put_print(&host, "them:S1", 0.0);
+    put_print(&host, "them:S2", 120.0);
+    // 50 degrees from the first voice: a fair match, offered as "Mia?".
+    let mia = person_at(&host, "Mia", 50.0);
+    recognize(&host).unwrap();
+    assert_eq!(linked(&host, "them:S1"), (None, Some(mia.id)));
+    let out = last_outcome(&host);
+    assert_eq!((out.recognized, out.suggested), (0, 1));
+}
+
+#[test]
+fn recognize_without_stored_voices_and_without_a_recording_says_why() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-gone", "import", "online", &tagged_lines());
+    host.db.lock().unwrap().execute("UPDATE meetings SET recording_path = NULL", []).unwrap();
+    match recognize(&host) {
+        Err(JobError::Failed(e)) => assert_eq!(e.code, "speakers.noRecording"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_cancelled_recognize_makes_nothing() {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut host = FakeHost::new(mixed(two_voice_audio()), true);
+    host.cancel_during = Some(cancel.clone());
+    meeting(&host, "rec-cancel", "import", "online", &four_lines(Some("S1")));
+    assert_eq!(run_speakers(&host, &recognize_ctx(&host, cancel)), Err(JobError::Cancelled));
+    assert_eq!(versions(&host).len(), 1);
+    assert!(prints(&host).is_empty());
 }

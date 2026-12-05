@@ -293,7 +293,20 @@
       "newPerson": "Neue Person",
       "newPersonHelp": "Das ist eine andere Person namens {{name}}. Eine neue Person wird angelegt.",
       "which": "Welche Person heißt {{name}}?",
-      "dismiss": "Umbenennen abbrechen"
+      "dismiss": "Umbenennen abbrechen",
+      "remember": "Stimme von {{name}} merken?",
+      "rememberHelp": "Speichert auf diesem PC eine kurze Stimmsignatur für {{name}}, damit andere Meetings die Person benennen können. Sie wird nirgendwohin gesendet.",
+      "rememberYes": "Merken",
+      "update": "Stimme von {{name}} mit diesem Meeting aktualisieren?",
+      "updateHelp": "Fügt die Stimme aus diesem Meeting zu dem hinzu, was NexQ über {{name}} weiß. Pro Person werden bis zu 8 Stimmen behalten.",
+      "updateYes": "Aktualisieren",
+      "notNow": "Jetzt nicht",
+      "notNowHelp": "Behält den Namen und lernt nichts.",
+      "noPrint": "NexQ hat für diesen Sprecher in diesem Meeting noch keine Stimme.",
+      "findVoice": "Diese Stimme finden",
+      "findVoiceHelp": "Hört die Aufnahme auf diesem PC ab und ermittelt die Stimmen dieses Meetings. Nichts verlässt diesen PC.",
+      "finding": "Diese Stimme wird gesucht",
+      "notFound": "NexQ konnte diese Stimme in der Aufnahme nicht finden."
     }
   },
   "findSpeakers": {
@@ -319,5 +332,17 @@
     "resultVoices": "Stimmen berechnet. Sie werden mit den von Ihnen benannten Personen abgeglichen.",
     "resultSingle": "In dieser Aufnahme wurde nur eine Stimme gefunden, daher hat sich nichts geändert.",
     "resultNothing": "Es musste nichts geändert werden."
+  },
+  "recognize": {
+    "title": "Personen erkennen",
+    "description": "Ermittelt auf diesem PC die Stimme jedes Sprechers und ordnet sie den Personen zu, die Sie benannt haben.",
+    "action": "Personen erkennen",
+    "tip": "Ordnet die Stimmen dieses Meetings den Personen zu, die Sie benannt haben. Von Ihnen benannte Sprecher behalten ihre Namen.",
+    "help": "Läuft mit dem Sprechermodell auf diesem PC, die Aufnahme verlässt ihn also nie. Die Stimmen dieses Meetings werden mit Personen verglichen, die Sie zuvor benannt haben. Von Ihnen benannte Sprecher behalten ihre Namen. Hat das Meeting noch keine Sprecher, unterscheidet NexQ sie zusätzlich und speichert das als neues Transkript unter Versionen.",
+    "offReason": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen.",
+    "openSettings": "Einstellungen öffnen",
+    "openSettingsTip": "Öffnet die Einstellungen, in denen Sie „Von mir benannte Personen erkennen“ einschalten können.",
+    "working": "Personen werden erkannt",
+    "stopped": "Das Erkennen von Personen wurde angehalten"
   }
 }

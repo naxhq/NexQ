@@ -297,7 +297,8 @@
     "phaseTranscribing": "Transcription en cours",
     "unexpected": "NexQ a rencontré un problème inattendu pendant ce travail.",
     "untitledRecording": "Enregistrement",
-    "waitingForMeeting": "En attente de la fin de votre réunion"
+    "waitingForMeeting": "En attente de la fin de votre réunion",
+    "phaseRecognizing": "Reconnaissance des personnes"
   },
   "library": {
     "copyFailed": "Impossible de copier le fichier dans la bibliothèque : {{reason}}",
@@ -670,7 +671,8 @@
     "noTranscript": "Cette réunion n'a pas de transcription.",
     "nothingToPlace": "Il ne reste aucune ligne à attribuer à un intervenant : elles sont à toi, nommées par toi ou modifiées par toi.",
     "recordingGone": "L'enregistrement de cette réunion n'existe plus, donc ses intervenants ne peuvent pas être trouvés.",
-    "recordingUnreadable": "NexQ n'a pas pu lire l'enregistrement : {{reason}}"
+    "recordingUnreadable": "NexQ n'a pas pu lire l'enregistrement : {{reason}}",
+    "memoryOff": "Active « Reconnaître les personnes que j'ai nommées » dans Réglages pour l'utiliser."
   },
   "stealth": {
     "changeFailedHidden": "Impossible de modifier la visibilité lors du partage d'écran ({{window}} : {{reason}}). NexQ reste masqué lors du partage d'écran.",

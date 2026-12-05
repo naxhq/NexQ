@@ -41,10 +41,16 @@
       "rename": "Cambia el título de esta reunión. Pulsa Enter para guardar o Escape para cancelar.",
       "addFavorite": "Fija esta reunión en tus favoritos para encontrarla rápido.",
       "removeFavorite": "Quita esta reunión de tus favoritos. La reunión no se borra.",
-      "keepOutOfAiLive": "Puedes mantener una reunión fuera de la IA cuando termine."
+      "keepOutOfAiLive": "Puedes mantener una reunión fuera de la IA cuando termine.",
+      "recognizePeople": "Calcula en este PC la voz de cada hablante y la compara con las personas que has nombrado. Los hablantes que nombraste conservan su nombre.",
+      "recognizePeopleOff": "Activa primero «Reconocer a las personas que he nombrado» en Ajustes. Usa «Abrir Ajustes» en este menú.",
+      "recognizePeopleLive": "Disponible cuando termine la reunión.",
+      "openSettings": "Abre Ajustes, donde puedes activar «Reconocer a las personas que he nombrado»."
     },
     "summarize": "Resumir",
-    "suggestMemory": "Sugerir memoria"
+    "suggestMemory": "Sugerir memoria",
+    "recognizePeople": "Reconocer personas",
+    "openSettings": "Abrir Ajustes"
   },
   "import": {
     "form": {

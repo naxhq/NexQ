@@ -154,6 +154,20 @@ describe("FindSpeakers", () => {
     expect(await screen.findByTestId("find-speakers-result")).toHaveTextContent("Only one voice");
   });
 
+  it("shows a progress bar while it runs, and leaves a Recognize people job and its result to its own panel", async () => {
+    useJobStore.setState({ jobs: { j1: job() } });
+    const { unmount } = render(<FindSpeakers meetingId="m1" />);
+    expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
+    unmount();
+    useJobStore.setState({ jobs: { j2: job({ id: "j2", recognize: true }) } });
+    render(<FindSpeakers meetingId="m1" />);
+    expect(await screen.findByRole("button", { name: "Find speakers" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    await waitFor(() => expect(h.found).toBeDefined());
+    act(() => h.found?.({ ...found({ kind: "voices" }), recognize: true, recognized: 1, suggested: 0 }));
+    expect(screen.queryByTestId("find-speakers-result")).toBeNull();
+  });
+
   it("does not react to the result of another meeting", async () => {
     render(<FindSpeakers meetingId="m1" />);
     await waitFor(() => expect(h.found).toBeDefined());

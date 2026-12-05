@@ -15,9 +15,14 @@ import {
   renameSpeaker,
   renameSpeakerAs,
   resolvePersonForName,
+  startRecognizePeople,
 } from "../../lib/ipc";
-import type { PersonCandidate, SpeakerPeople } from "../../lib/types";
+import { onSpeakersFound } from "../../lib/events";
+import { openJobsOf, useJobStore } from "../../stores/jobStore";
+import { LearnVoicePrompt, type LearnPrompt } from "./LearnVoicePrompt";
+import type { JobView, PersonCandidate, SpeakerPeople } from "../../lib/types";
 import { showToast } from "../../stores/toastStore";
+import { messageOf } from "../../lib/plainError";
 
 interface SpeakersTabProps {
   meeting: Meeting;
@@ -70,6 +75,14 @@ interface SpeakerRowProps {
   onRejectSuggestion: (id: string) => void;
   onChoosePerson: (id: string, prompt: PersonPrompt, choice: PersonCandidate | "new") => void;
   onDismissPrompt: (id: string) => void;
+  /** "Remember Jill's voice?", "Update ...?" or "Find this voice" under the row, after a rename with speaker memory on. */
+  learn?: LearnPrompt | null;
+  meetingId: string;
+  recognizeJob: JobView | null;
+  onRemember: (id: string) => void;
+  onUpdate: (id: string) => void;
+  onNotNow: (id: string) => void;
+  onFind: (id: string) => void;
 }
 
 /** "Same Jack as in Sync?": one button per person with that name, and a new person. */
@@ -113,7 +126,7 @@ function PersonPromptBox({ id, prompt, onChoose, onDismiss }: { id: string; prom
   );
 }
 
-function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onConfirmSuggestion, onRejectSuggestion, onChoosePerson, onDismissPrompt }: SpeakerRowProps) {
+function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onConfirmSuggestion, onRejectSuggestion, onChoosePerson, onDismissPrompt, learn, meetingId, recognizeJob, onRemember, onUpdate, onNotNow, onFind }: SpeakerRowProps) {
   const t = useT("meeting");
   // The saved name is English for the built-in and numbered speakers; the UI language shows its own text
   // until the person types a name. The rename field starts with, and compares against, what is shown.
@@ -262,6 +275,17 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onC
         )}
 
         {prompt && <PersonPromptBox id={speaker.id} prompt={prompt} onChoose={onChoosePerson} onDismiss={onDismissPrompt} />}
+        {learn && !prompt && (
+          <LearnVoicePrompt
+            prompt={learn}
+            meetingId={meetingId}
+            job={recognizeJob}
+            onRemember={() => onRemember(speaker.id)}
+            onUpdate={() => onUpdate(speaker.id)}
+            onNotNow={() => onNotNow(speaker.id)}
+            onFind={() => onFind(speaker.id)}
+          />
+        )}
 
         {/* History hint */}
         {originalLabel && !isEditing && speaker.display_name !== speaker.id && (!remoteTag || speaker.display_name !== defaultRemoteSpeakerName(remoteTag)) && (
@@ -365,6 +389,20 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
   // Questions about a name typed here ("Same Jack as in Sync?"), and the ones the person closed.
   const [prompts, setPrompts] = useState<Record<string, PersonPrompt>>({});
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+  // Questions about the voice of a speaker just renamed ("Remember Jill's voice?"), kept while the person decides.
+  const [learn, setLearn] = useState<Record<string, LearnPrompt>>({});
+  const learnRef = useRef(learn);
+  learnRef.current = learn;
+  const jobs = useJobStore((s) => s.jobs);
+  const recognizeJob = openJobsOf(jobs).find((j) => j.kind === "speakers" && j.meeting_id === meetingId && j.recognize) ?? null;
+  const setLearnFor = useCallback((id: string, next: LearnPrompt | null) => {
+    setLearn((prev) => {
+      const rest = { ...prev };
+      if (next) rest[id] = next;
+      else delete rest[id];
+      return rest;
+    });
+  }, []);
 
   const loadPeople = useCallback(() => {
     if (!persist) return;
@@ -414,8 +452,18 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
         setPrompts((prev) => ({ ...prev, [id]: { name: newName, candidates: resolution.candidates, fresh: true } }));
         return;
       }
+      // A speaker already linked to a person of this name has nothing new to ask.
+      const alreadyThem = people[id]?.person?.name.trim().toLowerCase() === newName.trim().toLowerCase();
+      if (resolution?.enabled && resolution.has_print && !alreadyThem) {
+        // The name is saved now; the voice is learned only when the person says so.
+        await renameSpeakerAs(meetingId, id, newName, { kind: "skip" });
+        finishRename(id, newName);
+        setLearnFor(id, resolution.auto_link ? { kind: "update", name: newName, personId: resolution.auto_link } : { kind: "remember", name: newName });
+        return;
+      }
       await renameSpeaker(meetingId, id, newName);
       finishRename(id, newName);
+      setLearnFor(id, resolution?.enabled && resolution.can_learn && !resolution.has_print && !alreadyThem ? { kind: "find", name: newName, waiting: false, missed: false } : null);
     };
     save()
       .catch((err) => {
@@ -423,7 +471,7 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
         showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
       })
       .finally(() => saving.current.delete(key));
-  }, [meetingId, persist, finishRename]);
+  }, [meetingId, persist, finishRename, people, setLearnFor]);
 
   const closePrompt = useCallback((id: string) => {
     setPrompts((prev) => {
@@ -470,6 +518,77 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     },
     [meetingId, loadPeople],
   );
+
+  const handleRemember = useCallback(
+    (id: string) => {
+      const prompt = learnRef.current[id];
+      if (prompt?.kind !== "remember") return;
+      renameSpeakerAs(meetingId, id, prompt.name, { kind: "new" })
+        .then(() => {
+          setLearnFor(id, null);
+          loadPeople();
+        })
+        .catch(() => showToast(i18n.t("meeting:container.speakerSaveFailed"), "error"));
+    },
+    [meetingId, loadPeople, setLearnFor],
+  );
+
+  const handleUpdate = useCallback(
+    (id: string) => {
+      const prompt = learnRef.current[id];
+      if (prompt?.kind !== "update") return;
+      renameSpeakerAs(meetingId, id, prompt.name, { kind: "person", person_id: prompt.personId })
+        .then(() => {
+          setLearnFor(id, null);
+          loadPeople();
+        })
+        .catch(() => showToast(i18n.t("meeting:container.speakerSaveFailed"), "error"));
+    },
+    [meetingId, loadPeople, setLearnFor],
+  );
+
+  // "Find this voice" runs Recognize people for this meeting; when it ends the question is asked again.
+  const handleFind = useCallback(
+    (id: string) => {
+      const prompt = learnRef.current[id];
+      if (prompt?.kind !== "find") return;
+      setLearnFor(id, { ...prompt, waiting: true });
+      startRecognizePeople(meetingId)
+        .then((view) => useJobStore.getState().apply(view))
+        .catch((e) => {
+          setLearnFor(id, { ...prompt, waiting: false });
+          showToast(messageOf(e), "error");
+        });
+    },
+    [meetingId, setLearnFor],
+  );
+
+  useEffect(() => {
+    if (!persist) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    onSpeakersFound(async (outcome) => {
+      if (outcome.meeting_id !== meetingId || !outcome.recognize) return;
+      const waiting = Object.entries(learnRef.current).filter(([, p]) => p.kind === "find" && p.waiting);
+      for (const [id, prompt] of waiting) {
+        let resolution = null;
+        try {
+          resolution = await resolvePersonForName(meetingId, id, prompt.name);
+        } catch {
+          /* the question goes away below */
+        }
+        if (cancelled) return;
+        if (resolution?.enabled && resolution.has_print) {
+          setLearnFor(id, resolution.auto_link ? { kind: "update", name: prompt.name, personId: resolution.auto_link } : { kind: "remember", name: prompt.name });
+        } else {
+          setLearnFor(id, { kind: "find", name: prompt.name, waiting: false, missed: true });
+        }
+      }
+    })
+      .then((fn) => { if (cancelled) fn(); else stop = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; stop?.(); };
+  }, [meetingId, persist, setLearnFor]);
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(
@@ -539,6 +658,13 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
               onRejectSuggestion={handleRejectSuggestion}
               onChoosePerson={handleChoosePerson}
               onDismissPrompt={closePrompt}
+              learn={learn[speaker.id] ?? null}
+              meetingId={meetingId}
+              recognizeJob={recognizeJob}
+              onRemember={handleRemember}
+              onUpdate={handleUpdate}
+              onNotNow={(sid) => setLearnFor(sid, null)}
+              onFind={handleFind}
             />
           );
         })}

@@ -299,7 +299,20 @@
       "newPerson": "Persona nueva",
       "newPersonHelp": "Es otro {{name}}. Se añade una persona nueva.",
       "which": "¿Cuál {{name}}?",
-      "dismiss": "Cancelar el cambio de nombre"
+      "dismiss": "Cancelar el cambio de nombre",
+      "remember": "¿Recordar la voz de {{name}}?",
+      "rememberHelp": "Guarda en este PC una breve firma de voz de {{name}}, para que otras reuniones la nombren. No se envía a ninguna parte.",
+      "rememberYes": "Recordar",
+      "update": "¿Actualizar la voz de {{name}} con esta reunión?",
+      "updateHelp": "Añade la voz de esta reunión a lo que NexQ sabe de {{name}}. Se guardan hasta 8 voces por persona.",
+      "updateYes": "Actualizar",
+      "notNow": "Ahora no",
+      "notNowHelp": "Conserva el nombre y no aprende nada.",
+      "noPrint": "NexQ aún no tiene la voz de este hablante en esta reunión.",
+      "findVoice": "Buscar esta voz",
+      "findVoiceHelp": "Escucha la grabación en este PC y calcula las voces de esta reunión. Nada sale de este PC.",
+      "finding": "Buscando esta voz",
+      "notFound": "NexQ no encontró esta voz en la grabación."
     }
   },
   "findSpeakers": {
@@ -325,5 +338,17 @@
     "resultVoices": "Voces calculadas. Se asocian con las personas que has nombrado.",
     "resultSingle": "Solo se encontró una voz en esta grabación, así que no cambió nada.",
     "resultNothing": "No hizo falta cambiar nada."
+  },
+  "recognize": {
+    "title": "Reconocer personas",
+    "description": "Calcula en este PC la voz de cada hablante y la compara con las personas que has nombrado.",
+    "action": "Reconocer personas",
+    "tip": "Compara las voces de esta reunión con las personas que has nombrado. Los hablantes que nombraste conservan su nombre.",
+    "help": "Se ejecuta en este PC con el modelo de hablantes, así que la grabación nunca sale de él. Las voces de esta reunión se comparan con personas que nombraste antes. Los hablantes que nombraste conservan su nombre. Si la reunión aún no tiene hablantes, NexQ también los distingue y lo guarda como una transcripción nueva en Versiones.",
+    "offReason": "Activa «Reconocer a las personas que he nombrado» en Ajustes para usar esto.",
+    "openSettings": "Abrir Ajustes",
+    "openSettingsTip": "Abre Ajustes, donde puedes activar «Reconocer a las personas que he nombrado».",
+    "working": "Reconociendo personas",
+    "stopped": "El reconocimiento de personas se detuvo"
   }
 }

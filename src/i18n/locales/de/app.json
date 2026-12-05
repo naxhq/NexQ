@@ -287,7 +287,12 @@
     "retranscribed": "Ein neues Transkript von „{{title}}“ ist fertig. Öffnen Sie im Meeting die Versionen, um es zu vergleichen oder zu verwenden.",
     "imported": "„{{title}}“ wurde als Meeting hinzugefügt",
     "speakersFound": "Sprecher in \"{{title}}\" gefunden. Das frühere Transkript bleibt unter Versionen erhalten.",
-    "speakersFoundKept": "Sprecher in \"{{title}}\" gefunden. Das neue Transkript liegt im Meeting unter Versionen."
+    "speakersFoundKept": "Sprecher in \"{{title}}\" gefunden. Das neue Transkript liegt im Meeting unter Versionen.",
+    "recognized_one": "{{count}} Person in \"{{title}}\" erkannt",
+    "recognized_other": "{{count}} Personen in \"{{title}}\" erkannt",
+    "recognizedMaybe": "Kein sicherer Treffer in \"{{title}}\", aber manche Sprecher könnten Personen sein, die Sie benannt haben. Prüfen Sie den Tab „Sprecher“.",
+    "recognizedNone": "In \"{{title}}\" wurde niemand erkannt, den Sie benannt haben",
+    "viewPeople": "Personen ansehen"
   },
   "callLog": {
     "stalled": "Noch keine Antwort"

@@ -710,6 +710,8 @@ export interface SpeakerPeople {
 export interface PersonResolution {
   enabled: boolean;
   has_print: boolean;
+  /** The name could be a person's (not "Speaker 2", not "You"): without a voice signature "Find this voice" is offered. */
+  can_learn?: boolean;
   candidates: PersonCandidate[];
   auto_link: string | null;
 }
@@ -2826,6 +2828,8 @@ export interface JobView {
   /** It runs on this PC; a cloud job sends the audio to its provider. */
   local: boolean;
   workspace_id: string | null;
+  /** A "Recognize people" job (a `speakers` job that matches the voices with people). */
+  recognize?: boolean;
 }
 
 /** Mirrors `MediaInfo` in src-tauri/src/import/decode.rs. */
@@ -2949,8 +2953,8 @@ export interface SpeakersInfo {
   reason: string | null;
   reason_code?: string | null;
   reason_params?: Record<string, unknown> | null;
-  /** "find" (the lines get speakers) or "voices" (the lines keep theirs; only the voices are worked out). */
-  mode: "find" | "voices";
+  /** "find" (the lines get speakers), "voices" (the lines keep theirs; only the voices are worked out) or "recognize". */
+  mode: "find" | "voices" | "recognize";
   running_job: string | null;
 }
 
@@ -2964,6 +2968,12 @@ export interface SpeakersFound {
   version_id: string | null;
   /** The new transcript is the one in use. */
   active: boolean;
+  /** The job was "Recognize people". */
+  recognize?: boolean;
+  /** Recognize people: speakers a remembered person was matched with. */
+  recognized?: number;
+  /** Recognize people: speakers a person was suggested for ("Alice?"). */
+  suggested?: number;
 }
 
 /** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */

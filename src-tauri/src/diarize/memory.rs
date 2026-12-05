@@ -434,6 +434,9 @@ pub struct Resolution {
     pub enabled: bool,
     /// This speaker has a voiceprint to learn from.
     pub has_print: bool,
+    /// The name could be a person's (not a "Speaker 2" placeholder, not "You"): a speaker without a voiceprint
+    /// can then be offered "Find this voice".
+    pub can_learn: bool,
     pub candidates: Vec<Candidate>,
     /// The person to link without asking, if the backend recommends one.
     pub auto_link: Option<String>,
@@ -443,12 +446,12 @@ pub struct Resolution {
 /// off, or without a voiceprint, nothing is asked.
 pub fn resolve_person_for_name(conn: &Connection, enabled: bool, meeting_id: &str, speaker_id: &str, name: &str) -> rusqlite::Result<Resolution> {
     if !enabled || is_default_name(name) || is_you_name(name) {
-        return Ok(Resolution { enabled, has_print: false, candidates: Vec::new(), auto_link: None });
+        return Ok(Resolution { enabled, has_print: false, can_learn: false, candidates: Vec::new(), auto_link: None });
     }
     let print = meeting_prints(conn, meeting_id)?.remove(speaker_id);
     let candidates = candidates_for_name(conn, name, print.as_ref(), Some(meeting_id))?;
     let auto_link = recommended(&candidates).map(|c| c.person_id.clone());
-    Ok(Resolution { enabled, has_print: print.is_some(), candidates, auto_link })
+    Ok(Resolution { enabled, has_print: print.is_some(), can_learn: true, candidates, auto_link })
 }
 
 /// How a rename teaches speaker memory.

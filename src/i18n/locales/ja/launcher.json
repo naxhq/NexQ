@@ -41,10 +41,16 @@
       "rename": "この会議のタイトルを変更します。Enterで保存、Escでキャンセルします。",
       "addFavorite": "この会議をお気に入りに追加して、すぐ見つけられるようにします。",
       "removeFavorite": "この会議をお気に入りから外します。会議自体は残ります。",
-      "keepOutOfAiLive": "会議が終わってから、AIに使わせない設定にできます。"
+      "keepOutOfAiLive": "会議が終わってから、AIに使わせない設定にできます。",
+      "recognizePeople": "この PC 上で各話者の声を調べ、名前を付けた人と照合します。名前を付けた話者の名前は変わりません。",
+      "recognizePeopleOff": "先に設定で「名前を付けた人を認識」をオンにしてください。このメニューの「設定を開く」から開けます。",
+      "recognizePeopleLive": "会議が終わると使えます。",
+      "openSettings": "設定を開きます。そこで「名前を付けた人を認識」をオンにできます。"
     },
     "summarize": "要約する",
-    "suggestMemory": "記憶を提案"
+    "suggestMemory": "記憶を提案",
+    "recognizePeople": "人を認識",
+    "openSettings": "設定を開く"
   },
   "import": {
     "form": {

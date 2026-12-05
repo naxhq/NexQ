@@ -43,6 +43,7 @@ import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
 import { FindSpeakers } from "./FindSpeakers";
+import { RecognizePeople } from "./RecognizePeople";
 import { ActionItemsTab } from "./ActionItemsTab";
 import { BookmarksTab } from "./BookmarksTab";
 import { AskMeetingTab } from "./AskMeetingTab";
@@ -759,7 +760,10 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           />
         )}
         {activeTab === "speakers" && !isDemoActive && (
-          <FindSpeakers meetingId={meetingId} />
+          <>
+            <FindSpeakers meetingId={meetingId} />
+            <RecognizePeople meetingId={meetingId} />
+          </>
         )}
         {activeTab === "speakers" && (
           <SpeakersTab
