@@ -141,7 +141,7 @@
   "json": {
     "label": "服务器 JSON",
     "description": "粘贴服务器 README 中的 mcpServers JSON。你可以一次粘贴多个服务器。",
-    "help": "NexQ 从你粘贴的 JSON 中读取服务器，然后检查它们。其中的机密信息会转移到 Windows 凭据管理器，而不是以文本形式保留。",
+    "help": "NexQ 从你粘贴的 JSON 中读取服务器，然后检查它们。其中的机密信息会转移到 {{store}}，而不是以文本形式保留。",
     "addHelp": "添加 JSON 中的服务器。在“检查”通过之前，它们保持关闭。",
     "adding": "正在添加…",
     "add": "添加服务器"
@@ -174,14 +174,14 @@
     },
     "env": {
       "label": "环境变量",
-      "help": "服务器启动时读取的设置，例如 API 密钥。看起来像密钥或令牌的名称会被隐藏，并保存在 Windows 凭据管理器中。",
+      "help": "服务器启动时读取的设置，例如 API 密钥。看起来像密钥或令牌的名称会被隐藏，并保存在 {{store}}中。",
       "removeRow": "移除环境变量 {{n}}",
       "addHelp": "添加服务器需要的一项设置。",
       "add": "添加变量"
     },
     "headers": {
       "label": "请求头",
-      "help": "随每个请求发送的额外行，例如授权令牌。值会被隐藏，并保存在 Windows 凭据管理器中。",
+      "help": "随每个请求发送的额外行，例如授权令牌。值会被隐藏，并保存在 {{store}}中。",
       "removeRow": "移除请求头 {{n}}",
       "addHelp": "添加服务器需要的一个请求头。",
       "add": "添加请求头"
@@ -191,7 +191,7 @@
       "namePlaceholder": "NAME",
       "value": "{{title}}值 {{n}}",
       "saved": "已保存。留空则保持不变",
-      "kept": "保存在 Windows 凭据管理器中",
+      "kept": "保存在 {{store}}中",
       "valuePlaceholder": "值",
       "removeHelp": "移除这一行。"
     },

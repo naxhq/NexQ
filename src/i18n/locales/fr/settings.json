@@ -198,7 +198,7 @@
     "password": {
       "label": "Mot de passe",
       "description": "Le mot de passe est conservé dans le magasin d'informations d'identification du système, pas dans les paramètres.",
-      "help": "Enregistré dans le Gestionnaire d'informations d'identification de Windows quand vous quittez le champ, jamais dans le fichier de paramètres de NexQ. NexQ ne peut pas vous le réafficher.",
+      "help": "Enregistré {{store}} quand vous quittez le champ, jamais dans le fichier de paramètres de NexQ. NexQ ne peut pas vous le réafficher.",
       "saved": "Enregistré. Saisissez pour remplacer",
       "remove": "Retirer le mot de passe enregistré",
       "saveFailed": "Impossible d'enregistrer le mot de passe : {{error}}",
@@ -246,6 +246,7 @@
   },
   "detection": {
     "unsupported": "Disponible sous Windows pour l'instant ; la prise en charge de macOS arrive.",
+    "unsupportedLinux": "Pas encore disponible sous Linux. Disponible sous Windows pour l'instant.",
     "policy": {
       "ask": "Demander",
       "auto": "Démarrage auto",
@@ -327,6 +328,7 @@
     "startOnLogin": {
       "label": "Démarrer à l'ouverture de session",
       "description": "Lancer NexQ automatiquement à l'ouverture de votre session",
+      "helpLinux": "Ouvre NexQ dans la zone de notification quand vous ouvrez votre session, grâce à la liste de démarrage automatique de votre bureau. Aucune fenêtre ne s'affiche, et NexQ ne démarre jamais l'enregistrement de lui-même.",
       "help": "Ouvre NexQ dans la zone de notification quand vous ouvrez votre session Windows. Aucune fenêtre ne s'affiche, et NexQ ne démarre jamais l'enregistrement de lui-même."
     },
     "export": {

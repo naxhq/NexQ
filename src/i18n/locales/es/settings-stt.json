@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "Clave de API",
     "labelOptional": "Clave de API de este servidor (opcional)",
-    "help": "Tu clave de este proveedor. Se guarda en el Administrador de credenciales de Windows de este PC, y Guardar y probar la comprueba antes de guardarla.",
-    "helpOptional": "Solo hace falta si tu servidor la pide. Se guarda en el Administrador de credenciales de Windows de este PC.",
+    "help": "Tu clave de este proveedor. Se guarda {{store}} de este PC, y Guardar y probar la comprueba antes de guardarla.",
+    "helpOptional": "Solo hace falta si tu servidor la pide. Se guarda {{store}} de este PC.",
     "default": "Sin establecer",
     "show": "Mostrar clave de API",
     "hide": "Ocultar clave de API",

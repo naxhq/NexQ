@@ -1,16 +1,16 @@
 {
   "title": "Calendario",
-  "intro": "Pega el enlace secreto de un calendario. Cuando empieza una reunión, NexQ le pone el nombre del evento y recuerda quién estaba invitado, y la pantalla de inicio muestra tu próxima reunión con un botón Unirse. NexQ lee el enlace cada 15 minutos con la configuración de red. Sin iniciar sesión, sin recordatorios y sin que salga nada más de tu PC. El enlace se guarda en el Administrador de credenciales de Windows, no en la configuración.",
+  "intro": "Pega el enlace secreto de un calendario. Cuando empieza una reunión, NexQ le pone el nombre del evento y recuerda quién estaba invitado, y la pantalla de inicio muestra tu próxima reunión con un botón Unirse. NexQ lee el enlace cada 15 minutos con la configuración de red. Sin iniciar sesión, sin recordatorios y sin que salga nada más de tu PC. El enlace se guarda {{store}}, no en la configuración.",
   "list": "Calendarios",
   "remove": "Quitar",
   "removeNamed": "Quitar el calendario {{name}}",
   "removeHelpLabel": "quitar un calendario",
-  "removeHelp": "Olvida este calendario y borra su enlace del Administrador de credenciales de Windows. Las reuniones que ya recibieron nombre de él lo conservan.",
+  "removeHelp": "Olvida este calendario y borra su enlace {{storeFrom}}. Las reuniones que ya recibieron nombre de él lo conservan.",
   "link": {
     "label": "Enlace del calendario",
     "description": "La dirección ICS secreta de tu calendario.",
     "full": "Puedes agregar hasta {{max}} calendarios. Quita uno para agregar otro.",
-    "help": "La dirección secreta (un enlace ICS) de un calendario. NexQ la lee para poner nombre a tus reuniones y mostrar la siguiente. Quien tenga el enlace puede leer ese calendario, así que NexQ lo guarda en el Administrador de credenciales de Windows y no lo vuelve a mostrar, solo una forma abreviada y oculta.",
+    "help": "La dirección secreta (un enlace ICS) de un calendario. NexQ la lee para poner nombre a tus reuniones y mostrar la siguiente. Quien tenga el enlace puede leer ese calendario, así que NexQ lo guarda {{store}} y no lo vuelve a mostrar, solo una forma abreviada y oculta.",
     "default": "Ningún calendario"
   },
   "add": "Agregar",

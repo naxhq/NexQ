@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { hasProxyPassword, setProxyConfig, setProxyPassword, testProxyConnection } from "../lib/ipc";
 import { useT } from "../i18n";
+import { useSecretStore } from "../lib/secretStore";
 import { backendTextNow } from "../lib/backendMessage";
 import { Button, Segmented, SettingRow } from "../ui";
 import { SettingsSection } from "./SettingsSection";
@@ -15,6 +16,7 @@ const INPUT =
 /** Settings → General: the proxy for every connection NexQ makes (AI, speech, translation, downloads, updates). */
 export function NetworkSettings() {
   const t = useT("settings");
+  const secretStore = useSecretStore();
   const proxy = useConfigStore((s) => s.proxy);
   const proxyError = useConfigStore((s) => s.proxyError);
   const setProxy = useConfigStore((s) => s.setProxy);
@@ -154,7 +156,7 @@ export function NetworkSettings() {
                 {passwordError && <span className="mt-0.5 block text-destructive">{passwordError}</span>}
               </>
             }
-            help={{ body: t("network.password.help") }}
+            help={{ body: t("network.password.help", secretStore) }}
             layout="stacked"
           >
             {({ controlId }) => (

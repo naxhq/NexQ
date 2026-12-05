@@ -198,7 +198,7 @@
     "password": {
       "label": "Kennwort",
       "description": "Das Kennwort liegt im Anmeldeinformationsspeicher des Systems, nicht in den Einstellungen.",
-      "help": "Wird in der Windows-Anmeldeinformationsverwaltung gespeichert, wenn Sie das Feld verlassen, nie in der Einstellungsdatei von NexQ. NexQ kann es Ihnen nicht wieder anzeigen.",
+      "help": "Wird {{store}} gespeichert, wenn Sie das Feld verlassen, nie in der Einstellungsdatei von NexQ. NexQ kann es Ihnen nicht wieder anzeigen.",
       "saved": "Gespeichert. Zum Ersetzen eingeben",
       "remove": "Gespeichertes Kennwort entfernen",
       "saveFailed": "Das Kennwort konnte nicht gespeichert werden: {{error}}",
@@ -246,6 +246,7 @@
   },
   "detection": {
     "unsupported": "Vorerst unter Windows verfügbar, die Unterstützung für macOS kommt.",
+    "unsupportedLinux": "Unter Linux noch nicht verfügbar. Vorerst unter Windows verfügbar.",
     "policy": {
       "ask": "Fragen",
       "auto": "Automatisch starten",
@@ -327,6 +328,7 @@
     "startOnLogin": {
       "label": "Bei Anmeldung starten",
       "description": "NexQ automatisch starten, wenn Sie sich anmelden",
+      "helpLinux": "Öffnet NexQ im Infobereich, wenn Sie sich anmelden, über die Autostart-Liste Ihres Desktops. Es wird kein Fenster angezeigt, und NexQ startet nie von selbst eine Aufnahme.",
       "help": "Öffnet NexQ im Infobereich, wenn Sie sich bei Windows anmelden. Es wird kein Fenster angezeigt, und NexQ startet nie von selbst eine Aufnahme."
     },
     "export": {

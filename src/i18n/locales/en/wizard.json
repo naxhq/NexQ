@@ -202,10 +202,10 @@
       "groq": "Sends your questions and the meeting text to Groq's servers to get an answer. Needs your own Groq API key."
     },
     "apiKey": "API key",
-    "apiKeyHelp": "Your key for this provider. NexQ keeps it in the Windows Credential Manager on this PC and sends it only to that provider.",
+    "apiKeyHelp": "Your key for this provider. NexQ keeps it {{store}} on this PC and sends it only to that provider.",
     "showKey": "Show API key",
     "hideKey": "Hide API key",
-    "keyStored": "Stored in the Windows Credential Manager on this PC",
+    "keyStored": "Stored {{store}} on this PC",
     "test": "Test connection",
     "testHelp": "Sends one tiny test request to the provider to check that the key works. Nothing from a meeting is sent.",
     "loadModels": "Load models",

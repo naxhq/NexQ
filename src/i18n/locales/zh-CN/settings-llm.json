@@ -67,7 +67,7 @@
     "title": "API 密钥",
     "label": "API 密钥",
     "description": "安全地保存在你的系统密钥链中",
-    "help": "密钥保存在 Windows 凭据管理器中，而不是设置文件里，并且只会发送给 {{provider}}。你离开输入框时就会保存。",
+    "help": "密钥保存在 {{store}}中，而不是设置文件里，并且只会发送给 {{provider}}。你离开输入框时就会保存。",
     "default": "空",
     "placeholder": "输入 {{provider}} API 密钥",
     "show": "显示 API 密钥",

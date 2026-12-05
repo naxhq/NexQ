@@ -1,6 +1,6 @@
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
-import { isMacPlatform } from "../lib/shortcutLabel";
+import { isLinuxPlatform, isMacPlatform } from "../lib/shortcutLabel";
 import { Segmented, Select, SettingRow, Switch, TruncatedText, type SegmentedOption } from "../ui";
 import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
@@ -21,8 +21,9 @@ export function MeetingDetectionSettings() {
   const scenarios = useMeetingScenarios();
   const startAs = useScenarioStore((s) => s.resolveScenario(config.default_scenario));
   const filedIn = defaultWorkspaceOf(useWorkspaceStore((s) => s.workspaces));
-  // Detection reads Windows audio sessions; macOS support comes later.
-  const unsupported = isMacPlatform();
+  // Detection reads Windows audio sessions; macOS support comes later, and Linux has none yet.
+  const linux = isLinuxPlatform();
+  const unsupported = isMacPlatform() || linux;
 
   const policyOptions: SegmentedOption<AppPolicy>[] = [
     { value: "ask", label: t("detection.policy.ask"), ariaLabel: t("detection.policy.ask") },
@@ -36,7 +37,7 @@ export function MeetingDetectionSettings() {
         label={t("detection.enabled.label")}
         description={t("detection.enabled.description")}
         help={{ body: t("detection.enabled.help"), defaultValue: t("common:on") }}
-        disabledReason={unsupported ? t("detection.unsupported") : undefined}
+        disabledReason={unsupported ? t(linux ? "detection.unsupportedLinux" : "detection.unsupported") : undefined}
       >
         <Switch
           checked={config.enabled && !unsupported}

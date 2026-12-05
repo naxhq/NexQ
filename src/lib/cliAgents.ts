@@ -4,7 +4,7 @@
 
 import type { CliLogoId } from "../components/icons/ProviderLogos";
 import { CLAUDE_EFFORT_VALUES, CLI_EFFORT_RANKS, effectiveEffort, findClaudeModel, isClaudeAlias } from "./claudeModels";
-import { isMacPlatform } from "./shortcutLabel";
+import { isLinuxPlatform, isMacPlatform } from "./shortcutLabel";
 import i18n from "../i18n";
 import type { ClaudeCliConfig, ClaudeModelInfo, CliAgentKind } from "./types";
 
@@ -97,8 +97,12 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
 ];
 
 /** Is OpenCode offered: switched on and on Windows (always in tests, which cover its code). */
-export function opencodeOffered(mac = isMacPlatform(), test = import.meta.env.MODE === "test"): boolean {
-  return (OPENCODE_ENABLED && !mac) || test;
+export function opencodeOffered(
+  mac = isMacPlatform(),
+  test = import.meta.env.MODE === "test",
+  linux = isLinuxPlatform(),
+): boolean {
+  return (OPENCODE_ENABLED && !mac && !linux) || test;
 }
 
 /** The agents the UI offers (OpenCode only where `opencodeOffered`). */

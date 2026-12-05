@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "API 密钥",
     "labelOptional": "此服务器的 API 密钥（可选）",
-    "help": "你在此提供商的密钥。它保存在此电脑的 Windows 凭据管理器中，“保存并测试”会在保存之前先检查它。",
-    "helpOptional": "只有你的服务器要求时才需要。它保存在此电脑的 Windows 凭据管理器中。",
+    "help": "你在此提供商的密钥。它保存在此电脑的 {{store}}中，“保存并测试”会在保存之前先检查它。",
+    "helpOptional": "只有你的服务器要求时才需要。它保存在此电脑的 {{store}}中。",
     "default": "未设置",
     "show": "显示 API 密钥",
     "hide": "隐藏 API 密钥",

@@ -80,5 +80,17 @@
     "copy": "Copier",
     "paste": "Coller",
     "selectAll": "Tout sélectionner"
+  },
+  "secretStore": {
+    "in": {
+      "windows": "dans le Gestionnaire d'informations d'identification de Windows",
+      "mac": "dans le Trousseau d'accès de macOS",
+      "linux": "dans le trousseau de clés du système (Secret Service)"
+    },
+    "from": {
+      "windows": "du Gestionnaire d'informations d'identification de Windows",
+      "mac": "du Trousseau d'accès de macOS",
+      "linux": "du trousseau de clés du système (Secret Service)"
+    }
   }
 }

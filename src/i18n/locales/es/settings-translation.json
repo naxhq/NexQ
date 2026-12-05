@@ -54,7 +54,7 @@
   "apiKey": {
     "title": "Clave de API",
     "label": "Clave de API",
-    "help": "La clave que permite a NexQ usar este servicio. Se guarda en el Administrador de credenciales de Windows, no en el archivo de configuración de NexQ.",
+    "help": "La clave que permite a NexQ usar este servicio. Se guarda {{store}}, no en el archivo de configuración de NexQ.",
     "stored": "Clave guardada, escribe para reemplazarla",
     "enter": "Escribe la clave de API de {{provider}}",
     "show": "Mostrar clave de API",
@@ -64,7 +64,7 @@
     "test": "Probar conexión",
     "testHelp": "Guarda la clave y envía una pequeña solicitud de prueba al servicio. Esto no cambia tu proveedor activo.",
     "clear": "Borrar",
-    "clearHelp": "Elimina la clave guardada del Administrador de credenciales de Windows.",
+    "clearHelp": "Elimina la clave guardada {{storeFrom}}.",
     "getKey": "Obtener una clave de API gratuita",
     "storedSecurely": "Clave de API guardada de forma segura",
     "enterThenTest": "Escribe tu clave y haz clic en Guardar y probar"

@@ -120,8 +120,8 @@
   "apiKey": {
     "label": "API-Schlüssel",
     "labelOptional": "API-Schlüssel für diesen Server (optional)",
-    "help": "Ihr Schlüssel für diesen Anbieter. Er liegt in der Windows-Anmeldeinformationsverwaltung auf diesem PC, und Speichern und testen prüft ihn, bevor er gespeichert wird.",
-    "helpOptional": "Nur nötig, wenn Ihr Server danach fragt. Er liegt in der Windows-Anmeldeinformationsverwaltung auf diesem PC.",
+    "help": "Ihr Schlüssel für diesen Anbieter. Er liegt {{store}} auf diesem PC, und Speichern und testen prüft ihn, bevor er gespeichert wird.",
+    "helpOptional": "Nur nötig, wenn Ihr Server danach fragt. Er liegt {{store}} auf diesem PC.",
     "default": "Nicht festgelegt",
     "show": "API-Schlüssel anzeigen",
     "hide": "API-Schlüssel ausblenden",

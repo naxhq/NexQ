@@ -5,6 +5,7 @@ import { onCalendarUpdated } from "../lib/events";
 import { feedStatusLine, MAX_CALENDARS } from "../lib/calendar";
 import type { CalendarStatus } from "../lib/types";
 import { useT } from "../i18n";
+import { useSecretStore } from "../lib/secretStore";
 import { Button, HelpTip, SettingRow } from "../ui";
 import { TruncatedText } from "../ui/TruncatedText";
 
@@ -13,11 +14,12 @@ const INPUT =
 
 /**
  * Settings > Meeting > Calendar. A calendar is added by pasting its secret ICS link (no sign-in).
- * The link goes straight to the system credential store (Windows Credential Manager): this page
+ * The link goes straight to the system credential store (Credential Manager, Keychain or keyring): this page
  * never gets it back, only a masked form, so removing and pasting again is the way to change it.
  */
 export function CalendarSettings() {
   const t = useT("calendar");
+  const secretStore = useSecretStore();
   const [status, setStatus] = useState<CalendarStatus | null>(null);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState<"add" | "refresh" | null>(null);
@@ -88,7 +90,7 @@ export function CalendarSettings() {
         <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium text-foreground">{t("title")}</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("intro")}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("intro", secretStore)}</p>
         </div>
       </div>
 
@@ -105,7 +107,7 @@ export function CalendarSettings() {
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {t("remove")}
                 </Button>
-                <HelpTip label={t("removeHelpLabel")} body={t("removeHelp")} />
+                <HelpTip label={t("removeHelpLabel")} body={t("removeHelp", secretStore)} />
               </div>
             </li>
           ))}
@@ -116,7 +118,7 @@ export function CalendarSettings() {
         layout="stacked"
         label={t("link.label")}
         description={full ? t("link.full", { max }) : t("link.description")}
-        help={{ body: t("link.help"), defaultValue: t("link.default") }}
+        help={{ body: t("link.help", secretStore), defaultValue: t("link.default") }}
         disabled={full}
       >
         {({ controlId, describedBy }) => (

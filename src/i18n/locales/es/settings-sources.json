@@ -147,7 +147,7 @@
   "json": {
     "label": "JSON del servidor",
     "description": "Pega el JSON de mcpServers del README del servidor. Puedes pegar más de un servidor.",
-    "help": "NexQ lee los servidores del JSON que pegas y luego los comprueba. Los secretos que contiene se pasan al Administrador de credenciales de Windows, no se conservan como texto.",
+    "help": "NexQ lee los servidores del JSON que pegas y luego los comprueba. Los secretos que contiene se guardan {{store}} y no se conservan como texto.",
     "addHelp": "Agrega los servidores del JSON. Empiezan desactivados hasta que superen una comprobación.",
     "adding": "Agregando…",
     "add": "Agregar servidores"
@@ -180,14 +180,14 @@
     },
     "env": {
       "label": "Variables de entorno",
-      "help": "Ajustes que el servidor lee al iniciarse, como una clave de API. Los nombres que parecen claves o tokens se ocultan y se guardan en el Administrador de credenciales de Windows.",
+      "help": "Ajustes que el servidor lee al iniciarse, como una clave de API. Los nombres que parecen claves o tokens se ocultan y se guardan {{store}}.",
       "removeRow": "Quitar la variable de entorno {{n}}",
       "addHelp": "Agrega un ajuste que necesita el servidor.",
       "add": "Agregar variable"
     },
     "headers": {
       "label": "Encabezados",
-      "help": "Líneas adicionales que se envían con cada solicitud, como un token de autorización. Los valores se ocultan y se guardan en el Administrador de credenciales de Windows.",
+      "help": "Líneas adicionales que se envían con cada solicitud, como un token de autorización. Los valores se ocultan y se guardan {{store}}.",
       "removeRow": "Quitar el encabezado {{n}}",
       "addHelp": "Agrega un encabezado que necesita el servidor.",
       "add": "Agregar encabezado"
@@ -197,7 +197,7 @@
       "namePlaceholder": "NOMBRE",
       "value": "Valor de {{title}} {{n}}",
       "saved": "Guardado. Déjalo en blanco para conservarlo",
-      "kept": "Guardado en el Administrador de credenciales de Windows",
+      "kept": "Guardado {{store}}",
       "valuePlaceholder": "valor",
       "removeHelp": "Quita esta fila."
     },

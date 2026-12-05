@@ -144,7 +144,7 @@
   "json": {
     "label": "Server-JSON",
     "description": "Fügen Sie das mcpServers-JSON aus der README des Servers ein. Sie können mehr als einen Server einfügen.",
-    "help": "NexQ liest die Server aus dem eingefügten JSON und prüft sie dann. Geheimnisse darin werden in die Windows-Anmeldeinformationsverwaltung verschoben und nicht als Text behalten.",
+    "help": "NexQ liest die Server aus dem eingefügten JSON und prüft sie dann. Geheimnisse darin werden nicht als Text behalten, sondern {{store}} abgelegt.",
     "addHelp": "Fügt die Server aus dem JSON hinzu. Sie bleiben ausgeschaltet, bis eine Prüfung bestanden ist.",
     "adding": "Wird hinzugefügt…",
     "add": "Server hinzufügen"
@@ -177,14 +177,14 @@
     },
     "env": {
       "label": "Umgebungsvariablen",
-      "help": "Einstellungen, die der Server beim Start liest, etwa ein API-Schlüssel. Namen, die nach Schlüsseln oder Tokens aussehen, werden verborgen und in der Windows-Anmeldeinformationsverwaltung gespeichert.",
+      "help": "Einstellungen, die der Server beim Start liest, etwa ein API-Schlüssel. Namen, die nach Schlüsseln oder Tokens aussehen, werden verborgen und {{store}} gespeichert.",
       "removeRow": "Umgebungsvariable {{n}} entfernen",
       "addHelp": "Fügt eine Einstellung hinzu, die der Server braucht.",
       "add": "Variable hinzufügen"
     },
     "headers": {
       "label": "Header",
-      "help": "Zusätzliche Zeilen, die mit jeder Anfrage gesendet werden, etwa ein Autorisierungs-Token. Werte werden verborgen und in der Windows-Anmeldeinformationsverwaltung gespeichert.",
+      "help": "Zusätzliche Zeilen, die mit jeder Anfrage gesendet werden, etwa ein Autorisierungs-Token. Werte werden verborgen und {{store}} gespeichert.",
       "removeRow": "Header {{n}} entfernen",
       "addHelp": "Fügt einen Header hinzu, den der Server braucht.",
       "add": "Header hinzufügen"
@@ -194,7 +194,7 @@
       "namePlaceholder": "NAME",
       "value": "{{title}}, Wert {{n}}",
       "saved": "Gespeichert. Leer lassen, um ihn zu behalten",
-      "kept": "In der Windows-Anmeldeinformationsverwaltung gespeichert",
+      "kept": "Gespeichert {{store}}",
       "valuePlaceholder": "Wert",
       "removeHelp": "Entfernt diese Zeile."
     },

@@ -53,7 +53,7 @@
   "apiKey": {
     "title": "API-Schlüssel",
     "label": "API-Schlüssel",
-    "help": "Der Schlüssel, mit dem NexQ diesen Dienst nutzen kann. Er liegt in der Windows-Anmeldeinformationsverwaltung und nicht in der Einstellungsdatei von NexQ.",
+    "help": "Der Schlüssel, mit dem NexQ diesen Dienst nutzen kann. Er liegt {{store}} und nicht in der Einstellungsdatei von NexQ.",
     "stored": "Schlüssel gespeichert, zum Ersetzen neu eingeben",
     "enter": "API-Schlüssel für {{provider}} eingeben",
     "show": "API-Schlüssel anzeigen",
@@ -63,7 +63,7 @@
     "test": "Verbindung testen",
     "testHelp": "Speichert den Schlüssel und sendet eine kleine Testanfrage an den Dienst. Ihr aktiver Anbieter wird dadurch nicht gewechselt.",
     "clear": "Leeren",
-    "clearHelp": "Löscht den gespeicherten Schlüssel aus der Windows-Anmeldeinformationsverwaltung.",
+    "clearHelp": "Löscht den gespeicherten Schlüssel {{storeFrom}}.",
     "getKey": "Kostenlosen API-Schlüssel holen",
     "storedSecurely": "API-Schlüssel sicher gespeichert",
     "enterThenTest": "Geben Sie Ihren Schlüssel ein und klicken Sie auf Speichern und testen"

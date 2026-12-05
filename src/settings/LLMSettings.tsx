@@ -23,6 +23,7 @@ import { SettingsSection } from "./SettingsSection";
 import { requestOptionFields } from "../lib/llmRequestOptions";
 import { useAgentStore } from "../stores/agentStore";
 import i18n, { useT } from "../i18n";
+import { useSecretStore } from "../lib/secretStore";
 import { Button, IconButton, Select, SettingRow, Tooltip } from "../ui";
 import {
   CheckCircle,
@@ -128,6 +129,7 @@ function connectionErrorText(err: unknown, fallback: string): string {
 
 export function LLMSettings() {
   const t = useT("settings-llm");
+  const secretStore = useSecretStore();
   const llmProvider = useConfigStore((s) => s.llmProvider);
   const llmModel = useConfigStore((s) => s.llmModel);
   const setConfigModel = useConfigStore((s) => s.setLLMModel);
@@ -513,7 +515,7 @@ export function LLMSettings() {
           <SettingRow
             label={t("apiKey.label")}
             description={t("apiKey.description")}
-            help={{ body: t("apiKey.help", { provider: selectedLabel }), defaultValue: t("apiKey.default") }}
+            help={{ body: t("apiKey.help", { provider: selectedLabel, ...secretStore }), defaultValue: t("apiKey.default") }}
             layout="stacked"
           >
             {({ controlId }) => (
