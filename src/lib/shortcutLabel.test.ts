@@ -9,7 +9,12 @@ describe("formatShortcut", () => {
     expect(formatShortcut("CmdOrCtrl+Shift+H", false)).toBe("Ctrl+Shift+H");
     expect(formatShortcut("CmdOrCtrl+Shift+H", true)).toBe("⌘⇧H");
     expect(formatShortcut("CmdOrCtrl+Ctrl+H", true)).toBe("⌘⌃H");
-    expect(formatShortcut("CmdOrCtrl+Super+H", false)).toBe("Ctrl+Win+H");
+    expect(formatShortcut("CmdOrCtrl+Super+H", false, false)).toBe("Ctrl+Win+H");
+  });
+
+  it("reads as Ctrl on Linux, with the logo key as Super", () => {
+    expect(formatShortcut("CmdOrCtrl+Shift+H", false, true)).toBe("Ctrl+Shift+H");
+    expect(formatShortcut("CmdOrCtrl+Super+H", false, true)).toBe("Ctrl+Super+H");
   });
 });
 
@@ -48,7 +53,8 @@ describe("reserved shortcuts", () => {
 
 describe("screenCaptureSupported", () => {
   it("is Windows only for now", () => {
-    expect(screenCaptureSupported(false)).toBe(true);
-    expect(screenCaptureSupported(true)).toBe(false);
+    expect(screenCaptureSupported(false, false)).toBe(true);
+    expect(screenCaptureSupported(true, false)).toBe(false);
+    expect(screenCaptureSupported(false, true)).toBe(false);
   });
 });
