@@ -86,6 +86,9 @@ pub struct LiveOutcome {
 /// What a speaker's match can change to: a person and band, or nothing (a suggestion ended).
 type Target = Option<(usize, Band)>;
 
+/// One speaker of a check: its key, the best person for it now (index, band, score) and the score of the person shown.
+type Found = (String, Option<(usize, Band, f32)>, Option<f32>);
+
 #[derive(Debug, Clone, Copy)]
 struct Shown {
     person: usize,
@@ -284,7 +287,7 @@ impl LiveNames {
             let extra: Vec<Vec<f32>> = self.speakers[&keys[s]].rejected.iter().filter(|(p, _)| *p == person).map(|(_, e)| e.clone()).collect();
             voiceprint::score_with(&centroids[s], &self.people[person].prints, &extra)
         };
-        let matches = voiceprint::assign_scored(keys.len(), candidates.len(), self.thresholds, &score_of);
+        let matches = voiceprint::assign_scored(keys.len(), candidates.len(), self.thresholds, score_of);
         // The score of a shown person for the speaker now (for the margin a replacement must beat).
         let shown_scores: Vec<Option<f32>> = keys
             .iter()
@@ -295,7 +298,7 @@ impl LiveNames {
                 score_of(s, c)
             })
             .collect();
-        let found: Vec<(String, Option<(usize, Band, f32)>, Option<f32>)> = keys
+        let found: Vec<Found> = keys
             .iter()
             .enumerate()
             .map(|(s, k)| {

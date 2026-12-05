@@ -646,7 +646,9 @@ mod tests {
         LabelledUtterance { start_ms, end_ms: start_ms + 3_000, speaker: Some(cluster), new_speaker: false, embedding: Some(vec![1.0, 0.0, 0.0, 0.0]), seconds: 3.0 }
     }
 
-    fn hook(enabled: bool) -> (NamesHook, Arc<AtomicBool>, Arc<Mutex<Vec<LiveEvent>>>, Arc<AtomicU64>) {
+    type Hooked = (NamesHook, Arc<AtomicBool>, Arc<Mutex<Vec<LiveEvent>>>, Arc<AtomicU64>);
+
+    fn hook(enabled: bool) -> Hooked {
         let flag = Arc::new(AtomicBool::new(enabled));
         let sink = Arc::new(Mutex::new(Vec::new()));
         let loads = Arc::new(AtomicU64::new(0));
