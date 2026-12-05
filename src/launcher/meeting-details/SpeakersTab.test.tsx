@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,10 +6,22 @@ vi.mock("@tauri-apps/plugin-store", () => ({
   load: async () => ({ get: async () => undefined, set: async () => {}, onKeyChange: async () => () => {} }),
 }));
 
-const ipc = vi.hoisted(() => ({ renameSpeaker: vi.fn() }));
+const ipc = vi.hoisted(() => ({
+  renameSpeaker: vi.fn(),
+  resolvePersonForName: vi.fn(),
+  renameSpeakerAs: vi.fn(),
+  getMeetingPeople: vi.fn(),
+  confirmSpeakerSuggestion: vi.fn(),
+  rejectSpeakerSuggestion: vi.fn(),
+}));
 vi.mock("../../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ipc")>()),
   renameSpeaker: (...args: unknown[]) => ipc.renameSpeaker(...args),
+  resolvePersonForName: (...args: unknown[]) => ipc.resolvePersonForName(...args),
+  renameSpeakerAs: (...args: unknown[]) => ipc.renameSpeakerAs(...args),
+  getMeetingPeople: (...args: unknown[]) => ipc.getMeetingPeople(...args),
+  confirmSpeakerSuggestion: (...args: unknown[]) => ipc.confirmSpeakerSuggestion(...args),
+  rejectSpeakerSuggestion: (...args: unknown[]) => ipc.rejectSpeakerSuggestion(...args),
 }));
 
 import i18n from "../../i18n";
@@ -57,6 +69,12 @@ async function renameTo(name: string) {
 
 beforeEach(() => {
   ipc.renameSpeaker.mockReset();
+  // Speaker memory is off unless a test turns it on: nothing to resolve, nobody known.
+  ipc.resolvePersonForName.mockReset().mockRejectedValue(new Error("off"));
+  ipc.renameSpeakerAs.mockReset().mockResolvedValue({ person_id: "p1", created: false, needs_choice: false });
+  ipc.getMeetingPeople.mockReset().mockResolvedValue([]);
+  ipc.confirmSpeakerSuggestion.mockReset().mockResolvedValue(undefined);
+  ipc.rejectSpeakerSuggestion.mockReset().mockResolvedValue(undefined);
   useToastStore.setState({ toasts: [] });
 });
 afterEach(cleanup);
@@ -151,5 +169,143 @@ describe("SpeakersTab with remote voices", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Rename Mia" })).toBeInTheDocument());
     expect(ipc.renameSpeaker).toHaveBeenCalledWith("past-2", "them:S2", "Mia");
     expect(onSpeakerRenamed).toHaveBeenCalledWith("them:S2", "Mia");
+  });
+});
+
+// ── Speaker memory: people, "John?" and "Same Jack as in ...?" ──────────────────────────────
+
+const jack = (over: Record<string, unknown> = {}) => ({
+  person_id: "p-jack",
+  name: "Jack",
+  color: "#22c55e",
+  similarity: 0.7,
+  last_meeting_title: "Weekly sync",
+  last_meeting_date: "2026-03-04T10:00:00Z",
+  meetings: 2,
+  ...over,
+});
+
+describe("SpeakersTab speaker memory", () => {
+  it("a rename with speaker memory off is the plain rename (and asks nothing)", async () => {
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await waitFor(() => expect(ipc.renameSpeaker).toHaveBeenCalledWith("past-1", "0", "Erin"));
+    expect(ipc.renameSpeakerAs).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("person-prompt")).toBeNull();
+  });
+
+  it("a name no other person has is saved by the plain rename (the backend makes the person)", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, candidates: [], auto_link: null });
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await waitFor(() => expect(ipc.renameSpeaker).toHaveBeenCalledWith("past-1", "0", "Erin"));
+    expect(screen.queryByTestId("person-prompt")).toBeNull();
+  });
+
+  it("a name one person has asks 'Same Jack as in Weekly sync?' before saving anything", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, candidates: [jack()], auto_link: null });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Jack");
+    const prompt = await screen.findByTestId("person-prompt");
+    expect(within(prompt).getByText("Same Jack as in Weekly sync?")).toBeInTheDocument();
+    expect(ipc.renameSpeaker).not.toHaveBeenCalled();
+    expect(ipc.renameSpeakerAs).not.toHaveBeenCalled();
+  });
+
+  it("choosing the person links the speaker to them", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, candidates: [jack()], auto_link: null });
+    const onSpeakerRenamed = vi.fn();
+    render(<SpeakersTab meeting={meeting} onSpeakerRenamed={onSpeakerRenamed} />);
+    await renameTo("Jack");
+    await userEvent.click(within(await screen.findByTestId("person-prompt")).getByRole("button", { name: /Jack/ }));
+    await waitFor(() => expect(ipc.renameSpeakerAs).toHaveBeenCalledWith("past-1", "0", "Jack", { kind: "person", person_id: "p-jack" }));
+    expect(onSpeakerRenamed).toHaveBeenCalledWith("0", "Jack");
+    await waitFor(() => expect(screen.queryByTestId("person-prompt")).toBeNull());
+  });
+
+  it("'New person' makes a different Jack", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, candidates: [jack()], auto_link: null });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Jack");
+    await userEvent.click(within(await screen.findByTestId("person-prompt")).getByRole("button", { name: "New person" }));
+    await waitFor(() => expect(ipc.renameSpeakerAs).toHaveBeenCalledWith("past-1", "0", "Jack", { kind: "new" }));
+  });
+
+  it("closing the question cancels the rename", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, candidates: [jack()], auto_link: null });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Jack");
+    await userEvent.click(within(await screen.findByTestId("person-prompt")).getByRole("button", { name: "Cancel the rename" }));
+    expect(screen.queryByTestId("person-prompt")).toBeNull();
+    expect(ipc.renameSpeaker).not.toHaveBeenCalled();
+    expect(ipc.renameSpeakerAs).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Rename Speaker 1" })).toBeInTheDocument();
+  });
+
+  it("two people with the name ask 'Which Jack?' with a button for each", async () => {
+    ipc.resolvePersonForName.mockResolvedValue({
+      enabled: true,
+      has_print: true,
+      candidates: [jack(), jack({ person_id: "p-jack2", color: "#a855f7", last_meeting_title: "Planning" })],
+      auto_link: null,
+    });
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Jack");
+    const prompt = await screen.findByTestId("person-prompt");
+    expect(within(prompt).getByText("Which Jack?")).toBeInTheDocument();
+    expect(within(prompt).getAllByRole("button", { name: /^Jack/ })).toHaveLength(2);
+  });
+
+  it("a name the overlay saved that several people share asks which one, once the meeting is open", async () => {
+    ipc.getMeetingPeople.mockResolvedValue([{ speaker_id: "0", person: null, suggested: null, match_score: null, pending: [jack(), jack({ person_id: "p2" })] }]);
+    render(<SpeakersTab meeting={meeting} />);
+    expect(await screen.findByText("Which Speaker 1?")).toBeInTheDocument();
+  });
+
+  it("shows 'John?' with yes and no; yes links and names the speaker", async () => {
+    ipc.getMeetingPeople.mockResolvedValue([
+      { speaker_id: "0", person: null, suggested: { id: "p-john", name: "John", color: "#f59e0b" }, match_score: 0.62, pending: [] },
+    ]);
+    const onSpeakerRenamed = vi.fn();
+    render(<SpeakersTab meeting={meeting} onSpeakerRenamed={onSpeakerRenamed} />);
+    expect(await screen.findByText("John?")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, it's John" }));
+    await waitFor(() => expect(ipc.confirmSpeakerSuggestion).toHaveBeenCalledWith("past-1", "0"));
+    expect(onSpeakerRenamed).toHaveBeenCalledWith("0", "John");
+  });
+
+  it("no on 'John?' teaches that this is not John and keeps the name", async () => {
+    let rejected = false;
+    ipc.rejectSpeakerSuggestion.mockImplementation(async () => {
+      rejected = true;
+    });
+    ipc.getMeetingPeople.mockImplementation(async () =>
+      rejected ? [] : [{ speaker_id: "0", person: null, suggested: { id: "p-john", name: "John", color: "#f59e0b" }, match_score: 0.62, pending: [] }],
+    );
+    render(<SpeakersTab meeting={meeting} />);
+    await userEvent.click(await screen.findByRole("button", { name: "No, it's not John" }));
+    await waitFor(() => expect(ipc.rejectSpeakerSuggestion).toHaveBeenCalledWith("past-1", "0"));
+    await waitFor(() => expect(screen.queryByText("John?")).toBeNull());
+    expect(screen.getByRole("button", { name: "Rename Speaker 1" })).toBeInTheDocument();
+  });
+
+  it("a recognized speaker uses the person's color and says how it was named", async () => {
+    ipc.getMeetingPeople.mockResolvedValue([
+      { speaker_id: "0", person: { id: "p-john", name: "John", color: "#f59e0b" }, suggested: null, match_score: 0.81, pending: [] },
+    ]);
+    const { container } = render(<SpeakersTab meeting={meeting} />);
+    await screen.findByTestId("speaker-recognized");
+    const dots = Array.from(container.querySelectorAll<HTMLElement>("div.rounded-full")).map((d) => d.style.backgroundColor);
+    expect(dots).toContain("rgb(245, 158, 11)");
+  });
+
+  it("nothing is asked or fetched while the demo plays", async () => {
+    render(<SpeakersTab meeting={meeting} persist={false} />);
+    await renameTo("Jack");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Rename Jack" })).toBeInTheDocument());
+    expect(ipc.resolvePersonForName).not.toHaveBeenCalled();
+    expect(ipc.getMeetingPeople).not.toHaveBeenCalled();
   });
 });

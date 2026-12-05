@@ -96,7 +96,7 @@ beforeEach(() => {
     sttLanguage: "en-US",
     themAudioSource: { mode: "all" },
     meetingAudioConfig: audio(you("USB Mic"), them("default")),
-    speakers: { enabled: false, localOnly: false },
+    speakers: { enabled: false, localOnly: false, recognizePeople: false },
   });
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });

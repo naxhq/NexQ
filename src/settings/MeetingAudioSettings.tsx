@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
 import { SpeakersCard } from "./SpeakersCard";
+import { PeopleSection } from "./PeopleSection";
 import { ThemListenTo } from "./ThemListenTo";
 import { AudioLevelsBox } from "./AudioLevelsBox";
 import { changeListenTo, changeThemDevice } from "./listenTo";
@@ -510,6 +511,7 @@ export function MeetingAudioSettings() {
 
       {/* ── Speakers: one card for Deepgram and this PC alike ── */}
       <SpeakersCard />
+      <PeopleSection />
 
       {/* ── Recording Toggle ── */}
       <div className="rounded-xl border border-border/20 bg-card/40 px-4">

@@ -250,8 +250,11 @@ impl Diarizer {
 
     fn label(&mut self, utterance: Utterance) -> LabelledUtterance {
         let seconds = utterance.audio.len() as f32 / SAMPLE_RATE as f32;
-        // The end follows from the length: samples after a gap in the stream carry a later clock.
-        let start_ms = self.clock.ms_of(utterance.start_sample);
+        // The end follows from the length: samples after a gap in the stream carry a later clock. The start is
+        // read at the end of the first window: that window can begin before a gap (system audio sends nothing
+        // while it is silent) and would put the whole utterance on the old side of it.
+        let window_ms = (WINDOW * 1000 / SAMPLE_RATE) as u64;
+        let start_ms = self.clock.ms_of(utterance.start_sample + WINDOW).saturating_sub(window_ms);
         let end_ms = start_ms + (seconds * 1000.0) as u64;
         let mut result = LabelledUtterance { start_ms, end_ms, speaker: None, new_speaker: false, embedding: None, seconds };
         if utterance.audio.len() < MIN_EMBED_SAMPLES {
@@ -406,6 +409,32 @@ mod tests {
         out.extend(d.push(&silence(1.0), t));
         assert_eq!(out.len(), 1);
         assert!(out[0].start_ms < 5_300 && out[0].end_ms < 7_500, "{:?}", (out[0].start_ms, out[0].end_ms));
+    }
+
+    #[test]
+    fn speech_that_starts_right_after_a_gap_is_placed_after_it() {
+        // The window the speech starts in began before the gap (3 s of silence is not a whole number of windows):
+        // reading the start there put the whole utterance 8 s early.
+        let mut d = Diarizer::new(Box::new(LevelVad), Box::new(ToneEmbedder), OnlineConfig::default());
+        let mut t = 1_000_000u64;
+        let mut out = Vec::new();
+        for chunk in silence(3.0).chunks(1600) {
+            t += 100;
+            out.extend(d.push(chunk, t));
+        }
+        t += 8_000; // nothing is captured for 8 s
+        let speech_starts = t;
+        for chunk in tone(200.0, 2.0).chunks(1600) {
+            t += 100;
+            out.extend(d.push(chunk, t));
+        }
+        for chunk in silence(1.0).chunks(1600) {
+            t += 100;
+            out.extend(d.push(chunk, t));
+        }
+        assert_eq!(out.len(), 1);
+        assert!((out[0].start_ms as i64 - speech_starts as i64).abs() < 80, "start {} expected about {speech_starts}", out[0].start_ms);
+        assert!((out[0].end_ms as i64 - (speech_starts + 2_000) as i64).abs() < 150, "end {}", out[0].end_ms);
     }
 
     #[test]

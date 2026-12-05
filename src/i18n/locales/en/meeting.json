@@ -282,6 +282,21 @@
     "emptyTitle": "No speaker data",
     "emptyBody": "Speaker data appears after meetings with diarization",
     "header_one": "{{count}} Speaker",
-    "header_other": "{{count}} Speakers"
+    "header_other": "{{count}} Speakers",
+    "people": {
+      "maybe": "{{name}}?",
+      "maybeHelp": "This voice is close to {{name}}, but not close enough to be sure.",
+      "yes": "Yes, it's {{name}}",
+      "no": "No, it's not {{name}}",
+      "recognized": "Named from a voice NexQ remembers. Rename it if this is wrong.",
+      "same": "Same {{name}} as in {{meeting}}?",
+      "sameBefore": "Same {{name}} as before?",
+      "candidateHelp": "Link this speaker to {{name}}. Their voice then helps name them next time.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "New person",
+      "newPersonHelp": "This is a different {{name}}. A new person is added.",
+      "which": "Which {{name}}?",
+      "dismiss": "Cancel the rename"
+    }
   }
 }

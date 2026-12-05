@@ -288,6 +288,21 @@
     "emptyBody": "Les données des intervenants apparaissent après les réunions avec distinction des intervenants",
     "header_one": "{{count}} intervenant",
     "header_many": "{{count}} d'intervenants",
-    "header_other": "{{count}} intervenants"
+    "header_other": "{{count}} intervenants",
+    "people": {
+      "maybe": "{{name}} ?",
+      "maybeHelp": "Cette voix ressemble à celle de {{name}}, sans l'être assez pour en être sûr.",
+      "yes": "Oui, c'est {{name}}",
+      "no": "Non, ce n'est pas {{name}}",
+      "recognized": "Nommé d'après une voix que NexQ mémorise. Renommez-le si c'est faux.",
+      "same": "Le même {{name}} que dans {{meeting}} ?",
+      "sameBefore": "Le même {{name}} qu'avant ?",
+      "candidateHelp": "Associer cet intervenant à {{name}}. Sa voix aidera à le nommer la prochaine fois.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "Nouvelle personne",
+      "newPersonHelp": "C'est un autre {{name}}. Une nouvelle personne est ajoutée.",
+      "which": "Quel {{name}} ?",
+      "dismiss": "Annuler le changement de nom"
+    }
   }
 }

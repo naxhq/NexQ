@@ -54,6 +54,10 @@ pub struct LiveDiarizer {
     dropped: Arc<AtomicU64>,
     /// Every utterance with its voiceprint, for the pass after the meeting.
     history: Arc<Mutex<Vec<LabelledUtterance>>>,
+    /// Speaker memory with Deepgram naming the lines: the worker only collects
+    /// voiceprints into `history`. It never labels a line, announces a speaker or
+    /// lets the pass after the meeting merge anything.
+    embed_only: bool,
 }
 
 impl LiveDiarizer {
@@ -81,7 +85,18 @@ impl LiveDiarizer {
             log::warn!("Speaker detection could not start its thread: {error}");
             state.store(FAILED, Ordering::SeqCst);
         }
-        Self { tx, timeline, state, dropped, history }
+        Self { tx, timeline, state, dropped, history, embed_only: false }
+    }
+
+    /// Marks the worker as collecting voiceprints only (see the field).
+    pub fn embed_only(mut self, embed_only: bool) -> Self {
+        self.embed_only = embed_only;
+        self
+    }
+
+    /// Whether the worker only collects voiceprints and names no line.
+    pub fn is_embed_only(&self) -> bool {
+        self.embed_only
     }
 
     /// Whether lines can still expect an answer.
@@ -288,7 +303,7 @@ impl LineLabeler {
     /// Only a final line with text is labelled, and only while the worker runs.
     /// Partials are never touched: nothing here may ever delay one.
     fn labels(&self, result: &TranscriptResult) -> bool {
-        result.is_final && !result.text.trim().is_empty() && !self.diarizer.is_failed()
+        result.is_final && !result.text.trim().is_empty() && !self.diarizer.is_failed() && !self.diarizer.is_embed_only()
     }
 
     fn name_line(&self, result: &mut TranscriptResult) {
@@ -321,6 +336,7 @@ pub(crate) fn lagging_labeler_for_test(settled_ms: u64, local_engine: bool) -> L
         state: Arc::new(AtomicU8::new(RUNNING)),
         dropped: Arc::new(AtomicU64::new(0)),
         history: Arc::new(Mutex::new(Vec::new())),
+        embed_only: false,
     };
     LineLabeler::new(Arc::new(diarizer), false).for_local_engine(local_engine)
 }
@@ -395,13 +411,17 @@ mod tests {
 
     /// A labeler over a hand-made timeline.
     fn labeler_with(entries: &[(u64, u64, Option<usize>)]) -> LineLabeler {
+        labeler_in_mode(entries, false)
+    }
+
+    fn labeler_in_mode(entries: &[(u64, u64, Option<usize>)], embed_only: bool) -> LineLabeler {
         let (tx, _rx) = sync_channel(1);
         let mut timeline = Timeline::default();
         for &(start_ms, end_ms, speaker) in entries {
             timeline.push(Entry { start_ms, end_ms, speaker });
         }
         timeline.set_settled(u64::MAX);
-        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())) };
+        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())), embed_only };
         LineLabeler::new(Arc::new(diarizer), false)
     }
 
@@ -458,5 +478,37 @@ mod tests {
         let mut empty = result("   ", 1_000, None, None);
         labeler.label(&mut empty).await;
         assert_eq!(empty.speaker_tag, None);
+    }
+
+    #[tokio::test]
+    async fn an_embed_only_worker_never_touches_deepgram_tags() {
+        // The local timeline disagrees with Deepgram (cluster 1 where Deepgram says S1) and knows
+        // nothing of the second line: a labelling worker would rename the first and clear the second.
+        let labeler = labeler_in_mode(&[(0, 4_000, Some(1))], true);
+        let mut placed = result("first speaker talking", 0, Some(4_000), Some("S1"));
+        labeler.label(&mut placed).await;
+        assert_eq!(placed.speaker_tag.as_deref(), Some("S1"));
+        let mut lost = result("far away in time", 500_000, Some(3_000), Some("S3"));
+        labeler.label(&mut lost).await;
+        assert_eq!(lost.speaker_tag.as_deref(), Some("S3"));
+        let mut quick = result("no waiting either", 0, Some(4_000), Some("S2"));
+        labeler.label_without_waiting(&mut quick);
+        assert_eq!(quick.speaker_tag.as_deref(), Some("S2"));
+        // The same timeline in labelling mode does rename the first and clear the second.
+        let labelling = labeler_in_mode(&[(0, 4_000, Some(1))], false);
+        let mut a = result("first speaker talking", 0, Some(4_000), Some("S1"));
+        labelling.label(&mut a).await;
+        assert_eq!(a.speaker_tag.as_deref(), Some("S2"));
+        let mut b = result("far away in time", 500_000, Some(3_000), Some("S3"));
+        labelling.label(&mut b).await;
+        assert_eq!(b.speaker_tag, None);
+    }
+
+    #[test]
+    fn a_worker_starts_in_labelling_mode_and_is_marked_embed_only_on_request() {
+        let worker = LiveDiarizer::start(PathBuf::from("does-not-exist.onnx"), OnlineConfig::default(), Box::new(|_| {}));
+        assert!(!worker.is_embed_only());
+        let marked = LiveDiarizer::start(PathBuf::from("does-not-exist.onnx"), OnlineConfig::default(), Box::new(|_| {})).embed_only(true);
+        assert!(marked.is_embed_only());
     }
 }

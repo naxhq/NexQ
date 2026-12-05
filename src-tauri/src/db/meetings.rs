@@ -76,6 +76,11 @@ pub struct MeetingSpeakerResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     pub stats: SpeakerStatsResponse,
+    /// The person speaker memory linked the speaker to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub person_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suggested_person_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -99,6 +104,8 @@ impl From<MeetingSpeaker> for MeetingSpeakerResponse {
                 talk_time_ms: s.talk_time_ms,
                 last_spoke_ms: 0,
             },
+            person_id: s.person_id,
+            suggested_person_id: s.suggested_person_id,
         }
     }
 }
@@ -538,6 +545,8 @@ pub fn update_meeting_recording(
 pub fn delete_meeting(conn: &Connection, id: &str) -> Result<(), DatabaseError> {
     // Delete from feature tables first
     conn.execute("DELETE FROM meeting_speakers WHERE meeting_id = ?1", params![id])?;
+    // Voiceprints of the meeting's speakers (speaker memory) go with it.
+    crate::diarize::memory::forget_meeting(conn, id)?;
     conn.execute("DELETE FROM meeting_bookmarks WHERE meeting_id = ?1", params![id])?;
     conn.execute("DELETE FROM meeting_action_items WHERE meeting_id = ?1", params![id])?;
     conn.execute("DELETE FROM meeting_topic_sections WHERE meeting_id = ?1", params![id])?;
@@ -718,7 +727,7 @@ fn list_transcript_segments(
 
 // ── Meeting speakers CRUD ───────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MeetingSpeaker {
     pub id: String,
     pub meeting_id: String,
@@ -729,14 +738,38 @@ pub struct MeetingSpeaker {
     pub segment_count: i64,
     pub word_count: i64,
     pub talk_time_ms: i64,
+    /// The person speaker memory has linked this speaker to. The frontend never
+    /// sends these three; a save keeps the stored ones (see `memory::merged_row`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person_id: Option<String>,
+    /// "John?": a person that may be this speaker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggested_person_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_score: Option<f64>,
 }
 
-/// Replace all speakers for a meeting (delete + insert).
+/// Replace all speakers for a meeting (delete + insert). What speaker memory
+/// stored on the rows (the person, the suggestion, the name a match gave) is
+/// kept: the frontend's list does not know it, and this save may come before or
+/// after the pass that sets it.
 pub fn save_meeting_speakers(
     conn: &Connection,
     meeting_id: &str,
     speakers: &[MeetingSpeaker],
 ) -> Result<(), DatabaseError> {
+    save_meeting_speakers_learning(conn, meeting_id, speakers, false)
+}
+
+/// [`save_meeting_speakers`], and with `teach` (speaker memory is on) a person whose speaker the user
+/// renamed in this save learns that the voice is not theirs. With it off the link just ends.
+pub fn save_meeting_speakers_learning(
+    conn: &Connection,
+    meeting_id: &str,
+    speakers: &[MeetingSpeaker],
+    teach: bool,
+) -> Result<(), DatabaseError> {
+    let kept = crate::diarize::memory::kept_rows(conn, meeting_id)?;
     conn.execute(
         "DELETE FROM meeting_speakers WHERE meeting_id = ?1",
         params![meeting_id],
@@ -744,23 +777,54 @@ pub fn save_meeting_speakers(
 
     let mut stmt = conn.prepare(
         "INSERT INTO meeting_speakers
-            (id, meeting_id, speaker_id, display_name, source, color, segment_count, word_count, talk_time_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-    )?;
-
-    for s in speakers {
-        stmt.execute(params![
-            s.id,
-            meeting_id,
-            s.speaker_id,
-            s.display_name,
-            s.source,
-            s.color,
-            s.segment_count,
-            s.word_count,
-            s.talk_time_ms,
-        ])?;
+            (id, meeting_id, speaker_id, display_name, source, color, segment_count, word_count, talk_time_ms,
+             person_id, suggested_person_id, match_score)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+    );
+    // A database whose speaker memory step did not run has no such columns: the plain insert.
+    let mut plain = None;
+    if stmt.is_err() {
+        plain = Some(conn.prepare(
+            "INSERT INTO meeting_speakers
+                (id, meeting_id, speaker_id, display_name, source, color, segment_count, word_count, talk_time_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        )?);
     }
+
+    let mut written: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    for s in speakers {
+        written.insert(s.speaker_id.as_str());
+        let (name, person, suggested, score) = match (&s.person_id, &s.suggested_person_id) {
+            (None, None) => crate::diarize::memory::merged_row(&s.display_name, kept.get(&s.speaker_id).map(|k| &k.1)),
+            _ => (s.display_name.clone(), s.person_id.clone(), s.suggested_person_id.clone(), s.match_score),
+        };
+        match (&mut stmt, &mut plain) {
+            (Ok(stmt), _) => stmt.execute(params![
+                s.id, meeting_id, s.speaker_id, name, s.source, s.color, s.segment_count, s.word_count, s.talk_time_ms,
+                person, suggested, score,
+            ])?,
+            (_, Some(plain)) => plain.execute(params![
+                s.id, meeting_id, s.speaker_id, name, s.source, s.color, s.segment_count, s.word_count, s.talk_time_ms,
+            ])?,
+            _ => 0,
+        };
+    }
+    // A speaker the frontend never heard of, that a match gave a person or a suggestion, stays.
+    if let Ok(stmt) = &mut stmt {
+        for (key, (id, k)) in &kept {
+            if written.contains(key.as_str()) || (k.person_id.is_none() && k.suggested_person_id.is_none()) {
+                continue;
+            }
+            let source = if key.starts_with("them:") { "remote_tag" } else { "diarization" };
+            stmt.execute(params![
+                id, meeting_id, key, k.display_name, source, Option::<String>::None, 0, 0, 0,
+                k.person_id, k.suggested_person_id, k.match_score,
+            ])?;
+        }
+    }
+    drop(stmt);
+    drop(plain);
+    crate::diarize::memory::finish_saved_links(conn, meeting_id, &kept, teach)?;
 
     Ok(())
 }
@@ -796,10 +860,20 @@ pub fn list_meeting_speakers(
     conn: &Connection,
     meeting_id: &str,
 ) -> Result<Vec<MeetingSpeaker>, DatabaseError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, meeting_id, speaker_id, display_name, source, color, segment_count, word_count, talk_time_ms
-         FROM meeting_speakers WHERE meeting_id = ?1",
-    )?;
+    // A database whose speaker memory step did not run has no person columns.
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, meeting_id, speaker_id, display_name, source, color, segment_count, word_count, talk_time_ms,
+                    person_id, suggested_person_id, match_score
+             FROM meeting_speakers WHERE meeting_id = ?1",
+        )
+        .or_else(|_| {
+            conn.prepare(
+                "SELECT id, meeting_id, speaker_id, display_name, source, color, segment_count, word_count, talk_time_ms,
+                        NULL, NULL, NULL
+                 FROM meeting_speakers WHERE meeting_id = ?1",
+            )
+        })?;
 
     let rows = stmt.query_map(params![meeting_id], |row| {
         Ok(MeetingSpeaker {
@@ -812,6 +886,9 @@ pub fn list_meeting_speakers(
             segment_count: row.get(6)?,
             word_count: row.get(7)?,
             talk_time_ms: row.get(8)?,
+            person_id: row.get(9)?,
+            suggested_person_id: row.get(10)?,
+            match_score: row.get(11)?,
         })
     })?;
 
@@ -1204,6 +1281,7 @@ mod tests {
             segment_count: 3,
             word_count: 12,
             talk_time_ms: 4000,
+            ..Default::default()
         };
         let past = create_meeting(&conn, "Past").unwrap();
         let other = create_meeting(&conn, "Other").unwrap();
@@ -1248,6 +1326,7 @@ mod tests {
             segment_count: 0,
             word_count: 0,
             talk_time_ms: 0,
+            ..Default::default()
         };
         // Saved when the call ended: the built-in sides and S1 (named earlier); S2 has no row yet.
         save_meeting_speakers(

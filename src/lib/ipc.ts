@@ -31,6 +31,12 @@ import type {
   NextCalendarEvent,
   StealthSupport,
   SpeakerModelStatus,
+  PersonChoice,
+  PersonInfo,
+  PersonMeeting,
+  PersonResolution,
+  RenameOutcome,
+  SpeakerPeople,
   LogInfo,
   AllActionConfigs,
   AudioDeviceList,
@@ -229,6 +235,64 @@ export async function setEchoCancellation(enabled: boolean): Promise<void> {
 /** "Tell speakers apart on this PC": read by the backend when a meeting starts. */
 export async function setLocalDiarization(enabled: boolean): Promise<void> {
   return invoke("set_local_diarization", { enabled });
+}
+
+// == Speaker memory ("Recognize people I've named") ==
+// Voice signatures never cross this boundary: the screens get names, colors, counts and match scores.
+
+/** Turns speaker memory on or off for meetings from now on. Off keeps what is remembered. */
+export async function setSpeakerMemory(enabled: boolean): Promise<void> {
+  return invoke("set_speaker_memory", { enabled });
+}
+
+export async function listPeople(): Promise<PersonInfo[]> {
+  return invoke<PersonInfo[]>("list_people");
+}
+
+export async function listPersonMeetings(personId: string): Promise<PersonMeeting[]> {
+  return invoke<PersonMeeting[]>("list_person_meetings", { personId });
+}
+
+export async function renamePerson(personId: string, name: string): Promise<boolean> {
+  return invoke<boolean>("rename_person", { personId, name });
+}
+
+/** Moves everything of `from` (voice signatures, meetings) into `into` and removes `from`. */
+export async function mergePeople(from: string, into: string): Promise<boolean> {
+  return invoke<boolean>("merge_people", { from, into });
+}
+
+/** Removes a person and their voice signatures; the names already in meetings stay. */
+export async function forgetPerson(personId: string): Promise<boolean> {
+  return invoke<boolean>("forget_person", { personId });
+}
+
+export async function forgetEveryone(): Promise<void> {
+  return invoke("forget_everyone");
+}
+
+export async function getMeetingPeople(meetingId: string): Promise<SpeakerPeople[]> {
+  return invoke<SpeakerPeople[]>("get_meeting_people", { meetingId });
+}
+
+/** What renaming a speaker would do with people: who else has that name, and whether it links by itself. */
+export async function resolvePersonForName(meetingId: string, speakerId: string, name: string): Promise<PersonResolution> {
+  return invoke<PersonResolution>("resolve_person_for_name", { meetingId, speakerId, name });
+}
+
+/** Renames a speaker and teaches speaker memory the way the person chose. */
+export async function renameSpeakerAs(meetingId: string, speakerId: string, newName: string, choice: PersonChoice): Promise<RenameOutcome> {
+  return invoke<RenameOutcome>("rename_speaker_as", { meetingId, speakerId, newName, choice });
+}
+
+/** "John?" accepted. */
+export async function confirmSpeakerSuggestion(meetingId: string, speakerId: string): Promise<void> {
+  return invoke("confirm_speaker_suggestion", { meetingId, speakerId });
+}
+
+/** "John?" rejected: this voice is not John. */
+export async function rejectSpeakerSuggestion(meetingId: string, speakerId: string): Promise<void> {
+  return invoke("reject_speaker_suggestion", { meetingId, speakerId });
 }
 
 /** The speaker model "Tell speakers apart on this PC" uses, and whether it is on this PC. */
