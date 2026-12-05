@@ -71,8 +71,16 @@ impl CredentialManager {
     /// Check whether an API key exists for the given provider.
     pub fn has_key(&self, provider: &str) -> Result<bool, String> {
         let provider = Self::checked_name(provider)?;
-        let key = backend::credential_read(&provider)?;
-        Ok(key.is_some())
+        // The Secret Service answers without unlocking the keyring (no prompt just to ask).
+        #[cfg(target_os = "linux")]
+        {
+            backend::credential_exists(&provider)
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let key = backend::credential_read(&provider)?;
+            Ok(key.is_some())
+        }
     }
 
     /// The normalized credential name, or an error when it holds anything but

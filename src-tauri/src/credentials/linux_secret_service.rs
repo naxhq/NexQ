@@ -7,10 +7,16 @@
 //! attribute is `NexQ:{provider}` and its `account` attribute is `{provider}`.
 
 use std::collections::HashMap;
+use std::sync::{Mutex, PoisonError};
 
-use dbus_secret_service::{EncryptionType, Error, Item, SecretService};
+use dbus_secret_service::{Collection, EncryptionType, Error, SecretService};
 
 const CONTENT_TYPE: &str = "text/plain";
+
+/// The one connection every call shares: opened on first use, dropped when it breaks, so a
+/// call neither pays for a new D-Bus session and key exchange nor asks the keyring to unlock
+/// again just to find out whether a key exists. Calls take turns on it.
+static SERVICE: Mutex<Option<SecretService>> = Mutex::new(None);
 
 fn service_name(provider: &str) -> String {
     format!("NexQ:{}", provider)
@@ -28,6 +34,10 @@ fn describe(action: &str, provider: &str, e: Error) -> String {
              Install and start GNOME Keyring, KWallet or KeePassXC, then try again"
         ),
         Error::Prompt => format!("Couldn't {action} the key for {provider}: the keyring stayed locked"),
+        Error::NoResult => format!(
+            "Couldn't {action} the key for {provider}: the Secret Service has no keyring to keep it in. \
+             Create a default keyring (for example \"Login\" in Passwords and Keys), then try again"
+        ),
         e => format!("Secret Service {action} failed for {provider}: {e}"),
     }
 }
@@ -36,60 +46,148 @@ fn connect(action: &str, provider: &str) -> Result<SecretService, String> {
     SecretService::connect(EncryptionType::Dh).map_err(|e| describe(action, provider, e))
 }
 
-/// The items stored for `provider`, unlocking them (the keyring may prompt) when needed.
-fn find<'a>(ss: &'a SecretService, provider: &str) -> Result<Vec<Item<'a>>, Error> {
-    let service = service_name(provider);
-    let found = ss.search_items(attributes(&service, provider))?;
-    if !found.locked.is_empty() {
-        let locked: Vec<&Item<'_>> = found.locked.iter().collect();
-        ss.unlock_all(&locked)?;
+/// An error that says the connection itself is no good (the keyring daemon went away or
+/// restarted), as opposed to one that says what happened to a request.
+fn connection_broken(e: &Error) -> bool {
+    matches!(e, Error::Dbus(_) | Error::Crypto(_) | Error::Parse | Error::Unavailable)
+}
+
+/// Run `f` on the shared connection. A cached connection that turns out to be broken is
+/// replaced and `f` tried once more; a connection that is broken right after it was opened
+/// is dropped and the error reported.
+fn with_service<T>(
+    action: &str,
+    provider: &str,
+    f: impl Fn(&SecretService) -> Result<T, Error>,
+) -> Result<T, String> {
+    let mut slot = SERVICE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut fresh = false;
+    if slot.is_none() {
+        *slot = Some(connect(action, provider)?);
+        fresh = true;
     }
-    Ok(found.unlocked.into_iter().chain(found.locked).collect())
+    let mut result = f(slot.as_ref().expect("connected above"));
+    if matches!(&result, Err(e) if connection_broken(e)) {
+        *slot = None;
+        if !fresh {
+            *slot = Some(connect(action, provider)?);
+            result = f(slot.as_ref().expect("connected above"));
+            if matches!(&result, Err(e) if connection_broken(e)) {
+                *slot = None;
+            }
+        }
+    }
+    result.map_err(|e| describe(action, provider, e))
+}
+
+/// The collection that keeps NexQ's keys: the one with the "default" alias. A keyring that
+/// has no default alias (it was never set, as on some KWallet and KeePassXC setups) falls
+/// back to the collection labeled "login", then to the first collection there is.
+fn key_collection(ss: &SecretService) -> Result<Collection<'_>, Error> {
+    match ss.get_default_collection() {
+        Err(Error::NoResult) => {
+            let mut all = ss.get_all_collections()?;
+            if all.is_empty() {
+                return Err(Error::NoResult);
+            }
+            let at = all
+                .iter()
+                .position(|c| c.get_label().is_ok_and(|label| label.eq_ignore_ascii_case("login")))
+                .unwrap_or(0);
+            Ok(all.swap_remove(at))
+        }
+        other => other,
+    }
 }
 
 /// Write (or update) a credential in the default collection ("login").
 pub fn credential_write(provider: &str, key: &str) -> Result<(), String> {
-    let ss = connect("save", provider)?;
     let service = service_name(provider);
-    let collection = ss.get_default_collection().map_err(|e| describe("save", provider, e))?;
-    collection.ensure_unlocked().map_err(|e| describe("save", provider, e))?;
-    collection
-        .create_item(
-            &service,
-            attributes(&service, provider),
-            key.as_bytes(),
-            true, // replace an item with the same attributes
-            CONTENT_TYPE,
-        )
-        .map(|_| ())
-        .map_err(|e| describe("save", provider, e))
+    with_service("save", provider, |ss| {
+        let collection = key_collection(ss)?;
+        collection.ensure_unlocked()?;
+        collection
+            .create_item(
+                &service,
+                attributes(&service, provider),
+                key.as_bytes(),
+                true, // replace an item with the same attributes
+                CONTENT_TYPE,
+            )
+            .map(|_| ())
+    })
 }
 
-/// Read a credential. Returns None if it does not exist.
+/// Read a credential. Returns None if it does not exist. Only the item that is read is unlocked
+/// (the keyring may prompt for it), and only when it is locked.
 pub fn credential_read(provider: &str) -> Result<Option<String>, String> {
-    let ss = connect("read", provider)?;
-    let items = find(&ss, provider).map_err(|e| describe("read", provider, e))?;
-    let Some(item) = items.first() else {
+    let service = service_name(provider);
+    let bytes = with_service("read", provider, |ss| {
+        let found = ss.search_items(attributes(&service, provider))?;
+        if let Some(item) = found.unlocked.first() {
+            return item.get_secret().map(Some);
+        }
+        let Some(item) = found.locked.first() else {
+            return Ok(None);
+        };
+        item.ensure_unlocked()?;
+        item.get_secret().map(Some)
+    })?;
+    let Some(bytes) = bytes else {
         return Ok(None);
     };
-    let bytes = item.get_secret().map_err(|e| describe("read", provider, e))?;
     let value = String::from_utf8(bytes)
         .map_err(|_| format!("Secret Service item for {} is not valid UTF-8", provider))?;
     Ok(if value.is_empty() { None } else { Some(value) })
 }
 
+/// Whether a credential is stored. Never unlocks anything or reads a secret: a locked keyring
+/// still answers, so asking does not prompt.
+pub fn credential_exists(provider: &str) -> Result<bool, String> {
+    let service = service_name(provider);
+    with_service("check", provider, |ss| {
+        let found = ss.search_items(attributes(&service, provider))?;
+        Ok(!found.unlocked.is_empty() || !found.locked.is_empty())
+    })
+}
+
 /// Delete a credential. Deleting a missing item is not an error.
 pub fn credential_delete(provider: &str) -> Result<(), String> {
-    let ss = connect("delete", provider)?;
-    for item in find(&ss, provider).map_err(|e| describe("delete", provider, e))? {
-        item.delete().map_err(|e| describe("delete", provider, e))?;
-    }
-    Ok(())
+    let service = service_name(provider);
+    with_service("delete", provider, |ss| {
+        let found = ss.search_items(attributes(&service, provider))?;
+        for item in &found.unlocked {
+            item.delete()?;
+        }
+        for item in &found.locked {
+            item.ensure_unlocked()?;
+            item.delete()?;
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn items_are_named_like_the_other_backends() {
+        let service = service_name("openai");
+        assert_eq!(service, "NexQ:openai");
+        let attrs = attributes(&service, "openai");
+        assert_eq!(attrs["service"], "NexQ:openai");
+        assert_eq!(attrs["account"], "openai");
+    }
+
+    #[test]
+    fn only_a_dead_connection_is_replaced() {
+        assert!(connection_broken(&Error::Unavailable));
+        assert!(connection_broken(&Error::Parse));
+        assert!(!connection_broken(&Error::NoResult));
+        assert!(!connection_broken(&Error::Prompt));
+        assert!(!connection_broken(&Error::Locked));
+    }
 
     /// Round trip against the session's real Secret Service. Needs a running
     /// keyring: `dbus-run-session -- sh -c 'echo | gnome-keyring-daemon --unlock
@@ -100,8 +198,10 @@ mod tests {
         let name = "nexq-test-round-trip";
         credential_delete(name).unwrap();
         assert_eq!(credential_read(name).unwrap(), None);
+        assert!(!credential_exists(name).unwrap());
         credential_write(name, "first").unwrap();
         credential_write(name, "second").unwrap();
+        assert!(credential_exists(name).unwrap());
         assert_eq!(credential_read(name).unwrap().as_deref(), Some("second"));
         credential_delete(name).unwrap();
         assert_eq!(credential_read(name).unwrap(), None);
