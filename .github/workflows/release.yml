@@ -5,8 +5,8 @@ on:
     tags:
       - "v*"
   # A test run: builds the Windows installer, signs it with SignPath's test certificate
-  # and keeps it as a workflow artifact. It publishes nothing and skips the Mac and
-  # Linux jobs.
+  # and keeps it as a workflow artifact. It also builds the Linux bundles (kept as a
+  # workflow artifact, unsigned). It publishes nothing and skips the Mac jobs.
   workflow_dispatch:
 
 # Each job asks for what it needs.
@@ -239,12 +239,12 @@ jobs:
           gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}" --pattern latest.json --dir _verify --clobber
           cat _verify/latest.json
 
-  macos:
-    # After Windows: it adds its part to the release's latest.json.
-    needs: windows-publish
+  # Builds the Mac app with no secrets: build scripts never see the updater key or a
+  # token that can write to the repo. The update signature is made in macos-publish.
+  macos-build:
     if: ${{ github.event_name == 'push' }}
     permissions:
-      contents: write
+      contents: read
     runs-on: macos-15 # Apple Silicon
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -282,19 +282,119 @@ jobs:
           echo "LIBCLANG_PATH=$LIBCLANG_PATH" >> "$GITHUB_ENV"
           echo "CMAKE_GENERATOR=$CMAKE_GENERATOR" >> "$GITHUB_ENV"
 
+      # No updater artifacts in the build, so the updater key never reaches build scripts.
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        shell: bash
+        run: |
+          config="$RUNNER_TEMP/no-updater-artifacts.json"
+          echo '{"bundle":{"createUpdaterArtifacts":false}}' > "$config"
+          npx tauri build --config "$config"
+
+      # The files tauri-action used to upload: NexQ_<version>_aarch64.dmg and
+      # NexQ_<version>_aarch64.app.tar.gz (the .app in a gzipped tar, as the updater expects).
+      - name: Collect the Mac files
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          bundle=src-tauri/target/release/bundle
+          dmg="NexQ_${version}_aarch64.dmg"
+          [ -f "$bundle/dmg/$dmg" ] || { echo "Expected $bundle/dmg/$dmg (does it match the tag $TAG?)"; ls "$bundle/dmg"; exit 1; }
+          [ -d "$bundle/macos/NexQ.app" ] || { echo "No NexQ.app in $bundle/macos"; exit 1; }
+          mkdir -p dist
+          cp "$bundle/dmg/$dmg" "dist/$dmg"
+          # COPYFILE_DISABLE keeps macOS metadata (._ files) out of the archive.
+          COPYFILE_DISABLE=1 tar -czf "dist/NexQ_${version}_aarch64.app.tar.gz" -C "$bundle/macos" NexQ.app
+          tar -tzf "dist/NexQ_${version}_aarch64.app.tar.gz" > "$RUNNER_TEMP/app-files.txt"
+          head -5 "$RUNNER_TEMP/app-files.txt"
+          if grep -E '(^|/)\._' "$RUNNER_TEMP/app-files.txt"; then echo "macOS metadata files in the archive"; exit 1; fi
+          grep -q '^NexQ.app/Contents/MacOS/' "$RUNNER_TEMP/app-files.txt" || { echo "The archive has no app binary"; exit 1; }
+          ls -l dist
+
+      - name: Keep the Mac files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-release
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  # Signs the Mac update and adds the Mac files to the release and to latest.json. Runs no
+  # build scripts (npm ci --ignore-scripts): the updater key and the write token only meet
+  # the pinned Tauri CLI and gh. After Windows: it adds its part to the release's latest.json.
+  macos-publish:
+    needs: [macos-build, windows-publish]
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the Tauri CLI
+        run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: macos-release
+          path: dist
+
+      - name: Sign the update
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "NexQ ${{ github.ref_name }}"
-          releaseBody: "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
-          releaseDraft: false
-          prerelease: false
-          uploadUpdaterJson: true
+        run: |
+          set -euo pipefail
+          file="dist/NexQ_${TAG#v}_aarch64.app.tar.gz"
+          [ -f "$file" ] || { echo "Missing $file"; exit 1; }
+          rm -f "$file.sig"
+          npx tauri signer sign "$file"
+          [ -s "$file.sig" ] || { echo "No update signature was written"; exit 1; }
+
+      - name: Publish the Mac files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          dmg="dist/NexQ_${version}_aarch64.dmg"
+          app="dist/NexQ_${version}_aarch64.app.tar.gz"
+          for f in "$dmg" "$app" "$app.sig"; do [ -s "$f" ] || { echo "Missing $f"; exit 1; }; done
+          url="https://github.com/$REPO/releases/download/$TAG/$(basename "$app")"
+          signature="$(tr -d '\r\n' < "$app.sig")"
+
+          # Add the Mac entries to the latest.json Windows made. Check what installed
+          # copies will read before anything is public.
+          gh release download "$TAG" --repo "$REPO" --pattern latest.json --dir current --clobber
+          jq --arg url "$url" --arg sig "$signature" \
+            '.platforms["darwin-aarch64"] = {signature: $sig, url: $url} | .platforms["darwin-aarch64-app"] = {signature: $sig, url: $url}' \
+            current/latest.json > latest.json
+          jq -e --arg v "$version" --arg url "$url" --arg sig "$signature" '
+            .version == $v
+            and (.platforms["windows-x86_64"].url and .platforms["windows-x86_64"].signature)
+            and .platforms["darwin-aarch64"].url == $url and .platforms["darwin-aarch64"].signature == $sig
+            and .platforms["darwin-aarch64-app"].url == $url and .platforms["darwin-aarch64-app"].signature == $sig
+          ' latest.json > /dev/null || { echo "latest.json is wrong"; cat latest.json; exit 1; }
+
+          # The files first, then latest.json, so the update never points at a missing file.
+          gh release upload "$TAG" --repo "$REPO" --clobber "$dmg" "$app" "$app.sig"
+          gh release upload "$TAG" --repo "$REPO" --clobber latest.json
 
       - name: Verify updater JSON exists
         env:
@@ -306,13 +406,13 @@ jobs:
           echo "latest.json contents:"
           cat _verify/latest.json
 
-  linux:
-    # After macOS: it adds its part to the release's latest.json, so the two
-    # tauri-action runs must not update it at the same time.
-    needs: macos
-    if: ${{ github.event_name == 'push' }}
+  # The Linux beta. Builds with no secrets, as macos-build does. It runs for a test run
+  # (the bundles stay as workflow artifacts) and for a release only once the repository
+  # variable LINUX_RELEASE is 'true'.
+  linux-build:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.LINUX_RELEASE == 'true') }}
     permissions:
-      contents: write
+      contents: read
     # 24.04: cpal's PipeWire host needs libpipewire 0.3.53 or newer (22.04 has 0.3.48).
     runs-on: ubuntu-24.04
     steps:
@@ -360,21 +460,127 @@ jobs:
           echo "LIBCLANG_PATH=$LIBCLANG_PATH" >> "$GITHUB_ENV"
           echo "CMAKE_GENERATOR=$CMAKE_GENERATOR" >> "$GITHUB_ENV"
 
-      # Builds the .deb, .rpm and AppImage (src-tauri/tauri.linux.conf.json), uploads
-      # them with their update signatures and adds the linux-x86_64 entries to latest.json.
+      # Builds the .deb, .rpm and AppImage (src-tauri/tauri.linux.conf.json). No updater
+      # artifacts in the build, so the updater key never reaches build scripts.
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        shell: bash
+        run: |
+          config="$RUNNER_TEMP/no-updater-artifacts.json"
+          echo '{"bundle":{"createUpdaterArtifacts":false}}' > "$config"
+          npx tauri build --config "$config"
+
+      - name: Collect the Linux files
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          bundle=src-tauri/target/release/bundle
+          shopt -s nullglob
+          appimage=("$bundle"/appimage/*.AppImage)
+          deb=("$bundle"/deb/*.deb)
+          rpm=("$bundle"/rpm/*.rpm)
+          [ "${#appimage[@]}" -eq 1 ] || { echo "Expected one AppImage, found ${#appimage[@]}"; ls -R "$bundle"; exit 1; }
+          [ "${#deb[@]}" -eq 1 ] || { echo "Expected one .deb, found ${#deb[@]}"; ls -R "$bundle"; exit 1; }
+          [ "${#rpm[@]}" -eq 1 ] || { echo "Expected one .rpm, found ${#rpm[@]}"; ls -R "$bundle"; exit 1; }
+          if [ "$EVENT" = push ]; then
+            version="${TAG#v}"
+            [ "$(basename "${appimage[0]}")" = "NexQ_${version}_amd64.AppImage" ] || { echo "The AppImage ${appimage[0]} doesn't match the tag $TAG"; exit 1; }
+            [ "$(dpkg-deb -f "${deb[0]}" Version)" = "$version" ] || { echo "The .deb version doesn't match the tag $TAG"; exit 1; }
+          fi
+          head -c 4 "${appimage[0]}" | grep -q ELF || { echo "The AppImage is not an ELF file"; exit 1; }
+          dpkg-deb -f "${deb[0]}" Package Version Depends
+          mkdir -p dist
+          cp "${appimage[0]}" "${deb[0]}" "${rpm[0]}" dist/
+          ls -l dist
+
+      - name: Keep the Linux files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-release
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  # Signs the AppImage update and adds the Linux files to the release and to latest.json.
+  # Self-update is AppImage only, so only the AppImage gets a linux-x86_64-appimage entry:
+  # .deb and .rpm installs update by installing the new package. Runs no build scripts.
+  # After macOS: the two jobs must not edit latest.json at the same time.
+  linux-publish:
+    needs: [linux-build, macos-publish]
+    if: ${{ github.event_name == 'push' && vars.LINUX_RELEASE == 'true' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the Tauri CLI
+        run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: linux-release
+          path: dist
+
+      - name: Sign the update
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "NexQ ${{ github.ref_name }}"
-          releaseBody: "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
-          releaseDraft: false
-          prerelease: false
-          uploadUpdaterJson: true
+        run: |
+          set -euo pipefail
+          file="dist/NexQ_${TAG#v}_amd64.AppImage"
+          [ -f "$file" ] || { echo "Missing $file"; exit 1; }
+          rm -f "$file.sig"
+          npx tauri signer sign "$file"
+          [ -s "$file.sig" ] || { echo "No update signature was written"; exit 1; }
+
+      - name: Publish the Linux files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          appimage="dist/NexQ_${version}_amd64.AppImage"
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          rpms=(dist/*.rpm)
+          [ "${#debs[@]}" -eq 1 ] && [ "${#rpms[@]}" -eq 1 ] || { echo "Expected one .deb and one .rpm"; ls dist; exit 1; }
+          for f in "$appimage" "$appimage.sig" "${debs[0]}" "${rpms[0]}"; do [ -s "$f" ] || { echo "Missing $f"; exit 1; }; done
+          url="https://github.com/$REPO/releases/download/$TAG/$(basename "$appimage")"
+          signature="$(tr -d '\r\n' < "$appimage.sig")"
+
+          # Add the Linux entry to the latest.json the earlier jobs made. Check what
+          # installed copies will read before anything is public.
+          gh release download "$TAG" --repo "$REPO" --pattern latest.json --dir current --clobber
+          jq --arg url "$url" --arg sig "$signature" \
+            '.platforms["linux-x86_64-appimage"] = {signature: $sig, url: $url}' \
+            current/latest.json > latest.json
+          jq -e --arg v "$version" --arg url "$url" --arg sig "$signature" '
+            .version == $v
+            and (.platforms["windows-x86_64"].url and .platforms["windows-x86_64"].signature)
+            and (.platforms["darwin-aarch64"].url and .platforms["darwin-aarch64"].signature)
+            and .platforms["linux-x86_64-appimage"].url == $url and .platforms["linux-x86_64-appimage"].signature == $sig
+          ' latest.json > /dev/null || { echo "latest.json is wrong"; cat latest.json; exit 1; }
+
+          # The files first, then latest.json, so the update never points at a missing file.
+          gh release upload "$TAG" --repo "$REPO" --clobber "$appimage" "$appimage.sig" "${debs[0]}" "${rpms[0]}"
+          gh release upload "$TAG" --repo "$REPO" --clobber latest.json
 
       - name: Verify updater JSON has every platform
         env:
@@ -384,7 +590,7 @@ jobs:
           gh release download ${{ github.ref_name }} --pattern "latest.json" --dir _verify --clobber
           echo "latest.json contents:"
           cat _verify/latest.json
-          for key in windows-x86_64 darwin-aarch64 linux-x86_64; do
+          for key in windows-x86_64 darwin-aarch64 linux-x86_64-appimage; do
             jq -e --arg k "$key" '.platforms[$k].url and .platforms[$k].signature' _verify/latest.json >/dev/null \
               || { echo "latest.json has no $key entry"; exit 1; }
           done
