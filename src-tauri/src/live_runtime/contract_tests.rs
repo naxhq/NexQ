@@ -182,7 +182,7 @@ fn getter_documents_and_the_brief_sheet_event() {
         at_ms: 1_699_999_000_000,
     };
     let one = sheet_to_contract(&sheet, 1_700_000_000_000);
-    let history = history_to_contract(&[past.clone()]);
+    let history = history_to_contract(std::slice::from_ref(&past));
     assert_contract!("brief_sheet", json!({"meeting_id": "m1", "hidden": false, "sheet": one, "history": history}));
     // `get_meeting_brief` returns the sheet itself, with the topics that are over under `history`
     assert_contract!("get_meeting_brief", sheet_with_history(&sheet, &[past], 1_700_000_000_000));
