@@ -13,6 +13,8 @@ pub mod embedder;
 mod eval;
 #[cfg(test)]
 mod eval_fusion;
+#[cfg(test)]
+mod eval_memory;
 pub mod fbank;
 pub mod fusion;
 pub mod live;
@@ -20,3 +22,4 @@ pub mod pipeline;
 pub mod post;
 pub mod session;
 pub mod timeline;
+pub mod voiceprint;
