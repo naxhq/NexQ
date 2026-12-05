@@ -1,6 +1,6 @@
 # Third-party notices
 
-NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software below. Each keeps its own license. This list covers the components added in 3.2.0 and 3.3.0. The full list of Rust dependencies is in `src-tauri/Cargo.lock`, and each crate's license is in its own package.
+NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software below. Each keeps its own license. This list covers the components added in 3.2.0 and 3.3.0, and the Linux build. The full list of Rust dependencies is in `src-tauri/Cargo.lock`, and each crate's license is in its own package.
 
 ## Included in the app
 
@@ -30,13 +30,10 @@ These are not part of the app. NexQ downloads each one only when you ask for it 
 | `toml_edit` | Adds NexQ to Codex's settings file without changing the rest of the file | MIT or Apache-2.0 | [toml-rs/toml](https://github.com/toml-rs/toml) |
 | `hyper-util` | Reads the system proxy setting and decides which requests use it | MIT | [hyperium/hyper-util](https://github.com/hyperium/hyper-util) |
 | `tokio-socks` | Connects through SOCKS5 proxies | MIT | [sticnarf/tokio-socks](https://github.com/sticnarf/tokio-socks) |
-<<<<<<< HEAD
 | `base64` | Encodes proxy sign-in details and other small pieces of data | MIT or Apache-2.0 | [marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
-=======
 | `icalendar` | Reads the calendar file behind a calendar link (Google, Outlook) | MIT or Apache-2.0 | [hoodie/icalendar-rs](https://github.com/hoodie/icalendar-rs) |
 | `rrule` | Works out the dates of repeating events | MIT or Apache-2.0 | [fmeringdal/rust-rrule](https://github.com/fmeringdal/rust-rrule) |
 | `chrono-tz` | Time zone rules, so an event shows at the right local time | MIT or Apache-2.0 | [chronotope/chrono-tz](https://github.com/chronotope/chrono-tz) |
->>>>>>> feat/hp-calendar
 
 ## Rust crates added in 3.3.0
 
@@ -50,11 +47,25 @@ These are not part of the app. NexQ downloads each one only when you ask for it 
 
 The `symphonia` crates are under the Mozilla Public License 2.0, a file-level license. NexQ uses them as published, without changes; their source code is at the repository above (tag v0.5.5) and the license text is at <https://www.mozilla.org/MPL/2.0/>.
 
+## Linux (beta) build
+
+The Linux build adds the Rust crates below, and its AppImage carries system libraries. NexQ uses them as published, without changes.
+
+| Crate | What NexQ uses it for | License | Source |
+|-------|-----------------------|---------|--------|
+| `pipewire`, `libspa`, `pipewire-sys`, `libspa-sys` (version 0.10.1) | Records what plays to your output device (the other side of the call) through PipeWire, by way of the `cpal` audio library | MIT | [pipewire-rs](https://gitlab.freedesktop.org/pipewire/pipewire-rs) |
+| `dbus-secret-service` (version 4.2.0) | Keeps your API keys in the Secret Service of your desktop (GNOME Keyring, KWallet, KeePassXC) | MIT or Apache-2.0 | [open-source-cooperative/dbus-secret-service](https://github.com/open-source-cooperative/dbus-secret-service) |
+| `dbus`, `libdbus-sys` (version 0.9.12 and 0.2.7) | Talks to the Secret Service over D-Bus (used by `dbus-secret-service`) | MIT or Apache-2.0 | [diwic/dbus-rs](https://github.com/diwic/dbus-rs) |
+| `hkdf`, `hmac`, `num`, `num-bigint`, `num-iter`, `num-rational` | Encrypt the key exchange with the Secret Service (used by `dbus-secret-service`) | MIT or Apache-2.0 | [RustCrypto/KDFs](https://github.com/RustCrypto/KDFs), [RustCrypto/MACs](https://github.com/RustCrypto/MACs) and [rust-num/num](https://github.com/rust-num/num) |
+| `system-deps`, `cfg-expr`, `target-lexicon`, `annotate-snippets`, `anstyle`, `unicode-width`, `cookie-factory` | Build-time helpers that find the PipeWire libraries and read their headers (used by `pipewire-sys` and `libspa-sys`) | MIT or Apache-2.0 | [gdesmott/system-deps](https://github.com/gdesmott/system-deps) and the crates' own pages on crates.io |
+
+The AppImage is built with `linuxdeploy`, which copies the shared libraries NexQ is linked against into the file, so it runs on systems that don't have them. Which ones it copies depends on the system it was built on; they can include the following. They keep their own licenses and NexQ does not change them: WebKitGTK (LGPL-2.1 and BSD), GTK 3, GLib and librsvg (LGPL-2.1 or later), libayatana-appindicator (LGPL-3.0), libdbus (AFL-2.1 or GPL-2.0 or later) and libpipewire (MIT). The ONNX Runtime library NexQ ships with every build (MIT) is in the AppImage, the `.deb` and the `.rpm` alike. The `.deb` and `.rpm` packages carry no other system library: they ask your system for PipeWire and D-Bus (`libpipewire-0.3-0` and `libdbus-1-3`, or `pipewire-libs` and `dbus-libs`). The source code of the LGPL libraries is available from your distribution and from each project: [webkitgtk.org](https://webkitgtk.org/), [gtk.org](https://www.gtk.org/) and [gitlab.gnome.org](https://gitlab.gnome.org/GNOME).
+
 ## License texts
 
 The texts below are copied word for word from each project's own license file, with its copyright line. The version in each heading is the one NexQ builds with. The app links to this file under **Settings > About > Open source licenses**.
 
-toml_edit, base64, arrayvec and lazy_static are offered under MIT or Apache-2.0. NexQ uses them under the MIT license, given here. The Apache-2.0 text is at <https://www.apache.org/licenses/LICENSE-2.0>.
+toml_edit, base64, arrayvec, lazy_static, dbus-secret-service and dbus are offered under MIT or Apache-2.0. NexQ uses them under the MIT license, given here. The Apache-2.0 text is at <https://www.apache.org/licenses/LICENSE-2.0>.
 
 ### Silero VAD 5.1.2 (MIT)
 
@@ -455,6 +466,91 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+```
+
+### pipewire-rs 0.10.1 (MIT)
+
+Source: <https://gitlab.freedesktop.org/pipewire/pipewire-rs>, file `LICENSE`. The same text covers `pipewire`, `libspa`, `pipewire-sys` and `libspa-sys`.
+
+```text
+Copyright The pipewire-rs Contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### dbus-secret-service 4.2.0 (MIT)
+
+Source: <https://github.com/open-source-cooperative/dbus-secret-service>, file `LICENSE-MIT`.
+
+```text
+Copyright (c) 2016 secret-service Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### dbus 0.9.12 (MIT)
+
+Source: <https://github.com/diwic/dbus-rs>, file `LICENSE-MIT`. The same text covers `libdbus-sys`.
+
+```text
+Copyright (c) 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### LibriSpeech speed-check clip (CC BY 4.0)
