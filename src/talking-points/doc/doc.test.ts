@@ -214,6 +214,13 @@ describe("Markdown import", () => {
     expect(stripHtml("a<b>b</b>c<!-- x -->d")).toBe("abcd");
   });
 
+  it("stripHtml leaves no tag behind when removing one joins the pieces of another", () => {
+    expect(stripHtml("<scr<b></b>ipt>x</scr<b></b>ipt>y")).not.toMatch(/<\/?script/i);
+    expect(stripHtml("<<b></b>script>alert(1)")).not.toContain("<script");
+    expect(stripHtml("<!<!-- -->-- x -->ok")).not.toContain("<!--");
+    expect(stripHtml("1 < 2 and 3 > 2")).toBe("1 < 2 and 3 > 2");
+  });
+
   it("finds a title", () => {
     expect(markdownTitle("intro\n\n## **Kick off** plan", "x")).toBe("Kick off plan");
     expect(markdownTitle("no heading", "fallback")).toBe("fallback");

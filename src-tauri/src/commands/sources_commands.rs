@@ -1286,7 +1286,7 @@ mod tests {
             EnvVar { name: "API_KEY".into(), value: None, secret: true },
             EnvVar { name: "MODE".into(), value: Some("ro".into()), secret: false },
         ]);
-        assert_eq!(secrets.len(), 1, "stdio ignores header rows: {secrets:?}");
+        assert_eq!(secrets.len(), 1, "stdio ignores header rows");
         assert!(!serde_json::to_string(&server).unwrap().contains("\"k\""));
     }
 

@@ -38,6 +38,17 @@ function decodeEntities(s: string): string {
 
 /** Removes comments, script/style/iframe bodies and every other tag; keeps their text. */
 export function stripHtml(src: string): string {
+  // One pass can leave a tag behind that its own removal just joined ("<scr<b>ipt>"), so go
+  // again until nothing changes. Every pass only removes text, so this ends.
+  let s = src;
+  for (;;) {
+    const next = stripHtmlOnce(s);
+    if (next === s) return s;
+    s = next;
+  }
+}
+
+function stripHtmlOnce(src: string): string {
   let s = src.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
   s = s.replace(/<(script|style|iframe|object|embed|noscript|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "");
   s = s.replace(/<(https?:\/\/[^>\s]+)>/gi, "$1");
