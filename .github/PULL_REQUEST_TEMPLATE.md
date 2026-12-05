@@ -23,6 +23,7 @@ Closes #
 
 - [ ] Windows
 - [ ] macOS (Apple Silicon)
+- [ ] Linux (x86_64)
 
 ## Screenshots / recordings
 
@@ -35,6 +36,6 @@ Closes #
 - [ ] `cargo test --lib` passes (in `src-tauri/`), if Rust changed
 - [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
 - [ ] `src/lib/types.ts` matches any changed Rust structs, and new commands have wrappers in `src/lib/ipc.ts`
-- [ ] Platform-specific code is gated with `#[cfg(target_os = "...")]` and the other platform still compiles
+- [ ] Platform-specific code is gated with `#[cfg(target_os = "...")]` and the other platforms still compile
 - [ ] User-facing docs updated (`docs/user-guide/`, README) if behavior changed
 - [ ] I did **not** bump versions, edit `CHANGELOG.md`, or create tags (maintainers handle releases)
