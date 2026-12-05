@@ -165,7 +165,7 @@ A short sheet that follows the conversation:
   - a **talking point** opens it in the talking points editor
 - **Earlier points**, folded away
 
-Nothing is cut off on screen: a long fact, topic or source name wraps onto more lines. If a fact was cut short when the brief was made, it ends with an ellipsis (...), and hovering it says so. Open its source to read the rest. Hover a source chip to see its full name, what it is and what a click does.
+Nothing is cut off on screen: a long fact, topic or source name wraps onto more lines, and the sheet keeps the whole text. Only a text of about 1,000 characters or more is cut, and it then ends with an ellipsis (...); hovering it says so, and its source has the rest. (Live answers are given a shorter form of each line, so the length of what you see does not change what they cost.) Hover a source chip to see its full name, what it is and what a click does.
 
 A source NexQ did not keep the origin of is shown as a plain dashed label, not a button, and its hover help says why.
 

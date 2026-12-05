@@ -67,7 +67,7 @@
     "openSource": "Abrir fuente: {{title}}",
     "now": "Ahora",
     "factsHeading": "De tu espacio de trabajo",
-    "cut": "Se acortó para que cupiera en el briefing. Abre la fuente para leer el resto.",
+    "cut": "Se acortó porque es muy largo. Abre la fuente para leer el resto.",
     "cutLabel": "Acortado"
   },
   "dialog": {
