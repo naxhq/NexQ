@@ -210,6 +210,9 @@ export interface SpeakerIdentity {
   source: SpeakerSource;
   color?: string;
   stats: SpeakerStats;
+  /** Set by speaker memory when the speaker is a person you named before. */
+  person_id?: string;
+  suggested_person_id?: string;
 }
 
 export interface SpeakerStats {
@@ -609,6 +612,80 @@ export interface SpeakersSetting {
   enabled: boolean;
   /** "Only on this PC": never ask an online service (Deepgram gets diarize=false). Default is "Best available". */
   localOnly: boolean;
+  /**
+   * "Recognize people I've named" (3.5.0): keeps a voice signature on this PC for each person you name, so
+   * the same voice is named again in later meetings. Off by default; a config saved before it reads as off.
+   */
+  recognizePeople: boolean;
+}
+
+// == SPEAKER MEMORY (people you have named) ==
+
+/** One row of Settings > People. */
+export interface PersonInfo {
+  id: string;
+  name: string;
+  color: string;
+  /** 2, 3... for people who share a name with an earlier person; null for the first. */
+  suffix: number | null;
+  meetings: number;
+  /** Start time of the last meeting the person was in. */
+  last_heard: string | null;
+  positive_prints: number;
+  seconds: number;
+}
+
+export interface PersonMeeting {
+  meeting_id: string;
+  title: string;
+  start_time: string;
+}
+
+export interface PersonRef {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** A person a speaker's name might mean ("Same Jack as in ...?"). */
+export interface PersonCandidate {
+  person_id: string;
+  name: string;
+  color: string;
+  /** How alike the voices are, 0 to 1; null when either has no voice signature. */
+  similarity: number | null;
+  last_meeting_title: string | null;
+  last_meeting_date: string | null;
+  meetings: number;
+}
+
+/** What a meeting's speaker is, as far as speaker memory knows. */
+export interface SpeakerPeople {
+  speaker_id: string;
+  person: PersonRef | null;
+  /** "John?": a possible person (a middling voice match). */
+  suggested: PersonRef | null;
+  match_score: number | null;
+  /** Named with a name several people share: pick one. */
+  pending: PersonCandidate[];
+}
+
+export interface PersonResolution {
+  enabled: boolean;
+  has_print: boolean;
+  candidates: PersonCandidate[];
+  auto_link: string | null;
+}
+
+/** How a rename teaches speaker memory. */
+export type PersonChoice =
+  | { kind: "auto" | "new" | "skip" }
+  | { kind: "person"; person_id: string };
+
+export interface RenameOutcome {
+  person_id: string | null;
+  created: boolean;
+  needs_choice: boolean;
 }
 
 // == GROQ CONFIG ==

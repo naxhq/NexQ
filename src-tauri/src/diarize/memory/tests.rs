@@ -827,3 +827,27 @@ fn the_screens_get_scores_and_names_never_the_numbers_of_a_voice() {
     }
     assert!(!has_number_list(&serde_json::from_str(&shown).unwrap()));
 }
+
+// ---------------------------------------------------------------- colors
+
+fn color_of(conn: &Connection, meeting: &str, key: &str) -> Option<String> {
+    conn.query_row("SELECT color FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting, key], |r| r.get(0)).unwrap()
+}
+
+#[test]
+fn a_linked_speaker_has_the_color_of_its_person_across_a_save_a_merge_and_a_forget() {
+    let conn = db();
+    let john = known_person(&conn, "John", 0.0, "m0");
+    let jon = known_person(&conn, "Jon", 100.0, "m0");
+    assert_ne!(john.color, jon.color, "the first two people differ");
+    put_print(&conn, "m1", "them:S1", 4.0);
+    reconcile(&conn, "m1", &matching()).unwrap();
+    assert_eq!(color_of(&conn, "m1", "them:S1"), Some(john.color.clone()));
+    save(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    assert_eq!(color_of(&conn, "m1", "them:S1"), Some(john.color.clone()), "the frontend's own color does not win");
+    assert!(merge_people(&conn, &john.id, &jon.id).unwrap());
+    assert_eq!(color_of(&conn, "m1", "them:S1"), Some(jon.color.clone()));
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().0, "Jon", "the merged meetings take the name too");
+    assert!(forget_person(&conn, &jon.id).unwrap());
+    assert_eq!(color_of(&conn, "m1", "them:S1"), None, "back to the tag's color");
+}

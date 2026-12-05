@@ -170,6 +170,21 @@ export function onMeetingTitleChanged(
   return listen<MeetingTitleChangedEvent>("meeting_title_changed", (e) => handler(e.payload));
 }
 
+/**
+ * A meeting's speakers changed behind the screen's back: speaker memory named or suggested a person after
+ * the meeting, a person was renamed, merged or forgotten. `meeting_id` is empty when no single meeting is meant.
+ */
+export function onMeetingSpeakersUpdated(
+  handler: (event: { meeting_id?: string }) => void
+): Promise<UnlistenFn> {
+  return listen<{ meeting_id?: string }>("meeting_speakers_updated", (e) => handler(e.payload ?? {}));
+}
+
+/** People were renamed, merged or forgotten (speaker memory). */
+export function onPeopleChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("people_changed", () => handler());
+}
+
 // == MODEL DOWNLOAD EVENTS ==
 
 export function onModelDownloadProgress(

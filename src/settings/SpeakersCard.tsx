@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useModelDownload } from "../hooks/useModelDownload";
 import { useT } from "../i18n";
-import { getSpeakerModelStatus } from "../lib/ipc";
+import { forgetEveryone, getSpeakerModelStatus, listPeople } from "../lib/ipc";
 import { LOCAL_SPEAKERS_AVAILABLE, chooseSpeakerMethod, type SpeakerMethod } from "../lib/speakerMethod";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { skipYouStt } from "../lib/audioMode";
-import { Button, Segmented, SettingRow, Switch, Tooltip } from "../ui";
+import { Button, ConfirmDialog, Segmented, SettingRow, Switch, Tooltip } from "../ui";
+import { showToast } from "../stores/toastStore";
 import type { SpeakerModelStatus } from "../lib/types";
 
 /** What the voice model is, said once: its name, terms, training data and cost. */
@@ -36,6 +37,8 @@ export function SpeakersCard() {
   const [model, setModel] = useState<SpeakerModelStatus | null>(null);
   // Whether the voice model's status could be read at all: without it there is no size to show.
   const [readFailed, setReadFailed] = useState(false);
+  // How many people are remembered when "Recognize people" is switched off: the person decides to keep or forget them.
+  const [rememberedOnOff, setRememberedOnOff] = useState<number | null>(null);
 
   const refresh = useCallback(() => {
     getSpeakerModelStatus()
@@ -78,6 +81,27 @@ export function SpeakersCard() {
       const next = chooseSpeakerMethod({ enabled, localOnly: speakers.localOnly, provider, deepgramModel, modelReady });
       if (next.kind === "needs_model") start();
     }
+  };
+
+  // Remembering voices needs the voice model on this PC (also beside Deepgram, which names the lines itself)
+  // and an engine NexQ listens to. Without them the switch cannot be turned on, and says why.
+  const engineOutOfReach = method.kind === "unavailable";
+  const needsModel = !engineOutOfReach && !modelReady;
+  const memoryBlocked = !LOCAL_SPEAKERS_AVAILABLE || engineOutOfReach || needsModel;
+
+  const toggleMemory = (on: boolean) => {
+    setSpeakers({ recognizePeople: on });
+    if (on) return;
+    listPeople()
+      .then((list) => {
+        if (Array.isArray(list) && list.length > 0) setRememberedOnOff(list.length);
+      })
+      .catch(() => {});
+  };
+
+  const forgetAll = () => {
+    setRememberedOnOff(null);
+    forgetEveryone().catch(() => showToast(t("people.failed"), "error"));
   };
 
   const choose = (next: How) => {
@@ -142,6 +166,38 @@ export function SpeakersCard() {
             </SettingRow>
           )}
 
+          <SettingRow
+            label={t("people.switchLabel")}
+            description={t("people.switchDescription")}
+            help={{ body: t("people.switchHelp"), defaultValue: t("speakers.off") }}
+            disabled={memoryBlocked && !speakers.recognizePeople}
+            disabledReason={
+              speakers.recognizePeople || !memoryBlocked
+                ? undefined
+                : engineOutOfReach
+                  ? t("people.reasonEngine")
+                  : needsModel && model
+                    ? t("people.reasonModel", { size })
+                    : undefined
+            }
+          >
+            <div className="flex items-center gap-2">
+              {needsModel && method.kind !== "needs_model" && model && !busy && !speakers.recognizePeople && (
+                <Tooltip content={t("speakers.downloadHelp", { size })}>
+                  <Button size="sm" variant="quiet" onClick={start}>
+                    {status === "error" ? t("speakers.tryAgain") : t("speakers.download")}
+                  </Button>
+                </Tooltip>
+              )}
+              <Switch
+                checked={speakers.recognizePeople}
+                onChange={toggleMemory}
+                disabled={memoryBlocked && !speakers.recognizePeople}
+                aria-label={t("people.switchLabel")}
+              />
+            </div>
+          </SettingRow>
+
           {line && (
             <div className="flex flex-wrap items-center gap-2 pb-2">
               <p role="status" data-testid="speakers-status" className="ui-meta text-muted-foreground">
@@ -178,6 +234,17 @@ export function SpeakersCard() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={rememberedOnOff !== null}
+        title={t("people.offTitle")}
+        body={t("people.offBody", { count: rememberedOnOff ?? 0 })}
+        confirmLabel={t("people.offForget")}
+        cancelLabel={t("people.offKeep")}
+        tone="danger"
+        onConfirm={forgetAll}
+        onCancel={() => setRememberedOnOff(null)}
+      />
     </section>
   );
 }

@@ -153,7 +153,8 @@ fn all_people(conn: &Connection) -> rusqlite::Result<Vec<Person>> {
 }
 
 /// A color for a new person named `name`: not the color of another person with
-/// that name, and preferably not one of the people already in this meeting.
+/// that name, and preferably not one of the people already in this meeting, then
+/// the least used one.
 pub fn pick_color(conn: &Connection, name: &str, meeting_id: Option<&str>) -> rusqlite::Result<String> {
     let same_name: HashSet<String> = all_people(conn)?.into_iter().filter(|p| p.name.eq_ignore_ascii_case(name.trim())).map(|p| p.color).collect();
     let mut in_meeting: HashSet<String> = HashSet::new();
@@ -163,7 +164,12 @@ pub fn pick_color(conn: &Connection, name: &str, meeting_id: Option<&str>) -> ru
             in_meeting.insert(c?);
         }
     }
-    let free = |avoid: &dyn Fn(&str) -> bool| PERSON_COLORS.iter().find(|c| !avoid(c)).map(|c| c.to_string());
+    // Of the colors that are allowed, the one fewest people have (the first on a tie), so the palette is used evenly.
+    let mut used: HashMap<String, usize> = HashMap::new();
+    for p in all_people(conn)? {
+        *used.entry(p.color).or_insert(0) += 1;
+    }
+    let free = |avoid: &dyn Fn(&str) -> bool| PERSON_COLORS.iter().filter(|c| !avoid(c)).min_by_key(|c| used.get(**c).copied().unwrap_or(0)).map(|c| c.to_string());
     Ok(free(&|c| same_name.contains(c) || in_meeting.contains(c))
         .or_else(|| free(&|c| same_name.contains(c)))
         .unwrap_or_else(|| PERSON_COLORS[(same_name.len() + in_meeting.len()) % PERSON_COLORS.len()].to_string()))
@@ -444,8 +450,8 @@ fn link(conn: &Connection, meeting_id: &str, speaker_id: &str, person: &Person, 
         conn.execute("UPDATE meeting_speakers SET display_name = ?3 WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id, person.name])?;
     }
     conn.execute(
-        "UPDATE meeting_speakers SET person_id = ?3, suggested_person_id = NULL WHERE meeting_id = ?1 AND speaker_id = ?2",
-        params![meeting_id, speaker_id, person.id],
+        "UPDATE meeting_speakers SET person_id = ?3, suggested_person_id = NULL, color = ?4 WHERE meeting_id = ?1 AND speaker_id = ?2",
+        params![meeting_id, speaker_id, person.id, person.color],
     )?;
     if let Some(print) = print {
         add_positive(conn, &person.id, Some(meeting_id), &print)?;
@@ -466,7 +472,7 @@ fn unlink(conn: &Connection, meeting_id: &str, speaker_id: &str, teach: bool) ->
         }
     }
     conn.execute(
-        "UPDATE meeting_speakers SET person_id = NULL, suggested_person_id = NULL, match_score = NULL WHERE meeting_id = ?1 AND speaker_id = ?2",
+        "UPDATE meeting_speakers SET person_id = NULL, suggested_person_id = NULL, match_score = NULL, color = NULL WHERE meeting_id = ?1 AND speaker_id = ?2",
         params![meeting_id, speaker_id],
     )?;
     Ok(())
@@ -607,8 +613,8 @@ pub fn reconcile(conn: &Connection, meeting_id: &str, options: &Options) -> rusq
             match m.band {
                 voiceprint::Band::High => {
                     tx.execute(
-                        "UPDATE meeting_speakers SET display_name = ?3, person_id = ?4, match_score = ?5, suggested_person_id = NULL WHERE meeting_id = ?1 AND speaker_id = ?2",
-                        params![meeting_id, key, person.name, person.id, m.score],
+                        "UPDATE meeting_speakers SET display_name = ?3, person_id = ?4, match_score = ?5, suggested_person_id = NULL, color = ?6 WHERE meeting_id = ?1 AND speaker_id = ?2",
+                        params![meeting_id, key, person.name, person.id, m.score, person.color],
                     )?;
                 }
                 voiceprint::Band::Mid => {
@@ -781,8 +787,16 @@ pub fn merged_row(incoming_name: &str, kept: Option<&Kept>) -> (String, Option<S
 
 /// After the replacing save: speakers whose link ended because the user typed another name teach the old person a reject.
 pub fn finish_saved_links(conn: &Connection, meeting_id: &str, before: &HashMap<String, (String, Kept)>, teach: bool) -> rusqlite::Result<()> {
-    if before.is_empty() || !teach {
-        return Ok(()); // nothing was linked, or speaker memory is off and nothing is stored
+    if before.is_empty() {
+        return Ok(()); // nothing was linked (or the database has no link columns)
+    }
+    // The saved rows carry the frontend's color: a linked speaker keeps the color of its person.
+    conn.execute(
+        "UPDATE meeting_speakers SET color = (SELECT color FROM people WHERE id = meeting_speakers.person_id) WHERE meeting_id = ?1 AND person_id IS NOT NULL",
+        params![meeting_id],
+    )?;
+    if !teach {
+        return Ok(()); // speaker memory is off: the link ended and nothing is stored
     }
     let now = rows_of(conn, meeting_id)?;
     for (key, (_, kept)) in before {
@@ -909,8 +923,8 @@ pub fn rename_person(conn: &Connection, person_id: &str, name: &str) -> rusqlite
     Ok(changed > 0)
 }
 
-/// Merges `from` into `into`: the prints and the links move, `from` goes. Meeting
-/// names of `from` stay as they were.
+/// Merges `from` into `into`: the prints and the links move (the meetings of `from` take
+/// the name and color of `into`), `from` goes.
 pub fn merge_people(conn: &Connection, from: &str, into: &str) -> rusqlite::Result<bool> {
     if from == into || person_by_id(conn, from)?.is_none() || person_by_id(conn, into)?.is_none() {
         return Ok(false);
@@ -926,7 +940,9 @@ pub fn merge_people(conn: &Connection, from: &str, into: &str) -> rusqlite::Resu
             add_positive(&tx, into, meeting.as_deref(), &Voiceprint { embedding, seconds: seconds as f32 })?;
         }
     }
-    tx.execute("UPDATE meeting_speakers SET person_id = ?2 WHERE person_id = ?1", params![from, into])?;
+    // The meetings of `from` now say who they are: the name and the color of `into`.
+    let target = person_by_id(&tx, into)?.expect("checked above");
+    tx.execute("UPDATE meeting_speakers SET person_id = ?2, display_name = ?3, color = ?4 WHERE person_id = ?1", params![from, into, target.name, target.color])?;
     tx.execute("UPDATE meeting_speakers SET suggested_person_id = ?2 WHERE suggested_person_id = ?1", params![from, into])?;
     tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![from])?;
     tx.execute("DELETE FROM people WHERE id = ?1", params![from])?;
@@ -939,7 +955,7 @@ pub fn merge_people(conn: &Connection, from: &str, into: &str) -> rusqlite::Resu
 pub fn forget_person(conn: &Connection, person_id: &str) -> rusqlite::Result<bool> {
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![person_id])?;
-    tx.execute("UPDATE meeting_speakers SET person_id = NULL, match_score = NULL WHERE person_id = ?1", params![person_id])?;
+    tx.execute("UPDATE meeting_speakers SET person_id = NULL, match_score = NULL, color = NULL WHERE person_id = ?1", params![person_id])?;
     tx.execute("UPDATE meeting_speakers SET suggested_person_id = NULL, match_score = NULL WHERE suggested_person_id = ?1", params![person_id])?;
     let gone = tx.execute("DELETE FROM people WHERE id = ?1", params![person_id])?;
     tx.commit()?;
@@ -953,6 +969,7 @@ pub fn forget_everyone(conn: &Connection) -> rusqlite::Result<()> {
     tx.execute("DELETE FROM voiceprints", [])?;
     tx.execute("DELETE FROM meeting_speaker_prints", [])?;
     tx.execute("DELETE FROM people", [])?;
+    tx.execute("UPDATE meeting_speakers SET color = NULL WHERE person_id IS NOT NULL", [])?;
     tx.execute("UPDATE meeting_speakers SET person_id = NULL, suggested_person_id = NULL, match_score = NULL WHERE person_id IS NOT NULL OR suggested_person_id IS NOT NULL OR match_score IS NOT NULL", [])?;
     tx.commit()
 }

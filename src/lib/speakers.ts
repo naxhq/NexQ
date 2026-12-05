@@ -7,13 +7,14 @@
 import type { DeepgramConfig, MeetingAudioConfig, SpeakersSetting } from "./types";
 
 /** Off until the person turns it on: telling speakers apart is opt-in. */
-export const DEFAULT_SPEAKERS: SpeakersSetting = { enabled: false, localOnly: false };
+export const DEFAULT_SPEAKERS: SpeakersSetting = { enabled: false, localOnly: false, recognizePeople: false };
 
 /** A saved value read as a setting; `null` when there is none (a config saved before 3.4.0). */
 export function readSpeakers(value: unknown): SpeakersSetting | null {
   if (!value || typeof value !== "object") return null;
   const v = value as Partial<SpeakersSetting>;
-  return { enabled: v.enabled === true, localOnly: v.localOnly === true };
+  // `recognizePeople` came with 3.5.0: a config saved before it reads as off.
+  return { enabled: v.enabled === true, localOnly: v.localOnly === true, recognizePeople: v.recognizePeople === true };
 }
 
 /**
@@ -46,7 +47,7 @@ export function migrateSpeakers(
 ): SpeakersSetting {
   const themUsesNova = audio?.them?.stt_provider === "deepgram" && isDeepgramNova(deepgram?.model);
   const diarize = deepgram?.diarize ?? true;
-  return { enabled: themUsesNova && diarize === true, localOnly: false };
+  return { enabled: themUsesNova && diarize === true, localOnly: false, recognizePeople: false };
 }
 
 /**
@@ -68,4 +69,12 @@ export function localDiarizationWanted(
   if (!speakers.enabled) return false;
   if (FUSE_WITH_DEEPGRAM || speakers.localOnly) return true;
   return !(provider === "deepgram" && isDeepgramNova(deepgramModel));
+}
+
+/**
+ * Whether the backend keeps voice signatures and names returning voices: speakers are on and the person
+ * turned "Recognize people I've named" on. It never runs while speakers are off.
+ */
+export function speakerMemoryWanted(speakers: SpeakersSetting): boolean {
+  return speakers.enabled && speakers.recognizePeople;
 }

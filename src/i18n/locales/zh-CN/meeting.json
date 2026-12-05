@@ -276,6 +276,21 @@
     "systemAudio": "系统音频",
     "emptyTitle": "没有说话人数据",
     "emptyBody": "使用说话人分离的会议结束后，会显示说话人数据",
-    "header_other": "{{count}} 位说话人"
+    "header_other": "{{count}} 位说话人",
+    "people": {
+      "maybe": "{{name}}？",
+      "maybeHelp": "这个声音接近 {{name}}，但还不足以确定。",
+      "yes": "是的，是 {{name}}",
+      "no": "不，不是 {{name}}",
+      "recognized": "根据 NexQ 记住的声音命名。如果不对，请重命名。",
+      "same": "和“{{meeting}}”中的 {{name}} 是同一个人吗？",
+      "sameBefore": "和之前的 {{name}} 是同一个人吗？",
+      "candidateHelp": "把这位说话人关联到 {{name}}。之后他的声音会帮助自动命名。",
+      "candidateMeta": "{{meeting}}，{{date}}",
+      "newPerson": "新的人",
+      "newPersonHelp": "这是另一个 {{name}}。将添加一个新的人。",
+      "which": "是哪位 {{name}}？",
+      "dismiss": "取消重命名"
+    }
   }
 }

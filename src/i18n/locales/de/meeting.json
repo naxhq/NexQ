@@ -282,6 +282,21 @@
     "emptyTitle": "Keine Sprecherdaten",
     "emptyBody": "Sprecherdaten erscheinen nach Meetings mit Sprechertrennung",
     "header_one": "{{count}} Sprecher",
-    "header_other": "{{count}} Sprecher"
+    "header_other": "{{count}} Sprecher",
+    "people": {
+      "maybe": "{{name}}?",
+      "maybeHelp": "Diese Stimme ähnelt {{name}}, aber nicht genug, um sicher zu sein.",
+      "yes": "Ja, das ist {{name}}",
+      "no": "Nein, das ist nicht {{name}}",
+      "recognized": "Anhand einer gemerkten Stimme benannt. Benennen Sie um, falls das nicht stimmt.",
+      "same": "Ist das {{name}} aus {{meeting}}?",
+      "sameBefore": "Ist das {{name}} von früher?",
+      "candidateHelp": "Diesen Sprecher mit {{name}} verknüpfen. Die Stimme hilft dann, die Person beim nächsten Mal zu benennen.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "Neue Person",
+      "newPersonHelp": "Das ist eine andere Person namens {{name}}. Eine neue Person wird angelegt.",
+      "which": "Welche Person heißt {{name}}?",
+      "dismiss": "Umbenennen abbrechen"
+    }
   }
 }

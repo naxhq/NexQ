@@ -3,7 +3,7 @@ import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, Transcr
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -516,6 +516,23 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       .catch(() => {});
     return () => { cancelled = true; unlisten?.(); };
   }, [meetingId, handleTitleChanged]);
+
+  // Speaker memory named or suggested a person (after the meeting, or from a rename elsewhere): the open
+  // meeting's speakers follow, so the Speakers and Transcript tabs show the new names and colors.
+  useEffect(() => {
+    if (isDemoActive) return;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onMeetingSpeakersUpdated((e) => {
+      if (e.meeting_id && e.meeting_id !== meetingId) return;
+      getMeeting(meetingId)
+        .then((fresh) => setMeeting((prev) => (prev && prev.id === fresh.id ? { ...prev, speakers: fresh.speakers } : prev)))
+        .catch(() => {});
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, isDemoActive]);
 
   // A summary written by itself after the meeting, or a clean-up that removed its recording or
   // transcript (or the meeting): the open view follows instead of showing the old state.

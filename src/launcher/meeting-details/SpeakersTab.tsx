@@ -1,14 +1,22 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import type { Meeting, SpeakerIdentity } from "../../lib/types";
-import { Users, Mic, Volume2, Check, X, Pencil } from "lucide-react";
+import { Users, Mic, Volume2, Check, X, Pencil, UserCheck } from "lucide-react";
 import { formatDurationLong } from "../../lib/utils";
 import { effectiveSegments, effectiveText } from "../../lib/transcriptText";
 import { SpeakerTimeline } from "./SpeakerTimeline";
-import i18n, { useT, formatNumber } from "../../i18n";
-import { Tooltip } from "../../ui";
+import i18n, { useT, formatNumber, formatDate } from "../../i18n";
+import { Button, IconButton, Tooltip } from "../../ui";
 import { FIXED_SPEAKER_NAMES, remoteSpeakerDisplayName, speakerDisplayName } from "../../lib/displayNames";
 import { defaultRemoteSpeakerName, effectiveSpeakerKey, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
-import { renameSpeaker } from "../../lib/ipc";
+import {
+  confirmSpeakerSuggestion,
+  getMeetingPeople,
+  rejectSpeakerSuggestion,
+  renameSpeaker,
+  renameSpeakerAs,
+  resolvePersonForName,
+} from "../../lib/ipc";
+import type { PersonCandidate, SpeakerPeople } from "../../lib/types";
 import { showToast } from "../../stores/toastStore";
 
 interface SpeakersTabProps {
@@ -42,14 +50,70 @@ function talkTimePercent(speaker: SpeakerIdentity, allSpeakers: SpeakerIdentity[
   return Math.round(((speaker.stats?.talk_time_ms ?? 0) / total) * 100);
 }
 
+/** A question about who a named speaker is: the people who share the name. */
+interface PersonPrompt {
+  name: string;
+  candidates: PersonCandidate[];
+  /** The name is typed but not saved yet (it is saved when a choice is made). */
+  fresh: boolean;
+}
+
 interface SpeakerRowProps {
   speaker: SpeakerIdentity;
   color: string;
   allSpeakers: SpeakerIdentity[];
   onRename: (id: string, newName: string) => void;
+  /** What speaker memory knows about this speaker (a person, a "John?" suggestion). */
+  people?: SpeakerPeople;
+  prompt?: PersonPrompt | null;
+  onConfirmSuggestion: (id: string) => void;
+  onRejectSuggestion: (id: string) => void;
+  onChoosePerson: (id: string, prompt: PersonPrompt, choice: PersonCandidate | "new") => void;
+  onDismissPrompt: (id: string) => void;
 }
 
-function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) {
+/** "Same Jack as in Sync?": one button per person with that name, and a new person. */
+function PersonPromptBox({ id, prompt, onChoose, onDismiss }: { id: string; prompt: PersonPrompt; onChoose: SpeakerRowProps["onChoosePerson"]; onDismiss: (id: string) => void }) {
+  const t = useT("meeting");
+  const only = prompt.candidates.length === 1 ? prompt.candidates[0] : null;
+  const question = only
+    ? only.last_meeting_title
+      ? t("speakersTab.people.same", { name: prompt.name, meeting: only.last_meeting_title })
+      : t("speakersTab.people.sameBefore", { name: prompt.name })
+    : t("speakersTab.people.which", { name: prompt.name });
+  return (
+    <div role="group" aria-label={question} className="mt-1.5 rounded-lg border border-border/30 bg-secondary/20 px-2.5 py-2" data-testid="person-prompt">
+      <p className="text-[11px] text-foreground">{question}</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        {prompt.candidates.map((c) => (
+          <Tooltip key={c.person_id} content={t("speakersTab.people.candidateHelp", { name: c.name })}>
+            <Button size="sm" variant="quiet" onClick={() => onChoose(id, prompt, c)}>
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c.color }} aria-hidden="true" />
+              <span>{c.name}</span>
+              {c.last_meeting_title && c.last_meeting_date && (
+                <span className="text-muted-foreground">
+                  {t("speakersTab.people.candidateMeta", { meeting: c.last_meeting_title, date: formatDate(c.last_meeting_date) })}
+                </span>
+              )}
+            </Button>
+          </Tooltip>
+        ))}
+        <Tooltip content={t("speakersTab.people.newPersonHelp", { name: prompt.name })}>
+          <Button size="sm" variant="quiet" onClick={() => onChoose(id, prompt, "new")}>
+            {t("speakersTab.people.newPerson")}
+          </Button>
+        </Tooltip>
+        <Tooltip content={t("speakersTab.people.dismiss")}>
+          <IconButton aria-label={t("speakersTab.people.dismiss")} onClick={() => onDismiss(id)}>
+            <X className="h-3 w-3" />
+          </IconButton>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}
+
+function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onConfirmSuggestion, onRejectSuggestion, onChoosePerson, onDismissPrompt }: SpeakerRowProps) {
   const t = useT("meeting");
   // The saved name is English for the built-in and numbered speakers; the UI language shows its own text
   // until the person types a name. The rename field starts with, and compares against, what is shown.
@@ -147,6 +211,40 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
         ) : (
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-medium text-foreground">{shownName}</span>
+            {people?.person && people.match_score != null && (
+              <Tooltip content={t("speakersTab.people.recognized")}>
+                <span className="text-muted-foreground/60" data-testid="speaker-recognized">
+                  <UserCheck className="h-3 w-3" aria-label={t("speakersTab.people.recognized")} />
+                </span>
+              </Tooltip>
+            )}
+            {people?.suggested && !people.person && (
+              <span className="ml-1 inline-flex items-center gap-0.5" data-testid="speaker-suggestion">
+                <Tooltip content={t("speakersTab.people.maybeHelp", { name: people.suggested.name })}>
+                  <span className="rounded px-1 text-[11px] font-medium" style={{ color: people.suggested.color }}>
+                    {t("speakersTab.people.maybe", { name: people.suggested.name })}
+                  </span>
+                </Tooltip>
+                <Tooltip content={t("speakersTab.people.yes", { name: people.suggested.name })}>
+                  <button
+                    onClick={() => onConfirmSuggestion(speaker.id)}
+                    className="rounded p-0.5 text-success hover:bg-success/10 cursor-pointer"
+                    aria-label={t("speakersTab.people.yes", { name: people.suggested.name })}
+                  >
+                    <Check className="h-3 w-3" />
+                  </button>
+                </Tooltip>
+                <Tooltip content={t("speakersTab.people.no", { name: people.suggested.name })}>
+                  <button
+                    onClick={() => onRejectSuggestion(speaker.id)}
+                    className="rounded p-0.5 text-muted-foreground hover:bg-secondary cursor-pointer"
+                    aria-label={t("speakersTab.people.no", { name: people.suggested.name })}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Tooltip>
+              </span>
+            )}
             {!isFixed && (
               <Tooltip content={t("speakersTab.rename", { name: shownName })}>
                 <button
@@ -160,6 +258,8 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
             )}
           </div>
         )}
+
+        {prompt && <PersonPromptBox id={speaker.id} prompt={prompt} onChoose={onChoosePerson} onDismiss={onDismissPrompt} />}
 
         {/* History hint */}
         {originalLabel && !isEditing && speaker.display_name !== speaker.id && (!remoteTag || speaker.display_name !== defaultRemoteSpeakerName(remoteTag)) && (
@@ -258,24 +358,116 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
   const saving = useRef(new Set<string>());
   const meetingId = meeting.id;
 
+  // What speaker memory knows (people, "John?" suggestions, names that need a choice). Empty when it is off.
+  const [people, setPeople] = useState<Record<string, SpeakerPeople>>({});
+  // Questions about a name typed here ("Same Jack as in Sync?"), and the ones the person closed.
+  const [prompts, setPrompts] = useState<Record<string, PersonPrompt>>({});
+  const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+
+  const loadPeople = useCallback(() => {
+    if (!persist) return;
+    getMeetingPeople(meetingId)
+      .then((list) => setPeople(Object.fromEntries((Array.isArray(list) ? list : []).map((p) => [p.speaker_id, p]))))
+      .catch(() => {});
+  }, [meetingId, persist]);
+  useEffect(loadPeople, [loadPeople]);
+
+  // The open meeting's speakers changed (a match after the meeting, a confirm, a merge): names and colors follow.
+  useEffect(() => {
+    const stored = meeting.speakers;
+    if (!stored || stored.length === 0) return;
+    const byId = new Map(stored.map((s) => [s.id, s]));
+    setSpeakersState((prev) =>
+      prev.map((s) => {
+        const next = byId.get(s.id);
+        return next && (next.display_name !== s.display_name || next.color !== s.color) ? { ...s, display_name: next.display_name, color: next.color } : s;
+      }),
+    );
+    loadPeople();
+  }, [meeting.speakers, loadPeople]);
+
+  const finishRename = useCallback(
+    (id: string, newName: string) => {
+      setSpeakersState((prev) => prev.map((s) => (s.id === id ? { ...s, display_name: newName } : s)));
+      onSpeakerRenamed?.(id, newName);
+      loadPeople();
+    },
+    [onSpeakerRenamed, loadPeople],
+  );
+
   const handleRename = useCallback((id: string, newName: string) => {
     const key = JSON.stringify([id, newName]);
     if (saving.current.has(key)) return;
     saving.current.add(key);
-    const saved = persist ? renameSpeaker(meetingId, id, newName) : Promise.resolve();
-    saved
-      .then(() => {
-        setSpeakersState((prev) =>
-          prev.map((s) => (s.id === id ? { ...s, display_name: newName } : s))
-        );
-        onSpeakerRenamed?.(id, newName);
-      })
+    const save = async () => {
+      if (!persist) return finishRename(id, newName);
+      // With speaker memory on, a name other people share is asked about before it is saved.
+      let resolution = null;
+      try {
+        resolution = await resolvePersonForName(meetingId, id, newName);
+      } catch {
+        // not available (speaker memory is off or this is not the app): a plain rename
+      }
+      if (resolution?.enabled && resolution.has_print && !resolution.auto_link && resolution.candidates.length > 0) {
+        setPrompts((prev) => ({ ...prev, [id]: { name: newName, candidates: resolution.candidates, fresh: true } }));
+        return;
+      }
+      await renameSpeaker(meetingId, id, newName);
+      finishRename(id, newName);
+    };
+    save()
       .catch((err) => {
         console.error("[SpeakersTab] Failed to save the speaker name:", err);
         showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
       })
       .finally(() => saving.current.delete(key));
-  }, [meetingId, persist, onSpeakerRenamed]);
+  }, [meetingId, persist, finishRename]);
+
+  const closePrompt = useCallback((id: string) => {
+    setPrompts((prev) => {
+      const rest = { ...prev };
+      delete rest[id];
+      return rest;
+    });
+    setDismissed((prev) => ({ ...prev, [id]: true }));
+  }, []);
+
+  const handleChoosePerson = useCallback(
+    (id: string, prompt: PersonPrompt, choice: PersonCandidate | "new") => {
+      renameSpeakerAs(meetingId, id, prompt.name, choice === "new" ? { kind: "new" } : { kind: "person", person_id: choice.person_id })
+        .then(() => {
+          closePrompt(id);
+          finishRename(id, prompt.name);
+        })
+        .catch((err) => {
+          console.error("[SpeakersTab] Failed to link the speaker to a person:", err);
+          showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
+        });
+    },
+    [meetingId, finishRename, closePrompt],
+  );
+
+  const handleConfirmSuggestion = useCallback(
+    (id: string) => {
+      const name = people[id]?.suggested?.name;
+      confirmSpeakerSuggestion(meetingId, id)
+        .then(() => {
+          if (name) finishRename(id, name);
+          else loadPeople();
+        })
+        .catch(() => showToast(i18n.t("meeting:container.speakerSaveFailed"), "error"));
+    },
+    [meetingId, people, finishRename, loadPeople],
+  );
+
+  const handleRejectSuggestion = useCallback(
+    (id: string) => {
+      rejectSpeakerSuggestion(meetingId, id)
+        .then(loadPeople)
+        .catch(() => showToast(i18n.t("meeting:container.speakerSaveFailed"), "error"));
+    },
+    [meetingId, loadPeople],
+  );
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(
@@ -323,15 +515,31 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
         {t("speakersTab.header", { count: speakersState.length })}
       </div>
       <div className="space-y-0.5">
-        {speakersState.map((speaker, i) => (
-          <SpeakerRow
-            key={speaker.id}
-            speaker={speaker}
-            color={speaker.color ?? speakerColorFor(i)}
-            allSpeakers={speakersState}
-            onRename={handleRename}
-          />
-        ))}
+        {speakersState.map((speaker, i) => {
+          const known = people[speaker.id];
+          // A name typed here that needs a choice, or a saved one (from the overlay) that does.
+          const prompt: PersonPrompt | null =
+            prompts[speaker.id] ??
+            (known?.pending?.length && !dismissed[speaker.id]
+              ? { name: speaker.display_name, candidates: known.pending, fresh: false }
+              : null);
+          return (
+            <SpeakerRow
+              key={speaker.id}
+              speaker={speaker}
+              // A person keeps one color in every meeting.
+              color={known?.person?.color ?? speaker.color ?? speakerColorFor(i)}
+              allSpeakers={speakersState}
+              onRename={handleRename}
+              people={known}
+              prompt={prompt}
+              onConfirmSuggestion={handleConfirmSuggestion}
+              onRejectSuggestion={handleRejectSuggestion}
+              onChoosePerson={handleChoosePerson}
+              onDismissPrompt={closePrompt}
+            />
+          );
+        })}
       </div>
     </div>
   );

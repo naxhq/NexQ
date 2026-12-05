@@ -49,7 +49,7 @@ import {
 import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
-import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, withDerivedDiarize } from "../lib/speakers";
+import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, speakerMemoryWanted, withDerivedDiarize } from "../lib/speakers";
 import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig } from "../lib/freshInstall";
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
@@ -260,9 +260,13 @@ function pushLocalDiarization(state: {
 }): void {
   const provider = state.meetingAudioConfig?.them?.stt_provider ?? state.sttProvider;
   const wanted = localDiarizationWanted(state.speakers, provider, state.deepgramConfig.model);
-  import("../lib/ipc").then(({ setLocalDiarization }) =>
-    setLocalDiarization(wanted).catch((e) => console.warn("[configStore] Failed to update speakers on the backend:", e)),
-  );
+  import("../lib/ipc").then(({ setLocalDiarization, setSpeakerMemory }) => {
+    setLocalDiarization(wanted).catch((e) => console.warn("[configStore] Failed to update speakers on the backend:", e));
+    // Speaker memory rides along: it never runs while speakers are off.
+    setSpeakerMemory?.(speakerMemoryWanted(state.speakers))?.catch((e) =>
+      console.warn("[configStore] Failed to update speaker memory on the backend:", e),
+    );
+  });
 }
 
 function pushMeetingDetection(config: MeetingDetectionConfig): void {

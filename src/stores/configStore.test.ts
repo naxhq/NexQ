@@ -1090,6 +1090,33 @@ describe("configStore: speakers and the voice model on this PC", () => {
     await vi.waitFor(() => expect(pushedSwitch().slice(-1)).toEqual([true])); // Flux can't tell voices apart
   });
 
+  const pushedMemory = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "set_speaker_memory").map(([, args]) => (args as { enabled: boolean }).enabled);
+
+  it("Recognize people I've named: a config saved before it existed loads with it off, and nothing else changes", async () => {
+    saved.set("speakers", { enabled: true, localOnly: true }); // saved by 3.4.x: no recognizePeople key
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers).toEqual({ enabled: true, localOnly: true, recognizePeople: false });
+    await vi.waitFor(() => expect(pushedMemory()).toEqual([false]));
+    expect(saved.get("speakers")).toEqual({ enabled: true, localOnly: true }); // loading does not rewrite it
+  });
+
+  it("Recognize people I've named: off by default, saved when switched on and told to the backend", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers.recognizePeople).toBe(false);
+    await vi.waitFor(() => expect(pushedMemory()).toEqual([false]));
+    invoke.mockClear();
+    store.getState().setSpeakers({ enabled: true, recognizePeople: true });
+    await vi.waitFor(() => expect((saved.get("speakers") as { recognizePeople: boolean }).recognizePeople).toBe(true));
+    await vi.waitFor(() => expect(pushedMemory()).toEqual([true]));
+    // Speakers off: nothing is remembered, whatever the switch says.
+    store.getState().setSpeakers({ enabled: false });
+    await vi.waitFor(() => expect(pushedMemory()).toEqual([true, false]));
+    expect(store.getState().speakers.recognizePeople).toBe(true);
+  });
+
   it("knows whether the speaker model is on this PC from the backend, not from the saved config", async () => {
     invoke.mockImplementation(async (cmd: string) =>
       cmd === "get_speaker_model_status" ? { engine: "diarization", model_id: "m", display_name: "m", size_bytes: 1, downloaded: true } : null,

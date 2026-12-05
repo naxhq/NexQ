@@ -288,6 +288,21 @@
     "emptyBody": "Los datos de hablantes aparecen después de las reuniones en las que se distinguieron los hablantes",
     "header_one": "{{count}} hablante",
     "header_many": "{{count}} de hablantes",
-    "header_other": "{{count}} hablantes"
+    "header_other": "{{count}} hablantes",
+    "people": {
+      "maybe": "¿{{name}}?",
+      "maybeHelp": "Esta voz se parece a la de {{name}}, pero no lo bastante para estar seguro.",
+      "yes": "Sí, es {{name}}",
+      "no": "No, no es {{name}}",
+      "recognized": "Nombrado por una voz que NexQ recuerda. Cámbialo si no es correcto.",
+      "same": "¿Es el mismo {{name}} de {{meeting}}?",
+      "sameBefore": "¿Es el mismo {{name}} de antes?",
+      "candidateHelp": "Vincular a este hablante con {{name}}. Su voz ayudará a nombrarlo la próxima vez.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "Persona nueva",
+      "newPersonHelp": "Es otro {{name}}. Se añade una persona nueva.",
+      "which": "¿Cuál {{name}}?",
+      "dismiss": "Cancelar el cambio de nombre"
+    }
   }
 }

@@ -276,6 +276,21 @@
     "systemAudio": "このPCの音声",
     "emptyTitle": "話者データなし",
     "emptyBody": "話者データは、話者分離を使った会議の後に表示されます",
-    "header_other": "話者{{count}}人"
+    "header_other": "話者{{count}}人",
+    "people": {
+      "maybe": "{{name}}？",
+      "maybeHelp": "この声は{{name}}に近いですが、確実とは言えません。",
+      "yes": "はい、{{name}}です",
+      "no": "いいえ、{{name}}ではありません",
+      "recognized": "NexQが記憶している声から名前を付けました。違う場合は名前を変更してください。",
+      "same": "{{meeting}}の{{name}}と同じ人ですか？",
+      "sameBefore": "以前の{{name}}と同じ人ですか？",
+      "candidateHelp": "この話者を{{name}}に結び付けます。次回からその声が名前の自動入力に役立ちます。",
+      "candidateMeta": "{{meeting}}、{{date}}",
+      "newPerson": "新しい人",
+      "newPersonHelp": "別の{{name}}です。新しい人として追加します。",
+      "which": "どの{{name}}ですか？",
+      "dismiss": "名前の変更を取り消す"
+    }
   }
 }
