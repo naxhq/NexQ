@@ -158,11 +158,22 @@ impl LiveRuntimes {
 
     /// After a start of the app: the automatic runs that were still waiting out their 30 s when it closed carry on,
     /// the wait counted from the end of their meeting. Every check runs again, so a meeting kept out of AI since
-    /// is still not read. Needs a Tokio runtime.
+    /// is still not read. A resumed run waits at least [`RESUME_MIN_WAIT`], so the window has told the app which AI
+    /// is active before the run picks its model. Needs a Tokio runtime.
     pub fn resume_memory_runs(&self) {
-        resume_pending(&Arc::new(self.deps().clone()));
+        resume_pending(&Arc::new(self.deps().clone()), RESUME_MIN_WAIT);
+    }
+
+    /// [`Self::resume_memory_runs`] with another floor for the wait (tests use none).
+    #[cfg(test)]
+    pub(crate) fn resume_memory_runs_after(&self, min_wait: std::time::Duration) {
+        resume_pending(&Arc::new(self.deps().clone()), min_wait);
     }
 }
+
+/// The least a resumed run waits after the app starts: the window sets the active AI provider and model a moment
+/// after the app is up, and a run that picked its model before that would use the wrong one.
+pub const RESUME_MIN_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// `cap`: the most tokens the calls may send (automatic runs follow the notes cap; a person asking is not capped).
 pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Option<u64>) -> Result<Vec<MemoryItem>, UserError> {
@@ -515,8 +526,8 @@ pub fn auto_suggest_after(deps: Arc<Deps>, meeting_id: String, delay: std::time:
 }
 
 /// Runs remembered by [`auto_suggest_after`] that never reached an end (NexQ closed first) start again, the wait
-/// counted from the end of the meeting; the checks of any run are made again.
-pub fn resume_pending(deps: &Arc<Deps>) {
+/// counted from the end of the meeting (but never shorter than `min_wait` from now); the checks of any run are made again.
+pub fn resume_pending(deps: &Arc<Deps>, min_wait: std::time::Duration) {
     for (key, value) in deps.db.kv_prefix(PENDING_PREFIX) {
         let Some(meeting_id) = key.strip_prefix(PENDING_PREFIX) else { continue };
         // "" = already finished
@@ -526,7 +537,7 @@ pub fn resume_pending(deps: &Arc<Deps>) {
             let _ = deps.db.kv_set(&key, "");
             continue;
         }
-        let wait = crate::live_runtime::AUTO_AI_GRACE.saturating_sub(std::time::Duration::from_millis(age as u64));
+        let wait = crate::live_runtime::AUTO_AI_GRACE.saturating_sub(std::time::Duration::from_millis(age as u64)).max(min_wait);
         log::info!("Automatic memory suggestions for meeting {meeting_id} carry on after a restart");
         spawn_auto_run(deps.clone(), meeting_id.to_string(), wait);
     }

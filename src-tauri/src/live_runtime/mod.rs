@@ -840,6 +840,12 @@ impl LiveRuntimes {
         self.inner.lock().unwrap().session_tokens.retain(|k, _| !k.starts_with(&format!("{meeting_id}|")));
     }
 
+    /// A recording became a meeting (an import): the automatic memory suggestions treat it like a meeting that just
+    /// ended, with the same wait. Needs a Tokio runtime context.
+    pub fn on_meeting_imported(&self, meeting_id: &str) {
+        memory::auto_suggest_after(Arc::new(self.deps.clone()), meeting_id.to_string(), AUTO_AI_GRACE);
+    }
+
     /// The app is closing: running notes are saved as interrupted (resumable).
     pub async fn shutdown(&self, wait: Duration) {
         let flags: Vec<Arc<std::sync::atomic::AtomicBool>> = {

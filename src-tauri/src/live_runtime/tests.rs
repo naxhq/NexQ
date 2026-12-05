@@ -1829,12 +1829,12 @@ async fn a_run_waiting_when_the_app_closes_carries_on_after_the_restart_counted_
     let restarted = harness_on(h.conn.clone());
     let ended = chrono::Utc::now().timestamp_millis() - 31_000;
     restarted.rt.deps().db.kv_set(&format!("memory_auto_pending:{m}"), &ended.to_string()).unwrap();
-    restarted.rt.resume_memory_runs();
+    restarted.rt.resume_memory_runs_after(Duration::ZERO);
     until("the resumed run", || restarted.fake.count(AiPurpose::Memory) == 1).await;
     until("it is no longer remembered", || pending_value(&restarted, &m).as_deref() == Some("")).await;
     // a second start does not run it again
     let again = harness_on(h.conn.clone());
-    again.rt.resume_memory_runs();
+    again.rt.resume_memory_runs_after(Duration::ZERO);
     tokio::time::sleep(Duration::from_millis(150)).await;
     assert_eq!(again.fake.count(AiPurpose::Memory), 0);
 }
@@ -1849,7 +1849,7 @@ async fn a_resumed_run_still_waits_out_the_rest_of_the_time_and_checks_keep_out_
     // 5 s after the end: 25 s are left, so nothing is sent yet
     let ended = chrono::Utc::now().timestamp_millis() - 5_000;
     h.rt.deps().db.kv_set(&format!("memory_auto_pending:{m}"), &ended.to_string()).unwrap();
-    h.rt.resume_memory_runs();
+    h.rt.resume_memory_runs_after(Duration::ZERO);
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(h.fake.count(AiPurpose::Memory), 0, "the wait counts from the end of the meeting");
     // one that ended long ago but was kept out of AI meanwhile is skipped, not read
@@ -1861,7 +1861,7 @@ async fn a_resumed_run_still_waits_out_the_rest_of_the_time_and_checks_keep_out_
     { let c = h2.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m2, true).unwrap(); }
     let long_ago = chrono::Utc::now().timestamp_millis() - 120_000;
     h2.rt.deps().db.kv_set(&format!("memory_auto_pending:{m2}"), &long_ago.to_string()).unwrap();
-    h2.rt.resume_memory_runs();
+    h2.rt.resume_memory_runs_after(Duration::ZERO);
     until("the skip", || h2.rt.memory_auto_run(&ws2).is_some()).await;
     assert_eq!(h2.fake.count(AiPurpose::Memory), 0);
     // one from over a week ago is dropped without running
@@ -1872,10 +1872,48 @@ async fn a_resumed_run_still_waits_out_the_rest_of_the_time_and_checks_keep_out_
     talk(&h3, &m3);
     let ancient = chrono::Utc::now().timestamp_millis() - 8 * 24 * 3_600_000;
     h3.rt.deps().db.kv_set(&format!("memory_auto_pending:{m3}"), &ancient.to_string()).unwrap();
-    h3.rt.resume_memory_runs();
+    h3.rt.resume_memory_runs_after(Duration::ZERO);
     tokio::time::sleep(Duration::from_millis(150)).await;
     assert_eq!(h3.fake.count(AiPurpose::Memory), 0);
     assert_eq!(pending_value(&h3, &m3).as_deref(), Some(""));
+}
+
+#[tokio::test]
+async fn a_resumed_run_never_starts_before_the_window_has_set_the_active_ai() {
+    // the floor is real, and it is there for the start of the app (the window sets the provider a moment after it is up)
+    assert!(super::memory::RESUME_MIN_WAIT >= Duration::from_secs(10));
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Floor", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    // its 30 s are long over, yet the run does not start at once
+    let ended = chrono::Utc::now().timestamp_millis() - 600_000;
+    h.rt.deps().db.kv_set(&format!("memory_auto_pending:{m}"), &ended.to_string()).unwrap();
+    h.rt.resume_memory_runs();
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing is sent while the app is still starting");
+    assert!(pending_value(&h, &m).as_deref().is_some_and(|v| !v.is_empty()), "it is still remembered");
+}
+
+#[tokio::test]
+async fn an_imported_recording_gets_the_automatic_suggestions_like_a_meeting_that_ended() {
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Imports", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    h.rt.on_meeting_imported(&m);
+    // it waits the same 30 s (a person can keep it out of AI first), and it is remembered across a restart
+    assert!(pending_value(&h, &m).is_some_and(|v| v.parse::<i64>().is_ok()));
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0);
+    // with the switch off nothing is remembered or sent
+    let off = harness();
+    let ws2 = { let c = off.conn.lock().unwrap(); new_ws(&c, "ImportsOff", false, false) };
+    let m2 = make_meeting(&off, &ws2);
+    off.rt.on_meeting_imported(&m2);
+    assert!(pending_value(&off, &m2).is_none());
 }
 
 #[tokio::test]

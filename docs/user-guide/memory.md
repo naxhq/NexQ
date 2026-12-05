@@ -41,7 +41,7 @@ A suggestion that the transcript doesn't back up is marked **Not found in the tr
 
 To get suggestions after every meeting without clicking, turn on **Suggest after meetings** in the Memory section. It is off by default. The run starts 30 seconds after the meeting ends, so you have time to keep the meeting out of AI first. It carries on after a restart of NexQ.
 
-An automatic run that adds nothing is never silent. A note at the top of the Memory section says which meeting it was about and why: it **did not work** (with the reason), it was **skipped** (the meeting is kept out of AI, it has no transcript, or no AI model is set up), or it **read the meeting and found nothing new**. **Dismiss** hides the note, and a later automatic run that adds suggestions clears it. A recording you imported is not read automatically; use **Suggest memory** on it. Neither is a meeting that ended while an older version of NexQ ran, if that run failed.
+An automatic run that adds nothing is never silent. A note at the top of the Memory section says which meeting it was about and why: it **did not work** (with the reason), it was **skipped** (the meeting is kept out of AI, it has no transcript, or no AI model is set up), or it **read the meeting and found nothing new**. **Dismiss** hides the note, and a later automatic run that adds suggestions clears it. A recording you import is treated like a meeting that just ended. A meeting whose automatic run failed in an older version of NexQ is not tried again; use **Suggest memory** on it.
 
 ### The model for suggestions
 
