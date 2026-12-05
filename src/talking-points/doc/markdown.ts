@@ -39,6 +39,16 @@ function decodeEntities(s: string): string {
 const TAG_START = /[a-zA-Z!?]/;
 const RAW_BODY = /^<(script|style|iframe|object|embed|noscript|template)\b/i;
 const AUTOLINK = /^<(https?:\/\/[^<>\s]+)>/i;
+/** The end tag of each element whose body goes with it. */
+const RAW_CLOSERS: Record<string, RegExp> = {
+  script: /<\/script\s*>/gi,
+  style: /<\/style\s*>/gi,
+  iframe: /<\/iframe\s*>/gi,
+  object: /<\/object\s*>/gi,
+  embed: /<\/embed\s*>/gi,
+  noscript: /<\/noscript\s*>/gi,
+  template: /<\/template\s*>/gi,
+};
 
 /**
  * Removes comments, script/style/iframe bodies and every other tag; keeps their text.
@@ -103,7 +113,7 @@ export function stripHtml(src: string): string {
     }
     const raw = RAW_BODY.exec(src.slice(i, i + 16));
     if (raw) {
-      const closer = new RegExp(`</${raw[1]}\\s*>`, "gi");
+      const closer = RAW_CLOSERS[raw[1].toLowerCase()];
       closer.lastIndex = i + raw[0].length;
       const m = closer.exec(src);
       i = m ? m.index + m[0].length : n;
