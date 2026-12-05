@@ -339,14 +339,14 @@ mod tests {
 /// `NEXQ_SPEAKER_MODEL=<onnx> NEXQ_DIAR_EVAL_DIR=<dir with wav+rttm> NEXQ_DIAR_EVAL_OUT=<markdown path>
 ///  cargo test --lib diarize::eval::real -- --ignored --nocapture`
 #[cfg(test)]
-mod real {
+pub(crate) mod real {
     use super::*;
     use crate::diarize::cluster::{recluster, Observation, OnlineClusterer, OnlineConfig, RefineConfig};
     use crate::diarize::embedder::SpeakerEmbedder;
     use crate::diarize::pipeline::{embed_recording, LabelledUtterance, SegmenterConfig};
     use crate::diarize::timeline::{fill_unlabelled, Entry};
 
-    fn hypothesis(utts: &[LabelledUtterance], labels: &[Option<usize>]) -> Vec<Turn> {
+    pub(crate) fn hypothesis(utts:&[LabelledUtterance], labels: &[Option<usize>]) -> Vec<Turn> {
         let mut entries: Vec<Entry> =
             utts.iter().zip(labels).map(|(u, l)| Entry { start_ms: u.start_ms, end_ms: u.end_ms, speaker: *l }).collect();
         fill_unlabelled(&mut entries);
@@ -357,7 +357,7 @@ mod real {
         merge_turns(&turns, 0.0)
     }
 
-    fn live_labels(utts: &[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
+    pub(crate) fn live_labels(utts:&[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
         let mut c = OnlineClusterer::new(OnlineConfig { threshold, ..OnlineConfig::default() });
         utts.iter()
             .map(|u| u.embedding.as_ref().and_then(|e| c.assign(e, crate::diarize::cluster::Evidence { seconds: u.seconds })))
@@ -366,14 +366,14 @@ mod real {
 
     /// What the saved transcript looks like after the meeting: the live labels
     /// with the speakers the second look found to be one person merged.
-    fn merged_labels(utts: &[LabelledUtterance], live: &[Option<usize>], threshold: f32) -> Vec<Option<usize>> {
+    pub(crate) fn merged_labels(utts:&[LabelledUtterance], live: &[Option<usize>], threshold: f32) -> Vec<Option<usize>> {
         let history: Vec<LabelledUtterance> =
             utts.iter().zip(live).map(|(u, l)| LabelledUtterance { speaker: *l, ..u.clone() }).collect();
         let merges = crate::diarize::post::plan_merges(&history, RefineConfig { merge_threshold: threshold, ..RefineConfig::default() });
         live.iter().map(|l| l.map(|l| merges.iter().find(|(from, _)| *from == l).map_or(l, |(_, into)| *into))).collect()
     }
 
-    fn post_labels(utts: &[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
+    pub(crate) fn post_labels(utts:&[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
         let indexed: Vec<usize> = (0..utts.len()).filter(|&i| utts[i].embedding.is_some()).collect();
         let observations: Vec<Observation> =
             indexed.iter().map(|&i| Observation { embedding: utts[i].embedding.clone().unwrap(), seconds: utts[i].seconds }).collect();
