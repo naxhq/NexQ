@@ -134,6 +134,20 @@ impl LiveDb {
             .unwrap_or_else(|| Err("The database is busy".into()))
     }
 
+    /// The settings whose key starts with `prefix` (key and value), for the records kept one per meeting or workspace.
+    pub fn kv_prefix(&self, prefix: &str) -> Vec<(String, String)> {
+        let like = format!("{}%", prefix.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+        self.read(|c| {
+            let Ok(mut stmt) = c.prepare("SELECT key, COALESCE(value, '') FROM app_state WHERE key LIKE ?1 ESCAPE '\\'") else { return Vec::new() };
+            let rows = stmt.query_map(params![like], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)));
+            match rows {
+                Ok(rows) => rows.filter_map(Result::ok).collect(),
+                Err(_) => Vec::new(),
+            }
+        })
+        .unwrap_or_default()
+    }
+
     pub fn meeting_exists(&self, meeting_id: &str) -> bool {
         self.read(|c| c.query_row("SELECT 1 FROM meetings WHERE id = ?1", params![meeting_id], |_| Ok(())).optional().ok().flatten().is_some()).unwrap_or(false)
     }

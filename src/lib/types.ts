@@ -2457,9 +2457,14 @@ export interface MemorySettings {
   effort: string | null;
 }
 
-/** Why the last automatic memory suggestion run of a workspace failed (`get_memory_auto_failure`). */
-export interface MemoryAutoFailure {
+/**
+ * How the last automatic memory suggestion run of a workspace that added nothing ended (`get_memory_auto_run`):
+ * it failed, it was skipped for a reason the person can act on, or it read the meeting and found nothing new.
+ */
+export interface MemoryAutoRun {
   meeting_id: string;
+  /** A note saved by an older version has none: it is a failure. */
+  kind?: "failed" | "skipped" | "nothing_new";
   reason: string;
   /** With `reason`, when it is a sentence NexQ wrote: read it with `codedField`. */
   reason_code?: string;

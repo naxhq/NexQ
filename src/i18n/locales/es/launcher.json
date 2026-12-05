@@ -30,6 +30,11 @@
       "inPerson": "Grabada en una sala con un solo micrófono, no una llamada en este equipo.",
       "private": "Nunca se envía a la IA por sí sola. Si inicias algo que necesita IA, NexQ pregunta antes. Los chats del espacio de trabajo y los resúmenes automáticos nunca usan esta reunión. Haz clic derecho para permitir la IA de nuevo.",
       "summarize": "Escribe el resumen de esta reunión con tu modelo de IA, sin abrirla. Envía la transcripción a ese modelo.",
+      "suggestMemory": "Lee esta reunión con tu modelo de IA y sugiere datos para recordar en su espacio de trabajo. Esperan en la Memoria de ese espacio hasta que los guardes o los descartes. Si la reunión está excluida de la IA, NexQ pregunta primero.",
+      "suggestMemoryLive": "La memoria se sugiere cuando termina la reunión.",
+      "suggestMemoryUnfiled": "Primero clasifica esta reunión en un espacio de trabajo.",
+      "suggestMemoryNoTranscript": "Esta reunión no tiene transcripción que leer.",
+      "suggestMemoryBusy": "Ya se está ejecutando otra sugerencia de memoria en este espacio de trabajo. Espera a que termine.",
       "keepOutOfAi": "Mantener esta reunión fuera de la IA. Después no se envía nunca a la IA por sí sola, y NexQ pregunta antes si inicias algo que necesita IA.",
       "allowAi": "La IA puede volver a usar esta reunión: en los chats del espacio de trabajo, los resúmenes y otras aplicaciones de IA.",
       "open": "Abre esta reunión con su transcripción, su resumen y su chat.",
@@ -38,7 +43,8 @@
       "removeFavorite": "Quita esta reunión de tus favoritos. La reunión no se borra.",
       "keepOutOfAiLive": "Puedes mantener una reunión fuera de la IA cuando termine."
     },
-    "summarize": "Resumir"
+    "summarize": "Resumir",
+    "suggestMemory": "Sugerir memoria"
   },
   "import": {
     "form": {

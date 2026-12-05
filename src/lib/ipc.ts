@@ -7,7 +7,7 @@ import { invoke } from "./invoke";
 import { codedText } from "./sourcesText";
 import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
-  MemoryAutoFailure, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
+  MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
@@ -1783,13 +1783,13 @@ export async function setMemorySettings(patch: Partial<MemorySettings>): Promise
   return invoke<MemorySettings>("set_memory_settings", { patch });
 }
 
-/** The last automatic suggestion run of this workspace that failed, or null (it worked since, or it was dismissed). */
-export async function getMemoryAutoFailure(workspaceId: string): Promise<MemoryAutoFailure | null> {
-  const f = await invoke<MemoryAutoFailure | null>("get_memory_auto_failure", { workspaceId });
+/** The last automatic suggestion run of this workspace that added nothing (failed, skipped, found nothing new), or null (a later one added suggestions, or it was dismissed). */
+export async function getMemoryAutoRun(workspaceId: string): Promise<MemoryAutoRun | null> {
+  const f = await invoke<MemoryAutoRun | null>("get_memory_auto_run", { workspaceId });
   return f && typeof f.reason === "string" && f.reason ? f : null;
 }
-export async function dismissMemoryAutoFailure(workspaceId: string): Promise<void> {
-  await invoke<void>("dismiss_memory_auto_failure", { workspaceId });
+export async function dismissMemoryAutoRun(workspaceId: string): Promise<void> {
+  await invoke<void>("dismiss_memory_auto_run", { workspaceId });
 }
 
 export async function listMemory(workspaceId: string): Promise<MemoryItem[]> {

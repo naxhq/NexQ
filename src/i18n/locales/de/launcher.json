@@ -30,6 +30,11 @@
       "inPerson": "In einem Raum mit einem Mikrofon aufgenommen, kein Anruf auf diesem Computer.",
       "private": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Chats im Arbeitsbereich und automatische Zusammenfassungen nutzen dieses Meeting nie. Mit einem Rechtsklick erlauben Sie die KI wieder.",
       "summarize": "Schreibt die Zusammenfassung dieses Meetings mit Ihrem KI-Modell, ohne es zu öffnen. Das Transkript wird an dieses Modell gesendet.",
+      "suggestMemory": "Liest dieses Meeting mit Ihrem KI-Modell und schlägt Fakten vor, die im Arbeitsbereich des Meetings gemerkt werden sollen. Sie warten dort im Gedächtnis, bis Sie sie speichern oder verwerfen. Ist das Meeting von der KI ausgeschlossen, fragt NexQ zuerst.",
+      "suggestMemoryLive": "Das Gedächtnis wird nach dem Ende des Meetings vorgeschlagen.",
+      "suggestMemoryUnfiled": "Ordnen Sie dieses Meeting zuerst einem Arbeitsbereich zu.",
+      "suggestMemoryNoTranscript": "Dieses Meeting hat kein Transkript zum Lesen.",
+      "suggestMemoryBusy": "In diesem Arbeitsbereich läuft gerade ein anderer Gedächtnisvorschlag. Warten Sie, bis er fertig ist.",
       "keepOutOfAi": "Dieses Meeting von der KI fernhalten. Es wird dann nie von selbst an die KI gesendet, und NexQ fragt vorher nach, wenn Sie etwas starten, das KI braucht.",
       "allowAi": "Die KI darf dieses Meeting wieder nutzen: in Chats im Arbeitsbereich, Zusammenfassungen und anderen KI-Apps.",
       "open": "Öffnet dieses Meeting mit Transkript, Zusammenfassung und Chat.",
@@ -38,7 +43,8 @@
       "removeFavorite": "Entfernt dieses Meeting aus Ihren Favoriten. Das Meeting selbst bleibt erhalten.",
       "keepOutOfAiLive": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist."
     },
-    "summarize": "Zusammenfassen"
+    "summarize": "Zusammenfassen",
+    "suggestMemory": "Für Gedächtnis vorschlagen"
   },
   "import": {
     "form": {

@@ -30,6 +30,11 @@
       "inPerson": "在同一房间用一个麦克风录制，不是这台电脑上的通话。",
       "private": "绝不会自动发送给 AI。如果你发起需要 AI 的操作，NexQ 会先询问。工作区聊天和自动摘要绝不会使用这场会议。右键点击可重新允许 AI 使用。",
       "summarize": "用你的 AI 模型为这场会议生成摘要，无需打开会议。转录文本会发送给该模型。",
+      "suggestMemory": "用你的 AI 模型读取这场会议，并建议在其工作区中记住的事实。它们会在该工作区的记忆中等待，直到你保存或忽略。如果会议已设为不交给 AI，NexQ 会先询问。",
+      "suggestMemoryLive": "记忆会在会议结束后建议。",
+      "suggestMemoryUnfiled": "请先把这场会议归入一个工作区。",
+      "suggestMemoryNoTranscript": "这场会议没有可读取的转录文本。",
+      "suggestMemoryBusy": "此工作区正在运行另一项记忆建议。请等待它完成。",
       "keepOutOfAi": "不让 AI 使用此会议。之后它绝不会自动发送给 AI；如果你发起需要 AI 的操作，NexQ 会先询问。",
       "allowAi": "让 AI 再次使用此会议：工作区聊天、摘要和其他 AI 应用都可以使用。",
       "open": "打开这场会议，查看转录文本、摘要和聊天。",
@@ -38,7 +43,8 @@
       "removeFavorite": "把这场会议从收藏中移除。会议本身会保留。",
       "keepOutOfAiLive": "会议结束后，你可以让它不被 AI 使用。"
     },
-    "summarize": "生成摘要"
+    "summarize": "生成摘要",
+    "suggestMemory": "建议记忆"
   },
   "import": {
     "form": {
