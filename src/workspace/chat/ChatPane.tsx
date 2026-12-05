@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useWorkspaceChat, useChatPreview } from "../../hooks/useWorkspaceChat";
 import { useMeetingStore } from "../../stores/meetingStore";
-import { useWorkspaceStore } from "../../stores/workspaceStore";
+import { requestContextCard, useWorkspaceStore } from "../../stores/workspaceStore";
 import { useWorkspaceChatStore } from "../../stores/workspaceChatStore";
-import type { ContextDepth, ContextReport, WorkspaceCitation } from "../../lib/types";
+import type { ContextDepth, WorkspaceCitation } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { useT } from "../../i18n";
 import { COLUMN } from "./column";
 import { ChatAnnouncer } from "./ChatAnnouncer";
 import { ChatSwitcher } from "./ChatSwitcher";
-import { Composer } from "./Composer";
-import { ContextPanel, type WaveSubject } from "./ContextPanel";
+import { Composer, selectionText } from "./Composer";
+import { ContextStrip } from "./ContextStrip";
+import { pickChatReport } from "./chatReport";
+import { scopeSummary } from "./ScopeControl";
 import { ExampleQuestions, StartHeading, useExamples } from "./StartState";
 import { Transcript } from "./Transcript";
 import type { TurnContext } from "./TurnView";
-import { capabilityOf, modeOfCapability, useSelection, type ModelChoice } from "./models";
+import { useSelection, type ModelChoice } from "./models";
 import { openCitation, type ChatOpeners } from "./open";
 import { useContextReport } from "../useContextReport";
 
@@ -148,23 +150,7 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
     [workspaceId, chatId, selection.provider, selection.model, writing, openers, pickModel, sendText],
   );
 
-  const lastAnswerReport: ContextReport | null = useMemo(() => {
-    for (let i = session.messages.length - 1; i >= 0; i--) if (session.messages[i].role === "assistant") return session.messages[i].context;
-    return null;
-  }, [session.messages]);
-
-  let report: ContextReport | null;
-  let subject: WaveSubject;
-  if (writing && turn?.report) {
-    report = turn.report;
-    subject = "live";
-  } else if (session.preview) {
-    report = session.preview;
-    subject = "estimate";
-  } else {
-    report = lastAnswerReport;
-    subject = lastAnswerReport ? "answer" : "estimate";
-  }
+  const { report, subject } = useMemo(() => pickChatReport(session), [session]);
   // Always a report: the chat's own, or an estimate from the library, with the same layers either way.
   const shown = useContextReport(workspaceId, report, chat?.include_meetings !== false);
 
@@ -219,21 +205,15 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
 
       {/* The question box never scrolls away: only the Context panel above it scrolls, within its own limit. */}
       <div className="shrink-0 px-5 pb-3 pt-1" data-chat-bottom>
-        <div className="max-h-[min(18rem,38vh)] overflow-y-auto" data-context-scroll>
-          <ContextPanel
-            report={shown}
-            subject={subject}
-            estimating={session.previewing}
-            failed={session.previewFailed}
-            workspaceId={workspaceId}
-            chatId={chatId}
-            excluded={session.excluded}
-            itemPrefs={session.itemPrefs}
-            openers={openers}
-            short={short}
-            mode={modeOfCapability(capabilityOf(selection.provider))}
-          />
-        </div>
+        <ContextStrip
+          report={shown}
+          subject={subject}
+          estimating={session.previewing}
+          failed={session.previewFailed}
+          model={selectionText(selection)}
+          scope={scopeSummary(chat?.include_meetings !== false, session.excluded.length)}
+          onReveal={requestContextCard}
+        />
         <Composer
           workspaceId={workspaceId}
           chat={chat}

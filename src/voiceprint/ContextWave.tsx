@@ -90,6 +90,21 @@ function describe(seg: WaveSegment, strategy: ContextStrategy, mode?: ContextMod
   });
 }
 
+/** The user asked the system for less motion: the bars then change without animating. */
+function useReducedMotion(): boolean {
+  const query = "(prefers-reduced-motion: reduce)";
+  const [calm, setCalm] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(query);
+    const on = () => setCalm(mq.matches);
+    on();
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return calm;
+}
+
 function useWidth(ref: React.RefObject<HTMLElement | null>, fallback = 640) {
   const [w, setW] = useState(fallback);
   useEffect(() => {
@@ -121,6 +136,9 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
   const [asList, setAsList] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
+  // The legend entry under the pointer or focus: its bars light up, the others dim.
+  const [legendHot, setLegendHot] = useState<LegendEntry | null>(null);
+  const calm = useReducedMotion();
   // One bubble for every bar, anchored to the bar under the pointer or the focus (the strip has no readout line).
   const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const items = useRef<Array<HTMLButtonElement | null>>([]);
@@ -144,6 +162,10 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
   const { segments, free, hints } = layout;
   const at = Math.min(focusIdx, Math.max(segments.length - 1, 0));
   const readoutSeg = segments.find((s) => s.id === hovered) ?? null;
+  // Bars and legend entries light each other up. The transcripts entry has no bars of its own, so it lights nothing and nothing lights it.
+  const litSeg = (seg: WaveSegment) => hovered === seg.id || (legendHot !== null && legendHot.key !== "transcripts" && legendHot.layer === seg.layer);
+  const anyLit = segments.some(litSeg);
+  const litEntry = (entry: LegendEntry) => (legendHot !== null ? legendHot.key === entry.key : readoutSeg !== null && entry.key !== "transcripts" && entry.layer === readoutSeg.layer);
 
   const select = (layer: ContextLayer, members: ContextBar[]) => onSelect?.({ layer, bars: members });
 
@@ -226,8 +248,9 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                 <div
                   aria-hidden
                   data-wave-hint={h.layer}
-                  className="absolute rounded-[3px] border border-dashed"
-                  style={{ left: h.x, width: h.w, top: Math.round(height * 0.28), height: Math.round(height * 0.44), borderColor: layerColor(h.layer), opacity: 0.5 }}
+                  data-hot={legendHot !== null && legendHot.layer === h.layer ? "on" : undefined}
+                  className={cn("absolute rounded-[3px] border border-dashed", !calm && "ui-wave-hint")}
+                  style={{ left: h.x, width: h.w, top: Math.round(height * 0.28), height: Math.round(height * 0.44), borderColor: layerColor(h.layer), opacity: legendHot !== null && legendHot.layer === h.layer ? 1 : 0.5 }}
                 />
               </Tooltip>
             ))}
@@ -236,7 +259,8 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
             )}
             {segments.map((seg, i) => {
               const heights = strokeHeights(seg.id, seg.w, seg.relevance);
-              const dim = hovered !== null && hovered !== seg.id;
+              const lit = litSeg(seg);
+              const dim = anyLit && !lit;
               return (
                 <button
                   key={seg.id}
@@ -264,15 +288,17 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                     setHovered((h) => (h === seg.id ? null : h));
                     setTip((c) => (c?.id === seg.id ? null : c));
                   }}
-                  className="ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"
+                  data-wave-seg={seg.layer}
+                  data-hot={lit ? "on" : dim ? "dim" : undefined}
+                  className={cn("ui-focus-sm absolute top-0 h-full cursor-pointer overflow-hidden outline-none ui-focus", !calm && "ui-wave-seg")}
                   style={{ left: seg.x, width: Math.max(seg.w, STROKE) }}
                 >
                   <svg
                     aria-hidden
                     width={Math.max(seg.w, STROKE)}
                     height={height}
-                    className="block overflow-visible"
-                    style={{ opacity: dim ? 0.3 : hovered === seg.id ? 1 : 0.88, transition: "opacity 160ms var(--ui-ease)" }}
+                    className={cn("block overflow-visible", !calm && "ui-wave-svg")}
+                    style={{ opacity: dim ? 0.3 : lit ? 1 : 0.88 }}
                   >
                     {heights.map((h, k) => {
                       const hh = Math.max(3, Math.round(h * (height - 8)));
@@ -283,7 +309,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                           width={STROKE}
                           rx={1}
                           fill={layerColor(seg.layer)}
-                          className="ui-wave-rect"
+                          className={calm ? undefined : "ui-wave-rect"}
                           style={{ y: (height - hh) / 2, height: hh }}
                         />
                       );
@@ -303,7 +329,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
             {readoutSeg ? describe(readoutSeg, strategy, mode) : segments.length === 0 ? t("voiceprint.context.nothingYet") : " "}
           </p>
 
-          <div data-wave-legend className="mt-1.5 flex flex-wrap gap-x-6 gap-y-2">
+          <div data-wave-legend className="mt-3 flex flex-col gap-3">
             {([
               ["sent", groups.sent],
               ["searched", groups.searched],
@@ -311,11 +337,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
               const name = t(group === "sent" ? "voiceprint.legend.groupSent" : "voiceprint.legend.groupSearched");
               return (
                 <div key={group} className="min-w-0">
-                  <p className="ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground">
-                    <span
-                      aria-hidden
-                      className={cn("h-2 w-3 rounded-[2px]", group === "sent" ? "bg-foreground/60" : "border border-dashed border-foreground/60")}
-                    />
+                  <p className="mb-1.5">
                     <Tooltip
                       content={
                         <>
@@ -324,14 +346,30 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                         </>
                       }
                     >
-                      <span tabIndex={0} data-legend-group={group} className="cursor-help rounded-sm outline-none ui-focus ui-focus-sm">
+                      <span
+                        tabIndex={0}
+                        data-legend-group={group}
+                        className="cursor-help rounded-sm text-[0.6875rem] font-semibold uppercase leading-none tracking-wider text-muted-foreground outline-none ui-focus ui-focus-sm hover:text-foreground"
+                      >
                         {name}
                       </span>
                     </Tooltip>
                   </p>
-                  <ul aria-label={name} className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                  <ul aria-label={name} className="flex flex-wrap gap-1.5">
                     {members.map((entry) => (
-                      <LegendItem key={entry.key} entry={entry} group={group} layout={layout} bars={bars} info={layers?.find((i) => i.layer === entry.layer)} mode={mode} onSelect={select} />
+                      <LegendItem
+                        key={entry.key}
+                        entry={entry}
+                        group={group}
+                        layout={layout}
+                        bars={bars}
+                        info={layers?.find((i) => i.layer === entry.layer)}
+                        mode={mode}
+                        hot={litEntry(entry)}
+                        calm={calm}
+                        onHot={(on) => setLegendHot((cur) => (on ? entry : cur?.key === entry.key ? null : cur))}
+                        onSelect={select}
+                      />
                     ))}
                   </ul>
                 </div>
@@ -380,6 +418,9 @@ function LegendItem({
   bars,
   info,
   mode,
+  hot,
+  calm,
+  onHot,
   onSelect,
 }: {
   entry: LegendEntry;
@@ -388,6 +429,11 @@ function LegendItem({
   bars: ContextBar[];
   info: ContextLayerInfo | undefined;
   mode?: ContextMode;
+  /** Its bars are under the pointer or focus, or it is itself. */
+  hot: boolean;
+  /** Reduced motion: no transitions. */
+  calm: boolean;
+  onHot: (on: boolean) => void;
   onSelect: (layer: ContextLayer, members: ContextBar[]) => void;
 }) {
   const t = useT("context");
@@ -402,8 +448,18 @@ function LegendItem({
     <button
       type="button"
       aria-disabled={empty || undefined}
+      data-hot={hot ? "on" : undefined}
       onClick={() => !empty && onSelect(entry.layer, bars.filter((b) => b.layer === entry.layer && b.included))}
-      className={cn("ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus", empty ? "cursor-default" : "hover:bg-accent")}
+      onMouseEnter={() => onHot(true)}
+      onMouseLeave={() => onHot(false)}
+      onFocus={() => onHot(true)}
+      onBlur={() => onHot(false)}
+      className={cn(
+        "ui-meta inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 outline-none ui-focus",
+        !calm && "transition-[background-color,border-color,box-shadow] duration-150",
+        hot ? "border-foreground/40 bg-accent text-foreground shadow-sm" : "border-border/60 bg-card/40",
+        empty ? "cursor-default" : "hover:bg-accent",
+      )}
     >
       <span
         aria-hidden
@@ -411,8 +467,8 @@ function LegendItem({
         className={cn("h-2 w-2 rounded-[2px]", dashed && "border border-dashed bg-transparent")}
         style={dashed ? { borderColor: layerColor(entry.layer) } : { background: layerColor(entry.layer) }}
       />
-      <span>{name}</span>
-      <span className="text-muted-foreground">{legendEntryText(entry.key, entry.layer, span.tokens, span.count, info, mode)}</span>
+      <span className="shrink-0 whitespace-nowrap">{name}</span>
+      <TruncatedText text={legendEntryText(entry.key, entry.layer, span.tokens, span.count, info, mode)} className="min-w-0 text-muted-foreground" />
     </button>
   );
   const tip = helpKey ? t(`voiceprint.legend.${helpKey}Help`, { context: mode }) : t(`voiceprint.layerHelp.${entry.layer}`, { context: mode });
