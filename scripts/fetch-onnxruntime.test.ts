@@ -81,12 +81,14 @@ describe("extractionPlan", () => {
     ["win32", "fallback", { archiveName: "ort.nupkg", member: "runtimes/win-x64/native/onnxruntime.dll", format: "zip" }],
     ["darwin", "primary", { archiveName: "ort.tgz", member: `onnxruntime-osx-arm64-${ORT_VERSION}/lib/libonnxruntime.${ORT_VERSION}.dylib`, format: "tgz" }],
     ["darwin", "fallback", { archiveName: "ort.nupkg", member: "runtimes/osx-arm64/native/libonnxruntime.dylib", format: "zip" }],
+    ["linux", "primary", { archiveName: "ort.tgz", member: `onnxruntime-linux-x64-${ORT_VERSION}/lib/libonnxruntime.so.${ORT_VERSION}`, format: "tgz" }],
+    ["linux", "fallback", { archiveName: "ort.nupkg", member: "runtimes/linux-x64/native/libonnxruntime.so", format: "zip" }],
   ])("plans the %s %s source", (platform, source, plan) => {
     expect(extractionPlan(platform, source)).toEqual(plan);
   });
 
   it("refuses a platform without a source", () => {
-    expect(() => extractionPlan("linux", "primary")).toThrow(/linux/);
+    expect(() => extractionPlan("freebsd", "primary")).toThrow(/freebsd/);
   });
 });
 
@@ -95,6 +97,7 @@ describe("extractArchiveMember", () => {
     ["win32", "zip", "runtimes/win-x64/native/onnxruntime.dll", "-xf"],
     ["darwin", "zip", "runtimes/osx-arm64/native/libonnxruntime.dylib", "-xf"],
     ["darwin", "tgz", "onnxruntime-osx-arm64-1.24.2/lib/libonnxruntime.1.24.2.dylib", "-xzf"],
+    ["linux", "tgz", "onnxruntime-linux-x64-1.24.2/lib/libonnxruntime.so.1.24.2", "-xzf"],
   ])("extracts one %s library from a %s archive", (platform, format, member, flag) => {
     const tmp = mkdtempSync(join(tmpdir(), "nexq-ort-test-"));
     const archivePath = join(tmp, "archive");
