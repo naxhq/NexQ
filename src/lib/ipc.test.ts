@@ -91,15 +91,15 @@ describe("generateAssist", () => {
     useSpeakerStore.getState().renameSpeaker("them:S1", "Alice");
     await generateAssist("Assist", "What about the budget?");
     expect(invoke.mock.calls[1][1].askedBy).toBe("Alice");
-    // an Assist with no question given answers the open card
-    await generateAssist("Assist");
-    expect(invoke.mock.calls[2][1].askedBy).toBe("Alice");
-
-    // not for a typed question, another action, or a past meeting
+    // not for a typed question, another action, a past meeting, an Assist with no question
+    // (the backend answers its own detected question, which may not be the open card's) or picked lines
     await generateAssist("Assist", "Something typed");
     await generateAssist("AskQuestion", "What about the budget?");
     await generateAssist("Assist", "What about the budget?", { pastMeetingId: "m1" });
-    for (const n of [3, 4, 5]) expect("askedBy" in invoke.mock.calls[n][1]).toBe(false);
+    await generateAssist("Assist");
+    await generateAssist("Assist", undefined, { selectedSegmentIds: ["l1"] });
+    await generateAssist("Assist", "What about the budget?", { selectedSegmentIds: ["l1"] });
+    for (const n of [2, 3, 4, 5, 6, 7]) expect("askedBy" in invoke.mock.calls[n][1]).toBe(false);
     useQuestionStore.getState().clear();
   });
 

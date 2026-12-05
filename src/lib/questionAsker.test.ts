@@ -94,11 +94,9 @@ describe("askedByForRequest", () => {
     expect(askedByForRequest("Assist", "Who owns QA?", questions, speakers())).toBe("Speaker 2");
   });
 
-  it("is the open card for an Assist with no question, and nothing for an answered or held card", () => {
+  it("is nothing for an Assist with no question, even with a card open (the backend picks its own question then)", () => {
     twoPeople();
-    expect(askedByForRequest("Assist", undefined, [q("What about the budget?", "them:S1")], speakers())).toBe("Alice");
-    expect(askedByForRequest("Assist", undefined, [q("What about the budget?", "them:S1", { assisted: true })], speakers())).toBeUndefined();
-    expect(askedByForRequest("Assist", undefined, [q("What about the budget?", "them:S1", { heldBack: true })], speakers())).toBeUndefined();
+    expect(askedByForRequest("Assist", undefined, [q("What about the budget?", "them:S1")], speakers())).toBeUndefined();
   });
 
   it("is nothing for a typed question, another action, an unnamed single speaker, or an unknown asker", () => {

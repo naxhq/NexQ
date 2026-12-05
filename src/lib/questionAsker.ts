@@ -92,9 +92,9 @@ interface TrackedLike {
 
 /**
  * The name to send with a request for an answer, or undefined. Only an Assist answer to a question
- * the panel tracked carries one: the question you clicked or Auto-Answer sent (matched by its words),
- * or, for Assist with no question given, the card that is still open and waiting. Typed questions and
- * the other actions carry nothing.
+ * the panel tracked carries one: the question you clicked or Auto-Answer sent, matched by its words.
+ * Nothing when no question is given (the backend then answers the question it detected itself, which
+ * may not be the open card's), for typed questions, picked lines and the other actions.
  */
 export function askedByForRequest(
   mode: string,
@@ -102,9 +102,7 @@ export function askedByForRequest(
   questions: readonly TrackedLike[],
   speakers: Record<string, SpeakerIdentity>,
 ): string | undefined {
-  if (mode !== "Assist") return undefined;
-  const tracked = customQuestion
-    ? questions.find((q) => sameQuestion(q.text, customQuestion))
-    : questions.find((q, i) => i === 0 && !q.assisted && !q.heldBack);
+  if (mode !== "Assist" || !customQuestion) return undefined;
+  const tracked = questions.find((q) => sameQuestion(q.text, customQuestion));
   return resolveAsker(tracked?.speakerKey, speakers)?.name;
 }

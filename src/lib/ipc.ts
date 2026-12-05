@@ -402,8 +402,10 @@ export async function generateAssist(
   }
 
   // Who asked (a live Assist answer to a question the panel tracked): the name as it is now.
-  let askedBy = opts.pastMeetingId ? undefined : opts.askedBy;
-  if (askedBy === undefined && !opts.pastMeetingId && mode === "Assist") {
+  // Not for picked lines: their asker is whoever said them, not the open card.
+  const picked = (opts.selectedSegmentIds?.length ?? 0) > 0;
+  let askedBy = opts.pastMeetingId || picked ? undefined : opts.askedBy;
+  if (askedBy === undefined && !opts.pastMeetingId && !picked && mode === "Assist") {
     const { useQuestionStore } = await import("../stores/questionStore");
     const { useSpeakerStore } = await import("../stores/speakerStore");
     const { askedByForRequest } = await import("./questionAsker");

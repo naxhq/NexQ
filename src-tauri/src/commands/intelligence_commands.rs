@@ -1269,7 +1269,8 @@ pub async fn generate_assist(
     // its summary and chat), never another workspace's material.
     let scoped = crate::workspace::runtime::for_request(&state, past_meeting_id.as_deref());
     // Who asked (a live answer only), with what the workspace memory says about them.
-    let asker = asker_section(&state, &scoped, asked_by.as_deref(), &mode, past_meeting_id.as_deref());
+    // Picked lines are what someone said, not a question the asker asked: no asker for them.
+    let asker = asker_section(&state, &scoped, asked_by.as_deref().filter(|_| !has_selection), &mode, past_meeting_id.as_deref());
     // The workspace's instructions follow the custom ones.
     let composed_instructions =
         crate::workspace::runtime::instructions_with_workspace(&composed_instructions, &scoped.scope);
