@@ -25,7 +25,6 @@
     "refresh": "Builds a fresh sheet from what was said and what the workspace knows about it.",
     "briefOptions": "Brief options. Pause the brief, change its model and limit, or turn it off.",
     "age": "When this sheet was made.",
-    "earlier": "Topics from earlier in this meeting. Live answers can use them too.",
     "resume": "Continues the brief where it paused.",
     "startAgain": "Starts the brief again for this meeting.",
     "turnOn": "Turns the brief on for this workspace.",
@@ -34,7 +33,28 @@
     "changeModel": "Opens the model and limit settings for the brief.",
     "tryAgain": "Asks the model for the sheet again.",
     "dismiss": "Hides this message.",
-    "done": "Closes the settings."
+    "done": "Closes the settings.",
+    "pin": "Keeps this topic at the top and open, even after the talk moves on.",
+    "unpin": "Lets this topic fold away again when the talk moves on.",
+    "ask": "Asks the assistant about this topic. It gets the topic, the key point and these facts.",
+    "askBusy": "An answer is being written. Ask again when it is done.",
+    "fold": "Folds this topic into one line.",
+    "unfold": "Shows the key point and the facts of this topic."
+  },
+  "card": {
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "ask": "Ask about this",
+    "askLabel": "Ask about this topic: {{topic}}",
+    "pinLabel": "Pin this topic: {{topic}}",
+    "unpinLabel": "Unpin this topic: {{topic}}"
+  },
+  "ask": {
+    "failed": "The question about this topic could not be sent.",
+    "question": "Tell me more about this topic from the meeting: {{topic}}.",
+    "questionPoint": "Tell me more about this topic from the meeting: {{topic}}. Key point: {{point}}",
+    "questionFacts": "Tell me more about this topic from the meeting: {{topic}}. What the workspace says: {{facts}}",
+    "questionPointFacts": "Tell me more about this topic from the meeting: {{topic}}. Key point: {{point}} What the workspace says: {{facts}}"
   },
   "capped": {
     "title": "Keep the brief going?",
@@ -56,21 +76,21 @@
   },
   "sheet": {
     "finding": "Finding what’s known about the new topic",
-    "listening": "Listening for the topic",
+    "listening": "Nothing to show yet",
     "hidden": "The old sheet is hidden so answers do not use it.",
     "findingLate": "Nothing found for the new topic yet",
     "findingLateBody": "This is taking longer than expected. Press Refresh to look again.",
-    "first": "The first sheet comes after about a minute of talk.",
+    "first": "The brief fills in as the meeting goes. Each topic gets its own card.",
     "noFacts": "Nothing in the workspace matches this topic.",
     "facts": "Facts about this topic",
-    "earlier": "Earlier points ({{n}})",
     "stale": "Too old for answers. Refresh to use it again.",
     "fresh": "Answers use this brief while it is fresh.",
     "openSource": "Open source: {{title}}",
-    "now": "Now",
-    "factsHeading": "From your workspace",
     "cut": "Cut short because it is very long. Open the source to read the rest.",
-    "cutLabel": "Cut short"
+    "cutLabel": "Cut short",
+    "nowDiscussing": "Now discussing",
+    "topics": "Topics of this meeting",
+    "earlierTopics": "Earlier topics"
   },
   "dialog": {
     "title": "Brief settings"

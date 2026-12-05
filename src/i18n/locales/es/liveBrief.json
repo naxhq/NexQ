@@ -25,7 +25,6 @@
     "refresh": "Crea una hoja nueva con lo que se dijo y lo que el espacio de trabajo sabe del tema.",
     "briefOptions": "Opciones del briefing. Pausa el briefing, cambia su modelo y límite, o desactívalo.",
     "age": "Cuándo se hizo esta hoja.",
-    "earlier": "Temas de antes en esta reunión. Las respuestas en vivo también pueden usarlos.",
     "resume": "Continúa el briefing donde se detuvo.",
     "startAgain": "Vuelve a iniciar el briefing para esta reunión.",
     "turnOn": "Activa el briefing para este espacio de trabajo.",
@@ -34,7 +33,28 @@
     "changeModel": "Abre los ajustes de modelo y límite del briefing.",
     "tryAgain": "Vuelve a pedir la hoja al modelo.",
     "dismiss": "Oculta este mensaje.",
-    "done": "Cierra los ajustes."
+    "done": "Cierra los ajustes.",
+    "pin": "Mantiene este tema arriba y abierto, aunque la conversación siga adelante.",
+    "unpin": "Permite que este tema se pliegue de nuevo cuando la conversación siga adelante.",
+    "ask": "Pregunta al asistente sobre este tema. Recibe el tema, el punto clave y estos datos.",
+    "askBusy": "Se está escribiendo una respuesta. Pregunta de nuevo cuando termine.",
+    "fold": "Pliega este tema en una sola línea.",
+    "unfold": "Muestra el punto clave y los datos de este tema."
+  },
+  "card": {
+    "pin": "Fijar",
+    "unpin": "Quitar",
+    "ask": "Preguntar sobre esto",
+    "askLabel": "Preguntar sobre este tema: {{topic}}",
+    "pinLabel": "Fijar este tema: {{topic}}",
+    "unpinLabel": "Quitar la fijación de este tema: {{topic}}"
+  },
+  "ask": {
+    "failed": "No se pudo enviar la pregunta sobre este tema.",
+    "question": "Cuéntame más sobre este tema de la reunión: {{topic}}.",
+    "questionPoint": "Cuéntame más sobre este tema de la reunión: {{topic}}. Punto clave: {{point}}",
+    "questionFacts": "Cuéntame más sobre este tema de la reunión: {{topic}}. Lo que dice el espacio de trabajo: {{facts}}",
+    "questionPointFacts": "Cuéntame más sobre este tema de la reunión: {{topic}}. Punto clave: {{point}} Lo que dice el espacio de trabajo: {{facts}}"
   },
   "capped": {
     "title": "¿Seguir con el briefing?",
@@ -56,21 +76,21 @@
   },
   "sheet": {
     "finding": "Buscando lo que se sabe del nuevo tema",
-    "listening": "Escuchando para detectar el tema",
+    "listening": "Aún no hay nada que mostrar",
     "hidden": "La hoja anterior está oculta para que las respuestas no la usen.",
     "findingLate": "Aún no se ha encontrado nada sobre el nuevo tema",
     "findingLateBody": "Esto tarda más de lo esperado. Pulsa Actualizar para buscar de nuevo.",
-    "first": "La primera hoja llega tras aproximadamente un minuto de conversación.",
+    "first": "El briefing se completa a medida que avanza la reunión. Cada tema tiene su propia tarjeta.",
     "noFacts": "Nada en el espacio de trabajo coincide con este tema.",
     "facts": "Datos sobre este tema",
-    "earlier": "Puntos anteriores ({{n}})",
     "stale": "Demasiado antigua para las respuestas. Actualiza para volver a usarla.",
     "fresh": "Las respuestas usan este briefing mientras está reciente.",
     "openSource": "Abrir fuente: {{title}}",
-    "now": "Ahora",
-    "factsHeading": "De tu espacio de trabajo",
     "cut": "Se acortó porque es muy largo. Abre la fuente para leer el resto.",
-    "cutLabel": "Acortado"
+    "cutLabel": "Acortado",
+    "nowDiscussing": "Se está hablando de",
+    "topics": "Temas de esta reunión",
+    "earlierTopics": "Temas anteriores"
   },
   "dialog": {
     "title": "Configuración del briefing"

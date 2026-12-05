@@ -25,7 +25,6 @@
     "refresh": "Erstellt ein neues Blatt aus dem, was gesagt wurde und was der Arbeitsbereich dazu weiß.",
     "briefOptions": "Briefing-Optionen. Halten Sie das Briefing an, ändern Sie sein Modell und Limit oder schalten Sie es aus.",
     "age": "Wann dieses Blatt erstellt wurde.",
-    "earlier": "Themen von früher in diesem Meeting. Live-Antworten können sie ebenfalls nutzen.",
     "resume": "Setzt das Briefing dort fort, wo es angehalten wurde.",
     "startAgain": "Startet das Briefing für dieses Meeting neu.",
     "turnOn": "Schaltet das Briefing für diesen Arbeitsbereich ein.",
@@ -34,7 +33,28 @@
     "changeModel": "Öffnet die Einstellungen für Modell und Limit des Briefings.",
     "tryAgain": "Fragt das Modell noch einmal nach dem Blatt.",
     "dismiss": "Blendet diese Meldung aus.",
-    "done": "Schließt die Einstellungen."
+    "done": "Schließt die Einstellungen.",
+    "pin": "Hält dieses Thema oben und geöffnet, auch wenn das Gespräch weiterzieht.",
+    "unpin": "Lässt dieses Thema wieder einklappen, wenn das Gespräch weiterzieht.",
+    "ask": "Fragt den Assistenten zu diesem Thema. Er erhält das Thema, die Kernaussage und diese Fakten.",
+    "askBusy": "Gerade wird eine Antwort geschrieben. Fragen Sie erneut, wenn sie fertig ist.",
+    "fold": "Klappt dieses Thema auf eine Zeile ein.",
+    "unfold": "Zeigt die Kernaussage und die Fakten zu diesem Thema."
+  },
+  "card": {
+    "pin": "Anheften",
+    "unpin": "Lösen",
+    "ask": "Dazu fragen",
+    "askLabel": "Zu diesem Thema fragen: {{topic}}",
+    "pinLabel": "Thema anheften: {{topic}}",
+    "unpinLabel": "Thema lösen: {{topic}}"
+  },
+  "ask": {
+    "failed": "Die Frage zu diesem Thema konnte nicht gesendet werden.",
+    "question": "Erklären Sie mir mehr zu diesem Thema aus dem Meeting: {{topic}}.",
+    "questionPoint": "Erklären Sie mir mehr zu diesem Thema aus dem Meeting: {{topic}}. Kernaussage: {{point}}",
+    "questionFacts": "Erklären Sie mir mehr zu diesem Thema aus dem Meeting: {{topic}}. Das sagt der Arbeitsbereich: {{facts}}",
+    "questionPointFacts": "Erklären Sie mir mehr zu diesem Thema aus dem Meeting: {{topic}}. Kernaussage: {{point}} Das sagt der Arbeitsbereich: {{facts}}"
   },
   "capped": {
     "title": "Briefing weiterlaufen lassen?",
@@ -56,21 +76,21 @@
   },
   "sheet": {
     "finding": "Bekanntes zum neuen Thema wird gesucht",
-    "listening": "Es wird auf das Thema gewartet",
+    "listening": "Noch nichts anzuzeigen",
     "hidden": "Das alte Blatt ist ausgeblendet, damit Antworten es nicht verwenden.",
     "findingLate": "Zum neuen Thema wurde noch nichts gefunden",
     "findingLateBody": "Das dauert länger als erwartet. Klicken Sie auf Aktualisieren, um erneut zu suchen.",
-    "first": "Das erste Blatt entsteht nach etwa einer Minute Gespräch.",
+    "first": "Das Briefing füllt sich im Laufe des Meetings. Jedes Thema bekommt eine eigene Karte.",
     "noFacts": "Im Arbeitsbereich passt nichts zu diesem Thema.",
     "facts": "Fakten zu diesem Thema",
-    "earlier": "Frühere Punkte ({{n}})",
     "stale": "Zu alt für Antworten. Aktualisieren Sie es, um es wieder zu nutzen.",
     "fresh": "Antworten nutzen dieses Briefing, solange es aktuell ist.",
     "openSource": "Quelle öffnen: {{title}}",
-    "now": "Jetzt",
-    "factsHeading": "Aus Ihrem Arbeitsbereich",
     "cut": "Gekürzt, weil es sehr lang ist. Den Rest finden Sie in der Quelle.",
-    "cutLabel": "Gekürzt"
+    "cutLabel": "Gekürzt",
+    "nowDiscussing": "Gerade im Gespräch",
+    "topics": "Themen dieses Meetings",
+    "earlierTopics": "Frühere Themen"
   },
   "dialog": {
     "title": "Briefing-Einstellungen"

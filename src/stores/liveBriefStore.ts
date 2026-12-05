@@ -35,10 +35,24 @@ export function cleanSheet(x: unknown): BriefSheet | null {
   if (!s || typeof s.now !== "string") return null;
   return {
     now: s.now,
+    takeaway: typeof s.takeaway === "string" ? s.takeaway : "",
+    topic_id: Number.isFinite(s.topic_id) ? Number(s.topic_id) : 0,
     facts: Array.isArray(s.facts) ? s.facts : [],
     earlier: Array.isArray(s.earlier) ? s.earlier : [],
     generated_at: Number(s.generated_at) || Date.now(),
   };
+}
+
+/** Most topics that are over the panel keeps (the backend keeps the same number). */
+export const MAX_PAST_TOPICS = 12;
+
+/** The topics that are over, newest first, each a clean sheet; anything that is not a sheet is left out. */
+export function cleanHistory(x: unknown): BriefSheet[] {
+  if (!Array.isArray(x)) return [];
+  return x
+    .map(cleanSheet)
+    .filter((s): s is BriefSheet => s !== null)
+    .slice(0, MAX_PAST_TOPICS);
 }
 
 /** `generated_at` may be seconds or milliseconds; always return milliseconds. */
@@ -54,6 +68,10 @@ export function liveMeetingId(): string | null {
 interface LiveBriefState {
   meetingId: string | null;
   sheet: BriefSheet | null;
+  /** The topics of this meeting that are over, newest first. Kept here (not in the panel) so they survive the panel being closed and opened. */
+  history: BriefSheet[];
+  /** Topic ids the person pinned: they stay on top and open. Only for this meeting. */
+  pinned: number[];
   /** A topic change hid the old sheet and the new one is not here yet. */
   hidden: boolean;
   /** When `hidden` became true (ms epoch), so the panel can stop saying "finding" after a while. */
@@ -84,6 +102,7 @@ interface LiveBriefState {
   dismissMoved: (meetingId: string) => Promise<void>;
   patchSettings: (patch: Partial<BriefSettings>) => Promise<void>;
   clearError: () => void;
+  togglePin: (topicId: number) => void;
 }
 
 const briefUnreadable = (): string => i18n.t("app:liveBriefStore.unreadable");
@@ -138,6 +157,8 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
   return {
     meetingId: null,
     sheet: null,
+    history: [],
+    pinned: [],
     hidden: false,
     hiddenSince: null,
     run: null,
@@ -150,7 +171,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
 
     attach: async (meetingId, workspaceId = null) => {
       if (get().meetingId !== meetingId) {
-        set({ meetingId, sheet: null, hidden: false, hiddenSince: null, run: null, error: null });
+        set({ meetingId, sheet: null, history: [], pinned: [], hidden: false, hiddenSince: null, run: null, error: null });
       }
       set({ workspaceId, workspaceEnabled: null });
       void rereadWorkspace();
@@ -164,12 +185,14 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         onBriefSheet((e) => {
           if (!alive || !e || e.meeting_id !== get().meetingId) return;
           const next = cleanSheet(e.sheet);
-          if (next) set({ sheet: next, hidden: false, hiddenSince: null });
+          // Every event carries the topics that are over; an older backend sent none.
+          const history = cleanHistory(e.history);
+          if (next) set({ sheet: next, history, hidden: false, hiddenSince: null });
           else {
             // The backend says whether a topic change hid the sheet; an older one only sent "no sheet".
             set((s) => {
               const hidden = typeof e.hidden === "boolean" ? e.hidden : s.sheet !== null || s.hidden;
-              return { sheet: null, hidden, hiddenSince: hidden ? (s.hidden && s.hiddenSince ? s.hiddenSince : Date.now()) : null };
+              return { sheet: null, history, hidden, hiddenSince: hidden ? (s.hidden && s.hiddenSince ? s.hiddenSince : Date.now()) : null };
             });
           }
         }),
@@ -179,7 +202,11 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         .catch((e) => alive && set({ error: describeError(e) }));
       try {
         const [sheet, settings] = await Promise.all([getMeetingBrief(meetingId), getBriefSettings()]);
-        if (alive && get().meetingId === meetingId) set((cur) => ({ sheet: cur.sheet ?? cleanSheet(sheet), settings: okSettings(settings) ?? cur.settings }));
+        if (alive && get().meetingId === meetingId) {
+          // A window opened late gets the topics that are over with the sheet; events that came first win.
+          const past = cleanHistory((sheet as BriefSheet | null)?.history);
+          set((cur) => ({ sheet: cur.sheet ?? cleanSheet(sheet), history: cur.history.length > 0 ? cur.history : past, settings: okSettings(settings) ?? cur.settings }));
+        }
       } catch (e) {
         if (alive) set({ error: describeError(e) });
       }
@@ -205,7 +232,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         set({ error: describeError(e) });
       }
     },
-    reset: () => set({ meetingId: null, sheet: null, hidden: false, hiddenSince: null, run: null, deadline: null, workspaceId: null, workspaceEnabled: null, error: null }),
+    reset: () => set({ meetingId: null, sheet: null, history: [], pinned: [], hidden: false, hiddenSince: null, run: null, deadline: null, workspaceId: null, workspaceEnabled: null, error: null }),
 
     turnOn: async () => {
       const ws = get().workspaceId;
@@ -282,5 +309,6 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
       }
     },
     clearError: () => set({ error: null, notice: null }),
+    togglePin: (topicId) => set((s) => ({ pinned: s.pinned.includes(topicId) ? s.pinned.filter((id) => id !== topicId) : [...s.pinned, topicId] })),
   };
 });
