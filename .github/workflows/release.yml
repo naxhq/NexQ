@@ -316,7 +316,7 @@ jobs:
     # 24.04: cpal's PipeWire host needs libpipewire 0.3.53 or newer (22.04 has 0.3.48).
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -330,16 +330,18 @@ jobs:
             clang libclang-dev cmake ninja-build patchelf file unzip
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.1
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
           # Bump when ggml/whisper build flags in src-tauri/.cargo/config.toml change —
@@ -361,7 +363,7 @@ jobs:
       # Builds the .deb, .rpm and AppImage (src-tauri/tauri.linux.conf.json), uploads
       # them with their update signatures and adds the linux-x86_64 entries to latest.json.
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v1.0
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
