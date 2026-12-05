@@ -197,6 +197,11 @@ impl StreamClock {
     }
 }
 
+/// Test-only switch for the streaming evaluation: place a start the way it was before the gap fix (read at the
+/// first window's own start), to measure what the fix changes.
+#[cfg(test)]
+pub(crate) static OLD_GAP_PLACEMENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Segmenter + embedder + online clusterer.
 pub struct Diarizer {
     segmenter: UtteranceSegmenter,
@@ -248,13 +253,22 @@ impl Diarizer {
         }
     }
 
+    /// Wall-clock milliseconds at which an utterance starting at stream index `start_sample` began.
+    fn start_ms_of(&self, start_sample: usize) -> u64 {
+        #[cfg(test)]
+        if OLD_GAP_PLACEMENT.load(std::sync::atomic::Ordering::Relaxed) {
+            return self.clock.ms_of(start_sample);
+        }
+        let window_ms = (WINDOW * 1000 / SAMPLE_RATE) as u64;
+        self.clock.ms_of(start_sample + WINDOW).saturating_sub(window_ms)
+    }
+
     fn label(&mut self, utterance: Utterance) -> LabelledUtterance {
         let seconds = utterance.audio.len() as f32 / SAMPLE_RATE as f32;
         // The end follows from the length: samples after a gap in the stream carry a later clock. The start is
         // read at the end of the first window: that window can begin before a gap (system audio sends nothing
         // while it is silent) and would put the whole utterance on the old side of it.
-        let window_ms = (WINDOW * 1000 / SAMPLE_RATE) as u64;
-        let start_ms = self.clock.ms_of(utterance.start_sample + WINDOW).saturating_sub(window_ms);
+        let start_ms = self.start_ms_of(utterance.start_sample);
         let end_ms = start_ms + (seconds * 1000.0) as u64;
         let mut result = LabelledUtterance { start_ms, end_ms, speaker: None, new_speaker: false, embedding: None, seconds };
         if utterance.audio.len() < MIN_EMBED_SAMPLES {
