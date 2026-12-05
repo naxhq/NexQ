@@ -25,6 +25,21 @@ pub struct CheapestChoice {
     pub label: String,
 }
 
+impl CheapestChoice {
+    /// A request can be sent with this choice: a provider that cannot answer without a model id
+    /// (see [`model_required`]) has one. A fresh install is Ollama with no model chosen yet.
+    pub fn usable(&self) -> bool {
+        !model_required(&self.provider) || !self.model.trim().is_empty()
+    }
+}
+
+/// Providers whose request carries a model id and fails without one (a local server's "model is
+/// required", an API's 400). Not the subscriptions (they use their own default, or the fast tier)
+/// and not `custom`: an endpoint that serves a single model may take an empty one.
+pub fn model_required(provider: &str) -> bool {
+    matches!(provider, "ollama" | "lm_studio" | "openai" | "anthropic" | "groq" | "gemini" | "openrouter")
+}
+
 /// One OpenRouter model with what its list says about price and fit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PricedModel {
@@ -345,6 +360,24 @@ mod tests {
         assert!(v[0].text_chat && !v[0].free);
         assert!(!v[1].text_chat);
         assert!(v[2].free);
+    }
+
+    #[test]
+    fn a_provider_that_needs_a_model_id_is_not_usable_without_one() {
+        // a fresh install: Ollama, no model chosen
+        let fresh = pick("ollama", "", &[]);
+        assert_eq!((fresh.model.as_str(), fresh.usable()), ("", false));
+        for p in ["lm_studio", "openai", "anthropic", "groq", "gemini", "openrouter"] {
+            assert!(!pick(p, "", &[]).usable(), "{p}");
+            assert!(!pick(p, "   ", &[]).usable(), "{p}");
+        }
+        assert!(pick("ollama", "llama3.2:3b", &[]).usable());
+        // a list can still supply the model
+        assert!(pick("openai", "", &["gpt-5-nano"]).usable());
+        // subscriptions and custom endpoints may run with no model id
+        assert!(cheapest(&CheapestInput { provider: "claude_cli", ..Default::default() }).usable());
+        assert!(cheapest(&CheapestInput { provider: "opencode_cli", ..Default::default() }).usable());
+        assert!(pick("custom", "", &[]).usable());
     }
 
     #[test]

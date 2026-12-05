@@ -126,13 +126,11 @@
   "summary": {
     "generating": "Generating summary…",
     "cancel": "Cancel",
-    "regenerate": "Regenerate Summary",
     "aiGenerated": "AI Generated",
     "copy": "Copy",
     "export": "Export",
     "none": "No summary yet",
     "noneHint": "NexQ writes a summary from the transcript with your AI model",
-    "generate": "Generate Summary",
     "copied": "Copied to clipboard",
     "copyFailed": "Couldn't copy to clipboard",
     "summarize": "Summarize",
@@ -256,7 +254,6 @@
   },
   "help": {
     "export": "Save this meeting as a Markdown, subtitle or JSON file.",
-    "regenerateSummary": "Write the summary again from the transcript. It replaces the one you have now.",
     "generateSummary": "Write a summary of this meeting with your AI model.",
     "aiActions": "Write a summary, find action items or suggest bookmarks, all from the transcript.",
     "ask": "Send your question about this meeting to your AI model. The answer is saved with the meeting.",
@@ -282,6 +279,45 @@
     "emptyTitle": "No speaker data",
     "emptyBody": "Speaker data appears after meetings with diarization",
     "header_one": "{{count}} Speaker",
-    "header_other": "{{count}} Speakers"
+    "header_other": "{{count}} Speakers",
+    "people": {
+      "maybe": "{{name}}?",
+      "maybeHelp": "This voice is close to {{name}}, but not close enough to be sure.",
+      "yes": "Yes, it's {{name}}",
+      "no": "No, it's not {{name}}",
+      "recognized": "Named from a voice NexQ remembers. Rename it if this is wrong.",
+      "same": "Same {{name}} as in {{meeting}}?",
+      "sameBefore": "Same {{name}} as before?",
+      "candidateHelp": "Link this speaker to {{name}}. Their voice then helps name them next time.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "New person",
+      "newPersonHelp": "This is a different {{name}}. A new person is added.",
+      "which": "Which {{name}}?",
+      "dismiss": "Cancel the rename"
+    }
+  },
+  "findSpeakers": {
+    "title": "Tell speakers apart",
+    "description": "Listens to the recording on this PC and gives each voice a speaker.",
+    "descriptionVoices": "This meeting already has speakers. NexQ can learn their voices on this PC to match them with people you have named.",
+    "action": "Find speakers",
+    "actionVoices": "Match voices",
+    "tip": "Tells the voices in the recording apart on this PC. The result is a new transcript under Versions, so you can go back.",
+    "tipVoices": "Learns each speaker's voice on this PC and matches it with people you have named. The transcript does not change.",
+    "help": "Runs on this PC with the speaker model, so the recording never leaves it. Lines of the other people get a speaker. Your own lines, speakers you named and lines you changed stay as they are. The result is saved as a new transcript under Versions.",
+    "helpVoices": "Runs on this PC. The transcript keeps its speakers. Only their voices are worked out, so they can be matched with people you have named.",
+    "working": "Finding speakers",
+    "stopped": "Finding speakers stopped",
+    "cancel": "Cancel",
+    "cancelTip": "Stops now. Nothing is saved.",
+    "retry": "Retry",
+    "retryTip": "Tries again from the start.",
+    "remove": "Remove",
+    "removeTip": "Takes this off the list.",
+    "resultNew": "Speakers found. The new transcript is in use, and the earlier one is kept under Versions.",
+    "resultNewKept": "Speakers found. The new transcript is saved under Versions. Switch to it to use it.",
+    "resultVoices": "Voices worked out. They are matched with the people you have named.",
+    "resultSingle": "Only one voice was found in this recording, so nothing changed.",
+    "resultNothing": "Nothing needed to change."
   }
 }

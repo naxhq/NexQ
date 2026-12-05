@@ -9,7 +9,7 @@
 //! spoke.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -17,6 +17,7 @@ use std::time::Duration;
 use super::cluster::OnlineConfig;
 use super::embedder::SpeakerEmbedder;
 use super::fusion::{deepgram_index, tag_for_cluster, Fusion};
+use super::live_names::{LiveEvent, LiveNames, LiveOutcome, LivePerson};
 use super::pipeline::{Diarizer, LabelledUtterance};
 use super::timeline::{Entry, Timeline};
 use crate::stt::provider::TranscriptResult;
@@ -29,6 +30,9 @@ const QUEUE_CHUNKS: usize = 600;
 /// (in continuous speech the pieces before it name the speaker anyway).
 const MAX_WAIT: Duration = Duration::from_millis(1_000);
 const POLL: Duration = Duration::from_millis(40);
+
+/// Speech spans of the other side that lie closer than this are one span.
+const OTHER_SPEECH_JOIN_MS: u64 = 300;
 
 const LOADING: u8 = 0;
 const RUNNING: u8 = 1;
@@ -46,6 +50,83 @@ enum Message {
 /// What the worker tells its owner.
 pub type NewSpeaker = Box<dyn Fn(usize) + Send>;
 
+/// Naming people while the meeting runs (speaker memory): the matcher, and how it reaches the database
+/// (to load the people at its first check) and the screen (to say what it found).
+pub struct NamesHook {
+    names: Mutex<LiveNames>,
+    /// The "Recognize people I've named" switch, read at every check: turned off mid-meeting, nothing more is shown.
+    enabled: Arc<AtomicBool>,
+    load: Box<dyn Fn() -> Vec<LivePerson> + Send + Sync>,
+    emit: Box<dyn Fn(&LiveEvent) + Send + Sync>,
+}
+
+impl NamesHook {
+    pub fn new(names: LiveNames, enabled: Arc<AtomicBool>, load: Box<dyn Fn() -> Vec<LivePerson> + Send + Sync>, emit: Box<dyn Fn(&LiveEvent) + Send + Sync>) -> Self {
+        Self { names: Mutex::new(names), enabled, load, emit }
+    }
+
+    fn on(&self) -> bool {
+        self.enabled.load(Ordering::Relaxed)
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, LiveNames> {
+        self.names.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Checks whoever has enough new speech and tells the screen what changed.
+    fn run(&self, names: &mut LiveNames) {
+        if !names.due() {
+            return;
+        }
+        if !names.people_loaded() {
+            names.set_people((self.load)());
+        }
+        for event in names.evaluate() {
+            (self.emit)(&event);
+        }
+    }
+
+    /// New utterances with their voiceprints.
+    pub fn utterances(&self, utterances: &[LabelledUtterance]) {
+        if !self.on() {
+            return;
+        }
+        let mut names = self.lock();
+        for u in utterances {
+            names.add_utterance(u);
+        }
+        self.run(&mut names);
+    }
+
+    /// A final line of the remote side with Deepgram's tag (embed-only mode).
+    pub fn line(&self, tag: &str, start_ms: u64, end_ms: u64) {
+        if !self.on() {
+            return;
+        }
+        let mut names = self.lock();
+        names.add_line(tag, start_ms, end_ms);
+        self.run(&mut names);
+    }
+
+    /// The user typed a name for a live speaker.
+    pub fn named(&self, key: &str, name: &str) {
+        self.lock().named(key, name);
+    }
+
+    pub fn confirm(&self, key: &str, person_id: &str) {
+        self.lock().confirm(key, person_id);
+    }
+
+    pub fn reject(&self, key: &str, person_id: &str) {
+        self.lock().reject(key, person_id);
+    }
+
+    /// What the user decided during the meeting.
+    pub fn outcome(&self) -> LiveOutcome {
+        self.lock().outcome()
+    }
+}
+
 /// Handle on the running worker.
 pub struct LiveDiarizer {
     tx: SyncSender<Message>,
@@ -54,22 +135,37 @@ pub struct LiveDiarizer {
     dropped: Arc<AtomicU64>,
     /// Every utterance with its voiceprint, for the pass after the meeting.
     history: Arc<Mutex<Vec<LabelledUtterance>>>,
+    /// Speaker memory with Deepgram naming the lines: the worker only collects
+    /// voiceprints into `history`. It never labels a line, announces a speaker or
+    /// lets the pass after the meeting merge anything.
+    embed_only: bool,
+    /// Names people during the meeting (speaker memory on).
+    names: Option<Arc<NamesHook>>,
+    /// Stretches of time `[start_ms, end_ms]` the other side of the call was speaking, as the audio loop's
+    /// speech detector heard it (kept on the microphone's worker, to tell the user's voice from the echo of the call).
+    other_speech: Arc<Mutex<Vec<(u64, u64)>>>,
 }
 
 impl LiveDiarizer {
     /// Starts the worker; the model loads on its thread, audio queues up meanwhile.
     pub fn start(model: PathBuf, config: OnlineConfig, on_new_speaker: NewSpeaker) -> Self {
+        Self::start_with(model, config, on_new_speaker, None)
+    }
+
+    /// [`start`](Self::start), also naming people during the meeting with `names`.
+    pub fn start_with(model: PathBuf, config: OnlineConfig, on_new_speaker: NewSpeaker, names: Option<Arc<NamesHook>>) -> Self {
         let (tx, rx) = sync_channel(QUEUE_CHUNKS);
         let timeline = Arc::new(Mutex::new(Timeline::default()));
         let state = Arc::new(AtomicU8::new(LOADING));
         let dropped = Arc::new(AtomicU64::new(0));
         let history = Arc::new(Mutex::new(Vec::new()));
         let (t, s, h) = (timeline.clone(), state.clone(), history.clone());
+        let hook = names.clone();
         let spawned = std::thread::Builder::new().name("nexq-diarize".into()).spawn(move || {
             match SpeakerEmbedder::load(&model) {
                 Ok(embedder) => {
                     s.store(RUNNING, Ordering::SeqCst);
-                    run(rx, Diarizer::new(crate::stt::vad::create(), Box::new(embedder), config), &t, &h, &s, &*on_new_speaker);
+                    run(rx, Diarizer::new(crate::stt::vad::create(), Box::new(embedder), config), &t, &h, &s, &*on_new_speaker, hook.as_deref());
                 }
                 Err(error) => {
                     log::warn!("Speaker detection is off for this meeting: {error}");
@@ -81,7 +177,44 @@ impl LiveDiarizer {
             log::warn!("Speaker detection could not start its thread: {error}");
             state.store(FAILED, Ordering::SeqCst);
         }
-        Self { tx, timeline, state, dropped, history }
+        Self { tx, timeline, state, dropped, history, embed_only: false, names, other_speech: Arc::new(Mutex::new(Vec::new())) }
+    }
+
+    /// The matcher that names people during the meeting, when speaker memory is on.
+    pub fn names(&self) -> Option<&Arc<NamesHook>> {
+        self.names.as_ref()
+    }
+
+    /// A final line of the remote side carries Deepgram's `tag` over `[start_ms, end_ms]` (embed-only mode).
+    pub fn note_line(&self, tag: &str, start_ms: u64, end_ms: u64) {
+        if let Some(hook) = &self.names {
+            hook.line(tag, start_ms, end_ms);
+        }
+    }
+
+    /// The other side of the call was speaking during `[start_ms, end_ms]`.
+    pub fn note_other_speech(&self, start_ms: u64, end_ms: u64) {
+        let mut spans = self.other_speech.lock().unwrap_or_else(|e| e.into_inner());
+        match spans.last_mut() {
+            Some(last) if start_ms <= last.1 + OTHER_SPEECH_JOIN_MS => last.1 = last.1.max(end_ms),
+            _ => spans.push((start_ms, end_ms)),
+        }
+    }
+
+    /// The spans noted by [`note_other_speech`](Self::note_other_speech) (once).
+    pub fn take_other_speech(&self) -> Vec<(u64, u64)> {
+        std::mem::take(&mut *self.other_speech.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Marks the worker as collecting voiceprints only (see the field).
+    pub fn embed_only(mut self, embed_only: bool) -> Self {
+        self.embed_only = embed_only;
+        self
+    }
+
+    /// Whether the worker only collects voiceprints and names no line.
+    pub fn is_embed_only(&self) -> bool {
+        self.embed_only
     }
 
     /// Whether lines can still expect an answer.
@@ -167,9 +300,13 @@ fn run(
     history: &Mutex<Vec<LabelledUtterance>>,
     state: &AtomicU8,
     on_new_speaker: &dyn Fn(usize),
+    names: Option<&NamesHook>,
 ) {
     let publish = |utterances: Vec<LabelledUtterance>, diarizer: &Diarizer| {
         history.lock().unwrap_or_else(|e| e.into_inner()).extend(utterances.iter().cloned());
+        if let Some(hook) = names {
+            hook.utterances(&utterances);
+        }
         let mut tl = timeline.lock().unwrap_or_else(|e| e.into_inner());
         for u in &utterances {
             tl.push(Entry { start_ms: u.start_ms, end_ms: u.end_ms, speaker: u.speaker });
@@ -218,12 +355,18 @@ const MAX_WINDOW_MS: u64 = 15_000;
 /// start and duration; the local engines stamp the moment they emit, so the
 /// audio is estimated from the text and ends a pause before the stamp.
 pub fn line_window(result: &TranscriptResult) -> (u64, u64) {
-    if let Some(duration) = result.duration_ms {
-        return (result.timestamp_ms, result.timestamp_ms + duration.max(MIN_WINDOW_MS));
+    window_of(&result.text, result.timestamp_ms, result.duration_ms)
+}
+
+/// [`line_window`] from the parts of a line: its text, its stamp (any clock, the answer is on the same one)
+/// and its duration when the provider reports one. A saved line has no duration.
+pub fn window_of(text: &str, timestamp_ms: u64, duration_ms: Option<u64>) -> (u64, u64) {
+    if let Some(duration) = duration_ms {
+        return (timestamp_ms, timestamp_ms + duration.max(MIN_WINDOW_MS));
     }
-    let words = result.text.split_whitespace().count() as f64;
+    let words = text.split_whitespace().count() as f64;
     let spoken = ((words / WORDS_PER_SECOND * 1000.0) as u64).clamp(MIN_WINDOW_MS, MAX_WINDOW_MS);
-    let end = result.timestamp_ms.saturating_sub(FINAL_LAG_MS);
+    let end = timestamp_ms.saturating_sub(FINAL_LAG_MS);
     (end.saturating_sub(spoken), end)
 }
 
@@ -288,7 +431,7 @@ impl LineLabeler {
     /// Only a final line with text is labelled, and only while the worker runs.
     /// Partials are never touched: nothing here may ever delay one.
     fn labels(&self, result: &TranscriptResult) -> bool {
-        result.is_final && !result.text.trim().is_empty() && !self.diarizer.is_failed()
+        result.is_final && !result.text.trim().is_empty() && !self.diarizer.is_failed() && !self.diarizer.is_embed_only()
     }
 
     fn name_line(&self, result: &mut TranscriptResult) {
@@ -321,6 +464,9 @@ pub(crate) fn lagging_labeler_for_test(settled_ms: u64, local_engine: bool) -> L
         state: Arc::new(AtomicU8::new(RUNNING)),
         dropped: Arc::new(AtomicU64::new(0)),
         history: Arc::new(Mutex::new(Vec::new())),
+        embed_only: false,
+        names: None,
+        other_speech: Arc::new(Mutex::new(Vec::new())),
     };
     LineLabeler::new(Arc::new(diarizer), false).for_local_engine(local_engine)
 }
@@ -395,13 +541,17 @@ mod tests {
 
     /// A labeler over a hand-made timeline.
     fn labeler_with(entries: &[(u64, u64, Option<usize>)]) -> LineLabeler {
+        labeler_in_mode(entries, false)
+    }
+
+    fn labeler_in_mode(entries: &[(u64, u64, Option<usize>)], embed_only: bool) -> LineLabeler {
         let (tx, _rx) = sync_channel(1);
         let mut timeline = Timeline::default();
         for &(start_ms, end_ms, speaker) in entries {
             timeline.push(Entry { start_ms, end_ms, speaker });
         }
         timeline.set_settled(u64::MAX);
-        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())) };
+        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())), embed_only, names: None, other_speech: Arc::new(Mutex::new(Vec::new())) };
         LineLabeler::new(Arc::new(diarizer), false)
     }
 
@@ -458,5 +608,102 @@ mod tests {
         let mut empty = result("   ", 1_000, None, None);
         labeler.label(&mut empty).await;
         assert_eq!(empty.speaker_tag, None);
+    }
+
+    #[tokio::test]
+    async fn an_embed_only_worker_never_touches_deepgram_tags() {
+        // The local timeline disagrees with Deepgram (cluster 1 where Deepgram says S1) and knows
+        // nothing of the second line: a labelling worker would rename the first and clear the second.
+        let labeler = labeler_in_mode(&[(0, 4_000, Some(1))], true);
+        let mut placed = result("first speaker talking", 0, Some(4_000), Some("S1"));
+        labeler.label(&mut placed).await;
+        assert_eq!(placed.speaker_tag.as_deref(), Some("S1"));
+        let mut lost = result("far away in time", 500_000, Some(3_000), Some("S3"));
+        labeler.label(&mut lost).await;
+        assert_eq!(lost.speaker_tag.as_deref(), Some("S3"));
+        let mut quick = result("no waiting either", 0, Some(4_000), Some("S2"));
+        labeler.label_without_waiting(&mut quick);
+        assert_eq!(quick.speaker_tag.as_deref(), Some("S2"));
+        // The same timeline in labelling mode does rename the first and clear the second.
+        let labelling = labeler_in_mode(&[(0, 4_000, Some(1))], false);
+        let mut a = result("first speaker talking", 0, Some(4_000), Some("S1"));
+        labelling.label(&mut a).await;
+        assert_eq!(a.speaker_tag.as_deref(), Some("S2"));
+        let mut b = result("far away in time", 500_000, Some(3_000), Some("S3"));
+        labelling.label(&mut b).await;
+        assert_eq!(b.speaker_tag, None);
+    }
+
+    #[test]
+    fn a_worker_starts_in_labelling_mode_and_is_marked_embed_only_on_request() {
+        let worker = LiveDiarizer::start(PathBuf::from("does-not-exist.onnx"), OnlineConfig::default(), Box::new(|_| {}));
+        assert!(!worker.is_embed_only());
+        let marked = LiveDiarizer::start(PathBuf::from("does-not-exist.onnx"), OnlineConfig::default(), Box::new(|_| {})).embed_only(true);
+        assert!(marked.is_embed_only());
+    }
+
+    fn clip(cluster: usize, start_ms: u64) -> LabelledUtterance {
+        LabelledUtterance { start_ms, end_ms: start_ms + 3_000, speaker: Some(cluster), new_speaker: false, embedding: Some(vec![1.0, 0.0, 0.0, 0.0]), seconds: 3.0 }
+    }
+
+    type Hooked = (NamesHook, Arc<AtomicBool>, Arc<Mutex<Vec<LiveEvent>>>, Arc<AtomicU64>);
+
+    fn hook(enabled: bool) -> Hooked {
+        let flag = Arc::new(AtomicBool::new(enabled));
+        let sink = Arc::new(Mutex::new(Vec::new()));
+        let loads = Arc::new(AtomicU64::new(0));
+        let (out, counted) = (sink.clone(), loads.clone());
+        let john = LivePerson {
+            id: "john".into(),
+            name: "John".into(),
+            color: "#fff".into(),
+            is_self: false,
+            prints: super::super::voiceprint::PersonPrints { id: "john".into(), positives: vec![vec![1.0, 0.0, 0.0, 0.0]], rejects: Vec::new(), bonus: 0.0 },
+        };
+        let hook = NamesHook::new(
+            LiveNames::new(false, false),
+            flag.clone(),
+            Box::new(move || {
+                counted.fetch_add(1, Ordering::Relaxed);
+                vec![john.clone()]
+            }),
+            Box::new(move |e| out.lock().unwrap().push(e.clone())),
+        );
+        (hook, flag, sink, loads)
+    }
+
+    #[test]
+    fn the_hook_names_a_speaker_after_ten_seconds_and_loads_the_people_once() {
+        let (hook, _, sink, loads) = hook(true);
+        hook.utterances(&[clip(0, 0), clip(0, 3_000), clip(0, 6_000)]);
+        assert!(sink.lock().unwrap().is_empty(), "9 s: too early, and nobody is loaded for it");
+        assert_eq!(loads.load(Ordering::Relaxed), 0);
+        hook.utterances(&[clip(0, 9_000)]);
+        let events = sink.lock().unwrap().clone();
+        assert_eq!((events.len(), events[0].band, events[0].speaker_id.as_str()), (1, "high", "them:S1"));
+        hook.utterances(&[clip(0, 12_000), clip(0, 15_000), clip(0, 18_000), clip(0, 21_000)]);
+        assert_eq!(loads.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn with_the_setting_off_the_hook_does_nothing_even_mid_meeting() {
+        let (hook, flag, sink, loads) = hook(false);
+        hook.utterances(&[clip(0, 0), clip(0, 3_000), clip(0, 6_000), clip(0, 9_000)]);
+        assert!(sink.lock().unwrap().is_empty());
+        assert_eq!(loads.load(Ordering::Relaxed), 0, "the database is not even read");
+        flag.store(true, Ordering::Relaxed);
+        flag.store(false, Ordering::Relaxed);
+        hook.line("S1", 0, 5_000);
+        assert!(sink.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_other_sides_speech_is_kept_as_joined_spans() {
+        let worker = LiveDiarizer::start(PathBuf::from("does-not-exist.onnx"), OnlineConfig::default(), Box::new(|_| {}));
+        worker.note_other_speech(1_000, 1_100);
+        worker.note_other_speech(1_200, 1_300);
+        worker.note_other_speech(5_000, 5_100);
+        assert_eq!(worker.take_other_speech(), vec![(1_000, 1_300), (5_000, 5_100)]);
+        assert!(worker.take_other_speech().is_empty());
     }
 }

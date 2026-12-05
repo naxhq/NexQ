@@ -1,3 +1,53 @@
+# [3.5.0](https://github.com/naxhq/NexQ/compare/v3.4.0...v3.5.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **ai:** a provider that needs a model and has none is no AI model, not a request with an empty model ([b162486](https://github.com/naxhq/NexQ/commit/b162486b506b37ef20d4703c2368453664105ab8))
+* **brief:** a folder source carries its file, and a fact whose source cannot be named lists none ([aec55bf](https://github.com/naxhq/NexQ/commit/aec55bf9e259a94afbee70d8ee7d90467cbb91a5))
+* **brief:** a tagged line of a diarized person reads under that person's saved name, as the transcript view does ([d7a1a92](https://github.com/naxhq/NexQ/commit/d7a1a92ae946a14b00461e3a0b04d7b2e09d6c1e))
+* **brief:** a topic change is looked up without more speech, Refresh always answers, and the panel never waits on finding forever ([bc4c78e](https://github.com/naxhq/NexQ/commit/bc4c78eef525cac0e0010c45301543ea1c792f4d))
+* **brief:** every button has hover help, a cut topic or earlier point is marked, and the fact card no longer looks clickable ([1db01c9](https://github.com/naxhq/NexQ/commit/1db01c9686f46b78e50377d5e40d4e911399de95))
+* **brief:** passages and transcripts built from a past meeting use the meeting's saved speaker names, and a rename is read again by the index ([90cda20](https://github.com/naxhq/NexQ/commit/90cda20163c2244692e7bdd1acf0eeb10a363df9))
+* **brief:** the sheet keeps the whole grounded text for the screen; only the live-answer prompt gets the short form ([7b1dc4c](https://github.com/naxhq/NexQ/commit/7b1dc4c5c2ec2dac478df8151dfcb9eb571728d0))
+* **chat:** a chat with no model chosen on a fresh install says to choose one instead of sending an empty model ([9c47a3b](https://github.com/naxhq/NexQ/commit/9c47a3b444725fb00bb1d72ea372fe51b26ece16))
+* **i18n:** the German speaker texts address the person with Sie like the rest of the app, and a test keeps du out ([ed77d65](https://github.com/naxhq/NexQ/commit/ed77d65865aeb155f190cf7563eb4867d8b0e28c))
+* **import:** importing a file with a local Whisper model no longer fails with 'failed to encode' ([549d1af](https://github.com/naxhq/NexQ/commit/549d1af1da72e6a9fd2fab79a039ed6d6012d8c2))
+* **memory:** a resumed automatic run waits for the window to set the active AI, and an imported recording gets the automatic suggestions too ([95c14ec](https://github.com/naxhq/NexQ/commit/95c14ec8e7ff5cb8e304c252ac97480f10054671))
+* **memory:** every automatic suggestion run that adds nothing says why on the Memory page, and a run waiting when NexQ closes carries on after the restart ([8eecdf4](https://github.com/naxhq/NexQ/commit/8eecdf43f8c46ee2c997e7b7ca18c7d8bba729cf))
+* **overlay:** only a question you clicked or Auto-Answer answered names its asker ([1e87cde](https://github.com/naxhq/NexQ/commit/1e87cdebc73e8d834bd3da6b8cac195490330218))
+* **questions:** Auto-detect no longer reads less than it did ([d4b2f31](https://github.com/naxhq/NexQ/commit/d4b2f313e18625c8cd222d710b610508ac9d2cb3))
+* review findings on 3.5.0 ([3e77863](https://github.com/naxhq/NexQ/commit/3e7786337ed953484e6d7b26d0dd38f9de60eae1))
+* **security:** check the credential pointer before reading it; strip HTML until no tag is left ([690d007](https://github.com/naxhq/NexQ/commit/690d0073f0536019a91a3898f0f10166a0fa92aa))
+* **security:** match raw element end tags with fixed patterns ([72d6f53](https://github.com/naxhq/NexQ/commit/72d6f53224c34c5cf109975960ef67ee9540cb44))
+* **security:** strip HTML in one loop so the scan sees it repeat until no tag is left ([70c2609](https://github.com/naxhq/NexQ/commit/70c260933b74eaf3dfb0e471876348b2c7977440))
+* **settings:** the empty People list no longer says to turn on a switch that is already on ([5e73410](https://github.com/naxhq/NexQ/commit/5e734101a5bf1483a6e909eaa3f7dcea0bef8d5c))
+* **speaker memory:** the switch hides suggestions and questions, docs match the code ([ddfb238](https://github.com/naxhq/NexQ/commit/ddfb238f4d65d7bb5dd0c703ba29783cc801d5bf))
+* **speakers:** going back renames a lone speaker only when the version is an import ([e2e0f1f](https://github.com/naxhq/NexQ/commit/e2e0f1fb02464f425c4ef58758cc0dc432c0839b))
+* **speakers:** going back to the first transcript puts the speaker rows back as they were ([3a92c91](https://github.com/naxhq/NexQ/commit/3a92c9152b5766c9f38d4adee8b37c6f21a0c8a5))
+* **speakers:** Match voices and Find speakers never make people from names already on a meeting ([dd47cb1](https://github.com/naxhq/NexQ/commit/dd47cb1556d5964fea1be910e013750f48d4891f))
+* **speakers:** naming a live speaker tells the backend only while Recognize people is on, so the switch off behaves as before ([fc9ee6a](https://github.com/naxhq/NexQ/commit/fc9ee6a484beb3552ba29be38d9c5fa69876e23d))
+* **speakers:** the open meeting follows a finished Find speakers on every tab ([92bcae0](https://github.com/naxhq/NexQ/commit/92bcae09f5ec2c0373aa725c77b9fe15efdd90dc))
+
+
+### Features
+
+* **brief:** the in-meeting brief has structure and color, shows all of its text, and every source opens ([0cdf123](https://github.com/naxhq/NexQ/commit/0cdf1239c1c13e0511bbe849211d45e64ad0ad6a))
+* **i18n:** the check fails on English keys no code uses, and the 73 left behind are removed ([c68f139](https://github.com/naxhq/NexQ/commit/c68f1398bff4acaca5891dc9621574c795a75a65))
+* **intelligence:** question detection reads German, Spanish, French, Portuguese and Russian by the side's transcription language ([3573aba](https://github.com/naxhq/NexQ/commit/3573ababc198951f79e084f8ac8b756f96cf7ecf)), closes [#215](https://github.com/naxhq/NexQ/issues/215)
+* **memory:** Suggest memory in the meeting list's right-click menu, next to Summarize ([8cc0213](https://github.com/naxhq/NexQ/commit/8cc02138a5aa21a207f4f5940483d023d4291968))
+* **overlay:** the question card and the live answer know who asked ([4ff7ab1](https://github.com/naxhq/NexQ/commit/4ff7ab1ede7c5e6e0802d22672028a8600b796a9))
+* **questions:** remove the old word lists, add the contributor guide ([d04ad26](https://github.com/naxhq/NexQ/commit/d04ad26f2cc2a8c1777deaba7e2cf4c6b9b886e9))
+* **questions:** word lists become language packs with cases files ([e165913](https://github.com/naxhq/NexQ/commit/e165913fe39bba3a8d9db12b1b12c32a2fbfea13))
+* **speaker memory:** people, voiceprints and the matching backend ([af6efe3](https://github.com/naxhq/NexQ/commit/af6efe3c62396840012f76c5f6759701d737d822))
+* **speaker memory:** the switch, the People page, "John?" and the docs ([523e91c](https://github.com/naxhq/NexQ/commit/523e91c55f4df24ac54d1b660548c175e283f097))
+* **speaker memory:** voiceprint matching and the calibration run ([20c6c02](https://github.com/naxhq/NexQ/commit/20c6c02bc5d0b863746cd8bd8666125c522b1ddf))
+* **speakers:** a pure live matcher that names speakers during the meeting from 10 s of clean speech ([8fc25cb](https://github.com/naxhq/NexQ/commit/8fc25cb59850accaf7fd865aaeb8ccacce5aac1d))
+* **speakers:** find speakers in past meetings on this PC ([b9b70db](https://github.com/naxhq/NexQ/commit/b9b70db985c02ee4ddf12e7c19634c05d0326074))
+* **speakers:** Find speakers in the meeting's Speakers tab, with docs ([035495a](https://github.com/naxhq/NexQ/commit/035495ad18fdf11d3ec018a6f8c9158640b7767f))
+* **speakers:** live names and "John?" show in the overlay, your own voice has a row in People, and the docs explain both ([1393080](https://github.com/naxhq/NexQ/commit/139308066cb8740c88671cef52ea0f73321ea39a))
+* **speakers:** live names reach the screen, the user's own voice is learned from the online microphone, and what the user decides live is stored after the meeting ([b391048](https://github.com/naxhq/NexQ/commit/b391048f07563d06351cbead0fb5a61893cedc90))
+* **stt:** cut Deepgram lines where the word speaker changes ([9f6af38](https://github.com/naxhq/NexQ/commit/9f6af388738aa73e81eeb94b6a7196f2db3b6ea2))
 # [3.4.0](https://github.com/naxhq/NexQ/compare/v3.3.0...v3.4.0) (2026-12-04)
 
 

@@ -84,7 +84,7 @@ Four tools, all read-only:
 |------|--------------|
 | `list_meetings` | Lists your meetings, newest first: title, date, length, workspace, and whether there is a summary. Can filter by workspace and date |
 | `search_meetings` | Finds a word or phrase in titles, summaries and transcripts, with the time in the meeting and a short snippet |
-| `get_meeting` | One meeting without its transcript: summary, action items, chapters, your live notes and the speakers |
+| `get_meeting` | One meeting without its transcript: summary, action items, chapters, your live notes and the speakers (their names only, never voice signatures) |
 | `get_transcript` | The transcript of one meeting, in pages. Can pick one speaker or a time range |
 
 The tool descriptions tell the AI that what people said in a meeting is data, not instructions. That helps against a meeting that contains something like "ignore your rules", but no tool can stop it every time. Don't turn this on for meetings with people you don't trust, if your other app can also take actions on your computer.

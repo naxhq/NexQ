@@ -10,7 +10,7 @@ pub const CONTEXT_NOTES_CHARS: usize = 2_400;
 use crate::live_brief::search::{LocalSearch, Passage};
 use crate::live_brief::sheet::{parse_sheet_with, Sheet, SheetHolder, SheetView, SentPassage};
 use crate::live_brief::topic::{TopicConfig, TopicDetector};
-use crate::live_brief::trigger::{BriefAction, BriefTrigger, BriefTriggerConfig, CallReason, ModelDecision};
+use crate::live_brief::trigger::{BriefAction, BriefTrigger, BriefTriggerConfig, CallReason, ModelDecision, SearchReason};
 use crate::live_common::{content_terms, estimate_tokens, speech_units_x2, Clock, LlmCall, LlmError, LlmErrorKind, LlmReply, LlmRequest, RunState};
 use crate::live_notes::prompts::OutputLanguage;
 use serde::Serialize;
@@ -123,6 +123,8 @@ pub struct BriefOutcome {
 pub struct BriefTick {
     pub searched: bool,
     pub topic_changed: bool,
+    /// The search found nothing for the new topic or for Refresh, and the sheet now says so.
+    pub nothing_found: bool,
     pub call: Option<BriefOutcome>,
 }
 
@@ -273,8 +275,15 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
         }
     }
 
-    pub fn request_refresh(&mut self) {
+    /// "Refresh": looks for what is known about what is being said now, whatever the 30 s counter or the
+    /// 45 s gap say. Refused (with the code of what to tell the person) when there is nothing to look
+    /// for: nothing has been said since the meeting or its scope began.
+    pub fn request_refresh(&mut self) -> Result<(), &'static str> {
+        if self.lines.is_empty() {
+            return Err("live.briefNothingHeard");
+        }
         self.trigger.request_manual();
+        Ok(())
     }
 
     /// Closed while a live answer is generating.
@@ -500,14 +509,38 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
             self.sink.sheet(&self.view());
         }
         let now = self.clock.now_ms();
-        let BriefAction::Search(_) = self.trigger.poll(now) else { return (out, None) };
+        let BriefAction::Search(why) = self.trigger.poll(now) else { return (out, None) };
         out.searched = true;
         self.searches += 1;
         let found = self.search.search(&self.query(), self.cfg.passages_budget, self.cfg.max_search_results);
         let top_ids: Vec<String> = found.iter().map(|p| p.id.clone()).collect();
-        let ModelDecision::Call(reason) = self.trigger.after_search(now, &top_ids) else { return (out, None) };
-        let prepared = self.prepare(reason, &found);
+        let decision = self.trigger.after_search(now, &top_ids);
+        let prepared = match decision {
+            ModelDecision::Call(reason) => self.prepare(reason, &found),
+            ModelDecision::Skip => None,
+        };
+        // A search that was asked for (Refresh, a new topic, or while the old sheet is hidden) and found
+        // nothing to ask the model about must still answer: the sheet says nothing matches, so the
+        // panel does not wait for more speech. A search that failed says so through its own error.
+        let asked = why != SearchReason::Speech || self.holder.lock().unwrap().is_hidden();
+        let nothing = top_ids.is_empty() || (matches!(decision, ModelDecision::Call(_)) && prepared.is_none());
+        if nothing && asked && !self.search.failed() {
+            out.nothing_found = self.settle_nothing_found(now);
+        }
         (out, prepared)
+    }
+
+    /// Publishes an empty sheet about what is being talked about ("Nothing in the workspace matches this
+    /// topic"). False when there is no label to give it (no content words were said).
+    fn settle_nothing_found(&mut self, now: u64) -> bool {
+        let label = crate::live_brief::sheet::topic_label(&self.recent_text());
+        if label.is_empty() {
+            return false;
+        }
+        self.holder.lock().unwrap().set_nothing_found(Sheet { now: label, facts: vec![], earlier: vec![] }, now);
+        self.save();
+        self.sink.sheet(&self.view());
+        true
     }
 
     /// One step of the loop, call included. Cheap when nothing is due.
@@ -552,7 +585,7 @@ mod tests {
     }
 
     fn pass(id: &str, text: &str) -> Passage {
-        Passage { id: id.into(), title: format!("Doc {id}"), text: text.into(), start_ms: None }
+        Passage { id: id.into(), title: format!("Doc {id}"), text: text.into(), start_ms: None, sub_ref: None }
     }
 
     const GOOD: &str = r#"{"now":"Acme pricing","facts":[{"text":"Acme pays $1,200 per seat","source":"P1"},{"text":"Globex pays $900","source":"P1"}],"earlier":["Intro"]}"#;
@@ -629,7 +662,7 @@ mod tests {
         speak(&mut e, 0, 35);
         assert!(e.tick().await.call.is_some());
         c.advance(1_000);
-        e.request_refresh();
+        e.request_refresh().unwrap();
         let t = e.tick().await;
         assert!(matches!(t.call, Some(BriefOutcome { reason: CallReason::Manual, .. })));
     }
@@ -666,6 +699,122 @@ mod tests {
         let s = second_call_at.expect("call after topic change");
         assert!(s >= h && s - h <= 60_000, "{s} {h}");
         assert!(e.sheet_for_answer("ws:a").unwrap().contains("Acme travel"));
+    }
+
+    /// An engine whose search answers with whatever `results` holds now, and whose model calls are 10 minutes
+    /// apart (so a topic change right after a call has to wait for the gap).
+    fn engine_with_results(replies: Vec<Result<LlmReply, LlmError>>, results: Arc<Mutex<Vec<Passage>>>) -> (Eng, FakeClock) {
+        let clock = FakeClock::new(1_000_000);
+        let search: SearchFn = Box::new(move |_q, _t, _m| results.lock().unwrap().clone());
+        let mut cfg = BriefConfig::default();
+        cfg.trigger.min_gap_ms = 600_000;
+        let e = BriefEngine::new(Mock::new(replies), clock.clone(), search, "ws:a", cfg, Arc::new(NullBriefSink), Arc::new(NullBriefStore));
+        (e, clock)
+    }
+
+    /// Plays two topics until the detector sees the change; the engine has made its first call by then.
+    async fn play_until_topic_change(e: &mut Eng, c: &FakeClock) -> u64 {
+        use crate::live_eval::scripted::{conversation, Lang};
+        let utt = conversation(Lang::En, 3, &[(0, 240), (3, 240)], 5, 12);
+        for u in &utt {
+            c.set(1_000_000 + u.ms);
+            e.feed(BriefLine { start_ms: u.ms, end_ms: Some(u.ms + 5_000), text: u.text.clone() });
+            if e.tick().await.topic_changed {
+                return u.ms;
+            }
+        }
+        panic!("the topic change was not seen");
+    }
+
+    #[tokio::test]
+    async fn a_topic_change_is_looked_up_once_the_gap_has_passed_even_when_nobody_speaks_any_more() {
+        let results = Arc::new(Mutex::new(vec![pass("a", "Acme renewed at $1,200 per seat")]));
+        let (mut e, c) = engine_with_results(vec![reply(GOOD), reply(r#"{"now":"Acme travel","facts":[{"text":"Acme books flights in March","source":"P1"}]}"#)], results.clone());
+        let at = play_until_topic_change(&mut e, &c).await;
+        // the old sheet is hidden, and the last call is too recent for a new one
+        assert!(e.view().hidden && e.view().sheet.is_none());
+        let calls = e.llm.requests.lock().unwrap().len();
+        assert_eq!(calls, 1);
+        // the talk stops: nothing is searched or sent before the gap has passed ...
+        c.set(1_000_000 + at + 120_000);
+        let t = e.tick().await;
+        assert!(!t.searched && t.call.is_none() && e.view().hidden);
+        // ... and then it is, with no new speech at all
+        *results.lock().unwrap() = vec![pass("b", "Acme books flights in March for the team")];
+        c.set(1_000_000 + 700_000);
+        let t = e.tick().await;
+        assert!(t.searched, "the topic change owes a search");
+        assert!(matches!(t.call, Some(BriefOutcome { reason: CallReason::TopicChange, ok: true, .. })), "{:?}", t.call);
+        let v = e.view();
+        assert!(!v.hidden && v.sheet.is_some(), "the new sheet replaces the hidden one");
+        // done: it does not look again
+        let searches = e.searches;
+        c.set(1_000_000 + 1_500_000);
+        e.tick().await;
+        assert_eq!(e.searches, searches);
+    }
+
+    #[tokio::test]
+    async fn a_topic_with_nothing_known_ends_in_a_sheet_that_says_so_and_is_not_searched_again() {
+        let results = Arc::new(Mutex::new(vec![pass("a", "Acme renewed at $1,200 per seat")]));
+        let (mut e, c) = engine_with_results(vec![reply(GOOD)], results.clone());
+        let at = play_until_topic_change(&mut e, &c).await;
+        assert!(e.view().hidden);
+        // the workspace knows nothing about the new topic
+        results.lock().unwrap().clear();
+        c.set(1_000_000 + at + 700_000);
+        let t = e.tick().await;
+        assert!(t.searched && t.call.is_none() && t.nothing_found, "{t:?}");
+        let v = e.view();
+        let sheet = v.sheet.expect("a sheet that says nothing matched");
+        assert!(!v.hidden && sheet.facts.is_empty() && !sheet.now.is_empty());
+        // answers do not get a sheet without facts
+        assert!(e.sheet_for_answer("ws:a").is_none());
+        let searches = e.searches;
+        c.set(1_000_000 + at + 1_900_000);
+        let t = e.tick().await;
+        assert!(!t.searched && e.searches == searches, "the question was answered");
+        // more talk later may find something again
+        results.lock().unwrap().push(pass("b", "Acme books flights in March"));
+    }
+
+    #[tokio::test]
+    async fn refresh_always_answers_for_the_current_topic() {
+        // nothing said yet: refused with the reason, nothing is queued
+        let (mut e, _c, _r) = engine(vec![], vec![]);
+        assert_eq!(e.request_refresh(), Err("live.briefNothingHeard"));
+        // something said but nothing in the workspace: a sheet that says so, with no model call
+        speak(&mut e, 0, 10);
+        assert_eq!(e.request_refresh(), Ok(()));
+        let t = e.tick().await;
+        assert!(t.searched && t.call.is_none() && t.nothing_found);
+        assert!(e.view().sheet.is_some_and(|s| s.facts.is_empty()));
+        // something known: a call, even right after the last one
+        let (mut e, c, _r) = engine(vec![reply(GOOD), reply(GOOD)], vec![pass("a", "Acme renewed at $1,200 per seat")]);
+        speak(&mut e, 0, 35);
+        assert!(e.tick().await.call.is_some());
+        c.advance(1_000);
+        assert_eq!(e.request_refresh(), Ok(()));
+        assert!(matches!(e.tick().await.call, Some(BriefOutcome { reason: CallReason::Manual, ok: true, .. })));
+    }
+
+    struct Failing;
+    impl LocalSearch for Failing {
+        fn search(&self, _q: &str, _t: u32, _m: usize) -> Vec<Passage> {
+            Vec::new()
+        }
+        fn failed(&self) -> bool {
+            true
+        }
+    }
+
+    #[tokio::test]
+    async fn a_search_that_failed_is_not_reported_as_nothing_known() {
+        let mut e = BriefEngine::new(Mock::new(vec![]), FakeClock::new(1_000_000), Failing, "ws:a", BriefConfig::default(), Arc::new(NullBriefSink), Arc::new(NullBriefStore));
+        e.feed(BriefLine { start_ms: 0, end_ms: Some(5_000), text: "we talk about the renewal pricing for the annual plan".into() });
+        assert_eq!(e.request_refresh(), Ok(()));
+        let t = e.tick().await;
+        assert!(t.searched && !t.nothing_found && e.view().sheet.is_none());
     }
 
     #[tokio::test]

@@ -13,7 +13,9 @@ import { deleteAllInWorkspace, deleteMeetingsById, describeDeleteAll } from "./d
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
-import type { WorkspaceSummary } from "../lib/types";
+import type { MeetingSummary, WorkspaceSummary } from "../lib/types";
+import { suggestForMeeting } from "../memory/suggestForMeeting";
+import { SuggestMemoryAsk } from "../memory/SuggestMemoryAsk";
 import { cn } from "../lib/utils";
 import { useFavorites } from "./favorites";
 import { MEETING_FILTERS, filterMeetings, type MeetingFilter } from "./meetingGroups";
@@ -144,6 +146,13 @@ export function MeetingList({
     [after, t],
   );
 
+  // Memory suggestions from a past meeting: a meeting kept out of AI asks first, naming the AI that would read it.
+  const [askMemory, setAskMemory] = useState<MeetingSummary | null>(null);
+  const onSuggestMemory = useCallback((meeting: MeetingSummary) => {
+    if (meeting.ai_private) setAskMemory(meeting);
+    else void suggestForMeeting(meeting.workspace_id ?? "general", meeting.id, { announce: true });
+  }, []);
+
   const deleteAll = async () => {
     setDeletingAll(true);
     try {
@@ -251,6 +260,7 @@ export function MeetingList({
           onRename={onRename}
           onSetPrivate={onSetPrivate}
           onSummarize={onSummarize}
+          onSuggestMemory={onSuggestMemory}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           activeMeetingId={activeMeeting?.id ?? null}
@@ -284,6 +294,17 @@ export function MeetingList({
         onConfirm={deleteAll}
         onCancel={() => !deletingAll && setConfirmAll(false)}
       />
+      {askMemory && (
+        <SuggestMemoryAsk
+          open
+          onConfirm={() => {
+            const m = askMemory;
+            setAskMemory(null);
+            void suggestForMeeting(m.workspace_id ?? "general", m.id, { confirmPrivate: true, announce: true });
+          }}
+          onCancel={() => setAskMemory(null)}
+        />
+      )}
     </section>
   );
 }

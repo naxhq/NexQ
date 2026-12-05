@@ -10,17 +10,31 @@ const asValue = (s: Partial<MemorySettings> | null | undefined): ModelValue =>
   s && typeof s === "object" ? { provider: s.provider ?? null, model: s.model ?? null, effort: s.effort ?? null } : AUTOMATIC;
 
 /** Which AI proposes memory. Follows the other window; a failure is said, not hidden. */
-export function useMemoryModel(): { value: ModelValue; change: (v: ModelValue) => Promise<void>; error: string | null } {
+export function useMemoryModel(): {
+  value: ModelValue;
+  change: (v: ModelValue) => Promise<void>;
+  error: string | null;
+  /** The saved choice has been read: until then `value` is only the default. */
+  loaded: boolean;
+} {
   const [value, setValue] = useState<ModelValue>(AUTOMATIC);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let gone = false;
     let off: (() => void) | undefined;
     getMemorySettings()
-      .then((s) => !gone && setValue(asValue(s)))
+      .then((s) => {
+        if (gone) return;
+        setValue(asValue(s));
+        setLoaded(true);
+      })
       .catch(() => !gone && setError(i18n.t("context:memory.model.readFailed")));
-    onMemorySettingsChanged((s) => setValue(asValue(s)))
+    onMemorySettingsChanged((s) => {
+      setValue(asValue(s));
+      setLoaded(true);
+    })
       .then((u) => (gone ? u() : (off = u)))
       .catch(() => {});
     return () => {
@@ -41,5 +55,5 @@ export function useMemoryModel(): { value: ModelValue; change: (v: ModelValue) =
     }
   }, [value]);
 
-  return { value, change, error };
+  return { value, change, error, loaded };
 }

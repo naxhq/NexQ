@@ -15,6 +15,13 @@
 //   - placeholders ({{name}}) and tags (<0>..</0>) match English exactly
 //   - plural keys (key_one, key_other, ...) have the forms that language needs (Intl.PluralRules)
 //   - t("ns:key") calls in the code name keys that exist in English
+//   - the other way round: every English key is used by some code. A key nothing reads (left behind
+//     when UI was deleted) fails the check. When you remove UI, remove its keys from every catalog.
+//     Used means: a string in src/ (or, for backend and tray, in src-tauri/src) is the key or "ns:key",
+//     a template or concatenation can build it (`speakers.method.${m}` or "audio.errors." + code covers
+//     that whole branch), a plural family has its base used, or `t(key, { context })` reads key_context.
+//     Keys the scan cannot see (built from data at run time) go in the allowlist under "unusedKeys",
+//     each { key: "ns:key" or "ns:branch.*", reason }.
 // Raw literals: text typed straight into a screen (JSX text, aria-label="...", placeholder="...")
 // instead of going through t(). Brand names and code are allowed (scripts/i18n-allowlist.json).
 // Logic strings: English typed into non-JSX code that a person still reads. showToast("..."), the
@@ -720,6 +727,242 @@ export function findMissingKeyUses(files, catalogs) {
   return missing;
 }
 
+// ---------------------------------------------------------------- unused keys
+
+const RUST_SRC = path.join(ROOT, "src-tauri", "src");
+/** A piece of a dynamic key that stands for "anything" in a pattern. */
+const WILDCARD = "\u0000";
+
+/** Is the "/" at `i` the start of a regex literal (after an operator or a keyword) rather than a division? */
+function isRegexStart(text, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  if (j < 0) return true;
+  if (/[(,=:[!&|?;~^]/.test(text[j])) return true; // not } > < ): those end a JSX tag or an expression, then "/" divides or closes
+  return /(?:^|[^\w$])(?:return|typeof|case|in|of|void|throw|else)$/.test(text.slice(Math.max(0, j - 7), j + 1));
+}
+
+/**
+ * Every string a TypeScript/JavaScript source can hand to t(): plain literals ("a.b", 'a.b') and the static parts
+ * of template literals (`a.b.${x}` is the pattern "a.b.*"). Comments are skipped; a ' or " that is not closed on
+ * its line (an apostrophe in JSX text) is dropped. Returns { literals: string[], patterns: string[] } where a
+ * pattern holds WILDCARD where the text is not known.
+ */
+export function extractTsStrings(src) {
+  const literals = [];
+  const patterns = [];
+  const lex = (text) => {
+    let i = 0;
+    while (i < text.length) {
+      const c = text[i];
+      const n = text[i + 1];
+      if (c === "/" && n === "/") {
+        while (i < text.length && text[i] !== "\n") i++;
+      } else if (c === "/" && n === "*") {
+        i += 2;
+        while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++;
+        i += 2;
+      } else if (c === "/" && isRegexStart(text, i)) {
+        // A regex literal can hold quotes and backticks (/`[^`]*`/): skip it whole.
+        let j = i + 1;
+        let inClass = false;
+        while (j < text.length && text[j] !== "\n" && (inClass || text[j] !== "/")) {
+          if (text[j] === "\\") j++;
+          else if (text[j] === "[") inClass = true;
+          else if (text[j] === "]") inClass = false;
+          j++;
+        }
+        i = j + 1;
+      } else if (c === "'" && /[\p{L}\p{N}]/u.test(text[i - 1] ?? "")) {
+        i++; // the apostrophe of "Don't" in JSX text, not the start of a string
+      } else if (c === '"' || c === "'") {
+        let j = i + 1;
+        let value = "";
+        while (j < text.length && text[j] !== c && text[j] !== "\n") {
+          if (text[j] === "\\") j++;
+          value += text[j] ?? "";
+          j++;
+        }
+        if (text[j] === c) literals.push(value);
+        i = text[j] === "\n" ? j : j + 1;
+      } else if (c === "`") {
+        let j = i + 1;
+        let value = "";
+        let dynamic = false;
+        while (j < text.length && text[j] !== "`") {
+          if (text[j] === "\\") {
+            value += text[j + 1] ?? "";
+            j += 2;
+          } else if (text[j] === "$" && text[j + 1] === "{") {
+            const end = skipBraces(text, j + 1);
+            lex(text.slice(j + 2, end - 1));
+            value += WILDCARD;
+            dynamic = true;
+            j = end;
+          } else {
+            value += text[j++];
+          }
+        }
+        (dynamic ? patterns : literals).push(value);
+        i = j + 1;
+      } else {
+        i++;
+      }
+    }
+  };
+  lex(src);
+  return { literals, patterns };
+}
+
+/** The same for Rust: "..." and r#"..."# strings, comments skipped; `{}` and `{name}` in a format string are wildcards. */
+export function extractRustStrings(src) {
+  const literals = [];
+  const patterns = [];
+  let i = 0;
+  const add = (value) => {
+    if (/\{[A-Za-z0-9_:.#?]*\}/.test(value.replace(/\{\{|\}\}/g, ""))) patterns.push(value.replace(/\{\{|\}\}/g, "").replace(/\{[A-Za-z0-9_:.#?]*\}/g, WILDCARD));
+    else literals.push(value);
+  };
+  while (i < src.length) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (c === "/" && n === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+    } else if (c === "/" && n === "*") {
+      let depth = 1;
+      i += 2;
+      while (i < src.length && depth > 0) {
+        if (src[i] === "/" && src[i + 1] === "*") (depth++, (i += 2));
+        else if (src[i] === "*" && src[i + 1] === "/") (depth--, (i += 2));
+        else i++;
+      }
+    } else if (c === "r" && !/[\w]/.test(src[i - 1] ?? "") && /^r#*"/.test(src.slice(i, i + 12))) {
+      const hashes = src.slice(i + 1).match(/^#*/)[0];
+      const start = i + 1 + hashes.length + 1;
+      const end = src.indexOf(`"${hashes}`, start);
+      if (end < 0) break;
+      add(src.slice(start, end));
+      i = end + 1 + hashes.length;
+    } else if (c === '"') {
+      let j = i + 1;
+      let value = "";
+      while (j < src.length && src[j] !== '"') {
+        if (src[j] === "\\") {
+          value += src[j + 1] === "n" ? "\n" : (src[j + 1] ?? "");
+          j += 2;
+        } else value += src[j++];
+      }
+      add(value);
+      i = j + 1;
+    } else if (c === "'") {
+      // A char literal ('"', '\n') must not open a string; a lifetime ('a) is just skipped.
+      if (n === "\\") i = src.indexOf("'", i + 2) + 1 || i + 1;
+      else if (src[i + 2] === "'") i += 3;
+      else i++;
+    } else {
+      i++;
+    }
+  }
+  return { literals, patterns };
+}
+
+/** All source files under `dir` with one of the extensions, tests and the catalogs left out (keys used by a test alone are not used by the app). */
+function sourceFiles(dir, exts, skipDirs = []) {
+  const out = [];
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) {
+      if (!["node_modules", "locales", "target", ...skipDirs].includes(name)) out.push(...sourceFiles(full, exts, skipDirs));
+    } else if (exts.some((e) => name.endsWith(e)) && !/\.(test|spec)\.[jt]sx?$/.test(name) && name !== "tests.rs" && !/_tests?\.rs$/.test(name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+/**
+ * What the code can ask the catalogs for: `{ ts, rust }`, each `{ literals: Set, patterns: RegExp[] }`. Rust only
+ * counts for the namespaces its code reads by key (backend, tray); TypeScript counts for every namespace.
+ */
+export function usageOf(sources) {
+  const build = (items) => {
+    const literals = new Set();
+    const patterns = [];
+    for (const it of items) {
+      for (const l of it.literals) literals.add(l);
+      for (const p of it.patterns) {
+        // A pattern must start with a branch of the catalog ("speakers.method.${m}", "app:${k}") or end with a
+        // dotted leaf ("${base}.body"); "${a}ms", "${n}x" and "${a}:${b}" say nothing about a key.
+        const parts = p.split(WILDCARD);
+        const head = parts[0];
+        const tail = parts[parts.length - 1];
+        const fromBranch = /^[A-Za-z][\w-]*[.:][\w.:-]*$/.test(head) && !/^[a-z][\w-]*:$/.test(head); // "app:${x}" alone is every key of a namespace
+        const toLeaf = head === "" && /^\.[A-Za-z][\w.]{2,}$/.test(tail);
+        if (!fromBranch && !toLeaf) continue;
+        const re = new RegExp(`^${p.split(WILDCARD).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`, "s");
+        patterns.push({ re, text: p.split(WILDCARD).join("*") });
+      }
+    }
+    // A text that ends in a separator is the start of a key built with + (`"audio.errors." + code`).
+    for (const l of literals) {
+      if (/^[A-Za-z][\w.:-]*[.:_]$/.test(l) && l.length >= 4 && !/^[a-z][\w-]*:$/.test(l)) {
+        patterns.push({ re: new RegExp(`^${l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.+$`, "s"), text: `${l}*` });
+      }
+    }
+    return { literals, patterns };
+  };
+  return {
+    ts: build(sources.filter((s) => s.kind === "ts").map((s) => extractTsStrings(s.text))),
+    rust: build(sources.filter((s) => s.kind === "rust").map((s) => extractRustStrings(s.text))),
+  };
+}
+
+/** The namespaces whose keys the Rust side reads by code. */
+const RUST_NAMESPACES = new Set(["backend", "tray"]);
+
+/** Does an allowlist entry ("ns:key", or "ns:prefix.*" for a whole branch) cover this key? */
+function unusedAllowed(allow, ns, key) {
+  return (allow.unusedKeys ?? []).some((e) => {
+    const k = e.key ?? "";
+    return k.endsWith("*") ? `${ns}:${key}`.startsWith(k.slice(0, -1)) : k === `${ns}:${key}`;
+  });
+}
+
+/**
+ * English keys no code reads: `[{ ns, key }]` (a plural family is one key, without its suffix). A key counts as
+ * used when a string in the code is the key (or "ns:key"), or when a dynamic key built from a template or a
+ * `"prefix." + x` can be it. The scan is deliberately generous: only a key nothing can reach is reported.
+ */
+export function findUnusedKeys(catalogs, usage, allow = { unusedKeys: [] }) {
+  const en = catalogs.find((c) => c.lang === SOURCE_LANG);
+  const unused = [];
+  for (const [ns, tree] of Object.entries(en?.namespaces ?? {})) {
+    const seen = new Set();
+    const sides = RUST_NAMESPACES.has(ns) ? [usage.ts, usage.rust] : [usage.ts];
+    for (const full of flatten(tree).keys()) {
+      const key = pluralBase(full)?.base ?? full;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      // `t("a.b", { context: "agent" })` reads "a.b_agent": the key counts as used when its text before the suffix is.
+      const withoutContext = key.replace(/_[A-Za-z][A-Za-z0-9]*$/, "");
+      const names = [key, `${ns}:${key}`, ...(withoutContext !== key ? [withoutContext, `${ns}:${withoutContext}`] : [])];
+      const hit = sides.some((u) => names.some((n) => u.literals.has(n) || u.patterns.some((p) => p.re.test(n))));
+      if (!hit && !unusedAllowed(allow, ns, key)) unused.push({ ns, key });
+    }
+  }
+  return unused;
+}
+
+/** [`findUnusedKeys`] over the real code: src/ (TypeScript) and src-tauri/src (Rust). */
+export function scanUnusedKeys(catalogs, allow = loadAllowlist()) {
+  const sources = [
+    ...sourceFiles(SRC, [".ts", ".tsx", ".mts", ".js", ".jsx"]).filter((f) => !f.endsWith(".d.ts")).map((f) => ({ kind: "ts", text: readFileSync(f, "utf8") })),
+    ...sourceFiles(RUST_SRC, [".rs"]).map((f) => ({ kind: "rust", text: readFileSync(f, "utf8") })),
+  ];
+  return findUnusedKeys(catalogs, usageOf(sources), allow);
+}
+
 // ---------------------------------------------------------------- main
 
 function summarize(hits) {
@@ -739,6 +982,7 @@ export function main(argv = process.argv.slice(2)) {
   const files = walk(SRC);
   const { problems, warnings, coverage } = checkCatalogs(catalogs);
   const uses = findMissingKeyUses(files, catalogs);
+  const unused = scanUnusedKeys(catalogs);
   const hits = scanLiterals(files);
   const logic = scanLogicStrings(files);
 
@@ -752,7 +996,8 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (list) for (const w of warnings) console.log(`  ${w.lang} ${w.ns}:${w.key} not translated yet`);
   for (const u of uses) console.log(`  ${u.file}:${u.line} uses a key English does not have: ${u.key}`);
-  if (!problems.length && !uses.length) console.log("  no problems");
+  for (const u of unused) console.log(`  ${u.ns}:${u.key} is in the English catalog but no code uses it (remove it from every language, or allowlist it under "unusedKeys" with a reason)`);
+  if (!problems.length && !uses.length && !unused.length) console.log("  no problems");
 
   const folders = summarize(hits);
   console.log(`\nRaw literals: ${hits.length}${hits.length ? ` in ${Object.keys(folders).length} folders` : ""}`);
@@ -776,10 +1021,10 @@ export function main(argv = process.argv.slice(2)) {
   if (jsonIdx >= 0 && argv[jsonIdx + 1]) {
     writeFileSync(
       argv[jsonIdx + 1],
-      JSON.stringify({ coverage, problems, warnings, missingKeyUses: uses, rawLiterals: hits, byFolder: folders, logicStrings: logic, logicByFolder: logicFolders, proseCandidates: prose }, null, 2),
+      JSON.stringify({ coverage, problems, warnings, missingKeyUses: uses, unusedKeys: unused, rawLiterals: hits, byFolder: folders, logicStrings: logic, logicByFolder: logicFolders, proseCandidates: prose }, null, 2),
     );
   }
-  const failed = problems.length > 0 || uses.length > 0 || (strictLiterals && (hits.length > 0 || logic.length > 0 || prose.length > 0));
+  const failed = problems.length > 0 || uses.length > 0 || unused.length > 0 || (strictLiterals && (hits.length > 0 || logic.length > 0 || prose.length > 0));
   return failed ? 1 : 0;
 }
 

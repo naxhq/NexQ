@@ -3,7 +3,7 @@ import Guide from '../../layouts/Guide.astro';
 import { doc } from '../../data/site';
 // docs/user-guide/memory.md. Suggestions: src-tauri/src/live_runtime/memory.rs (chunks of 10,000 tokens, at most 4 calls),
 // src-tauri/src/workspace_memory/mod.rs (at most 8 suggestions). Chat cap: src-tauri/src/workspace_search/context_plan.rs MEMORY_TOKEN_CAP (1,500).
-// UI: src/memory/MemorySection.tsx, SuggestFromMeeting.tsx.
+// UI: src/memory/MemorySection.tsx, SuggestFromMeeting.tsx. 3.5.0 (docs/user-guide/memory.md "Suggest from a meeting"): Suggest memory in the list's right-click menu, the 30 s wait, the note that says why a run added nothing.
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 ---
 
@@ -41,7 +41,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <ol>
     <li>Open a past meeting that is filed in the workspace.</li>
     <li>
-      Click <strong>Suggest from this meeting</strong>. A meeting that isn’t filed in a workspace has nowhere to keep memory, so NexQ asks you to file it first.
+      Click <strong>Suggest from this meeting</strong>, or right-click the meeting in the list and choose <strong>Suggest memory</strong>. A meeting that isn’t filed in a workspace has nowhere to keep memory, so NexQ asks you to file it first.
     </li>
     <li>
       The transcript goes to the model in pieces of about 10,000 tokens, one call each and at most 4 calls. A longer meeting keeps its start and its end. NexQ proposes up to 8 items, each with the time in the meeting it came from.
@@ -51,7 +51,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </li>
   </ol>
   <p>
-    A suggestion that the transcript doesn’t back up says <strong>Not found in the transcript</strong>. To get suggestions after every meeting, turn on <strong>Suggest after meetings</strong>. It is off by default.
+    A suggestion that the transcript doesn’t back up says <strong>Not found in the transcript</strong>. To get suggestions after every meeting, turn on <strong>Suggest after meetings</strong>. It is off by default. The run starts 30 seconds after the meeting ends, and carries on after a restart of NexQ. When an automatic run adds nothing, a note in the Memory section says why: it did not work, it was skipped, or it found nothing new. A recording you import gets suggestions like any meeting that just ended.
   </p>
   <p>
     The <strong>Model</strong> button picks the model that proposes items. <strong>Automatic</strong> names the model it will use, and works like the one for <a class="link" href="../live-notes-and-meeting-brief/">notes and the brief</a>.

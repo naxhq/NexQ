@@ -141,12 +141,14 @@ Each card in **Settings > Audio & Devices** has a **Language** menu. It starts o
 
 ## Speakers
 
-**Settings > Audio & Devices > Speakers** has one switch, **Tell speakers apart** (off by default). It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
+**Settings > Audio & Devices > Speakers** has the switch **Tell speakers apart** (off by default). A second switch under it, [Recognize people I've named](#recognize-people), is off by default too. It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
 
 Under the switch, **How** picks who does the work:
 
 - **Best available**: Deepgram does it when "Them" (or the Room) uses Deepgram Nova. For every other engine, including Deepgram Flux, Groq and the local engines, NexQ's own voice model on this PC does it.
 - **Only on this PC**: never asks an online service; the voice model on this PC does it for every engine.
+
+When Deepgram does it, a line is cut where its speaker changes. As in an imported recording, a single word or a phrase under half a second inside someone's sentence stays in their line.
 
 A line under it says what happens for "Them" now, for example **Them: Deepgram tells speakers apart**, **Them: this PC**, or **Needs the 28 MB voice model** with a **Download** button. Turning the switch on for a side this PC handles downloads the model once. The two are never combined on one side, so Deepgram's own result is never changed. If NexQ cannot check whether the voice model is on your PC, the line says so and a **Try again** button asks again (it downloads nothing).
 
@@ -158,7 +160,56 @@ The voice model is CAM++ (Apache-2.0, trained on VoxCeleb) and costs about 4% of
 - When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first told apart by mistake. A speaker you renamed is never joined to another.
 - Two people talking at once, very short answers ("yes", "right") and similar voices are the hard cases: expect a line now and then under the wrong speaker.
 - Your own microphone ("You") is never analysed in an online meeting. In an in-person meeting everyone is on the room microphone, so every voice is, and the engine used is the one set for "Them" (shown as Room).
-- Meetings you already have are not changed.
+- Meetings you already have are not changed on their own. Use **Find speakers** (next section) to add speakers to one.
+
+### Find speakers in a past meeting
+
+A meeting that was recorded without speakers, imported from a file, or transcribed again with an engine that does not tell speakers apart has everyone on the other side as one **Speaker**. Open the meeting's **Speakers** tab and press **Find speakers**. NexQ listens to the saved recording on this PC with the same voice model, tells the voices apart, and gives the lines of the other people a speaker. Nothing leaves your PC.
+
+- It needs the saved recording and the voice model on this PC (the **Download** button above). The button stays in place when it can't run, and its hover text says why: no recording, no voice model, the meeting is still being recorded, or another speakers job is already running for that meeting.
+- It runs in the background, one meeting at a time, and shows its progress with **Cancel** on the Speakers tab and in the jobs at the top of the meetings list. Like other jobs that use your processor, it waits while a meeting is running.
+- The result is a **new transcript version** named **Speakers found on this PC**. The words are the ones you had; only the speakers are new. If the transcript you were using is the one it started from, the new one becomes the one in use, and the earlier one stays under **Versions**, so you can go back to it with **Use this transcript**. Edits you made to the lines carry over.
+- Never changed: your own lines (**You**), a line you gave to another speaker, and any speaker you renamed or linked to a person (it keeps its lines and its number).
+- A recording from a call is read on the other side's track only. A mixed recording, or one with everyone on one track, is read whole, and an in-person meeting is read from the room.
+- A meeting recorded live with a speech engine on this PC has line times that are only close to the audio. NexQ works out where each line was said and gives it a speaker only when one voice clearly covers that stretch. A line it can't place stays as it was.
+- One voice found means nothing is changed and no version is made. NexQ says so.
+- A meeting that already has speakers from its speech service, for example Deepgram, keeps them. With **Recognize people I've named** on, the button reads **Match voices**: NexQ works out each speaker's voice from the recording so it can be matched with the people you have named, without changing the transcript. With it off, the button is off and its hover text says to turn that switch on.
+- With **Recognize people I've named** on, the voices in the new version are stored and matched with the people you know, with the same rules as for a live meeting (a close match names the speaker, a fair one shows **John?**, a name you typed is never changed).
+- It starts by itself after an import, or after **Transcribe again** with an engine that has no speakers, when the **Tell speakers apart** switch is on, the voice model is on this PC and the transcript has no speakers. Turn the switch off to stop that. You can still press the button yourself.
+
+### Recognize people
+
+Under the **Tell speakers apart** switch there is a second one, **Recognize people I've named** (off by default). With it on, NexQ remembers the voice of each person you name, so later meetings name that person for you. It needs the voice model on this PC (Settings shows **Needs the 28 MB voice model** and a **Download** button until it is there) and an engine NexQ listens to, so it is unavailable with Web Speech or Windows speech. It also works when Deepgram Nova names the lines: the voice model then only listens for voices and never changes Deepgram's labels.
+
+How it works:
+
+- Name a speaker (on the Speakers tab, or in the overlay during the meeting). NexQ adds that person and keeps a voice signature for them from that meeting. A speaker needs about 10 seconds of speech in the meeting to have one.
+- During a later meeting, once a speaker has talked for about 10 seconds of clear speech, NexQ compares the voice with the people it knows, and looks again every 10 seconds or so. A close match names the speaker in the live transcript and the speaker list, with a small mark that says the name came from a voice NexQ remembers. A fair match shows a name with a question mark, for example **John?**, with a check to confirm and a cross to say no (also on a card at the bottom of the overlay). Anything weaker stays **Speaker 1**.
+- A name that is already shown only changes when a different person is clearly a better match on two checks in a row. The meeting never creates people or voice signatures by itself: a voice is stored only after the meeting is saved, and a match you did not confirm teaches NexQ nothing.
+- When the meeting ends NexQ checks every voice once more on the whole recording. What you decided during the meeting (a name you typed, a **John?** you confirmed or rejected) always wins over that final check.
+- A name you typed is never changed by a match, live or after the meeting. Each person is used once per meeting. Saying no to **John?** teaches NexQ that this voice is not John.
+- If you type a name that already belongs to someone (a second **Jack**), NexQ checks the voice. When one known Jack clearly sounds like it, the speaker is linked to that Jack without asking. Otherwise NexQ asks **Same Jack as in Weekly sync?** with one button per person and **New person**. People who share a name show as **Jack** and **Jack · 2**.
+- A person keeps one color in every meeting. If a meeting has the person on its calendar invite, that makes a match slightly more likely.
+- Only meetings held while the switch is on can be matched. Meetings you already have have no voice signature.
+- Matching is a guess. In our tests on meeting recordings it named nobody wrongly at the setting NexQ uses, but those recordings were made on the same microphones; expect fewer matches, not more mistakes, across different rooms and devices.
+
+#### Your own voice
+
+NexQ also learns your own voice, from your microphone in online meetings. Once you have spoken for at least 10 seconds of clear speech in an online meeting, that meeting adds one voice sample of yours. Only the microphone is used, and only while nobody on the other side is talking, so the other party's voice leaking into your microphone is not mistaken for yours. In-person meetings never add to it, because one microphone there hears everyone.
+
+In an in-person meeting, a speaker whose voice matches yours is shown as **You**, live and after the meeting, with the same rules as for other people (a close match names the speaker, a fair one asks **You?**). In the meeting's speaker list the match is saved as the person **You**; the transcript lines keep their normal speaker labels.
+
+In **People**, **You** is listed first with its own quality bar (it grows with each online meeting you were heard in). You can't rename, merge or forget it on its own. **Forget everyone** removes it too, and NexQ learns it again from your next online meeting. NexQ learns and uses it only while **Recognize people I've named** is on.
+
+**Settings > Audio & Devices > People** lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
+
+What is stored, and where:
+
+- For each person: a name, a color, and up to 8 voice signatures (plus up to 8 "this is not them" signatures). For each speaker of a meeting: one voice signature of that meeting. A voice signature is a list of numbers that describes a voice. It is not a recording and cannot be played.
+- Everything is stored in NexQ's database on this PC. It is never sent to Deepgram, to an AI provider or to anyone else. Exports, search, the Ask meeting chat, workspace chat and the MCP server never include voice signatures or the list of people. They only see the speaker names written into a meeting.
+- NexQ keeps local safety copies of its database file (for example before an upgrade, and recovery copies). They sit next to the database on this PC and contain these signatures too.
+- Deleting a meeting deletes its own voice signatures. Signatures a person learned from it stay with that person until you forget the person.
+- **Forget** removes the person and all their signatures. Names already written into meetings stay, but are no longer linked to anyone and use their normal color.
 
 ## Recording
 

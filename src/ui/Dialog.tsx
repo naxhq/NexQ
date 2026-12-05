@@ -125,6 +125,8 @@ export interface ConfirmDialogProps {
   tone?: "default" | "danger";
   onConfirm: () => void;
   onCancel: () => void;
+  /** The yes button can't be pressed yet (what it would do is still being looked up). */
+  confirmDisabled?: boolean;
   children?: ReactNode;
 }
 
@@ -138,6 +140,7 @@ export function ConfirmDialog({
   tone = "default",
   onConfirm,
   onCancel,
+  confirmDisabled = false,
   children,
 }: ConfirmDialogProps) {
   const t = useT("common");
@@ -158,7 +161,7 @@ export function ConfirmDialog({
           <Button ref={cancelRef} onClick={onCancel}>
             {cancelLabel ?? t("cancel")}
           </Button>
-          <Button ref={confirmRef} variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm}>
+          <Button ref={confirmRef} variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </>

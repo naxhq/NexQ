@@ -1,0 +1,78 @@
+# Question detection word lists for French. See docs/contributing-question-detection.md.
+# Every entry is lowercase with a straight apostrophe (the typographic one is made straight before matching).
+
+code = "fr"
+name = "French"
+status = "preview"
+
+# Words or opening phrases that start a question without a question mark.
+starters = [
+  # Question words
+  "qui", "que", "quoi", "quand", "où", "comment", "pourquoi", "combien",
+  "quel", "quelle", "quels", "quelles", "lequel", "laquelle", "lesquels", "lesquelles",
+  "est-ce", "qu'est-ce", "qu'est ce", "qu'avez-vous", "qu'as-tu", "qu'en pensez-vous",
+  "à quoi", "de quoi", "en quoi", "avec qui", "à qui", "de qui", "depuis quand", "d'où", "jusqu'où",
+  "par où", "dans quel", "dans quelle", "sur quel", "à quel", "pour qui",
+  # Verb first (inverted)
+  "peux-tu", "pouvez-vous", "pourriez-vous", "pourrais-tu", "pouvons-nous", "peut-on", "puis-je",
+  "avez-vous", "as-tu", "êtes-vous", "es-tu", "sommes-nous", "est-il", "est-elle",
+  "sais-tu", "savez-vous", "connaissez-vous", "connais-tu", "pensez-vous", "penses-tu",
+  "croyez-vous", "voulez-vous", "veux-tu", "aimez-vous", "aimeriez-vous", "souhaitez-vous",
+  "feriez-vous", "ferais-tu", "auriez-vous", "aurais-tu", "devons-nous", "doit-on", "faut-il",
+  "y a-t-il", "existe-t-il", "a-t-on",
+  # Requests
+  "parlez-moi", "parle-moi", "dites-moi", "dis-moi", "décrivez", "décris", "expliquez", "explique-moi",
+  "expliquez-moi", "racontez", "raconte-moi", "racontez-moi", "donnez-moi", "donne-moi", "présentez",
+  "citez", "détaillez", "montrez-moi",
+]
+
+# Interview prompts, matched wherever they stand in the sentence.
+patterns = [
+  "parlez-moi de", "parle-moi de", "racontez-moi", "raconte-moi", "décrivez-moi", "décris-moi",
+  "donnez-moi un exemple", "donne-moi un exemple", "expliquez-moi comment", "explique-moi comment",
+  "pouvez-vous m'expliquer", "pouvez-vous me parler", "pouvez-vous décrire", "pouvez-vous expliquer",
+  "pouvez-vous me dire", "peux-tu m'expliquer", "peux-tu me parler",
+  "que feriez-vous", "que ferais-tu", "comment géreriez-vous", "comment gérez-vous",
+  "comment feriez-vous", "quelle est votre expérience", "quelle est ton expérience",
+  "quelle est votre approche", "quelle est ton approche", "avez-vous de l'expérience",
+  "as-tu de l'expérience", "avez-vous une expérience", "guidez-moi à travers",
+  "décrivez une situation", "partagez un exemple", "citez un exemple", "parlez de",
+]
+
+# Phrases where a question word means "any" or "no matter"; a line that has one is not read by its starter.
+not_questions = [
+  "quoi que", "qui que", "où que", "quel que", "quelle que", "quels que", "quelles que",
+  "n'importe quoi", "n'importe qui", "n'importe où", "n'importe quand", "n'importe comment",
+  "peu importe", "qu'importe", "que ce soit",
+]
+
+# A tag on its own ("Right?") asks nothing the AI could answer.
+tags = [
+  "n'est-ce pas", "hein", "d'accord", "ok", "okay", "oui", "non", "vrai", "pas vrai", "bon", "bien",
+  "exact", "exactement", "voilà", "vraiment", "sérieux", "sérieusement", "tu vois", "vous voyez",
+  "tu sais", "vous savez", "ah bon",
+]
+
+# Words that can come before a tag or a question ("So, right?", "So how ...").
+lead_ins = [
+  "et", "mais", "alors", "bon", "ben", "donc", "eh", "euh", "oui", "non", "ok", "bien", "ah", "enfin"
+]
+
+# The most frequent words of the language, one word each. Used only to keep entries of other packs out of the
+# Auto set when this language reads them as ordinary words.
+common_words = [
+  "le", "la", "les", "un", "une", "des", "du", "de", "d", "à", "au", "aux", "en", "dans", "sur", "sous", "avec",
+  "sans", "pour", "par", "chez", "entre", "vers", "et", "ou", "mais", "donc", "or", "ni", "car", "que", "qui",
+  "quoi", "dont", "où", "si", "ne", "pas", "plus", "jamais", "rien", "tout", "tous", "toute", "toutes", "très",
+  "trop", "assez", "bien", "mal", "aussi", "encore", "déjà", "toujours", "souvent", "peu", "beaucoup", "moins",
+  "comme", "comment", "quand", "pourquoi", "je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "me",
+  "te", "se", "lui", "leur", "moi", "toi", "eux", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses",
+  "notre", "nos", "votre", "vos", "leurs", "ce", "cet", "cette", "ces", "ça", "ceci", "cela", "est", "sont",
+  "était", "étaient", "été", "être", "suis", "es", "sommes", "êtes", "serai", "a", "ont", "avait", "avaient",
+  "avoir", "ai", "as", "avons", "avez", "eu", "fait", "faire", "fais", "faisons", "faites", "peut", "peuvent",
+  "peux", "pouvoir", "veut", "veulent", "veux", "vouloir", "doit", "dois", "devoir", "va", "vont", "vais",
+  "aller", "dit", "dire", "dis", "voir", "vois", "vu", "sait", "savoir", "sais", "oui", "non", "merci",
+  "bonjour", "alors", "puis", "ensuite", "après", "avant", "pendant", "depuis", "ici", "là", "maintenant",
+  "hier", "demain", "même", "autre", "autres", "chose", "choses", "temps", "fois", "année", "jour", "homme",
+  "femme", "gens", "vie", "monde", "pays", "travail", "qu", "l", "j", "n", "s", "c", "m", "t",
+]

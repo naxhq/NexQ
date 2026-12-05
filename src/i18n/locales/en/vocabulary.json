@@ -12,7 +12,6 @@
       "room": "Room",
       "ai": "AI"
     },
-    "ai": "AI answers, summaries and chat",
     "aiDetail": "A short spelling reference: the first {{n}} of {{total}}, about 800 characters.",
     "aiDetailLoading": "A short spelling reference, about 800 characters."
   },
@@ -26,7 +25,6 @@
   },
   "providers": {
     "heading": "All providers",
-    "summary": "What every provider takes from the list",
     "intro": "What each provider takes from the list (terms first in the list are used first).",
     "deepgramName": "Deepgram (Nova-3 and Flux)",
     "deepgramDetail": "Uses the first {{max}}.",

@@ -202,6 +202,9 @@ pub async fn start_capture(
     if auto_language_selected {
         return Err(UserError::new("stt.autoDetect.needsSeparateSetup"));
     }
+    let shared_language = get_stt_language(&state);
+    set_question_language(&state, "You", &shared_language);
+    set_question_language(&state, "Them", &shared_language);
 
     // Check if already capturing
     {
@@ -1198,6 +1201,10 @@ pub async fn start_capture_per_party(
     ]);
     let you_stt = you_side.provider;
     let them_stt = them_side.provider;
+    // Question detection reads each side's lines with the words of the language it is transcribed in.
+    let shared_language = get_stt_language(&state);
+    set_question_language(&state, "You", &you.effective_language(&shared_language));
+    set_question_language(&state, "Them", &them.effective_language(&shared_language));
 
     // If already capturing, stop first (allows mid-meeting hot-swap).
     let mut stopped_existing_capture = false;
@@ -1541,9 +1548,13 @@ pub async fn start_capture_per_party(
 
     // "Tell speakers apart on this PC": a worker beside the meeting that names
     // who is talking on the remote side (or the room, in person).
-    let local_diarizer = if them_stt_provider.is_some() { crate::diarize::session::start_for_meeting(&app) } else { None };
+    let local_diarizer = if them_stt_provider.is_some() { crate::diarize::session::start_for_meeting(&app, skip_you_stt) } else { None };
+    // The microphone of an online meeting teaches speaker memory the user's own voice (collects voiceprints only).
+    let you_diarizer = if !skip_you_stt && you_stt_provider.is_some() { crate::diarize::session::start_you_for_meeting(&app) } else { None };
     let them_engine_is_local = crate::jobs::store::is_local_live_engine(Some(them.stt_provider.as_str()));
-    let line_labeler = local_diarizer.clone().map(|d| {
+    // A worker that only collects voiceprints for speaker memory (Deepgram names the lines) gets no
+    // labeler: it still hears the audio below, but never touches a line.
+    let line_labeler = local_diarizer.clone().filter(|d| !d.is_embed_only()).map(|d| {
         Arc::new(crate::diarize::live::LineLabeler::new(d, skip_you_stt).for_local_engine(them_engine_is_local))
     });
 
@@ -1558,6 +1569,8 @@ pub async fn start_capture_per_party(
         let mut tally = TranscriptTally::new("Them", &them.stt_provider);
         let them_signal_for_task = them_signal.clone();
         let line_labeler_for_task = line_labeler.clone();
+        // With Deepgram naming the lines, the live matcher learns each final line's tag.
+        let tagged_lines_for_task = local_diarizer.clone().filter(|d| d.is_embed_only());
         let transcript_task = tokio::spawn(async move {
             use std::sync::atomic::Ordering;
             let threshold = pause_threshold.load(Ordering::Relaxed);
@@ -1571,8 +1584,18 @@ pub async fn start_capture_per_party(
                 &pause_threshold,
                 line_labeler_for_task.as_deref(),
                 |result| {
+                    if let (Some(diarizer), true, Some(tag)) = (tagged_lines_for_task.as_ref(), result.is_final, result.speaker_tag.as_deref()) {
+                        let (start, end) = crate::diarize::live::line_window(result);
+                        diarizer.note_line(tag, start, end);
+                    }
                     if !result.is_interim_clear() {
                         tally.record(result.is_final);
+                        // On Auto-detect the engine says what it heard; question detection reads with that language.
+                        if let (Some(language), Some(intel)) = (result.language.as_deref(), intel_arc.as_ref()) {
+                            if let Ok(mut engine) = intel.lock() {
+                                engine.note_reported_language("Them", language);
+                            }
+                        }
                     }
                 },
                 |output| {
@@ -1681,6 +1704,7 @@ pub async fn start_capture_per_party(
     // Audio processing task: levels + recording + STT feed per party
     let app_handle = app.clone();
     let loop_diarizer = local_diarizer.clone();
+    let loop_you_diarizer = you_diarizer.clone();
     tokio::spawn(async move {
         // Separate VAD instances per audio source — sharing one VAD across
         // interleaved mic + system chunks corrupts smoothed_energy state.
@@ -1787,6 +1811,12 @@ pub async fn start_capture_per_party(
                 AudioSource::System | AudioSource::SystemReference => sys_vad.process_chunk(&chunk.pcm_data),
             };
             chunk.is_speech = vad_result.is_speech;
+            // The user's voice is learned only from the time the other side is silent: without echo
+            // cancellation the microphone also carries the call.
+            if let (Some(diarizer), true, AudioSource::System) = (loop_you_diarizer.as_ref(), chunk.is_speech, &chunk.source) {
+                let start = chunk.timestamp_ms.saturating_sub(chunk.pcm_data.len() as u64 / 16);
+                diarizer.note_other_speech(start, chunk.timestamp_ms);
+            }
 
             // Track chunk counts for diagnostics (time-based stats)
             match chunk.source {
@@ -1891,6 +1921,14 @@ pub async fn start_capture_per_party(
             match chunk.source {
                 AudioSource::Mic => {
                     if !you_muted_flag.load(Ordering::Relaxed) {
+                        if let Some(ref diarizer) = loop_you_diarizer {
+                            // Each piece by when it was captured: the echo stage holds some audio back.
+                            let mut off = 0;
+                            for &(n, end_ms) in &mic_pieces {
+                                diarizer.feed(&chunk.pcm_data[off..off + n], end_ms);
+                                off += n;
+                            }
+                        }
                         if let Some(ref mut provider) = you_stt_provider {
                             if let Err(e) = provider.feed_audio(chunk).await {
                                 if !you_feed_error_emitted {
@@ -1958,6 +1996,9 @@ pub async fn start_capture_per_party(
 
         // Whatever the speaker worker is in the middle of is labelled now.
         if let Some(ref diarizer) = loop_diarizer {
+            diarizer.pause();
+        }
+        if let Some(ref diarizer) = loop_you_diarizer {
             diarizer.pause();
         }
 
@@ -2420,6 +2461,14 @@ fn get_local_model_path(
         .map_err(|_| "Model manager lock poisoned".to_string())?;
     mgr.get_model_path(engine, model_id)
         .ok_or_else(|| format!("Model {}:{} not downloaded", engine, model_id))
+}
+
+/// Tell the intelligence engine the language a side ("You" or "Them") is
+/// transcribed in, so question detection reads its lines with that language's words.
+fn set_question_language(state: &AppState, speaker: &str, language: &str) {
+    if let Some(Ok(mut engine)) = state.intelligence.as_ref().map(|intel| intel.lock()) {
+        engine.set_side_language(speaker, language);
+    }
 }
 
 /// Get the current STT language from the router.
@@ -2905,6 +2954,14 @@ pub async fn set_party_language(
     let skip_you_stt = skip_you_stt.unwrap_or(false);
     let state = app.state::<AppState>();
 
+    // Question detection follows the side's language: right away when the browser runs its
+    // speech recognition (no Rust provider restarts), else once the new provider is running.
+    let speaker = if side == Side::You { "You" } else { "Them" };
+    let side_language = config.effective_language(&get_stt_language(&state));
+    if uses_frontend_stt(&config) {
+        set_question_language(&state, speaker, &side_language);
+    }
+
     let capturing = state
         .audio
         .lock()
@@ -2945,6 +3002,7 @@ pub async fn set_party_language(
         .into_answer();
     match &answer {
         Ok(true) => {
+            set_question_language(&state, speaker, &side_language);
             log::info!("'{}' STT restarted for a language change", label);
             crate::stt::emit_stt_debug(&app, "info", "stt",
                 &format!("'{}' STT restarted: {}", label, config.stt_provider));

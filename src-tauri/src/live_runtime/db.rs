@@ -134,6 +134,20 @@ impl LiveDb {
             .unwrap_or_else(|| Err("The database is busy".into()))
     }
 
+    /// The settings whose key starts with `prefix` (key and value), for the records kept one per meeting or workspace.
+    pub fn kv_prefix(&self, prefix: &str) -> Vec<(String, String)> {
+        let like = format!("{}%", prefix.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+        self.read(|c| {
+            let Ok(mut stmt) = c.prepare("SELECT key, COALESCE(value, '') FROM app_state WHERE key LIKE ?1 ESCAPE '\\'") else { return Vec::new() };
+            let rows = stmt.query_map(params![like], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)));
+            match rows {
+                Ok(rows) => rows.filter_map(Result::ok).collect(),
+                Err(_) => Vec::new(),
+            }
+        })
+        .unwrap_or_default()
+    }
+
     pub fn meeting_exists(&self, meeting_id: &str) -> bool {
         self.read(|c| c.query_row("SELECT 1 FROM meetings WHERE id = ?1", params![meeting_id], |_| Ok(())).optional().ok().flatten().is_some()).unwrap_or(false)
     }
@@ -260,6 +274,7 @@ impl LiveDb {
                 title: p.title,
                 text: p.text,
                 start_ms: p.start_ms.and_then(|m| u64::try_from(m).ok()),
+                sub_ref: p.sub_ref,
             })
             .collect())
     }
@@ -302,8 +317,9 @@ impl LiveDb {
     pub fn meeting_lines(&self, meeting_id: &str) -> (Vec<MemLine>, u64) {
         let start = self.meeting_start_ms(meeting_id);
         self.read(|c| {
+            let names = crate::db::transcript::speaker_names(c, meeting_id);
             let raw: Vec<(String, String, i64)> = match crate::db::transcript::final_lines(c, meeting_id) {
-                Ok(lines) => lines.into_iter().map(|l| (l.speaker, l.text, l.timestamp_ms)).collect(),
+                Ok(lines) => lines.into_iter().map(|l| (crate::db::transcript::line_speaker(&l, &names), l.text, l.timestamp_ms)).collect(),
                 Err(_) => return (Vec::new(), 0),
             };
             let base = crate::live_common::base_ms(start, raw.iter().map(|x| x.2));

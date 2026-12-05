@@ -24,6 +24,7 @@ vi.mock("../lib/ipc", () => ({
   setThemAudioSource: (...args: unknown[]) => ipc.setThemAudioSource(...args),
   syncThemAudioSource: async () => {},
   setLocalDiarization: async () => {},
+  setSpeakerMemory: async () => {},
   updateDeepgramConfig: async () => {},
 }));
 

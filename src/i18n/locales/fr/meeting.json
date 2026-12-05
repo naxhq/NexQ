@@ -127,13 +127,11 @@
   "summary": {
     "generating": "Génération du résumé…",
     "cancel": "Annuler",
-    "regenerate": "Régénérer le résumé",
     "aiGenerated": "Généré par l'IA",
     "copy": "Copier",
     "export": "Exporter",
     "none": "Pas encore de résumé",
     "noneHint": "NexQ rédige un résumé à partir de la transcription avec votre modèle d'IA",
-    "generate": "Générer le résumé",
     "copied": "Copié dans le Presse-papiers",
     "copyFailed": "Impossible de copier dans le Presse-papiers",
     "summarize": "Résumer",
@@ -259,7 +257,6 @@
   },
   "help": {
     "export": "Enregistrez cette réunion dans un fichier Markdown, de sous-titres ou JSON.",
-    "regenerateSummary": "Rédigez à nouveau le résumé à partir de la transcription. Il remplace celui que vous avez actuellement.",
     "generateSummary": "Rédigez un résumé de cette réunion avec votre modèle d'IA.",
     "aiActions": "Rédigez un résumé, trouvez les tâches ou suggérez des signets, le tout à partir de la transcription.",
     "ask": "Envoyez votre question sur cette réunion à votre modèle d'IA. La réponse est enregistrée avec la réunion.",
@@ -288,6 +285,45 @@
     "emptyBody": "Les données des intervenants apparaissent après les réunions avec distinction des intervenants",
     "header_one": "{{count}} intervenant",
     "header_many": "{{count}} d'intervenants",
-    "header_other": "{{count}} intervenants"
+    "header_other": "{{count}} intervenants",
+    "people": {
+      "maybe": "{{name}} ?",
+      "maybeHelp": "Cette voix ressemble à celle de {{name}}, sans l'être assez pour en être sûr.",
+      "yes": "Oui, c'est {{name}}",
+      "no": "Non, ce n'est pas {{name}}",
+      "recognized": "Nommé d'après une voix que NexQ mémorise. Renommez-le si c'est faux.",
+      "same": "Le même {{name}} que dans {{meeting}} ?",
+      "sameBefore": "Le même {{name}} qu'avant ?",
+      "candidateHelp": "Associer cet intervenant à {{name}}. Sa voix aidera à le nommer la prochaine fois.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "Nouvelle personne",
+      "newPersonHelp": "C'est un autre {{name}}. Une nouvelle personne est ajoutée.",
+      "which": "Quel {{name}} ?",
+      "dismiss": "Annuler le changement de nom"
+    }
+  },
+  "findSpeakers": {
+    "title": "Distinguer les intervenants",
+    "description": "Écoute l'enregistrement sur ce PC et attribue un intervenant à chaque voix.",
+    "descriptionVoices": "Cette réunion a déjà des intervenants. NexQ peut apprendre leurs voix sur ce PC pour les associer aux personnes que tu as nommées.",
+    "action": "Trouver les intervenants",
+    "actionVoices": "Associer les voix",
+    "tip": "Distingue les voix de l'enregistrement sur ce PC. Le résultat est une nouvelle transcription sous Versions, tu peux donc revenir en arrière.",
+    "tipVoices": "Apprend la voix de chaque intervenant sur ce PC et l'associe aux personnes que tu as nommées. La transcription ne change pas.",
+    "help": "Fonctionne sur ce PC avec le modèle d'intervenants, donc l'enregistrement ne le quitte jamais. Les lignes des autres personnes reçoivent un intervenant. Tes propres lignes, les intervenants que tu as nommés et les lignes que tu as modifiées restent telles quelles. Le résultat est enregistré comme une nouvelle transcription sous Versions.",
+    "helpVoices": "Fonctionne sur ce PC. La transcription garde ses intervenants. Seules leurs voix sont calculées, pour pouvoir les associer aux personnes que tu as nommées.",
+    "working": "Recherche des intervenants",
+    "stopped": "La recherche des intervenants s'est arrêtée",
+    "cancel": "Annuler",
+    "cancelTip": "S'arrête maintenant. Rien n'est enregistré.",
+    "retry": "Réessayer",
+    "retryTip": "Recommence depuis le début.",
+    "remove": "Supprimer",
+    "removeTip": "Retire ceci de la liste.",
+    "resultNew": "Intervenants trouvés. La nouvelle transcription est utilisée, et la précédente reste sous Versions.",
+    "resultNewKept": "Intervenants trouvés. La nouvelle transcription est enregistrée sous Versions. Passe dessus pour l'utiliser.",
+    "resultVoices": "Voix calculées. Elles sont associées aux personnes que tu as nommées.",
+    "resultSingle": "Une seule voix a été trouvée dans cet enregistrement, donc rien n'a changé.",
+    "resultNothing": "Rien n'avait besoin de changer."
   }
 }

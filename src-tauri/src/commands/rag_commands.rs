@@ -405,6 +405,7 @@ pub async fn test_rag_answer(
         false,          // include_question
         true,           // include_rag (this is a RAG test)
         false,          // include_instructions
+        "",             // no asker
         provider_arc,
         model_name,
         provider_name,

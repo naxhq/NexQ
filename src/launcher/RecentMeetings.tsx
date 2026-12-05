@@ -20,6 +20,8 @@ interface RecentMeetingsProps {
   onSetPrivate?: (meetingId: string, value: boolean) => void | Promise<void>;
   /** Write the summary of a meeting that has none (the context menu offers it when this is given). */
   onSummarize?: (meetingId: string) => void | Promise<void>;
+  /** Ask for memory suggestions from a past meeting (the context menu offers it when this is given). */
+  onSuggestMemory?: (meeting: MeetingSummary) => void | Promise<void>;
 }
 
 /** Meetings grouped by when they happened: Today, Yesterday, This week, Earlier. */
@@ -35,6 +37,7 @@ export function RecentMeetings({
   workspaces,
   onSetPrivate,
   onSummarize,
+  onSuggestMemory,
 }: RecentMeetingsProps) {
   const t = useT("launcher");
   if (meetings.length === 0) {
@@ -76,6 +79,7 @@ export function RecentMeetings({
                 canMove={!!workspaces && workspaces.length > 1}
                 onSetPrivate={onSetPrivate}
                 onSummarize={onSummarize}
+                onSuggestMemory={onSuggestMemory}
                 workspace={workspaces ? (isUnfiledHome(meeting.workspace_id) ? NOT_FILED : workspaces.find((w) => w.id === (meeting.workspace_id ?? "general"))) : undefined}
               />
             ))}

@@ -48,6 +48,12 @@ impl Pacing {
     pub const NORMAL: Pacing = Pacing { settle: Duration::from_millis(400), min_allowance: Duration::from_secs(5), load_allowance: Duration::from_secs(45) };
 }
 
+/// whisper.cpp asks this between steps whether to stop: `user_data` is the `AtomicBool` of [`whisper_cpp`].
+unsafe extern "C" fn stop_requested(user_data: *mut std::ffi::c_void) -> bool {
+    // SAFETY: see the call in `whisper_cpp`; the flag outlives the whisper.cpp call.
+    unsafe { (*(user_data as *const AtomicBool)).load(Ordering::Relaxed) }
+}
+
 /// whisper.cpp over the whole recording.
 pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &str, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
     use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
@@ -77,8 +83,14 @@ pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &
     {
         let percent = percent.clone();
         params.set_progress_callback_safe(move |p: i32| percent.store(p, Ordering::Relaxed));
-        let stop = stop.clone();
-        params.set_abort_callback_safe(move || stop.load(Ordering::Relaxed));
+    }
+    // Not `set_abort_callback_safe`: whisper-rs 0.16 reads that closure through the wrong pointer type, so a
+    // closure that holds anything answers with garbage ("true"), whisper.cpp stops at once and every file
+    // fails with "failed to encode" (-6). `stop` outlives the call below.
+    // SAFETY: `user_data` is the AtomicBool inside `stop`, alive until `full` has returned.
+    unsafe {
+        params.set_abort_callback(Some(stop_requested));
+        params.set_abort_callback_user_data(Arc::as_ptr(&stop) as *mut std::ffi::c_void);
     }
 
     // A second thread watches for cancel and reports progress while whisper.cpp works.

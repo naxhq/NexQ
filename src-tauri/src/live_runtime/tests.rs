@@ -27,6 +27,8 @@ struct FakeState {
     max_inflight: AtomicUsize,
     /// A provider that never answers and ignores cancel.
     ignore_cancel: AtomicBool,
+    /// No AI model is set up: the factory cannot make a call at all.
+    no_model: AtomicBool,
     /// The provider the fake app has active ("" = not simulated, "none" = no usable provider).
     active: Mutex<String>,
     /// Which provider each call was made for.
@@ -120,6 +122,9 @@ impl LlmFactory for FakeFactory {
     }
 
     fn make(&self, purpose: AiPurpose, meeting_id: &str, _sel: &Selection) -> Result<LlmSlot, String> {
+        if self.0.no_model.load(Ordering::SeqCst) {
+            return Err(crate::user_error::UserError::new("ai.noProviderSelected").message);
+        }
         let cancel = Arc::new(CancelToken::new());
         let provider = self.0.active.lock().unwrap().clone();
         Ok(LlmSlot { llm: Arc::new(FakeLlm { st: self.0.clone(), purpose, meeting: meeting_id.to_string(), cancel: cancel.clone(), provider }), cancel, expected: Arc::new(std::sync::atomic::AtomicU64::new(super::llm::NO_GENERATION)) })
@@ -982,6 +987,36 @@ async fn a_generation_bump_during_a_run_drops_the_reply() {
 }
 
 #[tokio::test]
+async fn refresh_always_answers_nothing_said_is_refused_and_nothing_known_is_a_sheet_that_says_so() {
+    let h = harness();
+    let ws = brief_workspace(&h);
+    // the workspace knows nothing about what is said below
+    index_doc(&h, &ws, "d1", "Pricing.pdf", "DOCCANARYA Acme pays 12 dollars per seat in the annual pricing plan.");
+    let m = make_meeting(&h, &ws);
+    h.start_meeting(&m);
+    h.rt.brief_start(&m).unwrap();
+    // nobody has spoken: the person is told, not left with a button that does nothing
+    let refused = h.rt.brief_refresh(&m).await.unwrap_err();
+    assert_eq!(refused.code, "live.briefNothingHeard");
+    assert_eq!(h.fake.count(AiPurpose::Brief), 0);
+    // the talk is about something the workspace has nothing on
+    let line = "we plan the volcano excursion and the glacier boat tickets for the offsite";
+    for i in 0..4u64 {
+        h.clock.set(1_000 + i * 5_000);
+        h.rt.feed(&m, "Them", line, i * 5_000);
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+    until("lines read", || h.rt.inner.lock().unwrap().briefs.get(&m).map(|b| b.queued.load(Ordering::SeqCst) == 0).unwrap_or(false)).await;
+    h.rt.brief_refresh(&m).await.unwrap();
+    until("a sheet that says nothing matched", || {
+        h.events.of("brief_sheet").iter().any(|e| !e["sheet"].is_null() && e["sheet"]["facts"].as_array().is_some_and(|f| f.is_empty()) && e["hidden"] == false)
+    })
+    .await;
+    assert_eq!(h.fake.count(AiPurpose::Brief), 0, "nothing to ask the model about");
+    assert!(h.rt.answer_extras(&m, "Assist", None).map(|t| !t.contains("Live brief")).unwrap_or(true), "answers get no sheet without facts");
+}
+
+#[tokio::test]
 async fn a_new_scope_with_the_brief_off_clears_saves_an_empty_sheet_and_stops() {
     let h = harness();
     let (ws, m) = brief_with_sheet(&h).await;
@@ -1636,7 +1671,7 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
     { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
     // the automatic run after the meeting: refused, whatever the flag says
     let e = super::memory::suggest_with(h.rt.deps(), &ws, &m, Some(100_000), true).await.unwrap_err();
-    assert!(e.is("privacy.refusal"), "told by its code, not its English text");
+    assert!(e.is("live.memorySkippedPrivate"), "told by its code, not its English text");
     assert!(super::memory::suggest(h.rt.deps(), &ws, &m, Some(100_000)).await.is_err());
     // a click without the yes: refused
     let e = h.rt.suggest_memory_asked(&ws, &m, false).await.unwrap_err();
@@ -1664,28 +1699,29 @@ async fn a_failed_automatic_memory_run_is_kept_for_the_memory_page_until_one_wor
     set_suggest(&h, &ws, true);
     let m = make_meeting(&h, &ws);
     talk(&h, &m);
-    assert!(h.rt.memory_auto_failure(&ws).is_none());
+    assert!(h.rt.memory_auto_run(&ws).is_none());
     // a failing provider: the reason is kept, with the meeting, and the page is told
     h.fake.push(Err(LlmError::failed("The provider said no")));
     super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
-    until("a recorded failure", || h.rt.memory_auto_failure(&ws).is_some()).await;
-    let f = h.rt.memory_auto_failure(&ws).unwrap();
+    until("a recorded failure", || h.rt.memory_auto_run(&ws).is_some()).await;
+    let f = h.rt.memory_auto_run(&ws).unwrap();
     assert!(f.reason.contains("The provider said no"), "{}", f.reason);
     assert_eq!(f.meeting_id, m);
     assert!(!h.events.of("memory_changed").is_empty());
     // a later automatic run that works clears it
     super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
-    until("the failure cleared", || h.rt.memory_auto_failure(&ws).is_none()).await;
+    until("the failure cleared", || h.rt.memory_auto_run(&ws).is_none()).await;
     // the person can dismiss one
     h.fake.push(Err(LlmError::failed("The provider said no")));
     super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
-    until("a second failure", || h.rt.memory_auto_failure(&ws).is_some()).await;
-    h.rt.dismiss_memory_auto_failure(&ws);
-    assert!(h.rt.memory_auto_failure(&ws).is_none());
+    until("a second failure", || h.rt.memory_auto_run(&ws).is_some()).await;
+    h.rt.dismiss_memory_auto_run(&ws);
+    assert!(h.rt.memory_auto_run(&ws).is_none());
 }
 
 #[tokio::test]
-async fn a_meeting_kept_out_of_ai_is_not_an_automatic_memory_failure() {
+async fn a_meeting_kept_out_of_ai_is_a_skip_on_the_memory_page_not_a_failure() {
+    use super::memory::AutoKind;
     let h = harness();
     let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Quiet", false, false) };
     set_suggest(&h, &ws, true);
@@ -1693,9 +1729,221 @@ async fn a_meeting_kept_out_of_ai_is_not_an_automatic_memory_failure() {
     talk(&h, &m);
     { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
     super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(h.rt.memory_auto_failure(&ws).is_none(), "the person's choice is not a failure");
+    until("the skip is kept", || h.rt.memory_auto_run(&ws).is_some()).await;
+    let note = h.rt.memory_auto_run(&ws).unwrap();
+    assert_eq!(note.kind, AutoKind::Skipped, "the person's choice is not a failure");
+    assert_eq!(note.reason_code, "live.memorySkippedPrivate");
+    assert_eq!(note.meeting_id, m);
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing was sent");
+}
+
+/// The end of a meeting's wait, without the wait.
+fn auto_end_now(h: &H, m: &str) {
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.to_string(), Duration::from_millis(10));
+}
+
+#[tokio::test]
+async fn an_automatic_run_with_nothing_to_read_says_so_on_the_memory_page() {
+    use super::memory::AutoKind;
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Silent", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws); // no transcript lines
+    auto_end_now(&h, &m);
+    until("the skip is kept", || h.rt.memory_auto_run(&ws).is_some()).await;
+    let note = h.rt.memory_auto_run(&ws).unwrap();
+    assert_eq!((note.kind, note.reason_code.as_str()), (AutoKind::Skipped, "live.memorySkippedNoTranscript"));
     assert_eq!(h.fake.count(AiPurpose::Memory), 0);
+    // a person asking from that meeting is told too, instead of "nothing new"
+    let e = h.rt.suggest_memory(&ws, &m).await.unwrap_err();
+    assert!(e.is("live.memorySkippedNoTranscript"), "{e}");
+}
+
+#[tokio::test]
+async fn a_run_that_found_nothing_new_is_told_and_a_run_that_found_something_clears_it() {
+    use super::memory::AutoKind;
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Quietly", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    h.fake.push(Ok(LlmReply { text: r#"{"items":[]}"#.into(), input_tokens: None, cached_input_tokens: None, output_tokens: None }));
+    auto_end_now(&h, &m);
+    until("the note", || h.rt.memory_auto_run(&ws).is_some()).await;
+    let note = h.rt.memory_auto_run(&ws).unwrap();
+    assert_eq!((note.kind, note.reason_code.as_str()), (AutoKind::NothingNew, "live.memoryNothingNew"));
+    // the next run finds a suggestion: the note is gone
+    auto_end_now(&h, &m);
+    until("the note cleared", || h.rt.memory_auto_run(&ws).is_none()).await;
+    assert_eq!(h.rt.deps().db.saved_memory(&ws).len(), 0);
+    let n: i64 = h.conn.lock().unwrap().query_row("SELECT COUNT(*) FROM workspace_memory WHERE workspace_id = ?1 AND status = 'suggested'", [&ws], |r| r.get(0)).unwrap();
+    assert_eq!(n, 1);
+}
+
+#[tokio::test]
+async fn an_answer_that_cannot_be_read_or_used_is_a_failure_with_a_reason_not_nothing_new() {
+    use super::memory::AutoKind;
+    let reply = |t: &str| Ok(LlmReply { text: t.into(), input_tokens: None, cached_input_tokens: None, output_tokens: None });
+    for (answer, code) in [
+        ("I cannot help with that.", "live.memoryUnreadable"),
+        ("", "live.memoryUnreadable"),
+        // items with no time in the meeting: every one is thrown away, which is not "nothing new"
+        (r#"{"items":[{"kind":"fact","title":"Acme price","text":"Acme pays 12 dollars per seat"}]}"#, "live.memoryUnusable"),
+        (r#"{"items":[{"kind":"gossip","title":"Acme price","text":"Acme pays 12 dollars per seat","t":"00:10"}]}"#, "live.memoryUnusable"),
+    ] {
+        let h = harness();
+        let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Odd", false, false) };
+        set_suggest(&h, &ws, true);
+        let m = make_meeting(&h, &ws);
+        talk(&h, &m);
+        h.fake.push(reply(answer));
+        auto_end_now(&h, &m);
+        until("the failure is kept", || h.rt.memory_auto_run(&ws).is_some()).await;
+        let note = h.rt.memory_auto_run(&ws).unwrap();
+        assert_eq!((note.kind, note.reason_code.as_str()), (AutoKind::Failed, code), "answer: {answer:?}");
+    }
+    // an item the workspace already has is a normal "nothing new"
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Known", false, false) };
+    set_suggest(&h, &ws, true);
+    { let c = h.conn.lock().unwrap(); add_memory(&c, &ws, "Acme price", "Acme pays 12 dollars per seat", "saved", 1); }
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    auto_end_now(&h, &m);
+    until("the note", || h.rt.memory_auto_run(&ws).is_some()).await;
+    assert_eq!(h.rt.memory_auto_run(&ws).unwrap().kind, AutoKind::NothingNew);
+}
+
+#[tokio::test]
+async fn no_ai_model_is_a_skip_with_its_own_sentence() {
+    use super::memory::AutoKind;
+    let h = harness();
+    h.fake.no_model.store(true, Ordering::SeqCst);
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "NoAi", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    auto_end_now(&h, &m);
+    until("the skip is kept", || h.rt.memory_auto_run(&ws).is_some()).await;
+    let note = h.rt.memory_auto_run(&ws).unwrap();
+    assert_eq!((note.kind, note.reason_code.as_str()), (AutoKind::Skipped, "ai.noProviderSelected"));
+    // the button says it with the same code
+    let e = h.rt.suggest_memory(&ws, &m).await.unwrap_err();
+    assert!(e.is("ai.noProviderSelected"), "{e}");
+}
+
+#[test]
+fn a_note_saved_before_the_kinds_existed_reads_as_a_failure() {
+    let old = r#"{"meeting_id":"m1","reason":"The provider said no","at":"2026-12-04T10:00:00Z"}"#;
+    let note: super::memory::AutoRun = serde_json::from_str(old).unwrap();
+    assert_eq!(note.kind, super::memory::AutoKind::Failed);
+}
+
+fn pending_value(h: &H, m: &str) -> Option<String> {
+    h.rt.deps().db.kv_get(&format!("memory_auto_pending:{m}"))
+}
+
+#[tokio::test]
+async fn a_run_waiting_when_the_app_closes_carries_on_after_the_restart_counted_from_the_end_of_the_meeting() {
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Restart", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    // the end of the meeting starts a run that is remembered while it waits
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_secs(60));
+    let written = pending_value(&h, &m).expect("the run is remembered");
+    assert!(written.parse::<i64>().is_ok(), "{written}");
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0);
+    // NexQ closed and started again, 31 s after the meeting ended: the wait is over, the run goes
+    let restarted = harness_on(h.conn.clone());
+    let ended = chrono::Utc::now().timestamp_millis() - 31_000;
+    restarted.rt.deps().db.kv_set(&format!("memory_auto_pending:{m}"), &ended.to_string()).unwrap();
+    restarted.rt.resume_memory_runs_after(Duration::ZERO);
+    until("the resumed run", || restarted.fake.count(AiPurpose::Memory) == 1).await;
+    until("it is no longer remembered", || pending_value(&restarted, &m).as_deref() == Some("")).await;
+    // a second start does not run it again
+    let again = harness_on(h.conn.clone());
+    again.rt.resume_memory_runs_after(Duration::ZERO);
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(again.fake.count(AiPurpose::Memory), 0);
+}
+
+#[tokio::test]
+async fn a_resumed_run_still_waits_out_the_rest_of_the_time_and_checks_keep_out_of_ai_again() {
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Resume", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    // 5 s after the end: 25 s are left, so nothing is sent yet
+    let ended = chrono::Utc::now().timestamp_millis() - 5_000;
+    h.rt.deps().db.kv_set(&format!("memory_auto_pending:{m}"), &ended.to_string()).unwrap();
+    h.rt.resume_memory_runs_after(Duration::ZERO);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0, "the wait counts from the end of the meeting");
+    // one that ended long ago but was kept out of AI meanwhile is skipped, not read
+    let h2 = harness();
+    let ws2 = { let c = h2.conn.lock().unwrap(); new_ws(&c, "Resume2", false, false) };
+    set_suggest(&h2, &ws2, true);
+    let m2 = make_meeting(&h2, &ws2);
+    talk(&h2, &m2);
+    { let c = h2.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m2, true).unwrap(); }
+    let long_ago = chrono::Utc::now().timestamp_millis() - 120_000;
+    h2.rt.deps().db.kv_set(&format!("memory_auto_pending:{m2}"), &long_ago.to_string()).unwrap();
+    h2.rt.resume_memory_runs_after(Duration::ZERO);
+    until("the skip", || h2.rt.memory_auto_run(&ws2).is_some()).await;
+    assert_eq!(h2.fake.count(AiPurpose::Memory), 0);
+    // one from over a week ago is dropped without running
+    let h3 = harness();
+    let ws3 = { let c = h3.conn.lock().unwrap(); new_ws(&c, "Resume3", false, false) };
+    set_suggest(&h3, &ws3, true);
+    let m3 = make_meeting(&h3, &ws3);
+    talk(&h3, &m3);
+    let ancient = chrono::Utc::now().timestamp_millis() - 8 * 24 * 3_600_000;
+    h3.rt.deps().db.kv_set(&format!("memory_auto_pending:{m3}"), &ancient.to_string()).unwrap();
+    h3.rt.resume_memory_runs_after(Duration::ZERO);
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(h3.fake.count(AiPurpose::Memory), 0);
+    assert_eq!(pending_value(&h3, &m3).as_deref(), Some(""));
+}
+
+#[tokio::test]
+async fn a_resumed_run_never_starts_before_the_window_has_set_the_active_ai() {
+    // the floor is real, and it is there for the start of the app (the window sets the provider a moment after it is up)
+    assert!(super::memory::RESUME_MIN_WAIT >= Duration::from_secs(10));
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Floor", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    // its 30 s are long over, yet the run does not start at once
+    let ended = chrono::Utc::now().timestamp_millis() - 600_000;
+    h.rt.deps().db.kv_set(&format!("memory_auto_pending:{m}"), &ended.to_string()).unwrap();
+    h.rt.resume_memory_runs();
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing is sent while the app is still starting");
+    assert!(pending_value(&h, &m).as_deref().is_some_and(|v| !v.is_empty()), "it is still remembered");
+}
+
+#[tokio::test]
+async fn an_imported_recording_gets_the_automatic_suggestions_like_a_meeting_that_ended() {
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Imports", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    h.rt.on_meeting_imported(&m);
+    // it waits the same 30 s (a person can keep it out of AI first), and it is remembered across a restart
+    assert!(pending_value(&h, &m).is_some_and(|v| v.parse::<i64>().is_ok()));
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0);
+    // with the switch off nothing is remembered or sent
+    let off = harness();
+    let ws2 = { let c = off.conn.lock().unwrap(); new_ws(&c, "ImportsOff", false, false) };
+    let m2 = make_meeting(&off, &ws2);
+    off.rt.on_meeting_imported(&m2);
+    assert!(pending_value(&off, &m2).is_none());
 }
 
 #[tokio::test]

@@ -1,8 +1,10 @@
 pub mod action_config;
+pub mod asker;
 pub mod context_builder;
 pub mod context_scope;
 pub mod prompt_templates;
 pub mod question_detector;
+pub mod question_packs;
 pub mod selection;
 pub mod transcript_buffer;
 
@@ -14,7 +16,7 @@ use tauri::Emitter;
 
 use action_config::AllActionConfigs;
 use context_builder::ContextBuilder;
-use question_detector::{DetectedQuestion, QuestionDetector};
+use question_detector::{DetectedQuestion, QuestionDetector, QuestionLanguage};
 use transcript_buffer::TranscriptBuffer;
 
 use crate::llm::provider::{CancelToken, GenerationParams};
@@ -102,10 +104,33 @@ impl Drop for GenerationGuard {
     }
 }
 
+/// The language one side of the meeting is transcribed in, as far as the
+/// question detector needs it: the one picked for the side and, while that is
+/// Auto-detect, the one the speech engine reported last.
+#[derive(Debug, Clone, Default)]
+struct SideLanguage {
+    configured: String,
+    reported: Option<String>,
+}
+
+impl SideLanguage {
+    fn question_language(&self) -> QuestionLanguage {
+        QuestionLanguage::resolve(&self.configured, self.reported.as_deref())
+    }
+}
+
+/// Which of the two sides a speaker label is: 0 for "You" (the microphone, labelled
+/// "User" by the browser's speech recognition), 1 for "Them" or the room.
+fn side_index(speaker: &str) -> usize {
+    usize::from(!(speaker.eq_ignore_ascii_case("you") || speaker.eq_ignore_ascii_case("user")))
+}
+
 /// Orchestrates: read transcript -> detect question -> load context -> build prompt -> LLM stream
 pub struct IntelligenceEngine {
     pub transcript_buffer: TranscriptBuffer,
     question_detector: QuestionDetector,
+    /// What each side is transcribed in ("You", then "Them"), to pick the question word lists.
+    languages: [SideLanguage; 2],
     auto_trigger: AtomicBool,
     is_generating: Arc<AtomicBool>,
     /// Request id + cancel token of the generation in flight (for the cancelled end event).
@@ -133,6 +158,7 @@ impl IntelligenceEngine {
         Self {
             transcript_buffer: TranscriptBuffer::new(),
             question_detector: QuestionDetector::new(),
+            languages: Default::default(),
             auto_trigger: AtomicBool::new(true),
             is_generating: Arc::new(AtomicBool::new(false)),
             in_flight: Arc::new(Mutex::new(None)),
@@ -144,6 +170,31 @@ impl IntelligenceEngine {
         }
     }
 
+    /// Set the transcription language of a side (a BCP-47 code or "auto"), so its
+    /// lines are read with the question words of that language. Call it when a
+    /// meeting starts and whenever a side's language changes; it drops the
+    /// language the engine reported before.
+    pub fn set_side_language(&mut self, speaker: &str, configured: &str) {
+        self.languages[side_index(speaker)] = SideLanguage {
+            configured: configured.to_string(),
+            reported: None,
+        };
+    }
+
+    /// Note the language the speech engine reports for a side's results. It
+    /// counts only while the side is on Auto-detect.
+    pub fn note_reported_language(&mut self, speaker: &str, language: &str) {
+        let side = &mut self.languages[side_index(speaker)];
+        if !language.is_empty() && side.reported.as_deref() != Some(language) {
+            side.reported = Some(language.to_string());
+        }
+    }
+
+    /// The question word lists a speaker's lines are read with.
+    fn question_language(&self, speaker: &str) -> QuestionLanguage {
+        self.languages[side_index(speaker)].question_language()
+    }
+
     /// Push a transcript segment into the buffer and run question detection.
     /// Returns detected questions (if any) so the caller can emit events.
     pub fn push_transcript(
@@ -153,6 +204,19 @@ impl IntelligenceEngine {
         timestamp_ms: u64,
         is_final: bool,
     ) -> Vec<DetectedQuestion> {
+        self.push_tagged_transcript(text, speaker, timestamp_ms, is_final, None)
+    }
+
+    /// [`push_transcript`](Self::push_transcript) for a line that carries a
+    /// diarization tag ("S2"): the questions found in it say who asked.
+    pub fn push_tagged_transcript(
+        &mut self,
+        text: String,
+        speaker: String,
+        timestamp_ms: u64,
+        is_final: bool,
+        speaker_tag: Option<&str>,
+    ) -> Vec<DetectedQuestion> {
         self.transcript_buffer
             .push_segment(text.clone(), speaker.clone(), timestamp_ms, is_final);
 
@@ -161,9 +225,14 @@ impl IntelligenceEngine {
             return Vec::new();
         }
 
-        let questions = self
+        let mut questions = self
             .question_detector
-            .detect_questions(&text, timestamp_ms, &speaker);
+            .detect_questions_in(&text, timestamp_ms, &speaker, self.question_language(&speaker));
+        if let Some(tag) = speaker_tag.filter(|t| !t.is_empty()) {
+            for q in &mut questions {
+                q.speaker_tag = Some(tag.to_string());
+            }
+        }
 
         // Store the most recent high-confidence question, unless it is one
         // Assist already dropped (the final re-sends its old line)
@@ -202,7 +271,7 @@ impl IntelligenceEngine {
         if continues {
             return;
         }
-        if !question_detector::looks_like_new_question(text) {
+        if !question_detector::looks_like_new_question(text, self.question_language("Them")) {
             return;
         }
         if self.last_detected_question.as_ref().is_some_and(|q| q.source == "Them") {
@@ -231,6 +300,8 @@ impl IntelligenceEngine {
         include_question: bool,
         include_rag: bool,
         include_instructions: bool,
+        // The "Who asked" section body (empty: none), see `asker.rs`.
+        asker: &str,
         llm_provider: Arc<tokio::sync::Mutex<Box<dyn crate::llm::provider::LLMProvider>>>,
         model: String,
         provider_name: String,
@@ -268,6 +339,7 @@ impl IntelligenceEngine {
             include_context,
             include_transcript,
             include_question,
+            asker,
         );
 
         // Check for cancellation before starting
@@ -637,6 +709,20 @@ mod tests {
     }
 
     #[test]
+    fn a_question_says_who_asked_when_the_line_has_a_tag() {
+        let mut engine = IntelligenceEngine::new();
+        let tagged = engine.push_tagged_transcript("Why do you want this job?".to_string(), "Them".to_string(), 1_000, true, Some("S2"));
+        assert_eq!(tagged.len(), 1);
+        assert_eq!(tagged[0].speaker_tag.as_deref(), Some("S2"));
+        assert_eq!(engine.last_detected_question().and_then(|q| q.speaker_tag.as_deref()), Some("S2"));
+        // the event payload carries it, and leaves it out when there is none
+        assert_eq!(serde_json::to_value(&tagged[0]).unwrap()["speaker_tag"], "S2");
+        let plain = engine.push_transcript("What is your salary expectation?".to_string(), "Them".to_string(), 62_000, true);
+        assert!(plain[0].speaker_tag.is_none());
+        assert!(serde_json::to_value(&plain[0]).unwrap().get("speaker_tag").is_none());
+    }
+
+    #[test]
     fn a_question_from_you_is_kept_when_them_starts_a_question() {
         let mut engine = IntelligenceEngine::new();
         engine.push_transcript("Can I ask about the team?".to_string(), "You".to_string(), 1_000, true);
@@ -661,5 +747,60 @@ mod tests {
         let guard = engine.begin_generation("req-gate").expect("claim");
         assert!(crate::ai_runs::LiveGate::global().is_busy());
         drop(guard);
+    }
+
+    fn detected(engine: &mut IntelligenceEngine, speaker: &str, text: &str) -> usize {
+        engine.push_transcript(text.to_string(), speaker.to_string(), 1_000, true).len()
+    }
+
+    #[test]
+    fn each_side_reads_its_lines_with_the_words_of_its_language() {
+        let mut engine = IntelligenceEngine::new();
+        engine.set_side_language("You", "en-US");
+        engine.set_side_language("Them", "de-DE");
+        assert_eq!(detected(&mut engine, "Them", "Warum haben Sie sich bei uns beworben"), 1);
+        assert_eq!(detected(&mut engine, "Them", "Was hast du bisher gemacht"), 1);
+        assert_eq!(detected(&mut engine, "Them", "It was fine"), 0);
+        // The other side keeps English; the browser's speech recognition calls it "User".
+        assert_eq!(detected(&mut engine, "User", "Warum haben Sie sich bei uns beworben"), 0);
+        assert_eq!(detected(&mut engine, "User", "What did you do"), 1);
+        // A side can change its language during the meeting.
+        engine.set_side_language("Them", "en-US");
+        assert_eq!(detected(&mut engine, "Them", "Was hast du bisher gemacht"), 0);
+        assert_eq!(detected(&mut engine, "Them", "What did you do"), 1);
+    }
+
+    #[test]
+    fn auto_detect_uses_the_reported_language_and_otherwise_the_safe_words() {
+        let mut engine = IntelligenceEngine::new();
+        engine.set_side_language("Them", "auto");
+        // Nothing reported: only words that are not English ("was" is held back).
+        assert_eq!(detected(&mut engine, "Them", "Was hast du bisher gemacht"), 0);
+        assert_eq!(detected(&mut engine, "Them", "Warum haben Sie sich bei uns beworben"), 1);
+        assert_eq!(detected(&mut engine, "Them", "It was fine"), 0);
+        engine.note_reported_language("Them", "de");
+        assert_eq!(detected(&mut engine, "Them", "Was hast du bisher gemacht"), 1);
+        assert_eq!(detected(&mut engine, "Them", "It was fine"), 0);
+        // The engine reports English: German no longer counts.
+        engine.note_reported_language("Them", "en");
+        assert_eq!(detected(&mut engine, "Them", "Warum haben Sie sich bei uns beworben"), 0);
+        // Setting the language again ends what the engine reported.
+        engine.set_side_language("Them", "auto");
+        assert_eq!(detected(&mut engine, "Them", "Warum haben Sie sich bei uns beworben"), 1);
+        // A language picked for the side wins over a report.
+        engine.set_side_language("Them", "es-ES");
+        engine.note_reported_language("Them", "de");
+        assert_eq!(detected(&mut engine, "Them", "Cómo resolverías este problema"), 1);
+        assert_eq!(detected(&mut engine, "Them", "Was hast du bisher gemacht"), 0);
+    }
+
+    #[test]
+    fn a_new_german_question_replaces_the_old_one() {
+        let mut engine = IntelligenceEngine::new();
+        engine.set_side_language("Them", "de-DE");
+        them_final(&mut engine, "acc_1", "Warum möchten Sie bei uns arbeiten", 1_000);
+        assert!(engine.last_detected_question().is_some());
+        engine.note_them_line("acc_2", "So warum haben Sie gekündigt", false);
+        assert!(engine.last_detected_question().is_none());
     }
 }

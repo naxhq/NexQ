@@ -291,7 +291,9 @@
   },
   "jobs": {
     "retranscribed": "Ya está lista una transcripción nueva de \"{{title}}\". Abre Versiones en la reunión para compararla o usarla.",
-    "imported": "Se agregó \"{{title}}\" como reunión"
+    "imported": "Se agregó \"{{title}}\" como reunión",
+    "speakersFound": "Se encontraron hablantes en \"{{title}}\". La transcripción anterior se conserva en Versiones.",
+    "speakersFoundKept": "Se encontraron hablantes en \"{{title}}\". La transcripción nueva está en Versiones, dentro de la reunión."
   },
   "callLog": {
     "stalled": "Aún sin respuesta"

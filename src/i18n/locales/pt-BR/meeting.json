@@ -127,13 +127,11 @@
   "summary": {
     "generating": "Gerando resumo…",
     "cancel": "Cancelar",
-    "regenerate": "Gerar resumo de novo",
     "aiGenerated": "Gerado por IA",
     "copy": "Copiar",
     "export": "Exportar",
     "none": "Ainda sem resumo",
     "noneHint": "O NexQ escreve um resumo a partir da transcrição com o seu modelo de IA",
-    "generate": "Gerar resumo",
     "copied": "Copiado para a área de transferência",
     "copyFailed": "Não foi possível copiar para a área de transferência",
     "summarize": "Resumir",
@@ -259,7 +257,6 @@
   },
   "help": {
     "export": "Salva esta reunião como um arquivo Markdown, de legendas ou JSON.",
-    "regenerateSummary": "Escreve o resumo de novo a partir da transcrição. Ele substitui o que você tem agora.",
     "generateSummary": "Escreve um resumo desta reunião com o seu modelo de IA.",
     "aiActions": "Escreve um resumo, encontra tarefas ou sugere marcadores, tudo a partir da transcrição.",
     "ask": "Envia sua pergunta sobre esta reunião ao seu modelo de IA. A resposta é salva com a reunião.",
@@ -288,6 +285,45 @@
     "emptyBody": "Os dados de falantes aparecem depois de reuniões com diarização",
     "header_one": "{{count}} falante",
     "header_many": "{{count}} de falantes",
-    "header_other": "{{count}} falantes"
+    "header_other": "{{count}} falantes",
+    "people": {
+      "maybe": "{{name}}?",
+      "maybeHelp": "Esta voz é parecida com a de {{name}}, mas não o bastante para ter certeza.",
+      "yes": "Sim, é {{name}}",
+      "no": "Não, não é {{name}}",
+      "recognized": "Nomeado por uma voz que o NexQ memorizou. Renomeie se estiver errado.",
+      "same": "É o mesmo {{name}} de {{meeting}}?",
+      "sameBefore": "É o mesmo {{name}} de antes?",
+      "candidateHelp": "Vincular este falante a {{name}}. A voz ajudará a nomeá-lo na próxima vez.",
+      "candidateMeta": "{{meeting}}, {{date}}",
+      "newPerson": "Nova pessoa",
+      "newPersonHelp": "É outro {{name}}. Uma nova pessoa é adicionada.",
+      "which": "Qual {{name}}?",
+      "dismiss": "Cancelar a renomeação"
+    }
+  },
+  "findSpeakers": {
+    "title": "Distinguir falantes",
+    "description": "Ouve a gravação neste PC e dá um falante a cada voz.",
+    "descriptionVoices": "Esta reunião já tem falantes. O NexQ pode aprender as vozes deles neste PC para associá-las às pessoas que você nomeou.",
+    "action": "Encontrar falantes",
+    "actionVoices": "Associar vozes",
+    "tip": "Distingue as vozes da gravação neste PC. O resultado é uma nova transcrição em Versões, então você pode voltar.",
+    "tipVoices": "Aprende a voz de cada falante neste PC e a associa às pessoas que você nomeou. A transcrição não muda.",
+    "help": "Roda neste PC com o modelo de falantes, então a gravação nunca sai dele. As linhas das outras pessoas ganham um falante. Suas próprias linhas, os falantes que você nomeou e as linhas que você alterou ficam como estão. O resultado é salvo como uma nova transcrição em Versões.",
+    "helpVoices": "Roda neste PC. A transcrição mantém os falantes. Só as vozes deles são calculadas, para poderem ser associadas às pessoas que você nomeou.",
+    "working": "Procurando falantes",
+    "stopped": "A busca de falantes parou",
+    "cancel": "Cancelar",
+    "cancelTip": "Para agora. Nada é salvo.",
+    "retry": "Tentar de novo",
+    "retryTip": "Tenta de novo desde o início.",
+    "remove": "Remover",
+    "removeTip": "Tira isto da lista.",
+    "resultNew": "Falantes encontrados. A nova transcrição está em uso e a anterior fica em Versões.",
+    "resultNewKept": "Falantes encontrados. A nova transcrição foi salva em Versões. Mude para ela para usá-la.",
+    "resultVoices": "Vozes calculadas. Elas são associadas às pessoas que você nomeou.",
+    "resultSingle": "Só uma voz foi encontrada nesta gravação, então nada mudou.",
+    "resultNothing": "Não foi preciso mudar nada."
   }
 }

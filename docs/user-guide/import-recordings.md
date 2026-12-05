@@ -33,15 +33,17 @@ The dialog lists every engine that can take a file. Services that only work live
 | Engine | Where the audio goes | Speakers |
 |---|---|---|
 | **Deepgram** (nova-3 unless you chose another model in Settings) | Sent to Deepgram | Told apart: "Speaker 1", "Speaker 2" |
-| **Groq** Whisper | Sent to Groq | One speaker |
-| **OpenAI** Whisper, or your own Whisper-compatible server | Sent to OpenAI, or to your server | One speaker |
-| **A model on this PC**: Whisper (whisper.cpp), Parakeet, the ORT streaming models, sherpa-onnx | Stays on this PC | One speaker |
+| **Groq** Whisper | Sent to Groq | One speaker at first (see below) |
+| **OpenAI** Whisper, or your own Whisper-compatible server | Sent to OpenAI, or to your server | One speaker at first (see below) |
+| **A model on this PC**: Whisper (whisper.cpp), Parakeet, the ORT streaming models, sherpa-onnx | Stays on this PC | One speaker at first (see below) |
 
 Each row says whether it keeps the audio on this PC or sends it away, and a note under the list says it again once you pick a cloud engine. A cloud engine needs its key in Settings, a local one needs its model downloaded. A row that can't be used says why, for example **Add a Deepgram key in Settings**. A local model that does not cover the language you chose is dimmed too ("Doesn't cover French (English only)"). Some sherpa-onnx models, such as SenseVoice, also need the offline speech program, which you download in Settings.
 
 NexQ suggests one for you: the engine you use for "Them" in Settings > Audio when it can take a file, otherwise the best model downloaded to this PC, otherwise the first cloud engine that is set up. Your last choice is remembered. The names and terms in your [vocabulary](vocabulary.md) are passed on to the engines that take them.
 
-When the engine can't tell speakers apart, everything is one speaker named **Speaker**. Rename it in the meeting's Speakers tab.
+When the engine can't tell speakers apart, everything is one speaker named **Speaker**. Rename it in the meeting's Speakers tab, or let NexQ tell the voices apart on this PC: with **Tell speakers apart** on in Settings > Audio & Devices and the voice model downloaded, **Find speakers** starts by itself as soon as the import is saved (a second job in the list, **Telling speakers apart**), and the result is a new transcript version named **Speakers found on this PC**. With the switch off, press **Find speakers** on the meeting's Speakers tab whenever you like. See [Find speakers in a past meeting](audio-setup.md#find-speakers-in-a-past-meeting).
+
+With Deepgram, a line ends where the speaker changes, even in the middle of what Deepgram calls one utterance. A single word, or a short phrase of under half a second, that Deepgram attributes to someone else in the middle of a person's sentence stays in that person's line, because it is far more often a wrong label than a real turn.
 
 ## Progress and jobs
 

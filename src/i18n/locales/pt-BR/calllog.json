@@ -41,18 +41,6 @@
     "tokens": "Tokens",
     "errors": "Erros"
   },
-  "mode": {
-    "Assist": "Ajudar",
-    "WhatToSay": "Dizer",
-    "Shorten": "Encurtar",
-    "FollowUp": "Acompanhamento",
-    "Recap": "Recapitulação",
-    "AskQuestion": "Perguntar",
-    "MeetingSummary": "Resumo",
-    "ActionItemsExtraction": "Ações",
-    "BookmarkSuggestions": "Marcadores",
-    "MeetingAsk": "Perguntar à reunião"
-  },
   "source": {
     "transcript": {
       "letter": "T",

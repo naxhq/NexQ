@@ -430,7 +430,8 @@ mod tests {
         assert!(!format!("{target:?}").contains("s3cret"));
         let url = target.to_url().unwrap();
         assert_eq!(url.username(), "alice");
-        assert_eq!(url.password(), Some("s3cret"));
+        // `assert!`, so a failure does not print the password.
+        assert!(url.password() == Some("s3cret"));
     }
 
     #[test]

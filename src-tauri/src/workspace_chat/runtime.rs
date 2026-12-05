@@ -77,6 +77,10 @@ pub fn build_deps(app: &AppHandle, state: &AppState) -> Result<Arc<ChatDeps>, Us
         default_selection: Arc::new(move || {
             let router = llm.as_ref()?.lock().ok()?;
             let provider = router.active_provider_type()?;
+            // Ollama with no model chosen (a fresh install) has nothing to ask: "choose a model", not a request that fails.
+            if crate::live_runtime::cheapest::model_required(provider.as_str()) && router.active_model().trim().is_empty() {
+                return None;
+            }
             Some(ModelSelection::new(provider.as_str(), router.active_model(), None))
         }),
     }))
@@ -124,11 +128,16 @@ pub fn attach(app: &AppHandle) {
     {
         let state = tauri::Manager::state::<AppState>(&app);
         let app2 = app.clone();
+        // The starter runs on its own thread: a caller may still hold the database lock that
+        // `ensure_indexer` takes, and starting inline would then wait on itself.
         state.workspace_chat.set_starter(Arc::new(move || {
-            let state = tauri::Manager::state::<AppState>(&app2);
-            if let Err(e) = ensure_indexer(&app2, &state) {
-                log::warn!("Couldn't start the search indexer: {e}");
-            }
+            let app3 = app2.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let state = tauri::Manager::state::<AppState>(&app3);
+                if let Err(e) = ensure_indexer(&app3, &state) {
+                    log::warn!("Couldn't start the search indexer: {e}");
+                }
+            });
         }));
     }
     // chats run on the app's one AiRuns

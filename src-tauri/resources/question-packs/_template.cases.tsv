@@ -1,0 +1,11 @@
+# Template for the cases file of a language pack. Copy it to <code>.cases.tsv.
+# One line per case: q or n, a TAB character, then the sentence. Lines starting with # are ignored.
+#   q  a question the detector should find
+#   n  a sentence it should leave alone: statements, a bare tag ("Right?"), "whatever" phrases,
+#      and sentences of another language such as English ("It was fine")
+# A case may hold several sentences; it counts as a question when any sentence is found.
+# Write what people really say in an interview or a meeting. Write at least 30 q and 30 n lines, many q
+# lines without a question mark, and keep the ones the detector gets wrong: they make the numbers honest.
+# The two lines below are only the format; replace them.
+q	Why did you leave your last job
+n	Thanks for joining us today.

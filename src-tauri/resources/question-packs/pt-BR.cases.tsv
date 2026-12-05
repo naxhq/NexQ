@@ -1,0 +1,72 @@
+# Cases for the Brazilian Portuguese question detection pack. One line per case: q or n, a tab, then the sentence.
+# q: a question the detector should find. n: a sentence it should leave alone (statements, tags, "whatever" phrases).
+# A case may hold several sentences; it counts as a question when any sentence is found. Lines starting with # are ignored.
+# Cases the detector gets wrong today are welcome: they are what makes the numbers honest.
+q	Como você resolveria isso
+q	O que você fez antes
+q	Por que você saiu do emprego
+q	Por quê
+q	Onde você trabalhava
+q	Quando você começou
+q	Quem liderava o time
+q	Qual é a sua experiência com Rust
+q	Quais foram os resultados
+q	Quanto tempo levou
+q	Você pode explicar essa decisão
+q	Poderia repetir a pergunta
+q	Fale sobre o seu último projeto
+q	Conte-me sobre uma situação difícil
+q	Descreva uma situação
+q	Me dê um exemplo
+q	Existe algum problema
+q	Você já trabalhou com Kubernetes?
+q	Por que você quer essa vaga?
+q	Pode compartilhar a sua tela?
+q	Onde você se vê daqui a cinco anos?
+q	Qual é a sua maior fraqueza
+q	Como você lida com conflitos no time
+q	Me explique como funciona o cache
+q	Você sabe como funciona o deploy
+q	Tem alguma dúvida
+q	Será que dá tempo de terminar hoje
+q	Pode me contar mais sobre esse projeto
+q	Me conte sobre a última vez que você errou
+q	Conseguem ouvir o áudio
+q	Vocês já usaram microsserviços
+q	Há algum risco nessa abordagem
+q	Como foi a sua experiência na empresa anterior
+q	Gostaria de ouvir sobre o seu último projeto	known-miss
+q	Sua experiência com banco de dados	known-miss
+q	Você liderou a migração, né	known-miss
+q	Mais alguma coisa para acrescentar	known-miss
+n	Tanto faz
+n	Não importa
+n	O que quer que seja
+n	Como eu disse, vamos seguir
+n	A reunião acabou.
+n	Pode ser que sim
+n	Né?
+n	Certo?
+n	Tá bom?
+n	Entendeu?
+n	It was fine
+n	Obrigado por vir hoje.
+n	Trabalhei três anos na equipe de pagamentos.
+n	Entregamos a funcionalidade na sexta passada.
+n	O build está verde de novo.
+n	Acho que é um bom plano
+n	Bom dia a todos
+n	Vou compartilhar a minha tela
+n	Como sempre, a entrega é na segunda
+n	Foi uma boa decisão
+n	Estamos de acordo
+n	Até amanhã então
+n	Seja como for, seguimos
+n	Onde quer que você esteja, pode entrar
+n	Quem quer que seja, avise
+n	Faz sentido
+n	Claro, sem problema
+n	Como você pode ver, o teste passou	known-miss
+n	Quando chegar a hora, a gente decide	known-miss
+n	Sabe, eu gosto muito daqui	known-miss
+n	Pode deixar

@@ -30,6 +30,11 @@
       "inPerson": "Enregistrée dans une pièce avec un seul micro, et non un appel sur cet ordinateur.",
       "private": "Jamais envoyée automatiquement à l'IA. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les conversations de l'espace de travail et les résumés automatiques n'utilisent jamais cette réunion. Faites un clic droit pour autoriser de nouveau l'IA.",
       "summarize": "Rédige le résumé de cette réunion avec votre modèle d'IA, sans l'ouvrir. La transcription est envoyée à ce modèle.",
+      "suggestMemory": "Lit cette réunion avec votre modèle d'IA et propose des faits à retenir dans son espace de travail. Ils attendent dans la Mémoire de cet espace jusqu'à ce que vous les enregistriez ou les écartiez. Si la réunion est tenue à l'écart de l'IA, NexQ vous demande d'abord.",
+      "suggestMemoryLive": "La mémoire est suggérée une fois la réunion terminée.",
+      "suggestMemoryUnfiled": "Classez d'abord cette réunion dans un espace de travail.",
+      "suggestMemoryNoTranscript": "Cette réunion n'a pas de transcription à lire.",
+      "suggestMemoryBusy": "Une autre suggestion de mémoire est en cours dans cet espace de travail. Attendez qu'elle se termine.",
       "keepOutOfAi": "Tenir cette réunion à l'écart de l'IA. Elle n'est alors jamais envoyée automatiquement à l'IA, et NexQ demande d'abord si vous lancez une action qui a besoin de l'IA.",
       "allowAi": "Permettre à l'IA d'utiliser de nouveau cette réunion : dans les conversations de l'espace de travail, les résumés et les autres applications d'IA.",
       "open": "Ouvre cette réunion avec sa transcription, son résumé et son chat.",
@@ -38,7 +43,8 @@
       "removeFavorite": "Retire cette réunion de vos favoris. La réunion elle-même est conservée.",
       "keepOutOfAiLive": "Vous pouvez tenir une réunion à l'écart de l'IA une fois qu'elle est terminée."
     },
-    "summarize": "Résumer"
+    "summarize": "Résumer",
+    "suggestMemory": "Suggérer pour la mémoire"
   },
   "import": {
     "form": {
@@ -62,7 +68,6 @@
     },
     "job": {
       "working": "En cours",
-      "transcribing": "Transcription",
       "progress": "{{phase}}… {{percent}}",
       "waiting": "En attente de démarrage",
       "failed": "Cela n'a pas fonctionné.",
@@ -120,25 +125,6 @@
     "start": "Démarre la réunion avec ces choix : NexQ commence à écouter et à transcrire, et la fenêtre de réunion s'ouvre.",
     "stealth": "Garde NexQ hors du partage d'écran et des enregistrements. Cela retire aussi les fenêtres de la barre des tâches : utilisez ce bouton ou le raccourci clavier pour les faire revenir.",
     "settings": "Ouvre les paramètres de l'application : audio, reconnaissance vocale, modèles d'IA et plus encore."
-  },
-  "details": {
-    "loadFailed": "Impossible de charger la réunion",
-    "loading": "Chargement de la réunion…",
-    "notFound": "Réunion introuvable",
-    "goBack": "Retour",
-    "inProgress": "En cours",
-    "segments_one": "{{count}} segment",
-    "segments_many": "{{count}} de segments",
-    "segments_other": "{{count}} segments",
-    "sections": "Sections de la réunion",
-    "transcript": "Transcription",
-    "aiLog": "Journal IA",
-    "summary": "Résumé",
-    "noTranscript": "Aucun segment de transcription",
-    "noAi": "Aucune interaction avec l'IA enregistrée",
-    "latency": "{{ms}} ms",
-    "noSummary": "Aucun résumé disponible",
-    "summariesHint": "Les résumés sont générés à la fin des réunions"
   },
   "next": {
     "lead": "{{lead}} : ",

@@ -66,9 +66,6 @@
     "dismiss": "Dismiss"
   },
   "tokens": {
-    "thousand": "{{n}}k",
-    "million": "{{n}}M",
-    "amount": "{{amount}} tokens",
     "footer": "{{used}} of {{cap}} tokens",
     "footerTotal": "{{used}} of {{cap}} tokens, {{total}} seen in all",
     "meter": "Notes tokens used"
@@ -198,40 +195,6 @@
   "clipboard": {
     "copied": "Copied",
     "failed": "Could not copy. Select the text and copy it instead."
-  },
-  "settings": {
-    "takeNotes": "Take live notes",
-    "takeNotesHint": "Sends only the transcript of the call to the model you choose. Never your documents, folders or workspace.",
-    "turnOnFor": "Turn on for",
-    "updates": "Updates",
-    "updatesAutomatic": "Automatic",
-    "updatesManual": "Manual",
-    "updatesHint": "Manual updates when you press Update now or N in the meeting window.",
-    "detail": "Detail",
-    "detailBrief": "Brief",
-    "detailStandard": "Standard",
-    "detailDetailed": "Detailed",
-    "language": "Language of the notes",
-    "model": "Model",
-    "limit": "Limit per meeting",
-    "limitHint": "At the limit, notes pause and ask whether to keep going.",
-    "colours": "Colour people and places",
-    "coloursHint": "Dates and numbers are set in heavier type either way."
-  },
-  "languages": {
-    "meeting": "The meeting's language",
-    "en": "English",
-    "es": "Spanish",
-    "fr": "French",
-    "de": "German",
-    "it": "Italian",
-    "pt": "Portuguese",
-    "nl": "Dutch",
-    "ja": "Japanese",
-    "ko": "Korean",
-    "zh": "Chinese",
-    "ar": "Arabic",
-    "hi": "Hindi"
   },
   "store": {
     "noMeeting": "No meeting is running, so there is nothing to change.",

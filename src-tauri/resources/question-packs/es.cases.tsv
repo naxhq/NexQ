@@ -1,0 +1,71 @@
+# Cases for the Spanish question detection pack. One line per case: q or n, a tab, then the sentence.
+# q: a question the detector should find. n: a sentence it should leave alone (statements, tags, "whatever" phrases).
+# A case may hold several sentences; it counts as a question when any sentence is found. Lines starting with # are ignored.
+# Cases the detector gets wrong today are welcome: they are what makes the numbers honest.
+q	¿Cómo resolverías este problema
+q	Cómo estás
+q	¿Qué experiencia tienes con Rust
+q	Por qué dejaste tu trabajo anterior
+q	Dónde trabajabas antes
+q	Cuál es tu mayor fortaleza
+q	Quién lideraba el equipo
+q	Cuánto tiempo tomó
+q	Puedes explicar esa decisión
+q	Podrías repetir la pregunta
+q	Cuéntame sobre tu último proyecto
+q	Háblame de tu experiencia
+q	Dame un ejemplo de liderazgo
+q	Hay algún problema con el plan
+q	Tienes experiencia con bases de datos
+q	¿Qué te motivó a cambiar de empresa?
+q	¿Has trabajado con microservicios?
+q	¿Puedes compartir tu pantalla?
+q	¿Cuándo empezaste en esta empresa?
+q	¿Dónde te ves en cinco años?
+q	¿Por qué quieres este puesto?
+q	Cómo manejas los conflictos en el equipo
+q	Qué harías si el servidor se cae
+q	Descríbeme una situación difícil
+q	Explícame cómo funciona la caché
+q	Dime tu mayor debilidad
+q	Cuál es su experiencia con Kubernetes
+q	Sabes cómo funciona el despliegue
+q	Quieres empezar con la demostración
+q	Hay alguien que tenga preguntas
+q	¿Es correcto?
+q	Cuándo fue la última vez que fallaste
+q	Me gustaría saber más sobre tu último proyecto	known-miss
+q	Tu experiencia con liderazgo	known-miss
+q	Lideraste la migración, verdad	known-miss
+q	Algo más que quieras añadir	known-miss
+n	Lo que sea
+n	Como sea, seguimos
+n	Quien sea que lo haya hecho
+n	Da igual
+n	Qué bien que viniste
+n	Eso es todo por hoy.
+n	Hay muchas opciones
+n	Es importante terminar
+n	It was fine
+n	Verdad?
+n	Vale?
+n	¿Sabes?
+n	Gracias por venir hoy.
+n	Trabajé tres años en el equipo de pagos.
+n	Lanzamos la función el viernes pasado.
+n	La compilación ya está en verde.
+n	Me parece un buen plan
+n	Buenos días a todos
+n	Voy a compartir mi pantalla
+n	Qué lástima que no pudieras venir
+n	Qué genial el resultado
+n	Fue una buena decisión
+n	Estamos de acuerdo
+n	Hasta mañana entonces
+n	No importa, lo vemos luego
+n	Sea lo que sea, avísame
+n	Tiene mucho sentido
+n	Claro que sí
+n	Hay que terminar antes del viernes
+n	Puedo ayudarte con eso mañana	known-miss
+n	Dame un momento	known-miss

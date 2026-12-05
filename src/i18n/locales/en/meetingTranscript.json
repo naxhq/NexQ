@@ -161,7 +161,8 @@
     "empty": "This meeting has no saved transcript yet.",
     "deleteTitle": "Delete this transcript?",
     "deleteBody": "\"{{label}}\" and any edits made to it are removed for good. The recording and the transcript in use are not touched.",
-    "deleteConfirm": "Delete transcript"
+    "deleteConfirm": "Delete transcript",
+    "originSpeakers": "Speakers found from the recording"
   },
   "help": {
     "showOriginal": "Shows every line as it was said, with your edits set aside. Switch it off to see your edits again.",

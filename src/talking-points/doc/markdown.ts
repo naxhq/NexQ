@@ -36,13 +36,107 @@ function decodeEntities(s: string): string {
   });
 }
 
-/** Removes comments, script/style/iframe bodies and every other tag; keeps their text. */
+const TAG_START = /[a-zA-Z!?]/;
+const RAW_BODY = /^<(script|style|iframe|object|embed|noscript|template)\b/i;
+const AUTOLINK = /^<(https?:\/\/[^<>\s]+)>/i;
+/** The end tag of each element whose body goes with it. */
+const RAW_CLOSERS: Record<string, RegExp> = {
+  script: /<\/script\s*>/gi,
+  style: /<\/style\s*>/gi,
+  iframe: /<\/iframe\s*>/gi,
+  object: /<\/object\s*>/gi,
+  embed: /<\/embed\s*>/gi,
+  noscript: /<\/noscript\s*>/gi,
+  template: /<\/template\s*>/gi,
+};
+
+/**
+ * Removes comments, script/style/iframe bodies and every other tag; keeps their text.
+ *
+ * One left-to-right scan, so the work stays linear however the input is built. Removing a tag
+ * can join the text on either side into a new one ("<<b></b>script>"): a "<" or "</" the scan
+ * already kept that is now followed by a letter is taken back and read as a tag too, so no tag
+ * is left behind.
+ */
 export function stripHtml(src: string): string {
-  let s = src.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
-  s = s.replace(/<(script|style|iframe|object|embed|noscript|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "");
-  s = s.replace(/<(https?:\/\/[^>\s]+)>/gi, "$1");
-  s = s.replace(/<\/?[a-zA-Z!?][^>]*>/g, "");
-  return s;
+  const out: string[] = [];
+  const n = src.length;
+  let gt = -1; // the next ">" at or after the scan, or n when there is none
+  const nextGt = (from: number): number => {
+    if (gt < from) {
+      const at = src.indexOf(">", from);
+      gt = at < 0 ? n : at;
+    }
+    return gt;
+  };
+  // a kept "<" or "</" at the end of the output, taken back when a letter now follows it
+  const takeBackOpener = (): boolean => {
+    const last = out.length - 1;
+    if (out[last] === "<") {
+      out.pop();
+      return true;
+    }
+    if (out[last] === "/" && out[last - 1] === "<") {
+      out.length = last - 1;
+      return true;
+    }
+    return false;
+  };
+  let i = 0;
+  while (i < n) {
+    if (src[i] !== "<") {
+      if (TAG_START.test(src[i]) && takeBackOpener()) {
+        const close = nextGt(i);
+        if (close === n) {
+          out.push(src.slice(i));
+          break;
+        }
+        i = close + 1;
+        continue;
+      }
+      const next = src.indexOf("<", i + 1);
+      const stop = next < 0 ? n : next;
+      // a lone "/" right after a kept "<" stays its own piece so it can be taken back
+      if (src[i] === "/" && out[out.length - 1] === "<") {
+        out.push("/");
+        i += 1;
+        continue;
+      }
+      out.push(src.slice(i, stop));
+      i = stop;
+      continue;
+    }
+    if (src.startsWith("<!--", i)) {
+      const close = src.indexOf("-->", i + 4);
+      i = close < 0 ? n : close + 3;
+      continue;
+    }
+    const raw = RAW_BODY.exec(src.slice(i, i + 16));
+    if (raw) {
+      const closer = RAW_CLOSERS[raw[1].toLowerCase()];
+      closer.lastIndex = i + raw[0].length;
+      const m = closer.exec(src);
+      i = m ? m.index + m[0].length : n;
+      continue;
+    }
+    const close = nextGt(i);
+    if (close < n && /^<https?:\/\//i.test(src.slice(i, i + 9))) {
+      const link = AUTOLINK.exec(src.slice(i, close + 1));
+      if (link) {
+        out.push(link[1]);
+        i = close + 1;
+        continue;
+      }
+    }
+    const after = src[i + 1] === "/" ? src[i + 2] : src[i + 1];
+    if (after !== undefined && TAG_START.test(after) && close < n) {
+      i = close + 1;
+      continue;
+    }
+    out.push("<");
+    i += 1;
+  }
+  return out.join("");
 }
 
 // -- inline -----------------------------------------------------------------------------------

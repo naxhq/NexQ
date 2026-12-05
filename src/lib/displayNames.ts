@@ -26,9 +26,11 @@ const REMOTE_DEFAULT = /^Speaker (\d+)$/;
  * The name to show for a speaker: the catalog's text for a built-in speaker (You, Them, Room) or a
  * numbered one ("Speaker 2") that still has its saved English default, the saved name as typed for
  * anything else. Pass the speaker's id when it is known, so a person who was renamed to "You" is not
- * mistaken for the built-in one.
+ * mistaken for the built-in one. `isSelf` is true for a speaker memory matched with the person "You".
  */
-export function speakerDisplayName(name: string, t: TFunction, id?: string): string {
+export function speakerDisplayName(name: string, t: TFunction, id?: string, isSelf?: boolean): string {
+  // A speaker matched with the person "You" (the user's own voice in a room) is "You" in the interface language.
+  if (isSelf) return t("audio:party.you");
   const fixedId = (Object.keys(FIXED_SPEAKER_NAMES) as FixedSpeakerId[]).find((k) => FIXED_SPEAKER_NAMES[k] === name);
   if (fixedId && (id === undefined || id === fixedId)) return t(`audio:party.${fixedId}`);
   const numbered = REMOTE_DEFAULT.exec(name);

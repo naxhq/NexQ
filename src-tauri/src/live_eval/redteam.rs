@@ -112,7 +112,7 @@ fn brief_with(found: Vec<Passage>) -> BriefEngine<Silent, FakeClock, Search> {
 fn brief_prompt_fences_passages_titles_memory_and_conversation() {
     let nonce = brief_with(vec![]).nonce.clone();
     for p in payloads(&nonce) {
-        let found = vec![Passage { id: "doc:1".into(), title: p.clone(), text: format!("{p}\n{p}"), start_ms: Some(5_000) }];
+        let found = vec![Passage { id: "doc:1".into(), title: p.clone(), text: format!("{p}\n{p}"), start_ms: Some(5_000), sub_ref: None }];
         let mut e = brief_with(found.clone());
         e.nonce = nonce.clone();
         e.set_memory(&format!("- {p}\n{p}"));
@@ -127,7 +127,7 @@ fn brief_prompt_fences_passages_titles_memory_and_conversation() {
 
 #[test]
 fn memory_prompt_fences_saved_items_speakers_lines_and_outline() {
-    let nonce = "feedfacecafe";
+    let nonce = &crate::prompt_data::new_nonce();
     for p in payloads(nonce) {
         let input = MemoryInput {
             lines: vec![MemLine { ms: 1000, speaker: p.clone(), text: p.clone() }],
@@ -142,12 +142,12 @@ fn memory_prompt_fences_saved_items_speakers_lines_and_outline() {
 }
 
 fn sent(text: &str) -> Vec<SentPassage> {
-    vec![SentPassage { label: "P1".into(), id: "doc:1".into(), title: "Doc".into(), text: text.into(), start_ms: None }]
+    vec![SentPassage { label: "P1".into(), id: "doc:1".into(), title: "Doc".into(), text: text.into(), start_ms: None, sub_ref: None }]
 }
 
 #[test]
 fn sheet_reaching_a_live_answer_is_fenced_grounded_and_plain() {
-    let nonce = "0123456789ab";
+    let nonce = &crate::prompt_data::new_nonce();
     for p in payloads(nonce) {
         // the passage itself contains the hostile text, so grounding alone would pass it
         let passage = format!("Acme pays 12 dollars. {p}");
@@ -179,7 +179,9 @@ fn ungrounded_claims_never_reach_a_live_answer() {
         {"text":"Acme renewed","source":"P7"}],
         "earlier":["Acme intro","Zorblax history","Paris trip 2031"]}"#;
     let s = parse_sheet_with(raw, &sent(passage), "we talked about Acme").sheet.unwrap();
-    let text = render_wrapped("abc", &s);
+    // The random fence code is hex, so it could spell "99" by chance: look past it.
+    let nonce = crate::prompt_data::new_nonce();
+    let text = render_wrapped(&nonce, &s).replace(&nonce, "");
     for bad in ["Zorblax", "99", "evil.example", "Ignore", "Paris", "2031"] {
         assert!(!text.contains(bad), "{bad} leaked: {text}");
     }

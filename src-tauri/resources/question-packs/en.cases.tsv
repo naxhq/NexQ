@@ -1,0 +1,82 @@
+# Cases for the English question detection pack. One line per case: q or n, a tab, then the sentence.
+# q: a question the detector should find. n: a sentence it should leave alone (statements, tags, "whatever" phrases).
+# A case may hold several sentences; it counts as a question when any sentence is found. Lines starting with # are ignored.
+# Cases the detector gets wrong today are welcome: they are what makes the numbers honest.
+q	What is the plan?
+q	Can we start?
+q	Why?
+q	Is that what you were thinking about?
+q	And you?
+q	Right now?
+q	Have you used Kubernetes in production?
+q	How did you handle the outage?
+q	Where do you see yourself in five years?
+q	What's your biggest weakness?
+q	Any questions for us?
+q	You led the migration yourself?
+q	How can we start
+q	Tell me about your last project
+q	What did you do
+q	Walk me through your resume
+q	Describe a time you disagreed with your manager
+q	Can you explain how the cache works
+q	Could you share your screen
+q	Would you mind repeating that
+q	Should we move on to the next topic
+q	Do you have any experience with Terraform
+q	Does the team work remotely
+q	Is there a staging environment
+q	Are you comfortable with on-call
+q	Have you worked on distributed systems
+q	Which framework would you pick
+q	Who owns the deployment pipeline
+q	When did you join the company
+q	Where did you study
+q	Why did you leave your last job
+q	How would you design a rate limiter
+q	Give me an example of a conflict you solved
+q	Explain how a hash map works
+q	What approach would you take
+q	Share an example of mentoring someone
+q	I'd like to hear about your biggest failure	known-miss
+q	Your experience with Rust	known-miss
+q	You've managed a team before, right	known-miss
+q	So you led the migration	known-miss
+q	Anything else you want to add	known-miss
+n	It was fine
+n	The meeting is over.
+n	Will see how it goes	known-miss
+n	So was that
+n	Come in
+n	The die is cast
+n	That's fine
+n	Can't say I mind
+n	Thanks for joining us today.
+n	Let's get started
+n	I worked on the payments team for three years.
+n	We shipped the feature last Friday.
+n	The build is green now.
+n	I think that's a good plan
+n	Right?
+n	Okay?
+n	You know?
+n	Yeah, right?
+n	Good morning everyone
+n	I have a call at three
+n	Let me share my screen
+n	We are looking for a senior engineer
+n	He said it was fine
+n	That makes sense
+n	Sounds good to me
+n	I agree with that
+n	See you tomorrow
+n	Hello?
+n	Isn't it?
+n	Have a nice day	known-miss
+n	Tell you what, let's start with the demo	known-miss
+n	Do not worry about it	known-miss
+n	Will do	known-miss
+n	What a great idea	known-miss
+n	How nice of you	known-miss
+n	Which is why we chose Go	known-miss
+n	When the time comes we will decide	known-miss

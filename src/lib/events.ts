@@ -12,6 +12,7 @@ import type {
   WorkspacesChangedEvent,
   DbIntegrityFinding,
   RetentionTotals,
+  SpeakerPersonMatchedEvent,
 } from "./types";
 import type {
   AIScenario,
@@ -46,6 +47,7 @@ import type {
   MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
   JobView,
+  SpeakersFound,
   ThemSourceStatus,
 } from "./types";
 
@@ -170,6 +172,21 @@ export function onMeetingTitleChanged(
   return listen<MeetingTitleChangedEvent>("meeting_title_changed", (e) => handler(e.payload));
 }
 
+/**
+ * A meeting's speakers changed behind the screen's back: speaker memory named or suggested a person after
+ * the meeting, a person was renamed, merged or forgotten. `meeting_id` is empty when no single meeting is meant.
+ */
+export function onMeetingSpeakersUpdated(
+  handler: (event: { meeting_id?: string }) => void
+): Promise<UnlistenFn> {
+  return listen<{ meeting_id?: string }>("meeting_speakers_updated", (e) => handler(e.payload ?? {}));
+}
+
+/** People were renamed, merged or forgotten (speaker memory). */
+export function onPeopleChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("people_changed", () => handler());
+}
+
 // == MODEL DOWNLOAD EVENTS ==
 
 export function onModelDownloadProgress(
@@ -279,6 +296,18 @@ export function onSpeakerDetected(
   );
 }
 
+/**
+ * Speaker memory matched a live speaker with a person (`high`: name it, `mid`: "John?") or ended the match
+ * (`none`). Only a meeting that is running sends it, and only with "Recognize people I've named" on.
+ */
+export function onSpeakerPersonMatched(
+  handler: (payload: SpeakerPersonMatchedEvent) => void
+): Promise<UnlistenFn> {
+  return listen<SpeakerPersonMatchedEvent>("speaker_person_matched", (event) =>
+    handler(event.payload)
+  );
+}
+
 // == RECORDING EVENTS ==
 
 export interface RecordingReadyEvent {
@@ -366,6 +395,11 @@ export function onUpdaterPrefsChanged(
 /** A job started, moved on, finished or was removed (every window hears it). */
 export function onJobProgress(handler: (job: JobView) => void): Promise<UnlistenFn> {
   return listen<JobView>("job_progress", (e) => handler(e.payload));
+}
+
+/** "Find speakers" ended with a result for a meeting (every window hears it). */
+export function onSpeakersFound(handler: (found: SpeakersFound) => void): Promise<UnlistenFn> {
+  return listen<SpeakersFound>("speakers_found", (e) => handler(e.payload));
 }
 
 // == MEETING WINDOW SYNC ==

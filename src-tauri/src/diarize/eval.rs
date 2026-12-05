@@ -339,14 +339,14 @@ mod tests {
 /// `NEXQ_SPEAKER_MODEL=<onnx> NEXQ_DIAR_EVAL_DIR=<dir with wav+rttm> NEXQ_DIAR_EVAL_OUT=<markdown path>
 ///  cargo test --lib diarize::eval::real -- --ignored --nocapture`
 #[cfg(test)]
-mod real {
+pub(crate) mod real {
     use super::*;
     use crate::diarize::cluster::{recluster, Observation, OnlineClusterer, OnlineConfig, RefineConfig};
     use crate::diarize::embedder::SpeakerEmbedder;
     use crate::diarize::pipeline::{embed_recording, LabelledUtterance, SegmenterConfig};
     use crate::diarize::timeline::{fill_unlabelled, Entry};
 
-    fn hypothesis(utts: &[LabelledUtterance], labels: &[Option<usize>]) -> Vec<Turn> {
+    pub(crate) fn hypothesis(utts:&[LabelledUtterance], labels: &[Option<usize>]) -> Vec<Turn> {
         let mut entries: Vec<Entry> =
             utts.iter().zip(labels).map(|(u, l)| Entry { start_ms: u.start_ms, end_ms: u.end_ms, speaker: *l }).collect();
         fill_unlabelled(&mut entries);
@@ -357,7 +357,7 @@ mod real {
         merge_turns(&turns, 0.0)
     }
 
-    fn live_labels(utts: &[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
+    pub(crate) fn live_labels(utts:&[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
         let mut c = OnlineClusterer::new(OnlineConfig { threshold, ..OnlineConfig::default() });
         utts.iter()
             .map(|u| u.embedding.as_ref().and_then(|e| c.assign(e, crate::diarize::cluster::Evidence { seconds: u.seconds })))
@@ -366,14 +366,14 @@ mod real {
 
     /// What the saved transcript looks like after the meeting: the live labels
     /// with the speakers the second look found to be one person merged.
-    fn merged_labels(utts: &[LabelledUtterance], live: &[Option<usize>], threshold: f32) -> Vec<Option<usize>> {
+    pub(crate) fn merged_labels(utts:&[LabelledUtterance], live: &[Option<usize>], threshold: f32) -> Vec<Option<usize>> {
         let history: Vec<LabelledUtterance> =
             utts.iter().zip(live).map(|(u, l)| LabelledUtterance { speaker: *l, ..u.clone() }).collect();
         let merges = crate::diarize::post::plan_merges(&history, RefineConfig { merge_threshold: threshold, ..RefineConfig::default() });
         live.iter().map(|l| l.map(|l| merges.iter().find(|(from, _)| *from == l).map_or(l, |(_, into)| *into))).collect()
     }
 
-    fn post_labels(utts: &[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
+    pub(crate) fn post_labels(utts:&[LabelledUtterance], threshold: f32) -> Vec<Option<usize>> {
         let indexed: Vec<usize> = (0..utts.len()).filter(|&i| utts[i].embedding.is_some()).collect();
         let observations: Vec<Observation> =
             indexed.iter().map(|&i| Observation { embedding: utts[i].embedding.clone().unwrap(), seconds: utts[i].seconds }).collect();
@@ -482,6 +482,188 @@ mod real {
         }
         report.push('\n');
         report.push_str(&format!("|---|---|---|---|{}\n", "---|".repeat(thresholds.len())));
+        report.push_str(&per_file);
+        eprintln!("{report}");
+        if let Ok(out) = std::env::var("NEXQ_DIAR_EVAL_OUT") {
+            std::fs::write(out, &report).expect("write report");
+        }
+    }
+
+    type SharedModel = std::sync::Arc<std::sync::Mutex<(SpeakerEmbedder, std::collections::HashMap<u64, Vec<f32>>)>>;
+
+    /// Embedder shared between passes, with the answers kept: the placement passes feed the same audio, so the
+    /// second one costs no embedding (and gets the very same embeddings).
+    struct SharedEmbedder {
+        inner: SharedModel,
+    }
+
+    impl crate::diarize::pipeline::Embed for SharedEmbedder {
+        fn embed(&mut self, audio: &[f32]) -> Result<Vec<f32>, String> {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            audio.len().hash(&mut h);
+            for s in audio {
+                s.to_bits().hash(&mut h);
+            }
+            let key = h.finish();
+            let mut guard = self.inner.lock().unwrap();
+            if let Some(hit) = guard.1.get(&key) {
+                return Ok(hit.clone());
+            }
+            let e = guard.0.embed(audio)?;
+            guard.1.insert(key, e.clone());
+            Ok(e)
+        }
+    }
+
+    /// How the wall clock and the stream relate in a streaming pass.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Stream {
+        /// Every chunk arrives, stamped with its exact capture time.
+        Continuous,
+        /// Every chunk arrives, stamped with its capture time plus up to 40 ms of scheduling noise (never going back).
+        Jitter,
+        /// Chunks whose peak is below the gate are not sent at all (system audio sends nothing while it is silent),
+        /// the rest are stamped with their exact capture time: the stream has gaps.
+        Gated(f32),
+    }
+
+    /// Feeds one recording through the real streaming path (`Diarizer::push` with a wall-clock stamp per chunk, then
+    /// `flush`) and returns its labelled utterances with times relative to the recording start.
+    fn stream_recording(audio: &[f32], chunk: usize, mode: Stream, embedder: &SharedModel) -> Vec<LabelledUtterance> {
+        use crate::diarize::pipeline::Diarizer;
+        const T0: u64 = 1_700_000_000_000;
+        let mut d = Diarizer::new(crate::stt::vad::create(), Box::new(SharedEmbedder { inner: embedder.clone() }), OnlineConfig::default());
+        let mut out = Vec::new();
+        let mut rng = 0x2545_F491_4F6C_DD1Du64;
+        let mut last_stamp = 0u64;
+        let mut end = 0usize;
+        for piece in audio.chunks(chunk) {
+            end += piece.len();
+            let exact = T0 + end as u64 * 1000 / 16_000;
+            let stamp = match mode {
+                Stream::Jitter => {
+                    rng ^= rng << 13;
+                    rng ^= rng >> 7;
+                    rng ^= rng << 17;
+                    (exact + rng % 41).max(last_stamp)
+                }
+                _ => exact,
+            };
+            last_stamp = stamp;
+            if let Stream::Gated(gate) = mode {
+                if piece.iter().fold(0.0f32, |m, s| m.max(s.abs())) < gate {
+                    continue;
+                }
+            }
+            out.extend(d.push(piece, stamp));
+        }
+        out.extend(d.flush());
+        for u in &mut out {
+            u.start_ms = u.start_ms.saturating_sub(T0);
+            u.end_ms = u.end_ms.saturating_sub(T0);
+        }
+        out
+    }
+
+    /// The streaming counterpart of [`evaluate_directory`]: each recording goes through the path the app runs live
+    /// (100 ms chunks with wall-clock stamps, `Diarizer::push`, the shipped online threshold) instead of
+    /// `embed_recording` and offline labels, and is scored with the same scorer, once with the start of an
+    /// utterance placed as shipped and once as before the gap fix (`OLD_GAP_PLACEMENT`). The speaker labels do not
+    /// depend on the placement; only the times do.
+    ///
+    /// `NEXQ_SPEAKER_MODEL`, `NEXQ_DIAR_EVAL_DIR`, optional `NEXQ_DIAR_EVAL_FILES`, `NEXQ_DIAR_EVAL_OUT`,
+    /// `NEXQ_DIAR_STREAM_CHUNK_MS` (100) and `NEXQ_DIAR_STREAM_GATE` (peak below which a chunk is not sent in the
+    /// gated pass, 0.002).
+    #[test]
+    #[ignore = "needs NEXQ_SPEAKER_MODEL and NEXQ_DIAR_EVAL_DIR"]
+    fn evaluate_streaming() {
+        use crate::diarize::pipeline::OLD_GAP_PLACEMENT;
+        use std::sync::atomic::Ordering;
+        let model = std::env::var("NEXQ_SPEAKER_MODEL").expect("NEXQ_SPEAKER_MODEL");
+        let dir = std::path::PathBuf::from(std::env::var("NEXQ_DIAR_EVAL_DIR").expect("NEXQ_DIAR_EVAL_DIR"));
+        let limit: usize = std::env::var("NEXQ_DIAR_EVAL_FILES").ok().and_then(|v| v.parse().ok()).unwrap_or(usize::MAX);
+        let chunk_ms: usize = std::env::var("NEXQ_DIAR_STREAM_CHUNK_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
+        let gate: f32 = std::env::var("NEXQ_DIAR_STREAM_GATE").ok().and_then(|v| v.parse().ok()).unwrap_or(0.002);
+        let chunk = chunk_ms * 16;
+        let embedder: SharedModel = std::sync::Arc::new(std::sync::Mutex::new((
+            SpeakerEmbedder::load(std::path::Path::new(&model)).expect("model"),
+            std::collections::HashMap::new(),
+        )));
+        let mut ids: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter_map(|e| e.path().file_stem().map(|s| s.to_string_lossy().to_string()).filter(|_| e.path().extension().is_some_and(|x| x == "wav")))
+            .collect();
+        ids.sort();
+        ids.truncate(limit);
+
+        let modes = [("continuous", Stream::Continuous), ("jitter", Stream::Jitter), ("gated", Stream::Gated(gate))];
+        // [mode][placement: 0 new, 1 old] -> (live, live with the merges after the meeting)
+        let mut totals = vec![[(Der::default(), Der::default()); 2]; modes.len()];
+        let mut shifted = vec![(0usize, 0usize); modes.len()];
+        let mut per_file = String::from(
+            "| file | seconds | stream | new live DER % | old live DER % | new merged % | old merged % |\n|---|---|---|---|---|---|---|\n",
+        );
+        for id in &ids {
+            let audio = read_wav(&dir.join(format!("{id}.wav"))).expect("wav");
+            let reference = parse_rttm(&std::fs::read_to_string(dir.join(format!("{id}.rttm"))).expect("rttm"));
+            let seconds = audio.len() as f64 / 16_000.0;
+            for (m, (name, mode)) in modes.iter().enumerate() {
+                let mut ders = [(Der::default(), Der::default()); 2];
+                let mut by_placement: Vec<Vec<LabelledUtterance>> = Vec::new();
+                for placement in 0..2 {
+                    OLD_GAP_PLACEMENT.store(placement == 1, Ordering::Relaxed);
+                    let utts = stream_recording(&audio, chunk, *mode, &embedder);
+                    OLD_GAP_PLACEMENT.store(false, Ordering::Relaxed);
+                    let live: Vec<Option<usize>> = utts.iter().map(|u| u.speaker).collect();
+                    let live_der = score(&reference, &hypothesis(&utts, &live), seconds, 0.25, false);
+                    let merges = crate::diarize::post::plan_merges(&utts, RefineConfig::default());
+                    let merged: Vec<Option<usize>> =
+                        live.iter().map(|l| l.map(|l| merges.iter().find(|(from, _)| *from == l).map_or(l, |(_, into)| *into))).collect();
+                    let merged_der = score(&reference, &hypothesis(&utts, &merged), seconds, 0.25, false);
+                    ders[placement] = (live_der, merged_der);
+                    totals[m][placement].0.add(&live_der);
+                    totals[m][placement].1.add(&merged_der);
+                    by_placement.push(utts);
+                }
+                let (a, b) = (&by_placement[0], &by_placement[1]);
+                assert_eq!(a.len(), b.len(), "the placement must not change which utterances exist");
+                assert!(a.iter().zip(b).all(|(x, y)| x.speaker == y.speaker), "the placement must not change a speaker label");
+                shifted[m].0 += a.iter().zip(b).filter(|(x, y)| x.start_ms != y.start_ms).count();
+                shifted[m].1 += a.len();
+                per_file.push_str(&format!(
+                    "| {id} | {seconds:.0} | {name} | {:.2} | {:.2} | {:.2} | {:.2} |\n",
+                    ders[0].0.rate() * 100.0,
+                    ders[1].0.rate() * 100.0,
+                    ders[0].1.rate() * 100.0,
+                    ders[1].1.rate() * 100.0
+                ));
+                eprintln!("{id} {name}: new {:.2} old {:.2}", ders[0].0.rate() * 100.0, ders[1].0.rate() * 100.0);
+            }
+        }
+
+        let mut report = format!("Streaming eval: {} files, {chunk_ms} ms chunks, shipped online threshold, gate {gate} for the gated pass\n\n", ids.len());
+        report.push_str(
+            "| stream | placement | live DER % | live confusion % | live missed % | live false alarm % | merged DER % | merged confusion % | starts moved by the fix |\n|---|---|---|---|---|---|---|---|---|\n",
+        );
+        for (m, (name, _)) in modes.iter().enumerate() {
+            for (placement, label) in ["new (shipped)", "old (before the fix)"].iter().enumerate() {
+                let (l, g) = &totals[m][placement];
+                report.push_str(&format!(
+                    "| {name} | {label} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {}/{} |\n",
+                    l.rate() * 100.0,
+                    l.confusion / l.total * 100.0,
+                    l.missed / l.total * 100.0,
+                    l.false_alarm / l.total * 100.0,
+                    g.rate() * 100.0,
+                    g.confusion / g.total * 100.0,
+                    shifted[m].0,
+                    shifted[m].1
+                ));
+            }
+        }
+        report.push_str("\nPer file:\n\n");
         report.push_str(&per_file);
         eprintln!("{report}");
         if let Ok(out) = std::env::var("NEXQ_DIAR_EVAL_OUT") {

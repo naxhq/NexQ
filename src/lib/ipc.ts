@@ -7,11 +7,11 @@ import { invoke } from "./invoke";
 import { codedText } from "./sourcesText";
 import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
-  MemoryAutoFailure, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
+  MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
-  TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
+  TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest, SpeakersInfo,
   StatsReport, StatsLine, StatsPeriod,
 } from "./types";
 import type {
@@ -31,6 +31,12 @@ import type {
   NextCalendarEvent,
   StealthSupport,
   SpeakerModelStatus,
+  PersonChoice,
+  PersonInfo,
+  PersonMeeting,
+  PersonResolution,
+  RenameOutcome,
+  SpeakerPeople,
   LogInfo,
   AllActionConfigs,
   AudioDeviceList,
@@ -231,6 +237,79 @@ export async function setLocalDiarization(enabled: boolean): Promise<void> {
   return invoke("set_local_diarization", { enabled });
 }
 
+// == Speaker memory ("Recognize people I've named") ==
+// Voice signatures never cross this boundary: the screens get names, colors, counts and match scores.
+
+/** Turns speaker memory on or off for meetings from now on. Off keeps what is remembered. */
+export async function setSpeakerMemory(enabled: boolean): Promise<void> {
+  return invoke("set_speaker_memory", { enabled });
+}
+
+export async function listPeople(): Promise<PersonInfo[]> {
+  return invoke<PersonInfo[]>("list_people");
+}
+
+export async function listPersonMeetings(personId: string): Promise<PersonMeeting[]> {
+  return invoke<PersonMeeting[]>("list_person_meetings", { personId });
+}
+
+export async function renamePerson(personId: string, name: string): Promise<boolean> {
+  return invoke<boolean>("rename_person", { personId, name });
+}
+
+/** Moves everything of `from` (voice signatures, meetings) into `into` and removes `from`. */
+export async function mergePeople(from: string, into: string): Promise<boolean> {
+  return invoke<boolean>("merge_people", { from, into });
+}
+
+/** Removes a person and their voice signatures; the names already in meetings stay. */
+export async function forgetPerson(personId: string): Promise<boolean> {
+  return invoke<boolean>("forget_person", { personId });
+}
+
+export async function forgetEveryone(): Promise<void> {
+  return invoke("forget_everyone");
+}
+
+export async function getMeetingPeople(meetingId: string): Promise<SpeakerPeople[]> {
+  return invoke<SpeakerPeople[]>("get_meeting_people", { meetingId });
+}
+
+/** What renaming a speaker would do with people: who else has that name, and whether it links by itself. */
+export async function resolvePersonForName(meetingId: string, speakerId: string, name: string): Promise<PersonResolution> {
+  return invoke<PersonResolution>("resolve_person_for_name", { meetingId, speakerId, name });
+}
+
+/** Renames a speaker and teaches speaker memory the way the person chose. */
+export async function renameSpeakerAs(meetingId: string, speakerId: string, newName: string, choice: PersonChoice): Promise<RenameOutcome> {
+  return invoke<RenameOutcome>("rename_speaker_as", { meetingId, speakerId, newName, choice });
+}
+
+/** "John?" accepted. */
+export async function confirmSpeakerSuggestion(meetingId: string, speakerId: string): Promise<void> {
+  return invoke("confirm_speaker_suggestion", { meetingId, speakerId });
+}
+
+/** "John?" rejected: this voice is not John. */
+export async function rejectSpeakerSuggestion(meetingId: string, speakerId: string): Promise<void> {
+  return invoke("reject_speaker_suggestion", { meetingId, speakerId });
+}
+
+/** The user typed a name for a live speaker (`them:S2`, `speaker_1`): no match touches it from now on. */
+export async function liveSpeakerNamed(speakerId: string, name: string): Promise<void> {
+  return invoke("live_speaker_named", { speakerId, name });
+}
+
+/** "John?" accepted on a live speaker. The person is linked, and the voice taught, when the meeting is saved. */
+export async function liveSpeakerConfirm(speakerId: string, personId: string): Promise<void> {
+  return invoke("live_speaker_confirm", { speakerId, personId });
+}
+
+/** "John?" rejected on a live speaker: it is not offered again for this voice. */
+export async function liveSpeakerReject(speakerId: string, personId: string): Promise<void> {
+  return invoke("live_speaker_reject", { speakerId, personId });
+}
+
 /** The speaker model "Tell speakers apart on this PC" uses, and whether it is on this PC. */
 export async function getSpeakerModelStatus(): Promise<SpeakerModelStatus> {
   return invoke<SpeakerModelStatus>("get_speaker_model_status");
@@ -337,6 +416,22 @@ export async function generateAssist(
       .filter((s) => s.text.trim().length > 0);
   }
 
+  // Who asked (a live Assist answer to a question the panel tracked): the name as it is now.
+  // Not for picked lines: their asker is whoever said them, not the open card.
+  const picked = (opts.selectedSegmentIds?.length ?? 0) > 0;
+  let askedBy = opts.pastMeetingId || picked ? undefined : opts.askedBy;
+  if (askedBy === undefined && !opts.pastMeetingId && !picked && mode === "Assist") {
+    const { useQuestionStore } = await import("../stores/questionStore");
+    const { useSpeakerStore } = await import("../stores/speakerStore");
+    const { askedByForRequest } = await import("./questionAsker");
+    askedBy = askedByForRequest(
+      mode,
+      customQuestion,
+      useQuestionStore.getState().questions,
+      useSpeakerStore.getState().speakers,
+    );
+  }
+
   return invoke("generate_assist", {
     mode,
     customQuestion,
@@ -351,6 +446,7 @@ export async function generateAssist(
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
     ...(opts.background ? { background: true } : {}),
     ...(opts.confirmPrivate ? { confirmPrivate: true } : {}),
+    ...(askedBy ? { askedBy } : {}),
   });
 }
 
@@ -371,9 +467,10 @@ export async function pushTranscript(
   text: string,
   speaker: string,
   timestampMs: number,
-  isFinal: boolean
+  isFinal: boolean,
+  speakerTag?: string
 ): Promise<void> {
-  return invoke("push_transcript", { text, speaker, timestampMs, isFinal });
+  return invoke("push_transcript", { text, speaker, timestampMs, isFinal, ...(speakerTag ? { speakerTag } : {}) });
 }
 
 // == IPC: Action Configs ==
@@ -836,6 +933,16 @@ export async function reindexMeetingTranscript(meetingId: string): Promise<void>
 }
 
 /** Whether "Transcribe again" is possible for a meeting, and why not when it is not. */
+/** Whether "Find speakers" can run for a past meeting, and why not. */
+export async function getSpeakersInfo(meetingId: string): Promise<SpeakersInfo> {
+  return invoke<SpeakersInfo>("get_speakers_info", { meetingId });
+}
+
+/** Queues "Find speakers" for a past meeting (the result is a new transcript version). */
+export async function startFindSpeakers(meetingId: string): Promise<JobView> {
+  return invoke<JobView>("start_find_speakers", { meetingId });
+}
+
 export async function getRetranscribeInfo(meetingId: string): Promise<RetranscribeInfo> {
   return invoke<RetranscribeInfo>("get_retranscribe_info", { meetingId });
 }
@@ -1783,13 +1890,13 @@ export async function setMemorySettings(patch: Partial<MemorySettings>): Promise
   return invoke<MemorySettings>("set_memory_settings", { patch });
 }
 
-/** The last automatic suggestion run of this workspace that failed, or null (it worked since, or it was dismissed). */
-export async function getMemoryAutoFailure(workspaceId: string): Promise<MemoryAutoFailure | null> {
-  const f = await invoke<MemoryAutoFailure | null>("get_memory_auto_failure", { workspaceId });
+/** The last automatic suggestion run of this workspace that added nothing (failed, skipped, found nothing new), or null (a later one added suggestions, or it was dismissed). */
+export async function getMemoryAutoRun(workspaceId: string): Promise<MemoryAutoRun | null> {
+  const f = await invoke<MemoryAutoRun | null>("get_memory_auto_run", { workspaceId });
   return f && typeof f.reason === "string" && f.reason ? f : null;
 }
-export async function dismissMemoryAutoFailure(workspaceId: string): Promise<void> {
-  await invoke<void>("dismiss_memory_auto_failure", { workspaceId });
+export async function dismissMemoryAutoRun(workspaceId: string): Promise<void> {
+  await invoke<void>("dismiss_memory_auto_run", { workspaceId });
 }
 
 export async function listMemory(workspaceId: string): Promise<MemoryItem[]> {

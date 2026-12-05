@@ -53,7 +53,7 @@ impl RetranscribeHost for FakeHost {
         progress(1.0);
         Ok(self.answers.iter().find(|(a, _)| *a == samples[0]).map(|(_, t)| t.clone()).unwrap_or(Transcribed { lines: vec![], diarized: false }))
     }
-    fn version_saved(&self, meeting_id: &str) {
+    fn version_saved(&self, meeting_id: &str, _version_id: &str) {
         self.saved.lock().unwrap().push(meeting_id.to_string());
     }
 }
