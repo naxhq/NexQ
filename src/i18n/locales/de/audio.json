@@ -273,7 +273,7 @@
     "title": "Personen",
     "intro": "Die Personen, die Sie benannt haben. Ihre Stimmsignaturen bleiben auf diesem PC.",
     "emptyTitle": "Noch niemand gemerkt",
-    "emptyBody": "Schalten Sie „Von mir benannte Personen erkennen“ ein und benennen Sie dann einen Sprecher in einem Meeting um. Diese Person erscheint hier.",
+    "emptyBody": "Benennen Sie einen Sprecher in einem Meeting um, dann erscheint diese Person hier.",
     "meetings": "Meetings: {{count}}",
     "lastHeard": "Zuletzt gehört: {{date}}",
     "neverHeard": "Noch in keinem gespeicherten Meeting",

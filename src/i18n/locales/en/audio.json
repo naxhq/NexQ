@@ -273,7 +273,7 @@
     "title": "People",
     "intro": "The people you have named. Their voice signatures stay on this PC.",
     "emptyTitle": "No one remembered yet",
-    "emptyBody": "Turn on Recognize people I've named, then rename a speaker in a meeting. That person shows up here.",
+    "emptyBody": "Rename a speaker in a meeting and that person shows up here.",
     "meetings": "Meetings: {{count}}",
     "lastHeard": "Last heard {{date}}",
     "neverHeard": "Not in a saved meeting yet",

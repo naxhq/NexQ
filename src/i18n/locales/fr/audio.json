@@ -273,7 +273,7 @@
     "title": "Personnes",
     "intro": "Les personnes que vous avez nommées. Leurs signatures vocales restent sur ce PC.",
     "emptyTitle": "Personne n'est encore mémorisé",
-    "emptyBody": "Activez « Reconnaître les personnes que j'ai nommées », puis renommez un intervenant dans une réunion. Cette personne apparaîtra ici.",
+    "emptyBody": "Renommez un intervenant dans une réunion et cette personne apparaîtra ici.",
     "meetings": "Réunions : {{count}}",
     "lastHeard": "Entendu pour la dernière fois : {{date}}",
     "neverHeard": "Pas encore dans une réunion enregistrée",
