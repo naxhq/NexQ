@@ -17,6 +17,7 @@ use serde::Deserialize;
 
 use super::chunking::{rms, split_for_upload, wav_bytes, Span};
 use super::{Check, FileSegment};
+use crate::stt::speaker_runs::{smoothed_speakers, speaker_runs, words_make_transcript, WordSpeaker};
 use crate::jobs::engine::JobError;
 use crate::user_error::UserError;
 
@@ -136,6 +137,9 @@ struct DgUtterance {
     #[serde(default)]
     transcript: String,
     speaker: Option<u32>,
+    /// The utterance's words, each with its own speaker.
+    #[serde(default)]
+    words: Vec<DgWord>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -165,29 +169,64 @@ fn secs_to_ms(seconds: f64) -> u64 {
 
 /// Lines from a Deepgram pre-recorded response: its utterances, else the words grouped by
 /// speaker. Speakers are 1-based here (Deepgram counts from 0).
+///
+/// An utterance is cut into lines where the word speaker changes: Deepgram's own per-utterance
+/// speaker is the dominant one, which mixes in whoever else spoke inside it. A run of one word
+/// or under half a second between two runs of the same speaker is a flicker of the labels and is
+/// given to that speaker (see `stt::speaker_runs`). An utterance without word speakers, or
+/// whose words do not read as its transcript, stays one line with the utterance's speaker.
 pub fn parse_deepgram(body: &str) -> Result<Vec<FileSegment>, UserError> {
     let response: DgResponse = serde_json::from_str(body).map_err(|_| UserError::new("import.deepgramNotTranscript"))?;
     let results = response.results.ok_or_else(|| UserError::new("import.deepgramNoResults"))?;
     if !results.utterances.is_empty() {
-        return Ok(results
-            .utterances
-            .into_iter()
-            .filter(|u| !u.transcript.trim().is_empty())
-            .map(|u| FileSegment { start_ms: secs_to_ms(u.start), end_ms: secs_to_ms(u.end), text: u.transcript.trim().to_string(), speaker: u.speaker.map(|s| s + 1) })
-            .collect());
+        return Ok(results.utterances.into_iter().flat_map(utterance_lines).collect());
     }
     let words = results.channels.into_iter().next().and_then(|c| c.alternatives.into_iter().next()).map(|a| a.words).unwrap_or_default();
     Ok(group_words(words))
 }
 
+fn word_text(w: &DgWord) -> &str {
+    w.punctuated_word.as_deref().unwrap_or(&w.word)
+}
+
+fn word_speakers(words: &[DgWord]) -> Vec<WordSpeaker> {
+    words.iter().map(|w| WordSpeaker { start: Some(w.start), end: Some(w.end), speaker: w.speaker }).collect()
+}
+
+/// One utterance as lines: one per run of a speaker in its words, or the utterance whole.
+fn utterance_lines(u: DgUtterance) -> Vec<FileSegment> {
+    let transcript = u.transcript.trim();
+    if transcript.is_empty() {
+        return Vec::new();
+    }
+    let whole = || vec![FileSegment { start_ms: secs_to_ms(u.start), end_ms: secs_to_ms(u.end), text: transcript.to_string(), speaker: u.speaker.map(|s| s + 1) }];
+    let texts: Vec<&str> = u.words.iter().map(word_text).collect();
+    if u.words.len() < 2 || !words_make_transcript(&texts, transcript) {
+        return whole();
+    }
+    let runs = speaker_runs(&word_speakers(&u.words));
+    if runs.len() < 2 {
+        return whole();
+    }
+    runs.iter()
+        .map(|run| FileSegment {
+            start_ms: secs_to_ms(u.words[run.lo].start),
+            end_ms: secs_to_ms(u.words[run.hi - 1].end),
+            text: texts[run.lo..run.hi].join(" "),
+            speaker: run.speaker.map(|s| s + 1),
+        })
+        .collect()
+}
+
 /// Words to lines: a line ends when the speaker changes, after a pause of a second or more,
 /// or at the end of a sentence once it is long.
 fn group_words(words: Vec<DgWord>) -> Vec<FileSegment> {
+    let speakers = smoothed_speakers(&word_speakers(&words));
     let mut lines: Vec<FileSegment> = Vec::new();
     let mut count = 0usize;
-    for w in words {
+    for (w, speaker) in words.into_iter().zip(speakers) {
         let text = w.punctuated_word.clone().unwrap_or_else(|| w.word.clone());
-        let speaker = w.speaker.map(|s| s + 1);
+        let speaker = speaker.map(|s| s + 1);
         let start_new = match lines.last() {
             None => true,
             Some(last) => {

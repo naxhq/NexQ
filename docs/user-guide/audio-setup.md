@@ -147,6 +147,8 @@ Under the switch, **How** picks who does the work:
 - **Best available**: Deepgram does it when "Them" (or the Room) uses Deepgram Nova. For every other engine, including Deepgram Flux, Groq and the local engines, NexQ's own voice model on this PC does it.
 - **Only on this PC**: never asks an online service; the voice model on this PC does it for every engine.
 
+When Deepgram does it, a line is cut where its speaker changes. As in an imported recording, a single word or a phrase under half a second inside someone's sentence stays in their line.
+
 A line under it says what happens for "Them" now, for example **Them: Deepgram tells speakers apart**, **Them: this PC**, or **Needs the 28 MB voice model** with a **Download** button. Turning the switch on for a side this PC handles downloads the model once. The two are never combined on one side, so Deepgram's own result is never changed. If NexQ cannot check whether the voice model is on your PC, the line says so and a **Try again** button asks again (it downloads nothing).
 
 A setup with no saved speech engine (a new install, or an old one that never picked) starts on this PC: Parakeet on both sides, shown as **Needs setup** until you download the model or pick another engine. NexQ never starts on Web Speech or an online engine you did not choose.

@@ -43,6 +43,8 @@ NexQ suggests one for you: the engine you use for "Them" in Settings > Audio whe
 
 When the engine can't tell speakers apart, everything is one speaker named **Speaker**. Rename it in the meeting's Speakers tab.
 
+With Deepgram, a line ends where the speaker changes, even in the middle of what Deepgram calls one utterance. A single word, or a short phrase of under half a second, that Deepgram attributes to someone else in the middle of a person's sentence stays in that person's line, because it is far more often a wrong label than a real turn.
+
 ## Progress and jobs
 
 An import is a background job. You can keep working, and close the dialog right after you start it. The top of the meetings list shows one row for each recording in progress, imports and recordings being transcribed again:

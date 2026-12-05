@@ -68,6 +68,112 @@ fn deepgram_utterances_become_lines_with_one_based_speakers() {
     assert_eq!((lines[1].start_ms, lines[1].speaker), (3600, Some(2)));
 }
 
+/// One utterance with the words of `(word, start, end, speaker)`; its own speaker is the first word's.
+fn utterance_body(words: &[(&str, f64, f64, Option<u32>)]) -> String {
+    let transcript = words.iter().map(|w| w.0).collect::<Vec<_>>().join(" ");
+    let words: Vec<serde_json::Value> = words
+        .iter()
+        .map(|(w, start, end, sid)| {
+            let mut word = serde_json::json!({"word": w.to_lowercase(), "punctuated_word": w, "start": start, "end": end});
+            if let Some(sid) = sid {
+                word["speaker"] = serde_json::json!(sid);
+            }
+            word
+        })
+        .collect();
+    let speaker = words[0].get("speaker").cloned();
+    let mut utterance = serde_json::json!({"start": words[0]["start"], "end": words.last().unwrap()["end"], "transcript": transcript, "words": words});
+    if let Some(speaker) = speaker {
+        utterance["speaker"] = speaker;
+    }
+    serde_json::json!({"results": {"utterances": [utterance]}}).to_string()
+}
+
+#[test]
+fn an_utterance_is_cut_where_the_word_speaker_changes() {
+    let body = utterance_body(&[
+        ("Where", 1.0, 1.3, Some(0)),
+        ("are", 1.3, 1.5, Some(0)),
+        ("we", 1.5, 1.8, Some(0)),
+        ("Right,", 2.0, 2.4, Some(1)),
+        ("let's", 2.4, 2.7, Some(1)),
+        ("check.", 2.7, 3.2, Some(1)),
+    ]);
+    let lines = parse_deepgram(&body).unwrap();
+    assert_eq!(
+        lines,
+        [
+            FileSegment { start_ms: 1000, end_ms: 1800, text: "Where are we".into(), speaker: Some(1) },
+            FileSegment { start_ms: 2000, end_ms: 3200, text: "Right, let's check.".into(), speaker: Some(2) },
+        ]
+    );
+}
+
+#[test]
+fn a_one_word_interjection_is_absorbed_into_the_surrounding_speaker() {
+    let body = utterance_body(&[
+        ("We", 0.0, 0.3, Some(0)),
+        ("should", 0.3, 0.6, Some(0)),
+        ("yeah", 0.6, 0.9, Some(1)),
+        ("ship", 0.9, 1.2, Some(0)),
+        ("it.", 1.2, 1.5, Some(0)),
+    ]);
+    let lines = parse_deepgram(&body).unwrap();
+    assert_eq!(lines, [FileSegment { start_ms: 0, end_ms: 1500, text: "We should yeah ship it.".into(), speaker: Some(1) }]);
+}
+
+#[test]
+fn a_short_run_in_time_is_absorbed_but_a_real_turn_between_the_same_speaker_is_kept() {
+    // Two words in 0.4 s between the same speaker: a flicker.
+    let flicker = utterance_body(&[
+        ("So", 0.0, 0.3, Some(0)),
+        ("we", 0.3, 0.6, Some(0)),
+        ("oh", 0.6, 0.8, Some(1)),
+        ("yes", 0.8, 1.0, Some(1)),
+        ("agree", 1.0, 1.4, Some(0)),
+        ("then.", 1.4, 1.8, Some(0)),
+    ]);
+    assert_eq!(parse_deepgram(&flicker).unwrap().len(), 1);
+    // Three words in 1.2 s: someone else answering.
+    let turn = utterance_body(&[
+        ("So", 0.0, 0.3, Some(0)),
+        ("we", 0.3, 0.6, Some(0)),
+        ("I", 0.6, 0.9, Some(1)),
+        ("do", 0.9, 1.2, Some(1)),
+        ("agree", 1.2, 1.8, Some(1)),
+        ("then.", 1.8, 2.1, Some(0)),
+        ("Good.", 2.1, 2.5, Some(0)),
+    ]);
+    let lines = parse_deepgram(&turn).unwrap();
+    assert_eq!(lines.iter().map(|l| (l.text.as_str(), l.speaker)).collect::<Vec<_>>(), [("So we", Some(1)), ("I do agree", Some(2)), ("then. Good.", Some(1))]);
+}
+
+#[test]
+fn the_same_speaker_across_utterances_stays_in_separate_lines() {
+    let body = r#"{"results":{"utterances":[
+      {"start":0.0,"end":1.0,"transcript":"First part.","speaker":0,"words":[
+        {"word":"first","punctuated_word":"First","start":0.0,"end":0.5,"speaker":0},
+        {"word":"part","punctuated_word":"part.","start":0.5,"end":1.0,"speaker":0}]},
+      {"start":1.5,"end":2.5,"transcript":"Second part.","speaker":0,"words":[
+        {"word":"second","punctuated_word":"Second","start":1.5,"end":2.0,"speaker":0},
+        {"word":"part","punctuated_word":"part.","start":2.0,"end":2.5,"speaker":0}]}
+    ]}}"#;
+    let lines = parse_deepgram(body).unwrap();
+    assert_eq!(lines.iter().map(|l| (l.start_ms, l.end_ms, l.text.as_str(), l.speaker)).collect::<Vec<_>>(), [(0, 1000, "First part.", Some(1)), (1500, 2500, "Second part.", Some(1))]);
+}
+
+#[test]
+fn an_utterance_without_word_speakers_or_words_is_unchanged() {
+    let no_speakers = utterance_body(&[("Hello", 0.0, 0.4, None), ("there.", 0.4, 0.9, None)]);
+    let lines = parse_deepgram(&no_speakers).unwrap();
+    assert_eq!(lines, [FileSegment { start_ms: 0, end_ms: 900, text: "Hello there.".into(), speaker: None }]);
+    // Words that do not read as the transcript (no spaces between words in some languages) cannot be cut.
+    let mut body: serde_json::Value = serde_json::from_str(&utterance_body(&[("a", 0.0, 0.5, Some(0)), ("b", 0.5, 1.0, Some(0)), ("c", 1.0, 1.5, Some(1)), ("d", 1.5, 2.0, Some(1))])).unwrap();
+    body["results"]["utterances"][0]["transcript"] = serde_json::json!("abcd");
+    let lines = parse_deepgram(&body.to_string()).unwrap();
+    assert_eq!(lines, [FileSegment { start_ms: 0, end_ms: 2000, text: "abcd".into(), speaker: Some(1) }]);
+}
+
 #[test]
 fn without_utterances_the_words_are_grouped_by_speaker_and_by_pause() {
     let body = r#"{"results":{"channels":[{"alternatives":[{"words":[
