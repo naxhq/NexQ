@@ -899,3 +899,222 @@ fn with_the_switch_off_no_suggestion_or_question_is_shown_and_confirm_or_reject_
     assert_eq!(row(&conn, "m1", "them:S1").unwrap().2.as_deref(), Some(mia.id.as_str()), "the suggestion is left as it was");
     let _ = jack;
 }
+
+// ---------------------------------------------------------------- live names and the user's own voice
+
+fn outcome(confirmed: &[(&str, &str)], rejected: &[(&str, &str)], typed: &[&str]) -> LiveOutcome {
+    LiveOutcome {
+        confirmed: confirmed.iter().map(|(k, p)| (k.to_string(), p.to_string())).collect(),
+        rejected: rejected.iter().map(|(k, p)| (k.to_string(), p.to_string())).collect(),
+        typed: typed.iter().map(|k| k.to_string()).collect(),
+    }
+}
+
+/// A speaker whose voice is a fair match for John: "John?" after the meeting.
+fn history_for_a_fair_match() -> Vec<LabelledUtterance> {
+    vec![utt(0, 50.0, 6.0, 0), utt(0, 51.0, 6.0, 7_000)]
+}
+
+#[test]
+fn a_live_match_that_was_only_shown_stores_no_person_and_no_print() {
+    let conn = db();
+    let john = known_person(&conn, "John", 0.0, "m0");
+    let (people, prints) = (count(&conn, "SELECT COUNT(*) FROM people"), count(&conn, "SELECT COUNT(*) FROM voiceprints"));
+    // The overlay showed John live, and the user did nothing: the outcome is empty.
+    process_meeting_with(&conn, "m1", &[utt(0, 4.0, 6.0, 0), utt(0, 6.0, 6.0, 7_000)], &Source::Local { merges: &[] }, &LiveOutcome::default()).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("John".into(), Some(john.id), None)), "the pass of the whole meeting named him");
+    assert_eq!((count(&conn, "SELECT COUNT(*) FROM people"), count(&conn, "SELECT COUNT(*) FROM voiceprints")), (people, prints), "no person and no print came from matching");
+}
+
+#[test]
+fn an_accepted_live_suggestion_links_the_person_and_teaches_the_voice_in_both_orders() {
+    for save_first in [true, false] {
+        let conn = db();
+        let john = known_person(&conn, "John", 0.0, "m0");
+        let live = outcome(&[("them:S1", &john.id)], &[], &[]);
+        let pass = |c: &Connection| process_meeting_with(c, "m1", &history_for_a_fair_match(), &Source::Local { merges: &[] }, &live).unwrap();
+        // What the overlay saves for a speaker whose name was only a match: the placeholder.
+        let placeholder = |c: &Connection| save(c, "m1", &[("them", "Them"), ("them:S1", "Speaker 1")]);
+        if save_first {
+            placeholder(&conn);
+            after_speakers_saved(&conn, "m1").unwrap();
+            pass(&conn);
+        } else {
+            pass(&conn);
+            placeholder(&conn);
+            after_speakers_saved(&conn, "m1").unwrap();
+        }
+        assert_eq!(row(&conn, "m1", "them:S1"), Some(("John".into(), Some(john.id.clone()), None)), "save_first = {save_first}");
+        assert_eq!(prints_count(&conn, &john.id, "positive"), 2, "the explicit accept taught the voice (save_first = {save_first})");
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1);
+        // Running the pass again adds nothing.
+        pass(&conn);
+        assert_eq!(prints_count(&conn, &john.id, "positive"), 2);
+    }
+}
+
+#[test]
+fn a_rejected_live_suggestion_teaches_a_reject_and_is_not_offered_again() {
+    let conn = db();
+    let john = known_person(&conn, "John", 0.0, "m0");
+    let live = outcome(&[], &[("them:S1", &john.id)], &[]);
+    process_meeting_with(&conn, "m1", &history_for_a_fair_match(), &Source::Local { merges: &[] }, &live).unwrap();
+    assert_eq!(prints_count(&conn, &john.id, "reject"), 1);
+    assert_eq!(prints_count(&conn, &john.id, "positive"), 1, "a reject adds no positive print");
+    assert_eq!(row(&conn, "m1", "them:S1"), None, "the same voice is not suggested as John again");
+}
+
+#[test]
+fn a_speaker_the_user_named_live_is_left_alone_by_the_match_of_the_whole_meeting() {
+    let conn = db();
+    let john = known_person(&conn, "John", 0.0, "m0");
+    let live = outcome(&[], &[], &["them:S1"]);
+    // The pass runs before the overlay's save: the row does not exist yet, and the voice is John's.
+    process_meeting_with(&conn, "m1", &[utt(0, 4.0, 6.0, 0), utt(0, 6.0, 6.0, 7_000)], &Source::Local { merges: &[] }, &live).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), None, "not named John behind the user's back");
+    save(&conn, "m1", &[("them:S1", "Erin")]);
+    assert_eq!(prints_count(&conn, &john.id, "reject"), 0, "nothing taught against John");
+}
+
+#[test]
+fn live_decisions_follow_the_speakers_the_meeting_merged() {
+    let conn = db();
+    let john = known_person(&conn, "John", 0.0, "m0");
+    // Cluster 2 was merged into cluster 0 after the meeting: the user's accept on "them:S3" is for "them:S1".
+    let history = vec![utt(0, 50.0, 6.0, 0), utt(2, 51.0, 6.0, 7_000)];
+    let live = outcome(&[("them:S3", &john.id)], &[], &[]);
+    process_meeting_with(&conn, "m1", &history, &Source::Local { merges: &[(2, 0)] }, &live).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("John".into(), Some(john.id), None)));
+    assert_eq!(row(&conn, "m1", "them:S3"), None);
+}
+
+fn you_clips(angle: f32, starts: &[u64]) -> Vec<LabelledUtterance> {
+    starts.iter().map(|&s| utt(0, angle, 4.0, s)).collect()
+}
+
+#[test]
+fn your_voice_is_learned_from_an_online_meeting_with_ten_seconds_of_clean_speech() {
+    let conn = db();
+    assert!(!learn_you(&conn, "m1", &you_clips(0.0, &[0, 5_000]), &[]).unwrap(), "8 s is not enough");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0, "nobody is made for nothing");
+    assert!(learn_you(&conn, "m1", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap());
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
+    let (name, color): (String, String) = conn.query_row("SELECT name, color FROM people WHERE id = ?1", params![YOU_ID], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!((name.as_str(), color.as_str()), ("You", YOU_COLOR));
+    // The same meeting twice adds no second print.
+    learn_you(&conn, "m1", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
+    // More meetings add more, within the cap, and the first two are anchors.
+    for (i, m) in ["m2", "m3"].iter().enumerate() {
+        learn_you(&conn, m, &you_clips(10.0 * (i as f32 + 1.0), &[0, 5_000, 10_000]), &[]).unwrap();
+    }
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 3);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints WHERE person_id = 'you' AND is_anchor = 1"), 2);
+}
+
+#[test]
+fn the_microphone_counts_only_while_the_other_side_is_silent() {
+    let conn = db();
+    // Three clips of 4 s; the call's voice is heard at 5.0 to 5.5 s, which is inside the second clip.
+    let clips = you_clips(0.0, &[0, 5_000, 10_000]);
+    assert!(!learn_you(&conn, "m1", &clips, &[(5_000, 5_500)]).unwrap(), "8 s of clean speech is left: not enough");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 0);
+    assert_eq!(clean_self_clips(&clips, &[(5_000, 5_500)]).len(), 2, "the first and the third clip are clear of it");
+    // Close enough to a clip counts too (the echo trails the call's voice).
+    assert!(!learn_you(&conn, "m1", &clips, &[(4_200, 4_300)]).unwrap(), "the first clip ends 200 ms before it: too close");
+    // Far away: nothing in the way.
+    assert!(learn_you(&conn, "m1", &clips, &[(30_000, 40_000)]).unwrap());
+}
+
+#[test]
+fn your_voice_is_never_learned_from_an_in_person_meeting() {
+    let conn = db();
+    conn.execute("UPDATE meetings SET audio_mode = 'in_person' WHERE id = 'm1'", []).unwrap();
+    assert!(!learn_you(&conn, "m1", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 0);
+}
+
+#[test]
+fn a_room_speaker_who_sounds_like_you_is_called_you_in_person_but_never_an_online_speaker() {
+    let conn = db();
+    learn_you(&conn, "m0", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    // In person: a clear match names the speaker "You" and links the person.
+    conn.execute("UPDATE meetings SET audio_mode = 'in_person' WHERE id = 'm1'", []).unwrap();
+    put_print(&conn, "m1", "speaker_2", 5.0);
+    let options = Options { match_speakers: true, learn_names: true, in_person: true, attendees: Vec::new() };
+    assert!(reconcile(&conn, "m1", &options).unwrap());
+    assert_eq!(row(&conn, "m1", "speaker_2"), Some(("You".into(), Some(YOU_ID.into()), None)));
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1, "matching a room speaker adds no print");
+    // Online: the remote speaker with the same voice is somebody else.
+    put_print(&conn, "m2", "them:S1", 5.0);
+    reconcile(&conn, "m2", &matching()).unwrap();
+    assert_eq!(row(&conn, "m2", "them:S1"), None);
+    // The live matcher's people follow the same rule.
+    assert!(live_gallery(&conn, "m1", true).unwrap().iter().any(|p| p.is_self));
+    assert!(!live_gallery(&conn, "m2", false).unwrap().iter().any(|p| p.is_self));
+}
+
+#[test]
+fn accepting_you_for_a_room_speaker_links_it_but_adds_no_print() {
+    let conn = db();
+    learn_you(&conn, "m0", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    conn.execute("UPDATE meetings SET audio_mode = 'in_person' WHERE id = 'm1'", []).unwrap();
+    put_print(&conn, "m1", "speaker_0", 50.0);
+    let options = Options { match_speakers: true, learn_names: true, in_person: true, attendees: Vec::new() };
+    reconcile(&conn, "m1", &options).unwrap();
+    assert_eq!(row(&conn, "m1", "speaker_0").unwrap().2.as_deref(), Some(YOU_ID), "offered as You?");
+    let person = confirm_suggestion(&conn, true, "m1", "speaker_0").unwrap().unwrap();
+    assert_eq!(person.id, YOU_ID);
+    assert_eq!(row(&conn, "m1", "speaker_0"), Some(("You".into(), Some(YOU_ID.into()), None)));
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1, "in person teaches no print to You");
+}
+
+#[test]
+fn a_name_that_is_you_never_becomes_a_person_and_never_names_someone_else_as_you() {
+    let conn = db();
+    learn_you(&conn, "m0", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    assert!(candidates_for_name(&conn, "You", None, None).unwrap().is_empty());
+    conn.execute("UPDATE meetings SET audio_mode = 'in_person' WHERE id = 'm1'", []).unwrap();
+    put_print(&conn, "m1", "speaker_1", 120.0);
+    save(&conn, "m1", &[("speaker_1", "Speaker 2")]);
+    let before = count(&conn, "SELECT COUNT(*) FROM people");
+    let out = rename_and_learn(&conn, true, "m1", "speaker_1", "you", &Choice::Auto).unwrap();
+    assert_eq!(out, RenameOutcome::default());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), before, "no second You");
+    assert_eq!(row(&conn, "m1", "speaker_1").unwrap().0, "you", "the name itself is as typed");
+    assert!(!resolve_person_for_name(&conn, true, "m1", "speaker_1", "You").unwrap().has_print);
+}
+
+#[test]
+fn you_cannot_be_renamed_merged_or_forgotten_alone_and_is_listed_first() {
+    let conn = db();
+    let zed = known_person(&conn, "Zed", 90.0, "m0");
+    learn_you(&conn, "m0", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    let alice = known_person(&conn, "Alice", 120.0, "m0");
+    assert!(!rename_person(&conn, YOU_ID, "Me").unwrap());
+    assert!(!rename_person(&conn, &zed.id, "you").unwrap(), "nobody else is called You");
+    assert!(!merge_people(&conn, YOU_ID, &zed.id).unwrap());
+    assert!(!merge_people(&conn, &zed.id, YOU_ID).unwrap());
+    assert!(!forget_person(&conn, YOU_ID).unwrap());
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
+    assert_eq!(prints_count(&conn, &zed.id, "positive"), 1, "the failed merge moved nothing");
+    let listed = list_people(&conn).unwrap();
+    assert_eq!(listed.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec![YOU_ID, zed.id.as_str(), alice.id.as_str()]);
+    assert!(listed[0].is_self && !listed[1].is_self);
+    // Forget everyone removes it too; it comes back with the next online meeting that has clean speech.
+    forget_everyone(&conn).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 0);
+}
+
+#[test]
+fn with_the_switch_off_naming_a_speaker_you_is_the_plain_rename() {
+    let conn = db();
+    learn_you(&conn, "m0", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    let out = rename_and_learn(&conn, false, "m1", "them:S1", "You", &Choice::Auto).unwrap();
+    assert_eq!(out, RenameOutcome::default());
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("You".into(), None, None)));
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1);
+}

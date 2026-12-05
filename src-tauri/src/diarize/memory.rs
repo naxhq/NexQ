@@ -21,12 +21,35 @@ use uuid::Uuid;
 
 use super::fusion::tag_for_cluster;
 use super::pipeline::LabelledUtterance;
+use super::live_names::{LiveOutcome, LivePerson};
 use super::voiceprint::{self, calibrated, PersonPrints, StoredPrint, Thresholds, Voiceprint, CALENDAR_BONUS, MAX_REJECT};
 use crate::db::meetings::{default_remote_speaker_name, remote_speaker_id};
 use crate::stt::provider::diarized_speaker_id;
 
 /// Colors of people: the quiet palette of the remote speakers (src/lib/speakerColors.ts).
 pub const PERSON_COLORS: [&str; 8] = ["#f2a46b", "#86b7dc", "#d8b46a", "#c39be0", "#e3909f", "#7fc4b8", "#d79c80", "#9ea9e6"];
+
+/// The id of the person "You": the user's own voice, learned from the microphone of online meetings.
+/// It is one fixed person: it cannot be renamed, merged or forgotten alone (only "Forget everyone" removes it).
+pub const YOU_ID: &str = "you";
+/// The name "You" is saved with (the screens show it in the interface language). The color is the one of the You side.
+pub const YOU_NAME: &str = "You";
+pub const YOU_COLOR: &str = "#22c55e";
+
+/// Whether `name` is the user's own name for themselves: never a person of its own.
+pub fn is_you_name(name: &str) -> bool {
+    name.trim().eq_ignore_ascii_case(YOU_NAME)
+}
+
+/// Makes sure the person "You" exists.
+fn ensure_you(conn: &Connection) -> rusqlite::Result<()> {
+    let stamp = now();
+    conn.execute(
+        "INSERT OR IGNORE INTO people (id, name, color, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)",
+        params![YOU_ID, YOU_NAME, YOU_COLOR, stamp],
+    )?;
+    Ok(())
+}
 
 // ---------------------------------------------------------------- schema
 
@@ -239,6 +262,13 @@ fn prints_of(conn: &Connection, person_id: &str, kind: &str) -> rusqlite::Result
 /// not added twice). Past [`voiceprint::MAX_POSITIVE`] the most redundant
 /// print that is not an anchor goes.
 pub fn add_positive(conn: &Connection, person_id: &str, meeting_id: Option<&str>, print: &Voiceprint) -> rusqlite::Result<()> {
+    if person_id == YOU_ID {
+        return Ok(()); // "You" learns only from the microphone of online meetings (`learn_you`)
+    }
+    add_positive_unguarded(conn, person_id, meeting_id, print)
+}
+
+fn add_positive_unguarded(conn: &Connection, person_id: &str, meeting_id: Option<&str>, print: &Voiceprint) -> rusqlite::Result<()> {
     let existing = prints_of(conn, person_id, "positive")?;
     if let Some(m) = meeting_id {
         let from_meeting: HashSet<i64> = {
@@ -281,11 +311,12 @@ pub fn add_reject(conn: &Connection, person_id: &str, meeting_id: Option<&str>, 
 }
 
 /// The people with at least one positive print, ready for matching. `skip`
-/// people are left out; a person on the attendee list gets the calendar bonus.
-fn gallery(conn: &Connection, skip: &HashSet<String>, attendees: &[String]) -> rusqlite::Result<Vec<(Person, PersonPrints)>> {
+/// people are left out, and "You" unless `include_self` (in person: the remote speakers of an online
+/// meeting are never the user); a person on the attendee list gets the calendar bonus.
+fn gallery(conn: &Connection, skip: &HashSet<String>, attendees: &[String], include_self: bool) -> rusqlite::Result<Vec<(Person, PersonPrints)>> {
     let mut out = Vec::new();
     for person in all_people(conn)? {
-        if skip.contains(&person.id) {
+        if skip.contains(&person.id) || (person.id == YOU_ID && !include_self) {
             continue;
         }
         let positives: Vec<Vec<f32>> = prints_of(conn, &person.id, "positive")?.into_iter().map(|p| p.embedding).collect();
@@ -362,7 +393,7 @@ pub fn candidates_for_name(conn: &Connection, name: &str, speaker: Option<&Voice
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
-    for person in all_people(conn)?.into_iter().filter(|p| p.name.trim().eq_ignore_ascii_case(wanted)) {
+    for person in all_people(conn)?.into_iter().filter(|p| p.id != YOU_ID && p.name.trim().eq_ignore_ascii_case(wanted)) {
         let positives: Vec<Vec<f32>> = prints_of(conn, &person.id, "positive")?.into_iter().map(|p| p.embedding).collect();
         let similarity = speaker.and_then(|s| voiceprint::similarity(&s.embedding, &positives));
         let meetings: i64 = conn.query_row("SELECT COUNT(DISTINCT meeting_id) FROM meeting_speakers WHERE person_id = ?1", params![person.id], |r| r.get(0))?;
@@ -411,7 +442,7 @@ pub struct Resolution {
 /// What renaming `speaker_id` to `name` would do with people. With the setting
 /// off, or without a voiceprint, nothing is asked.
 pub fn resolve_person_for_name(conn: &Connection, enabled: bool, meeting_id: &str, speaker_id: &str, name: &str) -> rusqlite::Result<Resolution> {
-    if !enabled || is_default_name(name) {
+    if !enabled || is_default_name(name) || is_you_name(name) {
         return Ok(Resolution { enabled, has_print: false, candidates: Vec::new(), auto_link: None });
     }
     let print = meeting_prints(conn, meeting_id)?.remove(speaker_id);
@@ -502,7 +533,7 @@ pub fn rename_and_learn(conn: &Connection, enabled: bool, meeting_id: &str, spea
     } else if before.as_ref().is_some_and(|r| r.suggested_person_id.is_some()) && !is_default_name(new_name) {
         conn.execute("UPDATE meeting_speakers SET suggested_person_id = NULL, match_score = NULL WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id])?;
     }
-    if !enabled || is_default_name(new_name) || same_as_linked || *choice == Choice::Skip {
+    if !enabled || is_default_name(new_name) || is_you_name(new_name) || same_as_linked || *choice == Choice::Skip {
         return Ok(RenameOutcome { person_id: if same_as_linked { before.and_then(|r| r.person_id) } else { None }, ..Default::default() });
     }
     learn(conn, meeting_id, speaker_id, new_name, choice).map_err(Into::into)
@@ -510,6 +541,9 @@ pub fn rename_and_learn(conn: &Connection, enabled: bool, meeting_id: &str, spea
 
 /// The learning half of a rename: creates or links the person. Needs a voiceprint.
 fn learn(conn: &Connection, meeting_id: &str, speaker_id: &str, name: &str, choice: &Choice) -> rusqlite::Result<RenameOutcome> {
+    if is_you_name(name) {
+        return Ok(RenameOutcome::default()); // a speaker the user calls "You" is not a new person
+    }
     let Some(print) = meeting_prints(conn, meeting_id)?.remove(speaker_id) else {
         return Ok(RenameOutcome::default());
     };
@@ -592,6 +626,12 @@ pub struct Options {
 /// 2. With `match_speakers`, speakers nobody named are matched with people
 ///    one to one: HIGH names the speaker, MID suggests the name.
 pub fn reconcile(conn: &Connection, meeting_id: &str, options: &Options) -> rusqlite::Result<bool> {
+    reconcile_skipping(conn, meeting_id, options, &HashSet::new())
+}
+
+/// [`reconcile`] that leaves the speakers in `skip` alone when matching (the ones the user named while the
+/// meeting was live: the row may not be saved yet, and a name typed on screen is not a placeholder).
+pub fn reconcile_skipping(conn: &Connection, meeting_id: &str, options: &Options, skip: &HashSet<String>) -> rusqlite::Result<bool> {
     let tx = conn.unchecked_transaction()?;
     let prints = meeting_prints(&tx, meeting_id)?;
     if prints.is_empty() {
@@ -615,15 +655,17 @@ pub fn reconcile(conn: &Connection, meeting_id: &str, options: &Options) -> rusq
     // 2. Matching.
     if options.match_speakers {
         let rows = rows_of(&tx, meeting_id)?;
-        let taken: HashSet<String> = rows.values().filter_map(|r| r.person_id.clone()).collect();
+        // A person who is already on one of the speakers (or offered for one) is not offered for another.
+        let taken: HashSet<String> = rows.values().flat_map(|r| [r.person_id.clone(), r.suggested_person_id.clone()]).flatten().collect();
         let open: Vec<&String> = prints
             .keys()
+            .filter(|key| !skip.contains(*key))
             .filter(|key| match rows.get(*key) {
                 Some(r) => r.person_id.is_none() && r.suggested_person_id.is_none() && is_default_name(&r.display_name),
                 None => true,
             })
             .collect();
-        let people = gallery(&tx, &taken, &options.attendees)?;
+        let people = gallery(&tx, &taken, &options.attendees, options.in_person)?;
         let speakers: Vec<Vec<f32>> = open.iter().map(|k| prints[*k].embedding.clone()).collect();
         let gallery_prints: Vec<PersonPrints> = people.iter().map(|(_, p)| p.clone()).collect();
         for m in voiceprint::assign(&speakers, &gallery_prints, Thresholds::shipped()) {
@@ -737,6 +779,13 @@ fn remote_lines(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<(i6
 /// speaker (from `history`), then brings the speakers and the people in line
 /// ([`reconcile`], with matching). Returns whether a speaker row changed.
 pub fn process_meeting(conn: &Connection, meeting_id: &str, history: &[LabelledUtterance], source: &Source) -> rusqlite::Result<bool> {
+    process_meeting_with(conn, meeting_id, history, source, &LiveOutcome::default())
+}
+
+/// [`process_meeting`] for a meeting whose speakers were also matched while it was live: what the user
+/// decided on screen (accepted or rejected "John?", typed a name) is stored right after the voiceprints, so it
+/// wins over the match of the whole meeting, which decides for every speaker the user did not touch.
+pub fn process_meeting_with(conn: &Connection, meeting_id: &str, history: &[LabelledUtterance], source: &Source, live: &LiveOutcome) -> rusqlite::Result<bool> {
     let in_person = audio_is_in_person(conn, meeting_id);
     let spans = match source {
         Source::Deepgram => spans_of(&remote_lines(conn, meeting_id)?),
@@ -744,10 +793,109 @@ pub fn process_meeting(conn: &Connection, meeting_id: &str, history: &[LabelledU
     };
     let prints = meeting_centroids(history, source, &spans, in_person);
     store_meeting_prints(conn, meeting_id, &prints)?;
+    let live = match source {
+        Source::Local { merges } => remap_live(live, merges, in_person),
+        Source::Deepgram => live.clone(),
+    };
+    let mut changed = apply_live_decisions(conn, meeting_id, &live, in_person)?;
     let attendees: Vec<String> = crate::calendar::apply::read_event(conn, meeting_id)
         .map(|e| e.attendees.iter().filter_map(|a| a.name.clone()).collect())
         .unwrap_or_default();
-    reconcile(conn, meeting_id, &Options { match_speakers: true, learn_names: true, in_person, attendees })
+    let skip: HashSet<String> = live.typed.iter().cloned().collect();
+    changed |= reconcile_skipping(conn, meeting_id, &Options { match_speakers: true, learn_names: true, in_person, attendees }, &skip)?;
+    Ok(changed)
+}
+
+/// The keys of live decisions after the meeting's merges: a speaker that was merged into another is the other one now.
+fn remap_live(live: &LiveOutcome, merges: &[(usize, usize)], in_person: bool) -> LiveOutcome {
+    if merges.is_empty() {
+        return live.clone();
+    }
+    let merged_into: HashMap<usize, usize> = merges.iter().copied().collect();
+    let map = |key: &String| -> String {
+        let cluster = tag_number(key);
+        match merged_into.get(&cluster).and_then(|into| speaker_key(&tag_for_cluster(*into), in_person)) {
+            Some(mapped) => mapped,
+            None => key.clone(),
+        }
+    };
+    LiveOutcome {
+        confirmed: live.confirmed.iter().map(|(k, p)| (map(k), p.clone())).collect(),
+        rejected: live.rejected.iter().map(|(k, p)| (map(k), p.clone())).collect(),
+        typed: live.typed.iter().map(map).collect(),
+    }
+}
+
+/// Stores what the user decided on screen during the meeting. Only these are explicit actions: a match that
+/// was merely shown stores nothing (no person, no print).
+/// - accepted "John?": the speaker is that person (the voice teaches them), unless the person is gone;
+/// - rejected: this voice is not that person (a reject print), unless the voice has no print.
+fn apply_live_decisions(conn: &Connection, meeting_id: &str, live: &LiveOutcome, in_person: bool) -> rusqlite::Result<bool> {
+    let mut changed = false;
+    for (key, person_id) in &live.confirmed {
+        let Some(person) = person_by_id(conn, person_id)? else { continue };
+        ensure_row(conn, meeting_id, key, in_person)?;
+        let row = rows_of(conn, meeting_id)?.remove(key);
+        // A name the user typed meanwhile stays; the person is still the person.
+        let default_named = row.as_ref().is_none_or(|r| is_default_name(&r.display_name));
+        link(conn, meeting_id, key, &person, default_named)?;
+        changed = true;
+    }
+    for (key, person_id) in &live.rejected {
+        if live.confirmed.iter().any(|(k, p)| k == key && p == person_id) {
+            continue;
+        }
+        if person_by_id(conn, person_id)?.is_none() {
+            continue;
+        }
+        if let Some(print) = meeting_prints(conn, meeting_id)?.remove(key) {
+            add_reject(conn, person_id, Some(meeting_id), &print)?;
+        }
+    }
+    Ok(changed)
+}
+
+// ---------------------------------------------------------------- your own voice
+
+/// How long after a remote voice (and before it) the microphone is not taken to be only the user.
+pub const OTHER_VOICE_PAD_MS: u64 = 600;
+
+/// The utterances of the microphone that no remote voice overlaps (with [`OTHER_VOICE_PAD_MS`] of room on
+/// both sides). Without echo cancellation (or with speakers instead of headphones) the microphone also
+/// carries the remote voices, so only the time when the remote side is silent is surely the user.
+pub fn clean_self_clips<'a>(you: &'a [LabelledUtterance], remote_speech: &[(u64, u64)]) -> Vec<(&'a [f32], f32)> {
+    you.iter()
+        .filter(|u| {
+            let (start, end) = (u.start_ms.saturating_sub(OTHER_VOICE_PAD_MS), u.end_ms + OTHER_VOICE_PAD_MS);
+            !remote_speech.iter().any(|&(s, e)| s < end && e > start)
+        })
+        .filter_map(|u| u.embedding.as_deref().map(|e| (e, u.seconds)))
+        .collect()
+}
+
+/// After an online meeting: learns the user's own voice from the microphone. `you` are the utterances of the
+/// microphone (with voiceprints), `remote_speech` the time spans in which the remote side spoke. Needs 10 s
+/// of clean speech; adds one positive print to the person "You" (the same cap and anchors as everyone).
+/// Never from an in-person meeting. Returns whether a print was added.
+pub fn learn_you(conn: &Connection, meeting_id: &str, you: &[LabelledUtterance], remote_speech: &[(u64, u64)]) -> rusqlite::Result<bool> {
+    if audio_is_in_person(conn, meeting_id) {
+        return Ok(false);
+    }
+    let Some(print) = voiceprint::centroid(clean_self_clips(you, remote_speech)) else { return Ok(false) };
+    ensure_you(conn)?;
+    add_positive_unguarded(conn, YOU_ID, Some(meeting_id), &print)?;
+    Ok(true)
+}
+
+/// The people for the live matcher of a meeting that is starting: everyone with a positive print.
+pub fn live_gallery(conn: &Connection, meeting_id: &str, in_person: bool) -> rusqlite::Result<Vec<LivePerson>> {
+    let attendees: Vec<String> = crate::calendar::apply::read_event(conn, meeting_id)
+        .map(|e| e.attendees.iter().filter_map(|a| a.name.clone()).collect())
+        .unwrap_or_default();
+    Ok(gallery(conn, &HashSet::new(), &attendees, in_person)?
+        .into_iter()
+        .map(|(person, prints)| LivePerson { is_self: person.id == YOU_ID, id: person.id, name: person.name, color: person.color, prints })
+        .collect())
 }
 
 /// After the frontend saved the meeting's speakers: names typed in the overlay
@@ -840,6 +988,8 @@ pub struct PersonRef {
     pub id: String,
     pub name: String,
     pub color: String,
+    /// The user's own voice ("You").
+    pub is_self: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -878,7 +1028,7 @@ pub fn meeting_people(conn: &Connection, enabled: bool, meeting_id: &str) -> rus
                 }
             }
         }
-        let to_ref = |p: Person| PersonRef { id: p.id, name: p.name, color: p.color };
+        let to_ref = |p: Person| PersonRef { is_self: p.id == YOU_ID, id: p.id, name: p.name, color: p.color };
         out.push(SpeakerPeople { speaker_id: key, person: person.map(to_ref), suggested: suggested.map(to_ref), match_score: score, pending });
     }
     Ok(out)
@@ -891,6 +1041,9 @@ pub struct PersonInfo {
     pub id: String,
     pub name: String,
     pub color: String,
+    /// The user's own voice: listed first, learned from the microphone of online meetings, not renamable,
+    /// mergeable or forgettable alone.
+    pub is_self: bool,
     /// 2, 3... for people who share a name with an earlier person; none for the first.
     pub suffix: Option<u32>,
     pub meetings: i64,
@@ -903,8 +1056,10 @@ pub struct PersonInfo {
 pub fn list_people(conn: &Connection) -> rusqlite::Result<Vec<PersonInfo>> {
     let mut seen: HashMap<String, u32> = HashMap::new();
     let mut out = Vec::new();
-    for p in all_people(conn)? {
-        let nth = seen.entry(p.name.trim().to_lowercase()).and_modify(|n| *n += 1).or_insert(1);
+    let mut people = all_people(conn)?;
+    people.sort_by_key(|p| p.id != YOU_ID); // "You" first (a stable sort keeps the rest in order)
+    for p in people {
+        let nth = if p.id == YOU_ID { 1 } else { *seen.entry(p.name.trim().to_lowercase()).and_modify(|n| *n += 1).or_insert(1) };
         let (meetings, last): (i64, Option<String>) = conn.query_row(
             "SELECT COUNT(DISTINCT s.meeting_id), MAX(m.start_time) FROM meeting_speakers s JOIN meetings m ON m.id = s.meeting_id WHERE s.person_id = ?1",
             params![p.id],
@@ -912,7 +1067,7 @@ pub fn list_people(conn: &Connection) -> rusqlite::Result<Vec<PersonInfo>> {
         )?;
         let (positive_prints, seconds): (i64, f64) =
             conn.query_row("SELECT COUNT(*), COALESCE(SUM(seconds), 0) FROM voiceprints WHERE person_id = ?1 AND kind = 'positive'", params![p.id], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        out.push(PersonInfo { suffix: (*nth > 1).then_some(*nth), id: p.id, name: p.name, color: p.color, meetings, last_heard: last, positive_prints, seconds });
+        out.push(PersonInfo { suffix: (nth > 1).then_some(nth), is_self: p.id == YOU_ID, id: p.id, name: p.name, color: p.color, meetings, last_heard: last, positive_prints, seconds });
     }
     Ok(out)
 }
@@ -935,8 +1090,8 @@ pub fn person_meetings(conn: &Connection, person_id: &str) -> rusqlite::Result<V
 /// Renames a person, and the meeting speakers linked to them.
 pub fn rename_person(conn: &Connection, person_id: &str, name: &str) -> rusqlite::Result<bool> {
     let name = name.trim();
-    if name.is_empty() {
-        return Ok(false);
+    if name.is_empty() || person_id == YOU_ID || is_you_name(name) {
+        return Ok(false); // "You" keeps its name, and nobody else takes it
     }
     let tx = conn.unchecked_transaction()?;
     let changed = tx.execute("UPDATE people SET name = ?2, updated_at = ?3 WHERE id = ?1", params![person_id, name, now()])?;
@@ -948,7 +1103,7 @@ pub fn rename_person(conn: &Connection, person_id: &str, name: &str) -> rusqlite
 /// Merges `from` into `into`: the prints and the links move (the meetings of `from` take
 /// the name and color of `into`), `from` goes.
 pub fn merge_people(conn: &Connection, from: &str, into: &str) -> rusqlite::Result<bool> {
-    if from == into || person_by_id(conn, from)?.is_none() || person_by_id(conn, into)?.is_none() {
+    if from == into || from == YOU_ID || into == YOU_ID || person_by_id(conn, from)?.is_none() || person_by_id(conn, into)?.is_none() {
         return Ok(false);
     }
     let tx = conn.unchecked_transaction()?;
@@ -975,6 +1130,9 @@ pub fn merge_people(conn: &Connection, from: &str, into: &str) -> rusqlite::Resu
 /// Forgets one person: the person and their prints go, the links end. Names
 /// already written to meetings stay.
 pub fn forget_person(conn: &Connection, person_id: &str) -> rusqlite::Result<bool> {
+    if person_id == YOU_ID {
+        return Ok(false); // only "Forget everyone" removes the user's own voice
+    }
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![person_id])?;
     tx.execute("UPDATE meeting_speakers SET person_id = NULL, match_score = NULL, color = NULL WHERE person_id = ?1", params![person_id])?;

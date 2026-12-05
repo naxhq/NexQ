@@ -95,6 +95,9 @@ pub struct AppState {
     /// `end_meeting` takes it for the pass after the meeting. A hot-swap of
     /// the capture keeps it, so speaker numbers hold for the whole meeting.
     pub live_diarizer: Arc<Mutex<Option<crate::diarize::session::MeetingDiarizer>>>,
+    /// The microphone's speaker worker of an online meeting (speaker memory on): it only collects voiceprints,
+    /// to learn the user's own voice after the meeting.
+    pub live_you_diarizer: Arc<Mutex<Option<crate::diarize::session::MeetingDiarizer>>>,
     /// Original default capture endpoint ID saved before IPolicyConfig override.
     /// Set when Web Speech / Windows Speech uses a non-default device; restored on stop.
     pub original_default_device: Arc<Mutex<Option<String>>>,
@@ -237,6 +240,7 @@ impl AppState {
             local_diarization: Arc::new(AtomicBool::new(false)),
             speaker_memory: Arc::new(AtomicBool::new(false)),
             live_diarizer: Arc::new(Mutex::new(None)),
+            live_you_diarizer: Arc::new(Mutex::new(None)),
             original_default_device: Arc::new(Mutex::new(None)),
             ipolicy_target_endpoint: Arc::new(Mutex::new(None)),
             active_scenario: Arc::new(RwLock::new(ActiveScenario::default())),

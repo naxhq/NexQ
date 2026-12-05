@@ -35,6 +35,41 @@ pub async fn set_speaker_memory(enabled: bool, state: State<'_, AppState>) -> Re
     Ok(())
 }
 
+/// The names matcher of the meeting that is running (none when speaker memory was off at its start).
+fn live_names(state: &State<'_, AppState>) -> Option<std::sync::Arc<crate::diarize::live::NamesHook>> {
+    let slot = state.live_diarizer.lock().ok()?;
+    slot.as_ref().and_then(|(_, d)| d.names().cloned())
+}
+
+/// The user typed a name for a live speaker (`them:S2`, `speaker_1`): it is theirs from now on, and the
+/// person with that name is not offered for another speaker.
+#[command]
+pub async fn live_speaker_named(speaker_id: String, name: String, state: State<'_, AppState>) -> Result<(), UserError> {
+    if let Some(names) = live_names(&state) {
+        names.named(&speaker_id, &name);
+    }
+    Ok(())
+}
+
+/// The user accepted "John?" on a live speaker. It is kept for the pass after the meeting, which links the person.
+#[command]
+pub async fn live_speaker_confirm(speaker_id: String, person_id: String, state: State<'_, AppState>) -> Result<(), UserError> {
+    if let Some(names) = live_names(&state) {
+        names.confirm(&speaker_id, &person_id);
+    }
+    Ok(())
+}
+
+/// The user rejected "John?" on a live speaker: it is not offered again for this voice during the meeting,
+/// and the pass after the meeting teaches John that this voice is not his.
+#[command]
+pub async fn live_speaker_reject(speaker_id: String, person_id: String, state: State<'_, AppState>) -> Result<(), UserError> {
+    if let Some(names) = live_names(&state) {
+        names.reject(&speaker_id, &person_id);
+    }
+    Ok(())
+}
+
 #[command]
 pub async fn list_people(state: State<'_, AppState>) -> Result<Vec<PersonInfo>, UserError> {
     with_db(&state, memory::list_people)
