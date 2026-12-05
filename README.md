@@ -103,9 +103,11 @@ Earlier releases:
 
 **Linux (x86_64, beta)**
 
-1. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it. It updates itself like the Windows and Mac versions.
-2. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
-3. Not on Linux yet: Hide from screen share and capturing the screen into Ask. On Wayland, global shortcuts may only work while a NexQ window has focus. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
+1. Needs glibc 2.39 or newer: Ubuntu 24.04 or later, Debian 13 or later, Fedora 40 or later (or a distribution of the same age). Older ones can't run the beta.
+2. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it.
+3. Only the AppImage updates itself. A `.deb` or `.rpm` install updates when you install the newer package.
+4. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
+5. Not on Linux yet: Hide from screen share, capturing the screen into Ask, meeting detection, and listening to one app only. On Wayland, global shortcuts may only work while a NexQ window has focus. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
 
 **Your first meeting**
 
@@ -272,7 +274,7 @@ Details: [The Library](docs/user-guide/library.md) and the [Claude subscription 
 - **Searching happens on your PC.** Indexing your files and meetings for the workspace chat and the brief sends nothing anywhere. The one exception is **Write a summary after each meeting**, which sends one meeting's transcript to your model when the meeting ends (never for a meeting you keep out of AI, and you can switch it off).
 - **Live notes, the brief and memory suggestions** use the model you pick for them, so the transcript goes to that provider. With Ollama or LM Studio on your PC it stays there. Live notes and the brief are off until you turn them on.
 - **Voice signatures stay on your PC.** With **Recognize people I've named** on (off by default), NexQ keeps a voice signature, a list of numbers that is not a recording, for each person you name. It is never sent to a speech or AI provider, and exports, search, chat and the MCP server never include it. **Settings > Audio & Devices > People** forgets one person or everyone. Deleting a meeting deletes the signatures it holds; what a person learned from it stays until you forget them. A speech engine you pick, such as Deepgram, still receives the audio to write the transcript.
-- **Secrets go to the OS credential store.** Windows Credential Manager or the macOS Keychain.
+- **Secrets go to the OS credential store.** Windows Credential Manager, the macOS Keychain or the Secret Service on Linux (GNOME Keyring, KWallet).
 - **No telemetry or analytics.** Besides the providers you configure and the models you download, NexQ only contacts GitHub, to check for signed updates and show release notes.
 - **Hide from screen share** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) works on Windows 10 version 2004 and later, and on macOS. On macOS 14 and later, some recorders that use ScreenCaptureKit can still capture NexQ, so run a test share first. It also hides NexQ from the taskbar (Windows) or the Dock and <kbd>Cmd</kbd>+<kbd>Tab</kbd> (macOS).
 - **Claude screenshots** can contain other people's video or documents. They go to Anthropic with your question, and NexQ does not save them.

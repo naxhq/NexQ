@@ -102,10 +102,11 @@ function init(stage: HTMLElement) {
   const heroOnly = [$('.ov-modes', ov), $('.ov-qa[data-assist]', ov)];
   const beats = [...stage.querySelectorAll<HTMLElement>('[data-beat-id]')];
 
-  // OS-aware download label (the link is the same for both: the latest release).
-  if (detectOS() === 'mac') {
+  // OS-aware download label (the link is the same for all: the latest release). Windows is the default.
+  const os = detectOS();
+  if (os === 'mac' || os === 'linux') {
     stage.querySelectorAll<HTMLElement>('[data-os="win"]').forEach((n) => (n.hidden = true));
-    stage.querySelectorAll<HTMLElement>('[data-os="mac"]').forEach((n) => (n.hidden = false));
+    stage.querySelectorAll<HTMLElement>(`[data-os="${os}"]`).forEach((n) => (n.hidden = false));
   }
 
   const say = (text: string) => {

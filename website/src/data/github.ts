@@ -32,11 +32,12 @@ export function compactCount(n: number): string {
 }
 
 /**
- * Downloads of the installers across every release: the Windows setup.exe and the Mac .dmg. Leaves out the update
- * checks (latest.json), signatures and the Mac update archive. The Windows updater downloads the same setup.exe, so
- * Windows updates are in this number; that is why it is called "installer downloads", never installs or users.
+ * Downloads of the installers across every release: the Windows setup.exe, the Mac .dmg and the Linux AppImage, .deb
+ * and .rpm. Leaves out the update checks (latest.json), signatures and the Mac update archive. The Windows and
+ * Linux updaters download the same setup.exe and AppImage, so those updates are in this number; that is why it is
+ * called "installer downloads", never installs or users.
  */
-export const isInstaller = (name: string): boolean => /-setup\.exe$|\.dmg$/i.test(name);
+export const isInstaller = (name: string): boolean => /-setup\.exe$|\.dmg$|\.AppImage$|\.deb$|\.rpm$/i.test(name);
 
 async function fetchInstallerDownloads(): Promise<number | null> {
   try {
