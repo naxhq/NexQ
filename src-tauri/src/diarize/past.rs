@@ -86,6 +86,8 @@ pub enum Kind {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Outcome {
     pub meeting_id: String,
+    /// The meeting's title, for the message that says what was found.
+    pub title: String,
     pub kind: Kind,
     /// Speakers in the result.
     pub speakers: usize,
@@ -514,7 +516,7 @@ fn voices_by_cluster(facts: &Facts, analysis: &Analysis, plan: &Plan) -> BTreeMa
 // ---------------------------------------------------------------- the job
 
 fn none_found(meeting_id: &str, kind: Kind) -> Outcome {
-    Outcome { meeting_id: meeting_id.to_string(), kind, speakers: 0, lines: 0, version_id: None, active: false }
+    Outcome { meeting_id: meeting_id.to_string(), title: String::new(), kind, speakers: 0, lines: 0, version_id: None, active: false }
 }
 
 fn db_gone() -> JobError {
@@ -533,7 +535,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
         // Nothing to do is not a failure: the person is told what the meeting already has.
         return match code {
             "speakers.nothingToPlace" | "speakers.alreadyHasSpeakers" => {
-                host.finished(&none_found(meeting_id, Kind::NothingToChange));
+                host.finished(&Outcome { title: params.title.clone(), ..none_found(meeting_id, Kind::NothingToChange) });
                 Ok(meeting_id.to_string())
             }
             other => Err(JobError::Failed(UserError::new(other))),
@@ -577,7 +579,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
                         log::warn!("Find speakers: could not store or match the voices of {meeting_id}: {error}");
                     }
                 }
-                Outcome { meeting_id: meeting_id.to_string(), kind: Kind::NewVersion, speakers: plan.tags.len(), lines: plan.retag.len(), version_id: Some(version), active: facts.base_active }
+                Outcome { meeting_id: meeting_id.to_string(), title: String::new(), kind: Kind::NewVersion, speakers: plan.tags.len(), lines: plan.retag.len(), version_id: Some(version), active: facts.base_active }
             }
         }
         Mode::Voices => {
@@ -593,7 +595,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
             }
         }
     };
-    host.finished(&outcome);
+    host.finished(&Outcome { title: params.title.clone(), ..outcome });
     ctx.progress(1.0, phase::DONE);
     Ok(meeting_id.to_string())
 }

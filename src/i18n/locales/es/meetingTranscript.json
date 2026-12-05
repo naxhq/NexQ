@@ -168,7 +168,8 @@
     "empty": "Esta reunión todavía no tiene ninguna transcripción guardada.",
     "deleteTitle": "¿Eliminar esta transcripción?",
     "deleteBody": "\"{{label}}\" y las ediciones que tenga se eliminan para siempre. La grabación y la transcripción en uso no se tocan.",
-    "deleteConfirm": "Eliminar transcripción"
+    "deleteConfirm": "Eliminar transcripción",
+    "originSpeakers": "Hablantes encontrados a partir de la grabación"
   },
   "help": {
     "showOriginal": "Muestra cada línea tal como se dijo, dejando aparte tus ediciones. Desactívalo para volver a ver tus ediciones.",

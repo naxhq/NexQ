@@ -41,7 +41,7 @@ Each row says whether it keeps the audio on this PC or sends it away, and a note
 
 NexQ suggests one for you: the engine you use for "Them" in Settings > Audio when it can take a file, otherwise the best model downloaded to this PC, otherwise the first cloud engine that is set up. Your last choice is remembered. The names and terms in your [vocabulary](vocabulary.md) are passed on to the engines that take them.
 
-When the engine can't tell speakers apart, everything is one speaker named **Speaker**. Rename it in the meeting's Speakers tab.
+When the engine can't tell speakers apart, everything is one speaker named **Speaker**. Rename it in the meeting's Speakers tab, or let NexQ tell the voices apart on this PC: with **Tell speakers apart** on in Settings > Audio & Devices and the voice model downloaded, **Find speakers** starts by itself as soon as the import is saved (a second job in the list, **Telling speakers apart**), and the result is a new transcript version named **Speakers found on this PC**. With the switch off, press **Find speakers** on the meeting's Speakers tab whenever you like. See [Find speakers in a past meeting](audio-setup.md#find-speakers-in-a-past-meeting).
 
 With Deepgram, a line ends where the speaker changes, even in the middle of what Deepgram calls one utterance. A single word, or a short phrase of under half a second, that Deepgram attributes to someone else in the middle of a person's sentence stays in that person's line, because it is far more often a wrong label than a real turn.
 

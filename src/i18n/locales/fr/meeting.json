@@ -304,5 +304,29 @@
       "which": "Quel {{name}} ?",
       "dismiss": "Annuler le changement de nom"
     }
+  },
+  "findSpeakers": {
+    "title": "Distinguer les intervenants",
+    "description": "Écoute l'enregistrement sur ce PC et attribue un intervenant à chaque voix.",
+    "descriptionVoices": "Cette réunion a déjà des intervenants. NexQ peut apprendre leurs voix sur ce PC pour les associer aux personnes que tu as nommées.",
+    "action": "Trouver les intervenants",
+    "actionVoices": "Associer les voix",
+    "tip": "Distingue les voix de l'enregistrement sur ce PC. Le résultat est une nouvelle transcription sous Versions, tu peux donc revenir en arrière.",
+    "tipVoices": "Apprend la voix de chaque intervenant sur ce PC et l'associe aux personnes que tu as nommées. La transcription ne change pas.",
+    "help": "Fonctionne sur ce PC avec le modèle d'intervenants, donc l'enregistrement ne le quitte jamais. Les lignes des autres personnes reçoivent un intervenant. Tes propres lignes, les intervenants que tu as nommés et les lignes que tu as modifiées restent telles quelles. Le résultat est enregistré comme une nouvelle transcription sous Versions.",
+    "helpVoices": "Fonctionne sur ce PC. La transcription garde ses intervenants. Seules leurs voix sont calculées, pour pouvoir les associer aux personnes que tu as nommées.",
+    "working": "Recherche des intervenants",
+    "stopped": "La recherche des intervenants s'est arrêtée",
+    "cancel": "Annuler",
+    "cancelTip": "S'arrête maintenant. Rien n'est enregistré.",
+    "retry": "Réessayer",
+    "retryTip": "Recommence depuis le début.",
+    "remove": "Supprimer",
+    "removeTip": "Retire ceci de la liste.",
+    "resultNew": "Intervenants trouvés. La nouvelle transcription est utilisée, et la précédente reste sous Versions.",
+    "resultNewKept": "Intervenants trouvés. La nouvelle transcription est enregistrée sous Versions. Passe dessus pour l'utiliser.",
+    "resultVoices": "Voix calculées. Elles sont associées aux personnes que tu as nommées.",
+    "resultSingle": "Une seule voix a été trouvée dans cet enregistrement, donc rien n'a changé.",
+    "resultNothing": "Rien n'avait besoin de changer."
   }
 }

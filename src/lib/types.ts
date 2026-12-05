@@ -2735,7 +2735,7 @@ export interface McpChange {
 
 // == ADD A MEETING FROM A RECORDING, AND JOBS ==
 
-export type JobKind = "import" | "retranscribe";
+export type JobKind = "import" | "retranscribe" | "speakers";
 export type JobStatus = "queued" | "running" | "done" | "failed" | "interrupted" | "cancelled";
 
 /** Mirrors `JobView` in src-tauri/src/jobs/engine.rs (also the payload of the `job_progress` event). */
@@ -2880,6 +2880,29 @@ export interface RetranscribeInfo {
   /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
   layout: string;
   running_job: string | null;
+}
+
+/** Mirrors `SpeakersInfo` in src-tauri/src/commands/speakers_job_commands.rs. */
+export interface SpeakersInfo {
+  available: boolean;
+  reason: string | null;
+  reason_code?: string | null;
+  reason_params?: Record<string, unknown> | null;
+  /** "find" (the lines get speakers) or "voices" (the lines keep theirs; only the voices are worked out). */
+  mode: "find" | "voices";
+  running_job: string | null;
+}
+
+/** The payload of the `speakers_found` event (`Outcome` in src-tauri/src/diarize/past.rs). */
+export interface SpeakersFound {
+  meeting_id: string;
+  title: string;
+  kind: "new_version" | "voices" | "single_speaker" | "nothing_to_change";
+  speakers: number;
+  lines: number;
+  version_id: string | null;
+  /** The new transcript is the one in use. */
+  active: boolean;
 }
 
 /** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */

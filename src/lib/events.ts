@@ -46,6 +46,7 @@ import type {
   MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
   JobView,
+  SpeakersFound,
   ThemSourceStatus,
 } from "./types";
 
@@ -381,6 +382,11 @@ export function onUpdaterPrefsChanged(
 /** A job started, moved on, finished or was removed (every window hears it). */
 export function onJobProgress(handler: (job: JobView) => void): Promise<UnlistenFn> {
   return listen<JobView>("job_progress", (e) => handler(e.payload));
+}
+
+/** "Find speakers" ended with a result for a meeting (every window hears it). */
+export function onSpeakersFound(handler: (found: SpeakersFound) => void): Promise<UnlistenFn> {
+  return listen<SpeakersFound>("speakers_found", (e) => handler(e.payload));
 }
 
 // == MEETING WINDOW SYNC ==

@@ -1,7 +1,7 @@
 // What the launcher does when a background job reports in. A recording that has become a
 // meeting goes through the same after-meeting steps as one recorded here: the one flow in
 // postMeeting.ts (summary, AI title, export), so it has a single owner.
-import type { JobView } from "./types";
+import type { JobView, SpeakersFound } from "./types";
 import { realPostMeetingDeps, runPostMeeting } from "./postMeeting";
 import i18n from "../i18n";
 
@@ -61,4 +61,11 @@ export async function onJobReported(job: JobView, deps: JobDoneDeps): Promise<bo
     console.warn("[jobs] the after-meeting steps failed:", err);
   }
   return true;
+}
+
+/** "Find speakers" made a new transcript: say so once (the other results are shown in the meeting itself). */
+export function speakersFoundToast(found: SpeakersFound, toast: (message: string) => void = realJobDoneDeps().toast): void {
+  if (found.kind !== "new_version") return;
+  const title = found.title.trim() || String(i18n.t("backend:job.untitledRecording"));
+  toast(i18n.t(found.active ? "app:jobs.speakersFound" : "app:jobs.speakersFoundKept", { title }));
 }

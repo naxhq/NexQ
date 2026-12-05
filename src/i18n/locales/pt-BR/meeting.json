@@ -304,5 +304,29 @@
       "which": "Qual {{name}}?",
       "dismiss": "Cancelar a renomeação"
     }
+  },
+  "findSpeakers": {
+    "title": "Distinguir falantes",
+    "description": "Ouve a gravação neste PC e dá um falante a cada voz.",
+    "descriptionVoices": "Esta reunião já tem falantes. O NexQ pode aprender as vozes deles neste PC para associá-las às pessoas que você nomeou.",
+    "action": "Encontrar falantes",
+    "actionVoices": "Associar vozes",
+    "tip": "Distingue as vozes da gravação neste PC. O resultado é uma nova transcrição em Versões, então você pode voltar.",
+    "tipVoices": "Aprende a voz de cada falante neste PC e a associa às pessoas que você nomeou. A transcrição não muda.",
+    "help": "Roda neste PC com o modelo de falantes, então a gravação nunca sai dele. As linhas das outras pessoas ganham um falante. Suas próprias linhas, os falantes que você nomeou e as linhas que você alterou ficam como estão. O resultado é salvo como uma nova transcrição em Versões.",
+    "helpVoices": "Roda neste PC. A transcrição mantém os falantes. Só as vozes deles são calculadas, para poderem ser associadas às pessoas que você nomeou.",
+    "working": "Procurando falantes",
+    "stopped": "A busca de falantes parou",
+    "cancel": "Cancelar",
+    "cancelTip": "Para agora. Nada é salvo.",
+    "retry": "Tentar de novo",
+    "retryTip": "Tenta de novo desde o início.",
+    "remove": "Remover",
+    "removeTip": "Tira isto da lista.",
+    "resultNew": "Falantes encontrados. A nova transcrição está em uso e a anterior fica em Versões.",
+    "resultNewKept": "Falantes encontrados. A nova transcrição foi salva em Versões. Mude para ela para usá-la.",
+    "resultVoices": "Vozes calculadas. Elas são associadas às pessoas que você nomeou.",
+    "resultSingle": "Só uma voz foi encontrada nesta gravação, então nada mudou.",
+    "resultNothing": "Não foi preciso mudar nada."
   }
 }

@@ -159,7 +159,22 @@ The voice model is CAM++ (Apache-2.0, trained on VoxCeleb) and costs about 4% of
 - When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first told apart by mistake. A speaker you renamed is never joined to another.
 - Two people talking at once, very short answers ("yes", "right") and similar voices are the hard cases: expect a line now and then under the wrong speaker.
 - Your own microphone ("You") is never analysed in an online meeting. In an in-person meeting everyone is on the room microphone, so every voice is, and the engine used is the one set for "Them" (shown as Room).
-- Meetings you already have are not changed.
+- Meetings you already have are not changed on their own. Use **Find speakers** (next section) to add speakers to one.
+
+### Find speakers in a past meeting
+
+A meeting that was recorded without speakers, imported from a file, or transcribed again with an engine that does not tell speakers apart has everyone on the other side as one **Speaker**. Open the meeting's **Speakers** tab and press **Find speakers**. NexQ listens to the saved recording on this PC with the same voice model, tells the voices apart, and gives the lines of the other people a speaker. Nothing leaves your PC.
+
+- It needs the saved recording and the voice model on this PC (the **Download** button above). The button stays in place when it can't run, and its hover text says why: no recording, no voice model, the meeting is still being recorded, or another speakers job is already running for that meeting.
+- It runs in the background, one meeting at a time, and shows its progress with **Cancel** on the Speakers tab and in the jobs at the top of the meetings list. Like other jobs that use your processor, it waits while a meeting is running.
+- The result is a **new transcript version** named **Speakers found on this PC**. The words are the ones you had; only the speakers are new. If the transcript you were using is the one it started from, the new one becomes the one in use, and the earlier one stays under **Versions**, so you can go back to it with **Use this transcript**. Edits you made to the lines carry over.
+- Never changed: your own lines (**You**), a line you gave to another speaker, and any speaker you renamed or linked to a person (it keeps its lines and its number).
+- A recording from a call is read on the other side's track only. A mixed recording, or one with everyone on one track, is read whole, and an in-person meeting is read from the room.
+- A meeting recorded live with a speech engine on this PC has line times that are only close to the audio. NexQ works out where each line was said and gives it a speaker only when one voice clearly covers that stretch. A line it can't place stays as it was.
+- One voice found means nothing is changed and no version is made. NexQ says so.
+- A meeting that already has speakers from its speech service, for example Deepgram, keeps them. With **Recognize people I've named** on, the button reads **Match voices**: NexQ works out each speaker's voice from the recording so it can be matched with the people you have named, without changing the transcript. With it off, the button is off and its hover text says to turn that switch on.
+- With **Recognize people I've named** on, the voices in the new version are stored and matched with the people you know, with the same rules as for a live meeting (a close match names the speaker, a fair one shows **John?**, a name you typed is never changed).
+- It starts by itself after an import, or after **Transcribe again** with an engine that has no speakers, when the **Tell speakers apart** switch is on, the voice model is on this PC and the transcript has no speakers. Turn the switch off to stop that. You can still press the button yourself.
 
 ### Recognize people
 

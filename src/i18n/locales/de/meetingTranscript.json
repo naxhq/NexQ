@@ -161,7 +161,8 @@
     "empty": "Dieses Meeting hat noch kein gespeichertes Transkript.",
     "deleteTitle": "Dieses Transkript löschen?",
     "deleteBody": "„{{label}}“ und alle daran vorgenommenen Bearbeitungen werden endgültig entfernt. Die Aufnahme und das aktive Transkript bleiben unberührt.",
-    "deleteConfirm": "Transkript löschen"
+    "deleteConfirm": "Transkript löschen",
+    "originSpeakers": "Sprecher aus der Aufnahme gefunden"
   },
   "help": {
     "showOriginal": "Zeigt jede Zeile so, wie sie gesagt wurde, und legt Ihre Bearbeitungen beiseite. Schalten Sie es aus, um Ihre Bearbeitungen wieder zu sehen.",
