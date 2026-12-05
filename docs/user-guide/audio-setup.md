@@ -183,12 +183,22 @@ Under the **Tell speakers apart** switch there is a second one, **Recognize peop
 How it works:
 
 - Name a speaker (on the Speakers tab, or in the overlay during the meeting). NexQ adds that person and keeps a voice signature for them from that meeting. A speaker needs about 10 seconds of speech in the meeting to have one.
-- After a later meeting ends, NexQ compares each speaker's voice with the people it knows. A close match names the speaker. A fair match shows a name with a question mark, for example **John?**, with a check to confirm and a cross to say no. Anything weaker is left as **Speaker 1**.
-- A name you typed is never changed by a match. Each person is used once per meeting. Saying no to **John?** teaches NexQ that this voice is not John.
+- During a later meeting, once a speaker has talked for about 10 seconds of clear speech, NexQ compares the voice with the people it knows, and looks again every 10 seconds or so. A close match names the speaker in the live transcript and the speaker list, with a small mark that says the name came from a voice NexQ remembers. A fair match shows a name with a question mark, for example **John?**, with a check to confirm and a cross to say no (also on a card at the bottom of the overlay). Anything weaker stays **Speaker 1**.
+- A name that is already shown only changes when a different person is clearly a better match on two checks in a row. The meeting never creates people or voice signatures by itself: a voice is stored only after the meeting is saved, and a match you did not confirm teaches NexQ nothing.
+- When the meeting ends NexQ checks every voice once more on the whole recording. What you decided during the meeting (a name you typed, a **John?** you confirmed or rejected) always wins over that final check.
+- A name you typed is never changed by a match, live or after the meeting. Each person is used once per meeting. Saying no to **John?** teaches NexQ that this voice is not John.
 - If you type a name that already belongs to someone (a second **Jack**), NexQ checks the voice. When one known Jack clearly sounds like it, the speaker is linked to that Jack without asking. Otherwise NexQ asks **Same Jack as in Weekly sync?** with one button per person and **New person**. People who share a name show as **Jack** and **Jack · 2**.
 - A person keeps one color in every meeting. If a meeting has the person on its calendar invite, that makes a match slightly more likely.
 - Only meetings held while the switch is on can be matched. Meetings you already have have no voice signature.
 - Matching is a guess. In our tests on meeting recordings it named nobody wrongly at the setting NexQ uses, but those recordings were made on the same microphones; expect fewer matches, not more mistakes, across different rooms and devices.
+
+#### Your own voice
+
+NexQ also learns your own voice, from your microphone in online meetings. Once you have spoken for at least 10 seconds of clear speech in an online meeting, that meeting adds one voice sample of yours. Only the microphone is used, and only while nobody on the other side is talking, so the other party's voice leaking into your microphone is not mistaken for yours. In-person meetings never add to it, because one microphone there hears everyone.
+
+In an in-person meeting, a speaker whose voice matches yours is shown as **You**, live and after the meeting, with the same rules as for other people (a close match names the speaker, a fair one asks **You?**). In the meeting's speaker list the match is saved as the person **You**; the transcript lines keep their normal speaker labels.
+
+In **People**, **You** is listed first with its own quality bar (it grows with each online meeting you were heard in). You can't rename, merge or forget it on its own. **Forget everyone** removes it too, and NexQ learns it again from your next online meeting. NexQ learns and uses it only while **Recognize people I've named** is on.
 
 **Settings > Audio & Devices > People** lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
 

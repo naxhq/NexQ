@@ -262,8 +262,8 @@
   },
   "people": {
     "switchLabel": "Recognize people I've named",
-    "switchDescription": "Remembers the voice of each person you name, so later meetings name them for you.",
-    "switchHelp": "Keeps a short voice signature for each person you name: a list of numbers, not audio. It stays on this PC and is never sent to an AI or an online service. Turn it off any time, then keep or forget what is stored.",
+    "switchDescription": "Remembers the voice of each person you name, and your own voice from online meetings, so meetings name them for you as they happen.",
+    "switchHelp": "Keeps a short voice signature for each person you name, and for you (learned from your microphone in online meetings): a list of numbers, not audio. It stays on this PC and is never sent to an AI or an online service. Turn it off any time, then keep or forget what is stored.",
     "reasonModel": "Needs the {{size}} voice model on this PC.",
     "reasonEngine": "This engine listens outside NexQ, so voices can't be remembered.",
     "offTitle": "Forget remembered voices too?",
@@ -277,6 +277,11 @@
     "meetings": "Meetings: {{count}}",
     "lastHeard": "Last heard {{date}}",
     "neverHeard": "Not in a saved meeting yet",
+    "youTitle": "Your voice",
+    "youHelp": "Learned from your microphone in online meetings. It is used to recognize you in person. It cannot be renamed or merged, and it is removed only when you forget everyone.",
+    "youQualityHelp": "How well NexQ knows your voice. It grows with each online meeting where you spoke for at least 10 seconds.",
+    "youSamples": "Online meetings learned from: {{count}}",
+    "youNeverMatched": "Not matched in person yet",
     "quality": "Voice match",
     "qualityValue": "Voice match: {{level}}",
     "levelLow": "Learning",
@@ -299,7 +304,7 @@
     "forgetBody": "Deletes this person and their voice signatures from this PC. Names already in meetings stay.",
     "forgetConfirm": "Forget",
     "forgetAll": "Forget everyone",
-    "forgetAllHelp": "Deletes every person and voice signature from this PC. Names already in meetings stay.",
+    "forgetAllHelp": "Deletes every person, your own voice and all voice signatures from this PC. Names already in meetings stay.",
     "forgetAllTitle": "Forget everyone?",
     "failed": "Couldn't update people. Try again."
   }

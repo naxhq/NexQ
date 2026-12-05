@@ -213,6 +213,39 @@ export interface SpeakerIdentity {
   /** Set by speaker memory when the speaker is a person you named before. */
   person_id?: string;
   suggested_person_id?: string;
+  /**
+   * Overlay only, never saved: speaker memory matched this speaker with a person while the meeting runs.
+   * The name and color shown are the person's; `placeholder` is what the speaker was called before.
+   */
+  live_match?: LiveMatch;
+  /** Overlay only: "John?", a fair match that waits for a yes or a no. */
+  live_suggestion?: LivePersonRef;
+  /** Overlay only: the user named this speaker, so no match touches it. */
+  typed?: boolean;
+}
+
+/** A person speaker memory matched with a live speaker. */
+export interface LivePersonRef {
+  id: string;
+  name: string;
+  color: string;
+  /** The user's own voice ("You"). */
+  is_self: boolean;
+}
+
+export interface LiveMatch extends LivePersonRef {
+  /** `high`: matched by voice. `confirmed`: the user said yes to "John?". */
+  band: "high" | "confirmed";
+  placeholder: string;
+  placeholder_color?: string;
+}
+
+/** `speaker_person_matched`: a live speaker was matched with a person, offered one, or the offer ended. */
+export interface SpeakerPersonMatchedEvent {
+  speaker_id: string;
+  band: "high" | "mid" | "none";
+  person: LivePersonRef | null;
+  score: number | null;
 }
 
 export interface SpeakerStats {
@@ -626,6 +659,8 @@ export interface PersonInfo {
   id: string;
   name: string;
   color: string;
+  /** The user's own voice: listed first, learned from the microphone of online meetings, kept until "Forget everyone". */
+  is_self: boolean;
   /** 2, 3... for people who share a name with an earlier person; null for the first. */
   suffix: number | null;
   meetings: number;
@@ -645,6 +680,8 @@ export interface PersonRef {
   id: string;
   name: string;
   color: string;
+  /** The user's own voice ("You"). */
+  is_self: boolean;
 }
 
 /** A person a speaker's name might mean ("Same Jack as in ...?"). */

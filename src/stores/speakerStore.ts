@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { SpeakerIdentity, SpeakerStats, SpeakerSource } from "../lib/types";
+import type { SpeakerIdentity, SpeakerStats, SpeakerSource, SpeakerPersonMatchedEvent } from "../lib/types";
 import { getSpeakerColor, FIXED_SPEAKER_COLORS } from "../lib/speakerColors";
 import { defaultRemoteSpeakerName, remoteSpeakerColor, remoteSpeakerId } from "../lib/speakerLabels";
 
@@ -21,6 +21,16 @@ interface SpeakerState {
    */
   ensureRemoteSpeaker: (tag: string) => void;
   renameSpeaker: (speakerId: string, newName: string) => void;
+  /**
+   * Speaker memory (the backend) matched a live speaker with a person you named before. A match names the
+   * speaker like a rename would, but is marked as a match (`live_match`), so it is saved as a match and never
+   * as a name you typed. A speaker you named yourself is left alone.
+   */
+  applyMatch: (event: SpeakerPersonMatchedEvent) => void;
+  /** "John?" accepted: the speaker is John. The backend links the person when the meeting is saved. */
+  confirmSuggestion: (speakerId: string) => void;
+  /** "John?" rejected: it is not offered again for this voice. */
+  rejectSuggestion: (speakerId: string) => void;
   dismissNaming: () => void;
   mergeSpeaker: (fromId: string, intoId: string) => void;
   /** Add words / talk time; `newSegment` (default true) also counts a segment. */
@@ -60,6 +70,11 @@ function makeSpeaker(
     color,
     stats: makeEmptyStats(),
   };
+}
+
+/** Tells the backend about something done to a live speaker. It only matters while a meeting runs with speaker memory on: a failure is not worth a message. */
+function tellBackend(call: (ipc: typeof import("../lib/ipc")) => Promise<unknown>): void {
+  import("../lib/ipc").then(call).catch(() => {});
 }
 
 export const useSpeakerStore = create<SpeakerState>((set, get) => ({
@@ -120,17 +135,91 @@ export const useSpeakerStore = create<SpeakerState>((set, get) => ({
   },
 
   renameSpeaker: (speakerId, newName) => {
+    const exists = !!get().speakers[speakerId];
     set((s) => {
       const existing = s.speakers[speakerId];
       if (!existing) return s;
       return {
         speakers: {
           ...s.speakers,
-          [speakerId]: { ...existing, display_name: newName },
+          // Typing a name ends any match or suggestion: the name is the user's now.
+          [speakerId]: {
+            ...existing,
+            display_name: newName,
+            color: existing.live_match ? existing.live_match.placeholder_color ?? existing.color : existing.color,
+            typed: true,
+            live_match: undefined,
+            live_suggestion: undefined,
+          },
         },
         pendingNaming: s.pendingNaming === speakerId ? null : s.pendingNaming,
       };
     });
+    if (exists) tellBackend((ipc) => ipc.liveSpeakerNamed(speakerId, newName));
+  },
+
+  applyMatch: (event) => {
+    const id = event.speaker_id;
+    if (id.startsWith("them:")) get().ensureRemoteSpeaker(id.slice("them:".length));
+    set((s) => {
+      const existing = s.speakers[id];
+      if (!existing || existing.typed || existing.live_match?.band === "confirmed") return s;
+      const person = event.person;
+      if (event.band === "high" && person) {
+        const base = existing.live_match
+          ? { placeholder: existing.live_match.placeholder, placeholder_color: existing.live_match.placeholder_color }
+          : { placeholder: existing.display_name, placeholder_color: existing.color };
+        return {
+          speakers: {
+            ...s.speakers,
+            [id]: { ...existing, display_name: person.name, color: person.color, live_match: { ...person, band: "high", ...base }, live_suggestion: undefined },
+          },
+          // A name that arrived by itself answers the "who is this?" card.
+          pendingNaming: s.pendingNaming === id ? null : s.pendingNaming,
+        };
+      }
+      if (event.band === "mid" && person) {
+        if (existing.live_match) return s; // a name is never replaced by a question
+        return { speakers: { ...s.speakers, [id]: { ...existing, live_suggestion: person } } };
+      }
+      // The offer ended. A name that is shown stays.
+      if (!existing.live_suggestion) return s;
+      return { speakers: { ...s.speakers, [id]: { ...existing, live_suggestion: undefined } } };
+    });
+  },
+
+  confirmSuggestion: (speakerId) => {
+    const suggestion = get().speakers[speakerId]?.live_suggestion;
+    if (!suggestion) return;
+    set((s) => {
+      const existing = s.speakers[speakerId];
+      if (!existing) return s;
+      return {
+        speakers: {
+          ...s.speakers,
+          [speakerId]: {
+            ...existing,
+            display_name: suggestion.name,
+            color: suggestion.color,
+            live_match: { ...suggestion, band: "confirmed", placeholder: existing.display_name, placeholder_color: existing.color },
+            live_suggestion: undefined,
+          },
+        },
+        pendingNaming: s.pendingNaming === speakerId ? null : s.pendingNaming,
+      };
+    });
+    tellBackend((ipc) => ipc.liveSpeakerConfirm(speakerId, suggestion.id));
+  },
+
+  rejectSuggestion: (speakerId) => {
+    const suggestion = get().speakers[speakerId]?.live_suggestion;
+    if (!suggestion) return;
+    set((s) => {
+      const existing = s.speakers[speakerId];
+      if (!existing) return s;
+      return { speakers: { ...s.speakers, [speakerId]: { ...existing, live_suggestion: undefined } } };
+    });
+    tellBackend((ipc) => ipc.liveSpeakerReject(speakerId, suggestion.id));
   },
 
   dismissNaming: () => {

@@ -262,8 +262,8 @@
   },
   "people": {
     "switchLabel": "Reconnaître les personnes que j'ai nommées",
-    "switchDescription": "Mémorise la voix de chaque personne que vous nommez, pour que les réunions suivantes la nomment à votre place.",
-    "switchHelp": "Garde une courte signature vocale pour chaque personne que vous nommez : une liste de chiffres, pas de l'audio. Elle reste sur ce PC et n'est jamais envoyée à une IA ni à un service en ligne. Vous pouvez la désactiver à tout moment, puis garder ou oublier ce qui est stocké.",
+    "switchDescription": "Mémorise la voix de chaque personne que vous nommez, ainsi que votre propre voix lors des réunions en ligne, pour que les réunions les nomment en direct.",
+    "switchHelp": "Garde une courte signature vocale pour chaque personne que vous nommez et pour vous (apprise depuis votre micro en réunion en ligne) : une liste de chiffres, pas de l'audio. Elle reste sur ce PC et n'est jamais envoyée à une IA ni à un service en ligne. Vous pouvez la désactiver à tout moment, puis garder ou oublier ce qui est stocké.",
     "reasonModel": "Nécessite le modèle vocal de {{size}} sur ce PC.",
     "reasonEngine": "Ce moteur écoute en dehors de NexQ, donc les voix ne peuvent pas être mémorisées.",
     "offTitle": "Oublier aussi les voix mémorisées ?",
@@ -277,6 +277,11 @@
     "meetings": "Réunions : {{count}}",
     "lastHeard": "Entendu pour la dernière fois : {{date}}",
     "neverHeard": "Pas encore dans une réunion enregistrée",
+    "youTitle": "Votre voix",
+    "youHelp": "Apprise depuis votre micro lors de réunions en ligne, elle sert à vous reconnaître en personne. Elle ne peut pas être renommée ni fusionnée, et n'est supprimée que si vous oubliez tout le monde.",
+    "youQualityHelp": "À quel point NexQ connaît votre voix. Elle progresse à chaque réunion en ligne où vous avez parlé au moins 10 secondes.",
+    "youSamples": "Réunions en ligne apprises : {{count}}",
+    "youNeverMatched": "Pas encore reconnue en personne",
     "quality": "Correspondance vocale",
     "qualityValue": "Correspondance vocale : {{level}}",
     "levelLow": "En apprentissage",
@@ -299,7 +304,7 @@
     "forgetBody": "Supprime cette personne et ses signatures vocales de ce PC. Les noms déjà présents dans les réunions restent.",
     "forgetConfirm": "Oublier",
     "forgetAll": "Tout oublier",
-    "forgetAllHelp": "Supprime toutes les personnes et signatures vocales de ce PC. Les noms déjà présents dans les réunions restent.",
+    "forgetAllHelp": "Supprime toutes les personnes, votre propre voix et toutes les signatures vocales de ce PC. Les noms déjà présents dans les réunions restent.",
     "forgetAllTitle": "Tout oublier ?",
     "failed": "Impossible de mettre à jour les personnes. Réessayez."
   }

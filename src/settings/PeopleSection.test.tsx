@@ -29,7 +29,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   forgetEveryone: () => ipc.forgetEveryone(),
 }));
 
-import { PeopleSection, matchLevel } from "./PeopleSection";
+import { PeopleSection, matchLevel, selfLevel } from "./PeopleSection";
 import { useConfigStore } from "../stores/configStore";
 
 const person = (over: Partial<PersonInfo>): PersonInfo => ({
@@ -41,6 +41,7 @@ const person = (over: Partial<PersonInfo>): PersonInfo => ({
   last_heard: "2026-03-04T10:00:00Z",
   positive_prints: 3,
   seconds: 120,
+  is_self: false,
   ...over,
 });
 
@@ -182,6 +183,43 @@ describe("People: the list of people NexQ remembers", () => {
     expect(ipc.forgetEveryone).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Forget everyone" }));
     expect(ipc.forgetEveryone).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists your own voice first, as You, with its own bar and help", async () => {
+    ipc.people = [
+      person({ id: "you", name: "You", is_self: true, meetings: 0, last_heard: null, positive_prints: 3, seconds: 0 }),
+      person({}),
+    ];
+    render(<PeopleSection />);
+    const rows = await screen.findAllByTestId("person-row");
+    expect(within(rows[0]).getByText("You")).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/Online meetings learned from: 3/)).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/Not matched in person yet/)).toBeInTheDocument();
+    expect(within(rows[0]).getByRole("img", { name: "Voice match: Good" })).toBeInTheDocument();
+    expect(within(rows[0]).getByRole("button", { name: /Your voice/ })).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Erin")).toBeInTheDocument();
+  });
+
+  it("cannot rename, merge or forget your own voice, nor merge anyone into it", async () => {
+    ipc.people = [person({ id: "you", name: "You", is_self: true }), person({}), person({ id: "p2", name: "Mia" })];
+    const user = userEvent.setup();
+    render(<PeopleSection />);
+    const rows = await screen.findAllByTestId("person-row");
+    expect(within(rows[0]).queryByRole("button", { name: /^Rename/ })).toBeNull();
+    expect(within(rows[0]).queryByRole("button", { name: /^Merge/ })).toBeNull();
+    expect(within(rows[0]).queryByRole("button", { name: /^Forget/ })).toBeNull();
+    expect(within(rows[0]).getByRole("button", { name: /^Show meetings/ })).toBeInTheDocument();
+    // the merge list of another person has no You in it
+    await user.click(within(rows[1]).getByRole("button", { name: "Merge Erin into another person" }));
+    await user.click(within(rows[1]).getByRole("combobox", { name: "Merge into" }));
+    expect(await screen.findByRole("option", { name: "Mia" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "You" })).toBeNull();
+  });
+
+  it("rates your own voice by online meetings learned from", () => {
+    expect(selfLevel({ positive_prints: 1 })).toBe("low");
+    expect(selfLevel({ positive_prints: 2 })).toBe("mid");
+    expect(selfLevel({ positive_prints: 4 })).toBe("high");
   });
 
   it("every control has help and there are no accessibility violations", async () => {

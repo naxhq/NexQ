@@ -91,7 +91,9 @@ describe("generateAssist", () => {
 
     await generateAssist("Assist");
 
-    const sent = JSON.parse(invoke.mock.calls[0][1].transcriptSegments);
+    // renaming a live speaker also tells the backend (live_speaker_named): look at the assist call
+    const call = invoke.mock.calls.find((c) => c[1]?.transcriptSegments !== undefined);
+    const sent = JSON.parse(call![1].transcriptSegments);
     expect(sent.map((s: { speaker: string }) => s.speaker)).toEqual(["Erin", "Speaker 2", "User", "Them"]);
   });
 

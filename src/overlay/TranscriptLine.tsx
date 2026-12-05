@@ -10,7 +10,7 @@ import { ActionTip } from "./ActionTip";
 import { readableOn, readingTextColor, useIsLight } from "../lib/themeText";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark as BookmarkIcon, Check } from "lucide-react";
+import { Bookmark as BookmarkIcon, Check, UserCheck, X } from "lucide-react";
 import type { TranscriptSegment } from "../lib/types";
 import { bubbleIds, type PickKind } from "../lib/transcriptSelection";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -102,19 +102,30 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
   // Reactive: select the actual speaker object — triggers re-render on rename/merge
   const speaker = useSpeakerStore((s) => isPending ? undefined : s.speakers[speakerId]);
   const renameSpeaker = useSpeakerStore((s) => s.renameSpeaker);
+  const confirmSuggestion = useSpeakerStore((s) => s.confirmSuggestion);
+  const rejectSuggestion = useSpeakerStore((s) => s.rejectSuggestion);
   const ensureRemoteSpeaker = useSpeakerStore((s) => s.ensureRemoteSpeaker);
   const isLight = useIsLight();
 
+  // Speaker memory: a speaker it matched shows the person's name (marked as a match), a fair match shows "John?".
+  const suggestion = isPending ? undefined : speaker?.live_suggestion;
+  const matched = isPending ? undefined : speaker?.live_match;
+  const suggestionName = suggestion ? (suggestion.is_self ? t("audio:party.you") : suggestion.name) : "";
   const speakerLabel = isPending
     ? "..."
-    : speakerDisplayName(
-        speaker?.display_name ?? (remoteKey && segment.speaker_tag ? defaultRemoteSpeakerName(segment.speaker_tag) : speakerId),
-        t,
-        speakerId,
-      );
+    : suggestion
+      ? t("liveNames.maybe", { name: suggestionName })
+      : speakerDisplayName(
+          speaker?.display_name ?? (remoteKey && segment.speaker_tag ? defaultRemoteSpeakerName(segment.speaker_tag) : speakerId),
+          t,
+          speakerId,
+          matched?.is_self,
+        );
   const speakerHex = isPending
     ? "#6b7280"
-    : (speaker?.color ?? (remoteKey && segment.speaker_tag ? remoteSpeakerColor(segment.speaker_tag) : "#6b7280"));
+    : suggestion
+      ? suggestion.color
+      : (speaker?.color ?? (remoteKey && segment.speaker_tag ? remoteSpeakerColor(segment.speaker_tag) : "#6b7280"));
 
   // The two default speaker colours have theme-aware text tokens, so the
   // transparency backing accounts for them; custom colours are adjusted instead.
@@ -144,7 +155,8 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
 
   const startEditing = () => {
     if (!canRename) return;
-    setEditName(speakerLabel);
+    // The box starts with the name, not with the question mark of "John?".
+    setEditName(suggestion ? speakerDisplayName(speaker?.display_name ?? speakerId, t, speakerId) : speakerLabel);
     setIsEditing(true);
     setTimeout(() => editRef.current?.select(), 0);
   };
@@ -376,6 +388,41 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
           data-no-transcript-select
           aria-label={canRename ? t("transcriptLine.clickToRename") : undefined}
         />
+      )}
+
+      {/* A name that came from a voice NexQ remembers */}
+      {matched && !isEditing && (
+        <Tooltip content={t("liveNames.recognized")}>
+          <span className="mt-[3px] shrink-0 text-muted-foreground/60" data-testid="live-recognized">
+            <UserCheck className="h-3 w-3" aria-label={t("liveNames.recognized")} />
+          </span>
+        </Tooltip>
+      )}
+
+      {/* "John?": one click to say yes or no (shown on hover; the card at the bottom always offers it) */}
+      {suggestion && !isEditing && (
+        <span className="mt-[2px] inline-flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" data-testid="live-suggestion" data-no-transcript-select>
+          <Tooltip content={t("liveNames.yes", { name: suggestionName })}>
+            <button
+              type="button"
+              onClick={() => confirmSuggestion(speakerId)}
+              className="ui-focus rounded p-0.5 text-success hover:bg-success/10 cursor-pointer"
+              aria-label={t("liveNames.yes", { name: suggestionName })}
+            >
+              <Check className="h-3 w-3" />
+            </button>
+          </Tooltip>
+          <Tooltip content={t("liveNames.no", { name: suggestionName })}>
+            <button
+              type="button"
+              onClick={() => rejectSuggestion(speakerId)}
+              className="ui-focus rounded p-0.5 text-muted-foreground hover:bg-secondary cursor-pointer"
+              aria-label={t("liveNames.no", { name: suggestionName })}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Tooltip>
+        </span>
       )}
 
       {/* Text content + translation + bookmark note */}

@@ -928,13 +928,13 @@ fn a_live_match_that_was_only_shown_stores_no_person_and_no_print() {
 
 #[test]
 fn an_accepted_live_suggestion_links_the_person_and_teaches_the_voice_in_both_orders() {
-    for save_first in [true, false] {
+    // The overlay saves the placeholder, or the name itself once the user accepted it.
+    for (save_first, saved_name) in [(true, "Speaker 1"), (false, "Speaker 1"), (true, "John"), (false, "John")] {
         let conn = db();
         let john = known_person(&conn, "John", 0.0, "m0");
         let live = outcome(&[("them:S1", &john.id)], &[], &[]);
         let pass = |c: &Connection| process_meeting_with(c, "m1", &history_for_a_fair_match(), &Source::Local { merges: &[] }, &live).unwrap();
-        // What the overlay saves for a speaker whose name was only a match: the placeholder.
-        let placeholder = |c: &Connection| save(c, "m1", &[("them", "Them"), ("them:S1", "Speaker 1")]);
+        let placeholder = |c: &Connection| save(c, "m1", &[("them", "Them"), ("them:S1", saved_name)]);
         if save_first {
             placeholder(&conn);
             after_speakers_saved(&conn, "m1").unwrap();
@@ -944,8 +944,8 @@ fn an_accepted_live_suggestion_links_the_person_and_teaches_the_voice_in_both_or
             placeholder(&conn);
             after_speakers_saved(&conn, "m1").unwrap();
         }
-        assert_eq!(row(&conn, "m1", "them:S1"), Some(("John".into(), Some(john.id.clone()), None)), "save_first = {save_first}");
-        assert_eq!(prints_count(&conn, &john.id, "positive"), 2, "the explicit accept taught the voice (save_first = {save_first})");
+        assert_eq!(row(&conn, "m1", "them:S1"), Some(("John".into(), Some(john.id.clone()), None)), "save_first = {save_first}, saved {saved_name}");
+        assert_eq!(prints_count(&conn, &john.id, "positive"), 2, "the explicit accept taught the voice (save_first = {save_first}, saved {saved_name})");
         assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1);
         // Running the pass again adds nothing.
         pass(&conn);
