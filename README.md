@@ -101,6 +101,12 @@ Earlier releases:
 2. The beta build is not notarized, so Gatekeeper blocks it. Clear the flag once: `xattr -cr /Applications/NexQ.app`
 3. Allow microphone and system-audio recording access when asked. System audio needs macOS 14.2 or later. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick macOS.
 
+**Linux (x86_64, beta)**
+
+1. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it. It updates itself like the Windows and Mac versions.
+2. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
+3. Not on Linux yet: Hide from screen share and capturing the screen into Ask. On Wayland, global shortcuts may only work while a NexQ window has focus. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
+
 **Your first meeting**
 
 The first launch opens a short setup. You can skip it; everything below is also in Settings.
@@ -309,10 +315,10 @@ In the launcher, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> switches workspac
 
 NexQ is a [Tauri 2](https://v2.tauri.app/) app: a Rust backend and a React 18 + TypeScript frontend.
 
-| | Windows | macOS (Apple Silicon) |
-|---|---|---|
-| Toolchain | [Node.js](https://nodejs.org/) 20+, [Rust](https://rustup.rs/) stable with the Visual Studio C++ build tools, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (ships with Windows 11) | Node.js 20+, Rust stable, Xcode Command Line Tools (`xcode-select --install`) |
-| Native build tools | CMake, Ninja, LLVM: `winget install Kitware.CMake Ninja-build.Ninja LLVM.LLVM` | CMake: `brew install cmake` |
+| | Windows | macOS (Apple Silicon) | Linux (x86_64) |
+|---|---|---|---|
+| Toolchain | [Node.js](https://nodejs.org/) 20+, [Rust](https://rustup.rs/) stable with the Visual Studio C++ build tools, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (ships with Windows 11) | Node.js 20+, Rust stable, Xcode Command Line Tools (`xcode-select --install`) | Node.js 20+, Rust stable, WebKitGTK 4.1, PipeWire and D-Bus development packages ([list](docs/DEVELOPMENT.md#linux-x86_64)) |
+| Native build tools | CMake, Ninja, LLVM: `winget install Kitware.CMake Ninja-build.Ninja LLVM.LLVM` | CMake: `brew install cmake` | CMake and clang from your package manager |
 
 ```bash
 git clone https://github.com/naxhq/NexQ.git
@@ -321,7 +327,7 @@ npm install
 npx tauri dev          # run the full app with hot reload
 ```
 
-On macOS, run `source scripts/macos-env.sh` in that shell first (`./build-mac.sh` does it for you).
+On macOS, run `source scripts/macos-env.sh` in that shell first (`./build-mac.sh` does it for you). On Linux, run `source scripts/linux-env.sh` (`./build-linux.sh` does it for you).
 
 | Task | Command |
 |---|---|
@@ -331,6 +337,7 @@ On macOS, run `source scripts/macos-env.sh` in that shell first (`./build-mac.sh
 | Production frontend build | `npm run build` |
 | Windows installer | `npx tauri build` |
 | macOS app and dmg | `./build-mac.sh` |
+| Linux deb, rpm and AppImage | `./build-linux.sh` |
 
 Setup details, debugging and logs are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). How the pieces fit together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

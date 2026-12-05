@@ -341,6 +341,8 @@ NexQ stores all data in the app data directory:
 
 On macOS: `~/Library/Application Support/com.nexq.app/`
 
+On Linux: `~/.local/share/com.nexq.app/`
+
 This includes:
 - SQLite database `nexq.db` (workspaces, meetings, transcripts, chats, notes, AI interactions)
 - `nexq-before-workspaces.db`, a safety copy made once when you first upgraded to workspaces. It is deleted after 14 days ([details](workspaces.md#what-happens-when-you-upgrade))
@@ -386,9 +388,9 @@ NexQ (v2.27 and later) writes a log file on your computer. It records what the a
 
 Click **Open log folder** in the same section, then drag `nexq.log` into the bug report. The folder is:
 
-| Windows | macOS |
-|---|---|
-| `%LOCALAPPDATA%\com.nexq.app\logs\` | `~/Library/Logs/com.nexq.app/` |
+| Windows | macOS | Linux |
+|---|---|---|
+| `%LOCALAPPDATA%\com.nexq.app\logs\` | `~/Library/Logs/com.nexq.app/` | `~/.local/share/com.nexq.app/logs/` |
 
 Older logs are kept as `nexq.1.log` to `nexq.4.log`; the folder never grows past about 20 MB.
 
