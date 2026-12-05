@@ -221,8 +221,8 @@ export function DeepgramAdvancedSettings() {
       </SettingRow>
 
       {isFlux && (
-        <div className="bg-info/5 px-1">
-          <p className="ui-body text-foreground/90">{t("deepgram.flux.main")}</p>
+        <div className="rounded-lg border border-info/20 bg-info/5 px-3 py-2">
+          <p className="text-xs text-foreground/90">{t("deepgram.flux.main")}</p>
           <p className="ui-meta mt-1 text-muted-foreground/80">{t("deepgram.flux.caveat")}</p>
         </div>
       )}

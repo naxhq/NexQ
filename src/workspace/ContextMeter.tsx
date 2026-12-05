@@ -86,7 +86,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       aria-label={t("contextMeter.label")}
       data-context-card
       data-highlighted={flash || undefined}
-      className={cn("space-y-2 rounded-lg outline-none", flash && "ui-context-flash")}
+      className={cn("-m-2 space-y-2 rounded-lg p-2 outline-none", flash && "ui-context-flash")}
     >
       <h3 className="ui-section text-foreground">{t("contextMeter.title")}</h3>
       <IndexingNote workspaceId={workspaceId} />
