@@ -1,0 +1,77 @@
+# Question detection word lists for German. See docs/contributing-question-detection.md.
+# Every entry is lowercase with a straight apostrophe (the typographic one is made straight before matching).
+
+code = "de"
+name = "German"
+status = "preview"
+
+# Words or opening phrases that start a question without a question mark.
+starters = [
+  # Question words
+  "was", "warum", "wieso", "weshalb", "wann", "wo", "woher", "wohin", "wer", "wen", "wem", "wessen",
+  "wie", "wieviel", "wieviele", "welche", "welcher", "welches", "welchen", "welchem",
+  "womit", "wofür", "worüber", "wozu", "woran", "worauf", "wodurch",
+  # Verb first
+  "kann", "kannst", "können", "könnt", "könnte", "könntest", "könnten", "könntet",
+  "würde", "würdest", "würden", "würdet",
+  "ist", "bist", "sind", "seid", "war", "waren", "wird", "werden", "wirst",
+  "darf", "dürfen", "soll", "sollen", "sollte", "sollten", "müssen", "musst",
+  "möchten", "möchtest", "willst", "wollen",
+  "gibt es", "gab es", "gibt's",
+  "haben sie", "hast du", "habt ihr", "haben wir", "hatten sie", "hattest du",
+  "kennen sie", "kennst du", "wissen sie", "weißt du", "weisst du",
+  # Requests
+  "erzählen", "erzähl", "beschreiben", "beschreibe", "beschreib", "erklären", "erkläre", "erklär",
+  "nennen", "nenne", "nenn", "zeigen", "zeige", "zeig",
+  "sagen sie", "sag mir", "sag mal",
+]
+
+# Interview prompts, matched wherever they stand in the sentence.
+patterns = [
+  "erzählen sie", "erzähl mir", "erzählen sie mir von", "berichten sie von", "schildern sie",
+  "beschreiben sie", "beschreib mir", "erklären sie", "erkläre mir", "nennen sie ein beispiel",
+  "geben sie ein beispiel", "gib mir ein beispiel", "haben sie erfahrung mit", "hast du erfahrung mit",
+  "was würden sie", "was würdest du", "wie würden sie", "wie würdest du",
+  "wie gehen sie mit", "wie gehst du mit", "wie gehen sie vor", "wie haben sie",
+  "führen sie mich durch", "sprechen sie über", "sagen sie mir", "sagen sie mal",
+  "was ist ihre erfahrung", "was ist deine erfahrung", "was ist ihr ansatz", "was ist dein ansatz",
+  "erinnern sie sich an", "beschreiben sie eine situation",
+]
+
+# Phrases where a question word means "any" or "no matter"; a line that has one is not read by its starter.
+not_questions = [
+  "was auch immer", "wie auch immer", "wer auch immer", "wo auch immer", "wann auch immer",
+  "egal was", "egal wie", "egal wer", "egal wo", "egal wann", "so was",
+  "wie gesagt", "wie bereits", "wie immer", "wie folgt", "wie gewohnt", "wie besprochen",
+  "wie schön", "wie toll", "wie schade",
+]
+
+# A tag on its own ("Right?") asks nothing the AI could answer.
+tags = [
+  "oder", "ne", "gell", "ja", "nein", "genau", "stimmt", "stimmt's", "richtig", "verstanden", "klar",
+  "nicht wahr", "wirklich", "echt", "aha", "ach so", "ok", "okay",
+]
+
+# Words that can come before a tag or a question ("So, right?", "So how ...").
+lead_ins = [
+  "und", "also", "aber", "ja", "nein", "ok", "okay", "dann", "nun", "gut", "na", "ähm", "äh"
+]
+
+# The most frequent words of the language, one word each. Used only to keep entries of other packs out of the
+# Auto set when this language reads them as ordinary words.
+common_words = [
+  "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines", "und", "oder",
+  "aber", "doch", "nicht", "kein", "keine", "keinen", "ich", "du", "er", "sie", "es", "wir", "ihr", "mich",
+  "dich", "ihn", "uns", "euch", "mir", "dir", "ihm", "ihnen", "mein", "meine", "dein", "deine", "sein", "seine",
+  "unser", "ist", "sind", "war", "waren", "bin", "bist", "seid", "wird", "werden", "wurde", "wurden", "hat",
+  "haben", "hatte", "hatten", "habe", "hast", "kann", "können", "konnte", "muss", "müssen", "soll", "sollen",
+  "will", "wollen", "darf", "gibt", "geht", "gehen", "kommt", "kommen", "macht", "machen", "sagt", "sagen",
+  "sehen", "sieht", "weiß", "wissen", "ja", "nein", "auch", "noch", "schon", "nur", "sehr", "mehr", "immer",
+  "wieder", "dann", "denn", "weil", "wenn", "dass", "ob", "als", "wie", "was", "wer", "wo", "wann", "warum",
+  "wieso", "welche", "welcher", "welches", "in", "im", "an", "am", "auf", "aus", "bei", "mit", "nach", "von",
+  "vom", "zu", "zum", "zur", "für", "über", "unter", "vor", "durch", "gegen", "ohne", "um", "bis", "hier", "da",
+  "dort", "jetzt", "heute", "gut", "schön", "neu", "alt", "groß", "klein", "viel", "viele", "alle", "alles",
+  "etwas", "nichts", "man", "so", "also", "danke", "bitte", "ganz", "gar", "mal", "eben", "nun", "dazu",
+  "damit", "dabei", "davon", "dafür", "jahr", "zeit", "tag", "mensch", "leute", "frau", "mann", "kind", "haus",
+  "welt", "land", "stadt", "arbeit",
+]

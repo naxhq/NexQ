@@ -1,0 +1,73 @@
+# Question detection word lists for English. See docs/contributing-question-detection.md.
+# Every entry is lowercase with a straight apostrophe (the typographic one is made straight before matching).
+
+code = "en"
+name = "English"
+status = "stable"
+
+# Words or opening phrases that start a question without a question mark.
+starters = [
+  "what", "why", "how", "when", "where", "who", "which",
+  "can", "could", "would", "should",
+  "do", "does", "is", "are", "will", "have", "has",
+  "tell",
+]
+
+# Interview prompts, matched wherever they stand in the sentence.
+patterns = [
+  "walk me through",
+  "describe a time",
+  "tell me about",
+  "what would you do",
+  "how do you handle",
+  "give me an example",
+  "explain how",
+  "what's your experience with",
+  "what is your experience with",
+  "can you walk me through",
+  "can you describe",
+  "can you explain",
+  "can you tell me",
+  "talk about a time",
+  "share an example",
+  "how would you",
+  "how have you",
+  "what approach would you",
+  "what's your approach to",
+  "what is your approach to",
+]
+
+# Phrases where a question word means "any" or "no matter"; a line that has one is not read by its starter.
+not_questions = []
+
+# A tag on its own ("Right?") asks nothing the AI could answer.
+tags = [
+  "right", "okay", "ok", "yeah", "yep", "yes", "no", "nope", "sure", "correct", "true", "really",
+  "agreed", "alright", "all right", "huh", "hmm", "hm", "eh", "see", "you see", "you know",
+  "isn't it", "sorry", "pardon", "hello", "cool", "good",
+]
+
+# Words that can come before a tag or a question ("So, right?", "So how ...").
+lead_ins = [
+  "and", "so", "but", "well", "oh", "um", "uh", "okay", "ok", "yeah", "yes", "no",
+]
+
+# The most frequent words of the language, one word each. Used only to keep entries of other packs out of the
+# Auto set when this language reads them as ordinary words.
+common_words = [
+  "a", "about", "above", "after", "again", "all", "also", "always", "am", "an", "and", "another", "any", "are",
+  "around", "as", "ask", "at", "away", "back", "bad", "be", "because", "been", "before", "best", "better",
+  "big", "but", "by", "call", "came", "can", "cite", "come", "comment", "could", "dame", "day", "describe",
+  "did", "die", "dime", "do", "does", "done", "down", "each", "end", "even", "every", "far", "fast", "find",
+  "first", "for", "from", "get", "gift", "give", "go", "going", "good", "got", "great", "had", "has", "hat",
+  "have", "hay", "he", "hell", "help", "her", "here", "high", "him", "his", "how", "i", "if", "in", "into",
+  "is", "it", "its", "just", "keep", "kind", "know", "last", "let", "like", "list", "little", "long", "look",
+  "made", "make", "man", "many", "may", "me", "men", "mist", "more", "most", "much", "must", "my", "need",
+  "never", "new", "no", "not", "now", "of", "off", "old", "on", "one", "only", "or", "other", "our", "out",
+  "over", "own", "part", "pass", "people", "place", "pour", "put", "rat", "right", "said", "same", "say", "see",
+  "set", "she", "should", "show", "small", "so", "some", "son", "still", "such", "take", "tell", "than", "that",
+  "the", "their", "them", "then", "there", "these", "they", "thing", "think", "this", "those", "through",
+  "time", "to", "too", "two", "under", "up", "us", "use", "very", "want", "war", "was", "way", "we", "well",
+  "went", "were", "what", "when", "where", "which", "while", "who", "why", "will", "with", "work", "would",
+  "yes", "yet", "you", "your",
+]

@@ -1,0 +1,75 @@
+# Question detection word lists for Spanish. See docs/contributing-question-detection.md.
+# Every entry is lowercase with a straight apostrophe (the typographic one is made straight before matching).
+
+code = "es"
+name = "Spanish"
+status = "preview"
+
+# Words or opening phrases that start a question without a question mark.
+starters = [
+  # Question words (STT writes them with their accent)
+  "qué", "cómo", "cuándo", "dónde", "adónde", "quién", "quiénes", "cuál", "cuáles",
+  "cuánto", "cuánta", "cuántos", "cuántas", "por qué", "para qué",
+  "de qué", "en qué", "a qué", "con qué", "de dónde", "a quién", "con quién", "de quién",
+  "desde cuándo", "hasta cuándo", "por dónde",
+  # Verb first
+  "puedes", "pueden", "podrías", "podría", "podrían", "podemos", "puedo",
+  "sabes", "conoces", "crees", "piensas", "quieres", "prefieres", "tienes",
+  "tienes experiencia", "tiene experiencia", "tienen experiencia",
+  "has trabajado", "has usado", "has tenido", "ha trabajado", "ha usado", "ha tenido",
+  "hay algún", "hay alguna", "hay algo", "hay alguien",
+  # Requests
+  "cuéntame", "cuéntanos", "cuéntenme", "cuente", "háblame", "hábleme", "háblanos",
+  "describe", "descríbeme", "descríbame", "describa", "explica", "explique", "explícame", "explíqueme",
+  "dime", "dígame", "dinos", "menciona", "mencione", "comparte", "comparta", "muéstrame", "dame", "deme",
+]
+
+# Interview prompts, matched wherever they stand in the sentence.
+patterns = [
+  "cuéntame sobre", "cuéntame acerca de", "cuéntame de", "cuéntanos sobre", "cuéntame una vez",
+  "háblame de", "háblame sobre", "háblanos de", "hábleme de", "hábleme sobre",
+  "descríbeme una", "descríbame una", "describa una situación", "describe una situación",
+  "dame un ejemplo", "deme un ejemplo", "dime un ejemplo", "comparte un ejemplo", "comparta un ejemplo",
+  "explícame cómo", "explíqueme cómo", "guíame a través", "guíame por",
+  "cómo manejarías", "cómo manejas", "cómo resolverías", "cómo harías", "cómo abordarías",
+  "qué harías", "qué haría", "cuál es tu experiencia", "cuál es su experiencia",
+  "cuál es tu enfoque", "cuál es su enfoque", "tienes experiencia con", "tiene experiencia con",
+  "puedes explicar", "puedes describir", "puedes contarme", "puedes decirme", "podrías explicar",
+  "podrías describir", "podría explicar", "podría describir",
+]
+
+# Phrases where a question word means "any" or "no matter"; a line that has one is not read by its starter.
+not_questions = [
+  "lo que sea", "lo que quieras", "lo que quiera", "como sea", "cuando sea", "donde sea", "quien sea",
+  "sea lo que sea", "da igual", "no importa", "qué bien", "qué bueno", "qué lástima", "qué pena",
+  "qué genial",
+]
+
+# A tag on its own ("Right?") asks nothing the AI could answer.
+tags = [
+  "verdad", "cierto", "vale", "claro", "sí", "si", "no", "eh", "sabes", "entiendes", "entendido",
+  "en serio", "de verdad", "exacto", "correcto", "no es así", "no es verdad", "ok", "okay", "bueno",
+]
+
+# Words that can come before a tag or a question ("So, right?", "So how ...").
+lead_ins = [
+  "y", "pero", "bueno", "entonces", "pues", "vale", "oye", "ok", "okay", "sí", "no", "eh", "bien", "ah"
+]
+
+# The most frequent words of the language, one word each. Used only to keep entries of other packs out of the
+# Auto set when this language reads them as ordinary words.
+common_words = [
+  "el", "la", "los", "las", "un", "una", "unos", "unas", "y", "o", "pero", "que", "de", "del", "a", "al", "en",
+  "con", "por", "para", "sin", "sobre", "entre", "desde", "hasta", "hacia", "como", "cuando", "donde", "si",
+  "no", "sí", "ya", "muy", "más", "menos", "también", "tan", "tanto", "bien", "mal", "aquí", "allí", "ahora",
+  "hoy", "ayer", "siempre", "nunca", "todo", "todos", "toda", "todas", "nada", "algo", "alguien", "nadie",
+  "otro", "otra", "otros", "otras", "mismo", "misma", "este", "esta", "estos", "estas", "ese", "esa", "eso",
+  "esto", "aquel", "yo", "tú", "usted", "él", "ella", "nosotros", "ellos", "ellas", "me", "te", "se", "nos",
+  "le", "les", "lo", "mi", "mis", "tu", "tus", "su", "sus", "nuestro", "es", "son", "era", "eran", "fue",
+  "fueron", "ser", "estar", "está", "están", "estaba", "estoy", "estás", "hay", "había", "habrá", "he", "has",
+  "ha", "hemos", "han", "tiene", "tienen", "tenía", "tengo", "tienes", "puede", "pueden", "puedo", "hacer",
+  "hace", "hacen", "hago", "va", "van", "voy", "vas", "ir", "dice", "decir", "dijo", "ver", "veo", "vez", "dos",
+  "tres", "uno", "cosa", "cosas", "año", "años", "día", "días", "tiempo", "vida", "gente", "casa", "trabajo",
+  "parte", "forma", "caso", "lugar", "gracias", "favor", "claro", "bueno", "buena", "mucho", "mucha", "muchos",
+  "pocos", "poco", "solo", "así", "después", "antes", "entonces", "porque", "pues", "aunque", "mientras",
+]

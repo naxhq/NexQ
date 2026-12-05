@@ -1,0 +1,70 @@
+# Cases for the French question detection pack. One line per case: q or n, a tab, then the sentence.
+# q: a question the detector should find. n: a sentence it should leave alone (statements, tags, "whatever" phrases).
+# A case may hold several sentences; it counts as a question when any sentence is found. Lines starting with # are ignored.
+# Cases the detector gets wrong today are welcome: they are what makes the numbers honest.
+q	Pourquoi avez-vous postulé chez nous
+q	Comment gérez-vous le stress
+q	Qu'est-ce que vous avez fait
+q	Qu’est-ce que vous avez fait
+q	Est-ce que vous pouvez répéter
+q	Pouvez-vous expliquer ce choix
+q	Quelle est votre expérience avec Rust
+q	Où travailliez-vous avant
+q	Quand avez-vous commencé
+q	Combien de personnes dans l'équipe
+q	Avez-vous des questions
+q	Parlez-moi de votre dernier projet
+q	Racontez-moi une situation difficile
+q	Décrivez un échec
+q	Donnez-moi un exemple
+q	Y a-t-il un problème
+q	Avec qui travailliez-vous
+q	Pourquoi avez-vous quitté votre poste précédent ?
+q	Avez-vous déjà travaillé avec Kubernetes ?
+q	Pouvez-vous partager votre écran ?
+q	Qu'est-ce qui vous motive ?
+q	Où vous voyez-vous dans cinq ans ?
+q	C'est clair ?
+q	Comment feriez-vous pour réduire la latence
+q	Quelle est votre plus grande faiblesse
+q	Expliquez-moi comment fonctionne le cache
+q	Savez-vous comment se passe le déploiement
+q	Voulez-vous commencer par la démonstration
+q	Quel est votre rôle actuel
+q	Combien de temps cela a-t-il pris
+q	Pourriez-vous résumer votre parcours
+q	Dites-moi ce qui s'est passé
+q	J'aimerais en savoir plus sur votre dernier projet	known-miss
+q	Votre expérience avec les bases de données	known-miss
+q	Vous avez dirigé la migration, n'est-ce pas	known-miss
+q	Autre chose à ajouter	known-miss
+n	Quoi que vous disiez
+n	Qui que ce soit
+n	N'importe quoi
+n	Peu importe
+n	La réunion est terminée.
+n	Nous avons fini
+n	N'est-ce pas?
+n	D'accord?
+n	Hein?
+n	Tu vois?
+n	Pour quoi faire
+n	It was fine
+n	Merci d'être venus aujourd'hui.
+n	J'ai travaillé trois ans dans l'équipe paiements.
+n	Nous avons livré la fonctionnalité vendredi dernier.
+n	La compilation est de nouveau verte.
+n	Je pense que c'est un bon plan
+n	Bonjour à tous
+n	Je partage mon écran un instant
+n	Quoi qu'il arrive, on continue	known-miss
+n	Où que vous soyez, vous pouvez rejoindre
+n	Quel que soit le résultat, merci
+n	C'était une bonne décision
+n	Nous sommes d'accord
+n	À demain alors
+n	Comme prévu, la livraison est lundi
+n	Voilà, c'est tout pour aujourd'hui
+n	Que le meilleur gagne	known-miss
+n	Comment dire, c'est compliqué	known-miss
+n	Bien sûr
