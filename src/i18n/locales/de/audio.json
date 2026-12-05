@@ -108,7 +108,7 @@
   },
   "callout": {
     "title": "Zwei Arten der Nutzung.",
-    "body": "In Online-Meetings ist „Ich“ Ihr Mikrofon und „Andere“ der Ton von diesem PC (oder einer App). In Meetings vor Ort hört ein Mikrofon den Raum, und „Sprecher“ kann die Stimmen benennen."
+    "body": "In Online-Meetings ist „Ich“ Ihr Mikrofon und „Andere“ der Ton von diesem PC (oder einer App). In Meetings vor Ort hört ein Mikrofon den Raum, und „Sprecher und Personen“ kann die Stimmen benennen."
   },
   "provider": {
     "noFallback": "Keine Ersatz-STT-Engine verfügbar. Richten Sie zuerst einen API-Schlüssel ein oder laden Sie ein lokales Modell herunter.",

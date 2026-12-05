@@ -2,9 +2,9 @@
   "stt": {
     "speakers": {
       "label": "Distinguir hablantes remotos",
-      "description": "Ahora es un solo ajuste para todos los motores, en Audio y dispositivos, en Hablantes.",
-      "help": "Etiqueta a cada persona de la otra parte como Hablante 1, 2 y así sucesivamente. Se establece una vez para todos los motores, en Audio y dispositivos, en Hablantes.",
-      "open": "Abrir Audio y dispositivos"
+      "description": "Un solo ajuste para todos los motores, en la página Hablantes y personas.",
+      "help": "Etiqueta a cada persona de la otra parte como Hablante 1, 2 y así sucesivamente. Se establece una vez para todos los motores, en la página Hablantes y personas.",
+      "open": "Abrir Hablantes y personas"
     },
     "groqPrompt": {
       "label": "Prompt adicional (opcional)",

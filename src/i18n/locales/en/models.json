@@ -2,9 +2,9 @@
   "stt": {
     "speakers": {
       "label": "Tell remote speakers apart",
-      "description": "One setting for every engine now, in Audio & Devices, under Speakers.",
-      "help": "Labels each person on the other side as Speaker 1, 2 and so on. It is set once for all engines, in Audio & Devices, under Speakers.",
-      "open": "Open Audio & Devices"
+      "description": "One setting for every engine, on the Speakers & People page.",
+      "help": "Labels each person on the other side as Speaker 1, 2 and so on. It is set once for all engines, on the Speakers & People page.",
+      "open": "Open Speakers & People"
     },
     "groqPrompt": {
       "label": "Extra prompt (optional)",

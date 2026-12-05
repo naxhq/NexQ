@@ -122,11 +122,10 @@ describe("STT settings: help on every control (no allowlist)", () => {
     expectHelpOnEveryControl(container, {});
   });
 
-  it("Deepgram with the Advanced settings open, and with Flux", async () => {
+  it("Deepgram shows every row in one flat list, and with Flux", async () => {
     use("deepgram");
     const { container } = render(<STTSettings />);
     await settled();
-    await userEvent.click(screen.getByRole("button", { name: "Advanced Settings" }));
     await screen.findByText(/Keyterms come from your Vocabulary/);
     expect(screen.getByText("Dictation")).toBeInTheDocument();
     expectHelpOnEveryControl(container, {});
@@ -137,11 +136,12 @@ describe("STT settings: help on every control (no allowlist)", () => {
     expectHelpOnEveryControl(container, {});
   });
 
-  it("Deepgram shows the keyterms row with Advanced closed, and Edit vocabulary has hover help", async () => {
+  it("Deepgram has no Advanced Settings button, and Edit vocabulary has hover help", async () => {
     use("deepgram");
     const { container } = render(<STTSettings />);
     await settled();
-    expect(screen.queryByText("Dictation")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Advanced Settings" })).toBeNull();
+    expect(screen.getByText("Dictation")).toBeInTheDocument();
     await screen.findByText(/Keyterms come from your Vocabulary/);
     const edit = screen.getByRole("button", { name: "Edit vocabulary" });
     expect(edit).toHaveAttribute("data-has-tooltip");
@@ -210,7 +210,7 @@ describe("STT settings: axe", () => {
       use(provider);
       const { container } = render(<STTSettings />);
       await settled();
-      if (provider === "deepgram" || provider === "groq_whisper") {
+      if (provider === "groq_whisper") {
         await userEvent.click(screen.getByRole("button", { name: "Advanced Settings" }));
       }
       await expectNoAxeViolations(container);

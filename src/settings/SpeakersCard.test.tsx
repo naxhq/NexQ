@@ -60,8 +60,10 @@ vi.mock("../hooks/useModelDownload", () => ({
 
 import { SpeakersCard } from "./SpeakersCard";
 import { MeetingAudioSettings } from "./MeetingAudioSettings";
+import { SpeakersPeopleSettings } from "./SpeakersPeopleSettings";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { PEOPLE_SECTION_ID, SPEAKERS_CARD_ID } from "./settingsNav";
 
 const config = (themProvider: STTProviderType): MeetingAudioConfig => ({
   you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "deepgram" },
@@ -169,20 +171,43 @@ describe("SpeakersCard: the one place that switches speakers", () => {
   });
 });
 
-describe("Audio & Devices as a whole", () => {
-  it("every control has help and there are no accessibility violations", async () => {
-    useConfigStore.setState({ speakers: { enabled: true, localOnly: false, recognizePeople: false } });
-    const { container } = render(<MeetingAudioSettings />);
+describe("Speakers & People page", () => {
+  it("shows the Speakers card and the People section, with help on every control and no accessibility violations", async () => {
+    useConfigStore.setState({ speakers: { enabled: true, localOnly: false, recognizePeople: true } });
+    const { container } = render(<SpeakersPeopleSettings />);
     await screen.findByRole("switch", { name: "Tell speakers apart" });
-    await waitFor(() => expect(within(container).getAllByRole("radio").length).toBeGreaterThan(3));
+    expect(screen.getByRole("switch", { name: "Recognize people I've named" })).toBeChecked();
+    expect(await screen.findByTestId("people-section")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "People" })).toBeInTheDocument();
     expectHelpOnEveryControl(container, { allow: [/^Refresh/] });
     await expectNoAxeViolations(container);
   });
 
+  it("has the cards a link can scroll to", async () => {
+    useConfigStore.setState({ speakers: { enabled: true, localOnly: false, recognizePeople: true } });
+    const { container } = render(<SpeakersPeopleSettings />);
+    await screen.findByTestId("people-section");
+    expect(container.querySelector(`#${SPEAKERS_CARD_ID} [role="switch"]`)).not.toBeNull();
+    expect(container.querySelector(`#${PEOPLE_SECTION_ID} [data-testid="people-section"]`)).not.toBeNull();
+  });
+
   it("has exactly one speakers switch", async () => {
-    render(<MeetingAudioSettings />);
+    render(<SpeakersPeopleSettings />);
     await screen.findByRole("switch", { name: "Tell speakers apart" });
     expect(screen.queryAllByRole("switch", { name: /speakers? apart|diariz/i })).toHaveLength(1);
+  });
+});
+
+describe("Audio & Devices no longer holds the speakers", () => {
+  it("has no speakers switch, Speakers card or People section", async () => {
+    useConfigStore.setState({ speakers: { enabled: true, localOnly: false, recognizePeople: true } });
+    const { container } = render(<MeetingAudioSettings />);
+    await screen.findByRole("button", { name: "You speech-to-text provider" });
+    expect(screen.queryByRole("radio", { name: "Only on this PC" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Tell speakers apart" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Recognize people I've named" })).toBeNull();
+    expect(screen.queryByTestId("people-section")).toBeNull();
+    expectHelpOnEveryControl(container, { allow: [/^Refresh/] });
   });
 });
 

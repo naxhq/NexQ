@@ -2,9 +2,9 @@
   "stt": {
     "speakers": {
       "label": "Distinguer les intervenants distants",
-      "description": "Un seul réglage pour tous les moteurs, désormais dans Audio et appareils, sous Intervenants.",
-      "help": "Étiquette chaque personne de l'autre partie comme Intervenant 1, 2 et ainsi de suite. Il se règle une fois pour tous les moteurs, dans Audio et appareils, sous Intervenants.",
-      "open": "Ouvrir Audio et appareils"
+      "description": "Un seul réglage pour tous les moteurs, sur la page Intervenants et personnes.",
+      "help": "Étiquette chaque personne de l'autre partie comme Intervenant 1, 2 et ainsi de suite. Il se règle une fois pour tous les moteurs, sur la page Intervenants et personnes.",
+      "open": "Ouvrir Intervenants et personnes"
     },
     "groqPrompt": {
       "label": "Prompt supplémentaire (facultatif)",

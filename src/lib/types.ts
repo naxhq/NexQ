@@ -638,7 +638,7 @@ export interface DeepgramConfig {
 }
 
 /**
- * Telling the people on the other side apart (Settings > Audio & Devices > Speakers). Names voices on
+ * Telling the people on the other side apart (Settings > Speakers & People). Names voices on
  * Them / the Room as Speaker 1, 2, ...; You is always You. Off by default.
  */
 export interface SpeakersSetting {

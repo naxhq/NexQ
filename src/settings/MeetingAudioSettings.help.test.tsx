@@ -51,6 +51,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
 }));
 
 import { MeetingAudioSettings } from "./MeetingAudioSettings";
+import { SpeakersPeopleSettings } from "./SpeakersPeopleSettings";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
@@ -228,15 +229,15 @@ describe("Audio & Devices: help on every control and axe (no allowlist)", () => 
     await check(container);
   });
 
-  it("Speakers on, voice model on this PC", async () => {
+  it("Speakers & People page, Speakers on, voice model on this PC", async () => {
     useConfigStore.setState({ speakers: { enabled: true, localOnly: true, recognizePeople: false } });
-    const { container } = render(<MeetingAudioSettings />);
-    await settled();
+    const { container } = render(<SpeakersPeopleSettings />);
+    await screen.findByRole("switch", { name: "Tell speakers apart" });
     await check(container);
   });
 });
 
-describe("Audio & Devices: the Speakers card when the voice model status cannot be read", () => {
+describe("Speakers & People: the Speakers card when the voice model status cannot be read", () => {
   it("says so and offers Try again (with help), never 'Needs the  voice model'", async () => {
     ipc.speakerModel = "fail";
     useConfigStore.setState({
@@ -244,7 +245,7 @@ describe("Audio & Devices: the Speakers card when the voice model status cannot 
       speakerModelReady: false,
       meetingAudioConfig: audio({ them: { ...them, stt_provider: "parakeet_tdt", local_model_id: "parakeet-tdt-0.6b-v3-int8" } }),
     });
-    const { container } = render(<MeetingAudioSettings />);
+    const { container } = render(<SpeakersPeopleSettings />);
     const status = await screen.findByTestId("speakers-status");
     await waitFor(() => expect(status).toHaveTextContent("Couldn't check whether the voice model is on this PC."));
     expect(status.textContent).not.toMatch(/Needs the\s+voice model/);
@@ -272,7 +273,7 @@ describe("Audio & Devices: the placeholder is never saved before the saved confi
 
 describe("Audio & Devices: no title attribute", () => {
   it("none of the audio files uses one", () => {
-    for (const file of ["MeetingAudioSettings.tsx", "ThemListenTo.tsx", "SpeakersCard.tsx"]) {
+    for (const file of ["MeetingAudioSettings.tsx", "ThemListenTo.tsx", "SpeakersCard.tsx", "SpeakersPeopleSettings.tsx"]) {
       expect(findTitleAttributes(readFileSync(`src/settings/${file}`, "utf8")), file).toEqual([]);
     }
   });

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { GeneralSettings } from "./GeneralSettings";
@@ -27,6 +27,7 @@ import {
   Globe,
   SpellCheck,
   CalendarDays,
+  Users,
 } from "lucide-react";
 import { ContextStrategySettings } from "./ContextStrategySettings";
 import { AIActionsSettings } from "./AIActionsSettings";
@@ -37,12 +38,13 @@ import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
 import { VocabularySettings } from "./VocabularySettings";
 import { OtherAppsSettings } from "./OtherAppsSettings";
 import { CalendarSettings } from "./CalendarSettings";
+import { SpeakersPeopleSettings } from "./SpeakersPeopleSettings";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
 import { onOpenSettingsTab } from "./settingsNav";
 import { TruncatedText } from "../ui/TruncatedText";
 
-type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
+type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "speakers" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
 // ── Tab groups for sidebar (contextually organized, importance-ordered) ──
 interface TabItem {
@@ -62,6 +64,7 @@ const TAB_GROUPS: TabGroup[] = [
       { id: "meeting_audio", icon: <Headphones className="h-4 w-4" /> },
       { id: "vocabulary", icon: <SpellCheck className="h-4 w-4" /> },
       { id: "calendar", icon: <CalendarDays className="h-4 w-4" /> },
+      { id: "speakers", icon: <Users className="h-4 w-4" /> },
     ],
   },
   {
@@ -115,14 +118,28 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   useEffect(() => {
     useMeetingStore.setState({ settingsTab: null });
   }, []);
+  // The box that scrolls (the content area, or the panel in the small layout). It starts at the top on every tab.
+  const scrollRef = useRef<HTMLElement | null>(null);
+  // A link can name a card on the tab it opens: it is scrolled into view once the tab is drawn.
+  const [anchorRequest, setAnchorRequest] = useState<{ id: string; n: number } | null>(null);
   // A page can ask for another tab ("Edit vocabulary" on the Deepgram card).
   useEffect(
     () =>
-      onOpenSettingsTab((tab) => {
-        if (TAB_GROUPS.some((g) => g.items.some((i) => i.id === tab))) setActiveTab(tab as SettingsTab);
+      onOpenSettingsTab((tab, anchorId) => {
+        if (!TAB_GROUPS.some((g) => g.items.some((i) => i.id === tab))) return;
+        setActiveTab(tab as SettingsTab);
+        setAnchorRequest((prev) => (anchorId ? { id: anchorId, n: (prev?.n ?? 0) + 1 } : null));
       }),
     [],
   );
+  // Each tab keeps its own place: the scroll box is the same element for all of them, so without this a
+  // short tab opens scrolled to where the long one before it was. Then a named card is brought into view.
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    box.scrollTop = 0;
+    if (anchorRequest) box.querySelector(`[id="${anchorRequest.id}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeTab, anchorRequest]);
   const [isVisible, setIsVisible] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -175,6 +192,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
         return <VocabularySettings />;
       case "calendar":
         return <CalendarSettings />;
+      case "speakers":
+        return <SpeakersPeopleSettings />;
       case "llm":
         return <LLMSettings />;
       case "ai_actions":
@@ -298,7 +317,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           </div>
 
           {/* Tab Content */}
-          <div className="flex-1 overflow-y-auto p-5" role="tabpanel">
+          <div ref={scrollRef as React.RefObject<HTMLDivElement>} className="flex-1 overflow-y-auto p-5" role="tabpanel">
             <div key={activeTab} className="settings-content-enter">{renderTabContent()}</div>
           </div>
         </div>
@@ -386,7 +405,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
       </aside>
 
       {/* Content Area */}
-      <main className="flex-1 overflow-y-auto" role="tabpanel">
+      <main ref={scrollRef as React.RefObject<HTMLElement>} className="flex-1 overflow-y-auto" role="tabpanel">
         <div className={`mx-auto ${contentMaxW} px-8 py-8`}>
           {/* Section Heading */}
           <div className="mb-8">

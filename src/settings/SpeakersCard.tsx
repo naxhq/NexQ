@@ -20,7 +20,7 @@ function megabytes(bytes: number): string {
 type How = "best" | "local";
 
 /**
- * Audio & Devices > Speakers: the one place that decides whether voices on the other side (or in the
+ * Speakers & People > Speakers: the one place that decides whether voices on the other side (or in the
  * room) are told apart, and who does it. There is no second switch in the speech settings: this one
  * drives both Deepgram and the voice model on this PC.
  */
