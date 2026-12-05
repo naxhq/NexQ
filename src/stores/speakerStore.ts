@@ -77,6 +77,15 @@ function tellBackend(call: (ipc: typeof import("../lib/ipc")) => Promise<unknown
   import("../lib/ipc").then(call).catch(() => {});
 }
 
+/** Naming a speaker only matters to the backend when "Recognize people I've named" is on: with it off nothing is sent. */
+function tellBackendIfRecognizing(call: (ipc: typeof import("../lib/ipc")) => Promise<unknown>): void {
+  import("./configStore")
+    .then(({ useConfigStore }) => {
+      if (useConfigStore.getState().speakers?.recognizePeople) tellBackend(call);
+    })
+    .catch(() => {});
+}
+
 export const useSpeakerStore = create<SpeakerState>((set, get) => ({
   speakers: {},
   speakerOrder: [],
@@ -155,7 +164,7 @@ export const useSpeakerStore = create<SpeakerState>((set, get) => ({
         pendingNaming: s.pendingNaming === speakerId ? null : s.pendingNaming,
       };
     });
-    if (exists) tellBackend((ipc) => ipc.liveSpeakerNamed(speakerId, newName));
+    if (exists) tellBackendIfRecognizing((ipc) => ipc.liveSpeakerNamed(speakerId, newName));
   },
 
   applyMatch: (event) => {

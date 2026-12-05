@@ -13,6 +13,7 @@ vi.mock("../lib/ipc", () => ({
 }));
 
 import { useSpeakerStore } from "./speakerStore";
+import { useConfigStore } from "./configStore";
 
 const alice: LivePersonRef = { id: "p-alice", name: "Alice", color: "#112233", is_self: false };
 const bob: LivePersonRef = { id: "p-bob", name: "Bob", color: "#445566", is_self: false };
@@ -27,11 +28,18 @@ const match = (band: SpeakerPersonMatchedEvent["band"], person: LivePersonRef | 
 const speaker = (id = "them:S2") => useSpeakerStore.getState().speakers[id];
 const store = () => useSpeakerStore.getState();
 
+const initial = useConfigStore.getState();
+const recognize = (recognizePeople: boolean) => useConfigStore.setState({ speakers: { enabled: true, localOnly: false, recognizePeople } });
+
 beforeEach(() => {
   store().reset();
+  recognize(true);
   for (const fn of Object.values(ipc)) fn.mockClear();
 });
-afterEach(() => store().reset());
+afterEach(() => {
+  store().reset();
+  useConfigStore.setState({ speakers: initial.speakers });
+});
 
 describe("a live match names the speaker, as a match", () => {
   it("shows the person's name and color, and remembers what it replaced", () => {
@@ -98,6 +106,16 @@ describe("a name you typed is never touched", () => {
     expect(speaker().live_match).toBeUndefined();
     expect(speaker().typed).toBe(true);
     expect(speaker().color).toBe(before.color);
+  });
+
+  it("tells the backend nothing while Recognize people is off", async () => {
+    recognize(false);
+    store().ensureRemoteSpeaker("S2");
+    store().renameSpeaker("them:S2", "Dana");
+    expect(speaker().display_name).toBe("Dana");
+    // the call is made after a lazy import: give it every chance to happen
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(ipc.liveSpeakerNamed).not.toHaveBeenCalled();
   });
 
   it("does not tell the backend about a speaker that does not exist", () => {
