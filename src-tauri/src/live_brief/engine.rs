@@ -552,7 +552,7 @@ mod tests {
     }
 
     fn pass(id: &str, text: &str) -> Passage {
-        Passage { id: id.into(), title: format!("Doc {id}"), text: text.into(), start_ms: None }
+        Passage { id: id.into(), title: format!("Doc {id}"), text: text.into(), start_ms: None, sub_ref: None }
     }
 
     const GOOD: &str = r#"{"now":"Acme pricing","facts":[{"text":"Acme pays $1,200 per seat","source":"P1"},{"text":"Globex pays $900","source":"P1"}],"earlier":["Intro"]}"#;

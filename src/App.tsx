@@ -53,6 +53,7 @@ import { noteVocabularyDropped } from "./lib/vocabularyNotice";
 import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
 import { backendTextNow } from "./lib/backendMessage";
 import { usePostMeeting } from "./hooks/usePostMeeting";
+import { useWorkspaceOpenRequests } from "./launcher/useWorkspaceOpenRequests";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
 import { useJobs } from "./hooks/useJobs";
@@ -250,6 +251,9 @@ function App() {
       .catch(() => {});
     return () => { cancelled = true; unlisten?.(); };
   }, []);
+
+  // LAUNCHER window: a brief source or a chat answer asks to open a meeting, document or file
+  useWorkspaceOpenRequests(windowLabel === "launcher");
 
   // LAUNCHER window: summary, final title and export once a meeting ends
   usePostMeeting(windowLabel === "launcher");

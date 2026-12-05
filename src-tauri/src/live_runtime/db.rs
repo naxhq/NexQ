@@ -274,6 +274,7 @@ impl LiveDb {
                 title: p.title,
                 text: p.text,
                 start_ms: p.start_ms.and_then(|m| u64::try_from(m).ok()),
+                sub_ref: p.sub_ref,
             })
             .collect())
     }

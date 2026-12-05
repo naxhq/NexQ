@@ -23,7 +23,18 @@
   },
   "help": {
     "refresh": "Builds a fresh sheet from what was said and what the workspace knows about it.",
-    "briefOptions": "Brief options. Pause the brief, change its model and limit, or turn it off."
+    "briefOptions": "Brief options. Pause the brief, change its model and limit, or turn it off.",
+    "age": "When this sheet was made.",
+    "earlier": "Topics from earlier in this meeting. Live answers can use them too.",
+    "resume": "Continues the brief where it paused.",
+    "startAgain": "Starts the brief again for this meeting.",
+    "turnOn": "Turns the brief on for this workspace.",
+    "keepGoing": "Lets the brief use more tokens and carry on.",
+    "stop": "Pauses the brief. You can resume it later.",
+    "changeModel": "Opens the model and limit settings for the brief.",
+    "tryAgain": "Asks the model for the sheet again.",
+    "dismiss": "Hides this message.",
+    "done": "Closes the settings."
   },
   "capped": {
     "title": "Keep the brief going?",
@@ -53,7 +64,11 @@
     "earlier": "Earlier points ({{n}})",
     "stale": "Too old for answers. Refresh to use it again.",
     "fresh": "Answers use this brief while it is fresh.",
-    "openSource": "Open source: {{title}}"
+    "openSource": "Open source: {{title}}",
+    "now": "Now",
+    "factsHeading": "From your workspace",
+    "cut": "Cut short because it is very long. Open the source to read the rest.",
+    "cutLabel": "Cut short"
   },
   "dialog": {
     "title": "Brief settings"
@@ -63,5 +78,26 @@
     "seconds": "{{n}} s ago",
     "minutes": "{{n}} min ago",
     "hours": "{{n}} h ago"
+  },
+  "source": {
+    "kind": {
+      "meeting": "Meeting",
+      "document": "Document",
+      "folder": "Folder file",
+      "talkingPoint": "Talking point"
+    },
+    "kindAt": "{{kind}} at {{time}}",
+    "opens": {
+      "meetingAt": "Opens this meeting in the main window, at {{time}}.",
+      "meeting": "Opens this meeting in the main window.",
+      "document": "Opens this document in the Library.",
+      "file": "Shows this file from your folder in the main window.",
+      "folder": "Opens this folder in the Library.",
+      "talkingPoint": "Opens this talking point in the main window."
+    },
+    "opensStealth": "Hide from screen share is on, so the main window stays hidden. It is made ready there for later.",
+    "noTarget": "This source cannot be opened. NexQ did not keep where it came from.",
+    "label": "Source: {{title}}",
+    "readyToast": "Ready in the main window. Hide from screen share is on, so that window stays hidden."
   }
 }

@@ -23,7 +23,18 @@
   },
   "help": {
     "refresh": "Crea una hoja nueva con lo que se dijo y lo que el espacio de trabajo sabe del tema.",
-    "briefOptions": "Opciones del briefing. Pausa el briefing, cambia su modelo y límite, o desactívalo."
+    "briefOptions": "Opciones del briefing. Pausa el briefing, cambia su modelo y límite, o desactívalo.",
+    "age": "Cuándo se hizo esta hoja.",
+    "earlier": "Temas de antes en esta reunión. Las respuestas en vivo también pueden usarlos.",
+    "resume": "Continúa el briefing donde se detuvo.",
+    "startAgain": "Vuelve a iniciar el briefing para esta reunión.",
+    "turnOn": "Activa el briefing para este espacio de trabajo.",
+    "keepGoing": "Deja que el briefing use más tokens y siga.",
+    "stop": "Detiene el briefing. Puedes reanudarlo más tarde.",
+    "changeModel": "Abre los ajustes de modelo y límite del briefing.",
+    "tryAgain": "Vuelve a pedir la hoja al modelo.",
+    "dismiss": "Oculta este mensaje.",
+    "done": "Cierra los ajustes."
   },
   "capped": {
     "title": "¿Seguir con el briefing?",
@@ -53,7 +64,11 @@
     "earlier": "Puntos anteriores ({{n}})",
     "stale": "Demasiado antigua para las respuestas. Actualiza para volver a usarla.",
     "fresh": "Las respuestas usan este briefing mientras está reciente.",
-    "openSource": "Abrir fuente: {{title}}"
+    "openSource": "Abrir fuente: {{title}}",
+    "now": "Ahora",
+    "factsHeading": "De tu espacio de trabajo",
+    "cut": "Se acortó porque es muy largo. Abre la fuente para leer el resto.",
+    "cutLabel": "Acortado"
   },
   "dialog": {
     "title": "Configuración del briefing"
@@ -63,5 +78,26 @@
     "seconds": "hace {{n}} s",
     "minutes": "hace {{n}} min",
     "hours": "hace {{n}} h"
+  },
+  "source": {
+    "kind": {
+      "meeting": "Reunión",
+      "document": "Documento",
+      "folder": "Archivo de carpeta",
+      "talkingPoint": "Punto a tratar"
+    },
+    "kindAt": "{{kind}} en {{time}}",
+    "opens": {
+      "meetingAt": "Abre esta reunión en la ventana principal, en {{time}}.",
+      "meeting": "Abre esta reunión en la ventana principal.",
+      "document": "Abre este documento en la Biblioteca.",
+      "file": "Muestra este archivo de tu carpeta en la ventana principal.",
+      "folder": "Abre esta carpeta en la Biblioteca.",
+      "talkingPoint": "Abre este punto a tratar en la ventana principal."
+    },
+    "opensStealth": "«Ocultar al compartir pantalla» está activado, así que la ventana principal sigue oculta. Se deja lista allí para después.",
+    "noTarget": "Esta fuente no se puede abrir. NexQ no guardó de dónde venía.",
+    "label": "Fuente: {{title}}",
+    "readyToast": "Listo en la ventana principal. «Ocultar al compartir pantalla» está activado, así que esa ventana sigue oculta."
   }
 }

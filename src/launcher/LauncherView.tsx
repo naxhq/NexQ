@@ -20,7 +20,6 @@ import { WorkspaceActionsProvider } from "../workspace/WorkspaceActions";
 import { WorkspaceHome } from "../workspace/WorkspaceHome";
 import { SkipLinks, useRegionKeys } from "../workspace/regions";
 import { DatabaseProblemScreen } from "../workspace/DatabaseProblemScreen";
-import { handleOpenRequest, type OpenRequest } from "../workspace/openRequest";
 import type { AudioMode, AIScenario } from "../lib/types";
 import { SttSetupBlockedError } from "../lib/sttSetup";
 import { Settings, Radio } from "lucide-react";
@@ -62,23 +61,8 @@ export function LauncherView() {
   // What was chosen in the setup dialog while a meeting still runs: used when "End and start new" goes ahead.
   const pendingMeetingSetup = useRef<PendingSetup | null>(null);
 
-  // A brief source asks to open a meeting (raised in this window or the meeting window).
-  useEffect(() => {
-    const open = (d: OpenRequest | undefined) => void handleOpenRequest(d);
-    const local = (e: Event) => open((e as CustomEvent).detail);
-    window.addEventListener("nexq:workspace_open", local);
-    let off: (() => void) | undefined;
-    let gone = false;
-    void import("@tauri-apps/api/event")
-      .then(({ listen }) => listen<OpenRequest>("nexq:workspace_open", (e) => open(e.payload)))
-      .then((u) => (gone ? u() : (off = u)))
-      .catch(() => {});
-    return () => {
-      gone = true;
-      off?.();
-      window.removeEventListener("nexq:workspace_open", local);
-    };
-  }, []);
+  // A brief source or a chat answer asks to open something: `useWorkspaceOpenRequests` (App) listens for it,
+  // for the whole life of this window, not only while this view is on screen.
 
   useEffect(() => {
     // Opening the app never starts a meeting. One starts from a detected call (its policy decides),

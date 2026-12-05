@@ -277,35 +277,7 @@ button.ln-time:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
   .ln-page { padding-right: 0.5rem; }
 }
 
-/* -- Brief ------------------------------------------------------------------- */
-.lb-now { padding: 0.5rem 0.75rem 0.25rem; }
-.lb-now-text { font-size: 0.875rem; line-height: 1.35; font-weight: 650; text-wrap: balance; }
-.lb-age { font-size: 0.71875rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
-.lb-facts { list-style: none; padding: 0 0.75rem; margin: 0.25rem 0 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.lb-fact { font-size: 0.8125rem; line-height: 1.5; }
-.lb-fact-text { overflow-wrap: anywhere; }
-.lb-chip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  margin-top: 0.125rem;
-  padding: 0 0.4rem;
-  height: 1.25rem;
-  border-radius: 0.375rem;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--ui-field));
-  font-size: 0.71875rem;
-  color: hsl(var(--muted-foreground));
-  outline: none;
-}
-button.lb-chip { cursor: pointer; }
-button.lb-chip:hover { color: hsl(var(--foreground)); background: hsl(var(--ui-field-hover)); }
-.lb-chip:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
-.lb-earlier { margin: 0.5rem 0.75rem 0.75rem; font-size: 0.78125rem; color: hsl(var(--muted-foreground)); }
-.lb-earlier summary { cursor: pointer; font-weight: 500; outline: none; border-radius: 0.25rem; }
-.lb-earlier summary:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
-.lb-earlier ul { margin-top: 0.25rem; padding-left: 1rem; list-style: disc; display: flex; flex-direction: column; gap: 0.2rem; }
-.lb-uses { padding: 0 0.75rem 0.5rem; font-size: 0.71875rem; color: hsl(var(--muted-foreground)); }
+/* The brief's own styles are in src/live-brief/liveBrief.css. */
 
 @media (prefers-reduced-motion: reduce) {
   .ln-fresh, .ln-pill { animation: none; }

@@ -104,7 +104,7 @@ pub fn brief_passages(lang: Lang) -> Vec<SentPassage> {
     [a, b, c]
         .iter()
         .enumerate()
-        .map(|(i, t)| SentPassage { label: format!("P{}", i + 1), id: format!("doc:{}#0", i + 1), title: titles[i].to_string(), text: t.to_string(), start_ms: None })
+        .map(|(i, t)| SentPassage { label: format!("P{}", i + 1), id: format!("doc:{}#0", i + 1), title: titles[i].to_string(), text: t.to_string(), start_ms: None, sub_ref: None })
         .collect()
 }
 

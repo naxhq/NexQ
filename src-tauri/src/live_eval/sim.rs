@@ -208,7 +208,7 @@ fn passage_for(topic: usize, i: usize) -> Passage {
         text.push_str(&sent.join(" "));
         text.push_str(". ");
     }
-    Passage { id: format!("t{topic}p{i}"), title: format!("Doc {topic}-{i}"), text, start_ms: None }
+    Passage { id: format!("t{topic}p{i}"), title: format!("Doc {topic}-{i}"), text, start_ms: None, sub_ref: None }
 }
 
 /// `drift_every`: the index returns a slightly different top list every N
