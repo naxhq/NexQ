@@ -183,18 +183,19 @@ fn tidy_name(name: &str) -> String {
 }
 
 /// The name a saved line is shown under in text built for a prompt, an index or an export of
-/// the meeting. The same rule as the transcript view: a tagged remote voice goes by its
-/// `them:<tag>` name ("Erin", else "Speaker 1"); a diarized person by the speaker's saved name;
-/// every other line by its side ("You", "Them") or the speaker the user wrote on it.
+/// the meeting. The same rule as the transcript view (`remoteKeyOf` in `speakerLabels.ts`): a tagged
+/// remote voice goes by its `them:<tag>` name ("Erin", else "Speaker 1"); a tagged line of a diarized
+/// person (its speaker id is not "them") by that person's saved name, else "Speaker 1"; every other
+/// line by its speaker's saved name, or its side ("You", "Them"), or the speaker the user wrote on it.
 pub fn line_speaker(l: &EffectiveLine, names: &SpeakerNames) -> String {
     use super::meetings::{default_remote_speaker_name, remote_speaker_id};
     let named = |id: &str| names.get(id).map(|n| tidy_name(n)).filter(|n| !n.is_empty());
-    let tag = l.speaker_tag.as_deref().filter(|t| !t.is_empty());
+    let tag = l.speaker_tag.as_deref().filter(|t| !t.is_empty() && l.speaker != "User");
     let id = l.speaker_id.as_deref().filter(|i| !i.is_empty());
     if let Some(t) = tag {
-        return named(&remote_speaker_id(t))
-            .or_else(|| id.filter(|i| *i != "them").and_then(named))
-            .unwrap_or_else(|| default_remote_speaker_name(t));
+        let remote_voice = id.is_none_or(|i| i == "them");
+        let name = if remote_voice { named(&remote_speaker_id(t)) } else { id.and_then(named) };
+        return name.unwrap_or_else(|| default_remote_speaker_name(t));
     }
     if let Some(n) = id.and_then(named) {
         return n;
@@ -338,10 +339,12 @@ mod tests {
         assert_eq!(line_speaker(&line("Them", Some("them"), Some("S1")), &n), "Zed");
         assert_eq!(line_speaker(&line("Them", Some("them"), Some("S2")), &n), "Speaker 2");
         assert_eq!(line_speaker(&line("Them", None, Some("S1")), &n), "Zed");
-        // an in-person speaker by its saved name; the tag does not hide it when the voice has no name of its own
+        // a diarized person by the speaker's saved name, a tag on the line or not (the transcript view's rule)
         assert_eq!(line_speaker(&line("Them", Some("speaker_0"), None), &n), "Dana");
         assert_eq!(line_speaker(&line("Them", Some("speaker_0"), Some("S3")), &n), "Dana");
-        assert_eq!(line_speaker(&line("Them", Some("speaker_0"), Some("S1")), &n), "Zed");
+        assert_eq!(line_speaker(&line("Them", Some("speaker_0"), Some("S1")), &n), "Dana");
+        assert_eq!(line_speaker(&line("Them", Some("speaker_9"), Some("S2")), &n), "Speaker 2");
+        assert_eq!(line_speaker(&line("User", Some("you"), Some("S1")), &n), "You", "a tag never renames the mic side");
         assert_eq!(line_speaker(&line("Them", Some("speaker_9"), None), &n), "Them");
         // the built-in sides, the older "Interviewer", a speaker the user wrote on the line
         assert_eq!(line_speaker(&line("User", Some("you"), None), &n), "You");
