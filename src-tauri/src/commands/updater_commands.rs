@@ -95,12 +95,28 @@ fn build_updater(app: &AppHandle, installer_arg: Option<&str>) -> tauri_plugin_u
 pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, UserError> {
     let updater = build_updater(&app, None).map_err(|e| UserError::because("update.setupFailed", e))?;
 
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| UserError::because("update.checkFailed", e))?;
+    let update = match updater.check().await {
+        Ok(update) => update,
+        Err(e) if no_update_entry_for_this_install(&e) => {
+            log::info!("A newer version exists, but this install has no update entry: {e}");
+            None
+        }
+        Err(e) => return Err(UserError::because("update.checkFailed", e)),
+    };
 
     Ok(update.as_ref().map(UpdateInfo::from_update))
+}
+
+/// On Linux only the AppImage updates itself: latest.json has an entry for it and none for a
+/// `.deb` or `.rpm` install, which is updated by installing the newer package. For such an
+/// install a newer release reads as "nothing to install", not as a failed check. Everywhere
+/// else a missing entry stays an error.
+fn no_update_entry_for_this_install(e: &tauri_plugin_updater::Error) -> bool {
+    cfg!(target_os = "linux")
+        && matches!(
+            e,
+            tauri_plugin_updater::Error::TargetNotFound(_) | tauri_plugin_updater::Error::TargetsNotFound(_)
+        )
 }
 
 /// Download the latest update in the background and keep the bytes in
@@ -130,11 +146,12 @@ pub async fn download_update(
 
 async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<UpdateInfo, UserError> {
     let updater = build_updater(app, None).map_err(|e| UserError::because("update.setupFailed", e))?;
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| UserError::because("update.checkFailed", e))?
-        .ok_or_else(|| UserError::new("update.none"))?;
+    let update = match updater.check().await {
+        Ok(update) => update,
+        Err(e) if no_update_entry_for_this_install(&e) => None,
+        Err(e) => return Err(UserError::because("update.checkFailed", e)),
+    }
+    .ok_or_else(|| UserError::new("update.none"))?;
     let info = UpdateInfo::from_update(&update);
 
     // Already downloaded this version — nothing to do.
@@ -398,7 +415,18 @@ fn skipped_version(app: &AppHandle) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_post_update_quit, quit_action, QuitAction, POST_UPDATE_QUIT_ARG};
+    use super::{is_post_update_quit, no_update_entry_for_this_install, quit_action, QuitAction, POST_UPDATE_QUIT_ARG};
+
+    #[test]
+    fn a_missing_update_entry_is_only_no_update_on_linux() {
+        use tauri_plugin_updater::Error;
+        let missing = [Error::TargetNotFound("linux-x86_64".into()), Error::TargetsNotFound(vec!["linux-x86_64-deb".into()])];
+        for e in &missing {
+            assert_eq!(no_update_entry_for_this_install(e), cfg!(target_os = "linux"));
+        }
+        // Any other failure of the check is still a failure.
+        assert!(!no_update_entry_for_this_install(&Error::UnsupportedOs));
+    }
 
     #[test]
     fn relaunch_after_install_on_quit_is_recognised() {
