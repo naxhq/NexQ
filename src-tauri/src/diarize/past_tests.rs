@@ -170,10 +170,40 @@ fn an_import_with_one_speaker_gets_two_and_the_old_transcript_is_kept() {
     assert_eq!(tag_list(&host, &base), [s("S1"), s("S1"), s("S1"), s("S1")]);
     transcript_versions::set_active(&host.db.lock().unwrap(), "m1", &base).unwrap();
     assert_eq!(transcript_versions::active_id(&host.db.lock().unwrap(), "m1"), Some(base.clone()));
-    // The rows: two speakers; the lone "Speaker" is a number now.
+    // The rows follow the version in use: back to the first transcript the lone "Speaker" is as it was and the
+    // empty row of the second speaker is gone; forward again, the two speakers are back.
+    assert_eq!(names(&host), [("them:S1".into(), "Speaker".into())]);
+    transcript_versions::set_active(&host.db.lock().unwrap(), "m1", &found.id).unwrap();
     assert_eq!(names(&host), [("them:S1".into(), "Speaker 1".into()), ("them:S2".into(), "Speaker 2".into())]);
     let outcome = host.finished.lock().unwrap().pop().unwrap();
     assert_eq!((outcome.kind, outcome.speakers, outcome.lines), (Kind::NewVersion, 2, 2));
+}
+
+#[test]
+fn going_back_to_the_first_transcript_keeps_what_the_person_named() {
+    let host = FakeHost::new(mixed(two_voice_audio()), false);
+    let base = meeting(&host, "revert-named", "import", "online", &four_lines(Some("S1")));
+    row(&host, "them:S1", "Speaker");
+    run(&host).unwrap();
+    let found = new_version(&host);
+    // The person names the second speaker in the new transcript.
+    host.db.lock().unwrap().execute("UPDATE meeting_speakers SET display_name = 'Dana' WHERE speaker_id = 'them:S2'", []).unwrap();
+    transcript_versions::set_active(&host.db.lock().unwrap(), "m1", &base).unwrap();
+    assert_eq!(names(&host), [("them:S1".into(), "Speaker".into()), ("them:S2".into(), "Dana".into())], "a named speaker is never dropped");
+    // A switch between versions this job did not make leaves the rows alone.
+    let other = transcript_versions::add_copy(
+        &host.db.lock().unwrap(),
+        &NewVersion { meeting_id: "m1", label: "Again", provider: Some("whisper"), model: None, language: None },
+        &base,
+        false,
+        &HashMap::new(),
+    )
+    .unwrap();
+    transcript_versions::set_active(&host.db.lock().unwrap(), "m1", &other).unwrap();
+    host.db.lock().unwrap().execute("UPDATE meeting_speakers SET display_name = 'Speaker 1' WHERE speaker_id = 'them:S1'", []).unwrap();
+    transcript_versions::set_active(&host.db.lock().unwrap(), "m1", &base).unwrap();
+    assert_eq!(names(&host)[0], ("them:S1".into(), "Speaker 1".into()));
+    let _ = found;
 }
 
 #[test]
