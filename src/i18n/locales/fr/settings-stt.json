@@ -259,7 +259,13 @@
       "label": "Modèle",
       "help": "Le modèle Deepgram qui vous transcrit. Les modèles récents sont plus précis et certains coûtent un peu plus ; les modèles Flux repèrent aussi quand un intervenant a fini.",
       "default": "Nova 3",
-      "option": "{{description}} · {{price}}",
+      "tier": {
+        "latest": "Récent",
+        "flux": "Flux",
+        "standard": "Standard",
+        "economy": "Économique",
+        "whisper": "Whisper"
+      },
       "desc": {
         "nova-3": "Meilleure précision, dernier modèle",
         "flux-general-en": "Repère la fin de parole d'un intervenant, la réponse automatique répond donc aussitôt (anglais)",
@@ -318,10 +324,6 @@
         "slow": "2000 ms (lent)",
         "ms": "{{value}} ms"
       }
-    },
-    "advanced": {
-      "show": "Paramètres avancés",
-      "help": "Affiche ou masque les options Deepgram rarement utiles."
     },
     "numerals": {
       "label": "Chiffres",

@@ -257,7 +257,13 @@
       "label": "モデル",
       "help": "自分の音声を文字起こしするDeepgramのモデルです。新しいモデルほど高精度で、やや高価なものもあります。Fluxモデルは、話者が話し終えたことも検知します。",
       "default": "Nova 3",
-      "option": "{{description}} · {{price}}",
+      "tier": {
+        "latest": "最新",
+        "flux": "Flux",
+        "standard": "標準",
+        "economy": "低価格",
+        "whisper": "Whisper"
+      },
       "desc": {
         "nova-3": "最高の精度、最新モデル",
         "flux-general-en": "話者が話し終えたことを認識するため、自動回答がすぐに返信します（英語）",
@@ -316,10 +322,6 @@
         "slow": "2000ms（低速）",
         "ms": "{{value}}ms"
       }
-    },
-    "advanced": {
-      "show": "詳細設定",
-      "help": "あまり必要のないDeepgramのオプションを表示または非表示にします。"
     },
     "numerals": {
       "label": "数字表記",

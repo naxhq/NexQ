@@ -108,7 +108,7 @@
   },
   "callout": {
     "title": "Two ways to use it.",
-    "body": "In online meetings, You is your microphone and Them is the sound from this PC (or one app). In in-person meetings, one microphone hears the room, and Speakers can name the voices."
+    "body": "In online meetings, You is your microphone and Them is the sound from this PC (or one app). In in-person meetings, one microphone hears the room, and Speakers & People can name the voices."
   },
   "provider": {
     "noFallback": "No fallback STT engine available. Configure an API key or download a local model first.",

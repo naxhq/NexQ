@@ -140,7 +140,7 @@ Each card in **Settings > Audio & Devices** has a **Language** menu. It starts o
 
 ## Speakers
 
-**Settings > Audio & Devices > Speakers** has the switch **Tell speakers apart** (off by default). A second switch under it, [Recognize people I've named](#recognize-people), is off by default too. It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
+**Settings > Speakers & People** (in the Meeting group, right after Calendar) has a **Speakers** card with the switch **Tell speakers apart** (off by default). A second switch under it, [Recognize people I've named](#recognize-people), is off by default too. It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
 
 Under the switch, **How** picks who does the work:
 
@@ -200,7 +200,7 @@ In an in-person meeting, a speaker whose voice matches yours is shown as **You**
 
 In **People**, **You** is listed first with its own quality bar (it grows with each online meeting you were heard in). You can't rename, merge or forget it on its own. **Forget everyone** removes it too, and NexQ learns it again from your next online meeting. NexQ learns and uses it only while **Recognize people I've named** is on.
 
-**Settings > Audio & Devices > People** lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
+**Settings > Speakers & People**, under the Speakers card, has a **People** section. It lists everyone NexQ remembers, with their meetings, when they were last heard and how well their voice is known. You can rename a person, merge two entries that are the same person, see their meetings, forget one person, or **Forget everyone**. Turning the switch off keeps what is remembered and asks whether to forget it too.
 
 What is stored, and where:
 

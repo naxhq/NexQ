@@ -2,9 +2,9 @@
   "stt": {
     "speakers": {
       "label": "Distinguir falantes remotos",
-      "description": "Agora é uma única configuração para todos os mecanismos, em Áudio e dispositivos, em Falantes.",
-      "help": "Identifica cada pessoa do outro lado como Falante 1, 2 e assim por diante. É definido uma só vez para todos os mecanismos, em Áudio e dispositivos, em Falantes.",
-      "open": "Abrir Áudio e dispositivos"
+      "description": "Uma única configuração para todos os mecanismos, na página Falantes e pessoas.",
+      "help": "Identifica cada pessoa do outro lado como Falante 1, 2 e assim por diante. É definido uma só vez para todos os mecanismos, na página Falantes e pessoas.",
+      "open": "Abrir Falantes e pessoas"
     },
     "groqPrompt": {
       "label": "Prompt extra (opcional)",

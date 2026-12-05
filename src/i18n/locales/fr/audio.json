@@ -108,7 +108,7 @@
   },
   "callout": {
     "title": "Deux façons de l'utiliser.",
-    "body": "Dans les réunions en ligne, « Vous » correspond à votre microphone et « Autres » au son de ce PC (ou d'une application). Dans les réunions en présentiel, un microphone capte la salle, et la fonction Intervenants peut nommer les voix."
+    "body": "Dans les réunions en ligne, « Vous » correspond à votre microphone et « Autres » au son de ce PC (ou d'une application). Dans les réunions en présentiel, un microphone capte la salle, et la page Intervenants et personnes peut nommer les voix."
   },
   "provider": {
     "noFallback": "Aucun moteur STT de secours disponible. Configurez d'abord une clé d'API ou téléchargez un modèle local.",

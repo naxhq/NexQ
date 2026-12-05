@@ -108,7 +108,7 @@
   },
   "callout": {
     "title": "Duas formas de usar.",
-    "body": "Em reuniões online, \"Você\" é o seu microfone e \"Outros\" é o som deste PC (ou de um aplicativo). Em reuniões presenciais, um microfone ouve a sala e a opção Falantes pode nomear as vozes."
+    "body": "Em reuniões online, \"Você\" é o seu microfone e \"Outros\" é o som deste PC (ou de um aplicativo). Em reuniões presenciais, um microfone ouve a sala e a página Falantes e pessoas pode nomear as vozes."
   },
   "provider": {
     "noFallback": "Nenhum mecanismo de STT de reserva disponível. Configure uma chave de API ou baixe um modelo local primeiro.",

@@ -230,7 +230,7 @@ function PersonRow({ person, others, onChanged }: PersonRowProps) {
 }
 
 /**
- * Audio & Devices > People: the people NexQ remembers by voice. Shown when "Recognize people I've named"
+ * Speakers & People > People: the people NexQ remembers by voice. Shown when "Recognize people I've named"
  * is on, or while anybody is still remembered (so they can be forgotten after it is switched off).
  */
 export function PeopleSection() {

@@ -4,16 +4,30 @@
 
 const EVENT = "nexq:settings-tab";
 
-/** Ask the open Settings to show another tab ("vocabulary", "meeting_audio", ...). */
-export function openSettingsTab(tab: string): void {
-  window.dispatchEvent(new CustomEvent<string>(EVENT, { detail: tab }));
+/** Ids on the Speakers & People page that links from other pages scroll to: openSettingsTab("speakers", SPEAKERS_CARD_ID). */
+export const SPEAKERS_CARD_ID = "settings-speakers-card";
+export const PEOPLE_SECTION_ID = "settings-people-section";
+
+interface TabRequest {
+  tab: string;
+  anchor?: string;
 }
 
-/** Calls `onTab` whenever a page asks for a tab. Returns the function that stops listening. */
-export function onOpenSettingsTab(onTab: (tab: string) => void): () => void {
+/**
+ * Ask the open Settings to show another tab ("vocabulary", "speakers", ...). `anchorId` is the id of an
+ * element on that tab (a card) to scroll into view once the tab is drawn; without it the tab opens at the top.
+ */
+export function openSettingsTab(tab: string, anchorId?: string): void {
+  window.dispatchEvent(new CustomEvent<TabRequest>(EVENT, { detail: { tab, anchor: anchorId } }));
+}
+
+/** Calls `onTab` (with the anchor id, if any) whenever a page asks for a tab. Returns the function that stops listening. */
+export function onOpenSettingsTab(onTab: (tab: string, anchorId?: string) => void): () => void {
   const handler = (event: Event) => {
-    const tab = (event as CustomEvent<string>).detail;
-    if (typeof tab === "string" && tab) onTab(tab);
+    const detail = (event as CustomEvent<TabRequest | undefined>).detail;
+    if (detail && typeof detail.tab === "string" && detail.tab) {
+      onTab(detail.tab, typeof detail.anchor === "string" && detail.anchor ? detail.anchor : undefined);
+    }
   };
   window.addEventListener(EVENT, handler);
   return () => window.removeEventListener(EVENT, handler);

@@ -21,7 +21,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
 import { KeytermsFromVocabularyRow } from "./KeytermsFromVocabularyRow";
 import { SpeakersLinkRow } from "./SpeakersLinkRow";
 import { GroqExtraPrompt } from "./GroqExtraPrompt";
-import { onOpenSettingsTab, openSettingsTab } from "./settingsNav";
+import { onOpenSettingsTab, openSettingsTab, SPEAKERS_CARD_ID } from "./settingsNav";
 import { DEEPGRAM_PRESETS, configMatchesPreset } from "./STTSettings";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
 
@@ -48,6 +48,15 @@ describe("settingsNav", () => {
     stop();
     openSettingsTab("about");
     expect(seen).toEqual(["vocabulary", "meeting_audio"]);
+  });
+
+  it("passes the anchor id along when there is one, and none otherwise", () => {
+    const seen: Array<[string, string | undefined]> = [];
+    const stop = onOpenSettingsTab((tab, anchor) => seen.push([tab, anchor]));
+    openSettingsTab("speakers", "settings-speakers-card");
+    openSettingsTab("about");
+    stop();
+    expect(seen).toEqual([["speakers", "settings-speakers-card"], ["about", undefined]]);
   });
 
   it("ignores an event with no tab in it", () => {
@@ -92,15 +101,15 @@ describe("Keyterms row on the Deepgram card", () => {
 });
 
 describe("Speakers link row", () => {
-  it("replaces the old switch with a link to Audio & Devices", async () => {
-    const seen: string[] = [];
-    const stop = onOpenSettingsTab((tab) => seen.push(tab));
+  it("replaces the old switch with a link to the Speakers & People page", async () => {
+    const seen: Array<[string, string | undefined]> = [];
+    const stop = onOpenSettingsTab((tab, anchor) => seen.push([tab, anchor]));
     const { container } = render(<SpeakersLinkRow />);
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.getByText("Tell remote speakers apart")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Open Audio & Devices" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open Speakers & People" }));
     stop();
-    expect(seen).toEqual(["meeting_audio"]);
+    expect(seen).toEqual([["speakers", SPEAKERS_CARD_ID]]);
     expectHelpOnEveryControl(container);
   });
 });
