@@ -259,11 +259,7 @@
       "help": "Welches Deepgram-Modell Sie transkribiert. Neuere Modelle sind genauer und manche kosten etwas mehr. Die Flux-Modelle bemerken auch, wenn jemand fertig gesprochen hat.",
       "default": "Nova 3",
       "tier": {
-        "latest": "Neu",
-        "flux": "Flux",
-        "standard": "Standard",
-        "economy": "Sparsam",
-        "whisper": "Whisper"
+        "latest": "Neu"
       },
       "desc": {
         "nova-3": "Beste Genauigkeit, neuestes Modell",

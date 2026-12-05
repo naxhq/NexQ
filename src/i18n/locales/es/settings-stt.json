@@ -260,11 +260,7 @@
       "help": "Qué modelo de Deepgram te transcribe. Los modelos más nuevos son más precisos y algunos cuestan un poco más; los modelos Flux además detectan cuándo termina de hablar alguien.",
       "default": "Nova 3",
       "tier": {
-        "latest": "Reciente",
-        "flux": "Flux",
-        "standard": "Estándar",
-        "economy": "Económico",
-        "whisper": "Whisper"
+        "latest": "Reciente"
       },
       "desc": {
         "nova-3": "La mejor precisión, el modelo más reciente",

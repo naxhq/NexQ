@@ -24,20 +24,13 @@ interface DeepgramModelInfo {
   costPerMin: number;
 }
 
-/** The colour of a tier's badge and price. */
+/** The colour of a tier's price. Only the latest model gets a badge, as before. */
 const TIER_TEXT: Record<DeepgramTier, string> = {
   latest: "text-success",
   flux: "text-info",
   standard: "text-info",
   economy: "text-warning",
   whisper: "text-purple-400",
-};
-const TIER_BADGE: Record<DeepgramTier, string> = {
-  latest: "bg-success/10 text-success",
-  flux: "bg-info/10 text-info",
-  standard: "bg-info/10 text-info",
-  economy: "bg-warning/10 text-warning",
-  whisper: "bg-purple-400/10 text-purple-400",
 };
 
 export const DEEPGRAM_MODELS: DeepgramModelInfo[] = [
@@ -212,9 +205,12 @@ export function DeepgramAdvancedSettings() {
               >
                 <span className="flex max-w-full items-center gap-1.5">
                   <TruncatedText text={m.label} className={cn("min-w-0 text-xs font-semibold", selected ? "text-primary" : "text-foreground")} />
-                  <span className={cn("shrink-0 rounded px-1 py-0.5 text-meta font-bold uppercase tracking-wide", TIER_BADGE[m.tier])}>
-                    {t(`deepgram.model.tier.${m.tier}`)}
-                  </span>
+                  {m.tier === "latest" && (
+                    // The same small pill as the provider cards' Ready / No Key badges.
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-success/20 bg-success/20 px-1.5 py-0.5 text-[8px] font-semibold tracking-wide text-success">
+                      {t("deepgram.model.tier.latest")}
+                    </span>
+                  )}
                 </span>
                 <span className="ui-meta mt-0.5 text-muted-foreground/80">{t(`deepgram.model.desc.${m.id}`)}</span>
                 <span className={cn("ui-meta mt-0.5 font-mono", TIER_TEXT[m.tier])}>{price(m.costPerMin)}</span>

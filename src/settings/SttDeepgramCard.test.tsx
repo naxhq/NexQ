@@ -34,7 +34,7 @@ afterEach(() => {
 const grid = () => screen.getByRole("radiogroup", { name: "Model" });
 
 describe("Deepgram model grid", () => {
-  it("shows every model as a card with its tier, what it is good at and its price per minute", () => {
+  it("shows every model as a card with what it is good at and its price per minute, and badges only the latest", () => {
     render(<DeepgramAdvancedSettings />);
     const cards = within(grid()).getAllByRole("radio");
     expect(cards).toHaveLength(DEEPGRAM_MODELS.length);
@@ -50,8 +50,12 @@ describe("Deepgram model grid", () => {
     expect(flux).toHaveTextContent("$0.0078/min");
 
     const base = within(grid()).getByRole("radio", { name: /^Base/ });
-    expect(base).toHaveTextContent("Economy");
+    // Only the latest model carries a badge, the same small pill as the provider cards.
+    expect(base).not.toHaveTextContent("Economy");
     expect(base).toHaveTextContent("$0.0043/min");
+    const badge = within(nova3).getByText("Latest");
+    expect(badge.className).toContain("text-[8px]");
+    expect(badge.className).toContain("rounded-full");
   });
 
   it("marks the chosen model, and choosing a card sets the model", async () => {

@@ -260,11 +260,7 @@
       "help": "Le modèle Deepgram qui vous transcrit. Les modèles récents sont plus précis et certains coûtent un peu plus ; les modèles Flux repèrent aussi quand un intervenant a fini.",
       "default": "Nova 3",
       "tier": {
-        "latest": "Récent",
-        "flux": "Flux",
-        "standard": "Standard",
-        "economy": "Économique",
-        "whisper": "Whisper"
+        "latest": "Récent"
       },
       "desc": {
         "nova-3": "Meilleure précision, dernier modèle",
