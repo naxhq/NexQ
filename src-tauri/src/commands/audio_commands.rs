@@ -202,6 +202,9 @@ pub async fn start_capture(
     if auto_language_selected {
         return Err(UserError::new("stt.autoDetect.needsSeparateSetup"));
     }
+    let shared_language = get_stt_language(&state);
+    set_question_language(&state, "You", &shared_language);
+    set_question_language(&state, "Them", &shared_language);
 
     // Check if already capturing
     {
@@ -1198,6 +1201,10 @@ pub async fn start_capture_per_party(
     ]);
     let you_stt = you_side.provider;
     let them_stt = them_side.provider;
+    // Question detection reads each side's lines with the words of the language it is transcribed in.
+    let shared_language = get_stt_language(&state);
+    set_question_language(&state, "You", &you.effective_language(&shared_language));
+    set_question_language(&state, "Them", &them.effective_language(&shared_language));
 
     // If already capturing, stop first (allows mid-meeting hot-swap).
     let mut stopped_existing_capture = false;
@@ -1573,6 +1580,12 @@ pub async fn start_capture_per_party(
                 |result| {
                     if !result.is_interim_clear() {
                         tally.record(result.is_final);
+                        // On Auto-detect the engine says what it heard; question detection reads with that language.
+                        if let (Some(language), Some(intel)) = (result.language.as_deref(), intel_arc.as_ref()) {
+                            if let Ok(mut engine) = intel.lock() {
+                                engine.note_reported_language("Them", language);
+                            }
+                        }
                     }
                 },
                 |output| {
@@ -2422,6 +2435,14 @@ fn get_local_model_path(
         .ok_or_else(|| format!("Model {}:{} not downloaded", engine, model_id))
 }
 
+/// Tell the intelligence engine the language a side ("You" or "Them") is
+/// transcribed in, so question detection reads its lines with that language's words.
+fn set_question_language(state: &AppState, speaker: &str, language: &str) {
+    if let Some(Ok(mut engine)) = state.intelligence.as_ref().map(|intel| intel.lock()) {
+        engine.set_side_language(speaker, language);
+    }
+}
+
 /// Get the current STT language from the router.
 fn get_stt_language(state: &AppState) -> String {
     state
@@ -2905,6 +2926,14 @@ pub async fn set_party_language(
     let skip_you_stt = skip_you_stt.unwrap_or(false);
     let state = app.state::<AppState>();
 
+    // Question detection follows the side's language: right away when the browser runs its
+    // speech recognition (no Rust provider restarts), else once the new provider is running.
+    let speaker = if side == Side::You { "You" } else { "Them" };
+    let side_language = config.effective_language(&get_stt_language(&state));
+    if uses_frontend_stt(&config) {
+        set_question_language(&state, speaker, &side_language);
+    }
+
     let capturing = state
         .audio
         .lock()
@@ -2945,6 +2974,7 @@ pub async fn set_party_language(
         .into_answer();
     match &answer {
         Ok(true) => {
+            set_question_language(&state, speaker, &side_language);
             log::info!("'{}' STT restarted for a language change", label);
             crate::stt::emit_stt_debug(&app, "info", "stt",
                 &format!("'{}' STT restarted: {}", label, config.stt_provider));
