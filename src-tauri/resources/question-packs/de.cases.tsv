@@ -1,0 +1,77 @@
+# Cases for the German question detection pack. One line per case: q or n, a tab, then the sentence.
+# q: a question the detector should find. n: a sentence it should leave alone (statements, tags, "whatever" phrases).
+# A case may hold several sentences; it counts as a question when any sentence is found. Lines starting with # are ignored.
+# Cases the detector gets wrong today are welcome: they are what makes the numbers honest.
+q	Was hast du bisher gemacht
+q	Warum haben Sie sich bei uns beworben
+q	Können Sie das kurz erklären
+q	Erzählen Sie mal von sich
+q	Wie würden Sie das lösen
+q	Was hast du bisher gemacht?
+q	Wieso nicht
+q	Weshalb dauert das so lange
+q	Wann ist der Termin
+q	Wo liegt das Problem
+q	Woher wissen Sie das
+q	Wer ist zuständig
+q	Welche Rolle haben Sie
+q	Welches Tool nutzen Sie
+q	Kann ich das sehen
+q	Könnten wir anfangen
+q	Würde das helfen
+q	Ist das klar
+q	Sind wir fertig
+q	Gibt es einen Plan
+q	Haben Sie Fragen
+q	Hast du Zeit
+q	Weißt du das noch
+q	Sollen wir starten
+q	Darf ich etwas fragen
+q	Beschreiben Sie eine schwierige Situation
+q	Geben Sie ein Beispiel
+q	Haben Sie Erfahrung mit Rust
+q	Und wie würden Sie das lösen
+q	Sagen Sie mir Ihre Stärken
+q	Wo sehen Sie sich in fünf Jahren?
+q	Stimmt das?
+q	Haben Sie schon mit Kubernetes gearbeitet?
+q	Wie gehen Sie mit Konflikten im Team um
+q	Was ist Ihre größte Schwäche
+q	Ich würde gern etwas über Ihr letztes Projekt hören	known-miss
+q	Sie haben das Team geleitet, richtig	known-miss
+q	Ihre Erfahrung mit Datenbanken	known-miss
+q	Gibt es noch etwas, das Sie ergänzen möchten
+n	Was auch immer Sie sagen
+n	Wie auch immer, wir machen weiter
+n	Egal was passiert
+n	Wer auch immer das war
+n	So was habe ich noch nie gesehen
+n	Wie gesagt, das dauert
+n	Das ist ein guter Plan
+n	Wir sind fertig
+n	Es gibt keinen Grund
+n	Die Sitzung ist vorbei.
+n	It was fine
+n	Will see how it goes
+n	What did you do
+n	Oder?
+n	Ne?
+n	Ja, genau?
+n	Nicht wahr?
+n	Stimmt?
+n	Danke, dass Sie gekommen sind.
+n	Ich habe drei Jahre im Zahlungsteam gearbeitet.
+n	Wir haben das Feature letzte Woche ausgeliefert.
+n	Der Build läuft jetzt wieder.
+n	Ich finde, das ist ein guter Ansatz
+n	Guten Morgen zusammen
+n	Ich teile kurz meinen Bildschirm
+n	Wie schön, dass es geklappt hat
+n	Wie toll das aussieht
+n	Das war eine gute Entscheidung
+n	Wir sind uns einig
+n	Bis morgen dann
+n	Was für ein Tag	known-miss
+n	Kann sein	known-miss
+n	Wie gewohnt um zehn Uhr
+n	Wird gemacht	known-miss

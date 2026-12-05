@@ -3,7 +3,10 @@ pub mod context_builder;
 pub mod context_scope;
 pub mod prompt_templates;
 pub mod question_detector;
+pub mod question_packs;
 pub mod selection;
+#[cfg(test)]
+mod legacy_lists_tmp;
 pub mod transcript_buffer;
 
 use std::sync::atomic::{AtomicBool, Ordering};

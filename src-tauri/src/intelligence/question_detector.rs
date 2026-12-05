@@ -2,12 +2,18 @@
 // Layer 1: Regex (sentences ending ?, interrogative words)
 // Layer 2: Interview-specific contextual patterns
 //
-// The word lists exist per language (English, German, Spanish, French,
-// Brazilian Portuguese, Russian). A side uses the lists of its transcription
+// The word lists are language packs (see `question_packs`): one data file per
+// language, with its own cases file. A side uses the pack of its transcription
 // language (see `QuestionLanguage`); Chinese and Japanese are recognized by
 // their script and are always on.
+//
+// A line is scored by a few independent signals (`SIGNALS`). The strongest one
+// wins, so another signal, such as a trained classifier, plugs in by joining
+// that list.
 
 use serde::{Deserialize, Serialize};
+
+use super::question_packs::{registry, Lexicon, ENGLISH};
 
 /// A detected question from the transcript.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -30,33 +36,28 @@ pub struct QuestionDetector;
 /// so a side uses the lists of the language it is transcribed in. On
 /// Auto-detect that is the language the engine reports, when it reports one;
 /// until then `Auto` uses the English lists plus only those entries of the
-/// other languages that are not ordinary English words.
+/// other languages that no other language uses as an ordinary word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum QuestionLanguage {
     #[default]
     Auto,
-    English,
-    German,
-    Spanish,
-    French,
-    Portuguese,
-    Russian,
+    /// The pack with this code (`en`, `de`, `pt-BR`...).
+    Pack(&'static str),
 }
 
 impl QuestionLanguage {
     /// The language of a transcription language code ("de-DE", "pt-BR", "ru",
-    /// "auto"). A language without lists of its own (Italian, Korean...)
-    /// keeps the English ones, which is what every language got before.
+    /// "auto"). A language without a pack of its own (Italian, Korean...)
+    /// keeps the English one, which is what every language got before.
     pub fn from_code(code: &str) -> Self {
-        let primary = code.trim().split(['-', '_']).next().unwrap_or("").to_lowercase();
-        match primary.as_str() {
-            "" | "auto" | "multi" => Self::Auto,
-            "de" => Self::German,
-            "es" => Self::Spanish,
-            "fr" => Self::French,
-            "pt" => Self::Portuguese,
-            "ru" => Self::Russian,
-            _ => Self::English,
+        let primary = super::question_packs::primary_subtag(code);
+        if matches!(primary.as_str(), "" | "auto" | "multi") {
+            return Self::Auto;
+        }
+        let registry = registry();
+        match registry.for_primary(&primary).or_else(|| registry.pack(ENGLISH)) {
+            Some(pack) => Self::Pack(&pack.code),
+            None => Self::Auto,
         }
     }
 
@@ -70,89 +71,14 @@ impl QuestionLanguage {
     }
 
     /// The word lists this language reads a line with.
-    fn lists(self) -> Vec<Active> {
-        let only = |lists: &'static WordLists| vec![Active { lists, distinct_only: false }];
+    fn lexicon(self) -> &'static Lexicon {
+        let registry = registry();
         match self {
-            Self::English => only(&ENGLISH),
-            Self::German => only(&GERMAN),
-            Self::Spanish => only(&SPANISH),
-            Self::French => only(&FRENCH),
-            Self::Portuguese => only(&PORTUGUESE),
-            Self::Russian => only(&RUSSIAN),
-            Self::Auto => {
-                let mut lists = only(&ENGLISH);
-                lists.extend(
-                    [&GERMAN, &SPANISH, &FRENCH, &PORTUGUESE, &RUSSIAN]
-                        .map(|lists| Active { lists, distinct_only: true }),
-                );
-                lists
-            }
+            Self::Auto => registry.auto(),
+            Self::Pack(code) => registry.reading(code).unwrap_or_else(|| registry.auto()),
         }
     }
 }
-
-/// The word lists of one language. Every entry is lowercase, with a straight
-/// apostrophe; a starter or a tag may be several words.
-struct WordLists {
-    /// Words (or opening phrases) that start a question without a question mark.
-    starters: &'static [&'static str],
-    /// Phrases that are interview prompts wherever they stand in the sentence.
-    patterns: &'static [&'static str],
-    /// Phrases where a question word means "any" or "no matter" ("was auch
-    /// immer"); a sentence that has one is not recognized by its starter.
-    not_questions: &'static [&'static str],
-    /// A tag on its own ("Right?", "Oder?") asks nothing the AI could answer.
-    tags: &'static [&'static str],
-    /// Words that can come before a tag ("So, right?") or a question ("So how...").
-    lead_ins: &'static [&'static str],
-}
-
-/// A list of words in use. `distinct_only` keeps just the entries that are
-/// not ordinary English words (see `is_distinct`), for text of unknown language.
-#[derive(Clone, Copy)]
-struct Active {
-    lists: &'static WordLists,
-    distinct_only: bool,
-}
-
-impl Active {
-    fn entries(self, list: fn(&WordLists) -> &'static [&'static str]) -> impl Iterator<Item = &'static str> {
-        let distinct_only = self.distinct_only;
-        list(self.lists).iter().copied().filter(move |entry| !distinct_only || is_distinct(entry))
-    }
-}
-
-/// Words every English speaker knows. A starter or phrase of another language
-/// that has one of them ("was", "will", "die", "so", "come", "pour") would turn
-/// English sentences into questions, so it is used only when its language is
-/// known.
-const ENGLISH_WORDS: &[&str] = &[
-    "a", "about", "all", "also", "am", "an", "and", "any", "are", "as", "at", "bad", "be", "been", "but", "by",
-    "call", "came", "can", "cite", "come", "comment", "could", "dame", "day", "describe", "did", "die", "dime",
-    "do", "does", "done", "even", "far", "fast", "for", "from", "get", "gift", "give", "go", "good", "had",
-    "has", "hat", "have", "hay", "he", "hell", "her", "here", "him", "his", "how", "i", "if", "in", "into",
-    "is", "it", "its", "just", "kind", "know", "like", "list", "look", "make", "many", "me", "men", "mist",
-    "more", "most", "my", "no", "not", "now", "of", "on", "one", "only", "or", "other", "our", "out", "over",
-    "pass", "pour", "rat", "said", "say", "see", "she", "should", "so", "some", "son", "than", "that", "the",
-    "their", "them", "then", "there", "these", "they", "this", "time", "to", "too", "two", "under", "up", "us",
-    "very", "want", "war", "was", "way", "we", "well", "were", "what", "when", "where", "which", "who", "why",
-    "will", "with", "would", "yes", "you", "your",
-];
-
-/// Whether no word of `entry` is an ordinary English word.
-fn is_distinct(entry: &str) -> bool {
-    !entry
-        .split(|c: char| !c.is_alphanumeric())
-        .any(|word| ENGLISH_WORDS.contains(&word))
-}
-
-/// Interrogative words that commonly start questions.
-const INTERROGATIVE_STARTERS: &[&str] = &[
-    "what", "why", "how", "when", "where", "who", "which",
-    "can", "could", "would", "should",
-    "do", "does", "is", "are", "will", "have", "has",
-    "tell",
-];
 
 /// Common Chinese question words, including simplified and traditional forms.
 const CHINESE_QUESTION_WORDS: &[&str] = &[
@@ -175,267 +101,85 @@ const JAPANESE_QUESTION_ENDINGS: &[&str] = &[
     "でしょうか", "ましょうか", "のか", "ないか",
 ];
 
-/// A tag on its own ("Right?", "You know?") asks nothing the AI could answer.
-const TAG_QUESTIONS: &[&str] = &[
-    "right", "okay", "ok", "yeah", "yep", "yes", "no", "nope", "sure", "correct", "true", "really",
-    "agreed", "alright", "all right", "huh", "hmm", "hm", "eh", "see", "you see", "you know",
-    "isn't it", "sorry", "pardon", "hello", "cool", "good",
-];
+/// A line below this confidence is not a question.
+const MIN_CONFIDENCE: f64 = 0.5;
+/// The sentence ends with a question mark.
+const CONFIDENCE_MARK: f64 = 0.95;
+/// The sentence is a Chinese or Japanese question without a mark, or starts with a question word.
+const CONFIDENCE_WEAK: f64 = 0.6;
+/// The sentence has an interview prompt in it.
+const CONFIDENCE_PATTERN: f64 = 0.85;
 
-/// Words that can come before a tag ("So, right?").
-const TAG_LEAD_INS: &[&str] = &[
-    "and", "so", "but", "well", "oh", "um", "uh", "okay", "ok", "yeah", "yes", "no",
-];
+/// A sentence, ready to be scored: the text as it was spoken, in lowercase with
+/// a straight apostrophe, and cut into words, and the lists it is read with.
+struct Line<'a> {
+    text: &'a str,
+    lower: &'a str,
+    words: &'a [&'a str],
+    lexicon: &'a Lexicon,
+}
 
-/// Interview-specific patterns that indicate a question or prompt.
-const INTERVIEW_PATTERNS: &[&str] = &[
-    "walk me through",
-    "describe a time",
-    "tell me about",
-    "what would you do",
-    "how do you handle",
-    "give me an example",
-    "explain how",
-    "what's your experience with",
-    "what is your experience with",
-    "can you walk me through",
-    "can you describe",
-    "can you explain",
-    "can you tell me",
-    "talk about a time",
-    "share an example",
-    "how would you",
-    "how have you",
-    "what approach would you",
-    "what's your approach to",
-    "what is your approach to",
-];
+/// One reason to take a sentence for a question. It says how sure it is, from 0.0
+/// (no reason) to 1.0.
+trait Signal {
+    fn score(&self, line: &Line<'_>) -> f64;
+}
 
-static ENGLISH: WordLists = WordLists {
-    starters: INTERROGATIVE_STARTERS,
-    patterns: INTERVIEW_PATTERNS,
-    not_questions: &[],
-    tags: TAG_QUESTIONS,
-    lead_ins: TAG_LEAD_INS,
-};
+/// "Why?" and "计划完成了？".
+struct QuestionMark;
 
-static GERMAN: WordLists = WordLists {
-    starters: &[
-        // Question words
-        "was", "warum", "wieso", "weshalb", "wann", "wo", "woher", "wohin", "wer", "wen", "wem", "wessen",
-        "wie", "wieviel", "wieviele", "welche", "welcher", "welches", "welchen", "welchem",
-        "womit", "wofür", "worüber", "wozu", "woran", "worauf", "wodurch",
-        // Verb first
-        "kann", "kannst", "können", "könnt", "könnte", "könntest", "könnten", "könntet",
-        "würde", "würdest", "würden", "würdet",
-        "ist", "bist", "sind", "seid", "war", "waren", "wird", "werden", "wirst",
-        "darf", "dürfen", "soll", "sollen", "sollte", "sollten", "müssen", "musst",
-        "möchten", "möchtest", "willst", "wollen",
-        "gibt es", "gab es", "gibt's",
-        "haben sie", "hast du", "habt ihr", "haben wir", "hatten sie", "hattest du",
-        "kennen sie", "kennst du", "wissen sie", "weißt du", "weisst du",
-        // Requests
-        "erzählen", "erzähl", "beschreiben", "beschreibe", "beschreib", "erklären", "erkläre", "erklär",
-        "nennen", "nenne", "nenn", "zeigen", "zeige", "zeig",
-        "sagen sie", "sag mir", "sag mal",
-    ],
-    patterns: &[
-        "erzählen sie", "erzähl mir", "erzählen sie mir von", "berichten sie von", "schildern sie",
-        "beschreiben sie", "beschreib mir", "erklären sie", "erkläre mir", "nennen sie ein beispiel",
-        "geben sie ein beispiel", "gib mir ein beispiel", "haben sie erfahrung mit", "hast du erfahrung mit",
-        "was würden sie", "was würdest du", "wie würden sie", "wie würdest du",
-        "wie gehen sie mit", "wie gehst du mit", "wie gehen sie vor", "wie haben sie",
-        "führen sie mich durch", "sprechen sie über", "sagen sie mir", "sagen sie mal",
-        "was ist ihre erfahrung", "was ist deine erfahrung", "was ist ihr ansatz", "was ist dein ansatz",
-        "erinnern sie sich an", "beschreiben sie eine situation",
-    ],
-    not_questions: &[
-        "was auch immer", "wie auch immer", "wer auch immer", "wo auch immer", "wann auch immer",
-        "egal was", "egal wie", "egal wer", "egal wo", "egal wann", "so was",
-        "wie gesagt", "wie bereits", "wie immer", "wie folgt", "wie gewohnt", "wie besprochen",
-        "wie schön", "wie toll", "wie schade",
-    ],
-    tags: &[
-        "oder", "ne", "gell", "ja", "nein", "genau", "stimmt", "stimmt's", "richtig", "verstanden", "klar",
-        "nicht wahr", "wirklich", "echt", "aha", "ach so", "ok", "okay",
-    ],
-    lead_ins: &["und", "also", "aber", "ja", "nein", "ok", "okay", "dann", "nun", "gut", "na", "ähm", "äh"],
-};
+impl Signal for QuestionMark {
+    fn score(&self, line: &Line<'_>) -> f64 {
+        if line.text.ends_with(['?', '？']) { CONFIDENCE_MARK } else { 0.0 }
+    }
+}
 
-static SPANISH: WordLists = WordLists {
-    starters: &[
-        // Question words (STT writes them with their accent)
-        "qué", "cómo", "cuándo", "dónde", "adónde", "quién", "quiénes", "cuál", "cuáles",
-        "cuánto", "cuánta", "cuántos", "cuántas", "por qué", "para qué",
-        "de qué", "en qué", "a qué", "con qué", "de dónde", "a quién", "con quién", "de quién",
-        "desde cuándo", "hasta cuándo", "por dónde",
-        // Verb first
-        "puedes", "pueden", "podrías", "podría", "podrían", "podemos", "puedo",
-        "sabes", "conoces", "crees", "piensas", "quieres", "prefieres", "tienes",
-        "tienes experiencia", "tiene experiencia", "tienen experiencia",
-        "has trabajado", "has usado", "has tenido", "ha trabajado", "ha usado", "ha tenido",
-        "hay algún", "hay alguna", "hay algo", "hay alguien",
-        // Requests
-        "cuéntame", "cuéntanos", "cuéntenme", "cuente", "háblame", "hábleme", "háblanos",
-        "describe", "descríbeme", "descríbame", "describa", "explica", "explique", "explícame", "explíqueme",
-        "dime", "dígame", "dinos", "menciona", "mencione", "comparte", "comparta", "muéstrame", "dame", "deme",
-    ],
-    patterns: &[
-        "cuéntame sobre", "cuéntame acerca de", "cuéntame de", "cuéntanos sobre", "cuéntame una vez",
-        "háblame de", "háblame sobre", "háblanos de", "hábleme de", "hábleme sobre",
-        "descríbeme una", "descríbame una", "describa una situación", "describe una situación",
-        "dame un ejemplo", "deme un ejemplo", "dime un ejemplo", "comparte un ejemplo", "comparta un ejemplo",
-        "explícame cómo", "explíqueme cómo", "guíame a través", "guíame por",
-        "cómo manejarías", "cómo manejas", "cómo resolverías", "cómo harías", "cómo abordarías",
-        "qué harías", "qué haría", "cuál es tu experiencia", "cuál es su experiencia",
-        "cuál es tu enfoque", "cuál es su enfoque", "tienes experiencia con", "tiene experiencia con",
-        "puedes explicar", "puedes describir", "puedes contarme", "puedes decirme", "podrías explicar",
-        "podrías describir", "podría explicar", "podría describir",
-    ],
-    not_questions: &[
-        "lo que sea", "lo que quieras", "lo que quiera", "como sea", "cuando sea", "donde sea", "quien sea",
-        "sea lo que sea", "da igual", "no importa", "qué bien", "qué bueno", "qué lástima", "qué pena",
-        "qué genial",
-    ],
-    tags: &[
-        "verdad", "cierto", "vale", "claro", "sí", "si", "no", "eh", "sabes", "entiendes", "entendido",
-        "en serio", "de verdad", "exacto", "correcto", "no es así", "no es verdad", "ok", "okay", "bueno",
-    ],
-    lead_ins: &["y", "pero", "bueno", "entonces", "pues", "vale", "oye", "ok", "okay", "sí", "no", "eh", "bien", "ah"],
-};
+/// Chinese and Japanese question words and endings. STT may omit question
+/// marks or use a full stop instead.
+struct CjkQuestion;
 
-static FRENCH: WordLists = WordLists {
-    starters: &[
-        // Question words
-        "qui", "que", "quoi", "quand", "où", "comment", "pourquoi", "combien",
-        "quel", "quelle", "quels", "quelles", "lequel", "laquelle", "lesquels", "lesquelles",
-        "est-ce", "qu'est-ce", "qu'est ce", "qu'avez-vous", "qu'as-tu", "qu'en pensez-vous",
-        "à quoi", "de quoi", "en quoi", "avec qui", "à qui", "de qui", "depuis quand", "d'où", "jusqu'où",
-        "par où", "dans quel", "dans quelle", "sur quel", "à quel", "pour qui",
-        // Verb first (inverted)
-        "peux-tu", "pouvez-vous", "pourriez-vous", "pourrais-tu", "pouvons-nous", "peut-on", "puis-je",
-        "avez-vous", "as-tu", "êtes-vous", "es-tu", "sommes-nous", "est-il", "est-elle",
-        "sais-tu", "savez-vous", "connaissez-vous", "connais-tu", "pensez-vous", "penses-tu",
-        "croyez-vous", "voulez-vous", "veux-tu", "aimez-vous", "aimeriez-vous", "souhaitez-vous",
-        "feriez-vous", "ferais-tu", "auriez-vous", "aurais-tu", "devons-nous", "doit-on", "faut-il",
-        "y a-t-il", "existe-t-il", "a-t-on",
-        // Requests
-        "parlez-moi", "parle-moi", "dites-moi", "dis-moi", "décrivez", "décris", "expliquez", "explique-moi",
-        "expliquez-moi", "racontez", "raconte-moi", "racontez-moi", "donnez-moi", "donne-moi", "présentez",
-        "citez", "détaillez", "montrez-moi",
-    ],
-    patterns: &[
-        "parlez-moi de", "parle-moi de", "racontez-moi", "raconte-moi", "décrivez-moi", "décris-moi",
-        "donnez-moi un exemple", "donne-moi un exemple", "expliquez-moi comment", "explique-moi comment",
-        "pouvez-vous m'expliquer", "pouvez-vous me parler", "pouvez-vous décrire", "pouvez-vous expliquer",
-        "pouvez-vous me dire", "peux-tu m'expliquer", "peux-tu me parler",
-        "que feriez-vous", "que ferais-tu", "comment géreriez-vous", "comment gérez-vous",
-        "comment feriez-vous", "quelle est votre expérience", "quelle est ton expérience",
-        "quelle est votre approche", "quelle est ton approche", "avez-vous de l'expérience",
-        "as-tu de l'expérience", "avez-vous une expérience", "guidez-moi à travers",
-        "décrivez une situation", "partagez un exemple", "citez un exemple", "parlez de",
-    ],
-    not_questions: &[
-        "quoi que", "qui que", "où que", "quel que", "quelle que", "quels que", "quelles que",
-        "n'importe quoi", "n'importe qui", "n'importe où", "n'importe quand", "n'importe comment",
-        "peu importe", "qu'importe", "que ce soit",
-    ],
-    tags: &[
-        "n'est-ce pas", "hein", "d'accord", "ok", "okay", "oui", "non", "vrai", "pas vrai", "bon", "bien",
-        "exact", "exactement", "voilà", "vraiment", "sérieux", "sérieusement", "tu vois", "vous voyez",
-        "tu sais", "vous savez", "ah bon",
-    ],
-    lead_ins: &["et", "mais", "alors", "bon", "ben", "donc", "eh", "euh", "oui", "non", "ok", "bien", "ah", "enfin"],
-};
+impl Signal for CjkQuestion {
+    fn score(&self, line: &Line<'_>) -> f64 {
+        if is_cjk_question(line.text) { CONFIDENCE_WEAK } else { 0.0 }
+    }
+}
 
-static PORTUGUESE: WordLists = WordLists {
-    starters: &[
-        // Question words
-        "o que", "como", "quando", "onde", "aonde", "quem", "qual", "quais", "quanto", "quanta", "quantos",
-        "quantas", "por que", "por quê", "para que", "pra que", "de que", "em que", "com que", "com quem",
-        "para quem", "de quem", "desde quando", "até quando", "por onde", "de onde", "para onde", "pra onde",
-        "em qual", "de qual", "com qual",
-        // Verb first
-        "poderia", "poderiam", "podemos", "posso", "consegue", "conseguem", "sabe", "conhece",
-        "existe algum", "existe alguma", "há algum", "há alguma", "tem algum", "tem alguma", "tem como",
-        "tem alguém", "será que", "você pode", "você poderia", "você já", "você tem", "você sabe",
-        "você conhece", "você acha", "você consegue", "você faria", "você teria", "vocês podem",
-        "vocês têm", "vocês já", "pode me", "pode explicar", "pode descrever", "pode falar", "pode contar",
-        "pode dar", "pode repetir",
-        // Requests
-        "fale", "conte", "descreva", "explique", "compartilhe", "mostre", "diga",
-        "me fale", "me conte", "me descreva", "me explique", "me diga", "me dê",
-        "fale-me", "conte-me", "diga-me", "descreva-me", "explique-me",
-    ],
-    patterns: &[
-        "fale sobre", "fale um pouco sobre", "fale-me sobre", "me fale sobre", "me fale de",
-        "conte-me sobre", "me conte sobre", "conte uma situação", "descreva uma situação", "descreva uma vez",
-        "descreva como", "dê um exemplo", "me dê um exemplo", "compartilhe um exemplo",
-        "explique como", "me explique como", "como você lidaria", "como você lida", "como você resolveria",
-        "como você faria", "como você abordaria", "o que você faria",
-        "qual é a sua experiência", "qual a sua experiência", "qual é sua experiência",
-        "qual é a sua abordagem", "qual a sua abordagem", "você tem experiência com", "tem experiência com",
-        "pode me explicar", "pode me contar", "pode me descrever", "você pode explicar",
-        "você poderia explicar",
-    ],
-    not_questions: &[
-        "o que quer que", "o que for", "o que seja", "quem quer que", "onde quer que", "quando quer que",
-        "como quer que", "tanto faz", "não importa", "seja o que for", "seja como for", "como eu disse",
-        "como dissemos", "como sempre",
-    ],
-    tags: &[
-        "né", "certo", "tá", "tá bom", "ok", "okay", "sim", "não", "verdade", "entendeu", "entendi", "sabe",
-        "é", "ahn", "exato", "jura", "sério", "mesmo", "tá certo", "né não", "não é",
-    ],
-    lead_ins: &["e", "mas", "bom", "bem", "então", "ah", "olha", "aí", "ok", "sim", "não", "é", "né", "hum"],
-};
+/// An interrogative word at the start ("What did you do"), unless the sentence
+/// has a phrase where that word means "any" ("was auch immer").
+struct Starter;
 
-static RUSSIAN: WordLists = WordLists {
-    starters: &[
-        // Question words
-        "что", "почему", "зачем", "отчего", "когда", "где", "куда", "откуда", "кто", "кого", "кому", "кем",
-        "чей", "чья", "чьё", "чьи", "чего", "чему", "чем", "как", "какой", "какая", "какое", "какие",
-        "каких", "каким", "какого", "какому", "какую", "какими", "который", "которая", "которое", "которые",
-        "которого", "которому", "которым", "которой", "которую", "сколько", "насколько", "разве", "неужели",
-        "в чём", "в чем", "о чём", "о чем", "с чем", "для чего", "из-за чего", "в каком", "в какой",
-        "на каком", "на какой", "с кем", "для кого", "о ком", "у кого", "на что", "за что", "во сколько",
-        "с чего", "по какой причине", "до каких пор", "с каких пор",
-        // Verb first
-        "можешь", "можете", "можно ли", "могли бы", "мог бы", "не могли бы", "не мог бы", "могли ли",
-        "есть ли", "был ли", "была ли", "были ли", "будет ли", "будут ли", "является ли",
-        "знаете ли", "знаешь ли", "знаете", "знаешь", "умеете", "умеешь", "хотите", "хочешь",
-        "считаете", "считаешь", "думаете", "думаешь",
-        // Requests
-        "подскажете", "подскажи", "скажете", "скажи", "скажите", "расскажите", "расскажи", "расскажете",
-        "расскажешь", "опишите", "опиши", "объясните", "объясни", "приведите", "приведи", "поделитесь",
-        "поделись", "покажите", "покажи", "назовите", "назови",
-    ],
-    patterns: &[
-        "расскажите о", "расскажите мне о", "расскажи о", "расскажи мне о", "расскажите про", "расскажи про",
-        "опишите ситуацию", "опишите случай", "опишите опыт", "приведите пример", "приведи пример",
-        "поделитесь примером", "объясните как", "как бы вы", "как вы поступили бы", "как вы справились",
-        "как вы справляетесь", "как вы решаете", "что бы вы сделали", "какой у вас опыт", "какой у тебя опыт",
-        "есть ли у вас опыт", "у вас есть опыт", "у тебя есть опыт", "каков ваш подход", "каков твой подход",
-        "какой ваш подход", "можете рассказать", "можешь рассказать", "можете объяснить", "можешь объяснить",
-        "можете описать", "можете привести пример", "не могли бы вы", "покажите пример",
-        "проведите меня через", "вспомните случай", "вспомните ситуацию",
-    ],
-    not_questions: &[
-        "что угодно", "кто угодно", "где угодно", "когда угодно", "как угодно", "куда угодно",
-        "что бы ни", "кто бы ни", "где бы ни", "когда бы ни", "как бы ни", "куда бы ни",
-        "как всегда", "как обычно", "как правило", "как говорится", "как уже", "как я уже", "как мы уже",
-        "как раз", "как бы", "что ж",
-    ],
-    tags: &[
-        "да", "нет", "ага", "угу", "правда", "верно", "ясно", "понятно", "ладно", "хорошо", "окей", "ок",
-        "так", "понимаете", "понимаешь", "видите", "видишь", "не так ли", "точно", "серьёзно", "серьезно",
-        "в самом деле", "неужели", "хм", "эм", "ну",
-    ],
-    lead_ins: &[
-        "и", "а", "но", "ну", "так", "тогда", "ладно", "хорошо", "окей", "ок", "итак", "да", "нет", "эм", "э",
-        "ага", "значит",
-    ],
-};
+impl Signal for Starter {
+    fn score(&self, line: &Line<'_>) -> f64 {
+        if starts_with_starter(line.words, line.lexicon, false) && !has_non_question_phrase(line.lower, line.lexicon) {
+            CONFIDENCE_WEAK
+        } else {
+            0.0
+        }
+    }
+}
+
+/// An interview prompt anywhere in the sentence ("walk me through"). Interview
+/// patterns are strong signals.
+struct InterviewPattern;
+
+impl Signal for InterviewPattern {
+    fn score(&self, line: &Line<'_>) -> f64 {
+        if line.lexicon.patterns.iter().any(|pattern| contains_phrase(line.lower, pattern)) {
+            CONFIDENCE_PATTERN
+        } else {
+            0.0
+        }
+    }
+}
+
+/// Every signal, and the only place they are listed. Their scores are combined
+/// by `question_score`.
+const SIGNALS: &[&dyn Signal] = &[&QuestionMark, &CjkQuestion, &Starter, &InterviewPattern];
+
+/// How sure the signals are that a sentence is a question: the strongest of them.
+fn question_score(line: &Line<'_>) -> f64 {
+    SIGNALS.iter().map(|signal| signal.score(line)).fold(0.0, f64::max)
+}
 
 impl Default for QuestionDetector {
     fn default() -> Self {
@@ -462,8 +206,18 @@ impl QuestionDetector {
         source: &str,
         language: QuestionLanguage,
     ) -> Vec<DetectedQuestion> {
+        self.detect_questions_with(text, timestamp_ms, source, language.lexicon())
+    }
+
+    /// Detect questions in text read with the word lists `lexicon`.
+    pub fn detect_questions_with(
+        &self,
+        text: &str,
+        timestamp_ms: u64,
+        source: &str,
+        lexicon: &Lexicon,
+    ) -> Vec<DetectedQuestion> {
         let mut questions: Vec<DetectedQuestion> = Vec::new();
-        let lists = language.lists();
 
         // Split text into sentences
         let sentences = split_sentences(text);
@@ -471,45 +225,17 @@ impl QuestionDetector {
         for sentence in &sentences {
             let trimmed = sentence.trim();
             // Short questions such as "谁？" and "Why?" are valid, but
-            // punctuation-only fragments are not.
-            if !trimmed.chars().any(char::is_alphanumeric) || is_tag_question(trimmed, &lists) {
+            // punctuation-only fragments are not. A tag on its own asks nothing.
+            if !trimmed.chars().any(char::is_alphanumeric) || is_tag_question(trimmed, lexicon) {
                 continue;
             }
 
-            let mut confidence: f64 = 0.0;
-
-            // Layer 1: Check for question mark
-            if trimmed.ends_with(['?', '？']) {
-                confidence = 0.95;
-            }
-
-            // STT may omit question marks or use a full stop instead.
-            if is_cjk_question(trimmed) {
-                confidence = confidence.max(0.6);
-            }
-
             let lower = normalized(trimmed);
-
-            // Layer 1: Check for interrogative word starters
-            if confidence < 0.5 {
-                let words = words_of(&lower);
-                if starts_with_starter(&words, &lists, false) && !has_non_question_phrase(&lower, &lists) {
-                    // Interrogative word at start without question mark
-                    confidence = confidence.max(0.6);
-                }
-            }
-
-            // Layer 2: Check for interview-specific patterns
-            if lists
-                .iter()
-                .any(|active| active.entries(|l| l.patterns).any(|pattern| contains_phrase(&lower, pattern)))
-            {
-                // Interview patterns are strong signals
-                confidence = confidence.max(0.85);
-            }
+            let words = words_of(&lower);
+            let confidence = question_score(&Line { text: trimmed, lower: &lower, words: &words, lexicon });
 
             // Only include if confidence is above threshold
-            if confidence >= 0.5 {
+            if confidence >= MIN_CONFIDENCE {
                 questions.push(DetectedQuestion {
                     text: trimmed.to_string(),
                     confidence,
@@ -530,21 +256,22 @@ impl QuestionDetector {
 /// one; it does not change what `detect_questions_in` reports. It reads the
 /// line with the same word lists as the detector.
 pub fn looks_like_new_question(text: &str, language: QuestionLanguage) -> bool {
-    if !QuestionDetector::new().detect_questions_in(text, 0, "", language).is_empty() {
+    let lexicon = language.lexicon();
+    if !QuestionDetector::new().detect_questions_with(text, 0, "", lexicon).is_empty() {
         return true;
     }
-    let lists = language.lists();
     split_sentences(text).iter().any(|sentence| {
         let lower = normalized(sentence);
         let words = words_of(&lower);
-        let lead_ins = words.iter().take_while(|word| is_lead_in(word, &lists)).count();
-        starts_with_starter(&words[lead_ins..], &lists, true) && !has_non_question_phrase(&lower, &lists)
+        let lead_ins = words.iter().take_while(|word| is_lead_in(word, lexicon)).count();
+        starts_with_starter(&words[lead_ins..], lexicon, true) && !has_non_question_phrase(&lower, lexicon)
     })
 }
 
 /// A sentence in lowercase, with the typographic apostrophe made straight
-/// ("what\u{2019}s" and "qu\u{2019}est-ce" are what the lists spell).
-fn normalized(sentence: &str) -> String {
+/// ("what\u{2019}s" and "qu\u{2019}est-ce" are what the lists spell). Entries of
+/// a pack are written in this form too.
+pub(crate) fn normalized(sentence: &str) -> String {
     sentence.to_lowercase().replace('\u{2019}', "'")
 }
 
@@ -576,26 +303,21 @@ fn contains_phrase(text: &str, phrase: &str) -> bool {
 
 /// Whether a sentence has a phrase where a question word means "any" or "no
 /// matter" ("was auch immer").
-fn has_non_question_phrase(lower: &str, lists: &[Active]) -> bool {
-    lists
-        .iter()
-        .any(|active| active.entries(|l| l.not_questions).any(|phrase| contains_phrase(lower, phrase)))
+fn has_non_question_phrase(lower: &str, lexicon: &Lexicon) -> bool {
+    lexicon.not_questions.iter().any(|phrase| contains_phrase(lower, phrase))
 }
 
-/// Whether `words` open with a question starter of one of the lists. With
-/// `stem`, a contraction counts as its word ("what's" as "what").
-fn starts_with_starter(words: &[&str], lists: &[Active], stem: bool) -> bool {
+/// Whether `words` open with a question starter of the lists. With `stem`, a
+/// contraction counts as its word ("what's" as "what").
+fn starts_with_starter(words: &[&str], lexicon: &Lexicon, stem: bool) -> bool {
     let Some(&first) = words.first() else {
         return false;
     };
     let stemmed = if stem { question_word_stem(first) } else { first };
-    lists.iter().any(|active| {
-        active.entries(|l| l.starters).any(|starter| {
-            let mut parts = starter.split_whitespace();
-            let head = parts.next().unwrap_or("");
-            (first == head || stemmed == head)
-                && parts.enumerate().all(|(i, part)| words.get(i + 1) == Some(&part))
-        })
+    lexicon.starters.iter().any(|starter| {
+        let mut parts = starter.split_whitespace();
+        let head = parts.next().unwrap_or("");
+        (first == head || stemmed == head) && parts.enumerate().all(|(i, part)| words.get(i + 1) == Some(&part))
     })
 }
 
@@ -609,29 +331,23 @@ fn question_word_stem(word: &str) -> &str {
 }
 
 /// Whether `word` can come before a tag or a question ("so", "und", "pues").
-fn is_lead_in(word: &str, lists: &[Active]) -> bool {
-    TAG_LEAD_INS.contains(&word)
-        || lists
-            .iter()
-            .any(|active| active.entries(|l| l.lead_ins).any(|lead_in| lead_in == word))
+fn is_lead_in(word: &str, lexicon: &Lexicon) -> bool {
+    lexicon.lead_ins.iter().any(|lead_in| lead_in == word)
 }
 
 /// Whether a sentence is only a tag, with or without words leading into it.
-fn is_tag_question(sentence: &str, lists: &[Active]) -> bool {
+fn is_tag_question(sentence: &str, lexicon: &Lexicon) -> bool {
     let lower = normalized(sentence);
     let words = words_of(&lower);
     let lead_ins = words
         .iter()
         .take(words.len().saturating_sub(1))
-        .take_while(|word| is_lead_in(word, lists))
+        .take_while(|word| is_lead_in(word, lexicon))
         .count();
     // Without the lead-ins first: "no es así" starts with a lead-in and is a tag all the same.
-    [words[lead_ins..].join(" "), words.join(" ")].iter().any(|candidate| {
-        TAG_QUESTIONS.contains(&candidate.as_str())
-            || lists
-                .iter()
-                .any(|active| active.entries(|l| l.tags).any(|tag| tag == candidate))
-    })
+    [words[lead_ins..].join(" "), words.join(" ")]
+        .iter()
+        .any(|candidate| lexicon.tags.iter().any(|tag| tag == candidate))
 }
 
 /// Chinese and Japanese question signals for a sentence without a question
@@ -674,7 +390,21 @@ fn split_sentences(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use QuestionLanguage::{Auto, English, French, German, Portuguese, Russian, Spanish};
+    use QuestionLanguage::{Auto, Pack};
+
+    // The languages of the tests, named as they were when each one was an enum variant.
+    #[allow(non_upper_case_globals)]
+    const English: QuestionLanguage = Pack("en");
+    #[allow(non_upper_case_globals)]
+    const German: QuestionLanguage = Pack("de");
+    #[allow(non_upper_case_globals)]
+    const Spanish: QuestionLanguage = Pack("es");
+    #[allow(non_upper_case_globals)]
+    const French: QuestionLanguage = Pack("fr");
+    #[allow(non_upper_case_globals)]
+    const Portuguese: QuestionLanguage = Pack("pt-BR");
+    #[allow(non_upper_case_globals)]
+    const Russian: QuestionLanguage = Pack("ru");
 
     /// What `detect_questions_in` finds for one line, as (found, confidence).
     fn detect(text: &str, language: QuestionLanguage) -> Option<f64> {
@@ -1060,47 +790,36 @@ mod tests {
             "way", "we", "well", "went", "were", "what", "when", "where", "which", "while", "who", "why",
             "will", "with", "work", "would", "yes", "yet", "you", "your",
         ];
-        for active in Auto.lists() {
-            if !active.distinct_only {
-                continue;
-            }
-            for list in [
-                active.lists.starters,
-                active.lists.patterns,
-                active.lists.not_questions,
-                active.lists.tags,
-                active.lists.lead_ins,
-            ] {
-                for entry in list.iter().filter(|entry| is_distinct(entry)) {
+        // The English pack lists every one of them, so no other language's entry that has one is read on Auto.
+        let registry = registry();
+        let common = &registry.pack("en").unwrap().common_words;
+        for word in english {
+            assert!(common.iter().any(|w| w == word), "{word} is missing from the English common words");
+        }
+        for pack in registry.packs().iter().filter(|pack| pack.code != "en") {
+            let (joins, _) = registry.auto_split(&pack.code).unwrap();
+            for (_, entries) in joins.lists() {
+                for entry in entries {
                     for word in entry.split(|c: char| !c.is_alphanumeric()) {
                         assert!(!english.contains(&word), "{entry} has the English word {word}");
                     }
                 }
             }
         }
-        // The words the issue and the decision name are held back from the always-on set.
-        for entry in ["was", "will", "die", "so", "come", "pour", "comment", "war", "hat", "so was"] {
-            assert!(!is_distinct(entry), "{entry}");
+        // The words the issue and the decision name are held back from Auto, and so is "como", a Spanish
+        // word that is also a Portuguese starter.
+        let auto = registry.auto();
+        let read_on_auto = |entry: &str| auto.lists().iter().any(|(_, list)| list.iter().any(|e| e == entry));
+        for entry in ["was", "will", "die", "so", "come", "pour", "comment", "war", "hat", "so was", "como"] {
+            let english_own = registry.pack("en").unwrap().lists.lists().iter().any(|(_, l)| l.iter().any(|e| e == entry));
+            let from_others = registry.packs().iter().filter(|p| p.code != "en").any(|p| {
+                registry.auto_split(&p.code).unwrap().0.lists().iter().any(|(_, l)| l.iter().any(|e| e == entry))
+            });
+            assert!(!from_others, "{entry}");
+            assert_eq!(read_on_auto(entry), english_own, "{entry}");
         }
-        for entry in ["warum", "können", "erzählen sie", "cómo", "pourquoi", "почему", "como"] {
-            assert!(is_distinct(entry), "{entry}");
-        }
-    }
-
-    #[test]
-    fn every_list_entry_is_lowercase_and_straight() {
-        for lists in [&ENGLISH, &GERMAN, &SPANISH, &FRENCH, &PORTUGUESE, &RUSSIAN] {
-            for entry in lists
-                .starters
-                .iter()
-                .chain(lists.patterns)
-                .chain(lists.not_questions)
-                .chain(lists.tags)
-                .chain(lists.lead_ins)
-            {
-                assert_eq!(*entry, entry.to_lowercase(), "{entry}");
-                assert!(!entry.contains('\u{2019}') && !entry.starts_with(' ') && !entry.ends_with(' '), "{entry}");
-            }
+        for entry in ["warum", "können", "erzählen sie", "cómo", "pourquoi", "почему"] {
+            assert!(read_on_auto(entry), "{entry}");
         }
     }
 

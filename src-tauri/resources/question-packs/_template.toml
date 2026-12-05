@@ -1,0 +1,57 @@
+# Template for a question detection language pack. Copy it to <code>.toml (for example it.toml), copy
+# _template.cases.tsv to <code>.cases.tsv, fill both in and run `cargo test --lib question_packs`.
+# Files whose name starts with an underscore are never loaded as a language. The guide is
+# docs/contributing-question-detection.md.
+#
+# Rules for every entry in every list:
+#   - lowercase, written the way a speech engine writes the language (with accents, ß, and so on)
+#   - a straight apostrophe ('), never the typographic one
+#   - no leading or trailing space, no duplicates inside a list
+#   - a starter, a pattern, a tag or a lead-in may be several words ("gibt es")
+
+# The language code of the file name: a transcription language code such as "it", "nl" or "pt-BR".
+# Only one pack may exist for one language (pt-BR and pt-PT would share a pack).
+code = "xx"
+
+# The English name of the language.
+name = "Example"
+
+# "preview" until native speakers have checked the lists and the cases; "stable" after that.
+status = "preview"
+
+# Words or opening phrases that start a question without a question mark: question words ("why"),
+# verbs that open a question ("can", "do you"), and requests ("tell me", "describe").
+# The first words of a sentence are compared whole, so "was" never matches "etwas".
+starters = [
+  # "why", "how", "can you",
+]
+
+# Interview prompts. They count wherever they stand in a sentence, so keep them specific
+# ("walk me through", not "walk").
+patterns = [
+  # "walk me through", "describe a time",
+]
+
+# Phrases where a question word means "any" or "no matter" ("whatever", "as I said").
+# A sentence with one of them is not read by its starter. Leave the list empty if there are none.
+not_questions = [
+  # "whatever", "no matter what",
+]
+
+# A tag on its own asks nothing the AI could answer ("Right?", "You know?").
+tags = [
+  # "right", "you know",
+]
+
+# Words that can come before a tag or a question ("So, right?", "So how ...").
+lead_ins = [
+  # "and", "so", "well",
+]
+
+# The 150 to 200 most frequent words of the language, one word each (no spaces, no apostrophes).
+# They are used only to decide which entries of OTHER languages may be read when the language is not
+# known (Auto-detect): an entry that has one of these words stays out of Auto. Write the words as a
+# frequency list says, not as the entries need them.
+common_words = [
+  # "the", "of", "and",
+]
