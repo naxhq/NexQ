@@ -319,9 +319,12 @@ pub fn set_active(conn: &Connection, meeting_id: &str, version_id: &str) -> Resu
         return Err(UserError::new("transcript.versionUnfinished"));
     }
     let tx = super::immediate_tx(conn).map_err(UserError::db_write)?;
+    let before = active_id(&tx, meeting_id);
     // The unique index allows one active version: the old one goes first.
     tx.execute("UPDATE transcript_versions SET is_active = 0 WHERE meeting_id = ?1 AND is_active = 1", params![meeting_id]).map_err(UserError::db_write)?;
     tx.execute("UPDATE transcript_versions SET is_active = 1 WHERE meeting_id = ?1 AND id = ?2", params![meeting_id, version_id]).map_err(UserError::db_write)?;
+    // Speakers found on this PC made rows for the version they made; going to or from it puts them back.
+    crate::diarize::past::speakers_follow_version(&tx, meeting_id, before.as_deref(), version_id)?;
     tx.commit().map_err(UserError::db_write)
 }
 

@@ -273,7 +273,7 @@
     "title": "Personas",
     "intro": "Las personas que has nombrado. Sus firmas de voz se quedan en este PC.",
     "emptyTitle": "Aún no se recuerda a nadie",
-    "emptyBody": "Activa «Reconocer a las personas que he nombrado» y cambia el nombre de un hablante en una reunión. Esa persona aparecerá aquí.",
+    "emptyBody": "Cambia el nombre de un hablante en una reunión y esa persona aparecerá aquí.",
     "meetings": "Reuniones: {{count}}",
     "lastHeard": "Última vez: {{date}}",
     "neverHeard": "Aún no está en ninguna reunión guardada",

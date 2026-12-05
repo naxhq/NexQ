@@ -68,7 +68,9 @@ describe("People: the list of people NexQ remembers", () => {
   it("explains how people get added when there are none", async () => {
     render(<PeopleSection />);
     expect(await screen.findByText("No one remembered yet")).toBeInTheDocument();
-    expect(screen.getByText(/rename a speaker in a meeting/)).toBeInTheDocument();
+    expect(screen.getByText(/Rename a speaker in a meeting/)).toBeInTheDocument();
+    // the switch is on here: never tell the person to turn it on
+    expect(screen.queryByText(/Turn on/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Forget everyone" })).toBeNull();
   });
 

@@ -218,3 +218,29 @@ fn whisper_does_not_start_when_already_cancelled() {
     let err = whisper_cpp(Path::new("C:/no/such/ggml-tiny.bin"), &[0; 16_000], "en", "", &|| Err(JobError::Cancelled), &|_| {}).unwrap_err();
     assert_eq!(err, JobError::Cancelled);
 }
+
+#[test]
+fn the_stop_flag_is_read_through_the_pointer_whisper_gives_back() {
+    let flag = AtomicBool::new(false);
+    let ptr = &flag as *const AtomicBool as *mut std::ffi::c_void;
+    // SAFETY: `ptr` points at a live AtomicBool.
+    unsafe {
+        assert!(!stop_requested(ptr));
+        flag.store(true, Ordering::Relaxed);
+        assert!(stop_requested(ptr));
+    }
+}
+
+/// With a real model: `NEXQ_TEST_WHISPER_MODEL=<ggml-tiny.bin> NEXQ_TEST_WAV=<16 kHz mono 16-bit wav> cargo test --lib
+/// a_file_is_transcribed_with_the_stop_check_in_place -- --ignored`. Before the fix every file failed with -6.
+#[test]
+#[ignore = "needs a whisper model and a wav file"]
+fn a_file_is_transcribed_with_the_stop_check_in_place() {
+    let (model, wav) = (std::env::var("NEXQ_TEST_WHISPER_MODEL").unwrap(), std::env::var("NEXQ_TEST_WAV").unwrap());
+    let samples: Vec<i16> = hound::WavReader::open(wav).unwrap().samples::<i16>().map(|s| s.unwrap()).collect();
+    let lines = whisper_cpp(Path::new(&model), &samples, "en", "", &|| Ok(()), &|_| {}).expect("the file is transcribed");
+    assert!(!lines.is_empty());
+    // And a stop request still stops it.
+    let stopped = whisper_cpp(Path::new(&model), &samples, "en", "", &|| Err(JobError::Cancelled), &|_| {});
+    assert_eq!(stopped.unwrap_err(), JobError::Cancelled);
+}

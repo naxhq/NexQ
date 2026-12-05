@@ -79,7 +79,7 @@ fn prints_count(conn: &Connection, person: &str, kind: &str) -> i64 {
 }
 
 fn matching() -> Options {
-    Options { match_speakers: true, in_person: false, attendees: Vec::new() }
+    Options { match_speakers: true, learn_names: true, in_person: false, attendees: Vec::new() }
 }
 
 // ---------------------------------------------------------------- migration
@@ -556,6 +556,25 @@ fn forgetting_a_person_clears_the_links_and_keeps_the_names_in_meetings() {
     assert!(forget_person(&conn, &mia.id).unwrap());
     assert_eq!(row(&conn, "m1", "them:S2").unwrap().2, None, "the suggestion goes with the person");
     assert!(!forget_person(&conn, &mia.id).unwrap());
+}
+
+#[test]
+fn a_pass_over_a_past_meeting_never_turns_its_names_into_people() {
+    let conn = db();
+    save(&conn, "m1", &[("them:S1", "Erin")]);
+    put_print(&conn, "m1", "them:S1", 3.0);
+    let past = Options { learn_names: false, ..matching() };
+    assert!(!reconcile(&conn, "m1", &past).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 0);
+    // After "Forget everyone" the names stay and still make nobody.
+    reconcile(&conn, "m1", &matching()).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "the pass after the meeting the name was typed in does");
+    forget_everyone(&conn).unwrap();
+    put_print(&conn, "m1", "them:S1", 3.0);
+    reconcile(&conn, "m1", &past).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+    assert_eq!(row(&conn, "m1", "them:S1").map(|r| (r.0, r.1)), Some(("Erin".into(), None)));
 }
 
 #[test]

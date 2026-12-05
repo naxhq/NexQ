@@ -273,7 +273,7 @@
     "title": "Pessoas",
     "intro": "As pessoas que você nomeou. As assinaturas de voz ficam neste PC.",
     "emptyTitle": "Ninguém memorizado ainda",
-    "emptyBody": "Ative \"Reconhecer pessoas que nomeei\" e renomeie um falante em uma reunião. Essa pessoa aparecerá aqui.",
+    "emptyBody": "Renomeie um falante em uma reunião e essa pessoa aparecerá aqui.",
     "meetings": "Reuniões: {{count}}",
     "lastHeard": "Última vez: {{date}}",
     "neverHeard": "Ainda não está em nenhuma reunião salva",

@@ -77,6 +77,10 @@ pub fn build_deps(app: &AppHandle, state: &AppState) -> Result<Arc<ChatDeps>, Us
         default_selection: Arc::new(move || {
             let router = llm.as_ref()?.lock().ok()?;
             let provider = router.active_provider_type()?;
+            // Ollama with no model chosen (a fresh install) has nothing to ask: "choose a model", not a request that fails.
+            if crate::live_runtime::cheapest::model_required(provider.as_str()) && router.active_model().trim().is_empty() {
+                return None;
+            }
             Some(ModelSelection::new(provider.as_str(), router.active_model(), None))
         }),
     }))

@@ -572,6 +572,11 @@ pub fn reject_suggestion(conn: &Connection, enabled: bool, meeting_id: &str, spe
 pub struct Options {
     /// Match the speakers nobody named with the people (once, after the meeting).
     pub match_speakers: bool,
+    /// Turn the names the user typed in this meeting into people (and teach them the voice). Only the pass
+    /// that follows the meeting the names were typed in does; a pass over a past meeting (Find speakers,
+    /// Match voices) never does: a name already on the meeting is not a new yes, and a person the user
+    /// forgot must not come back from it.
+    pub learn_names: bool,
     pub in_person: bool,
     /// Names on the meeting's calendar event.
     pub attendees: Vec<String>,
@@ -580,9 +585,10 @@ pub struct Options {
 /// Brings a meeting's speakers and the people in line, whatever order the
 /// writers came in. Idempotent. Returns whether any speaker row changed.
 ///
-/// 1. A speaker the user named (typed name, no person yet) with a voiceprint
-///    is linked to the person of that name, or a new person is made; with
-///    several people of that name it stays unlinked and the Speakers tab asks.
+/// 1. With `learn_names`: a speaker the user named (typed name, no person yet)
+///    with a voiceprint is linked to the person of that name, or a new person is
+///    made; with several people of that name it stays unlinked and the Speakers
+///    tab asks.
 /// 2. With `match_speakers`, speakers nobody named are matched with people
 ///    one to one: HIGH names the speaker, MID suggests the name.
 pub fn reconcile(conn: &Connection, meeting_id: &str, options: &Options) -> rusqlite::Result<bool> {
@@ -595,7 +601,7 @@ pub fn reconcile(conn: &Connection, meeting_id: &str, options: &Options) -> rusq
 
     // 1. Names the user typed.
     let rows = rows_of(&tx, meeting_id)?;
-    for key in prints.keys() {
+    for key in prints.keys().filter(|_| options.learn_names) {
         let Some(row) = rows.get(key) else { continue };
         if row.person_id.is_some() || is_default_name(&row.display_name) {
             continue;
@@ -741,14 +747,14 @@ pub fn process_meeting(conn: &Connection, meeting_id: &str, history: &[LabelledU
     let attendees: Vec<String> = crate::calendar::apply::read_event(conn, meeting_id)
         .map(|e| e.attendees.iter().filter_map(|a| a.name.clone()).collect())
         .unwrap_or_default();
-    reconcile(conn, meeting_id, &Options { match_speakers: true, in_person, attendees })
+    reconcile(conn, meeting_id, &Options { match_speakers: true, learn_names: true, in_person, attendees })
 }
 
 /// After the frontend saved the meeting's speakers: names typed in the overlay
 /// are resolved to people (no matching: that ran after the meeting).
 pub fn after_speakers_saved(conn: &Connection, meeting_id: &str) -> rusqlite::Result<bool> {
     let in_person = audio_is_in_person(conn, meeting_id);
-    reconcile(conn, meeting_id, &Options { match_speakers: false, in_person, attendees: Vec::new() })
+    reconcile(conn, meeting_id, &Options { match_speakers: false, learn_names: true, in_person, attendees: Vec::new() })
 }
 
 // ---------------------------------------------------------------- the speakers table, saved
