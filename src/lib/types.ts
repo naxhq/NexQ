@@ -1006,6 +1006,13 @@ export interface DetectedQuestion {
   confidence: number;
   timestamp_ms: number;
   source: Speaker;
+  /** The event only: diarization tag ("S2") of the person who asked, when their line had one. */
+  speaker_tag?: string;
+  /**
+   * Frontend only: speaker-store key of the person who asked (`them:S2`, `speaker_0`). A key, never a name:
+   * the name is looked up when the card is drawn and when an answer is asked for (see `questionAsker.ts`).
+   */
+  speakerKey?: string | null;
 }
 
 // == CONFIG TYPES ==
@@ -1177,6 +1184,12 @@ export interface GenerateAssistOptions {
    * about a private `pastMeetingId` without it (and refuses it in the background even with it).
    */
   confirmPrivate?: boolean;
+  /**
+   * The person who asked the question being answered, as the speaker store names them now. Leave it out
+   * and a live Assist answer looks the asker up from the question panel (`askedByForRequest`). Never
+   * sent for a past meeting.
+   */
+  askedBy?: string;
 }
 
 /** What a meeting action (summary, action items, bookmarks) is run with after the window asked about a private meeting. */

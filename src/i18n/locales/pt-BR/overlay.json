@@ -361,11 +361,14 @@
     "answered": "Respondida",
     "assist": "Ajudar",
     "dismiss": "Dispensar pergunta",
+    "askedBy": "{{name}} perguntou",
+    "askerTitle": "Quem perguntou",
     "stillRunning": "Outra resposta ainda está em andamento",
     "generateFailed": "Não foi possível gerar a resposta da IA",
     "help": {
       "assist": "Responde a esta pergunta usando a transcrição recente. Clicar na pergunta faz o mesmo.",
-      "dismiss": "Remove esta pergunta da lista. Isso não interrompe uma resposta que já está em andamento."
+      "dismiss": "Remove esta pergunta da lista. Isso não interrompe uma resposta que já está em andamento.",
+      "asker": "A pessoa que fez esta pergunta. O nome acompanha o falante: se você o renomear na transcrição, ele muda aqui também. O NexQ também diz à IA quem perguntou, para a resposta combinar com essa pessoa."
     }
   },
   "responseFormat": {

@@ -22,6 +22,10 @@ pub struct DetectedQuestion {
     pub confidence: f64,
     pub timestamp_ms: u64,
     pub source: String,
+    /// Diarization tag ("S2") of the person who asked, when the line has one.
+    /// The window turns it into the person's name when it asks (names live there).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker_tag: Option<String>,
 }
 
 /// Detects questions in transcript text using two layers:
@@ -241,6 +245,7 @@ impl QuestionDetector {
                     confidence,
                     timestamp_ms,
                     source: source.to_string(),
+                    speaker_tag: None,
                 });
             }
         }

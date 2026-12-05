@@ -1,4 +1,5 @@
 pub mod action_config;
+pub mod asker;
 pub mod context_builder;
 pub mod context_scope;
 pub mod prompt_templates;
@@ -203,6 +204,19 @@ impl IntelligenceEngine {
         timestamp_ms: u64,
         is_final: bool,
     ) -> Vec<DetectedQuestion> {
+        self.push_tagged_transcript(text, speaker, timestamp_ms, is_final, None)
+    }
+
+    /// [`push_transcript`](Self::push_transcript) for a line that carries a
+    /// diarization tag ("S2"): the questions found in it say who asked.
+    pub fn push_tagged_transcript(
+        &mut self,
+        text: String,
+        speaker: String,
+        timestamp_ms: u64,
+        is_final: bool,
+        speaker_tag: Option<&str>,
+    ) -> Vec<DetectedQuestion> {
         self.transcript_buffer
             .push_segment(text.clone(), speaker.clone(), timestamp_ms, is_final);
 
@@ -211,9 +225,14 @@ impl IntelligenceEngine {
             return Vec::new();
         }
 
-        let questions = self
+        let mut questions = self
             .question_detector
             .detect_questions_in(&text, timestamp_ms, &speaker, self.question_language(&speaker));
+        if let Some(tag) = speaker_tag.filter(|t| !t.is_empty()) {
+            for q in &mut questions {
+                q.speaker_tag = Some(tag.to_string());
+            }
+        }
 
         // Store the most recent high-confidence question, unless it is one
         // Assist already dropped (the final re-sends its old line)
@@ -281,6 +300,8 @@ impl IntelligenceEngine {
         include_question: bool,
         include_rag: bool,
         include_instructions: bool,
+        // The "Who asked" section body (empty: none), see `asker.rs`.
+        asker: &str,
         llm_provider: Arc<tokio::sync::Mutex<Box<dyn crate::llm::provider::LLMProvider>>>,
         model: String,
         provider_name: String,
@@ -318,6 +339,7 @@ impl IntelligenceEngine {
             include_context,
             include_transcript,
             include_question,
+            asker,
         );
 
         // Check for cancellation before starting
@@ -684,6 +706,20 @@ mod tests {
             engine.last_detected_question().map(|q| q.text.as_str()),
             Some("What is your salary expectation?")
         );
+    }
+
+    #[test]
+    fn a_question_says_who_asked_when_the_line_has_a_tag() {
+        let mut engine = IntelligenceEngine::new();
+        let tagged = engine.push_tagged_transcript("Why do you want this job?".to_string(), "Them".to_string(), 1_000, true, Some("S2"));
+        assert_eq!(tagged.len(), 1);
+        assert_eq!(tagged[0].speaker_tag.as_deref(), Some("S2"));
+        assert_eq!(engine.last_detected_question().and_then(|q| q.speaker_tag.as_deref()), Some("S2"));
+        // the event payload carries it, and leaves it out when there is none
+        assert_eq!(serde_json::to_value(&tagged[0]).unwrap()["speaker_tag"], "S2");
+        let plain = engine.push_transcript("What is your salary expectation?".to_string(), "Them".to_string(), 62_000, true);
+        assert!(plain[0].speaker_tag.is_none());
+        assert!(serde_json::to_value(&plain[0]).unwrap().get("speaker_tag").is_none());
     }
 
     #[test]

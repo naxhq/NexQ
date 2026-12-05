@@ -74,6 +74,49 @@ describe("generateAssist", () => {
     expect(useTranscriptStore.getState().segments[0]).toEqual(segment);
   });
 
+  it("sends who asked a tracked question, by the name the speaker has now", async () => {
+    const { useSpeakerStore } = await import("../stores/speakerStore");
+    const { useQuestionStore } = await import("../stores/questionStore");
+    useSpeakerStore.getState().initForOnline();
+    useSpeakerStore.getState().ensureRemoteSpeaker("S1");
+    useSpeakerStore.getState().ensureRemoteSpeaker("S2");
+    useTranscriptStore.setState({ segments: [] } as never);
+    useQuestionStore.getState().clear();
+    useQuestionStore.getState().addQuestion(
+      { text: "What about the budget?", confidence: 1, timestamp_ms: 1, source: "Them", speakerKey: "them:S1" }, "l1");
+
+    await generateAssist("Assist", "What about the budget?");
+    expect(invoke.mock.calls[0][1].askedBy).toBe("Speaker 1");
+    // named after the question was heard: the next request carries the name
+    useSpeakerStore.getState().renameSpeaker("them:S1", "Alice");
+    await generateAssist("Assist", "What about the budget?");
+    expect(invoke.mock.calls[1][1].askedBy).toBe("Alice");
+    // an Assist with no question given answers the open card
+    await generateAssist("Assist");
+    expect(invoke.mock.calls[2][1].askedBy).toBe("Alice");
+
+    // not for a typed question, another action, or a past meeting
+    await generateAssist("Assist", "Something typed");
+    await generateAssist("AskQuestion", "What about the budget?");
+    await generateAssist("Assist", "What about the budget?", { pastMeetingId: "m1" });
+    for (const n of [3, 4, 5]) expect("askedBy" in invoke.mock.calls[n][1]).toBe(false);
+    useQuestionStore.getState().clear();
+  });
+
+  it("sends nothing for the one unnamed voice of a 1:1 call", async () => {
+    const { useSpeakerStore } = await import("../stores/speakerStore");
+    const { useQuestionStore } = await import("../stores/questionStore");
+    useSpeakerStore.getState().initForOnline();
+    useSpeakerStore.getState().ensureRemoteSpeaker("S1");
+    useTranscriptStore.setState({ segments: [] } as never);
+    useQuestionStore.getState().clear();
+    useQuestionStore.getState().addQuestion(
+      { text: "What about the budget?", confidence: 1, timestamp_ms: 1, source: "Them", speakerKey: "them:S1" }, "l1");
+    await generateAssist("Assist", "What about the budget?");
+    expect("askedBy" in invoke.mock.calls[0][1]).toBe(false);
+    useQuestionStore.getState().clear();
+  });
+
   it("labels diarized remote lines with their person's name for the AI", async () => {
     const { useSpeakerStore } = await import("../stores/speakerStore");
     useSpeakerStore.getState().initForOnline();
