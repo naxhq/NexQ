@@ -54,7 +54,7 @@ An item that came from a meeting has a **From (meeting)** link. It opens the mee
 ## Where memory is used
 
 - **Workspace chat.** Saved memory goes in first, up to 1,500 tokens ([Workspace chat](workspace-chat.md)).
-- **Live answers** in a meeting of this workspace.
+- **Live answers** in a meeting of this workspace. When an answer is for a question a named person asked, the memory items that name that person are added as facts about them ([Who asked](interview-copilot.md#who-asked)).
 - **The brief.** It receives your saved memory with the passages it found ([Live notes and the brief](live-notes-and-brief.md)).
 
 Memory is handed to the model as background facts, never as instructions. It stays in the workspace it was saved in. It reaches another workspace only when that workspace borrows this one for a meeting, or uses General.

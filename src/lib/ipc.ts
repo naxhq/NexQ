@@ -401,6 +401,22 @@ export async function generateAssist(
       .filter((s) => s.text.trim().length > 0);
   }
 
+  // Who asked (a live Assist answer to a question the panel tracked): the name as it is now.
+  // Not for picked lines: their asker is whoever said them, not the open card.
+  const picked = (opts.selectedSegmentIds?.length ?? 0) > 0;
+  let askedBy = opts.pastMeetingId || picked ? undefined : opts.askedBy;
+  if (askedBy === undefined && !opts.pastMeetingId && !picked && mode === "Assist") {
+    const { useQuestionStore } = await import("../stores/questionStore");
+    const { useSpeakerStore } = await import("../stores/speakerStore");
+    const { askedByForRequest } = await import("./questionAsker");
+    askedBy = askedByForRequest(
+      mode,
+      customQuestion,
+      useQuestionStore.getState().questions,
+      useSpeakerStore.getState().speakers,
+    );
+  }
+
   return invoke("generate_assist", {
     mode,
     customQuestion,
@@ -415,6 +431,7 @@ export async function generateAssist(
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
     ...(opts.background ? { background: true } : {}),
     ...(opts.confirmPrivate ? { confirmPrivate: true } : {}),
+    ...(askedBy ? { askedBy } : {}),
   });
 }
 
@@ -435,9 +452,10 @@ export async function pushTranscript(
   text: string,
   speaker: string,
   timestampMs: number,
-  isFinal: boolean
+  isFinal: boolean,
+  speakerTag?: string
 ): Promise<void> {
-  return invoke("push_transcript", { text, speaker, timestampMs, isFinal });
+  return invoke("push_transcript", { text, speaker, timestampMs, isFinal, ...(speakerTag ? { speakerTag } : {}) });
 }
 
 // == IPC: Action Configs ==

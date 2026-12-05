@@ -77,6 +77,12 @@ Question detection recognizes `?` and `？`. A question without a question mark 
 
 Detected questions appear as cards in the overlay. Click the card you need to get an answer. To have the newest question answered automatically, turn on **Auto-Answer** in Settings > AI Actions.
 
+### Who asked
+
+When you have named the person who asked, the card says so above the question, for example **Alice asked**, with that person's color dot. The name follows the speaker: rename them in the transcript, or let NexQ recognize them from a person you named before ([Speakers](audio-setup.md#speakers)), and the card changes with it, even if the question was asked earlier. When several people speak on the other side and nobody is named yet, the card says **Speaker 2 asked**, so you can tell them apart. With one unnamed voice (a one-to-one interview) it says nothing extra. Older questions in the list show the same person as a color dot with a hover.
+
+When you click a question card, or Auto-Answer answers it, the answer knows who asked too. NexQ adds a line such as `Asked by: Alice` next to the question. If your workspace [memory](memory.md) has a fact that names that person (for example "Alice Chen is the CFO"), up to three of those facts ride along as `About Alice:`, so the answer can fit their role. A name is matched as whole words, ignoring case, and only the name and those facts are sent: never a voice signature or anything else about the person. A meeting kept out of AI is handled as before, and an answer about a finished meeting, about lines you picked, or to a question you typed yourself carries no asker. With an online AI provider the name and those facts go to it like the rest of the live prompt.
+
 For the fastest automatic answers, transcribe the interviewer with Cartesia or Deepgram Flux. Both tell NexQ when the interviewer has finished, so the answer starts right away instead of after 1.5 seconds of quiet. If the interviewer keeps going after a pause, NexQ drops the answer it started and answers the complete question. Press `Space`, or click a question or an action, at any time to get your own answer instead.
 
 ### Ask about lines you pick

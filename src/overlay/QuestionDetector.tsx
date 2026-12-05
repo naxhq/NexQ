@@ -16,6 +16,10 @@ import { useT } from "../i18n";
 import { Tooltip } from "../ui/Tooltip";
 import { ActionTip } from "./ActionTip";
 import { TruncatedText } from "../ui/TruncatedText";
+import { AskedBy, AskerDot } from "./AskedBy";
+import { askerDisplayName, askerKeyOf, resolveAsker } from "../lib/questionAsker";
+import { remoteSpeakerId } from "../lib/speakerLabels";
+import { useSpeakerStore } from "../stores/speakerStore";
 
 /**
  * Quiet time after the other party's last words before Auto-Trigger answers
@@ -130,7 +134,9 @@ async function onTurnSignal(seg: TranscriptSegment, signalAt: number) {
     await stopAutoAnswer(current);
   }
   if (step.kind === "answer") {
-    const q = { text: step.question, confidence: 0.9, timestamp_ms: seg.timestamp_ms, source: seg.speaker };
+    // The line as the store has it (its speaker settled), else the event's own copy.
+    const stored = useTranscriptStore.getState().segments.find((s) => s.id === seg.id) ?? seg;
+    const q = { text: step.question, confidence: 0.9, timestamp_ms: seg.timestamp_ms, source: seg.speaker, speakerKey: askerKeyOf(stored) };
     startAutoAnswer(q, seg.id, step.early, `${seg.turn}, ${Date.now() - signalAt} ms after the signal`);
   }
 }
@@ -165,7 +171,7 @@ export function QuestionDetector() {
   useEffect(() => {
     const p = onQuestionDetected((event) => {
       if (isOtherParty(event.source)) {
-        addQuestion(event);
+        addQuestion({ ...event, speakerKey: event.speaker_tag ? remoteSpeakerId(event.speaker_tag) : null });
       }
     });
     return () => { p.then((u) => u()); };
@@ -197,7 +203,7 @@ export function QuestionDetector() {
       if (!isOtherParty(seg.speaker)) continue;
       const sentence = lastSentence(seg.text);
       if (sentence && looksLikeQuestion(sentence)) {
-        addQuestion({ text: sentence, confidence: 0.8, timestamp_ms: seg.timestamp_ms, source: seg.speaker }, seg.id);
+        addQuestion({ text: sentence, confidence: 0.8, timestamp_ms: seg.timestamp_ms, source: seg.speaker, speakerKey: askerKeyOf(seg) }, seg.id);
         // The line grew into another question after Auto-Answer answered it:
         // that answer was for an incomplete question and gives way. (Lines
         // with turn signals are handled on those signals.)
@@ -237,6 +243,10 @@ export function QuestionDetector() {
   }, []);
 
   const latest = questions.length > 0 ? questions[0] : null;
+  // The asker's name for the card's spoken label (a screen reader reads the card as one button).
+  const speakers = useSpeakerStore((s) => s.speakers);
+  const latestAsker = resolveAsker(latest?.speakerKey, speakers);
+  const asked = latestAsker ? t("questions.askedBy", { name: askerDisplayName(latestAsker, t) }) : null;
   const previousQuestions = questions.slice(1, 4);
 
   // Auto-Trigger: answer the newest question once the other party has been
@@ -272,7 +282,7 @@ export function QuestionDetector() {
         onKeyDown={(e) => { if (latest && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleAssist(0); } }}
         role={latest ? "button" : undefined}
         tabIndex={latest ? 0 : undefined}
-        aria-label={latest ? t(latest.assisted ? "questions.cardAnswered" : "questions.cardAssist", { text: latest.text }) : undefined}
+        aria-label={latest ? t(latest.assisted ? "questions.cardAnswered" : "questions.cardAssist", { text: asked ? `${asked}: ${latest.text}` : latest.text }) : undefined}
       >
         <div className="relative mt-0.5 shrink-0" aria-hidden="true">
           <HelpCircle className={`h-5 w-5 transition-colors ${latest ? "text-info" : "text-muted-foreground/50"}`} />
@@ -288,9 +298,12 @@ export function QuestionDetector() {
 
         <div className="flex-1 min-w-0">
           {latest ? (
-            <p className="text-sm leading-relaxed font-medium text-foreground/90">
-              &ldquo;{latest.text}&rdquo;
-            </p>
+            <>
+              <AskedBy speakerKey={latest.speakerKey} />
+              <p className="text-sm leading-relaxed font-medium text-foreground/90">
+                &ldquo;{latest.text}&rdquo;
+              </p>
+            </>
           ) : (
             <p className="text-xs text-muted-foreground/50">
               {t("questions.listening")}
@@ -360,6 +373,7 @@ export function QuestionDetector() {
                   )}
                 </div>
 
+                <AskerDot speakerKey={q.speakerKey} />
                 <TruncatedText text={q.text} className={`flex-1 text-xs leading-snug transition-colors ${
  q.assisted
  ?"text-success/70 font-medium"

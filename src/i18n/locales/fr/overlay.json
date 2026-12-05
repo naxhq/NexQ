@@ -361,11 +361,14 @@
     "answered": "Répondu",
     "assist": "Aider",
     "dismiss": "Ignorer la question",
+    "askedBy": "{{name}} a demandé",
+    "askerTitle": "Qui a demandé",
     "stillRunning": "Une autre réponse est encore en cours",
     "generateFailed": "Impossible de générer la réponse de l'IA",
     "help": {
       "assist": "Répond à cette question d'après la transcription récente. Cliquer sur la question fait la même chose.",
-      "dismiss": "Retire cette question de la liste. Cela n'arrête pas une réponse déjà en cours."
+      "dismiss": "Retire cette question de la liste. Cela n'arrête pas une réponse déjà en cours.",
+      "asker": "La personne qui a posé cette question. Le nom suit l'intervenant : si vous le renommez dans la transcription, il change aussi ici. NexQ indique aussi à l'IA qui a posé la question, pour que la réponse convienne à cette personne."
     }
   },
   "responseFormat": {

@@ -21,6 +21,11 @@ export interface AutoAnswerRef {
   done: Promise<void>;
 }
 
+/** `tracked`, told who asked when a later sighting of the question knows it (a speaker settled after the first one). */
+function withKey(tracked: TrackedQuestion, seen: DetectedQuestion): TrackedQuestion {
+  return seen.speakerKey && seen.speakerKey !== tracked.speakerKey ? { ...tracked, speakerKey: seen.speakerKey } : tracked;
+}
+
 /** Text of each final line when it was last checked for a question. */
 const checkedText = new Map<string, string>();
 
@@ -71,11 +76,15 @@ export const useQuestionStore = create<QuestionState>((set) => ({
       if (segmentId) {
         const i = prev.findIndex((p) => p.segmentId === segmentId);
         if (i >= 0) {
-          if (prev[i].assisted || prev[i].text === q.text) return state;
-          return { questions: prev.map((p, j) => (j === i ? { ...p, text: q.text, heldBack: false } : p)) };
+          const known = withKey(prev[i], q);
+          if (prev[i].assisted || prev[i].text === q.text) return known === prev[i] ? state : { questions: prev.map((p, j) => (j === i ? known : p)) };
+          return { questions: prev.map((p, j) => (j === i ? { ...known, text: q.text, heldBack: false } : p)) };
         }
       }
-      if (prev.length > 0 && prev[0].text === q.text) return state;
+      if (prev.length > 0 && prev[0].text === q.text) {
+        const known = withKey(prev[0], q);
+        return known === prev[0] ? state : { questions: [known, ...prev.slice(1)] };
+      }
       return { questions: [{ ...q, assisted: false, segmentId }, ...prev].slice(0, 10) };
     }),
 
@@ -116,7 +125,7 @@ export const useQuestionStore = create<QuestionState>((set) => ({
       }
       return {
         questions: state.questions.map((p, j) =>
-          j === i ? { ...p, text: q.text, assisted: true, heldBack: false } : p),
+          j === i ? { ...withKey(p, q), text: q.text, assisted: true, heldBack: false } : p),
       };
     }),
 

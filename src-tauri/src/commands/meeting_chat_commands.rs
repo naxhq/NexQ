@@ -226,6 +226,7 @@ pub async fn ask_meeting(
             custom_question: Some(&question),
             rag_question: None,
             detected_question: None,
+            asker: String::new(),
             transcript_segments: None,
             scope: None,
             task_instructions: session_task_instructions(&presets),
