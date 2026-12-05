@@ -6,9 +6,24 @@ import { planListenTo, sourceEquals, type ListenTo } from "../lib/themSource";
 import type { AudioDeviceList } from "../lib/types";
 import { updatePartyConfig } from "../lib/sideLanguage";
 import { useConfigStore } from "../stores/configStore";
+import { useMeetingStore } from "../stores/meetingStore";
+import { skipYouStt } from "../lib/audioMode";
+
+/**
+ * In a running in-person meeting, Them is the Room: one microphone, chosen for this meeting. Picking a
+ * microphone changes it for the meeting only (the saved setup, for online calls, is left as it is),
+ * and this PC's sound or an app don't apply. Returns whether the change was handled here.
+ */
+function inPersonRoomChange(to: ListenTo, mic: string | undefined): boolean {
+  const meeting = useMeetingStore.getState();
+  if (!meeting.isRecording || !skipYouStt(meeting.audioMode)) return false;
+  if (to === "mic" && mic) meeting.setRoomMic(mic);
+  return true;
+}
 
 /** Make Them listen to `to`, with the device or app that goes with it. */
 export function changeListenTo(to: ListenTo, pick: Parameters<typeof planListenTo>[3] = {}): void {
+  if (inPersonRoomChange(to, pick.mic)) return;
   const state = useConfigStore.getState();
   const current = state.meetingAudioConfig;
   if (!current) return;
@@ -30,6 +45,7 @@ export function changeListenTo(to: ListenTo, pick: Parameters<typeof planListenT
  * One app to PC sound on the same output, never swaps "default" for a fixed device and never restarts capture.
  */
 export function changeThemDevice(kind: "in" | "out", id: string, devices: AudioDeviceList): void {
+  if (inPersonRoomChange(kind === "in" ? "mic" : "pc", kind === "in" ? id : undefined)) return;
   const current = useConfigStore.getState().meetingAudioConfig;
   if (!current) return;
   const same = isSideDevice(current.them, kind, id, devices);

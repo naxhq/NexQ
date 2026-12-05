@@ -200,6 +200,8 @@
     "audioMode": "Modo de áudio",
     "onlineHint": "Microfone + áudio do sistema",
     "inPersonHint": "Só microfone, sala compartilhada",
+    "roomMic": "Microfone da sala",
+    "roomMicHint": "Grava a sala toda nesta reunião. Sua configuração para reuniões online não muda.",
     "recordAudio": "Gravar áudio",
     "recordHint": "Salvar como arquivo para reprodução",
     "recordAudioLabel": "Gravar áudio",

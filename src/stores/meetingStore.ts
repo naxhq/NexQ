@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { AppView, Meeting, MeetingSummary, AudioMode, AIScenario, WindowMeetingEndedEvent } from "../lib/types";
 import { shouldPersistOverlayData } from "../lib/windows";
-import { skipYouStt } from "../lib/audioMode";
+import { defaultRoomMic, liveAudioConfig, skipYouStt } from "../lib/audioMode";
 import {
   startMeeting as ipcStartMeeting,
   endMeeting as ipcEndMeeting,
@@ -27,7 +27,12 @@ export interface StartMeetingOptions {
   workspaceId?: string;
   /** Workspaces used in this meeting too ("Also use"). */
   borrowed?: string[];
+  /** In person: the microphone that records the room (omitted: `defaultRoomMic`). */
+  roomMic?: string;
 }
+
+/** Tauri event: the running in-person meeting's room microphone changed, for every window. */
+export const ROOM_MIC_EVENT = "nexq:room_mic";
 
 interface MeetingState {
   // View state
@@ -62,6 +67,11 @@ interface MeetingState {
   // Active meeting mode / scenario
   audioMode: AudioMode;
   aiScenario: AIScenario;
+  /**
+   * In person: the microphone that records the room for this meeting, whatever Them listens to in
+   * online calls (see `liveAudioConfig`). Never saved to the config. Null online and between meetings.
+   */
+  roomMic: string | null;
 
   // Stealth mode (overlay hidden while recording)
   overlayHidden: boolean;
@@ -91,6 +101,8 @@ interface MeetingState {
   setLastPersistedIndex: (index: number) => void;
   setUnfinishedMeeting: (meeting: MeetingSummary | null) => void;
   setAudioMode: (mode: AudioMode) => void;
+  /** Records the room with another microphone in the running in-person meeting, in every window. */
+  setRoomMic: (deviceId: string) => void;
   setAiScenario: (scenario: AIScenario) => void;
   setOverlayHidden: (hidden: boolean) => void;
   toggleOverlayHidden: () => void;
@@ -133,6 +145,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   unfinishedMeeting: null,
   _timerInterval: null,
   audioMode: "online",
+  roomMic: null,
   aiScenario: "team_meeting",
   activeBorrowed: [],
   setActiveBorrowed: (ids) => set({ activeBorrowed: ids }),
@@ -172,6 +185,11 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   setLastPersistedIndex: (index) => set({ lastPersistedIndex: index }),
   setUnfinishedMeeting: (meeting) => set({ unfinishedMeeting: meeting }),
   setAudioMode: (mode) => set({ audioMode: mode }),
+  setRoomMic: (deviceId) => {
+    if (get().roomMic === deviceId) return;
+    set({ roomMic: deviceId });
+    import("@tauri-apps/api/event").then(({ emit }) => emit(ROOM_MIC_EVENT, deviceId)).catch(() => {});
+  },
   setAiScenario: (scenario) => set({ aiScenario: scenario }),
   setOverlayHidden: (hidden) => set({ overlayHidden: hidden }),
   toggleOverlayHidden: () => {
@@ -201,9 +219,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         // keeps the engine the user chose: the meeting does not start on it, and says what to do. It is
         // never started on another engine, least of all an online one.
         const savedAudio = useConfigStore.getState().meetingAudioConfig;
+        // In person, the room microphone: the one picked in the setup dialog, else the default
+        // (never what Them hears in online calls). The checks and the capture use it.
+        const roomMic = skipYouStt(resolvedMode) && savedAudio ? (options?.roomMic ?? defaultRoomMic(savedAudio)) : null;
         if (savedAudio) {
           const engines = await useSttSetupStore.getState().refresh();
-          const issues = sttSetupIssues(savedAudio, engines, resolvedMode);
+          const issues = sttSetupIssues(liveAudioConfig(savedAudio, resolvedMode, roomMic), engines, resolvedMode);
           if (Object.keys(issues).length > 0) {
             const blocked = new SttSetupBlockedError(issues, resolvedMode);
             const { default: i18n } = await import("../i18n");
@@ -285,8 +306,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           }
         }
 
-        // 1b. Store mode/scenario in state and persist to DB
-        set({ audioMode: resolvedMode, aiScenario: resolvedScenario });
+        // 1b. Store mode/scenario (and the room microphone) in state and persist to DB
+        set({ audioMode: resolvedMode, aiScenario: resolvedScenario, roomMic });
         try {
           const { updateMeetingMode } = await import("../lib/ipc");
           await updateMeetingMode(meeting.id, resolvedMode, resolvedScenario);
@@ -314,9 +335,10 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         // 3. Start audio capture — use per-party config if available, else legacy
         try {
           if (config.meetingAudioConfig) {
+            const live = liveAudioConfig(config.meetingAudioConfig, resolvedMode, roomMic);
             await startCapturePerParty(
-              config.meetingAudioConfig.you,
-              config.meetingAudioConfig.them,
+              live.you,
+              live.them,
               { skipYouStt: skipYouStt(resolvedMode) }
             );
             // In-person mode: mute "you" source — room mic captures everyone,
@@ -372,6 +394,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             meeting,
             audioMode: resolvedMode,
             aiScenario: resolvedScenario,
+            roomMic,
             workspaceId: meeting.workspace_id ?? options?.workspaceId ?? defaultWorkspaceOf(workspaces).id,
             borrowed,
           }).catch(() => {});
@@ -631,6 +654,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       elapsedMs: 0,
       lastPersistedIndex: 0,
       audioMode: "online",
+      roomMic: null,
       aiScenario: "team_meeting",
       overlayMeetingId: null,
     });
