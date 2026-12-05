@@ -18,6 +18,7 @@ mod eval_memory;
 pub mod fbank;
 pub mod fusion;
 pub mod live;
+pub mod memory;
 pub mod pipeline;
 pub mod post;
 pub mod session;

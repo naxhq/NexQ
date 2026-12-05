@@ -88,6 +88,7 @@ use commands::network_commands;
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
 use commands::diarization_commands;
+use commands::speaker_memory_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
@@ -821,6 +822,18 @@ pub fn run() {
             them_source_commands::get_them_source_status,
             diarization_commands::set_local_diarization,
             diarization_commands::get_speaker_model_status,
+            speaker_memory_commands::set_speaker_memory,
+            speaker_memory_commands::list_people,
+            speaker_memory_commands::list_person_meetings,
+            speaker_memory_commands::rename_person,
+            speaker_memory_commands::merge_people,
+            speaker_memory_commands::forget_person,
+            speaker_memory_commands::forget_everyone,
+            speaker_memory_commands::get_meeting_people,
+            speaker_memory_commands::resolve_person_for_name,
+            speaker_memory_commands::rename_speaker_as,
+            speaker_memory_commands::confirm_speaker_suggestion,
+            speaker_memory_commands::reject_speaker_suggestion,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,
