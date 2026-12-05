@@ -126,13 +126,11 @@
   "summary": {
     "generating": "Zusammenfassung wird erstellt…",
     "cancel": "Abbrechen",
-    "regenerate": "Zusammenfassung neu erstellen",
     "aiGenerated": "KI-generiert",
     "copy": "Kopieren",
     "export": "Exportieren",
     "none": "Noch keine Zusammenfassung",
     "noneHint": "NexQ schreibt mit Ihrem KI-Modell eine Zusammenfassung aus dem Transkript",
-    "generate": "Zusammenfassung erstellen",
     "copied": "In die Zwischenablage kopiert",
     "copyFailed": "Kopieren in die Zwischenablage nicht möglich",
     "summarize": "Zusammenfassen",
@@ -256,7 +254,6 @@
   },
   "help": {
     "export": "Speichert dieses Meeting als Markdown-, Untertitel- oder JSON-Datei.",
-    "regenerateSummary": "Schreibt die Zusammenfassung aus dem Transkript neu. Sie ersetzt die jetzige.",
     "generateSummary": "Schreibt mit Ihrem KI-Modell eine Zusammenfassung dieses Meetings.",
     "aiActions": "Schreiben Sie eine Zusammenfassung, finden Sie Aufgaben oder lassen Sie Lesezeichen vorschlagen, alles aus dem Transkript.",
     "ask": "Sendet Ihre Frage zu diesem Meeting an Ihr KI-Modell. Die Antwort wird mit dem Meeting gespeichert.",

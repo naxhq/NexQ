@@ -258,8 +258,7 @@
     "thisProvider": "este proveedor de reconocimiento de voz",
     "thisModel": "(este modelo)",
     "whisperModel": "el modelo Whisper {{model}}",
-    "whisperSelected": "el modelo Whisper seleccionado",
-    "notTranscribed": "\"{{side}}\" no se transcribirá: {{name}} no puede detectar el idioma. Cámbialo en Audio y dispositivos o elige un idioma."
+    "whisperSelected": "el modelo Whisper seleccionado"
   },
   "people": {
     "switchLabel": "Reconocer a las personas que he nombrado",

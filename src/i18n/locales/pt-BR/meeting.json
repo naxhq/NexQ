@@ -127,13 +127,11 @@
   "summary": {
     "generating": "Gerando resumo…",
     "cancel": "Cancelar",
-    "regenerate": "Gerar resumo de novo",
     "aiGenerated": "Gerado por IA",
     "copy": "Copiar",
     "export": "Exportar",
     "none": "Ainda sem resumo",
     "noneHint": "O NexQ escreve um resumo a partir da transcrição com o seu modelo de IA",
-    "generate": "Gerar resumo",
     "copied": "Copiado para a área de transferência",
     "copyFailed": "Não foi possível copiar para a área de transferência",
     "summarize": "Resumir",
@@ -259,7 +257,6 @@
   },
   "help": {
     "export": "Salva esta reunião como um arquivo Markdown, de legendas ou JSON.",
-    "regenerateSummary": "Escreve o resumo de novo a partir da transcrição. Ele substitui o que você tem agora.",
     "generateSummary": "Escreve um resumo desta reunião com o seu modelo de IA.",
     "aiActions": "Escreve um resumo, encontra tarefas ou sugere marcadores, tudo a partir da transcrição.",
     "ask": "Envia sua pergunta sobre esta reunião ao seu modelo de IA. A resposta é salva com a reunião.",

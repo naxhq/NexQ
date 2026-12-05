@@ -109,6 +109,8 @@ What `npm run i18n:check` does for a language that is in Preview:
 
 When a language is finished (every key done and reviewed by a native speaker), a maintainer sets `"preview": false` in `language.json`, and from then on missing keys fail the build for it too.
 
+**When you remove UI, remove its keys from every catalog.** `npm run i18n:check` (and `npm test`) also fails on an English key that no code uses any more: the check reads every string in `src/` (and, for `backend` and `tray`, in `src-tauri/src`), counts a key as used when a string is the key or `ns:key`, when a template such as ``t(`speakers.method.${m}`)`` or a concatenation such as `"audio.errors." + code` can build it, when a plural family's base is used, or when `t("key", { context })` reads `key_context`. The report lists each unused key as `ns:key`. Delete it from the English file and from the same file of every language (`de`, `es`, `fr`, `ja`, `pt-BR`, `ru`, `zh-CN`, and any other), then run the check again. If a key really is used but built from data at run time, so the scan cannot see it, add it to `unusedKeys` in `scripts/i18n-allowlist.json` as `{ "key": "ns:key" }` (or `"ns:branch.*"` for a whole branch) with a `reason` that says where it is built.
+
 ### 7. Try it in the app
 
 - **Without a build.** Run `npm run dev` and open `http://localhost:5173/index.html?stub=1&lang=<code>` in a browser. It shows the real screens with stand-in data, in your language. Add `&lang=en-XA` for the pseudo-language: English with accents and 40 percent extra length. Text that stays plain in `en-XA` was never moved into a catalog (report it), and boxes that clip text in `en-XA` will clip in German and Finnish too.

@@ -63,11 +63,5 @@
     "seconds": "hace {{n}} s",
     "minutes": "hace {{n}} min",
     "hours": "hace {{n}} h"
-  },
-  "settings": {
-    "model": "Modelo",
-    "limit": "Límite por reunión",
-    "capOption": "{{amount}} tokens",
-    "limitHint": "Al llegar al límite, el briefing se pausa y pregunta si debe seguir."
   }
 }

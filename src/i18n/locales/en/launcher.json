@@ -68,7 +68,6 @@
     },
     "job": {
       "working": "Working",
-      "transcribing": "Transcribing",
       "progress": "{{phase}}… {{percent}}",
       "waiting": "Waiting to start",
       "failed": "It did not work.",
@@ -126,24 +125,6 @@
     "start": "Starts the meeting with these choices: NexQ begins listening and transcribing, and the meeting window opens.",
     "stealth": "Keeps NexQ out of screen sharing and recordings. It also removes the windows from the taskbar, so use this button or the shortcut to bring them back.",
     "settings": "Opens the app settings: audio, speech to text, AI models and more."
-  },
-  "details": {
-    "loadFailed": "Failed to load meeting",
-    "loading": "Loading meeting…",
-    "notFound": "Meeting not found",
-    "goBack": "Go back",
-    "inProgress": "In progress",
-    "segments_one": "{{count}} segment",
-    "segments_other": "{{count}} segments",
-    "sections": "Meeting sections",
-    "transcript": "Transcript",
-    "aiLog": "AI Log",
-    "summary": "Summary",
-    "noTranscript": "No transcript segments",
-    "noAi": "No AI interactions recorded",
-    "latency": "{{ms}}ms",
-    "noSummary": "No summary available",
-    "summariesHint": "Summaries are generated when meetings end"
   },
   "next": {
     "lead": "{{lead}}: ",

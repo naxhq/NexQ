@@ -258,8 +258,7 @@
     "thisProvider": "este provedor de reconhecimento de fala",
     "thisModel": "(este modelo)",
     "whisperModel": "o modelo Whisper {{model}}",
-    "whisperSelected": "o modelo Whisper selecionado",
-    "notTranscribed": "O lado \"{{side}}\" não será transcrito: {{name}} não consegue detectar o idioma. Altere em Áudio e dispositivos ou escolha um idioma."
+    "whisperSelected": "o modelo Whisper selecionado"
   },
   "people": {
     "switchLabel": "Reconhecer pessoas que nomeei",

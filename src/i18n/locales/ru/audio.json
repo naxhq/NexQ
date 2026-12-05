@@ -258,8 +258,7 @@
     "thisProvider": "этот поставщик преобразования речи в текст",
     "thisModel": "(эта модель)",
     "whisperModel": "модель Whisper {{model}}",
-    "whisperSelected": "выбранная модель Whisper",
-    "notTranscribed": "{{side}}: расшифровка не начнётся, потому что {{name}} не умеет определять язык. Измените это в разделе «Аудио и устройства» или выберите язык."
+    "whisperSelected": "выбранная модель Whisper"
   },
   "people": {
     "switchLabel": "Узнавать людей, которых я назвал",

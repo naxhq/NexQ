@@ -7,13 +7,16 @@ import {
   findLogicStrings,
   findMissingKeyUses,
   findRawLiterals,
+  findUnusedKeys,
   isAllowed,
   loadAllowlist,
   loadCatalogs,
   isSkippedFile,
   scanLiterals,
   scanLogicStrings,
+  scanUnusedKeys,
   tokensOf,
+  usageOf,
   walk,
 } from "../../scripts/i18n-check.mjs";
 
@@ -24,6 +27,17 @@ describe("the real catalogs", () => {
     expect(problems).toEqual([]);
     expect(findMissingKeyUses(walk(), catalogs)).toEqual([]);
   }, 30000);
+
+  it("have no English key that no code uses (when you remove UI, remove its keys from every catalog)", () => {
+    expect(scanUnusedKeys(loadCatalogs())).toEqual([]);
+  }, 30000);
+
+  it("explains every key the allowlist keeps although the scan finds no use for it", () => {
+    for (const entry of loadAllowlist().unusedKeys ?? []) {
+      expect(entry.key, JSON.stringify(entry)).toMatch(/^[A-Za-z-]+:[\w.]+\*?$/);
+      expect(entry.reason?.length ?? 0, JSON.stringify(entry)).toBeGreaterThan(20);
+    }
+  });
 });
 
 describe("the real code", () => {
@@ -99,6 +113,58 @@ describe("catalog comparison", () => {
 
   it("compares placeholders and tags in any order", () => {
     expect(tokensOf("<0>{{b}}</0> and {{a}}")).toEqual(tokensOf("{{a}} y <0>{{b}}</0>"));
+  });
+});
+
+describe("unused key scan", () => {
+  const catalog = (namespaces: Record<string, Record<string, unknown>>) => [{ lang: "en", namespaces }];
+  const unused = (ts: string, namespaces: Record<string, Record<string, unknown>>, rust = "", allow = {}) =>
+    findUnusedKeys(catalog(namespaces), usageOf([{ kind: "ts", text: ts }, { kind: "rust", text: rust }]), allow).map((k) => `${k.ns}:${k.key}`);
+
+  it("counts a key as used when a string in the code is the key, with or without its namespace", () => {
+    const ns = { settings: { a: { b: "B", c: "C", d: "D" }, gone: "G" }, common: { on: "On" } };
+    expect(unused(`t("a.b"); i18n.t("settings:a.c"); <Trans i18nKey="a.d" />; const k = { labelKey: "common:on" };`, ns)).toEqual(["settings:gone"]);
+  });
+
+  it("counts the whole branch a template or a concatenation can build", () => {
+    const ns = { settings: { method: { fast: "F", slow: "S" }, errors: { x: "X", y: "Y" }, body: { a: "A" }, other: "O" } };
+    const src = "t(`method.${m}`); t(\"errors.\" + code); const body = (k: string) => t(`${k}.a`);";
+    // `${k}.a` is too short to say anything: a leading wildcard needs a dotted leaf of three letters or more.
+    expect(unused(src, ns)).toEqual(["settings:body.a", "settings:other"]);
+    expect(unused("t(`${k}.body`); t(`x.${a}.${b}`)", { settings: { q: { body: "B" }, other: "O" } })).toEqual(["settings:other"]);
+  });
+
+  it("never lets a pattern with nothing fixed, or only a namespace, cover everything", () => {
+    const ns = { app: { a: "A" }, settings: { b: "B" } };
+    expect(unused("const v = `app:${exe}`; const w = `${a}:${b}`; const x = `${n}ms`; startsWith(\"app:\");", ns)).toEqual(["app:a", "settings:b"]);
+  });
+
+  it("counts a plural family by its base and a context key by the key before the suffix", () => {
+    const ns = { chat: { files_one: "1 file", files_other: "{{count}} files", ladder_agent: "A", ladder_tools: "T", lost_agent: "L" } };
+    expect(unused('t("files", { count }); t("strategy.ladder"); t("ladder", { context })', ns)).toEqual(["chat:lost_agent"]);
+  });
+
+  it("reads past regex literals with quotes and backticks and apostrophes in JSX text", () => {
+    const src = [
+      "const CODE = /(```[\\s\\S]*?(?:```|$)|`[^`\\n]*`)/g;",
+      "const Q = /[\"']x/;",
+      "export const A = () => <p>Don't panic<b>{t(\"a.b\")}</b></p>;",
+      "const half = total / 2; const s = i18n.t(\"a.c\"); // it's a comment with \"a.gone\"",
+    ].join("\n");
+    expect(unused(src, { settings: { a: { b: "B", c: "C", gone: "G" } } })).toEqual(["settings:a.gone"]);
+  });
+
+  it("reads the Rust side for backend and tray only", () => {
+    const ns = { backend: { ai: { cancelled: "C", lost: "L" }, jobs: { phase: { run: "R" } } }, tray: { quit: "Q", lost: "L" }, settings: { quit: "Q" } };
+    const rust = 'UserError::new("ai.cancelled"); format!("jobs.phase.{name}"); // "ai.lost"\nMsg::Quit => "quit",';
+    // Rust does not count for the other namespaces: settings:quit is a TypeScript key.
+    expect(unused("", ns, rust)).toEqual(["backend:ai.lost", "tray:lost", "settings:quit"]);
+  });
+
+  it("leaves out what the allowlist keeps, one key or a branch", () => {
+    const ns = { settings: { a: { x: "X", y: "Y" }, b: "B", c: "C" } };
+    const allow = { unusedKeys: [{ key: "settings:a.*", reason: "built from data" }, { key: "settings:b", reason: "built from data" }] };
+    expect(unused("", ns, "", allow)).toEqual(["settings:c"]);
   });
 });
 

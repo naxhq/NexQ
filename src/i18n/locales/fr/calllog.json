@@ -41,18 +41,6 @@
     "tokens": "Jetons",
     "errors": "Erreurs"
   },
-  "mode": {
-    "Assist": "Aider",
-    "WhatToSay": "Dire",
-    "Shorten": "Raccourcir",
-    "FollowUp": "Suivi",
-    "Recap": "Récapitulatif",
-    "AskQuestion": "Demander",
-    "MeetingSummary": "Résumé",
-    "ActionItemsExtraction": "Tâches",
-    "BookmarkSuggestions": "Signets",
-    "MeetingAsk": "Interroger la réunion"
-  },
   "source": {
     "transcript": {
       "letter": "T",

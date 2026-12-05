@@ -63,11 +63,5 @@
     "seconds": "il y a {{n}} s",
     "minutes": "il y a {{n}} min",
     "hours": "il y a {{n}} h"
-  },
-  "settings": {
-    "model": "Modèle",
-    "limit": "Limite par réunion",
-    "capOption": "{{amount}} jetons",
-    "limitHint": "Une fois la limite atteinte, le briefing se met en pause et demande s'il faut continuer."
   }
 }

@@ -126,13 +126,11 @@
   "summary": {
     "generating": "Generating summary…",
     "cancel": "Cancel",
-    "regenerate": "Regenerate Summary",
     "aiGenerated": "AI Generated",
     "copy": "Copy",
     "export": "Export",
     "none": "No summary yet",
     "noneHint": "NexQ writes a summary from the transcript with your AI model",
-    "generate": "Generate Summary",
     "copied": "Copied to clipboard",
     "copyFailed": "Couldn't copy to clipboard",
     "summarize": "Summarize",
@@ -256,7 +254,6 @@
   },
   "help": {
     "export": "Save this meeting as a Markdown, subtitle or JSON file.",
-    "regenerateSummary": "Write the summary again from the transcript. It replaces the one you have now.",
     "generateSummary": "Write a summary of this meeting with your AI model.",
     "aiActions": "Write a summary, find action items or suggest bookmarks, all from the transcript.",
     "ask": "Send your question about this meeting to your AI model. The answer is saved with the meeting.",

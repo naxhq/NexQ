@@ -127,13 +127,11 @@
   "summary": {
     "generating": "Génération du résumé…",
     "cancel": "Annuler",
-    "regenerate": "Régénérer le résumé",
     "aiGenerated": "Généré par l'IA",
     "copy": "Copier",
     "export": "Exporter",
     "none": "Pas encore de résumé",
     "noneHint": "NexQ rédige un résumé à partir de la transcription avec votre modèle d'IA",
-    "generate": "Générer le résumé",
     "copied": "Copié dans le Presse-papiers",
     "copyFailed": "Impossible de copier dans le Presse-papiers",
     "summarize": "Résumer",
@@ -259,7 +257,6 @@
   },
   "help": {
     "export": "Enregistrez cette réunion dans un fichier Markdown, de sous-titres ou JSON.",
-    "regenerateSummary": "Rédigez à nouveau le résumé à partir de la transcription. Il remplace celui que vous avez actuellement.",
     "generateSummary": "Rédigez un résumé de cette réunion avec votre modèle d'IA.",
     "aiActions": "Rédigez un résumé, trouvez les tâches ou suggérez des signets, le tout à partir de la transcription.",
     "ask": "Envoyez votre question sur cette réunion à votre modèle d'IA. La réponse est enregistrée avec la réunion.",

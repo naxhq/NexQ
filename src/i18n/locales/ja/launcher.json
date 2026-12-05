@@ -68,7 +68,6 @@
     },
     "job": {
       "working": "処理中",
-      "transcribing": "文字起こし中",
       "progress": "{{phase}}… {{percent}}",
       "waiting": "開始を待っています",
       "failed": "失敗しました。",
@@ -126,23 +125,6 @@
     "start": "この内容で会議を開始します。NexQは聞き取りと文字起こしを始め、会議のウィンドウが開きます。",
     "stealth": "NexQを画面共有や録画に映らないようにします。ウィンドウがタスク バーからも消えるため、元に戻すにはこのボタンかショートカットキーを使います。",
     "settings": "アプリの設定を開きます。音声、音声認識、AIモデルなどを設定できます。"
-  },
-  "details": {
-    "loadFailed": "会議を読み込めませんでした",
-    "loading": "会議を読み込んでいます…",
-    "notFound": "会議が見つかりません",
-    "goBack": "戻る",
-    "inProgress": "進行中",
-    "segments_other": "{{count}}個のセグメント",
-    "sections": "会議のセクション",
-    "transcript": "文字起こし",
-    "aiLog": "AIログ",
-    "summary": "要約",
-    "noTranscript": "文字起こしのセグメントがありません",
-    "noAi": "AIとのやり取りは記録されていません",
-    "latency": "{{ms}}ms",
-    "noSummary": "要約はありません",
-    "summariesHint": "要約は会議の終了時に生成されます"
   },
   "next": {
     "lead": "{{lead}}:",

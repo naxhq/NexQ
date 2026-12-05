@@ -68,7 +68,6 @@
     },
     "job": {
       "working": "Wird ausgeführt",
-      "transcribing": "Wird transkribiert",
       "progress": "{{phase}}… {{percent}}",
       "waiting": "Wartet auf den Start",
       "failed": "Das hat nicht geklappt.",
@@ -126,24 +125,6 @@
     "start": "Startet das Meeting mit diesen Einstellungen: NexQ beginnt zuzuhören und zu transkribieren, und das Meeting-Fenster öffnet sich.",
     "stealth": "Hält NexQ aus Bildschirmfreigaben und Aufzeichnungen heraus. Außerdem verschwinden die Fenster aus der Taskleiste. Mit dieser Schaltfläche oder der Tastenkombination holen Sie sie zurück.",
     "settings": "Öffnet die App-Einstellungen: Audio, Spracherkennung, KI-Modelle und mehr."
-  },
-  "details": {
-    "loadFailed": "Das Meeting konnte nicht geladen werden",
-    "loading": "Meeting wird geladen…",
-    "notFound": "Meeting nicht gefunden",
-    "goBack": "Zurück",
-    "inProgress": "In Bearbeitung",
-    "segments_one": "{{count}} Segment",
-    "segments_other": "{{count}} Segmente",
-    "sections": "Meeting-Bereiche",
-    "transcript": "Transkript",
-    "aiLog": "KI-Protokoll",
-    "summary": "Zusammenfassung",
-    "noTranscript": "Keine Transkriptsegmente",
-    "noAi": "Keine KI-Interaktionen aufgezeichnet",
-    "latency": "{{ms}} ms",
-    "noSummary": "Keine Zusammenfassung verfügbar",
-    "summariesHint": "Zusammenfassungen werden erstellt, wenn Meetings enden"
   },
   "next": {
     "lead": "{{lead}}: ",

@@ -133,7 +133,6 @@
       "resetTip": "Put the built-in prompt back"
     },
     "sources": {
-      "title": "Context Sources",
       "transcript": {
         "label": "Transcript",
         "help": "Adds the recent conversation to this action's prompt. Turn it off for an action that should not see the meeting."

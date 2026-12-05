@@ -41,18 +41,6 @@
     "tokens": "Token",
     "errors": "错误"
   },
-  "mode": {
-    "Assist": "协助",
-    "WhatToSay": "说什么",
-    "Shorten": "精简",
-    "FollowUp": "追问",
-    "Recap": "回顾",
-    "AskQuestion": "提问",
-    "MeetingSummary": "摘要",
-    "ActionItemsExtraction": "行动项",
-    "BookmarkSuggestions": "书签",
-    "MeetingAsk": "询问会议"
-  },
   "source": {
     "transcript": {
       "letter": "转",

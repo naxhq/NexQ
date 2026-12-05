@@ -125,13 +125,11 @@
   "summary": {
     "generating": "正在生成摘要…",
     "cancel": "取消",
-    "regenerate": "重新生成摘要",
     "aiGenerated": "AI 生成",
     "copy": "复制",
     "export": "导出",
     "none": "还没有摘要",
     "noneHint": "NexQ 会用你的 AI 模型根据转录文本生成摘要",
-    "generate": "生成摘要",
     "copied": "已复制到剪贴板",
     "copyFailed": "无法复制到剪贴板",
     "summarize": "生成摘要",
@@ -253,7 +251,6 @@
   },
   "help": {
     "export": "把这场会议保存为 Markdown、字幕或 JSON 文件。",
-    "regenerateSummary": "根据转录文本重新撰写摘要。它会替换你当前的摘要。",
     "generateSummary": "用你的 AI 模型撰写这场会议的摘要。",
     "aiActions": "撰写摘要、查找行动项或建议书签，全部基于转录文本。",
     "ask": "把你关于这场会议的问题发给你的 AI 模型。回答会随会议一起保存。",

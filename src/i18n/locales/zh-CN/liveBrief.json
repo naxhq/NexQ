@@ -63,11 +63,5 @@
     "seconds": "{{n}} 秒前",
     "minutes": "{{n}} 分钟前",
     "hours": "{{n}} 小时前"
-  },
-  "settings": {
-    "model": "模型",
-    "limit": "每场会议的上限",
-    "capOption": "{{amount}} 个 Token",
-    "limitHint": "达到上限时，简报会暂停并询问是否继续。"
   }
 }

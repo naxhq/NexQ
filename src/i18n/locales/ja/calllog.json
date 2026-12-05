@@ -41,18 +41,6 @@
     "tokens": "トークン",
     "errors": "エラー"
   },
-  "mode": {
-    "Assist": "アシスト",
-    "WhatToSay": "発言案",
-    "Shorten": "短くする",
-    "FollowUp": "追加質問",
-    "Recap": "振り返り",
-    "AskQuestion": "質問する",
-    "MeetingSummary": "要約",
-    "ActionItemsExtraction": "アクション",
-    "BookmarkSuggestions": "ブックマーク",
-    "MeetingAsk": "会議に質問"
-  },
   "source": {
     "transcript": {
       "letter": "文",

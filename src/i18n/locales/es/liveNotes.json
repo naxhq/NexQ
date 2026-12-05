@@ -66,9 +66,6 @@
     "dismiss": "Descartar"
   },
   "tokens": {
-    "thousand": "{{n}}k",
-    "million": "{{n}}M",
-    "amount": "{{amount}} tokens",
     "footer": "{{used}} de {{cap}} tokens",
     "footerTotal": "{{used}} de {{cap}} tokens, {{total}} vistos en total",
     "meter": "Tokens de notas usados"
@@ -200,40 +197,6 @@
   "clipboard": {
     "copied": "Copiado",
     "failed": "No se pudo copiar. Selecciona el texto y cópialo."
-  },
-  "settings": {
-    "takeNotes": "Tomar notas en vivo",
-    "takeNotesHint": "Solo envía la transcripción de la llamada al modelo que elijas. Nunca tus documentos, carpetas ni espacio de trabajo.",
-    "turnOnFor": "Activar para",
-    "updates": "Actualizaciones",
-    "updatesAutomatic": "Automáticas",
-    "updatesManual": "Manuales",
-    "updatesHint": "Las actualizaciones manuales se hacen al pulsar Actualizar ahora o N en la ventana de la reunión.",
-    "detail": "Detalle",
-    "detailBrief": "Breve",
-    "detailStandard": "Estándar",
-    "detailDetailed": "Detallado",
-    "language": "Idioma de las notas",
-    "model": "Modelo",
-    "limit": "Límite por reunión",
-    "limitHint": "Al llegar al límite, las notas se pausan y preguntan si deben seguir.",
-    "colours": "Colorear personas y lugares",
-    "coloursHint": "Las fechas y los números se muestran en negrita de todos modos."
-  },
-  "languages": {
-    "meeting": "El idioma de la reunión",
-    "en": "inglés",
-    "es": "español",
-    "fr": "francés",
-    "de": "alemán",
-    "it": "italiano",
-    "pt": "portugués",
-    "nl": "neerlandés",
-    "ja": "japonés",
-    "ko": "coreano",
-    "zh": "chino",
-    "ar": "árabe",
-    "hi": "hindi"
   },
   "store": {
     "noMeeting": "No hay ninguna reunión en curso, así que no hay nada que cambiar.",

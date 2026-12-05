@@ -66,9 +66,6 @@
     "dismiss": "閉じる"
   },
   "tokens": {
-    "thousand": "{{n}}k",
-    "million": "{{n}}M",
-    "amount": "{{amount}}トークン",
     "footer": "{{cap}}トークン中{{used}}",
     "footerTotal": "{{cap}}トークン中{{used}}、全体で{{total}}を確認",
     "meter": "ノートで使用したトークン"
@@ -196,40 +193,6 @@
   "clipboard": {
     "copied": "コピーしました",
     "failed": "コピーできませんでした。テキストを選択して、手動でコピーしてください。"
-  },
-  "settings": {
-    "takeNotes": "ライブノートを作成",
-    "takeNotesHint": "通話の文字起こしだけを、選んだモデルに送信します。ドキュメント、フォルダー、ワークスペースの内容は送信しません。",
-    "turnOnFor": "オンにする対象",
-    "updates": "更新",
-    "updatesAutomatic": "自動",
-    "updatesManual": "手動",
-    "updatesHint": "手動の場合は、「今すぐ更新」を押すか、会議ウィンドウでNキーを押したときに更新されます。",
-    "detail": "詳しさ",
-    "detailBrief": "簡潔",
-    "detailStandard": "標準",
-    "detailDetailed": "詳細",
-    "language": "ノートの言語",
-    "model": "モデル",
-    "limit": "1会議あたりの上限",
-    "limitHint": "上限に達するとノートが一時停止し、続けるかどうかを確認します。",
-    "colours": "人物と場所に色を付ける",
-    "coloursHint": "設定にかかわらず、日付と数字は太字で表示されます。"
-  },
-  "languages": {
-    "meeting": "会議の言語",
-    "en": "英語",
-    "es": "スペイン語",
-    "fr": "フランス語",
-    "de": "ドイツ語",
-    "it": "イタリア語",
-    "pt": "ポルトガル語",
-    "nl": "オランダ語",
-    "ja": "日本語",
-    "ko": "韓国語",
-    "zh": "中国語",
-    "ar": "アラビア語",
-    "hi": "ヒンディー語"
   },
   "store": {
     "noMeeting": "実行中の会議がないため、変更するものがありません。",
