@@ -1347,6 +1347,7 @@ pub async fn save_meeting_speakers(
             Err(e) => log::warn!("Speaker memory: could not link the saved speakers of {meeting_id}: {e}"),
         }
     }
+    drop(db);
     // The search index writes the meeting's passages with these names: read the meeting again.
     crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
     Ok(())
@@ -1560,6 +1561,7 @@ pub async fn rename_speaker(
     let memory = state.speaker_memory.load(std::sync::atomic::Ordering::Relaxed);
     crate::diarize::memory::rename_and_learn(db.connection(), memory, &meeting_id, &speaker_id, &new_name, &crate::diarize::memory::Choice::Auto)
         .map_err(UserError::db_write)?;
+    drop(db);
     // The search index writes the meeting's passages with the speakers' names: read the meeting again.
     crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
     Ok(())

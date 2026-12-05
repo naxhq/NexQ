@@ -22,6 +22,7 @@ describe("useMemoryModel", () => {
     h.missing = false;
     const { result } = renderHook(() => useMemoryModel());
     await waitFor(() => expect(result.current.value.provider).toBe("claude_cli"));
+    expect(result.current.loaded).toBe(true);
     await act(() => result.current.change({ provider: "ollama", model: "llama3", effort: null }));
     expect(h.calls).toEqual([{ provider: "ollama", model: "llama3", effort: null }]);
     expect(result.current.value.model).toBe("llama3");
@@ -30,7 +31,9 @@ describe("useMemoryModel", () => {
   it("says so when the choice cannot be read or saved, and keeps what it had", async () => {
     h.missing = true;
     const { result } = renderHook(() => useMemoryModel());
+    expect(result.current.loaded).toBe(false);
     await waitFor(() => expect(result.current.error).toMatch(/Couldn't read/));
+    expect(result.current.loaded).toBe(false);
     await act(() => result.current.change({ provider: "ollama", model: "x", effort: null }));
     expect(result.current.value.provider).toBeNull();
     expect(result.current.error).toMatch(/Couldn't save/);

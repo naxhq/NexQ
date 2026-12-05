@@ -12,15 +12,25 @@ export function SuggestMemoryAsk({ open, onConfirm, onCancel }: { open: boolean;
   const t = useT("context");
   const model = useMemoryModel();
   const llmProvider = useConfigStore((s) => s.llmProvider);
+  // The service is named only once the saved memory model is known, so the question never names
+  // one AI while the transcript would go to another; a failed read is said and blocks the yes.
+  const ready = model.loaded && !model.error;
   return (
     <ConfirmDialog
       open={open}
       title={t("meeting:container.privateAsk.ai.title")}
-      body={t("meeting:container.privateAsk.ai.body", { service: aiSend(model.value.provider ?? llmProvider).service })}
+      body={ready ? t("meeting:container.privateAsk.ai.body", { service: aiSend(model.value.provider ?? llmProvider).service }) : undefined}
       confirmLabel={t("meeting:container.privateAsk.ai.confirm")}
       cancelLabel={t("meeting:container.privateAsk.cancel")}
+      confirmDisabled={!ready}
       onConfirm={onConfirm}
       onCancel={onCancel}
-    />
+    >
+      {model.error ? (
+        <p className="text-sm text-red-500" role="alert">
+          {model.error}
+        </p>
+      ) : null}
+    </ConfirmDialog>
   );
 }

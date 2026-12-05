@@ -26,6 +26,8 @@ function withKey(tracked: TrackedQuestion, seen: DetectedQuestion): TrackedQuest
   return seen.speakerKey && seen.speakerKey !== tracked.speakerKey ? { ...tracked, speakerKey: seen.speakerKey } : tracked;
 }
 
+const sameAsker = (a?: string | null, b?: string | null): boolean => !a || !b || a === b;
+
 /** Text of each final line when it was last checked for a question. */
 const checkedText = new Map<string, string>();
 
@@ -81,7 +83,9 @@ export const useQuestionStore = create<QuestionState>((set) => ({
           return { questions: prev.map((p, j) => (j === i ? { ...known, text: q.text, heldBack: false } : p)) };
         }
       }
-      if (prev.length > 0 && prev[0].text === q.text) {
+      // The same words again from the same person (or from someone not told apart) are the
+      // same question; from another known speaker they are a new question with its own card.
+      if (prev.length > 0 && prev[0].text === q.text && sameAsker(prev[0].speakerKey, q.speakerKey)) {
         const known = withKey(prev[0], q);
         return known === prev[0] ? state : { questions: [known, ...prev.slice(1)] };
       }
