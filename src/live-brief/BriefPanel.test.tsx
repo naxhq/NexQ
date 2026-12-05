@@ -77,13 +77,14 @@ describe("BriefPanel", () => {
     expect(screen.getByText(/Answers use this brief/)).toBeInTheDocument();
   });
 
-  it("shows at most six facts and never renders markup from the model", () => {
+  it("shows every fact the sheet has and never renders markup from the model", () => {
     const facts = Array.from({ length: 9 }, (_, i) => ({ text: i === 0 ? "<img src=x onerror=alert(1)>" : `Fact ${i}`, source: `Doc ${i}`, passage_id: i }));
     seed({ sheet: sheet({ facts }) });
     const { container } = render(<BriefPanel />);
-    expect(within(screen.getByRole("list", { name: "Facts about this topic" })).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(screen.getByRole("list", { name: "Facts about this topic" })).getAllByRole("listitem")).toHaveLength(9);
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+    // Shown as text, whole, even though its number is set in strong type.
+    expect(container.querySelector(".lb-fact-text")?.textContent).toBe("<img src=x onerror=alert(1)>");
   });
 
   it("says when the sheet is too old for answers", () => {

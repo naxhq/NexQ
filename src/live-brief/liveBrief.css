@@ -1,0 +1,201 @@
+/* The in-meeting brief: a topic card, then the facts the workspace knows about it.
+   A fact's colour says where it comes from (a past meeting, a document, a file in a
+   folder, a talking point). Every tone is a text colour that reaches 4.5:1 on the page in
+   both themes (the same tokens the rest of the app uses), tinted down for backgrounds. */
+
+.lb-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem 0.75rem;
+}
+
+/* -- The topic ---------------------------------------------------------------- */
+.lb-now {
+  position: relative;
+  padding: 0.45rem 0.625rem 0.5rem 0.8rem;
+  border: 1px solid hsl(var(--primary) / 0.25);
+  border-radius: 0.625rem;
+  background: hsl(var(--primary) / 0.08);
+}
+.lb-now::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: hsl(var(--primary));
+}
+.lb-now-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; }
+.lb-eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: hsl(var(--primary-text));
+}
+.lb-now-text {
+  margin-top: 0.1rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.lb-age-wrap { border-radius: 0.25rem; outline: none; }
+.lb-age-wrap:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
+.lb-age { font-size: 0.71875rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+
+/* -- Section headings ------------------------------------------------------------ */
+.lb-section { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.125rem; }
+.lb-section h4 {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.lb-count {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: hsl(var(--muted));
+  font-size: 0.6875rem;
+  line-height: 1.15rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+
+/* -- A fact ---------------------------------------------------------------------- */
+.lb-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.lb-fact {
+  --tone: var(--info-text);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: 0.55rem;
+  padding: 0.5rem 0.625rem 0.5rem 0.55rem;
+  border: 1px solid hsl(var(--border));
+  border-left: 3px solid hsl(var(--tone) / 0.75);
+  border-radius: 0.5rem;
+  background: hsl(var(--card) / 0.55);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  animation: lb-reveal 200ms var(--ln-ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition: background-color 150ms var(--ln-ease), border-color 150ms var(--ln-ease);
+}
+.lb-fact:hover { background: hsl(var(--tone) / 0.07); border-color: hsl(var(--tone) / 0.35); border-left-color: hsl(var(--tone) / 0.9); }
+.lb-fact[data-tone="meeting"] { --tone: var(--info-text); }
+.lb-fact[data-tone="document"] { --tone: var(--violet-text); }
+.lb-fact[data-tone="folder"] { --tone: var(--warning-text); }
+.lb-fact[data-tone="point"] { --tone: var(--success-text); }
+
+.lb-badge {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
+  border-radius: 0.4rem;
+  background: hsl(var(--tone) / 0.14);
+  color: hsl(var(--tone));
+  outline: none;
+}
+.lb-badge:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
+.lb-fact-main { min-width: 0; }
+.lb-fact-text { overflow-wrap: anywhere; }
+.lb-lead { font-weight: 650; }
+.lb-fig { font-weight: 650; font-variant-numeric: tabular-nums; }
+.lb-cut { margin-left: 0.1rem; border-radius: 0.25rem; color: hsl(var(--muted-foreground)); cursor: help; outline: none; }
+.lb-cut:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
+
+/* -- The source of a fact ------------------------------------------------------------ */
+.lb-src { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.lb-chip {
+  --tone: var(--info-text);
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-height: 1.375rem;
+  padding: 0.125rem 0.45rem;
+  border: 1px solid hsl(var(--tone) / 0.35);
+  border-radius: 0.375rem;
+  background: hsl(var(--tone) / 0.08);
+  font-size: 0.71875rem;
+  line-height: 1.35;
+  text-align: left;
+  color: hsl(var(--tone));
+  overflow-wrap: anywhere;
+  outline: none;
+  transition: background-color 150ms var(--ln-ease);
+}
+.lb-fact[data-tone="document"] .lb-chip { --tone: var(--violet-text); }
+.lb-fact[data-tone="folder"] .lb-chip { --tone: var(--warning-text); }
+.lb-fact[data-tone="point"] .lb-chip { --tone: var(--success-text); }
+.lb-chip svg { margin-top: 0.1rem; flex-shrink: 0; }
+.lb-chip-time { flex-shrink: 0; font-variant-numeric: tabular-nums; opacity: 0.85; }
+button.lb-chip { cursor: pointer; font-weight: 550; }
+button.lb-chip:hover { background: hsl(var(--tone) / 0.18); }
+.lb-chip:focus-visible { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--primary)); }
+/* No way to open it: not a button, a quiet dashed label (the reason is in its hover help). */
+span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--muted-foreground)); cursor: default; }
+
+/* -- Earlier points ------------------------------------------------------------------ */
+.lb-earlier {
+  border: 1px solid hsl(var(--border) / 0.8);
+  border-radius: 0.5rem;
+  font-size: 0.78125rem;
+  line-height: 1.45;
+}
+.lb-earlier summary {
+  padding: 0.35rem 0.625rem;
+  border-radius: 0.5rem;
+  font-weight: 550;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  outline: none;
+}
+.lb-earlier summary:hover { color: hsl(var(--foreground)); }
+.lb-earlier summary:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
+.lb-earlier ul { margin: 0; padding: 0 0.625rem 0.5rem 1.6rem; list-style: disc; display: flex; flex-direction: column; gap: 0.25rem; }
+.lb-earlier li { overflow-wrap: anywhere; }
+.lb-earlier li::marker { color: hsl(var(--primary-text)); }
+
+/* -- Notes under the list ------------------------------------------------------------ */
+.lb-uses { padding: 0 0.125rem; font-size: 0.71875rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.lb-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  padding: 0.4rem 0.625rem;
+  border: 1px solid hsl(var(--warning) / 0.45);
+  border-radius: 0.5rem;
+  background: hsl(var(--warning) / 0.1);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+}
+.lb-nofacts { padding: 0.25rem 0.125rem; font-size: 0.8125rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+
+@keyframes lb-reveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-fact { animation: none; }
+  .lb-fact, .lb-chip { transition: none; }
+}
+
+/* A narrow panel: the badge goes, the fact takes the whole row. */
+@container ln (max-width: 279px) {
+  .lb-fact { grid-template-columns: minmax(0, 1fr); }
+  .lb-badge { display: none; }
+}

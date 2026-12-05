@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
-import { FileText, MoreHorizontal, Pause, Play, RefreshCw } from "lucide-react";
-import { Dialog, Menu, Tooltip, TruncatedText, type MenuItemSpec, Button } from "../ui";
+import { MoreHorizontal, Play, RefreshCw } from "lucide-react";
+import { Dialog, Menu, Tooltip, type MenuItemSpec, Button } from "../ui";
 import { useT } from "../i18n";
-import { cn } from "../lib/utils";
 import { codedField } from "../lib/codedText";
-import type { BriefFact } from "../lib/types";
-import { openBriefSource } from "./openSource";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useConfigStore } from "../stores/configStore";
 import { sheetTimeMs, useLiveBriefStore } from "../stores/liveBriefStore";
 import { formatTokens } from "../live-notes/NotesSettingsForm";
-import { NoteText } from "../live-notes/NoteBlockRow";
 import { Age } from "./Age";
 import { MovedOnlineLine } from "../live-notes/MovedOnline";
 import { can, inFlight, modelLine } from "../live-notes/runState";
@@ -18,30 +15,15 @@ import { useAutomaticModel } from "../models/useAutomaticModel";
 import { Countdown, RunStatusHeader } from "../live-notes/RunStatusHeader";
 import { runWords, type RunStatusName } from "../live-notes/runState";
 import { BriefSettingsForm } from "./BriefSettingsForm";
+import { FactList } from "./BriefFacts";
 import "../live-notes/liveNotes.css";
+import "./liveBrief.css";
 
 /** A sheet older than this is no longer handed to live answers (spec 6b). */
 export const ANSWER_FRESH_MS = 4 * 60_000;
 
 export function briefStatusWords(status: string | undefined, enabled: boolean): string {
   return runWords("brief", status as RunStatusName | undefined, enabled).word;
-}
-
-function SourceChip({ fact }: { fact: BriefFact }) {
-  const t = useT("liveBrief");
-  const src = fact.sources?.[0];
-  const inner = (
-    <>
-      <FileText className="mr-1 h-3 w-3 shrink-0" aria-hidden />
-      <TruncatedText text={src?.title ?? fact.source} className="min-w-0" />
-    </>
-  );
-  if (!src) return <span className="lb-chip">{inner}</span>;
-  return (
-    <button type="button" className="lb-chip" onClick={() => void openBriefSource(src)} aria-label={t("sheet.openSource", { title: src.title })}>
-      {inner}
-    </button>
-  );
 }
 
 /** The brief panel of the meeting window. Takes no props. */
@@ -59,6 +41,10 @@ export function BriefPanel() {
   const workspaceEnabled = store((st) => st.workspaceEnabled);
   const deadline = store((st) => st.deadline);
   const automatic = useAutomaticModel(store((st) => st.settings?.provider ?? null)).model;
+  const stealthMode = useConfigStore((st) => st.stealthMode);
+  const inMeeting = useMeetingStore((st) => !!st.activeMeeting);
+  // Under stealth during a meeting the main window is never shown from here.
+  const stealth = stealthMode && inMeeting;
   const [dialog, setDialog] = useState(false);
 
   useEffect(() => {
@@ -123,17 +109,21 @@ export function BriefPanel() {
           </Tooltip>
         )}
         {enabled && can(run, "resume") && (
-          <button type="button" className="rs-tool rs-tool-solid" aria-label={t("actions.resumeLabel")} onClick={() => void store.getState().resume()}>
-            <Play className="h-3 w-3" aria-hidden />
-            {t("actions.resume")}
-          </button>
+          <Tooltip content={t("help.resume")}>
+            <button type="button" className="rs-tool rs-tool-solid" aria-label={t("actions.resumeLabel")} onClick={() => void store.getState().resume()}>
+              <Play className="h-3 w-3" aria-hidden />
+              {t("actions.resume")}
+            </button>
+          </Tooltip>
         )}
         {enabled && can(run, "start") && (
-          <button type="button" className="rs-tool rs-tool-solid" onClick={() => void store.getState().start()}>
-            <Play className="h-3 w-3" aria-hidden />
-            <span aria-hidden>{t("actions.startAgain")}</span>
-            <span className="rs-sr">{t("actions.startAgainSr")}</span>
-          </button>
+          <Tooltip content={t("help.startAgain")}>
+            <button type="button" className="rs-tool rs-tool-solid" onClick={() => void store.getState().start()}>
+              <Play className="h-3 w-3" aria-hidden />
+              <span aria-hidden>{t("actions.startAgain")}</span>
+              <span className="rs-sr">{t("actions.startAgainSr")}</span>
+            </button>
+          </Tooltip>
         )}
         <Menu
           items={menu}
@@ -196,9 +186,11 @@ export function BriefPanel() {
             <h3>{t("title")}</h3>
             <p>{t("intro.body")}</p>
             <p data-testid="brief-model-line">{modelLine({ provider: settings?.provider ?? null, label: describeModel({ provider: settings?.provider ?? null, model: settings?.model ?? null, effort: null }) }, automatic)}</p>
-            <Button variant="primary"  onClick={() => void store.getState().turnOn()} className="mt-3">
-              {t("actions.turnOn")}
-            </Button>
+            <Tooltip content={t("help.turnOn")}>
+              <Button variant="primary" onClick={() => void store.getState().turnOn()} className="mt-3">
+                {t("actions.turnOn")}
+              </Button>
+            </Tooltip>
           </div>
         ) : !sheet ? (
           <div className="rs-empty" role="status">
@@ -206,28 +198,42 @@ export function BriefPanel() {
             <p>{hidden ? t("sheet.hidden") : t("sheet.first")}</p>
           </div>
         ) : (
-          <>
-            <div className="lb-now">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <h3 className="lb-now-text">{sheet.now}</h3>
-                <Age at={at} />
+          <div className="lb-sheet">
+            <section className="lb-now" aria-labelledby="lb-now-title">
+              <div className="lb-now-head">
+                <span className="lb-eyebrow">{t("sheet.now")}</span>
+                <Tooltip content={t("help.age")}>
+                  <span className="lb-age-wrap" tabIndex={0}>
+                    <Age at={at} />
+                  </span>
+                </Tooltip>
               </div>
+              <h3 id="lb-now-title" className="lb-now-text">{sheet.now}</h3>
+            </section>
+            {stale && (
+              <div className="lb-stale" role="status">
+                <span>{t("sheet.stale")}</span>
+                {enabled && (can(run, "update") || busy) && (
+                  <Button variant="primary" size="sm" disabled={busy} onClick={() => void store.getState().refresh()}>
+                    {t("actions.refresh")}
+                  </Button>
+                )}
+              </div>
+            )}
+            <div className="lb-section">
+              <h4>{t("sheet.factsHeading")}</h4>
+              <span className="lb-count" aria-hidden>{sheet.facts.length}</span>
             </div>
             {sheet.facts.length === 0 ? (
-              <p className="lb-uses">{t("sheet.noFacts")}</p>
+              <p className="lb-nofacts">{t("sheet.noFacts")}</p>
             ) : (
-              <ul className="lb-facts" aria-label={t("sheet.facts")}>
-                {sheet.facts.slice(0, 6).map((f, i) => (
-                  <li key={`${f.passage_id ?? "x"}-${i}`} className="lb-fact">
-                    <div className="lb-fact-text"><NoteText text={f.text} /></div>
-                    <SourceChip fact={f} />
-                  </li>
-                ))}
-              </ul>
+              <FactList facts={sheet.facts} stealth={stealth} />
             )}
             {sheet.earlier.length > 0 && (
               <details className="lb-earlier">
-                <summary>{t("sheet.earlier", { n: sheet.earlier.length })}</summary>
+                <Tooltip content={t("help.earlier")}>
+                  <summary>{t("sheet.earlier", { n: sheet.earlier.length })}</summary>
+                </Tooltip>
                 <ul>
                   {sheet.earlier.map((e, i) => (
                     <li key={i}>{e}</li>
@@ -235,8 +241,8 @@ export function BriefPanel() {
                 </ul>
               </details>
             )}
-            <p className="lb-uses">{stale ? t("sheet.stale") : t("sheet.fresh")}</p>
-          </>
+            {!stale && <p className="lb-uses">{t("sheet.fresh")}</p>}
+          </div>
         )}
       </div>
 

@@ -23,7 +23,12 @@
   },
   "help": {
     "refresh": "Erstellt ein neues Blatt aus dem, was gesagt wurde und was der Arbeitsbereich dazu weiß.",
-    "briefOptions": "Briefing-Optionen. Halten Sie das Briefing an, ändern Sie sein Modell und Limit oder schalten Sie es aus."
+    "briefOptions": "Briefing-Optionen. Halten Sie das Briefing an, ändern Sie sein Modell und Limit oder schalten Sie es aus.",
+    "age": "Wann dieses Blatt erstellt wurde.",
+    "earlier": "Themen von früher in diesem Meeting. Live-Antworten können sie ebenfalls nutzen.",
+    "resume": "Setzt das Briefing dort fort, wo es angehalten wurde.",
+    "startAgain": "Startet das Briefing für dieses Meeting neu.",
+    "turnOn": "Schaltet das Briefing für diesen Arbeitsbereich ein."
   },
   "capped": {
     "title": "Briefing weiterlaufen lassen?",
@@ -53,7 +58,11 @@
     "earlier": "Frühere Punkte ({{n}})",
     "stale": "Zu alt für Antworten. Aktualisieren Sie es, um es wieder zu nutzen.",
     "fresh": "Antworten nutzen dieses Briefing, solange es aktuell ist.",
-    "openSource": "Quelle öffnen: {{title}}"
+    "openSource": "Quelle öffnen: {{title}}",
+    "now": "Jetzt",
+    "factsHeading": "Aus Ihrem Arbeitsbereich",
+    "cut": "Gekürzt, damit es ins Briefing passt. Den Rest finden Sie in der Quelle.",
+    "cutLabel": "Gekürzt"
   },
   "dialog": {
     "title": "Briefing-Einstellungen"
@@ -63,5 +72,26 @@
     "seconds": "vor {{n}} s",
     "minutes": "vor {{n}} min",
     "hours": "vor {{n}} h"
+  },
+  "source": {
+    "kind": {
+      "meeting": "Meeting",
+      "document": "Dokument",
+      "folder": "Datei aus Ordner",
+      "talkingPoint": "Gesprächspunkt"
+    },
+    "kindAt": "{{kind}} bei {{time}}",
+    "opens": {
+      "meetingAt": "Öffnet dieses Meeting im Hauptfenster bei {{time}}.",
+      "meeting": "Öffnet dieses Meeting im Hauptfenster.",
+      "document": "Öffnet dieses Dokument in der Bibliothek.",
+      "file": "Zeigt diese Datei aus Ihrem Ordner im Hauptfenster.",
+      "folder": "Öffnet diesen Ordner in der Bibliothek.",
+      "talkingPoint": "Öffnet diesen Gesprächspunkt im Hauptfenster."
+    },
+    "opensStealth": "„Bei Bildschirmfreigabe ausblenden“ ist an, daher bleibt das Hauptfenster verborgen. Es wird dort für später vorbereitet.",
+    "noTarget": "Diese Quelle lässt sich nicht öffnen. NexQ hat nicht gespeichert, woher sie stammt.",
+    "label": "Quelle: {{title}}",
+    "readyToast": "Im Hauptfenster bereit. „Bei Bildschirmfreigabe ausblenden“ ist an, daher bleibt dieses Fenster verborgen."
   }
 }
