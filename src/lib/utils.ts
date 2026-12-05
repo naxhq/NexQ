@@ -1,7 +1,11 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 import type { Speaker, IntelligenceMode } from "./types";
 import { formatDate, formatRelative } from "../i18n/format";
+
+// `text-meta` (index.css) is a font size. Without this, tailwind-merge reads it as a text colour and drops it
+// when a colour like `text-success` follows, so the text falls back to its parent's size.
+const twMerge = extendTailwindMerge({ extend: { classGroups: { "font-size": ["text-meta"] } } });
 
 // shadcn/ui utility
 export function cn(...inputs: ClassValue[]) {
