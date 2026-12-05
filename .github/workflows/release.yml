@@ -5,7 +5,8 @@ on:
     tags:
       - "v*"
   # A test run: builds the Windows installer, signs it with SignPath's test certificate
-  # and keeps it as a workflow artifact. It publishes nothing and skips the Mac job.
+  # and keeps it as a workflow artifact. It publishes nothing and skips the Mac and
+  # Linux jobs.
   workflow_dispatch:
 
 # Each job asks for what it needs.
@@ -183,7 +184,7 @@ jobs:
           retention-days: 7
 
   # Creates the release with the same assets and latest.json tauri-action made; the Mac
-  # job adds its part. Never use --clobber here: it would drop the Mac entries.
+  # and Linux jobs add their parts. Never use --clobber here: it would drop their entries.
   windows-publish:
     needs: windows-build
     if: ${{ github.event_name == 'push' }}
@@ -304,3 +305,84 @@ jobs:
           gh release download ${{ github.ref_name }} --pattern "latest.json" --dir _verify --clobber
           echo "latest.json contents:"
           cat _verify/latest.json
+
+  linux:
+    # After macOS: it adds its part to the release's latest.json, so the two
+    # tauri-action runs must not update it at the same time.
+    needs: macos
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: write
+    # 24.04: cpal's PipeWire host needs libpipewire 0.3.53 or newer (22.04 has 0.3.48).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # patchelf and file are for the AppImage (linuxdeploy).
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libdbus-1-dev libasound2-dev libssl-dev \
+            clang libclang-dev cmake ninja-build patchelf file
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          # Bump when ggml/whisper build flags in src-tauri/.cargo/config.toml change —
+          # whisper-rs-sys won't rebuild on env changes, so a stale cache keeps old flags.
+          prefix-key: v1-ggml-portable
+
+      - name: Install dependencies
+        run: npm ci
+
+      # libclang and the CMake generator for whisper.cpp (src-tauri/.cargo/config.toml
+      # holds the Windows defaults).
+      - name: Linux build environment
+        shell: bash
+        run: |
+          source scripts/linux-env.sh
+          echo "LIBCLANG_PATH=$LIBCLANG_PATH" >> "$GITHUB_ENV"
+          echo "CMAKE_GENERATOR=$CMAKE_GENERATOR" >> "$GITHUB_ENV"
+
+      # Builds the .deb, .rpm and AppImage (src-tauri/tauri.linux.conf.json), uploads
+      # them with their update signatures and adds the linux-x86_64 entries to latest.json.
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v1.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "NexQ ${{ github.ref_name }}"
+          releaseBody: "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+
+      - name: Verify updater JSON has every platform
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view ${{ github.ref_name }} --json assets --jq '.assets[].name'
+          gh release download ${{ github.ref_name }} --pattern "latest.json" --dir _verify --clobber
+          echo "latest.json contents:"
+          cat _verify/latest.json
+          for key in windows-x86_64 darwin-aarch64 linux-x86_64; do
+            jq -e --arg k "$key" '.platforms[$k].url and .platforms[$k].signature' _verify/latest.json >/dev/null \
+              || { echo "latest.json has no $key entry"; exit 1; }
+          done

@@ -95,7 +95,12 @@
       - any-glob-to-any-file:
           - "**/*macos*"
           - "**/*.plist"
-          - "*.sh"
+          - build-mac.sh
+
+"platform: linux":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*linux*"
 
 documentation:
   - changed-files:
