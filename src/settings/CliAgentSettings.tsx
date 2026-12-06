@@ -29,7 +29,7 @@ import type { AgentSessionStatus, ClaudeCliConfig, ClaudeModelInfo, CliAgentKind
 import { isSessionRunning, useAgentStore } from "../stores/agentStore";
 import { CLI_FALLBACK_PROVIDERS, useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
-import { useT } from "../i18n";
+import { formatList, useT } from "../i18n";
 import { Button, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
 import { ProviderCard } from "./ProviderCard";
 import {
@@ -181,7 +181,7 @@ export function CliAgentSettings({ selectedProvider, activeProvider, inUseLabel,
           </span>
         </Tooltip>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{t("intro")}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{t("intro", { agents: formatList(CLI_AGENTS.map((a) => a.name), "disjunction") })}</p>
 
       <div className={`mt-4 grid gap-2.5 ${CLI_AGENTS.length > 3 ? "grid-cols-2" : "grid-cols-3"}`}>
         {CLI_AGENTS.map((agent) => (
