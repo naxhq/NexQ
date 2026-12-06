@@ -135,6 +135,8 @@ cpal = { version = "0.18", features = ["pipewire"] }
 # Secret Service (GNOME Keyring, KWallet, KeePassXC) for API keys
 # (src/credentials/linux_secret_service.rs).
 dbus-secret-service = { version = "4", features = ["crypto-rust"] }
+# KWin's scripting interface, to hide NexQ from screen capture on KDE Plasma (src/linux_capture.rs).
+dbus = "0.9"
 
 # macOS-specific
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -15,6 +15,9 @@ use crate::user_error::UserError;
 ///   (Windows 10 version 2004 and later).
 /// - macOS: `NSWindow.sharingType = NSWindowSharingNone`. Apps that capture
 ///   through ScreenCaptureKit on macOS 14+ may still see the window.
+/// - Linux: KWin's "Hide from Screenshots and Screen Recordings" on KDE Plasma
+///   6.6+ (Wayland). Other desktops offer nothing an app can ask for
+///   (`linux_capture`).
 static STEALTH: AtomicBool = AtomicBool::new(false);
 
 /// Whether stealth mode is on (read when windows are created and menus built).
@@ -69,25 +72,33 @@ pub struct StealthSupport {
     pub note_code: Option<String>,
 }
 
+fn note(supported: bool, code: &str) -> StealthSupport {
+    StealthSupport { supported, note: Some(UserError::new(code).message), note_code: Some(code.to_string()) }
+}
+
+/// Linux: only where the compositor can leave a window out of capture (KDE Plasma 6.6+ on
+/// Wayland, see `linux_capture`). Elsewhere the note says why, and what to do instead.
+#[cfg(target_os = "linux")]
+fn support() -> StealthSupport {
+    use crate::linux_capture::{desktop, Desktop};
+    match desktop() {
+        d if d.supported() => note(true, "stealth.noteKde"),
+        Desktop::KdeWayland { .. } => note(false, "stealth.noteKdeOld"),
+        Desktop::Gnome => note(false, "stealth.noteGnome"),
+        Desktop::Hyprland => note(false, "stealth.noteHyprland"),
+        Desktop::X11 => note(false, "stealth.noteX11"),
+        Desktop::OtherWayland => note(false, "stealth.noteWayland"),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
 fn support() -> StealthSupport {
     if cfg!(target_os = "windows") {
-        StealthSupport {
-            supported: true,
-            note: Some(UserError::new("stealth.noteWindows").message),
-            note_code: Some("stealth.noteWindows".to_string()),
-        }
+        note(true, "stealth.noteWindows")
     } else if cfg!(target_os = "macos") {
-        StealthSupport {
-            supported: true,
-            note: Some(UserError::new("stealth.noteMac").message),
-            note_code: Some("stealth.noteMac".to_string()),
-        }
+        note(true, "stealth.noteMac")
     } else {
-        StealthSupport {
-            supported: false,
-            note: Some(UserError::new("stealth.noteOther").message),
-            note_code: Some("stealth.noteOther".to_string()),
-        }
+        note(false, "stealth.noteOther")
     }
 }
 
@@ -744,7 +755,14 @@ fn set_capture_excluded<R: Runtime>(window: &Window<R>, excluded: bool) -> Resul
         .map_err(|e| format!("couldn't reach the main thread: {e}"))
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+/// Linux: one KWin script covers every NexQ window (and windows opened later), so the call for
+/// each window after the first changes nothing (`linux_capture::set_excluded`).
+#[cfg(target_os = "linux")]
+fn set_capture_excluded<R: Runtime>(_window: &Window<R>, excluded: bool) -> Result<(), String> {
+    crate::linux_capture::set_excluded(excluded)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 fn set_capture_excluded<R: Runtime>(_window: &Window<R>, excluded: bool) -> Result<(), String> {
     if excluded {
         Err("not supported on this platform".to_string())

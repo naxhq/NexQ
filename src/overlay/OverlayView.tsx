@@ -70,7 +70,8 @@ import {
 } from "lucide-react";
 import { Kbd, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
-import { formatShortcut, isMacPlatform, stealthSupported } from "../lib/shortcutLabel";
+import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
 import { useT } from "../i18n";
@@ -352,6 +353,7 @@ export function OverlayView() {
   const bookmarksLabel = t("header.withKey", { name: t("header.bookmarks"), key: "K" });
   const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: "Ctrl+Shift+L" });
   const stealthKeys = formatShortcut(stealthShortcut);
+  const stealthAvailable = useStealthSupported();
   const stealthLabel = stealthMode
     ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
     : t("header.stealth.visibleAria", { shortcut: stealthKeys });
@@ -527,7 +529,7 @@ export function OverlayView() {
           <HeaderBtn icon={<Activity className="h-3.5 w-3.5" />} active={logOpen} onClick={() => togglePanel("calllog")} label={t("header.callLog")} tip={<ActionTip name={t("header.callLog")} help={t("header.help.callLog")} />} />
           <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} label={devLogLabel} tip={<ActionTip name={t("header.devLog")} shortcut="Ctrl+Shift+L" help={t("header.help.devLog")} />} />
           </>)}
-          {stealthSupported() && <HeaderBtn
+          {stealthAvailable && <HeaderBtn
             icon={stealthMode ? <ScreenShareOff className="h-3.5 w-3.5" /> : <ScreenShare className="h-3.5 w-3.5" />}
             active={stealthMode}
             onClick={() => { toggleStealthMode().catch(() => {}); }}

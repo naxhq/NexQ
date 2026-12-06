@@ -305,6 +305,18 @@ The panel says why when it is unavailable: an in-person meeting, a muted microph
 - Try running your meeting application in windowed mode instead of full-screen
 - Check that no other always-on-top application is competing for the topmost position
 
+### Hide from Screen Share on Linux
+
+**Problem**: Hide from screen share is greyed out on Linux, or NexQ still shows when you share your screen.
+
+On Linux an app can't hide its own window from a screen share: the desktop decides what goes into a capture, so it depends on yours. **Settings > General** says what yours can do.
+
+- **KDE Plasma 6.6 or later (Wayland)**: supported. NexQ asks KWin to keep its windows out of screen sharing, recordings and screenshots, the same as **Hide from Screenshots and Screen Recordings** in the window menu (`Alt+F3 > More Actions`).
+- **KDE Plasma before 6.6**: update Plasma, or share a single window instead of the whole screen.
+- **GNOME**: GNOME doesn't offer this to apps yet. Share a single window (your browser or the meeting app) instead of the whole screen, and NexQ stays out of it.
+- **Hyprland**: add a window rule for NexQ with `no_screen_share` (Hyprland 0.52 and later; `noscreenshare` in 0.50 and 0.51) to your config. `hyprctl clients` shows the class to match. Hyprland then draws NexQ's windows as black boxes in a share.
+- **X11 sessions**: not possible: any app can capture the whole screen on X11. Use a Wayland session, or share a single window.
+
 ## Performance Issues
 
 ### High CPU Usage

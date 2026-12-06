@@ -6,12 +6,8 @@ const { toggleStealthMode } = vi.hoisted(() => ({
 }));
 vi.mock("../hooks/useGlobalShortcut", () => ({ toggleStealthMode }));
 const platform = vi.hoisted(() => ({ stealthSupported: true }));
-vi.mock("../lib/shortcutLabel", () => ({
-  formatShortcut: (s: string) => s,
-  isMacPlatform: () => false,
-  isLinuxPlatform: () => false,
-  stealthSupported: () => platform.stealthSupported,
-}));
+vi.mock("../lib/shortcutLabel", () => ({ formatShortcut: (s: string) => s, isMacPlatform: () => false, isLinuxPlatform: () => false }));
+vi.mock("../lib/stealthSupport", () => ({ useStealthSupported: () => platform.stealthSupported }));
 
 import { LauncherStealthButton } from "./LauncherStealthButton";
 import { useConfigStore } from "../stores/configStore";
@@ -47,7 +43,7 @@ describe("LauncherStealthButton", () => {
     expect(toggleStealthMode).toHaveBeenCalledTimes(1);
   });
 
-  it("is not offered where hiding from screen share doesn't work (Linux)", () => {
+  it("is not offered where hiding from screen share doesn't work (most Linux desktops)", () => {
     platform.stealthSupported = false;
     const { container } = render(<LauncherStealthButton />);
     expect(container).toBeEmptyDOMElement();

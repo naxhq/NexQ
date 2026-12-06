@@ -682,9 +682,15 @@
     "changeFailedNotRestored": "Não foi possível alterar a visibilidade no compartilhamento de tela ({{window}}: {{reason}}), e estas janelas não puderam ser restauradas: {{windows}}. Alterne de novo ou reinicie o NexQ.",
     "changeFailedVisible": "Não foi possível alterar a visibilidade no compartilhamento de tela ({{window}}: {{reason}}). O NexQ continua visível no compartilhamento de tela.",
     "notSupported": "Ocultar no compartilhamento de tela não está disponível nesta plataforma.",
+    "noteGnome": "O GNOME ainda não permite que apps escondam uma janela do compartilhamento de tela. Compartilhe uma única janela em vez da tela inteira.",
+    "noteHyprland": "O Hyprland pode esconder o NexQ com uma regra de janela no_screen_share na sua configuração. Veja o guia de solução de problemas.",
+    "noteKde": "No KDE Plasma, o KWin mantém as janelas do NexQ fora do compartilhamento de tela, das gravações e das capturas de tela.",
+    "noteKdeOld": "Requer o KDE Plasma 6.6 ou posterior.",
     "noteMac": "Alguns gravadores no macOS 14 e posterior (ScreenCaptureKit) ainda podem capturar janelas.",
     "noteOther": "Não disponível nesta plataforma.",
-    "noteWindows": "Requer o Windows 10 versão 2004 ou posterior."
+    "noteWayland": "Seu ambiente de trabalho não permite que apps escondam uma janela do compartilhamento de tela. Compartilhe uma única janela em vez da tela inteira.",
+    "noteWindows": "Requer o Windows 10 versão 2004 ou posterior.",
+    "noteX11": "Não disponível no X11, onde qualquer app pode capturar a tela inteira. O KDE Plasma 6.6 ou posterior no Wayland pode esconder o NexQ."
   },
   "stt": {
     "autoDetect": {

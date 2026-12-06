@@ -130,6 +130,7 @@
     "promptStart": "Startet ein NexQ-Meeting mit dem Namen dieses Gesprächs, sodass NexQ sofort zuhört und transkribiert.",
     "start": "Startet das Meeting mit diesen Einstellungen: NexQ beginnt zuzuhören und zu transkribieren, und das Meeting-Fenster öffnet sich.",
     "stealth": "Hält NexQ aus Bildschirmfreigaben und Aufzeichnungen heraus. Außerdem verschwinden die Fenster aus der Taskleiste. Mit dieser Schaltfläche oder der Tastenkombination holen Sie sie zurück.",
+    "stealthLinux": "Hält NexQ aus Bildschirmfreigaben, Aufnahmen und Bildschirmfotos heraus. Es bleibt auf Ihrem Bildschirm und in der Taskleiste.",
     "settings": "Öffnet die App-Einstellungen: Audio, Spracherkennung, KI-Modelle und mehr."
   },
   "next": {

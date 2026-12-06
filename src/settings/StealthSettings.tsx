@@ -3,7 +3,8 @@ import { DEFAULT_ASSIST_SHORTCUT, DEFAULT_CAPTURE_SHORTCUT, DEFAULT_STEALTH_SHOR
 import { showToast } from "../stores/toastStore";
 import { getStealthSupport } from "../lib/ipc";
 import { providerReadsImages } from "../lib/imageAttachments";
-import { formatShortcut, screenCaptureSupported, stealthSupported } from "../lib/shortcutLabel";
+import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { hotkeysAsTaken } from "../lib/hotkeys";
 import { useT } from "../i18n";
 import { backendTextNow } from "../lib/backendMessage";
@@ -31,7 +32,7 @@ export function StealthSettings() {
   // The capture shortcut doesn't exist where capturing isn't supported: its key stays free there.
   const captureSupported = screenCaptureSupported();
   // The same for hiding from screen share: no shortcut where it doesn't work (Linux for now).
-  const stealthKeySupported = stealthSupported();
+  const stealthKeySupported = useStealthSupported();
   // The in-meeting action keys (Settings > Hotkeys) are taken too, e.g. Alt+K.
   const hotkeys = useConfigStore((s) => s.hotkeys);
   const actionKeys = useMemo(() => hotkeysAsTaken(hotkeys), [hotkeys]);

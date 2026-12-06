@@ -10,11 +10,6 @@ export function isLinuxPlatform(): boolean {
   return typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 }
 
-/** Hiding from screen share works on Windows and macOS only for now (Rust `stealth_commands::support`). */
-export function stealthSupported(linux = isLinuxPlatform()): boolean {
-  return !linux;
-}
-
 /** Capturing the screen into Ask works on Windows only for now. */
 export function screenCaptureSupported(mac = isMacPlatform(), linux = isLinuxPlatform()): boolean {
   return !mac && !linux;

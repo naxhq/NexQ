@@ -10,7 +10,8 @@ import {
   hotkeyConflict,
   hotkeyFromEvent,
 } from "../lib/hotkeys";
-import { formatShortcut, screenCaptureSupported, stealthSupported } from "../lib/shortcutLabel";
+import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { RotateCcw } from "lucide-react";
 import { useT } from "../i18n";
 import { Button, SettingRow, Tooltip } from "../ui";
@@ -37,7 +38,7 @@ export function HotkeySettings() {
   // No capture shortcut where capturing isn't supported: don't list it or treat its key as taken.
   const captureSupported = screenCaptureSupported();
   // Hiding from screen share works on Windows and macOS only: elsewhere its shortcut isn't taken.
-  const stealthKeySupported = stealthSupported();
+  const stealthKeySupported = useStealthSupported();
 
   const [editingKey, setEditingKey] = useState<keyof HotkeyConfig | null>(null);
 
