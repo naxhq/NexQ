@@ -12,6 +12,7 @@ import {
   downloadUpdateNow,
   hydrateUpdater,
   openUpdateDialog,
+  releaseNotesUrl,
   setAutoUpdate,
   skipVersion,
 } from "../hooks/useUpdater";
@@ -105,6 +106,7 @@ export function AboutSettings() {
   const t = useT("settings");
   const phase = useUpdaterStore((s) => s.phase);
   const version = useUpdaterStore((s) => s.version);
+  const packageInstall = useUpdaterStore((s) => s.packageInstall);
   const progress = useUpdaterStore((s) => s.progress);
   const error = useUpdaterStore((s) => s.error);
   const lastChecked = useUpdaterStore((s) => s.lastChecked);
@@ -148,6 +150,12 @@ export function AboutSettings() {
     title = version ? t("about.updates.downloadFailed") : t("about.updates.checkFailed");
     detail = error ?? t("about.updates.unknownError");
     if (version) action = { label: t("about.updates.retry"), help: t("about.updates.retryHelp"), onClick: () => downloadUpdateNow({ explicit: true }) };
+  } else if (version && packageInstall) {
+    // A .deb or .rpm install updates through its package: say where the new one is.
+    dotClass = "bg-primary";
+    title = t("about.updates.available", { version });
+    detail = t("about.updates.packageInstall");
+    action = { label: t("about.updates.openRelease"), help: t("about.updates.openReleaseHelp"), onClick: () => void open(releaseNotesUrl(version)), primary: true };
   } else if (version) {
     dotClass = "bg-primary";
     title = t("about.updates.available", { version });
@@ -217,13 +225,16 @@ export function AboutSettings() {
           </SettingRow>
         )}
 
-        <SettingRow
-          label={t("about.updates.auto.label")}
-          description={t("about.updates.auto.description")}
-          help={{ body: t("about.updates.auto.help"), defaultValue: t("common:on") }}
-        >
-          <Switch checked={autoUpdate} onChange={setAutoUpdate} aria-label={t("about.updates.auto.label")} />
-        </SettingRow>
+        {/* Nothing to download automatically for a .deb or .rpm install. */}
+        {!packageInstall && (
+          <SettingRow
+            label={t("about.updates.auto.label")}
+            description={t("about.updates.auto.description")}
+            help={{ body: t("about.updates.auto.help"), defaultValue: t("common:on") }}
+          >
+            <Switch checked={autoUpdate} onChange={setAutoUpdate} aria-label={t("about.updates.auto.label")} />
+          </SettingRow>
+        )}
       </SettingsSection>
 
       <Diagnostics />

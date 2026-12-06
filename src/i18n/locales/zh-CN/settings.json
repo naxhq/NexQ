@@ -427,6 +427,9 @@
       "retryHelp": "再次尝试下载。",
       "download": "下载",
       "downloadHelp": "立即下载新版本。它会在你退出 NexQ 时安装，或从“新增内容”窗口安装。",
+      "packageInstall": "安装新的 .deb 或 .rpm 进行更新",
+      "openRelease": "打开发布页",
+      "openReleaseHelp": "打开 GitHub 上的发布页面，其中有新的 .deb 和 .rpm。",
       "skip": {
         "label": "跳过此版本",
         "action": "跳过此版本",
