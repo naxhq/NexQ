@@ -388,14 +388,12 @@
     "tagline": "AI Meeting Assistant & Real-Time Interview Copilot",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "Build Date",
       "developer": "Developer",
       "architecture": "Architecture",
-      "architectureValue": "x86_64",
       "license": "License",
       "licenseValue": "MIT"
     },
