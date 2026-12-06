@@ -796,6 +796,7 @@
     "installFailed": "Das Update konnte nicht installiert werden: {{reason}}",
     "none": "Es ist kein Update verfügbar.",
     "nothingDownloaded": "Es gibt kein heruntergeladenes Update zum Installieren.",
+    "packageInstall": "Diese Kopie von NexQ wurde aus einem Paket installiert. Installieren Sie das neue .deb- oder .rpm-Paket, um zu aktualisieren.",
     "savingRecording": "NexQ speichert noch die letzte Aufnahme. Versuchen Sie es gleich noch einmal.",
     "setupFailed": "Die Suche nach Updates konnte nicht gestartet werden: {{reason}}"
   },

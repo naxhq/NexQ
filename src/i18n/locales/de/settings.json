@@ -427,6 +427,9 @@
       "retryHelp": "Versucht den Download noch einmal.",
       "download": "Herunterladen",
       "downloadHelp": "Lädt die neue Version jetzt herunter. Sie wird beim Beenden von NexQ oder über das Fenster Neuigkeiten installiert.",
+      "packageInstall": "Installieren Sie das neue .deb- oder .rpm-Paket, um zu aktualisieren",
+      "openRelease": "Release öffnen",
+      "openReleaseHelp": "Öffnet die Release-Seite auf GitHub mit dem neuen .deb- und .rpm-Paket.",
       "skip": {
         "label": "Diese Version überspringen",
         "action": "Diese Version überspringen",

@@ -1309,6 +1309,11 @@ export async function checkForUpdate(): Promise<UpdateInfo | null> {
   return invoke<UpdateInfo | null>("check_for_update");
 }
 
+/** True for a .deb or .rpm install on Linux, which updates by installing the newer package. */
+export async function isPackageInstall(): Promise<boolean> {
+  return invoke<boolean>("is_package_install");
+}
+
 /** Download the update in the background; Rust keeps the bytes until install. */
 export async function downloadUpdate(): Promise<UpdateInfo> {
   return invoke<UpdateInfo>("download_update");
