@@ -15,7 +15,7 @@ import { useAudioLevel } from "../hooks/useAudioLevel";
 import { hasApiKey, listLocalSTTEngines, getApiKey } from "../lib/ipc";
 import { hasSttCredential } from "../lib/whisperApi";
 import type { STTProviderType, LLMProviderType, LocalSTTEngineInfo } from "../lib/types";
-import { STT_GROUPS, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
+import { STT_GROUPS, sttEngineOffered, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
 import { sttSetupBlockMessage, sttSetupShort, type SttSetupIssue } from "../lib/sttSetup";
@@ -746,6 +746,7 @@ function STTPickerDropdown({
   }
 
   function isAvailable(opt: (typeof STT_PROVIDER_OPTIONS)[0]): boolean {
+    if (!sttEngineOffered(opt.value)) return false;
     if (opt.inputOnly && !isInput) return false;
     if (opt.requiresDownload) return isLocalEngineReady(opt.requiresDownload);
     // Assume available if key status hasn't loaded yet — prevents false fallbacks
