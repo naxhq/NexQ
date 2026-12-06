@@ -67,7 +67,7 @@
     "title": "APIキー",
     "label": "APIキー",
     "description": "システムのキーチェーンに安全に保存されます",
-    "help": "キーは{{store}}に保存され、設定ファイルには保存されません。送信先は{{provider}}のみです。入力ボックスから移動すると保存されます。",
+    "help": "キーは{{store}}に保存され、設定ファイルには保存されません。送信先は{{provider}}のみです。入力ボックスから移動すると保存されます。ボックスを空にすると削除されます。",
     "default": "空",
     "placeholder": "{{provider}}のAPIキーを入力",
     "show": "APIキーを表示",
@@ -134,6 +134,7 @@
   "toast": {
     "customApplyFailed": "カスタムエンドポイントを適用できませんでした：{{error}}",
     "keySaveFailed": "APIキーを保存できませんでした",
+    "keyRemoveFailed": "APIキーを削除できませんでした",
     "switchFailed": "AIプロバイダーを切り替えられませんでした：{{error}}"
   },
   "openrouter": {

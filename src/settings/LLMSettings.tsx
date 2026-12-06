@@ -9,6 +9,7 @@ import {
   setLLMProvider,
   testLLMConnection,
   storeApiKey,
+  deleteApiKey,
   getApiKey,
   hasApiKey,
   listOpenRouterModels,
@@ -151,6 +152,9 @@ export function LLMSettings() {
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
   const [keyStatusMap, setKeyStatusMap] = useState<Record<string, boolean>>({});
+  // The user typed in the key field since it loaded. An empty field only means "remove the key" then:
+  // a key the keyring would not give back (locked, prompt cancelled) loads as empty too.
+  const [apiKeyEdited, setApiKeyEdited] = useState(false);
   // Whether the local servers answer: asked once when the panel opens, kept for its lifetime.
   const [localReach, setLocalReach] = useState<Record<string, LocalReach>>({
     ollama: "checking",
@@ -223,6 +227,7 @@ export function LLMSettings() {
   useEffect(() => {
     const info = PROVIDER_DISPLAY[selectedProvider];
     if (info?.requiresKey) {
+      setApiKeyEdited(false);
       getApiKey(selectedProvider)
         .then((key) => setApiKeyValue(key || ""))
         .catch(() => setApiKeyValue(""));
@@ -302,12 +307,29 @@ export function LLMSettings() {
   };
 
   const handleSaveApiKey = async () => {
-    if (!apiKey) return;
+    if (!apiKey) {
+      if (apiKeyEdited) await handleRemoveApiKey();
+      return;
+    }
     try {
       await storeApiKey(selectedProvider, apiKey);
       setKeyStatusMap((prev) => ({ ...prev, [selectedProvider]: true }));
     } catch {
       showToast(t("toast.keySaveFailed"), "error");
+    }
+  };
+
+  // The field was emptied: remove the stored key, so the provider reads "No key" again.
+  const handleRemoveApiKey = async () => {
+    try {
+      await deleteApiKey(selectedProvider);
+      setApiKeyEdited(false);
+      setKeyStatusMap((prev) => ({ ...prev, [selectedProvider]: false }));
+      if (verifiedCloudProviders.includes(selectedProvider)) {
+        setVerifiedCloudProviders(verifiedCloudProviders.filter((p) => p !== selectedProvider));
+      }
+    } catch {
+      showToast(t("toast.keyRemoveFailed"), "error");
     }
   };
 
@@ -524,7 +546,10 @@ export function LLMSettings() {
                   id={controlId}
                   type={showApiKey ? "text" : "password"}
                   value={apiKey}
-                  onChange={(e) => setApiKeyValue(e.target.value)}
+                  onChange={(e) => {
+                    setApiKeyValue(e.target.value);
+                    setApiKeyEdited(true);
+                  }}
                   onBlur={handleSaveApiKey}
                   placeholder={noKeyPlaceholder}
                   maxLength={256}
