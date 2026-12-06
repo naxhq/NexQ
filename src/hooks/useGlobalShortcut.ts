@@ -15,7 +15,7 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
-import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
+import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported, stealthSupported } from "../lib/shortcutLabel";
 import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
@@ -179,6 +179,8 @@ export function useGlobalShortcut() {
 
   // Stealth mode shortcut (user-configurable, re-registered when it changes)
   useEffect(() => {
+    // Where hiding from screen share doesn't work, its shortcut would only take the key from other apps.
+    if (!stealthSupported()) return;
     const key = stealthShortcut;
     // Never take over a built-in shortcut (e.g. a binding saved before it was
     // reserved): registering it would unregister that action's handler.

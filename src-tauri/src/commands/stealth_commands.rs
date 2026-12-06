@@ -96,6 +96,11 @@ pub fn get_stealth_support() -> StealthSupport {
     support()
 }
 
+/// Whether hiding from screen share works on this platform (Windows and macOS).
+pub(crate) fn stealth_supported() -> bool {
+    support().supported
+}
+
 /// Serializes stealth transitions (and new windows picking up the setting).
 static TRANSITION: Mutex<()> = Mutex::new(());
 

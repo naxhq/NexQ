@@ -70,7 +70,7 @@ import {
 } from "lucide-react";
 import { Kbd, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
-import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
+import { formatShortcut, isMacPlatform, stealthSupported } from "../lib/shortcutLabel";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
 import { useT } from "../i18n";
@@ -527,13 +527,13 @@ export function OverlayView() {
           <HeaderBtn icon={<Activity className="h-3.5 w-3.5" />} active={logOpen} onClick={() => togglePanel("calllog")} label={t("header.callLog")} tip={<ActionTip name={t("header.callLog")} help={t("header.help.callLog")} />} />
           <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} label={devLogLabel} tip={<ActionTip name={t("header.devLog")} shortcut="Ctrl+Shift+L" help={t("header.help.devLog")} />} />
           </>)}
-          <HeaderBtn
+          {stealthSupported() && <HeaderBtn
             icon={stealthMode ? <ScreenShareOff className="h-3.5 w-3.5" /> : <ScreenShare className="h-3.5 w-3.5" />}
             active={stealthMode}
             onClick={() => { toggleStealthMode().catch(() => {}); }}
             label={stealthLabel}
             tip={<ActionTip name={stealthMode ? t("header.stealth.hiddenName") : t("header.stealth.visibleName")} shortcut={stealthKeys} help={stealthMode ? t("header.help.stealthHidden") : t("header.help.stealthVisible")} />}
-          />
+          />}
           {!compactHeader && <HeaderBtn icon={<Eye className="h-3.5 w-3.5" />} onClick={cycleOpacity} label={t("header.transparency.aria", { percent: opacityPercent })} tip={<ActionTip name={t("header.transparency.name", { percent: opacityPercent })} help={t("header.help.transparency")} />} />}
           <HeaderBtn id="settings" icon={<Settings className="h-3.5 w-3.5" />} onClick={() => { returnFocusToSettings = true; setCurrentView("settings"); }} label={t("header.settings")} tip={<ActionTip name={t("header.settings")} help={t("header.help.settings")} />} />
           <HeaderBtn icon={<Minus className="h-3.5 w-3.5" />} onClick={handleMinimizeToDashboard} label={minimizeLabel} tip={<ActionTip name={minimizeName} shortcut={backKeys} help={stealthHide ? t("header.help.minimizeStealth") : t("header.help.minimize")} />} />
