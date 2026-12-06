@@ -179,6 +179,9 @@ export function useGlobalShortcut() {
 
   // Stealth mode shortcut (user-configurable, re-registered when it changes)
   useEffect(() => {
+    // One window holds it, as with Ctrl+M: both registering made one of them fail ("HotKey already
+    // registered") on every start. The launcher lives as long as the app, hidden or not.
+    if (getCurrentWebviewWindow().label !== "launcher") return;
     const key = stealthShortcut;
     // Never take over a built-in shortcut (e.g. a binding saved before it was
     // reserved): registering it would unregister that action's handler.
