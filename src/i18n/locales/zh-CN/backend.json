@@ -682,9 +682,15 @@
     "changeFailedNotRestored": "无法更改在屏幕共享中的可见性（{{window}}：{{reason}}），而且这些窗口也无法恢复原状：{{windows}}。请再切换一次，或重启 NexQ。",
     "changeFailedVisible": "无法更改在屏幕共享中的可见性（{{window}}：{{reason}}）。NexQ 在屏幕共享中仍然可见。",
     "notSupported": "此平台不支持在屏幕共享中隐藏。",
+    "noteGnome": "GNOME 目前还不允许应用在屏幕共享中隐藏窗口。请只共享单个窗口，而不是整个屏幕。",
+    "noteHyprland": "Hyprland 可以通过配置中的 no_screen_share 窗口规则隐藏 NexQ。请参阅故障排除指南。",
+    "noteKde": "在 KDE Plasma 上，KWin 会让 NexQ 的窗口不出现在屏幕共享、录屏和截图中。",
+    "noteKdeOld": "需要 KDE Plasma 6.6 或更高版本。",
     "noteMac": "macOS 14 及更高版本上的某些录屏工具（ScreenCaptureKit）仍可能捕获窗口。",
     "noteOther": "在此平台上不可用。",
-    "noteWindows": "需要 Windows 10 2004 或更高版本。"
+    "noteWayland": "你的桌面不允许应用在屏幕共享中隐藏窗口。请只共享单个窗口，而不是整个屏幕。",
+    "noteWindows": "需要 Windows 10 2004 或更高版本。",
+    "noteX11": "在 X11 上不可用，因为任何应用都能捕获整个屏幕。Wayland 上的 KDE Plasma 6.6 或更高版本可以隐藏 NexQ。"
   },
   "stt": {
     "autoDetect": {

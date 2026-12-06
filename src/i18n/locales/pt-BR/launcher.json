@@ -130,6 +130,7 @@
     "promptStart": "Inicia uma reunião do NexQ com o nome desta chamada, para o NexQ começar a ouvir e transcrever na hora.",
     "start": "Inicia a reunião com estas escolhas: o NexQ começa a ouvir e transcrever, e a janela da reunião abre.",
     "stealth": "Mantém o NexQ fora do compartilhamento de tela e das gravações. Também tira as janelas da barra de tarefas, então use este botão ou o atalho para trazê-las de volta.",
+    "stealthLinux": "Mantém o NexQ fora do compartilhamento de tela, das gravações e das capturas de tela. Ele continua na sua tela e na barra de tarefas.",
     "settings": "Abre as configurações do aplicativo: áudio, reconhecimento de fala, modelos de IA e mais."
   },
   "next": {

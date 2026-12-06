@@ -29,6 +29,7 @@
     "keepTooltip": "Never removed by automatic cleanup",
     "trash": {
       "mac": "Trash",
+      "linux": "Trash",
       "other": "Recycle Bin"
     },
     "count": {

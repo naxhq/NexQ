@@ -682,9 +682,15 @@
     "changeFailedNotRestored": "Impossible de modifier la visibilité lors du partage d'écran ({{window}} : {{reason}}), et ces fenêtres n'ont pas pu être remises dans leur état précédent : {{windows}}. Basculez à nouveau l'option ou redémarrez NexQ.",
     "changeFailedVisible": "Impossible de modifier la visibilité lors du partage d'écran ({{window}} : {{reason}}). NexQ reste visible lors du partage d'écran.",
     "notSupported": "Le masquage lors du partage d'écran n'est pas disponible sur cette plateforme.",
+    "noteGnome": "GNOME ne permet pas encore aux applications de masquer une fenêtre lors du partage d'écran. Partagez une seule fenêtre plutôt que tout l'écran.",
+    "noteHyprland": "Hyprland peut masquer NexQ avec une règle de fenêtre no_screen_share dans votre configuration. Consultez le guide de dépannage.",
+    "noteKde": "Sous KDE Plasma, KWin exclut les fenêtres de NexQ du partage d'écran, des enregistrements et des captures d'écran.",
+    "noteKdeOld": "Nécessite KDE Plasma 6.6 ou une version plus récente.",
     "noteMac": "Certains outils d'enregistrement sous macOS 14 et versions ultérieures (ScreenCaptureKit) peuvent encore capturer les fenêtres.",
     "noteOther": "Non disponible sur cette plateforme.",
-    "noteWindows": "Nécessite Windows 10 version 2004 ou ultérieure."
+    "noteWayland": "Votre bureau ne permet pas aux applications de masquer une fenêtre lors du partage d'écran. Partagez une seule fenêtre plutôt que tout l'écran.",
+    "noteWindows": "Nécessite Windows 10 version 2004 ou ultérieure.",
+    "noteX11": "Non disponible sous X11, où toute application peut capturer l'écran entier. KDE Plasma 6.6 ou plus récent sous Wayland peut masquer NexQ."
   },
   "stt": {
     "autoDetect": {

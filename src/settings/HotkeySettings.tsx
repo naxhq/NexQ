@@ -11,6 +11,7 @@ import {
   hotkeyFromEvent,
 } from "../lib/hotkeys";
 import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { RotateCcw } from "lucide-react";
 import { useT } from "../i18n";
 import { Button, SettingRow, Tooltip } from "../ui";
@@ -36,6 +37,8 @@ export function HotkeySettings() {
   const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
   // No capture shortcut where capturing isn't supported: don't list it or treat its key as taken.
   const captureSupported = screenCaptureSupported();
+  // Hiding from screen share works on Windows and macOS only: elsewhere its shortcut isn't taken.
+  const stealthKeySupported = useStealthSupported();
 
   const [editingKey, setEditingKey] = useState<keyof HotkeyConfig | null>(null);
 
@@ -73,7 +76,7 @@ export function HotkeySettings() {
       const taken = hotkeyConflict(combo, editingKey, hotkeys, {
         [assistShortcut]: t("hotkeys.names.assistAnyApp"),
         ...(captureSupported ? { [captureShortcut]: t("hotkeys.names.capture") } : {}),
-        [stealthShortcut]: t("hotkeys.names.stealth"),
+        ...(stealthKeySupported ? { [stealthShortcut]: t("hotkeys.names.stealth") } : {}),
       });
       if (taken) {
         // Keep listening: the current binding stays as it is.
@@ -87,7 +90,7 @@ export function HotkeySettings() {
 
     window.addEventListener("keydown", handler, { capture: true });
     return () => window.removeEventListener("keydown", handler, { capture: true });
-  }, [editingKey, hotkeys, setHotkeys, assistShortcut, captureShortcut, captureSupported, stealthShortcut, t, actionLabel]);
+  }, [editingKey, hotkeys, setHotkeys, assistShortcut, captureShortcut, captureSupported, stealthKeySupported, stealthShortcut, t, actionLabel]);
 
   const handleResetDefaults = useCallback(() => {
     setHotkeys(DEFAULT_HOTKEYS);
@@ -101,7 +104,9 @@ export function HotkeySettings() {
     ...(captureSupported
       ? [{ id: "capture", keys: formatShortcut(captureShortcut), action: t("hotkeys.other.capture"), help: t("hotkeys.other.captureHelp") }]
       : []),
-    { id: "stealth", keys: formatShortcut(stealthShortcut), action: t("hotkeys.other.stealth"), help: t("hotkeys.other.stealthHelp") },
+    ...(stealthKeySupported
+      ? [{ id: "stealth", keys: formatShortcut(stealthShortcut), action: t("hotkeys.other.stealth"), help: t("hotkeys.other.stealthHelp") }]
+      : []),
     { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("hotkeys.other.startEnd"), help: t("hotkeys.other.startEndHelp", { keys: formatShortcut("CmdOrCtrl+M") }), global: "CmdOrCtrl+M" },
     { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: t("hotkeys.other.switchView"), help: t("hotkeys.other.switchViewHelp", { keys: formatShortcut("CmdOrCtrl+B") }), global: "CmdOrCtrl+B" },
     { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: t("hotkeys.other.settings"), help: t("hotkeys.other.settingsHelp", { keys: formatShortcut("CmdOrCtrl+,") }), global: "CmdOrCtrl+," },

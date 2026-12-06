@@ -29,7 +29,7 @@ The installer uses NSIS and installs per-user (no admin rights required). The de
 
 ### Linux (beta)
 
-Download the AppImage, the `.deb` or the `.rpm` from the same releases page. For the AppImage, run `chmod +x NexQ_*.AppImage`, then start it. Only the AppImage updates itself; a `.deb` or `.rpm` install updates when you install the newer package. Meeting detection, listening to one app only, hiding NexQ from screen share and capturing the screen into Ask are not on Linux yet.
+Download the AppImage, the `.deb` or the `.rpm` from the same releases page. For the AppImage, run `chmod +x NexQ_*.AppImage`, then start it. Only the AppImage updates itself; a `.deb` or `.rpm` install updates when you install the newer package. Meeting detection, listening to one app only and capturing the screen into Ask are not on Linux yet. Hiding NexQ from screen share works on KDE Plasma 6.6 or later on Wayland ([other desktops](troubleshooting.md#hide-from-screen-share-on-linux)).
 
 ### 3. First Launch
 

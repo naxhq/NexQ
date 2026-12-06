@@ -173,7 +173,7 @@
   "network": {
     "title": "Netzwerk",
     "description": "Wie NexQ KI-, Sprach- und Übersetzungsdienste erreicht. Lokale Apps wie Ollama und LM Studio verwenden nie einen Proxy.",
-    "webViewNote": "Web Speech, Azure MAI Streaming und die Update-Hinweise laufen in der Webansicht der App. Sie folgen nur den Windows-Proxyeinstellungen, welchen Modus Sie hier auch wählen.",
+    "webViewNote": "Web Speech, Azure MAI Streaming und die Update-Hinweise laufen in der Webansicht der App. Sie folgen nur den Proxyeinstellungen des Systems, welchen Modus Sie hier auch wählen.",
     "mode": {
       "label": "Proxymodus",
       "system": "System",
