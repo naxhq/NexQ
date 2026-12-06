@@ -305,6 +305,11 @@ The panel says why when it is unavailable: an in-person meeting, a muted microph
 - Try running your meeting application in windowed mode instead of full-screen
 - Check that no other always-on-top application is competing for the topmost position
 
+**On Linux with Wayland** (the default on GNOME and KDE Plasma), apps can't keep themselves on top: Wayland has no way for an app to ask for it, so the overlay goes behind the window you click. On X11 it stays on top. Your desktop can keep it there instead:
+
+- **GNOME**: click the meeting window, press `Alt+Space` and choose **Always on Top**. GNOME remembers it for that window until you quit NexQ.
+- **KDE Plasma**: click the meeting window, press `Alt+F3` and choose **Keep Above Others**. To keep it that way across meetings, open the same menu and choose **More Actions > Configure Special Window Settings…**, then **Add Property… > Keep above other windows** and set it to **Force**. The rule matches NexQ's window class; to limit it to the meeting window, also match the window title `NexQ Overlay`.
+
 ## Performance Issues
 
 ### High CPU Usage
