@@ -14,14 +14,17 @@
       "deb": {
         "depends": [
           "libpipewire-0.3-0",
-          "libdbus-1-3"
+          "libdbus-1-3",
+          "libssl3t64 | libssl3"
         ],
         "section": "utils"
       },
       "rpm": {
         "depends": [
           "pipewire-libs",
-          "dbus-libs"
+          "dbus-libs",
+          "libssl.so.3()(64bit)",
+          "libcrypto.so.3()(64bit)"
         ]
       },
       "appimage": {
