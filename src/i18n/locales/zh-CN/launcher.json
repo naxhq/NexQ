@@ -198,6 +198,8 @@
     "audioMode": "音频模式",
     "onlineHint": "麦克风 + 系统音频",
     "inPersonHint": "仅麦克风，同一房间",
+    "roomMic": "现场麦克风",
+    "roomMicHint": "在本次会议中录制整个现场。在线会议的设置不变。",
     "recordAudio": "录制音频",
     "recordHint": "保存为文件以便回放",
     "recordAudioLabel": "录制音频",
