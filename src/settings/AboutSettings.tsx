@@ -20,6 +20,7 @@ import { formatDate, formatRelative, useT } from "../i18n";
 import { Button, SettingRow, Switch, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 import { TruncatedText } from "../ui/TruncatedText";
+import { hostArch, platformLabel } from "../lib/hostPlatform";
 
 const GITHUB_URL = "https://github.com/naxhq/NexQ";
 
@@ -175,9 +176,9 @@ export function AboutSettings() {
             <p className="text-xs text-muted-foreground">v{NEXQ_VERSION}</p>
             <p className="mt-2 text-sm text-muted-foreground">{t("about.tagline")}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {(["tauri", "stack", "platform"] as const).map((k) => (
-                <span key={k} className="inline-flex items-center rounded-full bg-secondary/50 px-3 py-1 text-meta font-medium text-muted-foreground">
-                  {t(`about.chips.${k}`)}
+              {[t("about.chips.tauri"), t("about.chips.stack"), platformLabel()].map((label) => (
+                <span key={label} className="inline-flex items-center rounded-full bg-secondary/50 px-3 py-1 text-meta font-medium text-muted-foreground">
+                  {label}
                 </span>
               ))}
             </div>
@@ -188,7 +189,7 @@ export function AboutSettings() {
       <div className="grid grid-cols-2 gap-3">
         <Fact label={t("about.facts.buildDate")}>{formatBuildDate(NEXQ_BUILD_DATE)}</Fact>
         <Fact label={t("about.facts.developer")}>{NEXQ_DEVELOPER}</Fact>
-        <Fact label={t("about.facts.architecture")}>{t("about.facts.architectureValue")}</Fact>
+        <Fact label={t("about.facts.architecture")}>{hostArch() ?? "—"}</Fact>
         <Fact label={t("about.facts.license")}>{t("about.facts.licenseValue")}</Fact>
       </div>
 

@@ -388,14 +388,12 @@
     "tagline": "AI 会议助手与实时面试副驾驶",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "构建日期",
       "developer": "开发者",
       "architecture": "架构",
-      "architectureValue": "x86_64",
       "license": "许可证",
       "licenseValue": "MIT"
     },
