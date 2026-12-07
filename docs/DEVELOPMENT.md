@@ -45,6 +45,7 @@ Everything you need to build, run, test and debug NexQ locally. For how the code
 - A Secret Service (GNOME Keyring, KWallet or KeePassXC) for saving API keys.
 - Before `npx tauri dev`, run `source scripts/linux-env.sh` in that shell: it finds libclang and picks a CMake generator, overriding the Windows defaults in `src-tauri/.cargo/config.toml`. `./build-linux.sh` does this for you.
 - Building the AppImage on Arch-based distributions needs `NO_STRIP=true` (linuxdeploy's `strip` can't read their libraries). `./build-linux.sh` sets it there.
+- The AppImage carries its own GStreamer plugins (`bundleMediaFramework` in `src-tauri/tauri.linux.conf.json`), so building it needs them installed: `gstreamer1.0-plugins-base gstreamer1.0-plugins-good` on Ubuntu and Debian, `gstreamer1-plugins-base gstreamer1-plugins-good` on Fedora, `gst-plugins-base gst-plugins-good` on Arch. Without them in the AppImage, recordings don't play: WebKit would load the host's plugins into the older GStreamer the AppImage brings.
 
 See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) if something is missing.
 
