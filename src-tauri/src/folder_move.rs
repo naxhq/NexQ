@@ -142,9 +142,9 @@ pub fn run(conn: &Connection, moves: &[(PathBuf, PathBuf)]) -> Report {
 fn place(old: &Path, new: &Path) -> io::Result<How> {
     let size = fs::metadata(old)?.len();
     if fs::symlink_metadata(new).is_ok() {
-        // Names are meeting and document ids, so a file of the same size is
+        // Names are meeting and document ids, so a file with the same bytes is
         // this one, copied by a run that couldn't delete the original.
-        return if fs::metadata(new)?.len() == size {
+        return if fs::metadata(new)?.len() == size && same_bytes(old, new).unwrap_or(false) {
             Ok(How::Already)
         } else {
             Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{} already exists", new.display())))
@@ -153,23 +153,60 @@ fn place(old: &Path, new: &Path) -> io::Result<How> {
     if fs::rename(old, new).is_ok() {
         return Ok(How::Renamed);
     }
-    // Another filesystem: copy, and check the copy is whole.
-    let copied = fs::copy(old, new).and_then(|_| {
-        fs::File::open(new)?.sync_all()?;
-        let got = fs::metadata(new)?.len();
-        if got == size {
-            Ok(())
-        } else {
-            Err(io::Error::other(format!("the copy has {got} of {size} bytes")))
+    // Another filesystem.
+    copy_whole(old, new, size).map(|()| How::Copied)
+}
+
+/// Copies `old` to `new` under a temporary name, checks the copy is whole, and only then
+/// gives it its real name. A run that is cut short (a crash, a power cut) leaves at most a
+/// `.part` file, never a half-written file under the name a row will use. Never replaces a
+/// file already at `new`.
+fn copy_whole(old: &Path, new: &Path, size: u64) -> io::Result<()> {
+    let part = part_name(new);
+    let _ = fs::remove_file(&part); // left by an earlier run that didn't finish
+    let copied = fs::copy(old, &part).and_then(|_| {
+        fs::File::open(&part)?.sync_all()?;
+        let got = fs::metadata(&part)?.len();
+        if got != size {
+            return Err(io::Error::other(format!("the copy has {got} of {size} bytes")));
         }
+        // A file that appeared since the caller looked (rename would replace it).
+        if fs::symlink_metadata(new).is_ok() {
+            return Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{} already exists", new.display())));
+        }
+        fs::rename(&part, new)
     });
-    match copied {
-        Ok(()) => Ok(How::Copied),
-        Err(e) => {
-            let _ = fs::remove_file(new);
-            Err(e)
+    if copied.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    copied
+}
+
+/// Do the two files hold the same bytes? (Read in blocks; the sizes are known to match.)
+fn same_bytes(a: &Path, b: &Path) -> io::Result<bool> {
+    use std::io::Read;
+    let (mut a, mut b) = (io::BufReader::new(fs::File::open(a)?), io::BufReader::new(fs::File::open(b)?));
+    let (mut left, mut right) = (vec![0u8; 64 * 1024], vec![0u8; 64 * 1024]);
+    loop {
+        let n = a.read(&mut left)?;
+        if n == 0 {
+            return Ok(b.read(&mut right)? == 0);
+        }
+        match b.read_exact(&mut right[..n]) {
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(false),
+            other => other?,
+        }
+        if left[..n] != right[..n] {
+            return Ok(false);
         }
     }
+}
+
+/// `file.ogg` -> `file.ogg.part`: where a copy is made before it gets its name.
+fn part_name(new: &Path) -> PathBuf {
+    let mut name = new.as_os_str().to_os_string();
+    name.push(".part");
+    PathBuf::from(name)
 }
 
 /// The new paths, in one transaction, for rows naming a file that moved.
@@ -411,6 +448,44 @@ mod tests {
         assert_eq!(report, Report { moved: 2, left: 0, rows: 2 });
         assert!(!rig.old_rec.exists());
         assert_eq!(fs::read_to_string(rig.paths("m1").0).unwrap(), "audio of m1");
+    }
+
+    #[test]
+    fn a_file_with_the_same_size_but_other_bytes_is_never_taken_for_the_same_file() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        fs::create_dir_all(&rig.new_rec).unwrap();
+        let theirs = fs::read(rig.old_rec.join("m1.ogg")).unwrap().iter().map(|b| b ^ 1).collect::<Vec<u8>>();
+        fs::write(rig.new_rec.join("m1.ogg"), &theirs).unwrap();
+
+        let report = run_once(&rig.conn, &rig.moves()).unwrap();
+        assert_eq!(report.left, 1);
+        assert_eq!(fs::read(rig.new_rec.join("m1.ogg")).unwrap(), theirs, "never overwritten");
+        assert!(rig.old_rec.join("m1.ogg").is_file());
+        assert_eq!(PathBuf::from(rig.paths("m1").0), rig.old_rec.join("m1.ogg"));
+    }
+
+    #[test]
+    fn a_copy_gets_its_name_only_when_whole_and_never_replaces_a_file() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        let (old, new) = (rig.old_rec.join("m1.ogg"), rig.new_rec.join("m1.ogg"));
+        let size = fs::metadata(&old).unwrap().len();
+        fs::create_dir_all(&rig.new_rec).unwrap();
+        // The leftover of a run that was cut short is replaced.
+        fs::write(part_name(&new), "half").unwrap();
+        copy_whole(&old, &new, size).unwrap();
+        assert_eq!(fs::read(&new).unwrap(), fs::read(&old).unwrap());
+        assert!(!part_name(&new).exists(), "no temporary file is left");
+        // A file at the new name stays as it is.
+        fs::write(&new, "not yours").unwrap();
+        assert!(copy_whole(&old, &new, size).is_err());
+        assert_eq!(fs::read_to_string(&new).unwrap(), "not yours");
+        assert!(!part_name(&new).exists());
+        // A copy that comes out another size is refused (here: a wrong expected size).
+        fs::remove_file(&new).unwrap();
+        assert!(copy_whole(&old, &new, size + 1).is_err());
+        assert!(!new.exists() && !part_name(&new).exists());
     }
 
     #[test]
