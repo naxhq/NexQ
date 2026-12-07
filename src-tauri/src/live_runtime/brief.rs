@@ -481,7 +481,17 @@ impl Actor {
                 self.refresh_scope();
             }
         } else {
-            self.engine.complete(prep, result);
+            let o = self.engine.complete(prep, result);
+            // What became of the call, for the log: counts and the reason it was made, never the meeting's words.
+            log::info!(
+                "live brief: call ({:?}) {}; {} facts shown, {} dropped, {} tokens counted, {} sent",
+                o.reason,
+                if o.ok { "ok" } else { "failed" },
+                o.facts_shown,
+                o.facts_dropped,
+                o.counted_tokens,
+                o.sent_tokens
+            );
         }
         !self.quitting
     }
