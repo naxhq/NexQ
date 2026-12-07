@@ -8,6 +8,7 @@ pub mod speaker_memory_commands;
 pub mod speakers_job_commands;
 pub mod credential_commands;
 pub mod gemini_cache_commands;
+pub mod global_shortcut_commands;
 pub mod intelligence_commands;
 pub mod live_commands;
 pub mod llm_commands;

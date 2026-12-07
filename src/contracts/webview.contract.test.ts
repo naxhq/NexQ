@@ -87,11 +87,13 @@ const RESULT_TYPES: Record<string, string> = {
 
 /** Events whose only reader is not a `listen` wrapper in events.ts, and who reads them. */
 const EVENT_READ_ELSEWHERE: Record<string, string> = {
+  portal_shortcut_pressed: "sent to one window, so portalShortcuts.ts listens on that window (getCurrentWebviewWindow().listen), not with a global listen wrapper",
   store_recovered: "the same list comes back from `take_store_recovery` (StoreRecovery[]) which StoreRecoveryNotice reads",
 };
 
 /** Event fixtures read as a type when events.ts has no wrapper of its own. */
 const EVENT_TYPES: Record<string, string> = {
+  portal_shortcut_pressed: "PortalShortcutPressed",
   store_recovered: "StoreRecovery[]",
 };
 
