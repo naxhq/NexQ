@@ -83,7 +83,7 @@ cpal = "0.18"
 [target.'cfg(windows)'.dependencies]
 # Per-application loopback capture (Them = only the call app), Windows 11 / build 20348+.
 wasapi = "0.28"
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Win32_Security_Credentials",
     "Win32_Foundation",
     "Win32_UI_WindowsAndMessaging",
