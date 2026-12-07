@@ -680,6 +680,7 @@
     "recordingUnreadable": "NexQ could not read the recording: {{reason}}",
     "memoryOff": "Turn on \"Recognize people I've named\" in Settings to use this.",
     "noVoiceTooLittle": "Only {{seconds}} seconds of this speaker were clear enough to learn the voice from.",
+    "noVoiceNoSpeech": "This speaker had no stretch of speech long and clear enough to learn the voice from.",
     "noVoiceDisagree": "The clear parts of this speaker do not sound like one voice, so NexQ did not learn it.",
     "noVoiceNoRecording": "The recording is gone, so this speaker's voice could not be read.",
     "noVoiceNotRead": "This speaker's voice has not been read yet. Run Recognize people again.",

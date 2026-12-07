@@ -680,6 +680,7 @@
     "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}",
     "memoryOff": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen.",
     "noVoiceTooLittle": "Nur {{seconds}} Sekunden dieser Sprecherin oder dieses Sprechers waren klar genug, um die Stimme zu lernen.",
+    "noVoiceNoSpeech": "Bei dieser Sprecherin oder diesem Sprecher gab es keinen Redeabschnitt, der lang und klar genug war, um die Stimme zu lernen.",
     "noVoiceDisagree": "Die klaren Abschnitte dieses Sprechers klingen nicht nach einer einzigen Stimme, deshalb hat NexQ sie nicht gelernt.",
     "noVoiceNoRecording": "Die Aufnahme existiert nicht mehr, deshalb konnte die Stimme dieses Sprechers nicht gelesen werden.",
     "noVoiceNotRead": "Die Stimme dieses Sprechers wurde noch nicht gelesen. Führen Sie „Personen erkennen“ erneut aus.",

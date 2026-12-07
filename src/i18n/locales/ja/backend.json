@@ -680,6 +680,7 @@
     "recordingUnreadable": "NexQ は録音を読み込めませんでした: {{reason}}",
     "memoryOff": "これを使うには、設定で「名前を付けた人を認識」をオンにしてください。",
     "noVoiceTooLittle": "この話者の声を学習できるほど明瞭だったのは {{seconds}} 秒だけでした。",
+    "noVoiceNoSpeech": "この話者には、声を学習できるほど長く明瞭な発話がありませんでした。",
     "noVoiceDisagree": "この話者の明瞭な部分が1人の声に聞こえないため、NexQ は学習しませんでした。",
     "noVoiceNoRecording": "録音がないため、この話者の声を読み取れませんでした。",
     "noVoiceNotRead": "この話者の声はまだ読み取られていません。「人を認識」をもう一度実行してください。",

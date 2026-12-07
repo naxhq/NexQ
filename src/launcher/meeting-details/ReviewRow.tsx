@@ -30,7 +30,7 @@ export function personOptions(people: PersonInfo[], review: RecognizeReview, new
     if (p.is_self) continue;
     known.set(p.id, {
       value: p.id,
-      label: p.suffix ? `${p.name} ${p.suffix}` : p.name,
+      label: p.suffix ? `${p.name} · ${p.suffix}` : p.name,
       icon: <Dot color={p.color} />,
     });
   }

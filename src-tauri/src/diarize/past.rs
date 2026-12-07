@@ -844,7 +844,8 @@ fn read_clips(track: &[i16], intervals: &[clips::Range], vad: &SharedVad, embedd
 /// holds more than one voice).
 fn voice_from(read: &Clips) -> Result<Voiceprint, review::Reason> {
     let Some(print) = voiceprint::centroid(read.clips.iter().map(|(e, s)| (e.as_slice(), *s))) else {
-        return Err(review::Reason::new("speakers.noVoiceTooLittle").with("seconds", read.seconds.round() as i64));
+        let seconds = read.seconds.round() as i64;
+        return Err(if seconds < 1 { review::Reason::new("speakers.noVoiceNoSpeech") } else { review::Reason::new("speakers.noVoiceTooLittle").with("seconds", seconds) });
     };
     let (mut weighted, mut seconds) = (0.0f32, 0.0f32);
     for (embedding, secs) in &read.clips {

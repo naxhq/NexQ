@@ -680,6 +680,7 @@
     "recordingUnreadable": "NexQ n'a pas pu lire l'enregistrement : {{reason}}",
     "memoryOff": "Active « Reconnaître les personnes que j'ai nommées » dans Réglages pour l'utiliser.",
     "noVoiceTooLittle": "Seulement {{seconds}} secondes de cet interlocuteur étaient assez claires pour apprendre sa voix.",
+    "noVoiceNoSpeech": "Cet interlocuteur n'a aucun passage de parole assez long et clair pour apprendre sa voix.",
     "noVoiceDisagree": "Les passages clairs de cet interlocuteur ne ressemblent pas à une seule voix, NexQ ne l'a donc pas apprise.",
     "noVoiceNoRecording": "L'enregistrement n'existe plus, la voix de cet interlocuteur n'a donc pas pu être lue.",
     "noVoiceNotRead": "La voix de cet interlocuteur n'a pas encore été lue. Relancez Reconnaître les personnes.",

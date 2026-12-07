@@ -277,13 +277,13 @@ pub struct RecognizeReview {
     pub same_voice: Vec<SameVoice>,
 }
 
-/// The names of people as the lists show them: "Alex", "Alex (2)" for a second person of that name.
+/// The names of people as the lists show them: "Alex", "Alex · 2" for a second person of that name (as Settings shows them).
 pub fn labels_of(people: &[Person]) -> HashMap<String, String> {
     let mut seen: HashMap<String, u32> = HashMap::new();
     let mut out = HashMap::new();
     for p in people.iter().filter(|p| p.id != YOU_ID) {
         let nth = *seen.entry(p.name.trim().to_lowercase()).and_modify(|n| *n += 1).or_insert(1);
-        out.insert(p.id.clone(), if nth > 1 { format!("{} ({nth})", p.name) } else { p.name.clone() });
+        out.insert(p.id.clone(), if nth > 1 { format!("{} · {nth}", p.name) } else { p.name.clone() });
     }
     if let Some(you) = people.iter().find(|p| p.id == YOU_ID) {
         out.insert(you.id.clone(), you.name.clone());

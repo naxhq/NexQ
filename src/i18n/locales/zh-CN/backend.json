@@ -680,6 +680,7 @@
     "recordingUnreadable": "NexQ 无法读取录音：{{reason}}",
     "memoryOff": "请先在设置中开启“识别我命名过的人”。",
     "noVoiceTooLittle": "这位发言人只有 {{seconds}} 秒足够清晰，不足以学习其声音。",
+    "noVoiceNoSpeech": "这位发言人没有足够长且清晰的语音片段，无法学习其声音。",
     "noVoiceDisagree": "这位发言人的清晰片段听起来不像同一个声音，所以 NexQ 没有学习。",
     "noVoiceNoRecording": "录音已不存在，无法读取这位发言人的声音。",
     "noVoiceNotRead": "尚未读取这位发言人的声音。请再次运行“识别人物”。",
