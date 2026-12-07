@@ -104,6 +104,29 @@ describe("RecognizeToolbar, nothing running", () => {
     openSettings.mockRestore();
   });
 
+  it("follows the backend when it says the setting is off, even if the window thinks it is on", async () => {
+    ipc.getRecognizeInfo.mockResolvedValue({ available: false, reason: "Turn it on.", reason_code: "speakers.memoryOff", mode: "recognize", running_job: null });
+    render(<RecognizeToolbar meetingId="m1" speakers={3} named={1} />);
+    expect(await screen.findByTestId("recognize-off")).toBeInTheDocument();
+    await userEvent.click(recognizeButton());
+    expect(ipc.startRecognizePeople).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a live meeting", "speakers.meetingLive", "This meeting is still being recorded. Find speakers when it has ended."],
+    ["a missing speaker model", "speakers.noModel", "The speaker model is not on this PC. Download it in Settings, under Speakers & People."],
+    ["a run already going", "speakers.alreadyRunning", "Speakers are already being found for this meeting."],
+  ])("is disabled for %s with the backend's sentence as its hover help, and no settings row", async (_name, code, message) => {
+    ipc.getRecognizeInfo.mockResolvedValue({ available: false, reason: message, reason_code: code, mode: "recognize", running_job: null });
+    render(<RecognizeToolbar meetingId="m1" speakers={3} named={1} />);
+    await waitFor(() => expect(recognizeButton()).toHaveAttribute("aria-disabled", "true"));
+    expect(screen.queryByTestId("recognize-off")).toBeNull();
+    await userEvent.hover(recognizeButton());
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await userEvent.click(recognizeButton());
+    expect(ipc.startRecognizePeople).not.toHaveBeenCalled();
+  });
+
   it("offers 'Review results' again after the review was skipped, and it opens the review", async () => {
     act(() => useRecognizeStore.getState().markReady("m1"));
     render(<RecognizeToolbar meetingId="m1" speakers={3} named={1} />);

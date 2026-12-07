@@ -4,6 +4,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { Button, Dialog, Tooltip } from "../../ui";
 import { applyRecognizeReview, getRecognizeReview, getRecordingInfo, listPeople, undoRecognizePeople } from "../../lib/ipc";
 import { messageOf } from "../../lib/plainError";
+import { BackendError } from "../../lib/backendMessage";
 import {
   buildDecisions,
   initialRows,
@@ -16,7 +17,7 @@ import {
 import type { PersonInfo, RecognizeReview } from "../../lib/types";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { useRecognizeStore } from "../../stores/recognizeStore";
-import { showToast } from "../../stores/toastStore";
+import { useToastStore } from "../../stores/toastStore";
 import { cn } from "../../lib/utils";
 import i18n, { useT } from "../../i18n";
 import { ReviewRow, personOptions } from "./ReviewRow";
@@ -150,12 +151,14 @@ export function RecognizeReviewDialog({ meetingId }: Props) {
       store.clearReady(meetingId);
       store.closeReview(meetingId);
       store.notifyChanged(meetingId);
-      showToast(String(t("recognize.review.saved")), "success", {
+      // Keyed by meeting: a second save replaces the first toast, so the newest save's Undo is always the one offered
+      // (the same message twice would otherwise be dropped as a duplicate).
+      useToastStore.getState().setKeyedToast(savedToastKey(meetingId), String(t("recognize.review.saved")), "success", {
         label: String(t("recognize.review.undo")),
         onClick: () => void undo(meetingId, done.undo_id),
       });
     } catch (e) {
-      showToast(String(t("recognize.review.saveFailed", { reason: messageOf(e) })), "error");
+      useToastStore.getState().setKeyedToast(savedToastKey(meetingId), String(t("recognize.review.saveFailed", { reason: messageOf(e) })), "error");
       setSaving(false);
     }
   };
@@ -274,9 +277,19 @@ async function undo(meetingId: string, undoId: string): Promise<void> {
     store.notifyChanged(meetingId);
     // The review can be read again from "Review results".
     if (removed) store.markReady(meetingId);
-    showToast(String(i18n.t(removed ? "app:jobs.recognizedUndone" : "app:jobs.recognizedNothingToUndo")), "info");
-  } catch {
-    showToast(String(i18n.t("app:jobs.recognizedUndoFailed")), "error");
+    toast(meetingId, String(i18n.t(removed ? "app:jobs.recognizedUndone" : "app:jobs.recognizedNothingToUndo")), "info");
+  } catch (e) {
+    // The backend refuses an undo that is no longer valid (a newer save, or the meeting changed since): its own
+    // sentence, in the window's language, says why. Any other failure gets the general one.
+    const why = e instanceof BackendError && e.message ? e.message : String(i18n.t("app:jobs.recognizedUndoFailed"));
+    toast(meetingId, why, "error");
   }
+}
+
+const savedToastKey = (meetingId: string) => `recognize-saved:${meetingId}`;
+
+/** The toast of the last save or undo of a meeting: it replaces the one before, even when the words are the same. */
+function toast(meetingId: string, message: string, type: "success" | "info" | "error"): void {
+  useToastStore.getState().setKeyedToast(savedToastKey(meetingId), message, type);
 }
 

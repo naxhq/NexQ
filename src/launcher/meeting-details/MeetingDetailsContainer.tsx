@@ -3,7 +3,7 @@ import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, Speaker
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound, onTranscriptVersionsChanged } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -299,6 +299,20 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     setRetranscribeInfo(null);
     refreshVersions();
   }, [refreshVersions]);
+
+  // The versions changed behind this screen (a review merged speakers in every version, or another window made one).
+  useEffect(() => {
+    if (!canEditTranscript) return;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onTranscriptVersionsChanged((e) => {
+      if (e.meeting_id && e.meeting_id !== meetingId) return;
+      refreshVersions();
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, canEditTranscript, refreshVersions]);
 
   // A transcript made again finished, or its job changed: the list looks again.
   useEffect(() => {

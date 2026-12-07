@@ -40,6 +40,11 @@ describe("recognizeStepText", () => {
     expect(recognizeStepText(job({ step: { code: "read" } }))).toBe("Reading voices");
   });
 
+  it("without a step (a phase has no counts) says the phase the backend names, else that it is working", () => {
+    expect(recognizeStepText(job({ step: undefined, phase: "Matching with people", phase_code: null }))).toBe("Matching with people");
+    expect(recognizeStepText(job({ step: undefined, phase: null }))).toBe("Recognizing people");
+  });
+
   it("says it is working before the first step is known", () => {
     expect(recognizeStepText(job({ step: null }))).toBe("Recognizing people");
   });

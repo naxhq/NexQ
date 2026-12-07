@@ -172,6 +172,11 @@ export function onMeetingTitleChanged(
   return listen<MeetingTitleChangedEvent>("meeting_title_changed", (e) => handler(e.payload));
 }
 
+/** A meeting's list of transcript versions changed (a new one was made, or speakers were merged in every version). */
+export function onTranscriptVersionsChanged(handler: (event: { meeting_id?: string }) => void): Promise<UnlistenFn> {
+  return listen<{ meeting_id?: string }>("transcript_versions_changed", (e) => handler(e.payload ?? {}));
+}
+
 /**
  * A meeting's speakers changed behind the screen's back: speaker memory named or suggested a person after
  * the meeting, a person was renamed, merged or forgotten. `meeting_id` is empty when no single meeting is meant.
