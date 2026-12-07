@@ -55,9 +55,15 @@ pub(crate) const MEETING_MENU: &[Entry] = &[
     Item("quit", Msg::Quit),
 ];
 
+/// Whether a row belongs in the menu here: "Hide from Screen Share" only where it works.
+fn shown(entry: &Entry, stealth_supported: bool) -> bool {
+    !matches!(entry, ScreenShare) || stealth_supported
+}
+
 fn build(app: &AppHandle, layout: &[Entry]) -> Result<Menu<Wry>, tauri::Error> {
+    let stealth_supported = crate::commands::stealth_commands::stealth_supported();
     let mut items: Vec<Box<dyn IsMenuItem<Wry>>> = Vec::with_capacity(layout.len());
-    for entry in layout {
+    for entry in layout.iter().filter(|e| shown(e, stealth_supported)) {
         items.push(match entry {
             Item(id, label) => Box::new(MenuItem::with_id(app, *id, catalog::text(*label), true, None::<&str>)?),
             ScreenShare => Box::new(CheckMenuItem::with_id(
@@ -104,6 +110,18 @@ mod tests {
     fn the_dashboard_is_first_in_both_menus() {
         assert_eq!(ids(IDLE_MENU)[0], "open_dashboard");
         assert_eq!(&ids(MEETING_MENU)[..2], ["show_overlay", "open_dashboard"]);
+    }
+
+    #[test]
+    fn hide_from_screen_share_is_left_out_where_it_does_not_work() {
+        for layout in [IDLE_MENU, MEETING_MENU] {
+            assert!(layout.iter().any(|e| matches!(e, Entry::ScreenShare) && shown(e, true)));
+            assert!(!layout.iter().any(|e| matches!(e, Entry::ScreenShare) && shown(e, false)));
+            // Every other row stays either way.
+            let others = |supported| layout.iter().filter(|e| !matches!(e, Entry::ScreenShare) && shown(e, supported)).count();
+            assert_eq!(others(true), others(false));
+            assert_eq!(others(false), layout.len() - 1);
+        }
     }
 
     #[test]

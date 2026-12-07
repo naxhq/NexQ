@@ -36,6 +36,7 @@
     "keepTooltip": "Nunca removido pela limpeza automática",
     "trash": {
       "mac": "Lixeira",
+      "linux": "Lixeira",
       "other": "Lixeira"
     },
     "count": {

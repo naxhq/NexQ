@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RETENTION, describeTotals, formatBytes, normalizeRetention, removesMore, runMessage } from "./retentionConfig";
+import { DEFAULT_RETENTION, describeTotals, formatBytes, normalizeRetention, removesMore, runMessage, trashName } from "./retentionConfig";
 import type { RetentionConfig, RetentionTotals } from "./types";
 
 const none: RetentionTotals = {
@@ -60,5 +60,13 @@ describe("retention config", () => {
   it("the notice after a run is one line, and nothing when nothing was removed", () => {
     expect(runMessage(none)).toBeNull();
     expect(runMessage({ ...none, audio_meetings: 1, transcript_meetings: 4 }, "Trash")).toBe("1 recording moved to the Trash, 4 transcripts deleted, as set in Settings.");
+  });
+});
+
+describe("trashName", () => {
+  it("names the trash of the platform it runs on", () => {
+    expect(trashName("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("Recycle Bin");
+    expect(trashName("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)")).toBe("Trash");
+    expect(trashName("Mozilla/5.0 (X11; Linux x86_64)")).toBe("Trash");
   });
 });

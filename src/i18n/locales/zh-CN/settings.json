@@ -178,7 +178,7 @@
   "network": {
     "title": "网络",
     "description": "NexQ 如何连接 AI、语音和翻译服务。Ollama 和 LM Studio 等本地应用从不使用代理。",
-    "webViewNote": "Web Speech、Azure MAI Streaming 和更新说明运行在应用的网页视图中。无论你在这里选哪种模式，它们都只遵循 Windows 的代理设置。",
+    "webViewNote": "Web Speech、Azure MAI Streaming 和更新说明运行在应用的网页视图中。无论你在这里选哪种模式，它们都只遵循系统的代理设置。",
     "mode": {
       "label": "代理模式",
       "system": "系统",

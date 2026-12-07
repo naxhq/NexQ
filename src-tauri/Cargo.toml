@@ -137,6 +137,8 @@ cpal = { version = "0.18", features = ["pipewire"] }
 dbus-secret-service = { version = "4", features = ["crypto-rust"] }
 # fcntl, to keep the AppImage runtime's mount descriptor out of started programs (src/appimage.rs).
 libc = "0.2"
+# KWin's scripting interface, to hide NexQ from screen capture on KDE Plasma (src/linux_capture.rs).
+dbus = "0.9"
 
 # macOS-specific
 [target.'cfg(target_os = "macos")'.dependencies]

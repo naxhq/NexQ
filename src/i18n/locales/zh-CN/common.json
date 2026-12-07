@@ -36,6 +36,7 @@
     "keepTooltip": "自动清理不会将其删除",
     "trash": {
       "mac": "废纸篓",
+      "linux": "回收站",
       "other": "回收站"
     },
     "count": {

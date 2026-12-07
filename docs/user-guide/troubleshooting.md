@@ -310,6 +310,18 @@ The panel says why when it is unavailable: an in-person meeting, a muted microph
 - **GNOME**: click the meeting window, press `Alt+Space` and choose **Always on Top**. GNOME remembers it for that window until you quit NexQ.
 - **KDE Plasma**: click the meeting window, press `Alt+F3` and choose **Keep Above Others**. To keep it that way across meetings, open the same menu and choose **More Actions > Configure Special Window Settings…**, then **Add Property… > Keep above other windows** and set it to **Force**. The rule matches NexQ's window class; to limit it to the meeting window, also match the window title `NexQ Overlay`.
 
+### Hide from Screen Share on Linux
+
+**Problem**: Hide from screen share is greyed out on Linux, or NexQ still shows when you share your screen.
+
+On Linux an app can't hide its own window from a screen share: the desktop decides what goes into a capture, so it depends on yours. **Settings > General** says what yours can do.
+
+- **KDE Plasma 6.6 or later (Wayland)**: supported. NexQ asks KWin to keep its windows out of screen sharing, recordings and screenshots, the same as **Hide from Screenshots and Screen Recordings** in the window menu (`Alt+F3 > More Actions`).
+- **KDE Plasma before 6.6**: update Plasma, or share a single window instead of the whole screen.
+- **GNOME**: GNOME doesn't offer this to apps yet. Share a single window (your browser or the meeting app) instead of the whole screen, and NexQ stays out of it.
+- **Hyprland**: add a window rule for NexQ with `no_screen_share` (Hyprland 0.52 and later; `noscreenshare` in 0.50 and 0.51) to your config. `hyprctl clients` shows the class to match. Hyprland then draws NexQ's windows as black boxes in a share.
+- **X11 sessions**: not possible: any app can capture the whole screen on X11. Use a Wayland session, or share a single window.
+
 ## Performance Issues
 
 ### High CPU Usage

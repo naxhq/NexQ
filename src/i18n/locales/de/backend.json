@@ -682,9 +682,15 @@
     "changeFailedNotRestored": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}), und diese Fenster konnten nicht zurückgesetzt werden: {{windows}}. Schalten Sie die Option erneut um oder starten Sie NexQ neu.",
     "changeFailedVisible": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}). NexQ bleibt bei Bildschirmfreigabe sichtbar.",
     "notSupported": "Das Ausblenden bei Bildschirmfreigabe ist auf dieser Plattform nicht verfügbar.",
+    "noteGnome": "GNOME erlaubt Apps noch nicht, ein Fenster vor der Bildschirmfreigabe zu verbergen. Geben Sie ein einzelnes Fenster statt des ganzen Bildschirms frei.",
+    "noteHyprland": "Hyprland kann NexQ mit einer no_screen_share-Fensterregel in Ihrer Konfiguration verbergen. Siehe die Anleitung zur Fehlerbehebung.",
+    "noteKde": "Unter KDE Plasma hält KWin die Fenster von NexQ aus Bildschirmfreigaben, Aufnahmen und Bildschirmfotos heraus.",
+    "noteKdeOld": "Erfordert KDE Plasma 6.6 oder neuer.",
     "noteMac": "Einige Aufnahmeprogramme unter macOS 14 und neuer (ScreenCaptureKit) können Fenster weiterhin aufnehmen.",
     "noteOther": "Auf dieser Plattform nicht verfügbar.",
-    "noteWindows": "Erfordert Windows 10 Version 2004 oder neuer."
+    "noteWayland": "Ihre Desktopumgebung erlaubt Apps nicht, ein Fenster vor der Bildschirmfreigabe zu verbergen. Geben Sie ein einzelnes Fenster statt des ganzen Bildschirms frei.",
+    "noteWindows": "Erfordert Windows 10 Version 2004 oder neuer.",
+    "noteX11": "Unter X11 nicht verfügbar, da dort jede App den ganzen Bildschirm aufnehmen kann. KDE Plasma 6.6 oder neuer unter Wayland kann NexQ verbergen."
   },
   "stt": {
     "autoDetect": {

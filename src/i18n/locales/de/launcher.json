@@ -136,6 +136,7 @@
     "stealth": "Hält NexQ aus Bildschirmfreigaben und Aufzeichnungen heraus. Außerdem verschwinden die Fenster aus der Taskleiste. Mit dieser Schaltfläche oder der Tastenkombination holen Sie sie zurück.",
     "keepOnTopOn": "Hält NexQ vor Ihren anderen Apps, damit Sie es lesen können, während Sie in diesen arbeiten. Klicken, damit andere Apps es überdecken können.",
     "keepOnTopOff": "Ihre anderen Apps können NexQ überdecken. Klicken, um es davor zu halten.",
+    "stealthLinux": "Hält NexQ aus Bildschirmfreigaben, Aufnahmen und Bildschirmfotos heraus. Es bleibt auf Ihrem Bildschirm und in der Taskleiste.",
     "settings": "Öffnet die App-Einstellungen: Audio, Spracherkennung, KI-Modelle und mehr."
   },
   "next": {

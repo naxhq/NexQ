@@ -3455,6 +3455,7 @@ dependencies = [
  "core-foundation 0.10.1",
  "coreaudio-sys",
  "cpal",
+ "dbus",
  "dbus-secret-service",
  "encoding_rs",
  "flate2",
