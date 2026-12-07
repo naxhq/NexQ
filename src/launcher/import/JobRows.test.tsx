@@ -35,7 +35,7 @@ function job(over: Partial<JobView> = {}): JobView {
 
 beforeEach(() => {
   Object.values(ipc).forEach((f) => f.mockClear());
-  useJobStore.setState({ jobs: {}, loaded: true });
+  useJobStore.setState({ jobs: {}, ended: {}, loaded: true });
 });
 afterEach(() => cleanup());
 

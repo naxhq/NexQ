@@ -9,6 +9,8 @@ import { isOpenJob } from "../launcher/import/importForm";
  */
 interface JobState {
   jobs: Record<string, JobView>;
+  /** Jobs seen finished, cancelled or removed: a later open report for one is stale and is ignored. */
+  ended: Record<string, true>;
   loaded: boolean;
   /** Reads the open jobs from the backend. */
   load: () => Promise<void>;
@@ -32,6 +34,7 @@ const reading: JobView[][] = [];
 
 export const useJobStore = create<JobState>((set, get) => ({
   jobs: {},
+  ended: {},
   loaded: false,
 
   load: async () => {
@@ -52,8 +55,13 @@ export const useJobStore = create<JobState>((set, get) => ({
   },
 
   apply: (job) => {
+    const open = isOpenJob(job);
+    // A job never re-opens once it ended, so an open report for it is older than the one that ended it.
+    // The answer to a start request can arrive after the job already finished (a short job), and
+    // without this it would put the finished job back as waiting, with no way to clear it.
+    if (open && get().ended[job.id]) return;
     for (const buffer of reading) buffer.push(job);
-    set({ jobs: withJob(get().jobs, job) });
+    set({ jobs: withJob(get().jobs, job), ...(open ? {} : { ended: { ...get().ended, [job.id]: true as const } }) });
   },
 
   cancel: async (id) => {
