@@ -5,12 +5,11 @@ import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
 import { cn } from "../lib/utils";
-import { formatShortcut } from "../lib/shortcutLabel";
+import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { railOrder, useWorkspaceStore } from "../stores/workspaceStore";
 import { fieldClass, hintClass } from "./styles";
 import { TruncatedText } from "../ui/TruncatedText";
 
-export const SWITCHER_SHORTCUT = "CmdOrCtrl+Shift+O";
 
 /** Pure: the workspaces a typed filter keeps (names, then descriptions), in rail order. */
 export function filterWorkspaces<T extends { name: string; description?: string }>(
@@ -33,6 +32,7 @@ export function filterWorkspaces<T extends { name: string; description?: string 
  */
 export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT("workspace");
+  const switcherKey = useShortcutLabel("workspaceSwitcher");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const openId = useWorkspaceStore((s) => s.openId);
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
@@ -112,13 +112,15 @@ export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: (
         ))}
         {shown.length === 0 && <li className="ui-body px-2.5 py-3 text-muted-foreground">{t("switcher.noMatch")}</li>}
       </ul>
-      <p className={`${hintClass} mt-2`}>
-        <Trans
-          i18nKey="workspace:switcher.shortcutHint"
-          values={{ shortcut: formatShortcut(SWITCHER_SHORTCUT) }}
-          components={{ k: <Kbd>{null}</Kbd> }}
-        />
-      </p>
+      {switcherKey && (
+        <p className={`${hintClass} mt-2`}>
+          <Trans
+            i18nKey="workspace:switcher.shortcutHint"
+            values={{ shortcut: switcherKey }}
+            components={{ k: <Kbd>{null}</Kbd> }}
+          />
+        </p>
+      )}
     </Dialog>
   );
 }

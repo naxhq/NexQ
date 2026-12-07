@@ -1,56 +1,98 @@
 {
-  "shortcut": {
-    "reset": "Zurücksetzen",
-    "pressKeys": "Tasten drücken…",
-    "recordingLabel": "Drücken Sie die neue Tastenkombination oder Esc zum Abbrechen",
-    "changeLabel": "Tastenkombination ändern, derzeit {{keys}}",
-    "alreadyUsed": "{{keys}} wird bereits von „{{action}}“ verwendet",
-    "set": "Tastenkombination auf {{keys}} festgelegt"
-  },
   "hotkeys": {
-    "title": "Tastenkombinationen",
-    "description": "Diese Tasten führen während eines Meetings KI-Aktionen aus, solange ein NexQ-Fenster im Fokus ist. Klicken Sie auf eine Belegung und drücken Sie dann die neue Taste. Esc bricht ab.",
+    "search": {
+      "placeholder": "Nach Aktion oder Taste suchen",
+      "aria": "Tastenkombinationen durchsuchen",
+      "help": "Geben Sie einen Teil eines Aktionsnamens oder einer Taste ein, etwa \"Lesezeichen\" oder \"Ctrl+M\", um die Liste einzugrenzen."
+    },
+    "empty": {
+      "title": "Keine Tastenkombination passt zu „{{query}}“",
+      "body": "Versuchen Sie den Namen einer Aktion, etwa „Lesezeichen“, oder eine Taste wie Ctrl+M.",
+      "clear": "Suche löschen"
+    },
     "reset": {
-      "label": "Auf Standard zurücksetzen",
-      "aria": "Alle Hotkeys auf Standard zurücksetzen",
-      "help": "Setzt alle sechs Aktionstasten auf ihre ursprünglichen Tasten zurück. Tastenkombinationen unter Allgemein werden nicht geändert."
+      "all": "Alle zurücksetzen",
+      "allAria": "Alle Tastenkombinationen auf die Standardwerte zurücksetzen",
+      "allHelp": "Setzt jede Tastenkombination auf ihre ursprüngliche Taste zurück. Die Schalter, mit denen Sie eine Taste an andere Apps zurückgeben, bleiben unverändert.",
+      "row": "{{action}} auf {{keys}} zurücksetzen"
+    },
+    "groups": {
+      "meetings": {
+        "title": "Meetings",
+        "description": "Ein Meeting starten, beenden und markieren."
+      },
+      "windows": {
+        "title": "Fenster und Ansicht",
+        "description": "Zwischen den Fenstern von NexQ und den Einstellungen wechseln."
+      },
+      "ai": {
+        "title": "KI und Fragen",
+        "description": "Eine KI-Aktion ausführen, in NexQ oder aus jeder App."
+      },
+      "privacy": {
+        "title": "Datenschutz",
+        "description": "NexQ aus der Bildschirmfreigabe heraushalten."
+      },
+      "panels": {
+        "title": "Overlay-Bereiche",
+        "description": "Bereiche im Meeting-Overlay öffnen und schließen."
+      }
+    },
+    "scope": {
+      "anyApp": "Jede App",
+      "overlay": "Overlay",
+      "meetingWindow": "Meeting-Fenster",
+      "inApp": "In NexQ"
     },
     "badKey": "Diese Taste kann nicht verwendet werden. Versuchen Sie einen Buchstaben, eine Ziffer, Space, eine F-Taste oder eine Pfeiltaste.",
+    "needsModifier": "Eine Taste für jede App braucht zusätzlich Ctrl, Alt, Cmd oder Win. Versuchen Sie Ctrl+Shift und einen Buchstaben.",
+    "overlayKey": "Diese Taste wirkt allein, verwenden Sie daher einen Buchstaben oder eine Ziffer ohne Ctrl, Alt oder Shift.",
     "alreadyUsed": "{{keys}} wird bereits von „{{action}}“ verwendet",
+    "osRefused": "{{keys}} wird bereits von einer anderen App verwendet. Versuchen Sie eine andere Taste.",
     "nowIs": "{{action}} ist jetzt {{keys}}",
     "resetDone": "Hotkeys auf Standard zurückgesetzt",
     "pressFor": "Drücken Sie eine Taste für {{action}}. Esc bricht ab.",
     "pressKey": "Taste drücken…",
+    "notSet": "Nicht festgelegt",
     "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
     "cancel": "Abbrechen",
-    "footer": "Änderungen werden automatisch gespeichert. Aktionstasten reagieren nicht, während Sie in ein Textfeld tippen. Eine Taste mit „jede App“ wird allen anderen Apps weggenommen, solange NexQ läuft. Mit dem Ausschalten bekommen die anderen Apps sie zurück.",
-    "names": {
-      "mode_assist": "Helfen",
-      "mode_say": "Sagen",
-      "mode_shorten": "Kürzen",
-      "mode_followup": "Nachfragen",
-      "mode_recap": "Rückblick",
-      "mode_ask": "Fragen",
-      "assistAnyApp": "Aus jeder App helfen",
-      "capture": "Bildschirm in Fragen aufnehmen",
-      "stealth": "Bei Bildschirmfreigabe ausblenden",
-      "settings": "Einstellungen öffnen",
-      "bookmark": "Lesezeichen hinzufügen",
-      "stats": "Sprecherstatistik",
-      "bookmarks": "Lesezeichenbereich",
-      "mute": "Stummschalten",
-      "notes": "Notizen jetzt aktualisieren",
-      "closePanels": "Geöffnete Bereiche schließen"
+    "switchAria": "{{action}}: gilt in jeder App",
+    "locked": "NexQ belegt diese Taste selbst. Sie lässt sich nicht ändern.",
+    "lockedAria": "{{action}}: {{keys}}, fest",
+    "link": {
+      "change": "In Hotkeys ändern",
+      "aria": "{{action}} in Hotkeys ändern, aktuell {{keys}}",
+      "stealthLabel": "Tastenkombination zum Ausblenden bei Bildschirmfreigabe"
     },
-    "where": {
-      "bookmark": "Overlay, in einem Meeting",
-      "stats": "Overlay, in einem Meeting",
-      "bookmarks": "Overlay, in einem Meeting",
-      "mute": "Overlay, in einem Meeting",
-      "notes": "Meeting-Fenster",
-      "closePanels": "Overlay"
+    "capture": {
+      "noImages": "Aus: Diese KI kann keine Bilder lesen. Verwenden Sie Claude (Abonnement) oder OpenCode."
     },
+    "footer": "Änderungen werden sofort gespeichert. Tasten in NexQ und im Overlay greifen nicht, während Sie in ein Textfeld tippen. Eine Taste mit „Jede App“ wird allen anderen Apps entzogen, solange NexQ läuft: Schalten Sie sie aus, um sie zurückzugeben. Belegt bereits eine andere App eine Taste, meldet NexQ das.",
     "actions": {
+      "startEnd": {
+        "description": "Ein Meeting starten oder das laufende beenden.",
+        "help": "Startet ein Meeting oder beendet das laufende, aus jeder App. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
+      },
+      "bookmark": {
+        "description": "Diesen Moment des Meetings markieren.",
+        "help": "Markiert diesen Moment des Meetings, damit Sie ihn später wiederfinden."
+      },
+      "mute": {
+        "description": "Ihr Mikrofon stumm- oder wieder einschalten.",
+        "help": "Schaltet Ihr Mikrofon für NexQ stumm oder hebt die Stummschaltung auf. Andere Personen im Gespräch sind nicht betroffen."
+      },
+      "notes": {
+        "description": "Die Live-Notizen jetzt aktualisieren.",
+        "help": "Fordert die Live-Notizen auf, sich sofort zu aktualisieren, statt zu warten."
+      },
+      "switchView": {
+        "description": "Zwischen Overlay und Dashboard wechseln.",
+        "help": "Wechselt zwischen dem kleinen Meeting-Overlay und dem vollständigen Fenster. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück, etwa Word, wo es Text fett macht."
+      },
+      "settings": {
+        "description": "Die Einstellungen öffnen oder schließen.",
+        "help": "Öffnet diese Einstellungen von überall in NexQ. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
+      },
       "mode_assist": {
         "description": "Beantwortet, was gerade gesagt wurde.",
         "help": "Bittet die KI um die Antwort, die gerade zum Gespräch passt. Es funktioniert, solange ein NexQ-Fenster im Fokus ist."
@@ -74,33 +116,48 @@
       "mode_ask": {
         "description": "Lässt Sie eine eigene Frage eingeben.",
         "help": "Öffnet das Fragefeld, damit Sie eine Frage an die KI eingeben können. Enter sendet sie."
+      },
+      "assistAnyApp": {
+        "description": "Fordert während eines Meetings eine Antwort an, ohne zu NexQ zu wechseln. Space funktioniert nur im Overlay.",
+        "help": "Bittet die KI um eine Antwort, während eine andere App im Vordergrund ist, sodass Sie mitten im Gespräch nie das Fenster wechseln."
+      },
+      "capture": {
+        "description": "Hängt während eines Meetings den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Sie senden es selbst.",
+        "help": "Macht ein Bild des Bildschirms, auf dem Ihre Maus ist, und legt es ins Fragefeld. Es wird nichts gesendet, bis Sie auf Senden drücken."
+      },
+      "stealth": {
+        "description": "NexQ in Bildschirmfreigabe und Aufnahmen ein- oder ausblenden.",
+        "help": "Die Taste, die Bei Bildschirmfreigabe ausblenden aus jeder App ein- und ausschaltet. Wählen Sie eine, die kein anderes Programm verwendet."
+      },
+      "stats": {
+        "description": "Anzeigen, wer wie viel gesprochen hat.",
+        "help": "Zeigt, wer bisher wie viel gesprochen hat."
+      },
+      "bookmarks": {
+        "description": "Die Liste Ihrer markierten Momente öffnen.",
+        "help": "Öffnet die Liste der Momente, die Sie markiert haben."
+      },
+      "closePanels": {
+        "description": "Alle geöffneten Bereiche schließen."
+      },
+      "workspaceSwitcher": {
+        "description": "Arbeitsbereiche durchsuchen und einen öffnen.",
+        "help": "Öffnet ein Feld, in dem Sie einen Arbeitsbereich nach Namen finden und öffnen, von überall im Launcher aus."
+      },
+      "workspaceCreate": {
+        "description": "Einen neuen Arbeitsbereich anlegen.",
+        "help": "Legt von überall im Launcher aus einen neuen Arbeitsbereich an."
+      },
+      "workspaceLibrary": {
+        "description": "Die Bibliothek ein- oder ausblenden, wenn das Fenster zu schmal ist, um sie neben dem Chat zu zeigen.",
+        "help": "Blendet die Bibliothek ein oder aus, wenn das Fenster zu schmal ist, um sie neben dem Chat zu halten."
+      },
+      "devLog": {
+        "description": "Den Bereich mit dem Dev-Protokoll ein- oder ausblenden.",
+        "help": "Blendet den Bereich mit dem Dev-Protokoll in einem Meeting-Fenster ein oder aus."
       }
     },
-    "other": {
-      "title": "Weitere Tastenkombinationen",
-      "description": "Diese Tasten werden anderswo festgelegt oder sind fest, daher sind sie zur Orientierung aufgelistet.",
-      "fixedHelp": "Eine feste Taste, die hier nicht geändert werden kann.",
-      "assistAnyApp": "Aus jeder App helfen (unter Allgemein ändern)",
-      "assistAnyAppHelp": "Fordert eine Antwort an, ohne zu NexQ zu wechseln. Ändern Sie sie unter Allgemein bei „Bei Bildschirmfreigabe ausblenden“.",
-      "capture": "Bildschirm in Fragen aufnehmen (unter Allgemein ändern)",
-      "captureHelp": "Hängt den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Ändern Sie es unter Allgemein.",
-      "stealth": "Bei Bildschirmfreigabe ausblenden (unter Allgemein ändern)",
-      "stealthHelp": "Zeigt oder verbirgt NexQ in Bildschirmfreigaben und Aufzeichnungen, aus jeder App. Ändern Sie es unter Allgemein.",
-      "startEnd": "Meeting starten / beenden (jede App)",
-      "startEndHelp": "Startet ein Meeting oder beendet das laufende, aus jeder App. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück.",
-      "switchView": "Zwischen Overlay und Dashboard wechseln (jede App)",
-      "switchViewHelp": "Wechselt zwischen dem kleinen Meeting-Overlay und dem vollständigen Fenster. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück, etwa Word, wo es Text fett macht.",
-      "settings": "Einstellungen öffnen (jede App)",
-      "switchAria": "{{keys}} in jeder App",
-      "where": "{{action}} ({{where}})",
-      "bookmarkHelp": "Markiert diesen Moment des Meetings, damit Sie ihn später wiederfinden.",
-      "statsHelp": "Zeigt, wer bisher wie viel gesprochen hat.",
-      "bookmarksHelp": "Öffnet die Liste der Momente, die Sie markiert haben.",
-      "muteHelp": "Schaltet Ihr Mikrofon für NexQ stumm oder hebt die Stummschaltung auf. Andere Personen im Gespräch sind nicht betroffen.",
-      "notesHelp": "Fordert die Live-Notizen auf, sich sofort zu aktualisieren, statt zu warten.",
-      "closePanelsHelp": "Schließt jeden geöffneten Bereich und geht zurück zum Transkript.",
-      "settingsHelp": "Öffnet diese Einstellungen von überall in NexQ. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
-    }
+    "chordModifier": "Diese Taste braucht Ctrl, Alt oder Cmd dazu, damit sie dem Tippen nicht in die Quere kommt. Versuchen Sie Ctrl+Shift und einen Buchstaben."
   },
   "retention": {
     "title": "Aufnahmen und Transkripte aufbewahren",
@@ -141,11 +198,6 @@
     }
   },
   "stealth": {
-    "names": {
-      "assist": "Helfen",
-      "capture": "Bildschirm in Fragen aufnehmen",
-      "stealth": "Bei Bildschirmfreigabe ausblenden"
-    },
     "toggleFailed": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden: {{error}}",
     "hide": {
       "label": "Bei Bildschirmfreigabe ausblenden",
@@ -157,22 +209,6 @@
       "label": "NexQ im Vordergrund halten",
       "description": "NexQ bleibt vor Ihren anderen Apps, sodass Sie eine andere App prüfen können, ohne das Meeting-Fenster zu verlieren. Ist die Option aus, können andere Apps NexQ überdecken.",
       "help": "Standardmäßig bleibt nur das Fenster des laufenden Meetings im Vordergrund. Schalten Sie dies aus, bleibt kein NexQ-Fenster im Vordergrund; schalten Sie es wieder ein, bleibt auch das Dashboard im Vordergrund."
-    },
-    "shortcut": {
-      "label": "Tastenkombination",
-      "description": "Funktioniert aus jeder App. Auch im Infobereichsmenü und im Meeting-Overlay.",
-      "help": "Die Taste, die Bei Bildschirmfreigabe ausblenden aus jeder App ein- und ausschaltet. Wählen Sie eine, die kein anderes Programm verwendet."
-    },
-    "assist": {
-      "label": "Aus jeder App helfen",
-      "description": "Fordert während eines Meetings eine Antwort an, ohne zu NexQ zu wechseln. Space funktioniert nur im Overlay.",
-      "help": "Bittet die KI um eine Antwort, während eine andere App im Vordergrund ist, sodass Sie mitten im Gespräch nie das Fenster wechseln."
-    },
-    "capture": {
-      "label": "Bildschirm in Fragen aufnehmen",
-      "description": "Hängt während eines Meetings den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Sie senden es selbst.",
-      "noImages": "Aus: Diese KI kann keine Bilder lesen. Verwenden Sie Claude (Abonnement) oder OpenCode.",
-      "help": "Macht ein Bild des Bildschirms, auf dem Ihre Maus ist, und legt es ins Fragefeld. Es wird nichts gesendet, bis Sie auf Senden drücken."
     }
   },
   "network": {
@@ -730,7 +766,7 @@
       "scenarios": "Wählen Sie die Art des Meetings und bearbeiten Sie seine Anweisungen.",
       "noise_presets": "Passen Sie NexQ an den Raum an, in dem Sie sind.",
       "confidence": "Markieren Sie Wörter, bei denen sich das Transkript unsicher ist.",
-      "hotkeys": "Tasten, die während eines Meetings KI-Aktionen ausführen.",
+      "hotkeys": "Alle Tastenkombinationen an einem Ort: Taste ändern, eine App-übergreifende Taste zurückgeben oder suchen.",
       "general": "Erscheinungsbild, Datenschutz, Speicher und alltägliches Verhalten.",
       "about": "Version, Updates und Hilfe."
     }

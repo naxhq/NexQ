@@ -3,6 +3,8 @@ import { FilePlus2, X } from "lucide-react";
 import { SlideOver, IconButton } from "../ui";
 import { useTauriFileDrop, describeAdd } from "../context/FileUpload";
 import { showToast } from "../stores/toastStore";
+import { matchesHotkey } from "../lib/hotkeys";
+import { useConfigStore } from "../stores/configStore";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { CONTEXT_CARD_REQUEST_MS, defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
@@ -31,13 +33,6 @@ import { ResizeHandle } from "./ResizeHandle";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { WorkspaceRail } from "./WorkspaceRail";
 import { OpenFocusLayer } from "./OpenFocusLayer";
-
-/** Keys that are free in the launcher (Ctrl+M, B, comma, Shift+L and Shift+D are taken elsewhere). */
-export const HOME_SHORTCUTS = {
-  switcher: { key: "o", label: "CmdOrCtrl+Shift+O" },
-  create: { key: "n", label: "CmdOrCtrl+Shift+N" },
-  library: { key: "y", label: "CmdOrCtrl+Shift+Y" },
-} as const;
 
 /**
  * The launcher's home: the rail (workspaces, then the open one's meetings), the
@@ -109,11 +104,11 @@ export function WorkspaceHome({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === HOME_SHORTCUTS.switcher.key) setSwitcher((v) => !v);
-      else if (k === HOME_SHORTCUTS.create.key) actions.create();
-      else if (k === HOME_SHORTCUTS.library.key) {
+      // The keys are the ones in Settings > Hotkeys, read as the key is pressed.
+      const keys = useConfigStore.getState().appShortcuts;
+      if (matchesHotkey(e, keys.workspaceSwitcher)) setSwitcher((v) => !v);
+      else if (matchesHotkey(e, keys.workspaceCreate)) actions.create();
+      else if (matchesHotkey(e, keys.workspaceLibrary)) {
         if (mode === "wide") return;
         setSheetOpen(!useWorkspaceStore.getState().librarySheetOpen);
       } else return;

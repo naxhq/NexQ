@@ -1,56 +1,98 @@
 {
-  "shortcut": {
-    "reset": "重置",
-    "pressKeys": "请按键…",
-    "recordingLabel": "请按新的快捷键，或按 Esc 取消",
-    "changeLabel": "更改快捷键，当前为 {{keys}}",
-    "alreadyUsed": "{{keys}} 已被“{{action}}”使用",
-    "set": "快捷键已设为 {{keys}}"
-  },
   "hotkeys": {
-    "title": "键盘快捷键",
-    "description": "当 NexQ 窗口处于焦点时，这些按键会在会议中运行 AI 操作。点击某个快捷键，然后按新的按键。按 Esc 取消。",
+    "search": {
+      "placeholder": "按操作或按键搜索",
+      "aria": "搜索快捷键",
+      "help": "输入操作名称或按键的一部分,例如“书签”或“ctrl+m”,即可缩小列表范围。"
+    },
+    "empty": {
+      "title": "没有与“{{query}}”匹配的快捷键",
+      "body": "试试操作名称，例如书签，或按键，例如 Ctrl+M。",
+      "clear": "清除搜索"
+    },
     "reset": {
-      "label": "重置为默认值",
-      "aria": "将所有快捷键重置为默认值",
-      "help": "把六个操作按键恢复为原来的按键。“常规”下的快捷键不会更改。"
+      "all": "全部重置",
+      "allAria": "把所有快捷键重置为默认值",
+      "allHelp": "把每个快捷键恢复为原来的按键。把按键还给其他应用的开关保持不变。",
+      "row": "把{{action}}重置为 {{keys}}"
+    },
+    "groups": {
+      "meetings": {
+        "title": "会议",
+        "description": "开始、结束和标记会议。"
+      },
+      "windows": {
+        "title": "窗口和视图",
+        "description": "在 NexQ 的窗口和设置之间切换。"
+      },
+      "ai": {
+        "title": "AI 和提问",
+        "description": "在 NexQ 或任意应用中运行 AI 操作。"
+      },
+      "privacy": {
+        "title": "隐私",
+        "description": "让 NexQ 不出现在屏幕共享中。"
+      },
+      "panels": {
+        "title": "悬浮窗面板",
+        "description": "在会议悬浮窗中打开和关闭面板。"
+      }
+    },
+    "scope": {
+      "anyApp": "任意应用",
+      "overlay": "悬浮窗",
+      "meetingWindow": "会议窗口",
+      "inApp": "在 NexQ 中"
     },
     "badKey": "不能使用该按键。请试试字母、数字、Space、F 键或方向键。",
+    "needsModifier": "在所有应用中使用的按键需要同时按住 Ctrl、Alt、Cmd 或 Win。试试 Ctrl+Shift 加一个字母。",
+    "overlayKey": "此按键单独生效，请使用一个字母或数字，不要加 Ctrl、Alt 或 Shift。",
     "alreadyUsed": "{{keys}} 已被“{{action}}”使用",
+    "osRefused": "{{keys}} 已被其他应用占用。请换一个按键。",
     "nowIs": "“{{action}}”现在是 {{keys}}",
     "resetDone": "快捷键已重置为默认值",
     "pressFor": "请为“{{action}}”按一个键。按 Esc 取消。",
     "pressKey": "请按键…",
+    "notSet": "未设置",
     "changeFor": "更改“{{action}}”的快捷键，当前为 {{keys}}",
     "cancel": "取消",
-    "footer": "更改会自动保存。在文本框中输入时，操作按键不会触发。标有“任意应用”的按键在 NexQ 运行期间会从其他应用中收走，关闭它的开关即可还给其他应用。",
-    "names": {
-      "mode_assist": "协助",
-      "mode_say": "说什么",
-      "mode_shorten": "精简",
-      "mode_followup": "追问",
-      "mode_recap": "回顾",
-      "mode_ask": "提问",
-      "assistAnyApp": "在任意应用中协助",
-      "capture": "把屏幕截图放入提问框",
-      "stealth": "共享屏幕时隐藏",
-      "settings": "打开设置",
-      "bookmark": "添加书签",
-      "stats": "说话人统计",
-      "bookmarks": "书签面板",
-      "mute": "静音",
-      "notes": "立即更新笔记",
-      "closePanels": "关闭已打开的面板"
+    "switchAria": "{{action}}：在所有应用中有效",
+    "locked": "此按键由 NexQ 自用，无法更改。",
+    "lockedAria": "{{action}}：{{keys}}，固定",
+    "link": {
+      "change": "在快捷键中更改",
+      "aria": "在快捷键中更改{{action}}，当前为 {{keys}}",
+      "stealthLabel": "共享屏幕时隐藏的快捷键"
     },
-    "where": {
-      "bookmark": "悬浮窗，会议中",
-      "stats": "悬浮窗，会议中",
-      "bookmarks": "悬浮窗，会议中",
-      "mute": "悬浮窗，会议中",
-      "notes": "会议窗口",
-      "closePanels": "悬浮窗"
+    "capture": {
+      "noImages": "已关闭：此 AI 无法读取图片。请使用 Claude（订阅）或 OpenCode。"
     },
+    "footer": "更改会立即保存。在文本框中输入时，NexQ 内和悬浮窗的按键不会触发。标有“任意应用”的按键在 NexQ 运行期间会从其他所有应用中取走：关闭它的开关即可归还。如果其他应用已占用某个按键，NexQ 会告诉你。",
     "actions": {
+      "startEnd": {
+        "description": "开始一场会议，或结束正在进行的会议。",
+        "help": "在任意应用中开始会议，或结束正在进行的会议。关闭后，{{keys}} 会还给其他应用。"
+      },
+      "bookmark": {
+        "description": "标记会议中的这一刻。",
+        "help": "标记会议的这一刻，方便你之后找到它。"
+      },
+      "mute": {
+        "description": "静音或取消静音你的麦克风。",
+        "help": "为 NexQ 静音或取消静音你的麦克风。通话中的其他人不受影响。"
+      },
+      "notes": {
+        "description": "立即更新实时笔记。",
+        "help": "让实时笔记立即更新，而不是等待。"
+      },
+      "switchView": {
+        "description": "在悬浮窗和仪表板之间切换。",
+        "help": "在小型会议悬浮窗和完整窗口之间切换。关闭后，{{keys}} 会还给其他应用，例如在 Word 中它用来加粗文字。"
+      },
+      "settings": {
+        "description": "打开或关闭设置。",
+        "help": "在 NexQ 的任何位置打开此“设置”界面。关闭后，{{keys}} 会还给其他应用。"
+      },
       "mode_assist": {
         "description": "回答刚才所说的内容。",
         "help": "请 AI 给出最符合当前对话的回答。NexQ 窗口处于焦点时可用。"
@@ -74,33 +116,48 @@
       "mode_ask": {
         "description": "输入你自己的问题。",
         "help": "打开提问框，让你为 AI 输入问题。按 Enter 发送。"
+      },
+      "assistAnyApp": {
+        "description": "会议期间，不用切换到 NexQ 就能请求回答。空格键只在悬浮窗中有效。",
+        "help": "在另一个应用位于前台时请 AI 给出回答，这样你在通话中无需切换窗口。"
+      },
+      "capture": {
+        "description": "会议期间，把鼠标所在的屏幕附加到提问框。由你自己发送。",
+        "help": "为鼠标所在的屏幕截一张图并放入提问框。在你按下发送之前不会发送任何内容。"
+      },
+      "stealth": {
+        "description": "在屏幕共享和录制中显示或隐藏 NexQ。",
+        "help": "在任意应用中开启或关闭“共享屏幕时隐藏”的按键。请选一个没有其他程序使用的按键。"
+      },
+      "stats": {
+        "description": "显示谁说了多少。",
+        "help": "显示到目前为止每个人说了多少话。"
+      },
+      "bookmarks": {
+        "description": "打开你标记的时刻列表。",
+        "help": "打开你标记的时刻列表。"
+      },
+      "closePanels": {
+        "description": "关闭所有已打开的面板。"
+      },
+      "workspaceSwitcher": {
+        "description": "搜索工作区并打开其中一个。",
+        "help": "在启动器的任何位置打开一个框，按名称查找并打开工作区。"
+      },
+      "workspaceCreate": {
+        "description": "新建一个工作区。",
+        "help": "在启动器的任何位置新建一个工作区。"
+      },
+      "workspaceLibrary": {
+        "description": "窗口太窄、无法在聊天旁显示资料库时，显示或隐藏资料库。",
+        "help": "窗口太窄、无法把资料库放在聊天旁边时，显示或隐藏资料库。"
+      },
+      "devLog": {
+        "description": "显示或隐藏开发日志面板。",
+        "help": "在会议窗口中显示或隐藏开发日志面板。"
       }
     },
-    "other": {
-      "title": "其他快捷键",
-      "description": "这些按键在别处设置或是固定的，在此列出仅供参考。",
-      "fixedHelp": "固定的按键，无法在这里更改。",
-      "assistAnyApp": "在任意应用中协助（在“常规”中更改）",
-      "assistAnyAppHelp": "不用切换到 NexQ 就能请求回答。请在“常规”的“共享屏幕时隐藏”下更改。",
-      "capture": "把屏幕截图放入提问框（在“常规”中更改）",
-      "captureHelp": "把鼠标所在的屏幕附加到提问框。请在“常规”中更改。",
-      "stealth": "共享屏幕时隐藏（在“常规”中更改）",
-      "stealthHelp": "在任意应用中显示或隐藏 NexQ 在屏幕共享和录制中的画面。请在“常规”中更改。",
-      "startEnd": "开始/结束会议（任意应用）",
-      "startEndHelp": "在任意应用中开始会议，或结束正在进行的会议。关闭后，{{keys}} 会还给其他应用。",
-      "switchView": "在悬浮窗和仪表板之间切换（任意应用）",
-      "switchViewHelp": "在小型会议悬浮窗和完整窗口之间切换。关闭后，{{keys}} 会还给其他应用，例如在 Word 中它用来加粗文字。",
-      "settings": "打开设置（任意应用）",
-      "switchAria": "在所有应用中使用 {{keys}}",
-      "where": "{{action}}（{{where}}）",
-      "bookmarkHelp": "标记会议的这一刻，方便你之后找到它。",
-      "statsHelp": "显示到目前为止每个人说了多少话。",
-      "bookmarksHelp": "打开你标记的时刻列表。",
-      "muteHelp": "为 NexQ 静音或取消静音你的麦克风。通话中的其他人不受影响。",
-      "notesHelp": "让实时笔记立即更新，而不是等待。",
-      "closePanelsHelp": "关闭所有打开的面板并回到转录文本。",
-      "settingsHelp": "在 NexQ 的任何位置打开此“设置”界面。关闭后，{{keys}} 会还给其他应用。"
-    }
+    "chordModifier": "此按键需要同时按住 Ctrl、Alt 或 Cmd，这样不会干扰输入。请试试 Ctrl+Shift 加一个字母。"
   },
   "retention": {
     "title": "保留录音和转录文本",
@@ -141,11 +198,6 @@
     }
   },
   "stealth": {
-    "names": {
-      "assist": "协助",
-      "capture": "把屏幕截图放入提问框",
-      "stealth": "共享屏幕时隐藏"
-    },
     "toggleFailed": "无法更改屏幕共享可见性：{{error}}",
     "hide": {
       "label": "共享屏幕时隐藏",
@@ -157,22 +209,6 @@
       "label": "让 NexQ 保持置顶",
       "description": "NexQ 保持在其他应用之上，这样你查看别的应用时不会丢失会议窗口。关闭后，其他应用可以覆盖 NexQ。",
       "help": "默认只有正在进行的会议窗口保持置顶。关闭后，NexQ 的窗口都不会置顶；再次开启后，仪表板也会保持置顶。"
-    },
-    "shortcut": {
-      "label": "快捷键",
-      "description": "在任意应用中都有效。托盘菜单和会议悬浮窗中也有。",
-      "help": "在任意应用中开启或关闭“共享屏幕时隐藏”的按键。请选一个没有其他程序使用的按键。"
-    },
-    "assist": {
-      "label": "在任意应用中协助",
-      "description": "会议期间，不用切换到 NexQ 就能请求回答。空格键只在悬浮窗中有效。",
-      "help": "在另一个应用位于前台时请 AI 给出回答，这样你在通话中无需切换窗口。"
-    },
-    "capture": {
-      "label": "把屏幕截图放入提问框",
-      "description": "会议期间，把鼠标所在的屏幕附加到提问框。由你自己发送。",
-      "noImages": "已关闭：此 AI 无法读取图片。请使用 Claude（订阅）或 OpenCode。",
-      "help": "为鼠标所在的屏幕截一张图并放入提问框。在你按下发送之前不会发送任何内容。"
     }
   },
   "network": {
@@ -730,7 +766,7 @@
       "scenarios": "选择会议类型并编辑它的指令。",
       "noise_presets": "让 NexQ 适应你所在的房间。",
       "confidence": "标出转录文本不确定的词。",
-      "hotkeys": "在会议中运行 AI 操作的按键。",
+      "hotkeys": "所有键盘快捷键集中在一处：更改按键、归还全局按键，或搜索。",
       "general": "外观、隐私、存储和日常行为。",
       "about": "版本、更新和帮助。"
     }

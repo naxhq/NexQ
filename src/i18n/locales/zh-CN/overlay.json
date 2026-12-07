@@ -276,7 +276,9 @@
       "hiddenName": "已对屏幕共享隐藏",
       "visibleName": "屏幕共享中可见",
       "hiddenAria": "已对屏幕共享隐藏。点击以显示（{{shortcut}}）",
-      "visibleAria": "屏幕共享中可见。点击以隐藏（{{shortcut}}）"
+      "hiddenAriaNoKey": "已对屏幕共享隐藏。点击以显示",
+      "visibleAria": "屏幕共享中可见。点击以隐藏（{{shortcut}}）",
+      "visibleAriaNoKey": "屏幕共享中可见。点击以隐藏"
     },
     "keepOnTop": {
       "onName": "保持置顶",

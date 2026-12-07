@@ -238,7 +238,7 @@
     "stealthOn": "Oculto no compartilhamento de tela",
     "stealthOff": "Visível no compartilhamento de tela",
     "stealthFailed": "Não foi possível alterar a visibilidade no compartilhamento de tela: {{error}}",
-    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral."
+    "keyTaken": "{{key}} está em uso por outro aplicativo, então \"{{action}}\" está desativado. Escolha outra tecla em Configurações > Atalhos."
   },
   "modelDownload": {
     "unknownError": "Erro desconhecido",
@@ -294,22 +294,12 @@
     "imported": "Reunião adicionada: \"{{title}}\"",
     "speakersFound": "Falantes encontrados em \"{{title}}\". A transcrição anterior fica em Versões.",
     "speakersFoundKept": "Falantes encontrados em \"{{title}}\". A nova transcrição está em Versões, dentro da reunião.",
-    "recognizedResult": "\"{{title}}\": {{result}}",
-    "recognizedNew": "Aprendido: {{names}} (novo).",
-    "recognizedUpdated": "Atualizado: {{names}}.",
-    "recognizedKnown": "Já atualizado: {{names}}.",
-    "recognizedMatched": "Reconhecido: {{names}}.",
-    "recognizedSuggested": "Possível correspondência: {{names}}. Veja a aba Falantes.",
-    "recognizedAmbiguous": "Não está claro a quem {{names}} se refere. Escolha na aba Falantes.",
-    "recognizedFewWords": "Alguns falantes que você nomeou têm fala insuficiente para aprender com eles.",
-    "recognizedNoSpeech": "Nada aprendido em \"{{title}}\": os falantes que você nomeou têm fala insuficiente para aprender com eles.",
-    "recognizedNothing": "Nada aprendido em \"{{title}}\": nenhum falante tem nome ainda e nenhuma voz correspondeu a alguém que você conhece.",
-    "yourVoice": "sua voz",
-    "undo": "Desfazer",
     "recognizedUndone": "O que Reconhecer pessoas adicionou foi desfeito.",
     "recognizedNothingToUndo": "Não há mais nada para desfazer.",
     "recognizedUndoFailed": "Não foi possível desfazer.",
-    "viewPeople": "Ver pessoas"
+    "recognizeReady": "Reconhecer pessoas terminou em “{{title}}”. Confira quem falou.",
+    "recognizeNothing": "Nada para conferir em “{{title}}”.",
+    "review": "Revisar"
   },
   "callLog": {
     "stalled": "Ainda sem resposta"
@@ -429,10 +419,6 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "Iniciar / encerrar reunião",
-    "switchView": "Alternar entre sobreposição e painel",
-    "openSettings": "Abrir configurações",
-    "devLog": "Log de desenvolvimento",
     "demoMode": "Modo de demonstração"
   },
   "requestJson": {
@@ -441,7 +427,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "Essa tecla não pode ser usada",
-    "keyOf": "Tecla de {{action}}",
     "names": {
       "mode_assist": "Ajudar",
       "mode_say": "Dizer",
@@ -449,20 +434,22 @@
       "mode_followup": "Acompanhamento",
       "mode_recap": "Recapitulação",
       "mode_ask": "Perguntar",
+      "startEnd": "Iniciar / encerrar reunião",
+      "switchView": "Alternar entre sobreposição e painel",
+      "settings": "Abrir configurações",
+      "assistAnyApp": "Ajuda de qualquer aplicativo",
+      "capture": "Capturar a tela para Perguntar",
+      "stealth": "Ocultar no compartilhamento de tela",
       "bookmark": "Adicionar marcador",
       "stats": "Estatísticas de falantes",
       "bookmarks": "Painel de marcadores",
       "mute": "Silenciar",
       "notes": "Atualizar notas agora",
-      "closePanels": "Fechar painéis abertos"
-    },
-    "where": {
-      "bookmark": "sobreposição, em uma reunião",
-      "stats": "sobreposição, em uma reunião",
-      "bookmarks": "sobreposição, em uma reunião",
-      "mute": "sobreposição, em uma reunião",
-      "notes": "janela da reunião",
-      "closePanels": "sobreposição"
+      "closePanels": "Fechar painéis abertos",
+      "workspaceSwitcher": "Alternar espaço de trabalho",
+      "workspaceCreate": "Novo espaço de trabalho",
+      "workspaceLibrary": "Mostrar a Biblioteca",
+      "devLog": "Log de desenvolvimento"
     },
     "editing": {
       "copy": "Copiar",

@@ -111,6 +111,12 @@ impl JobCtx {
         (self.report)(&self.job, fraction, Some(phase));
     }
 
+    /// Like `progress`, for a phase that counts its pieces ("reading voices, 3 of 7"). The window gets `step`
+    /// (`{ code, done, total }`) next to the phase.
+    pub fn progress_step(&self, fraction: f64, phase: &str, done: usize, total: usize) {
+        (self.report)(&self.job, fraction, Some(&format!("{phase}{STEP_SEP}{done}{STEP_SEP}{total}")));
+    }
+
     /// The flag that is set when the user cancels (for loops that poll it).
     pub fn cancel_flag(&self) -> Arc<AtomicBool> {
         self.cancel.clone()
@@ -126,6 +132,17 @@ impl JobCtx {
             report: Arc::new(move |_, fraction, phase| reports.lock().unwrap().push((fraction, phase.unwrap_or_default().to_string()))),
         }
     }
+}
+
+/// A step of a job that works in steps: `code` is `separate`, `read` or `match`; `done` and `total` count the pieces
+/// of the step when it has them (the voices read so far).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct StepView {
+    pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub done: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<usize>,
 }
 
 /// A job as the windows see it (the event and `list_jobs`).
@@ -148,6 +165,8 @@ pub struct JobView {
     pub phase: Option<String>,
     /// The code of `phase` in `backend.json`.
     pub phase_code: Option<String>,
+    /// The step of a job that works in steps ("Recognize people"), when it has one.
+    pub step: Option<StepView>,
     /// Why a queued job has not started ("Waiting for your meeting to end"), in English.
     pub waiting: Option<String>,
     /// The code of `waiting` in `backend.json`.
@@ -175,6 +194,31 @@ fn title_of(job: &Job) -> String {
         .unwrap_or_default()
 }
 
+/// Separates the parts of a phase that counts its pieces (`code|done|total`, see `JobCtx::progress_step`).
+const STEP_SEP: char = '|';
+
+/// A phase as stored: the code, and the counts when it has them.
+fn split_step(stored: &str) -> (&str, Option<(usize, usize)>) {
+    let mut parts = stored.split(STEP_SEP);
+    let code = parts.next().unwrap_or(stored);
+    let done = parts.next().and_then(|d| d.parse::<usize>().ok());
+    let total = parts.next().and_then(|t| t.parse::<usize>().ok());
+    match (done, total) {
+        (Some(done), Some(total)) => (code, Some((done, total))),
+        _ => (code, None),
+    }
+}
+
+/// The step name the window uses for a phase code (the one of "Recognize people").
+fn step_of(code: &str) -> Option<&'static str> {
+    match code {
+        crate::jobs::phase::READING_RECORDING | crate::jobs::phase::SEPARATING => Some("separate"),
+        crate::jobs::phase::READING_VOICES => Some("read"),
+        crate::jobs::phase::MATCHING => Some("match"),
+        _ => None,
+    }
+}
+
 /// The English text of a phase or waiting code, and the code when the catalog has it. Anything else (a test's own
 /// word) is shown as it is.
 fn coded_text(code: &str) -> (String, Option<String>) {
@@ -200,7 +244,13 @@ struct Shared {
 impl Shared {
     fn view(&self, job: &Job) -> JobView {
         let phase = self.phases.lock().ok().and_then(|p| p.get(&job.id).cloned());
-        let phase = if job.status == JobStatus::Running { phase.map(|p| coded_text(&p)) } else { None };
+        let running_phase = if job.status == JobStatus::Running { phase } else { None };
+        let counts = running_phase.as_deref().and_then(|p| split_step(p).1);
+        // Only a phase that came with counts (`progress_step`) is a step of the job.
+        let step = running_phase
+            .as_deref()
+            .and_then(|p| counts.and_then(|(done, total)| step_of(split_step(p).0).map(|code| StepView { code: code.to_string(), done: Some(done), total: Some(total) })));
+        let phase = running_phase.map(|p| coded_text(split_step(&p).0));
         let waiting = store::waiting_reason(job, (self.live)()).map(coded_text);
         let error = job.error.as_deref().map(store::decode_error);
         JobView {
@@ -217,6 +267,7 @@ impl Shared {
             updated_at: job.updated_at.clone(),
             phase_code: phase.as_ref().and_then(|(_, code)| code.clone()),
             phase: phase.map(|(text, _)| text),
+            step,
             waiting_code: waiting.as_ref().and_then(|(_, code)| code.clone()),
             waiting: waiting.map(|(text, _)| text),
             title: title_of(job),
@@ -528,6 +579,27 @@ mod tests {
         assert!(mine.last().unwrap().phase.is_none());
         let reading = mine.iter().filter(|e| e.phase.as_deref() == Some("Reading the file")).count();
         assert_eq!(reading, 1, "no repeated events for the same point");
+    }
+
+    #[test]
+    fn a_phase_with_counts_is_a_step_with_done_and_total_and_the_others_have_none() {
+        let rig = rig(Arc::new(|ctx| {
+            ctx.progress_step(0.2, crate::jobs::phase::SEPARATING, 0, 1);
+            ctx.progress_step(0.5, crate::jobs::phase::READING_VOICES, 2, 5);
+            ctx.progress(0.7, "Transcribing");
+            Ok("m".to_string())
+        }));
+        let job = rig.engine.enqueue(JobKind::Import, Some("groq_whisper"), &params("talk")).unwrap();
+        rig.engine.run_next();
+        let events = rig.events.lock().unwrap();
+        let mine: Vec<&JobView> = events.iter().filter(|e| e.id == job.id).collect();
+        let read = mine.iter().find(|e| e.phase_code.as_deref() == Some(crate::jobs::phase::READING_VOICES)).expect("a read event");
+        assert_eq!(read.step, Some(StepView { code: "read".into(), done: Some(2), total: Some(5) }));
+        assert_eq!(serde_json::to_value(read).unwrap()["step"], serde_json::json!({ "code": "read", "done": 2, "total": 5 }));
+        let separate = mine.iter().find(|e| e.phase_code.as_deref() == Some(crate::jobs::phase::SEPARATING)).expect("a separate event");
+        assert_eq!(separate.step.as_ref().map(|s| s.code.as_str()), Some("separate"));
+        let plain = mine.iter().find(|e| e.phase.as_deref() == Some("Transcribing")).unwrap();
+        assert_eq!(plain.step, None);
     }
 
     #[test]

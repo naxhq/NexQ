@@ -78,7 +78,8 @@
     "filterMeetings": "Meetings filtern: alle, mit Stern, mit Zusammenfassung, online oder vor Ort anzeigen. Alle Meetings löschen finden Sie ebenfalls in diesem Menü.",
     "chip": "Zeigt, in welchem Arbeitsbereich dieses Meeting abgelegt ist. Öffnen Sie es, um das Meeting zu verschieben oder Antworten auch andere Arbeitsbereiche nutzen zu lassen.",
     "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen des anderen Arbeitsbereichs nutzen.",
-    "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkombination: {{shortcut}}."
+    "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkombination: {{shortcut}}.",
+    "startMeetingNoKey": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben."
   },
   "dbProblem": {
     "kind": {
@@ -493,6 +494,7 @@
     "breadcrumb": "Brotkrumennavigation",
     "workspaces": "Arbeitsbereiche",
     "switch": "{{name}}, Arbeitsbereich wechseln ({{shortcut}})",
+    "switchNoKey": "{{name}}, Arbeitsbereich wechseln",
     "live": "Live",
     "edit": "Arbeitsbereich bearbeiten",
     "library": "Bibliothek",

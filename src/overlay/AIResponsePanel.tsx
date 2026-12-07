@@ -302,6 +302,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
         {activeTab === "current" && !inFlight && !currentContent && (
           <div className="flex h-full flex-col items-center justify-center gap-2">
             <Sparkles className="h-5 w-5 text-primary/30" />
+            {assistKey && (
             <p className="text-xs text-muted-foreground/50">
               <Trans
                 i18nKey="aiResponse.emptyHint"
@@ -310,6 +311,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
                 components={{ k: <kbd className="mx-0.5 rounded border border-border/30 bg-secondary/30 px-1.5 py-0.5 font-mono text-meta text-foreground/70" /> }}
               />
             </p>
+            )}
           </div>
         )}
       </div>

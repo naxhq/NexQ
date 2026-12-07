@@ -166,15 +166,23 @@ impl SpeakersHost for AppHost {
         crate::audio::recording_decode::decode_recording(path)
     }
 
-    fn analyze(&self, audio: &[f32], cancelled: &dyn Fn() -> bool, progress: &dyn Fn(f32)) -> Result<crate::diarize::offline::Analysis, crate::user_error::UserError> {
+    fn embedder(&self) -> Result<Box<dyn crate::diarize::pipeline::Embed>, crate::user_error::UserError> {
         use crate::user_error::UserError;
         let model = crate::diarize::session::model_path(&self.state()).ok_or_else(|| UserError::new("speakers.noModel"))?;
-        let mut embedder = crate::diarize::embedder::SpeakerEmbedder::load(&model).map_err(|e| UserError::because("speakers.modelFailed", e))?;
-        Ok(crate::diarize::offline::analyze(audio, crate::stt::vad::create(), &mut embedder, crate::diarize::cluster::RefineConfig::default(), cancelled, progress))
+        let embedder = crate::diarize::embedder::SpeakerEmbedder::load(&model).map_err(|e| UserError::because("speakers.modelFailed", e))?;
+        Ok(Box::new(embedder))
+    }
+
+    fn vad(&self) -> Box<dyn crate::stt::vad::Vad> {
+        crate::stt::vad::create()
     }
 
     fn memory_on(&self) -> bool {
         self.state().speaker_memory.load(Ordering::Relaxed)
+    }
+
+    fn forget_generation(&self) -> u64 {
+        self.state().speaker_forget_generation.load(Ordering::SeqCst)
     }
 
     fn finished(&self, outcome: &crate::diarize::past::Outcome) {
@@ -293,6 +301,7 @@ mod tests {
             updated_at: String::new(),
             phase: None,
             phase_code: None,
+            step: None,
             waiting: None,
             waiting_code: None,
             title: "t".into(),

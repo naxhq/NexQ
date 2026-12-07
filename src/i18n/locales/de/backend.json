@@ -299,7 +299,10 @@
     "unexpected": "NexQ ist dabei auf ein unerwartetes Problem gestoßen.",
     "untitledRecording": "Aufnahme",
     "waitingForMeeting": "Wartet auf das Ende Ihres Meetings",
-    "phaseRecognizing": "Personen erkennen"
+    "phaseRecognizing": "Personen erkennen",
+    "phaseSeparating": "Stimmen trennen",
+    "phaseReadingVoices": "Stimmen lesen",
+    "phaseMatching": "Personen zuordnen"
   },
   "library": {
     "copyFailed": "Die Datei konnte nicht in die Bibliothek kopiert werden: {{reason}}",
@@ -661,12 +664,12 @@
   },
   "speakers": {
     "alreadyHasSpeakers": "Dieses Meeting hat bereits Sprecher von seinem Spracherkennungsdienst. Aktiviere \"Von mir benannte Personen erkennen\", um ihre Stimmen mit Personen abzugleichen.",
-    "alreadyRunning": "Für dieses Meeting werden bereits Sprecher gesucht.",
+    "alreadyRunning": "Für dieses Meeting läuft bereits „Personen erkennen“.",
     "jobSettings": "NexQ hat die Einstellungen dieser Aufgabe verloren. Entferne sie und starte sie neu.",
     "jobsNotReady": "NexQ startet noch. Versuche es gleich noch einmal.",
     "lastTryFailed": "Der letzte Versuch ist fehlgeschlagen. Wiederhole oder entferne ihn zuerst.",
     "lastTryInterrupted": "Der letzte Versuch wurde beim Schließen von NexQ unterbrochen. Wiederhole oder entferne ihn zuerst.",
-    "meetingLive": "Dieses Meeting wird noch aufgezeichnet. Suche die Sprecher, wenn es beendet ist.",
+    "meetingLive": "Dieses Meeting wird noch aufgezeichnet. Verwenden Sie „Personen erkennen“, wenn es beendet ist.",
     "modelFailed": "Das Sprechermodell konnte nicht gestartet werden: {{reason}}",
     "noModel": "Das Sprechermodell ist nicht auf diesem PC. Laden Sie es in den Einstellungen unter Sprecher und Personen herunter.",
     "noRecording": "Dieses Meeting hat keine Aufnahme, daher können seine Sprecher nicht gefunden werden.",
@@ -675,7 +678,17 @@
     "nothingToPlace": "Es gibt keine Zeilen mehr, denen ein Sprecher zugewiesen werden kann: Sie gehören Ihnen, wurden von Ihnen benannt oder von Ihnen geändert.",
     "recordingGone": "Die Aufnahme dieses Meetings ist nicht mehr vorhanden, daher können seine Sprecher nicht gefunden werden.",
     "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}",
-    "memoryOff": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen."
+    "memoryOff": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen.",
+    "noVoiceTooLittle": "Nur {{seconds}} Sekunden dieser Sprecherin oder dieses Sprechers waren klar genug, um die Stimme zu lernen.",
+    "noVoiceNoSpeech": "Bei dieser Sprecherin oder diesem Sprecher gab es keinen Redeabschnitt, der lang und klar genug war, um die Stimme zu lernen.",
+    "noVoiceDisagree": "Die klaren Abschnitte dieses Sprechers klingen nicht nach einer einzigen Stimme, deshalb hat NexQ sie nicht gelernt.",
+    "noVoiceNoRecording": "Die Aufnahme existiert nicht mehr, deshalb konnte die Stimme dieses Sprechers nicht gelesen werden.",
+    "noVoiceNotRead": "Die Stimme dieses Sprechers wurde noch nicht gelesen. Führen Sie „Personen erkennen“ erneut aus.",
+    "youTooLittle": "In diesem Meeting waren nur {{seconds}} Sekunden Ihrer eigenen Stimme klar zu hören. Das reicht nicht, um sie zu lernen.",
+    "youMismatch": "Die Stimme auf Ihren Zeilen in diesem Meeting passt nicht zu der Stimme, die NexQ als Ihre kennt, deshalb wurde sie nicht gelernt.",
+    "undoUnreadable": "Der Eintrag, der zum Rückgängigmachen nötig ist, konnte nicht gelesen werden: {{reason}}",
+    "undoStale": "Rückgängig nicht möglich: Dieses Meeting wurde nach dem Speichern geändert.",
+    "reviewNotReady": "Die Personenerkennung ist noch nicht verfügbar: Die Meeting-Datei wurde nicht aktualisiert."
   },
   "stealth": {
     "changeFailedHidden": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}). NexQ bleibt bei Bildschirmfreigabe ausgeblendet.",

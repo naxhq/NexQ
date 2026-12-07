@@ -668,12 +668,25 @@ export interface PersonInfo {
   last_heard: string | null;
   positive_prints: number;
   seconds: number;
+  /** 0-100: how reliably NexQ recognizes this voice (samples, seconds of speech and how well the samples agree). */
+  confidence: number;
+  /** The numbers behind `confidence`: voice samples, effective seconds of speech (each sample counts at most 60 s), and agreement 0-100 (null with fewer than 2 samples). */
+  confidence_parts: { samples: number; seconds: number; agreement: number | null };
+  /** When the person was added (the "Newest" sort); null for people from before it was recorded. */
+  created_at: string | null;
 }
 
 export interface PersonMeeting {
   meeting_id: string;
   title: string;
   start_time: string;
+  duration_ms: number | null;
+  /** The speaker's name in that meeting ("Speaker 2", "Lucia"). */
+  speaker_label: string | null;
+  /** How long that speaker talked in that meeting. */
+  talk_ms: number | null;
+  /** A voice sample of this person comes from this meeting. */
+  voice_learned: boolean;
 }
 
 export interface PersonRef {
@@ -2834,6 +2847,17 @@ export interface JobView {
   workspace_id: string | null;
   /** A "Recognize people" job (a `speakers` job that matches the voices with people). */
   recognize?: boolean;
+  /** Where a "Recognize people" job is: separating voices, reading each speaker's voice (`done` of `total`), or matching. */
+  step?: JobStep | null;
+}
+
+/** The part of a "Recognize people" run that is under way (`JobView.step`). */
+export interface JobStep {
+  code: "separate" | "read" | "match";
+  /** `read`: the speakers read so far. */
+  done?: number;
+  /** `read`: the speakers to read. */
+  total?: number;
 }
 
 /** Mirrors `MediaInfo` in src-tauri/src/import/decode.rs. */
@@ -2974,34 +2998,69 @@ export interface SpeakersFound {
   active: boolean;
   /** The job was "Recognize people". */
   recognize?: boolean;
-  /** Recognize people: speakers a remembered person was matched with. */
-  recognized?: number;
-  /** Recognize people: speakers a person was suggested for ("Alice?"). */
-  suggested?: number;
-  /** Recognize people: who was learned (new, updated, known), matched, suggested, or needs a choice. */
-  people?: RecognizedPerson[];
-  /** Recognize people: the user's own voice learned from this meeting. */
-  self_updated?: boolean;
-  /** Recognize people: the user's own voice already had this meeting's voice. */
-  self_known?: boolean;
-  /** Recognize people: speakers the person named with too little speech (or no voice) to learn from. */
-  unheard?: number;
-  /** Recognize people: what the run added, to take it back (none when it added nothing). */
-  undo?: RecognizeUndo | null;
+  /** Recognize people: the review of who spoke is ready to be read (`getRecognizeReview`). */
+  review_ready?: boolean;
 }
 
-/** What "Recognize people" did for one person (`PersonResult` in src-tauri/src/diarize/memory.rs). */
-export interface RecognizedPerson {
-  person_id: string | null;
+/** One person the voice of a speaker sounds like. */
+export interface ReviewCandidate {
+  person_id: string;
   name: string;
-  /** new: made from a name; updated: learned this meeting's voice; known: already had it; matched / suggested: an unnamed speaker; ambiguous: the person must choose. */
-  kind: "new" | "updated" | "known" | "matched" | "suggested" | "ambiguous";
+  label: string;
+  color: string;
+  score: number;
+  /** 0 to 100, the number the person sees. */
+  pct: number;
 }
 
-/** The people and voice signatures a "Recognize people" run added (`Undo` in src-tauri/src/diarize/past.rs). */
-export interface RecognizeUndo {
-  created_people: string[];
-  added_prints: number[];
+/** One speaker of the review "Who spoke in this meeting?" (`ReviewSpeaker` in the speaker commands). */
+export interface ReviewSpeaker {
+  /** `them:S3`, `you`. */
+  speaker_id: string;
+  /** The speaker's name in this meeting now. */
+  label: string;
+  color: string;
+  talk_ms: number;
+  /** The person this speaker is linked to now. */
+  person_id: string | null;
+  status: "confirmed" | "clear" | "close" | "none" | "you" | "no_voice";
+  /** Why a speaker has no voice to compare (`no_voice`): too little clean speech, voices disagree, no recording. */
+  reason: { code: string; params: Record<string, unknown> } | null;
+  /** The people this voice sounds like, best first (at most two are shown). */
+  candidates: ReviewCandidate[];
+  /** People whose name matches this speaker's label (the same first name, or the whole name). */
+  name_matches: Array<{ person_id: string; label: string; pct: number | null }>;
+  /** A short clean sample of this voice in the recording, for the play button. */
+  clip: { start_ms: number; end_ms: number } | null;
+}
+
+/** What `getRecognizeReview` returns: everything the review shows (read from the database, fast). */
+export interface RecognizeReview {
+  meeting_id: string;
+  /** By talk time, most first: the other people and, when the microphone was heard, "you". */
+  speakers: ReviewSpeaker[];
+  /** Pairs of speakers that sound like one person. */
+  same_voice: Array<{ a: string; b: string; score: number }>;
+}
+
+/** The answer for one speaker, as `applyRecognizeReview` takes it. */
+export type ReviewDecision = { speaker_id: string } & (
+  /** Link the speaker to this person, rename it to the person's name and teach the person this meeting's voice. */
+  | { action: "person"; person_id: string }
+  /** Make a person of this name (even if the name exists: the person said it is someone else), link and teach. */
+  | { action: "new"; name: string }
+  /** Move this speaker's lines to another speaker of this meeting and combine their voices. */
+  | { action: "merge_speaker"; into_speaker_id: string }
+  | { action: "skip" }
+);
+
+/** What saving the review did; `undo_id` takes it back. */
+export interface RecognizeApplied {
+  undo_id: string;
+  renamed: number;
+  created: number;
+  learned: number;
+  merged: number;
 }
 
 /** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */

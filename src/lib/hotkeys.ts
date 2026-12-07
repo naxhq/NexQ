@@ -1,6 +1,6 @@
 // In-meeting action keys: the keys that run Assist and the other AI actions
-// while a NexQ window has focus. The global shortcuts (Ctrl+M, Ctrl+B,
-// Ctrl+, and the three in Settings > General) are separate and not stored here.
+// while a NexQ window has focus. The one table of every shortcut (these, the
+// system-wide keys and the overlay single keys) is lib/shortcuts.ts.
 
 import i18n from "../i18n";
 import type { HotkeyConfig, IntelligenceMode } from "./types";
@@ -60,47 +60,11 @@ const LEGACY_DEFAULTS: Partial<Record<keyof HotkeyConfig, string>> = {
 /** Fields the old Settings > Hotkeys page saved next to the mode keys. */
 const LEGACY_FIELDS = ["toggle_assist", "start_end_meeting", "show_hide", "open_settings", "escape"];
 
-export type OverlayKeyId = "bookmark" | "stats" | "bookmarks" | "mute" | "notes" | "closePanels";
-
 /** DOM event the N key raises on window: "update the live notes now". */
 export const NOTES_UPDATE_EVENT = "nexq:notes-update";
 
-export interface OverlaySingleKey {
-  /** As shown to the user and as KeyboardEvent.key spells it (letters upper case); matching ignores case. */
-  key: string;
-  id: OverlayKeyId;
-  label: string;
-  /** Where it works, for the shortcut list. */
-  where: string;
-}
-
-/**
- * The single keys the overlay uses in a meeting. The one table behind the
- * meeting handler (useMeetingShortcuts), the conflict check and the list in
- * Settings > Hotkeys, so they can't drift apart.
- */
-const overlayKey = (key: string, id: OverlayKeyId): OverlaySingleKey => ({
-  key,
-  id,
-  get label() {
-    return keyName(id);
-  },
-  get where() {
-    return i18n.t(`app:hotkeys.where.${id}`);
-  },
-});
-
-export const OVERLAY_SINGLE_KEYS: readonly OverlaySingleKey[] = [
-  overlayKey("B", "bookmark"),
-  overlayKey("S", "stats"),
-  overlayKey("K", "bookmarks"),
-  overlayKey("M", "mute"),
-  overlayKey("N", "notes"),
-  overlayKey("Escape", "closePanels"),
-];
-
 /** Editing keys every text box answers to: never an action key. */
-const EDITING_SHORTCUTS: Record<string, string> = {
+export const EDITING_SHORTCUTS: Record<string, string> = {
   get "Ctrl+C"() {
     return i18n.t("app:hotkeys.editing.copy");
   },
@@ -120,12 +84,6 @@ const EDITING_SHORTCUTS: Record<string, string> = {
     return i18n.t("app:hotkeys.editing.redo");
   },
 };
-
-/** The overlay single key that `canon` (a canonical hotkey) is, if any. */
-export function overlaySingleKey(canon: string): OverlaySingleKey | undefined {
-  const upper = canon.toUpperCase();
-  return OVERLAY_SINGLE_KEYS.find((k) => k.key.toUpperCase() === upper);
-}
 
 interface ParsedHotkey {
   ctrl: boolean;
@@ -230,7 +188,7 @@ export function modeForKeyEvent(
  * for conflicts it equals CmdOrCtrl on every platform, and on a Mac also the
  * literal Control. Both sides are reduced to one spelling for that.
  */
-function comparableAccelerator(accelerator: string, mac: boolean): string {
+export function comparableAccelerator(accelerator: string, mac: boolean): string {
   const parts = normalizeAccelerator(accelerator, mac).split("+");
   // Cmd+Control together is not a plain Ctrl key.
   if (parts.includes("CmdOrCtrl") && parts.includes("Ctrl")) return parts.join("+");
@@ -238,38 +196,10 @@ function comparableAccelerator(accelerator: string, mac: boolean): string {
 }
 
 /** The built-in shortcut that `canon` (a canonical hotkey) would shadow, if any. */
-function reservedHotkeyAction(canon: string, mac: boolean): string | null {
+export function reservedHotkeyAction(canon: string, mac: boolean): string | null {
   const wanted = comparableAccelerator(canon, mac);
   for (const [accel, action] of Object.entries(RESERVED_SHORTCUTS)) {
     if (comparableAccelerator(accel, mac) === wanted) return action;
-  }
-  return null;
-}
-
-/**
- * Why `spec` can't be the binding for `action`, or null when it can: another
- * action key, a built-in shortcut, an overlay single key, or one of the
- * global shortcuts from Settings > General (`globals`, accelerator -> name).
- */
-export function hotkeyConflict(
-  spec: string,
-  action: keyof HotkeyConfig,
-  hotkeys: HotkeyConfig,
-  globals: Record<string, string> = {},
-  mac = isMacPlatform(),
-): string | null {
-  const canon = canonicalHotkey(spec);
-  if (!canon) return i18n.t("app:hotkeys.keyCantBeUsed");
-  const other = HOTKEY_ACTIONS.find((a) => a.id !== action && canonicalHotkey(hotkeys[a.id]) === canon);
-  if (other) return other.label;
-  const reserved = reservedHotkeyAction(canon, mac);
-  if (reserved) return reserved;
-  if (EDITING_SHORTCUTS[canon]) return EDITING_SHORTCUTS[canon];
-  const single = overlaySingleKey(canon);
-  if (single) return single.label;
-  const wanted = comparableAccelerator(canon, mac);
-  for (const [accel, name] of Object.entries(globals)) {
-    if (accel && comparableAccelerator(accel, mac) === wanted) return name;
   }
   return null;
 }
@@ -292,7 +222,8 @@ export function isLegacyHotkeyConfig(saved: unknown): boolean {
 /**
  * Bindings from whatever was saved to a usable, conflict-free set. Anything
  * missing, unreadable, reserved or clashing with another binding falls back
- * to that action's default. Ctrl+1..5 is a normal choice here: only
+ * to that action's default, or to no key ("") when that default is taken as well:
+ * one clash never costs the person the other keys. Ctrl+1..5 is a normal choice here: only
  * migrateSavedHotkeys, for an old config, discards it.
  */
 export function sanitizeHotkeys(saved: unknown, mac = isMacPlatform()): HotkeyConfig {
@@ -300,18 +231,27 @@ export function sanitizeHotkeys(saved: unknown, mac = isMacPlatform()): HotkeyCo
   const result: HotkeyConfig = { ...DEFAULT_HOTKEYS };
   const taken = new Set<string>();
   for (const { id } of HOTKEY_ACTIONS) {
+    // "" is a key left unset on purpose (or one that lost a clash): it stays unset and takes no key.
+    if (source[id] === "") {
+      result[id] = "";
+      continue;
+    }
     const canon = canonicalHotkey(source[id]);
     const usable =
       canon &&
       !taken.has(canon) &&
       !reservedHotkeyAction(canon, mac) &&
-      !EDITING_SHORTCUTS[canon] &&
-      !overlaySingleKey(canon);
-    result[id] = usable ? canon : DEFAULT_HOTKEYS[id];
-    taken.add(result[id]);
+      !EDITING_SHORTCUTS[canon];
+    if (usable) {
+      result[id] = canon;
+    } else if (taken.has(DEFAULT_HOTKEYS[id])) {
+      // The default is taken too (by a key the person chose): only this action loses its key.
+      result[id] = "";
+    } else {
+      result[id] = DEFAULT_HOTKEYS[id];
+    }
+    if (result[id]) taken.add(result[id]);
   }
-  // A fallback default can still land on a binding the user chose: start over.
-  if (taken.size !== HOTKEY_ACTIONS.length) return { ...DEFAULT_HOTKEYS };
   return result;
 }
 
@@ -329,20 +269,6 @@ export function migrateSavedHotkeys(saved: unknown, mac = isMacPlatform()): Hotk
     if (legacy && canonicalHotkey(source[id]) === canonicalHotkey(legacy)) delete source[id];
   }
   return sanitizeHotkeys(source, mac);
-}
-
-/** The in-meeting action keys as "taken" entries (key -> name) for the global shortcut pickers. */
-export function hotkeysAsTaken(hotkeys: HotkeyConfig, mac = isMacPlatform()): Record<string, string> {
-  const taken: Record<string, string> = {};
-  for (const { id, label } of HOTKEY_ACTIONS) {
-    if (!hotkeys[id]) continue;
-    const keyLabel = i18n.t("app:hotkeys.keyOf", { action: label });
-    taken[hotkeys[id]] = keyLabel;
-    // A hotkey's Ctrl is also Cmd: on a Mac the pickers record Cmd as CmdOrCtrl.
-    const canon = canonicalHotkey(hotkeys[id]);
-    if (mac && canon?.startsWith("Ctrl+")) taken[`CmdOrCtrl+${canon.slice(5)}`] = keyLabel;
-  }
-  return taken;
 }
 
 /** The key that runs `mode` under the given bindings ("" for modes without one). */

@@ -1,15 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   NOTES_UPDATE_EVENT,
-  OVERLAY_SINGLE_KEYS,
   forwardChordToEditor,
-  hotkeyConflict,
   isActivatableTarget,
   isTypingTarget,
   keyBelongsToFocusedControl,
-  overlaySingleKey,
-  DEFAULT_HOTKEYS,
 } from "./hotkeys";
+import { DEFAULT_APP_SHORTCUTS, defaultBindings, shortcutConflict } from "./shortcuts";
 
 function el(html: string): HTMLElement {
   document.body.innerHTML = html;
@@ -94,11 +91,10 @@ describe("forwardChordToEditor", () => {
 
 describe("N = update notes", () => {
   it("is a registered overlay single key with its own event", () => {
-    expect(overlaySingleKey("n")?.id).toBe("notes");
-    expect(OVERLAY_SINGLE_KEYS.some((k) => k.key === "N")).toBe(true);
+    expect(DEFAULT_APP_SHORTCUTS.notes).toBe("N");
     expect(NOTES_UPDATE_EVENT).toBe("nexq:notes-update");
   });
   it("can not be given to an action key (same rule as B, S, K, M)", () => {
-    expect(hotkeyConflict("N", "mode_assist", DEFAULT_HOTKEYS, {}, false)).toBe("Update notes now");
+    expect(shortcutConflict("N", "mode_assist", defaultBindings(), false)).toBe("Update notes now");
   });
 });

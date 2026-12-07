@@ -36,6 +36,16 @@ describe("LauncherStealthButton", () => {
     expect(btn.getAttribute("aria-label")).toContain("Hidden from screen share");
   });
 
+  it("names no key, and leaves no empty brackets, when the action has no key", () => {
+    useConfigStore.setState({ stealthShortcut: "", stealthMode: false });
+    const { rerender } = render(<LauncherStealthButton />);
+    expect(screen.getByRole("button").getAttribute("aria-label")).toBe("Visible in screen share. Click to hide");
+    useConfigStore.setState({ stealthMode: true });
+    rerender(<LauncherStealthButton />);
+    expect(screen.getByRole("button").getAttribute("aria-label")).toBe("Hidden from screen share. Click to show");
+    useConfigStore.setState({ stealthShortcut: "CmdOrCtrl+Shift+H" });
+  });
+
   it("toggles stealth on click (the off-switch available after a meeting ends)", () => {
     useConfigStore.setState({ stealthMode: true });
     render(<LauncherStealthButton />);

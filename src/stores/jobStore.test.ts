@@ -36,7 +36,7 @@ function job(id: string, status: JobView["status"], progress = 0): JobView {
 }
 
 beforeEach(() => {
-  useJobStore.setState({ jobs: {}, loaded: false });
+  useJobStore.setState({ jobs: {}, ended: {}, loaded: false });
 });
 
 describe("jobStore", () => {
@@ -80,5 +80,28 @@ describe("jobStore", () => {
     await loading;
     useJobStore.getState().apply(job("a", "done", 1));
     expect(useJobStore.getState().jobs).toEqual({});
+  });
+
+  it("a start answer that arrives after the job finished does not bring it back", () => {
+    useJobStore.getState().apply(job("r", "running", 0.5));
+    useJobStore.getState().apply(job("r", "done", 1));
+    // The reply to the start request carries the first snapshot of the job: queued.
+    useJobStore.getState().apply(job("r", "queued"));
+    expect(useJobStore.getState().jobs.r).toBeUndefined();
+  });
+
+  it("a stale open report is not laid over a list read that is under way either", async () => {
+    useJobStore.getState().apply(job("r", "done", 1));
+    const loading = useJobStore.getState().load();
+    useJobStore.getState().apply(job("r", "queued"));
+    h.release?.([]);
+    await loading;
+    expect(useJobStore.getState().jobs.r).toBeUndefined();
+  });
+
+  it("a job that failed can still start again", () => {
+    useJobStore.getState().apply(job("f", "failed"));
+    useJobStore.getState().apply(job("f", "queued"));
+    expect(useJobStore.getState().jobs.f.status).toBe("queued");
   });
 });

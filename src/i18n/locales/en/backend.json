@@ -299,7 +299,10 @@
     "unexpected": "NexQ hit an unexpected problem while working on this.",
     "untitledRecording": "Recording",
     "waitingForMeeting": "Waiting for your meeting to end",
-    "phaseRecognizing": "Recognizing people"
+    "phaseRecognizing": "Recognizing people",
+    "phaseSeparating": "Separating voices",
+    "phaseReadingVoices": "Reading voices",
+    "phaseMatching": "Matching people"
   },
   "library": {
     "copyFailed": "Couldn't copy the file into the library: {{reason}}",
@@ -661,12 +664,12 @@
   },
   "speakers": {
     "alreadyHasSpeakers": "This meeting already has speakers from its speech service. Turn on \"Recognize people I've named\" to match their voices with people.",
-    "alreadyRunning": "Speakers are already being found for this meeting.",
+    "alreadyRunning": "Recognize people is already working on this meeting.",
     "jobSettings": "NexQ lost the settings of this job. Remove it and start it again.",
     "jobsNotReady": "NexQ is still starting. Try again in a moment.",
     "lastTryFailed": "The last try failed. Retry or remove it first.",
     "lastTryInterrupted": "The last try was interrupted when NexQ closed. Retry or remove it first.",
-    "meetingLive": "This meeting is still being recorded. Find speakers when it has ended.",
+    "meetingLive": "This meeting is still being recorded. Use Recognize people when it has ended.",
     "modelFailed": "The speaker model could not start: {{reason}}",
     "noModel": "The speaker model is not on this PC. Download it in Settings, under Speakers & People.",
     "noRecording": "This meeting has no recording, so its speakers can not be found.",
@@ -675,7 +678,17 @@
     "nothingToPlace": "There are no lines left to give a speaker: they are yours, named by you or changed by you.",
     "recordingGone": "The recording of this meeting is gone, so its speakers can not be found.",
     "recordingUnreadable": "NexQ could not read the recording: {{reason}}",
-    "memoryOff": "Turn on \"Recognize people I've named\" in Settings to use this."
+    "memoryOff": "Turn on \"Recognize people I've named\" in Settings to use this.",
+    "noVoiceTooLittle": "Only {{seconds}} seconds of this speaker were clear enough to learn the voice from.",
+    "noVoiceNoSpeech": "This speaker had no stretch of speech long and clear enough to learn the voice from.",
+    "noVoiceDisagree": "The clear parts of this speaker do not sound like one voice, so NexQ did not learn it.",
+    "noVoiceNoRecording": "The recording is gone, so this speaker's voice could not be read.",
+    "noVoiceNotRead": "This speaker's voice has not been read yet. Run Recognize people again.",
+    "youTooLittle": "Only {{seconds}} seconds of your own voice were clear in this meeting, which is not enough to learn it.",
+    "youMismatch": "The voice on your lines in this meeting does not match the voice NexQ knows as yours, so it was not learned.",
+    "undoUnreadable": "The record needed to undo this could not be read: {{reason}}",
+    "undoStale": "Can't undo: this meeting changed after you saved.",
+    "reviewNotReady": "Recognize people isn't available yet: the meetings file wasn't upgraded."
   },
   "stealth": {
     "changeFailedHidden": "Couldn't change screen-share visibility ({{window}}: {{reason}}). NexQ is still hidden from screen share.",

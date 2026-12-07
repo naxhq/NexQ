@@ -11,6 +11,9 @@
 //   &you=mic2                 You on the USB microphone instead of the default one
 //   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
 
+import { stubForgetEveryone, stubForgetPerson, stubListPeople, stubMergePeople, stubPersonMeetings, stubRenamePerson } from "./sweepPeople";
+import { NOT_HANDLED, recognizeStoreDefaults, recognizeStub } from "./recognizeStub";
+
 type Json = Record<string, unknown>;
 type Internals = {
   invoke: (cmd: string, args?: Json) => Promise<unknown>;
@@ -189,6 +192,9 @@ function ctxReport(full: boolean) {
 }
 
 function handler(cmd: string, args: Json, state: { store: Record<string, unknown>; star: boolean; ctx: CtxMode | null }): unknown {
+  // "Recognize people" (recognizeStub.ts): the fake job, the review and the people it names.
+  const recognized = recognizeStub(cmd, args, new URLSearchParams(window.location.search), { emit: (e, p) => (window as unknown as { __nexqEmit?: (e: string, p: unknown) => void }).__nexqEmit?.(e, p) }, sweepMeeting);
+  if (recognized !== NOT_HANDLED) return recognized;
   switch (cmd) {
     case "plugin:store|load":
       return 1;
@@ -210,6 +216,18 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
       return JSON.stringify(SWEEP_MEETINGS);
     case "get_meeting":
       return JSON.stringify(sweepMeeting(args.meetingId as string));
+    case "list_people":
+      return stubListPeople();
+    case "list_person_meetings":
+      return stubPersonMeetings(args.personId as string);
+    case "rename_person":
+      return stubRenamePerson(args.personId as string, args.name as string);
+    case "merge_people":
+      return stubMergePeople(args.from as string, args.into as string);
+    case "forget_person":
+      return stubForgetPerson(args.personId as string);
+    case "forget_everyone":
+      return stubForgetEveryone();
     case "list_workspaces":
       return WORKSPACES;
     case "get_workspaces_status":
@@ -277,6 +295,7 @@ export function installSweepStub(): void {
   const label = params.get("label") ?? "launcher";
   const ctx = params.get("ctx");
   const state = { store: { ...SWEEP_STORE } as Record<string, unknown>, star: params.get("star") === "1", ctx: (["empty", "folders", "note", "both", "chat", "chatfull"].includes(ctx ?? "") ? ctx : null) as CtxMode | null };
+  Object.assign(state.store, recognizeStoreDefaults(params));
   if (params.get("wizard") === "1") state.store.firstRunCompleted = false;
   const them = params.get("them");
   if (them || params.get("you")) {

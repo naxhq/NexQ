@@ -27,6 +27,10 @@ pub mod phase {
     pub const TRANSCRIBING: &str = "job.phaseTranscribing";
     pub const FINDING_SPEAKERS: &str = "job.phaseFindingSpeakers";
     pub const RECOGNIZING_PEOPLE: &str = "job.phaseRecognizing";
+    /// The steps of "Recognize people" (the window shows them as `separate`, `read` and `match`).
+    pub const SEPARATING: &str = "job.phaseSeparating";
+    pub const READING_VOICES: &str = "job.phaseReadingVoices";
+    pub const MATCHING: &str = "job.phaseMatching";
     pub const SAVING_MEETING: &str = "job.phaseSavingMeeting";
     pub const SAVING_TRANSCRIPT: &str = "job.phaseSavingTranscript";
     pub const DONE: &str = "job.phaseDone";
@@ -37,7 +41,7 @@ pub mod phase {
     #[test]
     fn every_phase_has_its_text() {
         let empty = serde_json::Map::new();
-        for code in [READING_FILE, READING_RECORDING, TRANSCRIBING, FINDING_SPEAKERS, RECOGNIZING_PEOPLE, SAVING_MEETING, SAVING_TRANSCRIPT, DONE, WAITING_FOR_MEETING] {
+        for code in [READING_FILE, READING_RECORDING, TRANSCRIBING, FINDING_SPEAKERS, RECOGNIZING_PEOPLE, SEPARATING, READING_VOICES, MATCHING, SAVING_MEETING, SAVING_TRANSCRIPT, DONE, WAITING_FOR_MEETING] {
             assert!(crate::user_error::english(code, &empty).is_some(), "{code} is not in en/backend.json");
         }
     }

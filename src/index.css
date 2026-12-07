@@ -437,6 +437,42 @@ html[data-stealth-cursor="true"] * {
   animation: settings-content-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ── Settings content width ──
+   The box that holds a page grows with the window; pages measure it (container "settings"), not the window. */
+.settings-cq {
+  container: settings / inline-size;
+}
+/* A page that is one stack of independent cards: on a wide box the cards flow into two columns. */
+@container settings (min-width: 72rem) {
+  .settings-flow > * {
+    column-count: 2;
+    column-gap: 1.5rem;
+  }
+  .settings-flow > * > * {
+    break-inside: avoid;
+    margin-top: 0 !important;
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* A row reached from a link ("Change in Hotkeys") is lit for a moment. */
+@keyframes ui-anchor-flash {
+  0% { background-color: hsl(var(--primary) / 0.22); }
+  100% { background-color: hsl(var(--primary) / 0); }
+}
+.ui-anchor-flash {
+  border-radius: 0.5rem;
+  animation: ui-anchor-flash 1600ms var(--ui-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No fade: a steady outline that the script removes after the same time. */
+  .ui-anchor-flash {
+    animation: none;
+    outline: 2px solid hsl(var(--primary) / 0.6);
+    outline-offset: 2px;
+  }
+}
+
 /* ── Audio level gradient (green → yellow → red) ── */
 .audio-level-gradient {
   background: linear-gradient(
@@ -832,6 +868,12 @@ select option {
 }
 .ui-pop-in { animation: ui-pop-in 160ms var(--ui-ease) both; }
 .ui-fade-in { animation: ui-fade-in 140ms var(--ui-ease) both; }
+@keyframes ui-list-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* An item that joins a list (a search result, a new row): a short rise. The global reduced-motion rule removes it. */
+.ui-list-in { animation: ui-list-in 180ms var(--ui-ease) both; }
 .ui-sheet-in-right { animation: ui-sheet-in-right 240ms var(--ui-ease) both; }
 .ui-sheet-in-left { animation: ui-sheet-in-left 240ms var(--ui-ease) both; }
 

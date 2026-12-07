@@ -10,6 +10,8 @@ interface LayerProps {
   onClose: () => void;
   title: string;
   description?: ReactNode;
+  /** Draws this in place of the title and description (a name you can rename); `title` then only names the dialog for assistive tech. */
+  header?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
   /** Focus this control first (default: the first control). */
@@ -25,6 +27,7 @@ export function ModalLayer({
   onClose,
   title,
   description,
+  header,
   children,
   footer,
   initialFocusRef,
@@ -60,8 +63,9 @@ export function ModalLayer({
           ref={boxRef}
           role={role}
           aria-modal="true"
-          aria-labelledby={titleId}
-          aria-describedby={description ? descId : undefined}
+          aria-labelledby={header ? undefined : titleId}
+          aria-label={header ? title : undefined}
+          aria-describedby={description && !header ? descId : undefined}
           tabIndex={-1}
           onKeyDown={(e) => {
             if (e.key === "Escape" && dismissible) {
@@ -78,16 +82,20 @@ export function ModalLayer({
             className,
           )}
         >
-          <div className="px-5 pb-1 pt-5">
-            <h2 id={titleId} className="ui-dialog-title">
-              {title}
-            </h2>
-            {description && (
-              <p id={descId} className="ui-body ui-measure mt-1 text-muted-foreground">
-                {description}
-              </p>
-            )}
-          </div>
+          {header ? (
+            <div className="px-5 pb-1 pt-5">{header}</div>
+          ) : (
+            <div className="px-5 pb-1 pt-5">
+              <h2 id={titleId} className="ui-dialog-title">
+                {title}
+              </h2>
+              {description && (
+                <p id={descId} className="ui-body ui-measure mt-1 text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </div>
+          )}
           <div className="ui-body min-h-0 flex-1 overflow-y-auto px-5 py-3">{children}</div>
           {footer && <div className="flex items-center justify-end gap-2 px-5 pb-4 pt-2">{footer}</div>}
         </div>
@@ -97,10 +105,10 @@ export function ModalLayer({
 }
 
 export interface DialogProps extends LayerProps {
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
-const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl" } as const;
+const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl", xl: "max-w-4xl" } as const;
 
 /** A modal dialog: focus moves in and is trapped, Escape closes, focus returns to what opened it. */
 export function Dialog({ size = "md", ...rest }: DialogProps) {

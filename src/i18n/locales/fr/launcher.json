@@ -42,7 +42,7 @@
       "addFavorite": "Épingle cette réunion dans vos favoris pour la retrouver vite.",
       "removeFavorite": "Retire cette réunion de vos favoris. La réunion elle-même est conservée.",
       "keepOutOfAiLive": "Vous pouvez tenir une réunion à l'écart de l'IA une fois qu'elle est terminée.",
-      "recognizePeople": "Calcule sur ce PC la voix de chaque intervenant et la compare aux personnes que tu as nommées. Les intervenants que tu as nommés gardent leur nom.",
+      "recognizePeople": "Compare chaque voix de cette réunion avec les personnes que tu as nommées. Tout s'exécute sur ce PC avec un modèle vocal local, et rien n'est envoyé nulle part. Si la réunion n'a pas encore d'intervenants, NexQ distingue d'abord les voix. Tu vérifies qui est qui avant que quoi que ce soit soit enregistré.",
       "recognizePeopleOff": "Active d'abord « Reconnaître les personnes que j'ai nommées » dans Réglages. Utilise « Ouvrir Réglages » dans ce menu.",
       "recognizePeopleLive": "Disponible quand la réunion est terminée.",
       "openSettings": "Ouvre Réglages, où tu peux activer « Reconnaître les personnes que j'ai nommées »."
@@ -217,7 +217,9 @@
   "stealth": {
     "name": "Masquer lors du partage d'écran",
     "hidden": "Masqué lors du partage d'écran. Cliquez pour afficher ({{shortcut}})",
-    "visible": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})"
+    "hiddenNoKey": "Masqué lors du partage d'écran. Cliquez pour afficher",
+    "visible": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})",
+    "visibleNoKey": "Visible dans le partage d'écran. Cliquez pour masquer"
   },
   "keepOnTop": {
     "on": "Reste au premier plan",

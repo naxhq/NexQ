@@ -15,6 +15,7 @@ export { Segmented, type SegmentedOption, type SegmentedProps } from "./Segmente
 export { InlineEdit, type InlineEditProps } from "./InlineEdit";
 export { ColorSwatches, type ColorSwatchesProps } from "./ColorSwatches";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { StatusPill, type Tone } from "./StatusPill";
 export { Kbd } from "./Kbd";
 export { ContextMenuHost } from "./ContextMenu";
 export { openContextMenu, closeContextMenu, pointOf, type ContextMenuRequest } from "./contextMenuStore";

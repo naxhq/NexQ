@@ -387,7 +387,7 @@ describe("MeetingCard right-click menu", () => {
       const item = screen.getByRole("menuitem", { name: "Recognize people" });
       expect(item).not.toHaveAttribute("aria-disabled", "true");
       await userEvent.hover(item);
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Works out each speaker's voice on this PC/);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Compares each voice in this meeting with the people you have named. It runs on this PC/);
       fireEvent.click(item);
       expect(onRecognizePeople).toHaveBeenCalledWith("m-1");
       expect(screen.queryByRole("menuitem", { name: "Open Settings" })).toBeNull();

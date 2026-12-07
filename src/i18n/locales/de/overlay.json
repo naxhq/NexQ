@@ -279,7 +279,9 @@
       "hiddenName": "Bei Bildschirmfreigabe ausgeblendet",
       "visibleName": "Bei Bildschirmfreigabe sichtbar",
       "hiddenAria": "Bei Bildschirmfreigabe ausgeblendet. Zum Anzeigen klicken ({{shortcut}})",
-      "visibleAria": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})"
+      "hiddenAriaNoKey": "Bei Bildschirmfreigabe ausgeblendet. Zum Anzeigen klicken",
+      "visibleAria": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})",
+      "visibleAriaNoKey": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken"
     },
     "keepOnTop": {
       "onName": "Im Vordergrund gehalten",

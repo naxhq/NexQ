@@ -99,7 +99,7 @@ export function MeetingAiMenu({
         {
           id: "recognize-people",
           label: recognizing ? t("recognize.working") : t("recognize.action"),
-          help: !recognizeOn ? t("recognize.offReason") : isLive ? t("actionRow.recognizeLive") : t("recognize.tip"),
+          help: !recognizeOn ? t("recognize.offReason") : isLive ? t("actionRow.recognizeLive") : t("recognize.help"),
           icon: UserCheck,
           tone: "ai",
           disabled: !recognizeOn || isLive || recognizing,

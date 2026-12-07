@@ -4,13 +4,14 @@ import { MeetingWave, VoiceprintMark, type WaveMeeting } from "../voiceprint";
 import { Tooltip, Button, IconButton } from "../ui";
 import { cn } from "../lib/utils";
 import { formatShortcut } from "../lib/shortcutLabel";
+import { shortcutLabelOf } from "../lib/shortcuts";
+import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { useConfigStore } from "../stores/configStore";
 import type { WorkspaceSummary } from "../lib/types";
 import { AGG_PREFIX } from "./waveMeetings";
 import { HEADER_ROW } from "./headerCollapse";
 import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
-import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
 import { StatsInline } from "../stats/StatsInline";
 import { useImportDialog } from "../launcher/import/importDialogStore";
 import i18n, { useT } from "../i18n";
@@ -36,14 +37,15 @@ export function startHint(remembered: { audioMode: string; scenario: string } | 
       .replace(/_/g, " ");
     return i18n.t("workspace:header.startHint", { mode, scenario });
   }
-  return formatShortcut("CmdOrCtrl+M");
+  return shortcutLabelOf("global", useConfigStore.getState().appShortcuts.startEnd);
 }
 
 /** One recipe for both Start meeting buttons: md in the bar, lg in the full header. */
 function StartButton({ starting, onStart, small }: { starting: boolean; onStart: () => void; small?: boolean }) {
   const t = useT("workspace");
+  const startKeys = useShortcutLabel("startEnd");
   return (
-    <Tooltip content={t("help.startMeeting", { shortcut: formatShortcut("CmdOrCtrl+M") })}>
+    <Tooltip content={startKeys ? t("help.startMeeting", { shortcut: startKeys }) : t("help.startMeetingNoKey")}>
       <Button variant="primary" size={small ? "md" : "lg"} onClick={onStart} disabled={starting} aria-busy={starting}>
         {starting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />}
         {starting ? t("header.starting") : t("header.start")}
@@ -114,6 +116,7 @@ export interface WorkspaceHeaderProps {
  */
 export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const t = useT("workspace");
+  const switcherKey = useShortcutLabel("workspaceSwitcher");
   const remembered = useConfigStore((s) => s.rememberedMeetingSetup);
   const { workspace } = p;
   const workspaceName = workspaceDisplayName(workspace, t);
@@ -165,7 +168,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           size="sm"
           onClick={p.onSwitch}
           aria-haspopup="dialog"
-          aria-label={t("header.switch", { name: workspaceName, shortcut: formatShortcut(SWITCHER_SHORTCUT) })}
+          aria-label={switcherKey ? t("header.switch", { name: workspaceName, shortcut: switcherKey }) : t("header.switchNoKey", { name: workspaceName })}
           className="min-w-0 shrink overflow-hidden px-1.5 text-foreground"
         >
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={13} />

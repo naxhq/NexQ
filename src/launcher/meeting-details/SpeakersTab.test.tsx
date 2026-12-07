@@ -11,8 +11,6 @@ const ipc = vi.hoisted(() => ({
   resolvePersonForName: vi.fn(),
   renameSpeakerAs: vi.fn(),
   getMeetingPeople: vi.fn(),
-  confirmSpeakerSuggestion: vi.fn(),
-  rejectSpeakerSuggestion: vi.fn(),
   getRecognizeInfo: vi.fn(),
   startRecognizePeople: vi.fn(),
   found: undefined as ((found: unknown) => void) | undefined,
@@ -24,8 +22,6 @@ vi.mock("../../lib/ipc", async (importOriginal) => ({
   resolvePersonForName: (...args: unknown[]) => ipc.resolvePersonForName(...args),
   renameSpeakerAs: (...args: unknown[]) => ipc.renameSpeakerAs(...args),
   getMeetingPeople: (...args: unknown[]) => ipc.getMeetingPeople(...args),
-  confirmSpeakerSuggestion: (...args: unknown[]) => ipc.confirmSpeakerSuggestion(...args),
-  rejectSpeakerSuggestion: (...args: unknown[]) => ipc.rejectSpeakerSuggestion(...args),
   getRecognizeInfo: (...args: unknown[]) => ipc.getRecognizeInfo(...args),
   startRecognizePeople: (...args: unknown[]) => ipc.startRecognizePeople(...args),
 }));
@@ -91,8 +87,6 @@ beforeEach(() => {
   ipc.resolvePersonForName.mockReset().mockRejectedValue(new Error("off"));
   ipc.renameSpeakerAs.mockReset().mockResolvedValue({ person_id: "p1", created: false, needs_choice: false });
   ipc.getMeetingPeople.mockReset().mockResolvedValue([]);
-  ipc.confirmSpeakerSuggestion.mockReset().mockResolvedValue(undefined);
-  ipc.rejectSpeakerSuggestion.mockReset().mockResolvedValue(undefined);
   ipc.getRecognizeInfo.mockReset().mockResolvedValue({ available: true, reason: null, mode: "recognize", running_job: null });
   ipc.startRecognizePeople.mockReset().mockResolvedValue({ id: "j1", kind: "speakers", meeting_id: "past-1", status: "queued", progress: 0, recognize: true });
   ipc.found = undefined;
@@ -163,7 +157,7 @@ describe("SpeakersTab with remote voices", () => {
 
   it("lists each tagged voice as its own row, keeps You and the untagged Them, and counts their lines", () => {
     render(<SpeakersTab meeting={online} />);
-    expect(screen.getByText("4 Speakers")).toBeInTheDocument();
+    expect(screen.getByTestId("recognize-counts")).toHaveTextContent("4 speakers, 2 named");
     // Named S1 shows its name, unnamed S2 shows the default; both can be renamed, the built-in sides cannot.
     expect(screen.getByRole("button", { name: "Rename Erin" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rename Speaker 2" })).toBeInTheDocument();
@@ -176,7 +170,7 @@ describe("SpeakersTab with remote voices", () => {
   it("drops the untagged Them row when every line of that side is tagged", () => {
     const tagged = { ...online, transcript: online.transcript.filter((s) => s.id !== "5") } as Meeting;
     render(<SpeakersTab meeting={tagged} />);
-    expect(screen.getByText("3 Speakers")).toBeInTheDocument();
+    expect(screen.getByTestId("recognize-counts")).toHaveTextContent("3 speakers, 2 named");
   });
 
   it("saves a tagged voice under its them:<tag> id", async () => {
@@ -260,7 +254,7 @@ describe("SpeakersTab speaker memory", () => {
     await waitFor(() => expect(ipc.renameSpeakerAs).toHaveBeenLastCalledWith("past-1", "0", "Jack", { kind: "person", person_id: "p-jack" }));
   });
 
-  it("a speaker with no voice in this meeting offers 'Find this voice', which runs Recognize people and then asks again", async () => {
+  it("a speaker with no voice in this meeting offers 'Find this voice', which runs Recognize people; the question goes when the review is ready", async () => {
     ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
     ipc.renameSpeaker.mockResolvedValue(undefined);
     render(<SpeakersTab meeting={meeting} />);
@@ -271,42 +265,23 @@ describe("SpeakersTab speaker memory", () => {
     await userEvent.click(within(prompt).getByRole("button", { name: "Find this voice" }));
     expect(ipc.startRecognizePeople).toHaveBeenCalledWith("past-1");
     await screen.findByTestId("learn-prompt-progress");
-    // The job ended and the speaker now has a voice: the question changes.
-    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
+    // The run ended with a review: it says who is who, so the question has nothing left to ask.
     await waitFor(() => expect(ipc.found).toBeDefined());
-    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", recognized: 0, suggested: 0 }));
-    expect(await screen.findByTestId("learn-prompt-remember")).toBeInTheDocument();
+    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", review_ready: true }));
+    await waitFor(() => expect(screen.queryByTestId("learn-prompt-find")).toBeNull());
+    expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
   });
 
-  it("asks nothing more when Recognize people already learned the speaker it was looking for", async () => {
+  it("says so when the run ended with nothing to review", async () => {
     ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
     ipc.renameSpeaker.mockResolvedValue(undefined);
     render(<SpeakersTab meeting={meeting} />);
     await renameTo("Erin");
     await userEvent.click(within(await screen.findByTestId("learn-prompt-find")).getByRole("button", { name: "Find this voice" }));
     await screen.findByTestId("learn-prompt-progress");
-    // The run made Erin a person and linked this speaker to her: "Update Erin's voice?" would be asked about what was just learned.
-    ipc.getMeetingPeople.mockResolvedValue([{ speaker_id: "0", person: { id: "p9", name: "Erin", color: "#fff", is_self: false }, suggested: null, match_score: null, pending: [] }]);
-    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: "p9" });
     await waitFor(() => expect(ipc.found).toBeDefined());
-    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", recognized: 0, suggested: 0 }));
-    await waitFor(() => expect(screen.queryByTestId("learn-prompt-find")).toBeNull());
-    expect(screen.queryByTestId("learn-prompt-update")).toBeNull();
-    expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
-  });
-
-  it("a 'Find this voice' nobody waits on follows a run started elsewhere: it changes when the voice is found", async () => {
-    ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
-    ipc.renameSpeaker.mockResolvedValue(undefined);
-    render(<SpeakersTab meeting={meeting} />);
-    await renameTo("Erin");
-    await screen.findByTestId("learn-prompt-find");
-    // The run was started from the panel above (not from this question), and it ends with a voice but no link.
-    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
-    await waitFor(() => expect(ipc.found).toBeDefined());
-    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", recognized: 0, suggested: 0 }));
-    expect(await screen.findByTestId("learn-prompt-remember")).toBeInTheDocument();
-    expect(screen.queryByTestId("learn-prompt-find")).toBeNull();
+    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", review_ready: false }));
+    expect(await screen.findByText("NexQ could not find this voice in the recording.")).toBeInTheDocument();
   });
 
   it("reads the people again when a run of this meeting ends and when it is undone", async () => {
@@ -356,7 +331,6 @@ describe("SpeakersTab speaker memory", () => {
     await renameTo("Erin");
     await waitFor(() => expect(ipc.renameSpeaker).toHaveBeenCalledWith("past-1", "0", "Erin"));
     expect(ipc.renameSpeakerAs).not.toHaveBeenCalled();
-    expect(ipc.getRecognizeInfo).not.toHaveBeenCalled();
     expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
     expect(screen.queryByTestId("learn-prompt-find")).toBeNull();
   });
@@ -421,30 +395,14 @@ describe("SpeakersTab speaker memory", () => {
     expect(await screen.findByText("Which Speaker 1?")).toBeInTheDocument();
   });
 
-  it("shows 'John?' with yes and no; yes links and names the speaker", async () => {
+  it("shows no per-speaker suggestion: proposals are made in the review after Recognize people", async () => {
     ipc.getMeetingPeople.mockResolvedValue([
       { speaker_id: "0", person: null, suggested: { id: "p-john", name: "John", color: "#f59e0b" }, match_score: 0.62, pending: [] },
     ]);
-    const onSpeakerRenamed = vi.fn();
-    render(<SpeakersTab meeting={meeting} onSpeakerRenamed={onSpeakerRenamed} />);
-    expect(await screen.findByText("John?")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Yes, it's John" }));
-    await waitFor(() => expect(ipc.confirmSpeakerSuggestion).toHaveBeenCalledWith("past-1", "0"));
-    expect(onSpeakerRenamed).toHaveBeenCalledWith("0", "John");
-  });
-
-  it("no on 'John?' teaches that this is not John and keeps the name", async () => {
-    let rejected = false;
-    ipc.rejectSpeakerSuggestion.mockImplementation(async () => {
-      rejected = true;
-    });
-    ipc.getMeetingPeople.mockImplementation(async () =>
-      rejected ? [] : [{ speaker_id: "0", person: null, suggested: { id: "p-john", name: "John", color: "#f59e0b" }, match_score: 0.62, pending: [] }],
-    );
     render(<SpeakersTab meeting={meeting} />);
-    await userEvent.click(await screen.findByRole("button", { name: "No, it's not John" }));
-    await waitFor(() => expect(ipc.rejectSpeakerSuggestion).toHaveBeenCalledWith("past-1", "0"));
-    await waitFor(() => expect(screen.queryByText("John?")).toBeNull());
+    await waitFor(() => expect(ipc.getMeetingPeople).toHaveBeenCalled());
+    expect(screen.queryByText("John?")).toBeNull();
+    expect(screen.queryByTestId("speaker-suggestion")).toBeNull();
     expect(screen.getByRole("button", { name: "Rename Speaker 1" })).toBeInTheDocument();
   });
 

@@ -3,7 +3,7 @@ import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, Speaker
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound, onTranscriptVersionsChanged } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -42,8 +42,7 @@ import i18n, { useT } from "../../i18n";
 import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
-import { FindSpeakers } from "./FindSpeakers";
-import { RecognizePeople } from "./RecognizePeople";
+import { RecognizeReviewDialog } from "./RecognizeReviewDialog";
 import { ActionItemsTab } from "./ActionItemsTab";
 import { BookmarksTab } from "./BookmarksTab";
 import { AskMeetingTab } from "./AskMeetingTab";
@@ -52,6 +51,7 @@ import { segmentAt } from "../../live-notes/jump";
 import { AudioPlayer, AudioPlayerSkeleton } from "../../components/AudioPlayer";
 import { Loader2 } from "lucide-react";
 import { recognizePeopleIn } from "../../lib/recognizePeople";
+import { useRecognizeStore } from "../../stores/recognizeStore";
 import { isCliAgent } from "../../lib/cliAgents";
 import { renameFromTranscript } from "./speakerRename";
 
@@ -300,6 +300,20 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     refreshVersions();
   }, [refreshVersions]);
 
+  // The versions changed behind this screen (a review merged speakers in every version, or another window made one).
+  useEffect(() => {
+    if (!canEditTranscript) return;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onTranscriptVersionsChanged((e) => {
+      if (e.meeting_id && e.meeting_id !== meetingId) return;
+      refreshVersions();
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, canEditTranscript, refreshVersions]);
+
   // A transcript made again finished, or its job changed: the list looks again.
   useEffect(() => {
     if (!canEditTranscript) return;
@@ -322,6 +336,23 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   // "Find speakers" made a new transcript: the list of versions looks again, and when it is the one in use the
   // meeting is read again (the Speakers tab starts over from the new lines).
   const [speakersRev, setSpeakersRev] = useState(0);
+  const reviewOpen = useRecognizeStore((s) => s.reviewFor === meetingId);
+  const recognizeChanged = useRecognizeStore((s) => s.changed);
+  // The review was saved or taken back: the names (and merged speakers) are read again from the meeting.
+  const seenChange = useRef(recognizeChanged?.rev ?? 0);
+  useEffect(() => {
+    if (!recognizeChanged || recognizeChanged.rev === seenChange.current) return;
+    seenChange.current = recognizeChanged.rev;
+    if (recognizeChanged.meetingId !== meetingId || isDemoActive) return;
+    getMeeting(meetingId)
+      .then((data) => {
+        setMeeting(data);
+        setSpeakersRev((n) => n + 1);
+      })
+      .catch((err) => console.error("[MeetingDetails] could not read the meeting after the review:", err));
+  }, [recognizeChanged, meetingId, isDemoActive]);
+  // Leaving the meeting closes its review (the toast offers it again).
+  useEffect(() => () => useRecognizeStore.getState().closeReview(meetingId), [meetingId]);
   const handleSpeakersFound = useCallback((found: SpeakersFound) => {
     refreshVersions();
     if (!found.active) return;
@@ -765,12 +796,6 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
             onToggle={(id) => setExpandedInteraction(expandedInteraction === id ? null : id)}
           />
         )}
-        {activeTab === "speakers" && !isDemoActive && (
-          <>
-            <FindSpeakers meetingId={meetingId} />
-            <RecognizePeople meetingId={meetingId} />
-          </>
-        )}
         {activeTab === "speakers" && (
           <SpeakersTab
             key={speakersRev}
@@ -878,6 +903,9 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         onConfirm={() => answerExport(true)}
         onCancel={() => answerExport(false)}
       />
+
+      {/* "Recognize people" ended: who spoke in this meeting, for the person to check and save */}
+      {reviewOpen && !isDemoActive && <RecognizeReviewDialog meetingId={meetingId} />}
 
       {/* Audio Player — sticky bottom bar */}
       {recordingProcessing && <AudioPlayerSkeleton />}

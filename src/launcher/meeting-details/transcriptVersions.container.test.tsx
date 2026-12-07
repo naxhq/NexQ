@@ -186,6 +186,24 @@ describe("Transcribe again after its job ends", () => {
   });
 });
 
+describe("the versions changed behind the screen (speakers merged by a review, or another window)", () => {
+  it("reads the versions again for this meeting only", async () => {
+    const backend = mockBackend({
+      get_meeting: meeting(null),
+      get_recording_info: null,
+      get_transcript_edit_status: status({ summary_stale: false, edited_count: 0 }),
+      list_transcript_versions: [version("live", true)],
+    });
+    render(<MeetingDetails meetingId="m1" onBack={() => {}} />);
+    await screen.findByTestId("tv");
+    await waitFor(() => expect(backend.called("list_transcript_versions").length).toBeGreaterThan(0));
+    const lists = backend.called("list_transcript_versions").length;
+    await emit("transcript_versions_changed", { meeting_id: "other" });
+    await emit("transcript_versions_changed", { meeting_id: "m1" });
+    await waitFor(() => expect(backend.called("list_transcript_versions").length).toBe(lists + 1));
+  });
+});
+
 describe("Find speakers finished", () => {
   const found = (over: Record<string, unknown> = {}) => ({ meeting_id: "m1", title: "Security review", kind: "new_version", speakers: 2, lines: 4, version_id: "found", active: true, ...over });
 

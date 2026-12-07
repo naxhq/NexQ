@@ -1,56 +1,98 @@
 {
-  "shortcut": {
-    "reset": "Reset",
-    "pressKeys": "Press keys…",
-    "recordingLabel": "Press the new shortcut, or Escape to cancel",
-    "changeLabel": "Change shortcut, currently {{keys}}",
-    "alreadyUsed": "{{keys}} is already used by \"{{action}}\"",
-    "set": "Shortcut set to {{keys}}"
-  },
   "hotkeys": {
-    "title": "Keyboard shortcuts",
-    "description": "These keys run the AI actions during a meeting while a NexQ window is focused. Click a binding, then press the new key. Escape cancels.",
+    "search": {
+      "placeholder": "Search by action or key",
+      "aria": "Search shortcuts",
+      "help": "Type part of an action name or a key, like \"bookmark\" or \"ctrl+m\", to narrow the list."
+    },
+    "empty": {
+      "title": "No shortcut matches \"{{query}}\"",
+      "body": "Try the name of an action, such as bookmark, or a key, such as Ctrl+M.",
+      "clear": "Clear search"
+    },
     "reset": {
-      "label": "Reset to defaults",
-      "aria": "Reset all hotkeys to defaults",
-      "help": "Puts all six action keys back to their original keys. Shortcuts under General are not changed."
+      "all": "Reset all",
+      "allAria": "Reset all shortcuts to their defaults",
+      "allHelp": "Puts every shortcut back to its original key. The switches that give a key back to other apps stay as they are.",
+      "row": "Reset {{action}} to {{keys}}"
+    },
+    "groups": {
+      "meetings": {
+        "title": "Meetings",
+        "description": "Start, end and mark a meeting."
+      },
+      "windows": {
+        "title": "Windows and view",
+        "description": "Move between NexQ's windows and Settings."
+      },
+      "ai": {
+        "title": "AI and Ask",
+        "description": "Run an AI action, from NexQ or from any app."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "description": "Keep NexQ out of screen sharing."
+      },
+      "panels": {
+        "title": "Overlay panels",
+        "description": "Open and close panels in the meeting overlay."
+      }
+    },
+    "scope": {
+      "anyApp": "Any app",
+      "overlay": "Overlay",
+      "meetingWindow": "Meeting window",
+      "inApp": "In NexQ"
     },
     "badKey": "That key can't be used. Try a letter, number, Space, F-key or arrow.",
+    "needsModifier": "A key for every app needs Ctrl, Alt, Cmd or Win held with it. Try Ctrl+Shift and a letter.",
+    "overlayKey": "This key works on its own, so use one letter or number, without Ctrl, Alt or Shift.",
     "alreadyUsed": "{{keys}} is already used by \"{{action}}\"",
+    "osRefused": "{{keys}} is already used by another app. Try a different key.",
     "nowIs": "{{action}} is now {{keys}}",
     "resetDone": "Hotkeys reset to defaults",
     "pressFor": "Press a key for {{action}}. Escape cancels.",
     "pressKey": "Press a key…",
+    "notSet": "Not set",
     "changeFor": "Change hotkey for {{action}}, currently {{keys}}",
     "cancel": "Cancel",
-    "footer": "Changes are saved automatically. Action keys don't fire while you type in a text box. A key marked \"any app\" is taken from all other apps while NexQ runs. Turn its switch off to give it back.",
-    "names": {
-      "mode_assist": "Assist",
-      "mode_say": "What to Say",
-      "mode_shorten": "Shorten",
-      "mode_followup": "Follow-Up",
-      "mode_recap": "Recap",
-      "mode_ask": "Ask Question",
-      "assistAnyApp": "Assist from any app",
-      "capture": "Capture screen into Ask",
-      "stealth": "Hide from screen share",
-      "settings": "Open settings",
-      "bookmark": "Add bookmark",
-      "stats": "Speaker stats",
-      "bookmarks": "Bookmarks panel",
-      "mute": "Mute",
-      "notes": "Update notes now",
-      "closePanels": "Close open panels"
+    "switchAria": "{{action}}: works in every app",
+    "locked": "NexQ keeps this key for itself, so it can't be changed.",
+    "lockedAria": "{{action}}: {{keys}}, fixed",
+    "link": {
+      "change": "Change in Hotkeys",
+      "aria": "Change {{action}} in Hotkeys, currently {{keys}}",
+      "stealthLabel": "Shortcut for hiding from screen share"
     },
-    "where": {
-      "bookmark": "overlay, in a meeting",
-      "stats": "overlay, in a meeting",
-      "bookmarks": "overlay, in a meeting",
-      "mute": "overlay, in a meeting",
-      "notes": "meeting window",
-      "closePanels": "overlay"
+    "capture": {
+      "noImages": "Off: this AI can't read images. Use Claude (subscription) or OpenCode."
     },
+    "footer": "Changes are saved at once. In-NexQ and overlay keys don't fire while you type in a text box. A key marked \"Any app\" is taken from all other apps while NexQ runs: turn its switch off to give it back. If another app already holds a key, NexQ tells you.",
     "actions": {
+      "startEnd": {
+        "description": "Start a meeting, or end the running one.",
+        "help": "Starts a meeting, or ends the running one, from any app. Turn it off to give {{keys}} back to other apps."
+      },
+      "bookmark": {
+        "description": "Mark this moment of the meeting.",
+        "help": "Marks this moment of the meeting so you can find it later."
+      },
+      "mute": {
+        "description": "Mute or unmute your microphone.",
+        "help": "Mutes or unmutes your microphone for NexQ. Other people on the call are not affected."
+      },
+      "notes": {
+        "description": "Refresh the live notes now.",
+        "help": "Asks the live notes to update right now instead of waiting."
+      },
+      "switchView": {
+        "description": "Flip between the overlay and the dashboard.",
+        "help": "Flips between the small meeting overlay and the full window. Turn it off to give {{keys}} back to other apps, such as Word, where it makes text bold."
+      },
+      "settings": {
+        "description": "Open or close Settings.",
+        "help": "Opens this Settings screen from anywhere in NexQ. Turn it off to give {{keys}} back to other apps."
+      },
       "mode_assist": {
         "description": "Answer what was just said.",
         "help": "Asks the AI for the answer that fits the conversation right now. It works while a NexQ window is focused."
@@ -74,33 +116,48 @@
       "mode_ask": {
         "description": "Type your own question.",
         "help": "Opens the Ask box so you can type a question for the AI. Enter sends it."
+      },
+      "assistAnyApp": {
+        "description": "During a meeting, asks for an answer without switching to NexQ. Space works only in the overlay.",
+        "help": "Asks the AI for an answer while another app is in front, so you never switch windows mid-call."
+      },
+      "capture": {
+        "description": "During a meeting, attaches the screen your mouse is on to the Ask box. You send it yourself.",
+        "help": "Takes a picture of the screen your mouse is on and puts it in the Ask box. Nothing is sent until you press send."
+      },
+      "stealth": {
+        "description": "Show or hide NexQ in screen sharing and recordings.",
+        "help": "The key that turns Hide from screen share on and off from any app. Pick one no other program uses."
+      },
+      "stats": {
+        "description": "Show who has spoken how much.",
+        "help": "Shows who has spoken how much so far."
+      },
+      "bookmarks": {
+        "description": "Open your list of marked moments.",
+        "help": "Opens the list of moments you marked."
+      },
+      "closePanels": {
+        "description": "Close every open panel."
+      },
+      "workspaceSwitcher": {
+        "description": "Search your workspaces and open one.",
+        "help": "Opens a box to find a workspace by name and open it, from anywhere in the launcher."
+      },
+      "workspaceCreate": {
+        "description": "Start a new workspace.",
+        "help": "Creates a new workspace from anywhere in the launcher."
+      },
+      "workspaceLibrary": {
+        "description": "Show or hide the Library when the window is too narrow to show it beside the chat.",
+        "help": "Shows or hides the Library when the window is too narrow to keep it beside the chat."
+      },
+      "devLog": {
+        "description": "Show or hide the developer log panel.",
+        "help": "Shows or hides the developer log panel in a meeting window."
       }
     },
-    "other": {
-      "title": "Other shortcuts",
-      "description": "These keys are set elsewhere or fixed, so they are listed for reference.",
-      "fixedHelp": "A fixed key that cannot be changed here.",
-      "assistAnyApp": "Assist from any app (change in General)",
-      "assistAnyAppHelp": "Asks for an answer without switching to NexQ. Change it in General, under Hide from screen share.",
-      "capture": "Capture screen into Ask (change in General)",
-      "captureHelp": "Attaches the screen your mouse is on to the Ask box. Change it in General.",
-      "stealth": "Hide from screen share (change in General)",
-      "stealthHelp": "Shows or hides NexQ in screen sharing and recordings, from any app. Change it in General.",
-      "startEnd": "Start / end meeting (any app)",
-      "startEndHelp": "Starts a meeting, or ends the running one, from any app. Turn it off to give {{keys}} back to other apps.",
-      "switchView": "Switch between overlay and dashboard (any app)",
-      "switchViewHelp": "Flips between the small meeting overlay and the full window. Turn it off to give {{keys}} back to other apps, such as Word, where it makes text bold.",
-      "settings": "Open settings (any app)",
-      "switchAria": "{{keys}} in every app",
-      "where": "{{action}} ({{where}})",
-      "bookmarkHelp": "Marks this moment of the meeting so you can find it later.",
-      "statsHelp": "Shows who has spoken how much so far.",
-      "bookmarksHelp": "Opens the list of moments you marked.",
-      "muteHelp": "Mutes or unmutes your microphone for NexQ. Other people on the call are not affected.",
-      "notesHelp": "Asks the live notes to update right now instead of waiting.",
-      "closePanelsHelp": "Closes any open panel and goes back to the transcript.",
-      "settingsHelp": "Opens this Settings screen from anywhere in NexQ. Turn it off to give {{keys}} back to other apps."
-    }
+    "chordModifier": "This key needs Ctrl, Alt or Cmd held with it, so it can't get in the way of typing. Try Ctrl+Shift and a letter."
   },
   "retention": {
     "title": "Keeping recordings and transcripts",
@@ -141,11 +198,6 @@
     }
   },
   "stealth": {
-    "names": {
-      "assist": "Assist",
-      "capture": "Capture screen into Ask",
-      "stealth": "Hide from screen share"
-    },
     "toggleFailed": "Couldn't change screen-share visibility: {{error}}",
     "hide": {
       "label": "Hide from screen share",
@@ -157,22 +209,6 @@
       "label": "Keep NexQ on top",
       "description": "NexQ stays above your other apps, so you can check another app without losing the meeting window. When it is off, other apps can cover NexQ.",
       "help": "Out of the box only the live meeting window stays on top. Turn this off and no NexQ window does; turn it on again and the dashboard stays on top too."
-    },
-    "shortcut": {
-      "label": "Shortcut",
-      "description": "Works from any app. Also in the tray menu and the meeting overlay.",
-      "help": "The key that turns Hide from screen share on and off from any app. Pick one no other program uses."
-    },
-    "assist": {
-      "label": "Assist from any app",
-      "description": "During a meeting, asks for an answer without switching to NexQ. Space works only in the overlay.",
-      "help": "Asks the AI for an answer while another app is in front, so you never switch windows mid-call."
-    },
-    "capture": {
-      "label": "Capture screen into Ask",
-      "description": "During a meeting, attaches the screen your mouse is on to the Ask box. You send it yourself.",
-      "noImages": "Off: this AI can't read images. Use Claude (subscription) or OpenCode.",
-      "help": "Takes a picture of the screen your mouse is on and puts it in the Ask box. Nothing is sent until you press send."
     }
   },
   "network": {
@@ -730,7 +766,7 @@
       "scenarios": "Pick the kind of meeting and edit its instructions.",
       "noise_presets": "Match NexQ to the room you are in.",
       "confidence": "Mark words the transcript is unsure about.",
-      "hotkeys": "Keys that run AI actions during a meeting.",
+      "hotkeys": "Every keyboard shortcut in one place: change a key, give a system-wide key back, or search.",
       "general": "Appearance, privacy, storage and everyday behavior.",
       "about": "Version, updates and help."
     }
