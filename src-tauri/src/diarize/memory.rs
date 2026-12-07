@@ -477,18 +477,25 @@ pub struct Resolution {
     pub candidates: Vec<Candidate>,
     /// The person to link without asking, if the backend recommends one.
     pub auto_link: Option<String>,
+    /// This name is the one the speaker was renamed away from: a person of this name was rejected for this very
+    /// voice in this meeting. Naming it again takes that back and links the person (see [`restorable`]); nothing is asked.
+    pub restores: bool,
 }
 
 /// What renaming `speaker_id` to `name` would do with people. With the setting
 /// off, or without a voiceprint, nothing is asked.
 pub fn resolve_person_for_name(conn: &Connection, enabled: bool, meeting_id: &str, speaker_id: &str, name: &str) -> rusqlite::Result<Resolution> {
     if !enabled || is_default_name(name) || is_you_name(name) {
-        return Ok(Resolution { enabled, has_print: false, can_learn: false, candidates: Vec::new(), auto_link: None });
+        return Ok(Resolution { enabled, has_print: false, can_learn: false, candidates: Vec::new(), auto_link: None, restores: false });
     }
     let print = meeting_prints(conn, meeting_id)?.remove(speaker_id);
     let candidates = candidates_for_name(conn, name, print.as_ref(), Some(meeting_id))?;
-    let auto_link = recommended(&candidates).map(|c| c.person_id.clone());
-    Ok(Resolution { enabled, has_print: print.is_some(), can_learn: true, candidates, auto_link })
+    let restored = match print.as_ref() {
+        Some(print) => restorable(conn, meeting_id, print, name)?,
+        None => None,
+    };
+    let auto_link = restored.as_ref().map(|p| p.id.clone()).or_else(|| recommended(&candidates).map(|c| c.person_id.clone()));
+    Ok(Resolution { enabled, has_print: print.is_some(), can_learn: true, candidates, auto_link, restores: restored.is_some() })
 }
 
 /// How a rename teaches speaker memory.
@@ -513,6 +520,37 @@ pub struct RenameOutcome {
     pub needs_choice: bool,
 }
 
+/// Takes back the "this voice is not `person`" a rename or a rejected suggestion taught from this meeting.
+fn clear_rejects_from(conn: &Connection, person_id: &str, meeting_id: &str, print: &Voiceprint) -> rusqlite::Result<()> {
+    let same: Vec<i64> = {
+        let mut stmt = conn.prepare("SELECT id, embedding FROM voiceprints WHERE person_id = ?1 AND kind = 'reject' AND meeting_id = ?2")?;
+        let rows = stmt.query_map(params![person_id, meeting_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        rows.into_iter()
+            .filter(|(_, blob)| voiceprint::from_blob(blob).is_some_and(|e| super::cluster::cosine(&e, &print.embedding) > 0.999))
+            .map(|(id, _)| id)
+            .collect()
+    };
+    for id in same {
+        conn.execute("DELETE FROM voiceprints WHERE id = ?1", params![id])?;
+    }
+    Ok(())
+}
+
+/// The person named `name` who was rejected for exactly this voice in this meeting: typing the name again is the user
+/// going back on the rename that taught that reject. (The same name for another voice, or a reject from another
+/// meeting, is not this.)
+fn restorable(conn: &Connection, meeting_id: &str, print: &Voiceprint, name: &str) -> rusqlite::Result<Option<Person>> {
+    let wanted = name.trim();
+    for person in all_people(conn)?.into_iter().filter(|p| p.id != YOU_ID && p.name.trim().eq_ignore_ascii_case(wanted)) {
+        let mut stmt = conn.prepare("SELECT embedding FROM voiceprints WHERE person_id = ?1 AND kind = 'reject' AND meeting_id = ?2")?;
+        let blobs = stmt.query_map(params![person.id, meeting_id], |r| r.get::<_, Vec<u8>>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        if blobs.iter().any(|b| voiceprint::from_blob(b).is_some_and(|e| super::cluster::cosine(&e, &print.embedding) > 0.999)) {
+            return Ok(Some(person));
+        }
+    }
+    Ok(None)
+}
+
 /// Links `speaker_id` to `person` and learns the voice. A speaker that was auto
 /// named as somebody else teaches that person a reject print.
 fn link(conn: &Connection, meeting_id: &str, speaker_id: &str, person: &Person, set_name: bool) -> rusqlite::Result<()> {
@@ -531,6 +569,8 @@ fn link(conn: &Connection, meeting_id: &str, speaker_id: &str, person: &Person, 
         params![meeting_id, speaker_id, person.id, person.color],
     )?;
     if let Some(print) = print {
+        // This voice is this person: a reject of the same voice from this meeting no longer holds.
+        clear_rejects_from(conn, &person.id, meeting_id, &print)?;
         add_positive(conn, &person.id, Some(meeting_id), &print)?;
     }
     Ok(())
@@ -572,6 +612,17 @@ pub fn rename_and_learn(conn: &Connection, enabled: bool, meeting_id: &str, spea
         unlink(conn, meeting_id, speaker_id, enabled)?;
     } else if before.as_ref().is_some_and(|r| r.suggested_person_id.is_some()) && !is_default_name(new_name) {
         conn.execute("UPDATE meeting_speakers SET suggested_person_id = NULL, match_score = NULL WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id])?;
+    }
+    if enabled && !same_as_linked && !is_default_name(new_name) && !is_you_name(new_name) && !matches!(choice, Choice::New) {
+        // Going back to the name a speaker was renamed away from takes that correction back: the person is linked
+        // again and the reject the rename taught (for this meeting and voice) goes, whatever the choice was.
+        if let Some(print) = meeting_prints(conn, meeting_id)?.remove(speaker_id) {
+            let person = restorable(conn, meeting_id, &print, new_name)?;
+            if let Some(person) = person.filter(|p| !matches!(choice, Choice::Person(id) if *id != p.id)) {
+                link(conn, meeting_id, speaker_id, &person, false)?;
+                return Ok(RenameOutcome { person_id: Some(person.id), ..Default::default() });
+            }
+        }
     }
     if !enabled || is_default_name(new_name) || is_you_name(new_name) || same_as_linked || *choice == Choice::Skip {
         return Ok(RenameOutcome { person_id: if same_as_linked { before.and_then(|r| r.person_id) } else { None }, ..Default::default() });

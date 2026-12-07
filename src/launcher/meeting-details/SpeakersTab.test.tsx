@@ -16,6 +16,7 @@ const ipc = vi.hoisted(() => ({
   getRecognizeInfo: vi.fn(),
   startRecognizePeople: vi.fn(),
   found: undefined as ((found: unknown) => void) | undefined,
+  updated: undefined as ((e: { meeting_id?: string }) => void) | undefined,
 }));
 vi.mock("../../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ipc")>()),
@@ -32,6 +33,10 @@ vi.mock("../../lib/events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/events")>()),
   onSpeakersFound: (fn: (found: unknown) => void) => {
     ipc.found = fn;
+    return Promise.resolve(() => {});
+  },
+  onMeetingSpeakersUpdated: (fn: (e: { meeting_id?: string }) => void) => {
+    ipc.updated = fn;
     return Promise.resolve(() => {});
   },
 }));
@@ -91,6 +96,7 @@ beforeEach(() => {
   ipc.getRecognizeInfo.mockReset().mockResolvedValue({ available: true, reason: null, mode: "recognize", running_job: null });
   ipc.startRecognizePeople.mockReset().mockResolvedValue({ id: "j1", kind: "speakers", meeting_id: "past-1", status: "queued", progress: 0, recognize: true });
   ipc.found = undefined;
+  ipc.updated = undefined;
   useJobStore.setState({ jobs: {}, loaded: true });
   useToastStore.setState({ toasts: [] });
 });
@@ -287,6 +293,38 @@ describe("SpeakersTab speaker memory", () => {
     await waitFor(() => expect(screen.queryByTestId("learn-prompt-find")).toBeNull());
     expect(screen.queryByTestId("learn-prompt-update")).toBeNull();
     expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
+  });
+
+  it("a 'Find this voice' nobody waits on follows a run started elsewhere: it changes when the voice is found", async () => {
+    ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await screen.findByTestId("learn-prompt-find");
+    // The run was started from the panel above (not from this question), and it ends with a voice but no link.
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: null });
+    await waitFor(() => expect(ipc.found).toBeDefined());
+    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", recognized: 0, suggested: 0 }));
+    expect(await screen.findByTestId("learn-prompt-remember")).toBeInTheDocument();
+    expect(screen.queryByTestId("learn-prompt-find")).toBeNull();
+  });
+
+  it("reads the people again when a run of this meeting ends and when it is undone", async () => {
+    render(<SpeakersTab meeting={meeting} />);
+    await waitFor(() => expect(ipc.getMeetingPeople).toHaveBeenCalled());
+    await waitFor(() => expect(ipc.found).toBeDefined());
+    await waitFor(() => expect(ipc.updated).toBeDefined());
+    const calls = () => ipc.getMeetingPeople.mock.calls.length;
+    const loaded = calls();
+    await act(async () => ipc.found?.({ meeting_id: "other", recognize: true, kind: "voices" }));
+    expect(calls()).toBe(loaded);
+    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices" }));
+    await waitFor(() => expect(calls()).toBe(loaded + 1));
+    // Undo tells every window that the meeting's speakers changed.
+    await act(async () => ipc.updated?.({ meeting_id: "past-1" }));
+    await waitFor(() => expect(calls()).toBe(loaded + 2));
+    await act(async () => ipc.updated?.({ meeting_id: "other" }));
+    expect(calls()).toBe(loaded + 2);
   });
 
   it("says so when the voice still cannot be found, and the button is off when Recognize people cannot run", async () => {

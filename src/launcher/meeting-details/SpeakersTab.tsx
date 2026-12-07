@@ -16,7 +16,7 @@ import {
   resolvePersonForName,
   startRecognizePeople,
 } from "../../lib/ipc";
-import { onSpeakersFound } from "../../lib/events";
+import { onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
 import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import { LearnVoicePrompt, type LearnPrompt } from "./LearnVoicePrompt";
 import { planRename, saveRename } from "./speakerRename";
@@ -550,14 +550,15 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     [meetingId, setLearnFor],
   );
 
-  useEffect(() => {
-    if (!persist) return;
-    let cancelled = false;
-    let stop: (() => void) | undefined;
-    onSpeakersFound(async (outcome) => {
-      if (outcome.meeting_id !== meetingId || !outcome.recognize) return;
-      const waiting = Object.entries(learnRef.current).filter(([, p]) => p.kind === "find" && p.waiting);
-      for (const [id, prompt] of waiting) {
+  // What speaker memory knows changed (a "Recognize people" run ended, it was undone, a person was linked from
+  // another screen): the people shown follow, and so do the questions under the speakers. After a run, every
+  // "Find this voice" is looked at again (not only the one that waited: the run may have started from the panel above).
+  const refreshPrompts = useCallback(
+    async (isCancelled: () => boolean, afterRecognize: boolean) => {
+      loadPeople();
+      for (const [id, prompt] of Object.entries(learnRef.current)) {
+        // A "Find this voice" that waits for its run is settled when the run reports in, not by something else.
+        if (prompt.kind === "find" && prompt.waiting && !afterRecognize) continue;
         // Recognize people also learns the speakers the person named: when it did this one, there is nothing left to ask.
         let linked = false;
         try {
@@ -565,30 +566,46 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
         } catch {
           /* ask below */
         }
-        if (cancelled) return;
+        if (isCancelled()) return;
         if (linked) {
           setLearnFor(id, null);
-          loadPeople();
           continue;
         }
+        if (prompt.kind !== "find" || !afterRecognize) continue;
         let resolution = null;
         try {
           resolution = await resolvePersonForName(meetingId, id, prompt.name);
         } catch {
           /* the question goes away below */
         }
-        if (cancelled) return;
+        if (isCancelled()) return;
         if (resolution?.enabled && resolution.has_print) {
           setLearnFor(id, resolution.auto_link ? { kind: "update", name: prompt.name, personId: resolution.auto_link } : { kind: "remember", name: prompt.name });
-        } else {
+        } else if (prompt.waiting) {
           setLearnFor(id, { kind: "find", name: prompt.name, waiting: false, missed: true });
         }
       }
-    })
-      .then((fn) => { if (cancelled) fn(); else stop = fn; })
-      .catch(() => {});
-    return () => { cancelled = true; stop?.(); };
-  }, [meetingId, persist, setLearnFor, loadPeople]);
+    },
+    [meetingId, setLearnFor, loadPeople],
+  );
+
+  useEffect(() => {
+    if (!persist) return;
+    let cancelled = false;
+    const stops: Array<() => void> = [];
+    const keep = (p: Promise<() => void>) => p.then((fn) => { if (cancelled) fn(); else stops.push(fn); }).catch(() => {});
+    const isCancelled = () => cancelled;
+    keep(onSpeakersFound((outcome) => {
+      if (outcome.meeting_id !== meetingId || !outcome.recognize) return;
+      void refreshPrompts(isCancelled, true);
+    }));
+    // Also what happens behind this screen: Undo of a run, a person linked or merged elsewhere.
+    keep(onMeetingSpeakersUpdated((e) => {
+      if (e.meeting_id && e.meeting_id !== meetingId) return;
+      void refreshPrompts(isCancelled, false);
+    }));
+    return () => { cancelled = true; stops.forEach((fn) => fn()); };
+  }, [meetingId, persist, refreshPrompts]);
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(
