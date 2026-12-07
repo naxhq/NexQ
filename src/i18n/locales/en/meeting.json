@@ -293,6 +293,8 @@
       "newPerson": "New person",
       "newPersonHelp": "This is a different {{name}}. A new person is added.",
       "which": "Which {{name}}?",
+      "chooseInTab": "Several people are named {{name}}. Choose which one in the Speakers tab.",
+      "openSpeakers": "Open Speakers",
       "dismiss": "Cancel the rename",
       "remember": "Remember {{name}}'s voice?",
       "rememberHelp": "Saves a short voice signature for {{name}} on this PC, so other meetings can name them. It is never sent anywhere.",

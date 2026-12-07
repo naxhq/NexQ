@@ -299,6 +299,8 @@
       "newPerson": "Persona nueva",
       "newPersonHelp": "Es otro {{name}}. Se añade una persona nueva.",
       "which": "¿Cuál {{name}}?",
+      "chooseInTab": "Varias personas se llaman {{name}}. Elige cuál en la pestaña Hablantes.",
+      "openSpeakers": "Abrir Hablantes",
       "dismiss": "Cancelar el cambio de nombre",
       "remember": "¿Recordar la voz de {{name}}?",
       "rememberHelp": "Guarda en este PC una breve firma de voz de {{name}}, para que otras reuniones la nombren. No se envía a ninguna parte.",
