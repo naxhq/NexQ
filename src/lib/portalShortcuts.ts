@@ -19,18 +19,31 @@ export type { BoundShortcut, PortalShortcuts, PortalState, WantedShortcut } from
  * (list), `onPortalShortcutsChanged` (changed), and `onPortalShortcutPressed` for a press.
  */
 
-/** The ids NexQ binds through the portal, with the key the plugin uses for each elsewhere. */
-export const PORTAL_SHORTCUT_IDS = {
-  "CmdOrCtrl+M": "toggle-meeting",
-  "CmdOrCtrl+B": "switch-view",
+/**
+ * The actions of Settings > Hotkeys (`GlobalActionId`) that the portal holds on Wayland, with the
+ * id each has in the backend and in the desktop. They are keyed by action, never by the key: the
+ * person can give an action another key, and turning an action off (`globalShortcutsOff`) is by id.
+ */
+export const PORTAL_ACTIONS = {
+  startEnd: "toggle-meeting",
+  switchView: "switch-view",
 } as const;
 
-export type PortalShortcutId = (typeof PORTAL_SHORTCUT_IDS)[keyof typeof PORTAL_SHORTCUT_IDS];
+export type PortalActionId = keyof typeof PORTAL_ACTIONS;
+export type PortalShortcutId = (typeof PORTAL_ACTIONS)[PortalActionId];
 
-/** The portal id for a plugin accelerator, if the portal takes that key on Wayland. */
-export function portalIdFor(accelerator: string): PortalShortcutId | undefined {
-  return (PORTAL_SHORTCUT_IDS as Record<string, PortalShortcutId>)[accelerator];
+/** The portal id of an action, if the portal takes that action on Wayland. */
+export function portalIdFor(action: string): PortalShortcutId | undefined {
+  return Object.prototype.hasOwnProperty.call(PORTAL_ACTIONS, action) ? PORTAL_ACTIONS[action as PortalActionId] : undefined;
 }
+
+/** The action a portal id stands for. */
+export function actionForPortalId(id: string): PortalActionId | undefined {
+  return (Object.keys(PORTAL_ACTIONS) as PortalActionId[]).find((action) => PORTAL_ACTIONS[action] === id);
+}
+
+/** The XDG shortcuts names (xkb keysyms) of the keys that are not a letter, a digit or an F-key. */
+const XDG_KEY_NAMES: Record<string, string> = { ",": "comma", Space: "space" };
 
 /** `CmdOrCtrl+M` in the XDG shortcuts format the portal takes as a preferred trigger. */
 export function xdgTrigger(accelerator: string): string {
@@ -43,14 +56,31 @@ export function xdgTrigger(accelerator: string): string {
     if (mod === "super" || mod === "meta" || mod === "cmd" || mod === "command") return "LOGO";
     return mod.toUpperCase();
   });
-  return [...mods, key.length === 1 ? key.toLowerCase() : key].join("+");
+  return [...mods, XDG_KEY_NAMES[key] ?? (key.length === 1 ? key.toLowerCase() : key)].join("+");
 }
 
-/** Whether the plugin should still register `accelerator` given the portal's status. */
-export function pluginRegisters(accelerator: string, status: PortalShortcuts): boolean {
-  if (!portalIdFor(accelerator)) return true;
-  // Active: the desktop owns the key, bound or not (a key the person removed stays removed).
+/**
+ * Whether the plugin should register an action's key, given the portal's status. An action the
+ * portal doesn't take is always the plugin's. Pending (Wayland, not bound yet) and active (the
+ * desktop owns the key, bound or not: a key the person removed stays removed) leave it to the portal.
+ */
+export function pluginRegisters(action: string, status: PortalShortcuts): boolean {
+  if (!portalIdFor(action)) return true;
   return status.state === "off";
+}
+
+/** The trigger the desktop reports for an action (as text, e.g. "Ctrl+M"); "" when it has none. */
+export function triggerOf(action: PortalActionId, status: PortalShortcuts): string {
+  return status.shortcuts.find((s) => s.id === PORTAL_ACTIONS[action])?.trigger ?? "";
+}
+
+/**
+ * Is a trigger the desktop describes ("Ctrl+B", "Press Ctrl+B", "<Control>b") Ctrl and that one letter?
+ * The desktop words it its own way, so only its pieces are compared.
+ */
+export function triggerIsCtrlLetter(trigger: string, letter: string): boolean {
+  const pieces = trigger.toLowerCase().replace(/press/g, " ").split(/[^a-z0-9]+/).filter(Boolean);
+  return pieces.length === 2 && (pieces.includes("ctrl") || pieces.includes("control")) && pieces.includes(letter.toLowerCase());
 }
 
 /** Sent by the backend to the one window that handles a press. */
@@ -110,6 +140,8 @@ export async function portalShortcutsSettled(): Promise<PortalShortcuts> {
 /** Binds `shortcuts` (an empty list releases every key) and returns the new status. */
 export async function bindPortalShortcuts(shortcuts: WantedShortcut[]): Promise<PortalShortcuts> {
   await watch();
+  // Not a Wayland session (or the portal can't be used): nothing to ask the desktop.
+  if (current.state === "off") return current;
   const next = valid(await bindCommand(shortcuts).catch(() => OFF));
   update(next);
   return next;

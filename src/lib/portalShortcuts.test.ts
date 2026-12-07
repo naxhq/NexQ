@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadFixture } from "../contracts/loadFixture";
 
-const backend = vi.hoisted(() => ({ status: null as unknown, handlers: new Map<string, (e: { payload: unknown }) => void>() }));
+const backend = vi.hoisted(() => ({ status: null as unknown, handlers: new Map<string, (e: { payload: unknown }) => void>(), onBind: (() => {}) as () => void }));
 vi.mock("./invoke", () => ({
   invoke: async (command: string, args?: { shortcuts: unknown }) => {
     if (command === "get_portal_shortcuts") return backend.status;
+    if (command === "bind_portal_shortcuts") backend.onBind();
     if (command === "bind_portal_shortcuts") return { state: "active", shortcuts: [{ id: "toggle-meeting", trigger: "Ctrl+M" }], args };
     return null;
   },
@@ -18,11 +19,15 @@ vi.mock("@tauri-apps/api/event", () => ({
 vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "launcher", listen: async () => () => {} }) }));
 
 import {
+  actionForPortalId,
+  bindPortalShortcuts,
   getPortalShortcuts,
   pluginRegisters,
   portalIdFor,
   portalShortcutsSettled,
   resetPortalShortcutsForTests,
+  triggerIsCtrlLetter,
+  triggerOf,
   xdgTrigger,
   type PortalShortcuts,
   type WantedShortcut,
@@ -32,6 +37,7 @@ beforeEach(() => {
   resetPortalShortcutsForTests();
   backend.status = null;
   backend.handlers.clear();
+  backend.onBind = () => {};
 });
 
 describe("portal shortcuts", () => {
@@ -40,19 +46,47 @@ describe("portal shortcuts", () => {
     expect(xdgTrigger("CmdOrCtrl+B")).toBe("CTRL+b");
     expect(xdgTrigger("CmdOrCtrl+Shift+H")).toBe("CTRL+SHIFT+h");
     expect(xdgTrigger("Alt+Super+F5")).toBe("ALT+LOGO+F5");
+    // Keys the person can pick that are not a letter: the names the portal knows.
+    expect(xdgTrigger("CmdOrCtrl+,")).toBe("CTRL+comma");
+    expect(xdgTrigger("CmdOrCtrl+Shift+Space")).toBe("CTRL+SHIFT+space");
   });
 
-  it("takes only Ctrl+M and Ctrl+B from the plugin, and only while it holds the keys", () => {
-    expect(portalIdFor("CmdOrCtrl+M")).toBe("toggle-meeting");
-    expect(portalIdFor("CmdOrCtrl+B")).toBe("switch-view");
-    expect(portalIdFor("CmdOrCtrl+,")).toBeUndefined();
+  it("takes only Start/end and Switch view from the plugin, whatever their keys, and only while it holds them", () => {
+    expect(portalIdFor("startEnd")).toBe("toggle-meeting");
+    expect(portalIdFor("switchView")).toBe("switch-view");
+    expect(portalIdFor("settings")).toBeUndefined();
+    expect(portalIdFor("toString")).toBeUndefined();
+    expect(actionForPortalId("toggle-meeting")).toBe("startEnd");
+    expect(actionForPortalId("switch-view")).toBe("switchView");
+    expect(actionForPortalId("nothing")).toBeUndefined();
+    const pending: PortalShortcuts = { state: "pending", shortcuts: [] };
     const active: PortalShortcuts = { state: "active", shortcuts: [] };
     const off: PortalShortcuts = { state: "off", shortcuts: [] };
-    expect(pluginRegisters("CmdOrCtrl+M", active)).toBe(false);
+    expect(pluginRegisters("startEnd", active)).toBe(false);
     // A key the person removed in the system settings stays removed: no X11 grab behind their back.
-    expect(pluginRegisters("CmdOrCtrl+B", active)).toBe(false);
-    expect(pluginRegisters("CmdOrCtrl+,", active)).toBe(true);
-    expect(pluginRegisters("CmdOrCtrl+M", off)).toBe(true);
+    expect(pluginRegisters("switchView", active)).toBe(false);
+    // Wayland before the first bind: not yet, so a key is never grabbed twice.
+    expect(pluginRegisters("switchView", pending)).toBe(false);
+    expect(pluginRegisters("settings", active)).toBe(true);
+    expect(pluginRegisters("stealth", pending)).toBe(true);
+    expect(pluginRegisters("startEnd", off)).toBe(true);
+  });
+
+  it("reads the key the desktop reports, and tells Ctrl+B from any other", () => {
+    const status: PortalShortcuts = { state: "active", shortcuts: [{ id: "switch-view", trigger: "Ctrl+B" }, { id: "toggle-meeting", trigger: "" }] };
+    expect(triggerOf("switchView", status)).toBe("Ctrl+B");
+    expect(triggerOf("startEnd", status)).toBe("");
+    expect(triggerOf("startEnd", { state: "off", shortcuts: [] })).toBe("");
+    for (const text of ["Ctrl+B", "Press Ctrl+B", "<Control>b", "Control+b"]) expect(triggerIsCtrlLetter(text, "b"), text).toBe(true);
+    for (const text of ["", "Ctrl+Shift+B", "Alt+B", "Ctrl+M", "B"]) expect(triggerIsCtrlLetter(text, "b"), text).toBe(false);
+  });
+
+  it("does not ask the desktop when the session is not Wayland", async () => {
+    backend.status = null;
+    const calls: string[] = [];
+    backend.onBind = () => calls.push("bind");
+    expect(await bindPortalShortcuts([])).toEqual({ state: "off", shortcuts: [] });
+    expect(calls).toEqual([]);
   });
 
   it("anything that isn't a status counts as off (another platform, a failed call)", async () => {

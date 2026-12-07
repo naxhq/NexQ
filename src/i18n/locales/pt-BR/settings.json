@@ -58,6 +58,10 @@
     "cancel": "Cancelar",
     "switchAria": "{{action}}: funciona em todos os aplicativos",
     "locked": "O NexQ reserva esta tecla, por isso ela não pode ser alterada.",
+
+    "portalHeld": "Seu desktop controla esta tecla: {{keys}}. Para alterá-la, use as configurações do sistema (GNOME: Configurações > Aplicativos > NexQ; KDE Plasma: Configurações do Sistema > Teclado > Atalhos).",
+
+    "portalChange": "Neste desktop, a tecla é definida nas configurações do sistema, não aqui. GNOME: Configurações > Aplicativos > NexQ. KDE Plasma: Configurações do Sistema > Teclado > Atalhos.",
     "lockedAria": "{{action}}: {{keys}}, fixa",
     "link": {
       "change": "Alterar em Atalhos",

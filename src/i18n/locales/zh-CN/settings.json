@@ -58,6 +58,10 @@
     "cancel": "取消",
     "switchAria": "{{action}}：在所有应用中有效",
     "locked": "此按键由 NexQ 自用，无法更改。",
+
+    "portalHeld": "此快捷键由你的桌面环境管理：{{keys}}。如需更改，请在系统设置中修改（GNOME：设置 > 应用 > NexQ；KDE Plasma：系统设置 > 键盘 > 快捷键）。",
+
+    "portalChange": "在此桌面上，该快捷键需在系统设置中更改，而不是在这里。GNOME：设置 > 应用 > NexQ。KDE Plasma：系统设置 > 键盘 > 快捷键。",
     "lockedAria": "{{action}}：{{keys}}，固定",
     "link": {
       "change": "在快捷键中更改",

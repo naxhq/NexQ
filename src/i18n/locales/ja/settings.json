@@ -58,6 +58,10 @@
     "cancel": "キャンセル",
     "switchAria": "{{action}}：すべてのアプリで有効",
     "locked": "このキーはNexQが使用するため、変更できません。",
+
+    "portalHeld": "このキーはデスクトップが管理しています: {{keys}}。変更するには、システム設定を使ってください（GNOME: 設定 > アプリ > NexQ、KDE Plasma: システム設定 > キーボード > ショートカット）。",
+
+    "portalChange": "このデスクトップでは、キーはここではなくシステム設定で決めます。GNOME: 設定 > アプリ > NexQ。KDE Plasma: システム設定 > キーボード > ショートカット。",
     "lockedAria": "{{action}}：{{keys}}、固定",
     "link": {
       "change": "ホットキーで変更",

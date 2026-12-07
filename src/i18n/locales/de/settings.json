@@ -58,6 +58,10 @@
     "cancel": "Abbrechen",
     "switchAria": "{{action}}: gilt in jeder App",
     "locked": "NexQ belegt diese Taste selbst. Sie lässt sich nicht ändern.",
+
+    "portalHeld": "Ihr Desktop belegt diese Taste: {{keys}}. Ändern Sie sie in den Systemeinstellungen (GNOME: Einstellungen > Apps > NexQ; KDE Plasma: Systemeinstellungen > Tastatur > Kurzbefehle).",
+
+    "portalChange": "Auf diesem Desktop wird die Taste in den Systemeinstellungen festgelegt, nicht hier. GNOME: Einstellungen > Apps > NexQ. KDE Plasma: Systemeinstellungen > Tastatur > Kurzbefehle.",
     "lockedAria": "{{action}}: {{keys}}, fest",
     "link": {
       "change": "In Hotkeys ändern",

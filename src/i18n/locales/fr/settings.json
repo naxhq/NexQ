@@ -58,6 +58,10 @@
     "cancel": "Annuler",
     "switchAria": "{{action}} : fonctionne dans toutes les applications",
     "locked": "NexQ se réserve cette touche, elle ne peut donc pas être modifiée.",
+
+    "portalHeld": "Votre bureau gère cette touche : {{keys}}. Pour la modifier, utilisez les paramètres système (GNOME : Paramètres > Applications > NexQ ; KDE Plasma : Configuration du système > Clavier > Raccourcis).",
+
+    "portalChange": "Sur ce bureau, la touche se définit dans les paramètres système, pas ici. GNOME : Paramètres > Applications > NexQ. KDE Plasma : Configuration du système > Clavier > Raccourcis.",
     "lockedAria": "{{action}} : {{keys}}, fixe",
     "link": {
       "change": "Modifier dans Raccourcis clavier",
