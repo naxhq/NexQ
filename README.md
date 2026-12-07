@@ -107,7 +107,7 @@ Earlier releases:
 2. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it.
 3. Only the AppImage updates itself. A `.deb` or `.rpm` install updates when you install the newer package.
 4. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
-5. Not on Linux yet: Hide from screen share, capturing the screen into Ask, meeting detection, and listening to one app only. On Wayland, global shortcuts may only work while a NexQ window has focus. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
+5. Not on Linux yet: Hide from screen share, capturing the screen into Ask, meeting detection, and listening to one app only. On Wayland, the meeting window can't keep itself on top, and on GNOME global shortcuts only reach NexQ from X11 apps ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
 
 **Your first meeting**
 
