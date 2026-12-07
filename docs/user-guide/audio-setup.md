@@ -125,6 +125,19 @@ The **Levels** box (formerly Live Monitor) shows live meters, so you can see tha
 
 The boxes and the cards above always agree: change one and the other follows. Only what is really in use is marked, each with a check and the side's name: "You" on its device, and "Them" on its microphone, on its output (PC sound) or on its app. With **One app**, the output you used before is not marked, because it only carries the echo reference. The "Them" level bar on the card follows the app's own meter in that case, even if the app plays on another output.
 
+## In-person meetings
+
+Choose **In-Person** when you start a meeting in a room. One microphone records everyone, and the transcript labels it **Room** ([Speakers](#speakers) can tell the voices apart). You and Them are not used.
+
+Under the two cards, **Room microphone** picks that microphone. It starts on:
+
+- Them's microphone, when **Listen to** is set to **Mic** (a room or conference microphone you set up for this)
+- otherwise your **You** microphone
+
+The choice is for that meeting only. Your setup for online meetings does not change, so **Them** still hears this PC in the next call. A meeting started from the shortcut or the tray uses the default.
+
+During the meeting, the **Them** card in **Settings > Audio & Devices** shows the room microphone. Picking another microphone there, or in **Levels**, records the room with it at once. **PC sound** and **One app** are dimmed: a room has no PC sound to record.
+
 ## Transcription on macOS
 
 Audio capture and speech recognition are separate. Choose a provider for **each** party:

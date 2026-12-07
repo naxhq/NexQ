@@ -4,7 +4,7 @@
     "label": "Beta",
     "help": "Todavía se está probando. Funciona, pero espera algunos fallos."
   },
-  "intro": "Usa tu propio inicio de sesión de Claude, Antigravity, Codex u OpenCode en este PC. NexQ nunca ve tus credenciales.",
+  "intro": "Usa tu propio inicio de sesión de {{agents}} en este PC. NexQ nunca ve tus credenciales.",
   "tile": {
     "help": "Muestra más abajo la conexión, los modelos y el respaldo de {{name}}."
   },

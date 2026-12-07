@@ -178,7 +178,7 @@
   "network": {
     "title": "网络",
     "description": "NexQ 如何连接 AI、语音和翻译服务。Ollama 和 LM Studio 等本地应用从不使用代理。",
-    "webViewNote": "Web Speech、Azure MAI Streaming 和更新说明运行在应用的网页视图中。无论你在这里选哪种模式，它们都只遵循 Windows 的代理设置。",
+    "webViewNote": "Web Speech、Azure MAI Streaming 和更新说明运行在应用的网页视图中。无论你在这里选哪种模式，它们都只遵循系统的代理设置。",
     "mode": {
       "label": "代理模式",
       "system": "系统",
@@ -393,14 +393,12 @@
     "tagline": "AI 会议助手与实时面试副驾驶",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "构建日期",
       "developer": "开发者",
       "architecture": "架构",
-      "architectureValue": "x86_64",
       "license": "许可证",
       "licenseValue": "MIT"
     },
@@ -432,6 +430,9 @@
       "retryHelp": "再次尝试下载。",
       "download": "下载",
       "downloadHelp": "立即下载新版本。它会在你退出 NexQ 时安装，或从“新增内容”窗口安装。",
+      "packageInstall": "安装新的 .deb 或 .rpm 进行更新",
+      "openRelease": "打开发布页",
+      "openReleaseHelp": "打开 GitHub 上的发布页面，其中有新的 .deb 和 .rpm。",
       "skip": {
         "label": "跳过此版本",
         "action": "跳过此版本",

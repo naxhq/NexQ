@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeetingSetupModal } from "./MeetingSetupModal";
@@ -119,5 +120,67 @@ describe("MeetingSetupModal workspaces", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Biology" }));
     start2();
     expect(onStart).toHaveBeenLastCalledWith("online", expect.any(String), { workspaceId: "b", borrowed: [] });
+  });
+});
+
+describe("MeetingSetupModal room microphone", () => {
+  const devices = {
+    inputs: [
+      { id: "usb-mic", name: "USB mic", is_input: true, is_default: true },
+      { id: "room-mic", name: "Room mic", is_input: true, is_default: false },
+    ],
+    outputs: [{ id: "speakers", name: "Speakers", is_input: false, is_default: true }],
+  };
+  let savedAudio: unknown;
+
+  beforeEach(() => {
+    savedAudio = useConfigStore.getState().meetingAudioConfig;
+    useConfigStore.setState({
+      meetingAudioConfig: {
+        you: { role: "You", device_id: "usb-mic", is_input_device: true, stt_provider: "deepgram" },
+        them: { role: "Them", device_id: "speakers", is_input_device: false, stt_provider: "deepgram" },
+        recording_enabled: false,
+        preset_name: null,
+      },
+    });
+    mockIPC((cmd) => (cmd === "list_audio_devices" ? JSON.stringify(devices) : []));
+  });
+
+  afterEach(() => {
+    useConfigStore.setState({ meetingAudioConfig: savedAudio as never });
+    mockIPC(() => []);
+  });
+
+  it("is offered for an in-person meeting only, starting on the You microphone", async () => {
+    render(<MeetingSetupModal open onStart={vi.fn()} onCancel={() => {}} />);
+    expect(screen.queryByTestId("room-mic")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /In-Person/ }));
+    const picker = await screen.findByRole("combobox", { name: "Room microphone" });
+    await waitFor(() => expect(picker).toHaveTextContent("USB mic"));
+  });
+
+  it("starts the in-person meeting with the microphone picked", async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /In-Person/ }));
+    const picker = await screen.findByRole("combobox", { name: "Room microphone" });
+    await waitFor(() => expect(picker).not.toBeDisabled());
+    await user.click(picker);
+    await user.click(within(screen.getByRole("listbox")).getByRole("option", { name: /Room mic/ }));
+    start();
+    expect(onStart).toHaveBeenCalledWith("in_person", "team_meeting", { workspaceId: "general", borrowed: [], roomMic: "room-mic" });
+  });
+
+  it("shows it with a remembered in-person setup too, and an online meeting carries none", () => {
+    useConfigStore.setState({ rememberedMeetingSetup: { audioMode: "in_person", scenario: "team_meeting" } });
+    const onStart = vi.fn();
+    const { unmount } = render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
+    expect(screen.getByTestId("room-mic")).toBeInTheDocument();
+    unmount();
+    useConfigStore.setState({ rememberedMeetingSetup: null });
+    render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
+    start();
+    expect(onStart).toHaveBeenLastCalledWith("online", "team_meeting", { workspaceId: "general", borrowed: [] });
   });
 });

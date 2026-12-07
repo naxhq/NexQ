@@ -50,7 +50,8 @@ import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../li
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
 import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, speakerMemoryWanted, withDerivedDiarize } from "../lib/speakers";
-import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig } from "../lib/freshInstall";
+import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig, withoutUnrunnableEngines } from "../lib/freshInstall";
+import { sttEngineOffered } from "../lib/sttGroups";
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
 import { setLanguage } from "../i18n/setLanguage";
@@ -1718,6 +1719,27 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         console.log(`[configStore] Set the missing top-level sttProvider to ${resolvedSttProvider}`);
       }
 
+      // A config saved by 3.6.0 on Linux or macOS can hold an engine that platform can't run (Windows Speech,
+      // Web Speech on Linux). Those move once to the fresh-install engine, saved so the next load finds nothing
+      // to move; the rest of the config stays as it was. A quiet notice says so (first load only).
+      let resolvedCustomPresets = customPresets;
+      if (!alreadyLoaded) {
+        const moved = withoutUnrunnableEngines(
+          { meetingAudioConfig: resolvedMeetingConfig, customPresets, sttProvider: resolvedSttProvider },
+          (provider) => sttEngineOffered(provider),
+        );
+        if (moved.changed) {
+          resolvedMeetingConfig = moved.meetingAudioConfig;
+          resolvedCustomPresets = moved.customPresets;
+          resolvedSttProvider = moved.sttProvider;
+          if (resolvedMeetingConfig) await store.set("meetingAudioConfig", resolvedMeetingConfig);
+          if (resolvedCustomPresets != null) await store.set("customPresets", resolvedCustomPresets);
+          if (resolvedSttProvider) await store.set("sttProvider", resolvedSttProvider);
+          console.log("[configStore] Moved a speech engine this platform can't run to Parakeet TDT");
+          void import("./toastStore").then(({ showToast }) => showToast(i18n.t("app:config.engineMoved"), "info"));
+        }
+      }
+
       // Speakers (3.4.0). A config saved before it has no key: it is on when the diarized side (Them, or the
       // Room) used Deepgram Nova with diarize on, else off. Saved once, so the next load reads it as saved.
       // `deepgramConfig.diarize` is derived from it from then on (the backend still reads that field).
@@ -1757,7 +1779,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(systemDeviceId !== undefined && { systemDeviceId }),
         ...(recordingEnabled != null && { recordingEnabled }),
         ...(resolvedMeetingConfig != null && { meetingAudioConfig: resolvedMeetingConfig }),
-        ...(customPresets != null && { customPresets }),
+        ...(resolvedCustomPresets != null && { customPresets: resolvedCustomPresets }),
         ...(autoTrigger != null && { autoTrigger }),
         ...(autoSummary != null && { autoSummary }),
         ...(aiTitles != null && { aiTitles }),

@@ -136,6 +136,7 @@
     "stealth": "Keeps NexQ out of screen sharing and recordings. It also removes the windows from the taskbar, so use this button or the shortcut to bring them back.",
     "keepOnTopOn": "Keeps NexQ above your other apps, so you can read it while you work in them. Click to let other apps cover it.",
     "keepOnTopOff": "Your other apps can cover NexQ. Click to keep it above them.",
+    "stealthLinux": "Keeps NexQ out of screen sharing, recordings and screenshots. It stays on your screen and in the taskbar.",
     "settings": "Opens the app settings: audio, speech to text, AI models and more."
   },
   "next": {
@@ -205,6 +206,8 @@
     "audioMode": "Audio mode",
     "onlineHint": "Mic + system audio",
     "inPersonHint": "Mic only, shared room",
+    "roomMic": "Room microphone",
+    "roomMicHint": "Records the whole room in this meeting. Your setup for online meetings stays as it is.",
     "recordAudio": "Record Audio",
     "recordHint": "Save as file for playback",
     "recordAudioLabel": "Record audio",

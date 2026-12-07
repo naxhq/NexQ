@@ -4,7 +4,7 @@
     "label": "Beta",
     "help": "Still being tested. It works, but expect rough edges."
   },
-  "intro": "Uses your own Claude, Antigravity, Codex or OpenCode sign-in on this PC. NexQ never sees your credentials.",
+  "intro": "Uses your own {{agents}} sign-in on this PC. NexQ never sees your credentials.",
   "tile": {
     "help": "Shows the connection, models and fallback of {{name}} below."
   },

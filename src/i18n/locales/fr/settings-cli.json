@@ -4,7 +4,7 @@
     "label": "Bêta",
     "help": "Encore en cours de test. Cela fonctionne, mais attendez-vous à quelques imperfections."
   },
-  "intro": "Utilise votre propre connexion Claude, Antigravity, Codex ou OpenCode sur ce PC. NexQ ne voit jamais vos identifiants.",
+  "intro": "Utilise votre propre connexion {{agents}} sur ce PC. NexQ ne voit jamais vos identifiants.",
   "tile": {
     "help": "Affiche ci-dessous la connexion, les modèles et le secours de {{name}}."
   },

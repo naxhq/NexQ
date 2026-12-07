@@ -4,6 +4,7 @@ import { showToast } from "../stores/toastStore";
 import { getStealthSupport } from "../lib/ipc";
 import { providerReadsImages } from "../lib/imageAttachments";
 import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { hotkeysAsTaken } from "../lib/hotkeys";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { useT } from "../i18n";
@@ -32,6 +33,8 @@ export function StealthSettings() {
   const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   // The capture shortcut doesn't exist where capturing isn't supported: its key stays free there.
   const captureSupported = screenCaptureSupported();
+  // The same for hiding from screen share: no shortcut where it doesn't work (Linux for now).
+  const stealthKeySupported = useStealthSupported();
   // The in-meeting action keys (Settings > Hotkeys) are taken too, e.g. Alt+K.
   const hotkeys = useConfigStore((s) => s.hotkeys);
   const actionKeys = useMemo(() => hotkeysAsTaken(hotkeys), [hotkeys]);
@@ -43,12 +46,16 @@ export function StealthSettings() {
     [actionKeys, assistShortcut, captureShortcut, captureSupported, assistName, captureName],
   );
   const assistTaken = useMemo(
-    () => ({ ...actionKeys, [shortcut]: stealthName, ...(captureSupported ? { [captureShortcut]: captureName } : {}) }),
-    [actionKeys, shortcut, captureShortcut, captureSupported, stealthName, captureName],
+    () => ({
+      ...actionKeys,
+      ...(stealthKeySupported ? { [shortcut]: stealthName } : {}),
+      ...(captureSupported ? { [captureShortcut]: captureName } : {}),
+    }),
+    [actionKeys, shortcut, stealthKeySupported, captureShortcut, captureSupported, stealthName, captureName],
   );
   const captureTaken = useMemo(
-    () => ({ ...actionKeys, [shortcut]: stealthName, [assistShortcut]: assistName }),
-    [actionKeys, shortcut, assistShortcut, stealthName, assistName],
+    () => ({ ...actionKeys, ...(stealthKeySupported ? { [shortcut]: stealthName } : {}), [assistShortcut]: assistName }),
+    [actionKeys, shortcut, stealthKeySupported, assistShortcut, stealthName, assistName],
   );
 
   const [support, setSupport] = useState<StealthSupport | null>(null);
@@ -91,13 +98,15 @@ export function StealthSettings() {
         <Switch checked={keepOnTop} onChange={toggleKeepOnTop} aria-label={t("stealth.keepOnTop.label")} />
       </SettingRow>
 
-      <SettingRow
-        label={t("stealth.shortcut.label")}
-        description={t("stealth.shortcut.description")}
-        help={{ body: t("stealth.shortcut.help"), defaultValue: formatShortcut(DEFAULT_STEALTH_SHORTCUT) }}
-      >
-        <ShortcutButton value={shortcut} defaultValue={DEFAULT_STEALTH_SHORTCUT} onChange={setShortcut} others={stealthTaken} />
-      </SettingRow>
+      {stealthKeySupported && (
+        <SettingRow
+          label={t("stealth.shortcut.label")}
+          description={t("stealth.shortcut.description")}
+          help={{ body: t("stealth.shortcut.help"), defaultValue: formatShortcut(DEFAULT_STEALTH_SHORTCUT) }}
+        >
+          <ShortcutButton value={shortcut} defaultValue={DEFAULT_STEALTH_SHORTCUT} onChange={setShortcut} others={stealthTaken} />
+        </SettingRow>
+      )}
 
       <SettingRow
         label={t("stealth.assist.label")}

@@ -326,7 +326,8 @@
   "config": {
     "cliNotApplied": "Paramètres de {{agent}} non appliqués : {{error}}",
     "aiSettingNotApplied": "Impossible d'appliquer le paramètre d'IA : {{error}}",
-    "exportFolderUnusable": "Ce dossier ne peut pas être utilisé pour les exportations"
+    "exportFolderUnusable": "Ce dossier ne peut pas être utilisé pour les exportations",
+    "engineMoved": "Un moteur vocal qui ne fonctionne pas sur ce système a été remplacé par Parakeet, sur ce PC. Vous pouvez le modifier dans les Paramètres."
   },
   "liveBriefStore": {
     "noMeeting": "Aucune réunion en cours, il n'y a donc rien à modifier.",

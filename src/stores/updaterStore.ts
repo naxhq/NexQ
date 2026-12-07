@@ -37,6 +37,9 @@ interface UpdaterState {
   /** The one-time "update ready" notice is on screen. */
   readyToastVisible: boolean;
 
+  /** Installed from a .deb or .rpm (Linux): updates are announced, never downloaded. Hydrated by useUpdater. */
+  packageInstall: boolean;
+
   // Persisted preferences (hydrated by useUpdater)
   autoUpdate: boolean;
   skippedVersion?: string;
@@ -62,6 +65,7 @@ interface UpdaterState {
   setInstalling: (installing: boolean) => void;
   setReadyToastVisible: (visible: boolean) => void;
   setAutoUpdate: (enabled: boolean) => void;
+  setPackageInstall: (packageInstall: boolean) => void;
   setSkippedVersion: (version: string | undefined) => void;
   /** Skip a version and drop it from view unless it is mid-download. */
   skip: (version: string) => void;
@@ -86,6 +90,7 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
   ...initialState,
   autoUpdate: true,
   skippedVersion: undefined,
+  packageInstall: false,
 
   startCheck: () => set({ phase: "checking", error: undefined }),
 
@@ -147,6 +152,8 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
   setReadyToastVisible: (visible) => set({ readyToastVisible: visible }),
 
   setAutoUpdate: (enabled) => set({ autoUpdate: enabled }),
+
+  setPackageInstall: (packageInstall) => set({ packageInstall }),
 
   setSkippedVersion: (version) => set({ skippedVersion: version }),
 

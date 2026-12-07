@@ -1,6 +1,10 @@
 pub mod ai_privacy;
 pub mod ai_runs;
 pub mod app_paths;
+#[cfg(target_os = "linux")]
+mod appimage;
+#[cfg(target_os = "linux")]
+mod linux_capture;
 pub mod audio;
 pub mod calendar;
 pub mod store_guard;
@@ -251,6 +255,11 @@ pub fn run() {
     // App log: stderr plus a rotating file (opened in setup, once the log
     // folder is known). Without a logger every log statement is a no-op.
     logging::init();
+
+    // In an AppImage, nothing NexQ starts (an update's relaunch above all) keeps the image it
+    // runs from alive.
+    #[cfg(target_os = "linux")]
+    appimage::keep_runtime_descriptors_to_self();
 
     // Where this build keeps its files comes from its own identifier, and the
     // settings files are checked before the store plugin can load (and replace)
@@ -1042,6 +1051,7 @@ pub fn run() {
             translation_model_commands::activate_opus_mt_model,
             // == COMMANDS: updater ==
             updater_commands::check_for_update,
+            updater_commands::is_package_install,
             updater_commands::download_update,
             updater_commands::install_update_now,
             updater_commands::get_pending_update,

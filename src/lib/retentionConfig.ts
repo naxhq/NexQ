@@ -54,9 +54,11 @@ export function formatBytes(bytes: number): string {
 const counted = (noun: "recording" | "transcript" | "line" | "meeting", n: number): string =>
   i18n.t(`common:retention.count.${noun}`, { count: n, n: formatNumber(n) });
 
-/** The name of the system trash, for the words ("Recycle Bin" on Windows, "Trash" on a Mac). */
+/** The name of the system trash, for the words ("Recycle Bin" on Windows, "Trash" on a Mac or Linux). */
 export function trashName(userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent): string {
-  return i18n.t(/Mac/i.test(userAgent) ? "common:retention.trash.mac" : "common:retention.trash.other");
+  if (/Mac/i.test(userAgent)) return i18n.t("common:retention.trash.mac");
+  if (/Linux/i.test(userAgent) && !/Android/i.test(userAgent)) return i18n.t("common:retention.trash.linux");
+  return i18n.t("common:retention.trash.other");
 }
 
 /** What the confirmation says will go, one line per kind. Empty when nothing is old enough yet. */
