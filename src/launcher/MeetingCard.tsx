@@ -9,6 +9,7 @@ import { VoiceprintMark } from "../voiceprint";
 import { Trash2, Pencil, Check, X, Star, Pin, Clock, Timer, Users, FileText, Lock, Radio, MapPin, ExternalLink, Sparkles, BookmarkPlus, UserCheck, Settings } from "lucide-react";
 import { keepTooltip } from "../lib/retentionConfig";
 import { Tooltip, openContextMenu, pointOf, editableOf, type MenuItemSpec } from "../ui";
+import { StatusPill as Pill, type Tone } from "../ui/StatusPill";
 import { useT } from "../i18n";
 import { KeyActionTip } from "./KeyActionTip";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -43,17 +44,6 @@ interface MeetingCardProps {
   onRecognizePeople?: (meetingId: string) => void | Promise<void>;
 }
 
-type Tone = "primary" | "success" | "warning" | "info" | "muted";
-
-/** The colours of a status pill, all from the theme: the fill is the same hue at 15%, the text its readable token. */
-const TONES: Record<Tone, string> = {
-  primary: "bg-primary/15 text-primary",
-  success: "bg-success/15 text-success",
-  warning: "bg-warning/15 text-warning",
-  info: "bg-info/15 text-info",
-  muted: "bg-muted text-muted-foreground",
-};
-
 /** The left edge of a row, in the colour of what the meeting has: quiet at rest, stronger on hover. */
 const ACCENTS: Record<Tone, string> = {
   primary: "before:bg-primary/50 hover:before:bg-primary",
@@ -62,18 +52,6 @@ const ACCENTS: Record<Tone, string> = {
   info: "before:bg-info/50 hover:before:bg-info",
   muted: "before:bg-border hover:before:bg-muted-foreground/60",
 };
-
-/** One status pill: an icon and a word, with what it means on hover. */
-function Pill({ tone, icon: Icon, label, help, pulse }: { tone: Tone; icon: typeof FileText; label: string; help: string; pulse?: boolean }) {
-  return (
-    <Tooltip content={help}>
-      <span className={cn("ui-meta inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-medium", TONES[tone])}>
-        <Icon className={cn("h-3 w-3", pulse && "animate-pulse motion-reduce:animate-none")} aria-hidden="true" />
-        {label}
-      </span>
-    </Tooltip>
-  );
-}
 
 const iconAction =
   "inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60";

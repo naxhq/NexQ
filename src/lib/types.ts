@@ -668,12 +668,25 @@ export interface PersonInfo {
   last_heard: string | null;
   positive_prints: number;
   seconds: number;
+  /** 0-100: how reliably NexQ recognizes this voice (samples, seconds of speech and how well the samples agree). */
+  confidence: number;
+  /** The numbers behind `confidence`: voice samples, effective seconds of speech (each sample counts at most 60 s), and agreement 0-100 (null with fewer than 2 samples). */
+  confidence_parts: { samples: number; seconds: number; agreement: number | null };
+  /** When the person was added (the "Newest" sort); null for people from before it was recorded. */
+  created_at: string | null;
 }
 
 export interface PersonMeeting {
   meeting_id: string;
   title: string;
   start_time: string;
+  duration_ms: number | null;
+  /** The speaker's name in that meeting ("Speaker 2", "Lucia"). */
+  speaker_label: string | null;
+  /** How long that speaker talked in that meeting. */
+  talk_ms: number | null;
+  /** A voice sample of this person comes from this meeting. */
+  voice_learned: boolean;
 }
 
 export interface PersonRef {
