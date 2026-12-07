@@ -85,9 +85,11 @@ export function ShortcutRow({
           </Button>
         ) : (
           changed && (
-            <IconButton aria-label={t("hotkeys.reset.row", { action: name, keys: defaultText })} onClick={onReset}>
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-            </IconButton>
+            <Tooltip content={t("hotkeys.reset.row", { action: name, keys: defaultText })}>
+              <IconButton aria-label={t("hotkeys.reset.row", { action: name, keys: defaultText })} onClick={onReset}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              </IconButton>
+            </Tooltip>
           )
         )}
 
