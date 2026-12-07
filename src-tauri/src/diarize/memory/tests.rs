@@ -1328,3 +1328,86 @@ fn undo_leaves_a_person_another_meeting_has_taught_since() {
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "Lucia stays: another meeting has taught her");
     assert_eq!(prints_count(&conn, &lucia, "positive"), 1, "only the print of the other meeting is left");
 }
+
+// ---------------------------------------------------------------- renaming away and back
+
+/// A meeting `m1` whose speaker `them:S1` is linked to Zira (a person learned in `m0`).
+fn linked_zira(conn: &Connection) -> Person {
+    let zira = known_person(conn, "Zira", 0.0, "m0");
+    put_print(conn, "m1", "them:S1", 5.0);
+    save(conn, "m1", &[("them:S1", "Speaker 1")]);
+    let out = rename_and_learn(conn, true, "m1", "them:S1", "Zira", &Choice::Auto).unwrap();
+    assert_eq!(out.person_id.as_deref(), Some(zira.id.as_str()));
+    zira
+}
+
+#[test]
+fn renaming_a_linked_speaker_away_and_back_relinks_and_removes_the_reject_it_made() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    assert_eq!(prints_count(&conn, &zira.id, "positive"), 2);
+
+    // Away: the link ends and Zira learns that this voice is not hers.
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Zora".into(), None, None)));
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+
+    // Back, answering "Update Zira's voice": linked again, the reject of this meeting is gone, nothing is learned twice.
+    let out = rename_and_learn(&conn, true, "m1", "them:S1", "Zira", &Choice::Person(zira.id.clone())).unwrap();
+    assert_eq!(out.person_id.as_deref(), Some(zira.id.as_str()));
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Zira".into(), Some(zira.id.clone()), None)));
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 0);
+    assert_eq!(prints_count(&conn, &zira.id, "positive"), 2);
+}
+
+#[test]
+fn renaming_back_without_the_answer_still_relinks_because_it_takes_the_correction_back() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    // The Transcript tab saves the name first and asks after (a `skip`): going back to Zira is already settled.
+    let out = rename_and_learn(&conn, true, "m1", "them:S1", "Zira", &Choice::Skip).unwrap();
+    assert_eq!(out.person_id.as_deref(), Some(zira.id.as_str()));
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Zira".into(), Some(zira.id.clone()), None)));
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 0);
+}
+
+#[test]
+fn resolving_the_name_a_speaker_was_renamed_away_from_says_it_restores() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    assert!(!resolve_person_for_name(&conn, true, "m1", "them:S1", "Zira").unwrap().restores, "still linked: nothing to restore");
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    let resolution = resolve_person_for_name(&conn, true, "m1", "them:S1", "Zira").unwrap();
+    assert!(resolution.restores);
+    assert_eq!(resolution.auto_link.as_deref(), Some(zira.id.as_str()));
+    assert!(!resolve_person_for_name(&conn, true, "m1", "them:S1", "Zoe").unwrap().restores);
+}
+
+#[test]
+fn a_reject_from_another_meeting_or_voice_stays_when_a_speaker_goes_back() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    // Zira was rejected for another voice in another meeting: that is a different decision.
+    add_reject(&conn, &zira.id, Some("m2"), &vp(120.0, 30.0)).unwrap();
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 2);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zira", &Choice::Person(zira.id.clone())).unwrap();
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+    let kept: Option<String> = conn.query_row("SELECT meeting_id FROM voiceprints WHERE person_id = ?1 AND kind = 'reject'", params![zira.id], |r| r.get(0)).unwrap();
+    assert_eq!(kept.as_deref(), Some("m2"));
+}
+
+#[test]
+fn renaming_away_without_going_back_keeps_the_reject() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Auto).unwrap();
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+    // Zora is a new person; "Zira" typed for a different voice does not restore anything.
+    put_print(&conn, "m2", "them:S1", 120.0);
+    save(&conn, "m2", &[("them:S1", "Speaker 1")]);
+    let out = rename_and_learn(&conn, true, "m2", "them:S1", "Zira", &Choice::Skip).unwrap();
+    assert_eq!(out.person_id, None);
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+}

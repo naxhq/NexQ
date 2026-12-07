@@ -1,9 +1,12 @@
 // Naming a speaker of a saved meeting, with speaker memory: the one decision both the Speakers tab and the
 // Transcript tab follow, so a name typed in either asks the same questions ("Remember Jill's voice?", "Which Jack?").
 import i18n from "../../i18n";
-import { getMeetingPeople, renameSpeaker, renameSpeakerAs, resolvePersonForName } from "../../lib/ipc";
+import { getMeetingPeople, getRecognizeInfo, renameSpeaker, renameSpeakerAs, resolvePersonForName, startRecognizePeople } from "../../lib/ipc";
+import { messageOf } from "../../lib/plainError";
 import type { PersonCandidate } from "../../lib/types";
+import { useJobStore } from "../../stores/jobStore";
 import { showToast } from "../../stores/toastStore";
+import { speakersReason } from "./FindSpeakers";
 import type { LearnPrompt } from "./LearnVoicePrompt";
 
 /** "Remember Jill's voice?" or "Update Jill's voice with this meeting?": the questions a rename can ask. */
@@ -33,6 +36,9 @@ export async function planRename(meetingId: string, speakerId: string, newName: 
   if (resolution?.enabled && resolution.has_print && !resolution.auto_link && resolution.candidates.length > 0) {
     return { kind: "choose", candidates: resolution.candidates };
   }
+  // The name this speaker was renamed away from: naming it again is taking that back, which links the person
+  // without a question (the backend does it as part of the rename).
+  if (resolution?.enabled && resolution.restores) return { kind: "plain", find: null };
   const alreadyThem = linkedName?.trim().toLowerCase() === newName.trim().toLowerCase();
   if (resolution?.enabled && resolution.has_print && !alreadyThem) {
     return { kind: "learn", learn: resolution.auto_link ? { kind: "update", name: newName, personId: resolution.auto_link } : { kind: "remember", name: newName } };
@@ -49,6 +55,37 @@ export async function saveRename(meetingId: string, speakerId: string, newName: 
 /** Learns the voice the way a "Remember" or "Update" question was answered. */
 export function learnChoice(prompt: LearnQuestion) {
   return prompt.kind === "remember" ? ({ kind: "new" } as const) : ({ kind: "person", person_id: prompt.personId } as const);
+}
+
+/**
+ * The Transcript tab's "Find this voice": a speaker named like a person has no voice in this meeting, so the
+ * toast says so with the action the Speakers tab has (it runs Recognize people for this meeting). When that cannot
+ * run (no model, no recording, a live meeting) the toast says why instead, as the disabled button does there.
+ */
+async function offerFindVoice(meetingId: string, name: string): Promise<void> {
+  let info = null;
+  try {
+    info = await getRecognizeInfo(meetingId);
+  } catch {
+    // not available: the toast below says it cannot run
+  }
+  const message = String(i18n.t("meeting:speakersTab.people.noPrint"));
+  if (!info || !info.available) {
+    const reason = speakersReason(info);
+    showToast(reason ? `${message} ${reason}` : message, "info");
+    return;
+  }
+  showToast(message, "info", {
+    label: String(i18n.t("meeting:speakersTab.people.findVoice")),
+    onClick: () => {
+      startRecognizePeople(meetingId)
+        .then((view) => useJobStore.getState().apply(view))
+        .catch((err) => {
+          console.error(`[Transcript] Could not start finding the voice of ${name}:`, err);
+          showToast(messageOf(err), "error");
+        });
+    },
+  });
 }
 
 /**
@@ -73,6 +110,10 @@ export async function renameFromTranscript(meetingId: string, speakerKey: string
     return;
   }
   await saveRename(meetingId, speakerKey, name, plan);
+  if (plan.kind === "plain" && plan.find) {
+    await offerFindVoice(meetingId, name);
+    return;
+  }
   if (plan.kind !== "learn") return;
   const prompt = plan.learn;
   const remember = prompt.kind === "remember";

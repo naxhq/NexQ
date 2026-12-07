@@ -6,14 +6,19 @@ const ipc = vi.hoisted(() => ({
   people: vi.fn(),
   rename: vi.fn(async (..._a: unknown[]) => {}),
   renameAs: vi.fn(async (..._a: unknown[]) => ({ person_id: null, created: false, needs_choice: false })),
+  recognizeInfo: vi.fn(),
+  startRecognize: vi.fn(),
 }));
 vi.mock("../../lib/ipc", () => ({
   resolvePersonForName: (...a: unknown[]) => ipc.resolve(...a),
   getMeetingPeople: (...a: unknown[]) => ipc.people(...a),
   renameSpeaker: (...a: unknown[]) => ipc.rename(...a),
   renameSpeakerAs: (...a: unknown[]) => ipc.renameAs(...a),
+  getRecognizeInfo: (...a: unknown[]) => ipc.recognizeInfo(...a),
+  startRecognizePeople: (...a: unknown[]) => ipc.startRecognize(...a),
 }));
 
+import { useJobStore } from "../../stores/jobStore";
 import { useToastStore } from "../../stores/toastStore";
 import { planRename, renameFromTranscript, saveRename } from "./speakerRename";
 
@@ -29,7 +34,10 @@ function toasts() {
 
 beforeEach(() => {
   useToastStore.setState({ toasts: [] });
-  for (const fn of [ipc.resolve, ipc.people, ipc.rename, ipc.renameAs]) fn.mockReset();
+  for (const fn of [ipc.resolve, ipc.people, ipc.rename, ipc.renameAs, ipc.recognizeInfo, ipc.startRecognize]) fn.mockReset();
+  ipc.recognizeInfo.mockResolvedValue({ available: true, reason: null, mode: "recognize", running_job: null });
+  ipc.startRecognize.mockResolvedValue({ id: "j1", kind: "speakers", meeting_id: "m1", status: "queued", progress: 0, recognize: true });
+  useJobStore.setState({ jobs: {}, loaded: true });
   ipc.rename.mockResolvedValue(undefined);
   ipc.renameAs.mockResolvedValue({ person_id: null, created: false, needs_choice: false });
   ipc.people.mockResolvedValue([]);
@@ -61,6 +69,15 @@ describe("planRename: what a name typed for a speaker needs", () => {
     expect(await planRename("m1", "them:S1", "Jill", "jill")).toEqual({ kind: "plain", find: null });
     ipc.resolve.mockResolvedValue(resolution({ has_print: false }));
     expect(await planRename("m1", "them:S1", "Jill")).toEqual({ kind: "plain", find: { kind: "find", name: "Jill", waiting: false, missed: false } });
+  });
+
+  it("asks nothing for the name a speaker was renamed away from: the backend links the person back", async () => {
+    ipc.resolve.mockResolvedValue(resolution({ candidates: [candidate()], auto_link: "p1", restores: true }));
+    const plan = await planRename("m1", "them:S1", "Jill");
+    expect(plan).toEqual({ kind: "plain", find: null });
+    await saveRename("m1", "them:S1", "Jill", plan);
+    expect(ipc.rename).toHaveBeenCalledWith("m1", "them:S1", "Jill");
+    expect(ipc.renameAs).not.toHaveBeenCalled();
   });
 
   it("is a plain rename with speaker memory off or outside the app", async () => {
@@ -119,6 +136,38 @@ describe("a name typed in the Transcript tab asks the same questions as the Spea
     ipc.resolve.mockResolvedValue(resolution({ enabled: false }));
     await renameFromTranscript("m1", "them:S1", "Jill", vi.fn());
     expect(ipc.rename).toHaveBeenCalledWith("m1", "them:S1", "Jill");
+    expect(toasts()).toHaveLength(0);
+  });
+
+  it("offers 'Find this voice' for a speaker with no voice in the meeting, which starts the same job as the Speakers tab", async () => {
+    ipc.resolve.mockResolvedValue(resolution({ has_print: false }));
+    await renameFromTranscript("m1", "them:S1", "Jill", vi.fn());
+    expect(ipc.rename).toHaveBeenCalledWith("m1", "them:S1", "Jill");
+    const [toast] = toasts();
+    expect(toast.message).toBe("NexQ has no voice for this speaker in this meeting yet.");
+    expect(toast.action?.label).toBe("Find this voice");
+    expect(ipc.startRecognize).not.toHaveBeenCalled();
+    toast.action?.onClick();
+    await vi.waitFor(() => expect(ipc.startRecognize).toHaveBeenCalledWith("m1"));
+    await vi.waitFor(() => expect(Object.keys(useJobStore.getState().jobs)).toContain("j1"));
+  });
+
+  it("says why instead when the voice cannot be looked for (no model, no recording, a live meeting)", async () => {
+    ipc.resolve.mockResolvedValue(resolution({ has_print: false }));
+    ipc.recognizeInfo.mockResolvedValue({ available: false, reason: "This meeting has no recording, so its speakers can not be found.", reason_code: "speakers.noRecording", mode: "recognize", running_job: null });
+    await renameFromTranscript("m1", "them:S1", "Jill", vi.fn());
+    const [toast] = toasts();
+    expect(toast.message).toContain("NexQ has no voice for this speaker in this meeting yet.");
+    expect(toast.message).toContain("no recording");
+    expect(toast.action).toBeUndefined();
+    expect(ipc.startRecognize).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing to find for a placeholder name or with speaker memory off", async () => {
+    ipc.resolve.mockResolvedValue(resolution({ has_print: false, can_learn: false }));
+    await renameFromTranscript("m1", "them:S1", "Speaker 4", vi.fn());
+    ipc.resolve.mockResolvedValue(resolution({ enabled: false, has_print: false }));
+    await renameFromTranscript("m1", "them:S1", "Jill", vi.fn());
     expect(toasts()).toHaveLength(0);
   });
 });

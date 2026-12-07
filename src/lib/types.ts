@@ -714,6 +714,8 @@ export interface PersonResolution {
   can_learn?: boolean;
   candidates: PersonCandidate[];
   auto_link: string | null;
+  /** The speaker was renamed away from this name: naming it again links the person back with no question. */
+  restores?: boolean;
 }
 
 /** How a rename teaches speaker memory. */

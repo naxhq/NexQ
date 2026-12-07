@@ -1545,6 +1545,7 @@ pub async fn rename_speaker(
     meeting_id: String,
     speaker_id: String,
     new_name: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let db = state
@@ -1559,9 +1560,14 @@ pub async fn rename_speaker(
     // With speaker memory off this is the plain rename. With it on, the voice teaches a person when
     // that is unambiguous (the Speakers tab asks first when it is not: `rename_speaker_as`).
     let memory = state.speaker_memory.load(std::sync::atomic::Ordering::Relaxed);
-    crate::diarize::memory::rename_and_learn(db.connection(), memory, &meeting_id, &speaker_id, &new_name, &crate::diarize::memory::Choice::Auto)
+    let outcome = crate::diarize::memory::rename_and_learn(db.connection(), memory, &meeting_id, &speaker_id, &new_name, &crate::diarize::memory::Choice::Auto)
         .map_err(UserError::db_write)?;
     drop(db);
+    // A person was linked (or linked again): the people shown for this meeting follow.
+    if outcome.person_id.is_some() {
+        let _ = tauri::Emitter::emit(&app, "meeting_speakers_updated", serde_json::json!({ "meeting_id": meeting_id }));
+        let _ = tauri::Emitter::emit(&app, crate::commands::speaker_memory_commands::PEOPLE_EVENT, serde_json::json!({}));
+    }
     // The search index writes the meeting's passages with the speakers' names: read the meeting again.
     crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
     Ok(())
