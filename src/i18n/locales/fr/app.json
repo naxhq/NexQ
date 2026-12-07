@@ -23,6 +23,8 @@
     "cycleSpeed": "Changer la vitesse de lecture",
     "download": "Télécharger l'enregistrement",
     "processing": "Traitement de l'audio…",
+    "cantLoad": "Impossible de charger cet enregistrement.",
+    "tooLarge": "Cet enregistrement est trop volumineux pour être lu ici ({{size}}). Téléchargez-le pour l'ouvrir dans une autre application.",
     "help": {
       "play": "Lire l'enregistrement.",
       "pause": "Mettre l'enregistrement en pause.",

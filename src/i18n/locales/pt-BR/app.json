@@ -23,6 +23,8 @@
     "cycleSpeed": "Alternar velocidade de reprodução",
     "download": "Baixar gravação",
     "processing": "Processando áudio…",
+    "cantLoad": "Não foi possível carregar esta gravação.",
+    "tooLarge": "Esta gravação é grande demais para ser reproduzida aqui ({{size}}). Baixe-a para abri-la em outro aplicativo.",
     "help": {
       "play": "Reproduz a gravação.",
       "pause": "Pausa a gravação.",

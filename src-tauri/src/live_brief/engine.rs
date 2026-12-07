@@ -302,6 +302,9 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
         if self.lines.is_empty() {
             return Err("live.briefNothingHeard");
         }
+        if !self.trigger.under_cap() {
+            return Err("live.capReached");
+        }
         self.trigger.request_manual();
         Ok(())
     }
@@ -856,6 +859,21 @@ mod tests {
         assert!(!t.searched && e.searches == searches, "the question was answered");
         // more talk later may find something again
         results.lock().unwrap().push(pass("b", "Acme books flights in March"));
+    }
+
+    #[tokio::test]
+    async fn refresh_over_the_cap_after_stop_says_so_and_queues_nothing() {
+        let (mut e, _c, _r) = engine(vec![], vec![]);
+        speak(&mut e, 0, 10);
+        // "Stop" on the limit prompt: paused by the person, usage over the cap.
+        e.trigger.guard.used = e.trigger.guard.cap;
+        e.pause();
+        assert_eq!(e.request_refresh(), Err("live.capReached"));
+        assert!(!e.tick().await.searched, "nothing was queued, so nothing lingers");
+        // Raising the cap later does not run a request nobody is waiting for any more.
+        e.trigger.guard.cap += 1_000_000;
+        e.resume();
+        assert!(!e.tick().await.searched);
     }
 
     #[tokio::test]

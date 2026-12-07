@@ -148,9 +148,11 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
     } else if i.user_stopped || i.state == RunState::Stopped {
         ("off", i.stop_reason.clone(), vec!["start"])
     } else {
+        // "Update" starts a run, and no run starts over the cap (a run stopped at the limit prompt is paused, not capped).
+        let over_cap = i.tokens_used >= i.cap;
         match i.state {
             RunState::CapReached => ("capped", Some(UserError::new("live.capReached")), vec!["keep_going"]),
-            RunState::Paused(PauseReason::User) => ("paused", None, vec!["resume", "update"]),
+            RunState::Paused(PauseReason::User) => ("paused", None, if over_cap { vec!["resume"] } else { vec!["resume", "update"] }),
             RunState::Paused(PauseReason::PlanLimit) => {
                 error_kind = kind_of(i.error_code, true);
                 ("paused", Some(i.last_error.clone().unwrap_or_else(|| UserError::new("live.planLimit"))), vec!["try_again"])
@@ -160,7 +162,7 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
                 ("error", Some(match i.last_error.as_ref().filter(|e| !e.message.trim().is_empty()) {
                     Some(e) => UserError::because("live.threeFailed", e.message.trim()),
                     None => UserError::new("live.threeFailedNoReason"),
-                }), vec!["try_again", "update"])
+                }), if over_cap { vec!["try_again"] } else { vec!["try_again", "update"] })
             }
             RunState::Running => {
                 if i.last_error.is_some() {
@@ -261,6 +263,10 @@ mod tests {
         i.started = true;
         i.state = RunState::Paused(PauseReason::User);
         assert_eq!(snapshot(&i).can, vec!["resume", "update"]);
+        // Paused (by "Stop" on the limit prompt) over the cap: "Update" would do nothing, so it is not offered.
+        i.tokens_used = i.cap;
+        assert_eq!(snapshot(&i).can, vec!["resume"]);
+        i.tokens_used = 0;
         i.state = RunState::CapReached;
         assert_eq!((snapshot(&i).status, snapshot(&i).can), ("capped", vec!["keep_going"]));
         i.state = RunState::Paused(PauseReason::PlanLimit);

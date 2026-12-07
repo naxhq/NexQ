@@ -2594,6 +2594,13 @@ export interface BriefSheet {
   history?: BriefSheet[];
 }
 
+/** What `get_meeting_brief` returns while a topic change hides the sheet and the next one is still being looked for: no sheet, only the topics that are over. */
+export interface BriefHistoryOnly {
+  now: null;
+  hidden: boolean;
+  history: BriefSheet[];
+}
+
 export type BriefStatus = NotetakerStatus;
 
 export interface BriefState {

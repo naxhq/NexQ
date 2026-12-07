@@ -6,8 +6,12 @@
 //! - File by file: a rename, else a copy whose size is checked. A copied file's
 //!   old copy is deleted only once the database names the new one.
 //! - The paths the database holds (`meetings.recording_path`, `waveform_path`,
-//!   `context_resources.file_path`) change in one transaction, and only for
-//!   rows whose file moved. If that transaction fails, every file goes back.
+//!   `context_resources.file_path`) change right after each file is placed (one
+//!   transaction per file), and only for rows whose file moved. If that
+//!   transaction fails, the file goes back and no more files are moved.
+//! - A run cut short between a file landing and its row changing leaves one
+//!   row naming a missing old path; the next start finds such rows (the new
+//!   folder has a file of that name) and mends them before anything else.
 //! - A file that can't move stays where it is, and so does its row, so nothing
 //!   ever names a missing file. It is tried again at the next start; only a
 //!   run that leaves nothing behind is recorded as done.
@@ -36,6 +40,9 @@ pub struct Report {
 /// the job. None when there was nothing to do.
 pub fn run_once(conn: &Connection, moves: &[(PathBuf, PathBuf)]) -> Option<Report> {
     if is_done(conn) {
+        // Cheap (it only looks at rows still naming an old folder): a row a cut-short run left behind is mended
+        // even when a later start already called the job done.
+        repair(conn, moves);
         return None;
     }
     let report = run(conn, moves);
@@ -81,7 +88,15 @@ struct Placed {
 /// Every step of the move, whatever was done before.
 pub fn run(conn: &Connection, moves: &[(PathBuf, PathBuf)]) -> Report {
     let mut report = Report::default();
-    let mut placed = Vec::new();
+    // A row left naming an old path by a run that was cut short (the file got
+    // there, the row didn't follow) is mended before anything else. One that can't be mended
+    // keeps the job from being called done.
+    let (mended, unmended) = repair(conn, moves);
+    report.rows += mended;
+    report.left += unmended;
+    // The database refused a change: the files stay where their rows say, and
+    // nothing more is moved this run (every file would wait out the same lock).
+    let mut db_failed = false;
     for (from, to) in moves {
         if !from.is_dir() || same_folder(from, to) {
             continue;
@@ -101,9 +116,13 @@ pub fn run(conn: &Connection, moves: &[(PathBuf, PathBuf)]) -> Report {
                 report.left += 1;
                 continue;
             }
+            if db_failed {
+                report.left += 1;
+                continue;
+            }
             let new = to.join(entry.file_name());
             match place(&old, &new) {
-                Ok(how) => placed.push(Placed { old, new, how }),
+                Ok(how) => settle(conn, &Placed { old, new, how }, &mut report, &mut db_failed),
                 Err(e) => {
                     log::warn!("Couldn't move {}: {e}", old.display());
                     report.left += 1;
@@ -112,30 +131,78 @@ pub fn run(conn: &Connection, moves: &[(PathBuf, PathBuf)]) -> Report {
         }
     }
 
-    if !placed.is_empty() {
-        match rewrite(conn, &placed) {
-            Ok(rows) => {
-                report.rows = rows;
-                report.moved = placed.len();
-                for p in placed.iter().filter(|p| p.how != How::Renamed) {
-                    if let Err(e) = fs::remove_file(&p.old) {
-                        log::warn!("Couldn't delete the old copy {}: {e}", p.old.display());
-                        report.left += 1;
-                    }
-                }
-            }
-            Err(e) => {
-                log::warn!("Couldn't update the recording paths, so the files go back: {e}");
-                report.left += placed.len();
-                put_back(&placed);
-            }
-        }
-    }
-
     for (from, _) in moves {
         remove_if_empty(from);
     }
     report
+}
+
+/// One file is in its new place: the database follows right away (so a crash
+/// leaves at most this one file with its row not yet changed, which `repair`
+/// mends at the next start), and only then does the old copy go. If the
+/// database refuses, the file goes back.
+fn settle(conn: &Connection, p: &Placed, report: &mut Report, db_failed: &mut bool) {
+    match rewrite(conn, p) {
+        Ok(rows) => {
+            report.rows += rows;
+            report.moved += 1;
+            if p.how != How::Renamed {
+                if let Err(e) = fs::remove_file(&p.old) {
+                    log::warn!("Couldn't delete the old copy {}: {e}", p.old.display());
+                    report.left += 1;
+                }
+            }
+        }
+        Err(e) => {
+            log::warn!("Couldn't update the path of {}, so the file stays: {e}", p.old.display());
+            report.left += 1;
+            *db_failed = true;
+            put_back(p);
+        }
+    }
+}
+
+/// Rows that name a file in an old folder that is no longer there while the
+/// same name exists in the new folder: the file moved, the row did not follow.
+/// Returns the rows changed and the number of lookups or changes that failed.
+fn repair(conn: &Connection, moves: &[(PathBuf, PathBuf)]) -> (usize, usize) {
+    let (mut rows, mut failed) = (0, 0);
+    if moves.is_empty() {
+        return (0, 0);
+    }
+    for (table, column) in [("meetings", "recording_path"), ("meetings", "waveform_path"), ("context_resources", "file_path")] {
+        let paths: Vec<String> = match conn
+            .prepare(&format!("SELECT DISTINCT {column} FROM {table} WHERE {column} IS NOT NULL AND {column} != ''"))
+            .and_then(|mut q| q.query_map([], |r| r.get::<_, String>(0)).and_then(Iterator::collect))
+        {
+            Ok(paths) => paths,
+            Err(e) => {
+                log::warn!("Couldn't look for recording paths left behind in {table}: {e}");
+                failed += 1;
+                continue;
+            }
+        };
+        for path in paths {
+            let old = Path::new(&path);
+            let (Some(parent), Some(name)) = (old.parent(), old.file_name()) else { continue };
+            let Some((_, to)) = moves.iter().find(|(from, _)| from.as_path() == parent) else { continue };
+            let new = to.join(name);
+            if fs::symlink_metadata(old).is_ok() || !new.is_file() {
+                continue;
+            }
+            match conn.execute(&format!("UPDATE {table} SET {column} = ?2 WHERE {column} = ?1"), params![path, new.to_string_lossy()]) {
+                Ok(n) => {
+                    rows += n;
+                    log::info!("Mended the path of {} (the file had moved)", new.display());
+                }
+                Err(e) => {
+                    log::warn!("Couldn't mend the path of {}: {e}", new.display());
+                    failed += 1;
+                }
+            }
+        }
+    }
+    (rows, failed)
 }
 
 /// Puts `old` at `new`: a rename, else a copy of the same size.
@@ -209,31 +276,26 @@ fn part_name(new: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// The new paths, in one transaction, for rows naming a file that moved.
-fn rewrite(conn: &Connection, placed: &[Placed]) -> rusqlite::Result<usize> {
+/// The new path, in one transaction, for rows naming the file that moved.
+fn rewrite(conn: &Connection, p: &Placed) -> rusqlite::Result<usize> {
     let tx = crate::db::immediate_tx(conn)?;
-    let mut rows = 0;
-    for p in placed {
-        let (old, new) = (p.old.to_string_lossy(), p.new.to_string_lossy());
-        rows += tx.execute("UPDATE meetings SET recording_path = ?2 WHERE recording_path = ?1", params![old, new])?;
-        rows += tx.execute("UPDATE meetings SET waveform_path = ?2 WHERE waveform_path = ?1", params![old, new])?;
-        rows += tx.execute("UPDATE context_resources SET file_path = ?2 WHERE file_path = ?1", params![old, new])?;
-    }
+    let (old, new) = (p.old.to_string_lossy(), p.new.to_string_lossy());
+    let mut rows = tx.execute("UPDATE meetings SET recording_path = ?2 WHERE recording_path = ?1", params![old, new])?;
+    rows += tx.execute("UPDATE meetings SET waveform_path = ?2 WHERE waveform_path = ?1", params![old, new])?;
+    rows += tx.execute("UPDATE context_resources SET file_path = ?2 WHERE file_path = ?1", params![old, new])?;
     tx.commit()?;
     Ok(rows)
 }
 
-/// After a failed transaction: every file back where its row says it is.
-fn put_back(placed: &[Placed]) {
-    for p in placed {
-        let undone = match p.how {
-            How::Renamed => fs::rename(&p.new, &p.old),
-            How::Copied => fs::remove_file(&p.new),
-            How::Already => Ok(()),
-        };
-        if let Err(e) = undone {
-            log::warn!("Couldn't put {} back at {}: {e}", p.new.display(), p.old.display());
-        }
+/// After a failed transaction: the file back where its row says it is.
+fn put_back(p: &Placed) {
+    let undone = match p.how {
+        How::Renamed => fs::rename(&p.new, &p.old),
+        How::Copied => fs::remove_file(&p.new),
+        How::Already => Ok(()),
+    };
+    if let Err(e) = undone {
+        log::warn!("Couldn't put {} back at {}: {e}", p.new.display(), p.old.display());
     }
 }
 
@@ -415,13 +477,17 @@ mod tests {
     }
 
     #[test]
-    fn when_the_database_cant_change_every_file_goes_back() {
+    fn when_the_database_cant_change_no_file_moves_and_the_one_placed_goes_back() {
         let rig = Rig::new();
         rig.meeting("m1");
         rig.document("d1");
         // A database that refuses the update.
         rig.conn
-            .execute_batch("CREATE TRIGGER no_moves BEFORE UPDATE OF recording_path ON meetings BEGIN SELECT RAISE(ABORT, 'no'); END;")
+            .execute_batch(
+                "CREATE TRIGGER no_rec BEFORE UPDATE OF recording_path ON meetings BEGIN SELECT RAISE(ABORT, 'no'); END;
+                 CREATE TRIGGER no_wave BEFORE UPDATE OF waveform_path ON meetings BEGIN SELECT RAISE(ABORT, 'no'); END;
+                 CREATE TRIGGER no_doc BEFORE UPDATE OF file_path ON context_resources BEGIN SELECT RAISE(ABORT, 'no'); END;",
+            )
             .unwrap();
 
         let report = run_once(&rig.conn, &rig.moves()).unwrap();
@@ -434,6 +500,110 @@ mod tests {
         assert!(rig.old_ctx.join("d1_notes.txt").is_file());
         assert_eq!(PathBuf::from(rig.paths("m1").0), rig.old_rec.join("m1.ogg"));
         assert_eq!(PathBuf::from(rig.document_path("d1")), rig.old_ctx.join("d1_notes.txt"));
+        assert!(!is_done(&rig.conn));
+    }
+
+    /// A run cut short right after files were renamed, before their rows changed.
+    #[test]
+    fn a_row_left_naming_a_missing_old_path_is_mended_at_the_next_start() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        rig.document("d1");
+        // The crash: both of m1's files and the document arrived, no row followed,
+        // and the old folders are empty (so the old code would have called this done).
+        fs::create_dir_all(&rig.new_rec).unwrap();
+        fs::create_dir_all(&rig.new_ctx).unwrap();
+        for name in ["m1.ogg", "m1.waveform.json"] {
+            fs::rename(rig.old_rec.join(name), rig.new_rec.join(name)).unwrap();
+        }
+        fs::rename(rig.old_ctx.join("d1_notes.txt"), rig.new_ctx.join("d1_notes.txt")).unwrap();
+
+        let report = run_once(&rig.conn, &rig.moves()).unwrap();
+        assert_eq!(report, Report { moved: 0, left: 0, rows: 3 });
+        let (rec, wave) = rig.paths("m1");
+        assert_eq!(PathBuf::from(&rec), rig.new_rec.join("m1.ogg"));
+        assert!(Path::new(&rec).is_file() && Path::new(&wave).is_file());
+        assert!(Path::new(&rig.document_path("d1")).is_file());
+        assert!(is_done(&rig.conn));
+    }
+
+    #[test]
+    fn a_repair_the_database_refuses_keeps_the_job_open_until_it_works() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        fs::create_dir_all(&rig.new_rec).unwrap();
+        for name in ["m1.ogg", "m1.waveform.json"] {
+            fs::rename(rig.old_rec.join(name), rig.new_rec.join(name)).unwrap();
+        }
+        rig.conn
+            .execute_batch("CREATE TRIGGER no_rec BEFORE UPDATE OF recording_path ON meetings BEGIN SELECT RAISE(ABORT, 'no'); END;")
+            .unwrap();
+
+        let report = run_once(&rig.conn, &rig.moves()).unwrap();
+        assert_eq!(report.left, 1, "one row could not be mended");
+        assert!(!is_done(&rig.conn), "a row still names a missing file, so the job is not done");
+        assert_eq!(PathBuf::from(rig.paths("m1").0), rig.old_rec.join("m1.ogg"));
+
+        // the next start, with the database working again
+        rig.conn.execute_batch("DROP TRIGGER no_rec;").unwrap();
+        let report = run_once(&rig.conn, &rig.moves()).unwrap();
+        assert_eq!(report.left, 0);
+        assert_eq!(PathBuf::from(rig.paths("m1").0), rig.new_rec.join("m1.ogg"));
+        assert!(is_done(&rig.conn));
+    }
+
+    #[test]
+    fn a_row_left_behind_is_mended_even_after_the_job_was_called_done() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        assert!(run_once(&rig.conn, &rig.moves()).is_some());
+        assert!(is_done(&rig.conn));
+        // a row that names the old folder again, its file only in the new one (as a restore of an older database would)
+        let old = rig.old_rec.join("m1.ogg");
+        rig.conn.execute("UPDATE meetings SET recording_path = ?1 WHERE id = 'm1'", [old.to_string_lossy()]).unwrap();
+        assert_eq!(run_once(&rig.conn, &rig.moves()), None);
+        assert_eq!(PathBuf::from(rig.paths("m1").0), rig.new_rec.join("m1.ogg"));
+    }
+
+    #[test]
+    fn the_repair_works_when_the_old_folder_is_gone_and_leaves_other_rows_alone() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        rig.meeting("m2");
+        fs::create_dir_all(&rig.new_rec).unwrap();
+        fs::rename(rig.old_rec.join("m1.ogg"), rig.new_rec.join("m1.ogg")).unwrap();
+        fs::rename(rig.old_rec.join("m1.waveform.json"), rig.new_rec.join("m1.waveform.json")).unwrap();
+        // m2's recording is gone from both places (deleted by hand): its row stays as it is.
+        fs::remove_file(rig.old_rec.join("m2.ogg")).unwrap();
+        // A row that points elsewhere entirely is none of this job's business.
+        rig.conn.execute("UPDATE meetings SET waveform_path = '/elsewhere/m2.waveform.json' WHERE id = 'm2'", []).unwrap();
+        fs::remove_dir_all(rig.root.join("home")).unwrap();
+
+        let report = run_once(&rig.conn, &rig.moves()).unwrap();
+        assert_eq!(report.rows, 2);
+        assert_eq!(PathBuf::from(rig.paths("m1").0), rig.new_rec.join("m1.ogg"));
+        assert_eq!(PathBuf::from(rig.paths("m1").1), rig.new_rec.join("m1.waveform.json"));
+        assert_eq!(PathBuf::from(rig.paths("m2").0), rig.old_rec.join("m2.ogg"));
+        assert_eq!(rig.paths("m2").1, "/elsewhere/m2.waveform.json");
+    }
+
+    #[test]
+    fn each_row_follows_its_file_at_once_not_at_the_end() {
+        let rig = Rig::new();
+        rig.meeting("m1");
+        rig.meeting("m2");
+        // Refuse only m2's recording row: m1's rows keep their new paths whatever the order of the listing.
+        rig.conn
+            .execute_batch("CREATE TRIGGER no_m2 BEFORE UPDATE OF recording_path ON meetings WHEN old.id = 'm2' BEGIN SELECT RAISE(ABORT, 'no'); END;")
+            .unwrap();
+        run_once(&rig.conn, &rig.moves()).unwrap();
+        // Every row names a file that exists; m2's recording went back.
+        for id in ["m1", "m2"] {
+            let (rec, wave) = rig.paths(id);
+            assert!(Path::new(&rec).is_file(), "{rec}");
+            assert!(Path::new(&wave).is_file(), "{wave}");
+        }
+        assert_eq!(PathBuf::from(rig.paths("m2").0), rig.old_rec.join("m2.ogg"));
         assert!(!is_done(&rig.conn));
     }
 

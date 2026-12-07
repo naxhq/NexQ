@@ -14,6 +14,17 @@ export interface RecordingSource {
   release: () => void;
 }
 
+/** The most a recording may weigh to be read into memory for a Blob URL (Linux). A long WAV can be far larger. */
+export const MAX_BLOB_BYTES = 512 * 1024 * 1024;
+
+/** The recording is too large to be read into memory; the player says so instead of trying. */
+export class RecordingTooLargeError extends Error {
+  constructor(public readonly bytes: number) {
+    super(`recording too large for memory: ${bytes} bytes`);
+    this.name = "RecordingTooLargeError";
+  }
+}
+
 /**
  * The URL the player's `<audio>` element loads a recording from.
  *
@@ -30,16 +41,31 @@ export function recordingSource(
   path: string,
   linux: boolean = isLinuxPlatform(),
   load: (url: string) => Promise<Response> = (url) => fetch(url),
+  /** The file's size when known (bytes): a Linux read is refused up front above [`MAX_BLOB_BYTES`]. */
+  knownSize?: number,
 ): RecordingSource | Promise<RecordingSource> {
   const assetUrl = convertFileSrc(path);
   // Synchronous where nothing has to be read, so the player sets up exactly as before.
   if (!linux) return { url: assetUrl, preload: "metadata", release: () => {} };
-  return blobSource(assetUrl, path, load);
+  return blobSource(assetUrl, path, load, knownSize);
 }
 
-async function blobSource(assetUrl: string, path: string, load: (url: string) => Promise<Response>): Promise<RecordingSource> {
+async function blobSource(
+  assetUrl: string,
+  path: string,
+  load: (url: string) => Promise<Response>,
+  knownSize?: number,
+): Promise<RecordingSource> {
+  // Nothing is allocated for a file that would not fit: refuse it before the read, by the size we know...
+  if (knownSize !== undefined && knownSize > MAX_BLOB_BYTES) throw new RecordingTooLargeError(knownSize);
   const response = await load(assetUrl);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  // ...or by the size the response announces.
+  const announced = Number(response.headers.get("content-length"));
+  if (Number.isFinite(announced) && announced > MAX_BLOB_BYTES) {
+    void response.body?.cancel().catch(() => {});
+    throw new RecordingTooLargeError(announced);
+  }
   const type = path.toLowerCase().endsWith(".wav") ? "audio/wav" : "audio/ogg";
   // slice() re-types the body without copying it into a second buffer (a long WAV is large).
   const body = await response.blob();

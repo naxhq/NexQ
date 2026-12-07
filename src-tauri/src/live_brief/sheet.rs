@@ -618,7 +618,9 @@ pub fn topic_label(recent: &str) -> String {
 
 /// A fact's text without a doubled lead: the model copies the passage label ("Eric Schwabe: ...") and then
 /// repeats the name ("Eric Schwabe, CDM Associate Dean"), or says a name twice in a row ("Eric Eric Schwabe").
-fn strip_doubled_lead(text: &str) -> String {
+/// A name that really is doubled ("Bora Bora", "Walla Walla") stays: the second form is only taken for a slip when
+/// the passage the fact cites (`passage`) does not say the doubled words itself.
+fn strip_doubled_lead(text: &str, passage: &str) -> String {
     let words_of = |s: &str| -> Vec<String> { s.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).collect() };
     // "Lead: rest" where the rest starts with the lead again
     if let Some(i) = text.find(':') {
@@ -636,8 +638,14 @@ fn strip_doubled_lead(text: &str) -> String {
     let parts: Vec<&str> = text.split_whitespace().collect();
     if parts.first().is_some_and(|w| w.chars().next().is_some_and(|c| c.is_uppercase())) {
         let lower = words_of(text);
+        // any punctuation between words counts as a break here, so "Bora-Bora" in the passage is "bora bora"
+        let said: Vec<String> = passage.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
         for k in (1..=4usize).rev() {
             if parts.len() > 2 * k - 1 && lower.len() >= 2 * k && lower[..k] == lower[k..2 * k] && lower[..k].iter().all(|w| !w.is_empty()) {
+                // the passage itself says it twice in a row: a place or a name that is doubled, not a slip
+                if said.windows(2 * k).any(|w| w == &lower[..2 * k]) {
+                    break;
+                }
                 return parts[k..].join(" ");
             }
         }
@@ -678,12 +686,13 @@ pub fn parse_sheet_in(raw: &str, sent: &[SentPassage], extra_ground: &str, prev_
             dropped.push((rf.text, FactDrop::Empty));
             continue;
         }
-        let text = strip_doubled_lead(&text);
+        let cited = find_passage(&rf.source, sent);
+        let text = strip_doubled_lead(&text, cited.map(|p| p.text.as_str()).unwrap_or(""));
         if rf.source.trim().is_empty() {
             dropped.push((text, FactDrop::NoSource));
             continue;
         }
-        let Some(p) = find_passage(&rf.source, sent) else {
+        let Some(p) = cited else {
             dropped.push((text, FactDrop::UnknownSource));
             continue;
         };
@@ -801,6 +810,17 @@ impl SheetHolder {
 
     pub fn scope(&self) -> &str {
         &self.scope
+    }
+
+    /// The last topic id handed out.
+    pub fn topic_seq(&self) -> u64 {
+        self.topic_seq
+    }
+
+    /// The next topic gets an id above `last`: a brief started again in the same meeting (after Stop) goes on
+    /// counting, so an id the screen remembers (a pin) never lands on an unrelated new topic.
+    pub fn seed_topics(&mut self, last: u64) {
+        self.topic_seq = self.topic_seq.max(last);
     }
 
     /// A different scope clears the sheet at once. True when it cleared.
@@ -1560,8 +1580,40 @@ mod tests {
             assert_eq!(s.facts[0].text, want, "{said}");
         }
         // a lead that says something else stays
-        assert_eq!(strip_doubled_lead("Decision: Eric will send it"), "Decision: Eric will send it");
-        assert_eq!(strip_doubled_lead("that that works"), "that that works");
+        assert_eq!(strip_doubled_lead("Decision: Eric will send it", ""), "Decision: Eric will send it");
+        assert_eq!(strip_doubled_lead("that that works", ""), "that that works");
+    }
+
+    #[test]
+    fn topic_ids_go_on_after_a_seed_and_never_go_back() {
+        let sheet = |now: &str| Sheet { now: now.into(), takeaway: String::new(), facts: vec![], earlier: vec![], topic_id: 0 };
+        let mut h = SheetHolder::new("ws:a");
+        h.seed_topics(7);
+        h.seed_topics(3); // a lower seed does not lower it
+        h.set(sheet("Pricing"), 1_000);
+        assert_eq!(h.topic_seq(), 8);
+        assert_eq!(h.view(1_000).sheet.unwrap().topic_id, 8);
+    }
+
+    #[test]
+    fn a_name_that_really_is_doubled_is_not_cut() {
+        // the passage says it twice itself: a place, not a slip
+        assert_eq!(strip_doubled_lead("Bora Bora is where the offsite will be", "The offsite will be in Bora Bora in May."), "Bora Bora is where the offsite will be");
+        assert_eq!(strip_doubled_lead("Walla Walla, Washington, is the venue", "Venue: Walla Walla, Washington."), "Walla Walla, Washington, is the venue");
+        assert_eq!(strip_doubled_lead("Bora Bora Bora Bora is the working title", "The working title is Bora Bora Bora Bora."), "Bora Bora Bora Bora is the working title");
+        assert_eq!(strip_doubled_lead("Bora Bora is the venue", "Venue: Bora-Bora."), "Bora Bora is the venue");
+        // the same words said twice that the passage does not say twice are still a slip
+        assert_eq!(strip_doubled_lead("Eric Eric Schwabe, CDM Associate Dean", "Eric Schwabe, CDM Associate Dean, joined."), "Eric Schwabe, CDM Associate Dean");
+        // the label form is cut whatever the passage says
+        assert_eq!(strip_doubled_lead("Bora Bora: Bora Bora is the venue", "Bora Bora is the venue."), "Bora Bora is the venue");
+    }
+
+    #[test]
+    fn a_doubled_place_in_a_fact_survives_parsing() {
+        let sent = vec![SentPassage { label: "P1".into(), id: "m:1#0".into(), title: "Plan".into(), text: "The offsite will be in Bora Bora in May.".into(), start_ms: None, sub_ref: None }];
+        let raw = serde_json::json!({"now": "Offsite", "facts": [{"text": "Bora Bora hosts the offsite in May", "source": "P1"}]}).to_string();
+        let s = parse_sheet_in(&raw, &sent, "the offsite", "").sheet.unwrap();
+        assert_eq!(s.facts[0].text, "Bora Bora hosts the offsite in May");
     }
 
     #[test]

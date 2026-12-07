@@ -6,7 +6,7 @@
 import { invoke } from "./invoke";
 import { codedText } from "./sourcesText";
 import type {
-  AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
+  AutomaticModel, BriefHistoryOnly, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
@@ -1890,8 +1890,8 @@ export async function setNotetakerSettings(patch: Partial<NotetakerSettings>): P
 
 // == IPC: Brief ==
 
-export async function getMeetingBrief(meetingId: string): Promise<BriefSheet | null> {
-  return invoke<BriefSheet | null>("get_meeting_brief", { meetingId });
+export async function getMeetingBrief(meetingId: string): Promise<BriefSheet | BriefHistoryOnly | null> {
+  return invoke<BriefSheet | BriefHistoryOnly | null>("get_meeting_brief", { meetingId });
 }
 export async function briefStart(meetingId: string): Promise<void> {
   return invoke("brief_start", { meetingId });

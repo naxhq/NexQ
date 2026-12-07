@@ -925,6 +925,41 @@ async fn brief_with_sheet(h: &H) -> (String, String) {
     (ws, m)
 }
 
+/// Stop then Start in one meeting: the topics of the new run are not numbered from 1 again, so a pin the
+/// screen kept for an old topic never lands on an unrelated new one.
+#[tokio::test]
+async fn topic_ids_go_on_when_the_brief_is_started_again_in_the_same_meeting() {
+    let h = harness();
+    let (_ws, m) = brief_with_sheet(&h).await;
+    let first = h.events.of("brief_sheet").into_iter().find(|e| !e["sheet"].is_null()).unwrap()["sheet"]["topic_id"].as_u64().unwrap();
+    assert!(first >= 1);
+    h.rt.brief_stop(&m);
+    until("the brief ended", || !h.rt.brief_alive(&m)).await;
+    let seen = h.events.of("brief_sheet").len();
+    h.rt.brief_start(&m).unwrap();
+    let line = "we talk about the annual pricing plan and the Acme seat renewal";
+    for i in 0..8u64 {
+        h.clock.set(200_000 + i * 5_000);
+        h.rt.feed(&m, "Them", line, 200_000 + i * 5_000);
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+    until("a sheet of the new run", || h.events.of("brief_sheet").iter().skip(seen).any(|e| !e["sheet"].is_null())).await;
+    let next = h.events.of("brief_sheet").into_iter().skip(seen).find(|e| !e["sheet"].is_null()).unwrap()["sheet"]["topic_id"].as_u64().unwrap();
+    assert!(next > first, "the new run's first topic is {next}, the old run's was {first}");
+}
+
+/// A window that opens mid-meeting is told when the sheet was really made, not "just now".
+#[tokio::test]
+async fn get_brief_dates_the_sheet_by_when_it_was_made() {
+    let h = harness();
+    let (_ws, m) = brief_with_sheet(&h).await;
+    let made = h.events.of("brief_sheet").into_iter().find(|e| !e["sheet"].is_null()).unwrap()["sheet"]["generated_at"].as_i64().unwrap();
+    h.clock.advance(120_000);
+    let got = h.rt.get_brief(&m).await.expect("a running brief with a sheet");
+    let at = got["generated_at"].as_i64().unwrap();
+    assert!((at - made).abs() < 1_000, "asked 2 minutes later, still dated {at} (made at {made})");
+}
+
 #[tokio::test]
 async fn the_scope_fingerprint_changes_with_every_part_of_the_scope() {
     let h = harness();

@@ -21,6 +21,8 @@
     "cycleSpeed": "切换播放速度",
     "download": "下载录音",
     "processing": "正在处理音频…",
+    "cantLoad": "无法加载这条录音。",
+    "tooLarge": "这条录音太大，无法在此播放（{{size}}）。请下载后用其他应用打开。",
     "help": {
       "play": "播放录音。",
       "pause": "暂停录音。",
