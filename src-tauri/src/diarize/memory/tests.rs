@@ -1469,9 +1469,10 @@ fn merging_a_speaker_moves_its_lines_and_the_voices_become_one_and_undo_splits_t
     save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
     put_print(&conn, "m1", "them:S1", 0.0);
     put_print(&conn, "m1", "them:S2", 12.0);
-    segment(&conn, "l1", "m1", "Them", 1_000, "one", Some("S1"));
-    segment(&conn, "l2", "m1", "Them", 2_000, "two", Some("S2"));
-    segment(&conn, "l3", "m1", "User", 3_000, "mine", None);
+    let version = crate::db::transcript_versions::create_initial(&conn, "m1", "import").unwrap().unwrap();
+    segment_in(&conn, &version, ("l1", "Them", 1_000), Some("S1"));
+    segment_in(&conn, &version, ("l2", "Them", 2_000), Some("S2"));
+    segment_in(&conn, &version, ("l3", "User", 3_000), None);
     let tags = |conn: &Connection| -> Vec<Option<String>> {
         let mut stmt = conn.prepare("SELECT speaker_tag FROM transcript_segments WHERE meeting_id = 'm1' ORDER BY timestamp_ms").unwrap();
         stmt.query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap()
@@ -1484,6 +1485,194 @@ fn merging_a_speaker_moves_its_lines_and_the_voices_become_one_and_undo_splits_t
     assert_eq!(meeting_prints(&conn, "m1").unwrap().keys().cloned().collect::<Vec<_>>(), ["them:S1"]);
     assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
     assert_eq!((state_of(&conn), tags(&conn)), before, "the lines, the speaker and its voice are back");
+}
+
+/// A line of meeting m1 in a transcript version: (id, speaker, ms).
+fn segment_in(conn: &Connection, version: &str, (id, speaker, ts): (&str, &str, u64), tag: Option<&str>) {
+    conn.execute(
+        "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, version_id)
+         VALUES (?1, 'm1', 'some words that were said here', ?2, 'them', ?3, 1, 1.0, 'now', ?4, ?5)",
+        params![id, speaker, ts as i64, tag, version],
+    )
+    .unwrap();
+}
+
+/// The speaker tag of each line of m1 in a version, by line id.
+fn tags_in(conn: &Connection, version: &str) -> Vec<Option<String>> {
+    let mut stmt = conn.prepare("SELECT speaker_tag FROM transcript_segments WHERE meeting_id = 'm1' AND version_id = ?1 ORDER BY timestamp_ms").unwrap();
+    stmt.query_map(params![version], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap()
+}
+
+fn code_of(result: Result<bool, crate::user_error::UserError>) -> String {
+    result.expect_err("it was refused").code
+}
+
+#[test]
+fn only_the_newest_apply_of_a_meeting_can_be_undone() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    put_print(&conn, "m1", "them:S2", 150.0);
+    let first = apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    let second = apply::apply(&conn, "m1", &[decide("them:S2", Action::New { name: "Lucia".into() })]).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo"), 1, "the older one was dropped");
+    assert!(!apply::undo(&conn, "m1", &first.undo_id).unwrap(), "the older id does nothing");
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().1, Some(ana.id.clone()), "and changed nothing");
+    assert!(apply::undo(&conn, "m1", &second.undo_id).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people WHERE name = 'Lucia'"), 0);
+}
+
+#[test]
+fn an_undo_is_refused_when_the_meeting_changed_after_the_apply() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    // The user renamed the speaker by hand afterwards: undo would take that back too.
+    conn.execute("UPDATE meeting_speakers SET display_name = 'Zed' WHERE meeting_id = 'm1' AND speaker_id = 'them:S1'", []).unwrap();
+    assert_eq!(code_of(apply::undo(&conn, "m1", &done.undo_id)), "speakers.undoStale");
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().0, "Zed");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo"), 1, "the record stays");
+}
+
+#[test]
+fn an_undo_does_not_delete_a_person_it_made_once_that_person_was_taught_elsewhere() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::New { name: "Lucia".into() })]).unwrap();
+    let lucia = row(&conn, "m1", "them:S1").unwrap().1.unwrap();
+    // Later, another meeting taught Lucia.
+    add_positive(&conn, &lucia, Some("m2"), &vp(8.0, 30.0)).unwrap();
+    assert_eq!(code_of(apply::undo(&conn, "m1", &done.undo_id)), "speakers.undoStale");
+    assert_eq!(prints_count(&conn, &lucia, "positive"), 2, "both voices are still there");
+}
+
+#[test]
+fn a_merge_changes_only_the_transcript_in_use() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    let v1 = crate::db::transcript_versions::create_initial(&conn, "m1", "import").unwrap().unwrap();
+    segment_in(&conn, &v1, ("l1", "Them", 1_000), Some("S1"));
+    segment_in(&conn, &v1, ("l2", "Them", 2_000), Some("S2"));
+    // Another version of the transcript, not in use.
+    let new = crate::db::transcript_versions::NewVersion { meeting_id: "m1", label: "Other", provider: None, model: None, language: None };
+    let v2 = crate::db::transcript_versions::add_copy(&conn, &new, &v1, false, &HashMap::new()).unwrap();
+    let done = apply::apply(&conn, "m1", &[decide("them:S2", Action::MergeSpeaker { into_speaker_id: "them:S1".into() })]).unwrap();
+    assert_eq!(tags_in(&conn, &v1), [Some("S1".to_string()), Some("S1".to_string())]);
+    assert_eq!(tags_in(&conn, &v2), [Some("S1".to_string()), Some("S2".to_string())], "the other version keeps its speakers");
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(tags_in(&conn, &v1), [Some("S1".to_string()), Some("S2".to_string())]);
+}
+
+#[test]
+fn undoing_a_chain_of_merges_puts_every_line_back_with_its_first_speaker() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2"), ("them:S3", "Speaker 3")]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    put_print(&conn, "m1", "them:S3", 20.0);
+    let v = crate::db::transcript_versions::create_initial(&conn, "m1", "import").unwrap().unwrap();
+    segment_in(&conn, &v, ("l1", "Them", 1_000), Some("S1"));
+    segment_in(&conn, &v, ("l2", "Them", 2_000), Some("S2"));
+    segment_in(&conn, &v, ("l3", "Them", 3_000), Some("S3"));
+    let before = (state_of(&conn), tags_in(&conn, &v));
+    // S1 into S2, then S2 (with S1's lines) into S3.
+    let done = apply::apply(
+        &conn,
+        "m1",
+        &[decide("them:S1", Action::MergeSpeaker { into_speaker_id: "them:S2".into() }), decide("them:S2", Action::MergeSpeaker { into_speaker_id: "them:S3".into() })],
+    )
+    .unwrap();
+    assert_eq!(done.merged, 2);
+    assert_eq!(tags_in(&conn, &v), [Some("S3".to_string()), Some("S3".to_string()), Some("S3".to_string())]);
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!((state_of(&conn), tags_in(&conn, &v)), before);
+}
+
+#[test]
+fn merging_into_a_speaker_that_has_a_voice_and_no_row_keeps_the_name_and_the_talk() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Alice")]);
+    conn.execute("UPDATE meeting_speakers SET talk_time_ms = 9000 WHERE meeting_id = 'm1'", []).unwrap();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    let before = state_of(&conn);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::MergeSpeaker { into_speaker_id: "them:S2".into() })]).unwrap();
+    assert_eq!(done.merged, 1);
+    assert!(row(&conn, "m1", "them:S1").is_none());
+    assert_eq!(row(&conn, "m1", "them:S2").map(|r| r.0), Some("Alice".to_string()), "the name went with the speaker");
+    assert_eq!(count(&conn, "SELECT talk_time_ms FROM meeting_speakers WHERE meeting_id = 'm1' AND speaker_id = 'them:S2'"), 9000);
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(state_of(&conn), before);
+}
+
+#[test]
+fn a_speakers_job_that_is_queued_or_running_blocks_apply_and_undo() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    let job = crate::jobs::store::enqueue_for_meeting(&conn, crate::jobs::store::JobKind::Speakers, Some("speaker_model"), &serde_json::json!({}), "m1").unwrap().unwrap();
+    let decisions = [decide("them:S1", Action::Skip)];
+    assert_eq!(apply::apply(&conn, "m1", &decisions).unwrap_err().code, "speakers.alreadyRunning");
+    assert_eq!(code_of(apply::undo(&conn, "m1", &done.undo_id)), "speakers.alreadyRunning");
+    // Another meeting is not in the way, and neither is a job that ended.
+    assert!(!apply::speakers_job_open(&conn, "m2"));
+    assert!(crate::jobs::store::mark_cancelled(&conn, &job.id).unwrap());
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+}
+
+#[test]
+fn without_the_tables_of_step_28_the_review_and_apply_say_so_and_the_job_writes_nothing_wrong() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1)]);
+    conn.execute_batch("DROP TABLE recognize_undo; DROP TABLE meeting_speaker_voice;").unwrap();
+    assert_eq!(review::build(&conn, "m1").unwrap_err().code, "speakers.reviewNotReady");
+    assert_eq!(apply::apply(&conn, "m1", &[decide("them:S1", Action::Skip)]).unwrap_err().code, "speakers.reviewNotReady");
+    assert_eq!(code_of(apply::undo(&conn, "m1", "any")), "speakers.reviewNotReady");
+    // What a job writes at its end must not fail because the table is missing.
+    review::set_voice_record(&conn, "m1", "them:S1", "sig", None).unwrap();
+    assert!(review::voice_records(&conn, "m1").unwrap().is_empty());
+}
+
+#[test]
+fn merging_people_drops_the_undo_records_that_name_the_one_that_goes() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    let bo = known_person(&conn, "Bo", 90.0, "m2");
+    let cy = known_person(&conn, "Cy", 180.0, "m3");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    save_off(&conn, "m2", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m2", "them:S1", 95.0);
+    apply::apply(&conn, "m2", &[decide("them:S1", Action::Person { person_id: bo.id.clone() })]).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo"), 2);
+    assert!(merge_people(&conn, &ana.id, &cy.id).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo WHERE meeting_id = 'm1'"), 0, "it named Ana, who is gone");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo WHERE meeting_id = 'm2'"), 1, "the other one is about Bo");
+}
+
+#[test]
+fn a_name_that_looks_like_a_known_person_does_not_show_a_percentage_for_somebody_the_user_rejected() {
+    let conn = db();
+    let alice = known_person(&conn, "Alice Smith", 0.0, "m0");
+    add_reject(&conn, &alice.id, Some("m2"), &vp(10.0, 30.0)).unwrap();
+    save_off(&conn, "m1", &[("them:S1", "Alice")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1)]);
+    put_print(&conn, "m1", "them:S1", 10.0);
+    let r = review::build(&conn, "m1").unwrap();
+    let matches = &review_of(&r, "them:S1").name_matches;
+    assert_eq!(matches.len(), 1);
+    assert_eq!(matches[0].pct, None, "this voice was rejected for Alice: no agreement is claimed");
 }
 
 #[test]

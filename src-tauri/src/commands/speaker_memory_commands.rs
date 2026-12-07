@@ -32,9 +32,24 @@ fn speakers_changed(app: &AppHandle, meeting_id: &str) {
 /// what is remembered (the screen asks whether to forget it).
 #[command]
 pub async fn set_speaker_memory(enabled: bool, state: State<'_, AppState>) -> Result<(), UserError> {
-    state.speaker_memory.store(enabled, Ordering::Relaxed);
+    state.speaker_memory.store(enabled, Ordering::SeqCst);
+    if !enabled {
+        // A speakers job that is working now would write voices and people at its end.
+        state.speaker_forget_generation.fetch_add(1, Ordering::SeqCst);
+        cancel_speakers_jobs();
+    }
     log::info!("Recognize people I've named: {}", if enabled { "on" } else { "off" });
     Ok(())
+}
+
+/// Stops the speakers jobs that are queued or running: what they would write at their end must not come back after
+/// the people were forgotten, or the switch turned off. Call it after the database lock was released.
+fn cancel_speakers_jobs() {
+    let Some(runner) = crate::jobs::runner::global() else { return };
+    let engine = runner.engine();
+    for job in engine.open_jobs().into_iter().filter(|j| j.kind == crate::jobs::JobKind::Speakers) {
+        engine.cancel(&job.id);
+    }
 }
 
 /// The names matcher of the meeting that is running (none when speaker memory was off at its start).
@@ -102,18 +117,17 @@ pub async fn merge_people(from: String, into: String, app: AppHandle, state: Sta
 
 #[command]
 pub async fn forget_person(person_id: String, app: AppHandle, state: State<'_, AppState>) -> Result<bool, UserError> {
-    let done = with_db(&state, |c| memory::forget_person(c, &person_id))?;
+    // The counter moves under the database lock, after the forget: a job that writes under the lock sees it move.
+    let done = with_db(&state, |c| {
+        let done = memory::forget_person(c, &person_id);
+        state.speaker_forget_generation.fetch_add(1, Ordering::SeqCst);
+        done
+    })?;
+    cancel_speakers_jobs();
     if done {
         speakers_changed(&app, "");
     }
     Ok(done)
-}
-
-/// A speakers job (find, match or recognize) is queued or running for the meeting: its result is not final yet.
-fn speakers_job_open(meeting_id: &str) -> bool {
-    crate::jobs::runner::global()
-        .map(|r| r.engine().open_jobs().into_iter().any(|j| j.kind == crate::jobs::JobKind::Speakers && j.meeting_id.as_deref() == Some(meeting_id)))
-        .unwrap_or(false)
 }
 
 /// The review of a meeting's speakers after "Recognize people": one entry per speaker with the verdict, the best
@@ -138,9 +152,7 @@ pub async fn apply_recognize_review(
     if !state.speaker_memory.load(Ordering::Relaxed) {
         return Err(UserError::new("speakers.memoryOff"));
     }
-    if speakers_job_open(&meeting_id) {
-        return Err(UserError::new("speakers.alreadyRunning"));
-    }
+    // A running speakers job is refused inside `apply`, under this same lock (a job is queued under it too).
     let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
     let db = db.lock().map_err(|_| UserError::busy())?;
     let applied = apply::apply(db.connection(), &meeting_id, &decisions)?;
@@ -166,9 +178,6 @@ fn announce_review_change(app: &AppHandle, state: &State<'_, AppState>, meeting_
 #[command]
 pub async fn undo_recognize_people(meeting_id: String, undo_id: Option<String>, app: AppHandle, state: State<'_, AppState>) -> Result<bool, UserError> {
     let Some(undo_id) = undo_id else { return Ok(false) };
-    if speakers_job_open(&meeting_id) {
-        return Err(UserError::new("speakers.alreadyRunning"));
-    }
     let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
     let db = db.lock().map_err(|_| UserError::busy())?;
     let done = apply::undo(db.connection(), &meeting_id, &undo_id)?;
@@ -182,7 +191,12 @@ pub async fn undo_recognize_people(meeting_id: String, undo_id: Option<String>, 
 
 #[command]
 pub async fn forget_everyone(app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
-    with_db(&state, memory::forget_everyone)?;
+    with_db(&state, |c| {
+        let done = memory::forget_everyone(c);
+        state.speaker_forget_generation.fetch_add(1, Ordering::SeqCst);
+        done
+    })?;
+    cancel_speakers_jobs();
     speakers_changed(&app, "");
     Ok(())
 }

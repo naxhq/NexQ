@@ -6,15 +6,17 @@
 //! touches) is stored with an undo id, so [`undo`] puts it all back, including merged lines and the removed
 //! speaker row.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::memory::{self, Person, Taught, YOU_ID};
 use super::review;
 use super::voiceprint::{self, Voiceprint};
+use crate::jobs::store::{self as jobs_store, JobKind, JobStatus};
 use crate::user_error::UserError;
 
 /// What the user decided for one speaker of the review.
@@ -118,6 +120,12 @@ struct UndoPayload {
     meeting_prints: Vec<MeetingPrintSnap>,
     voices: Vec<VoiceSnap>,
     lines: Vec<LineSnap>,
+    /// The people whose voices the apply looked at (to read them again for `check`).
+    #[serde(default)]
+    people: Vec<String>,
+    /// What the meeting looked like when the apply ended ([`checksum`]): an undo only goes on when it is still so.
+    #[serde(default)]
+    check: String,
 }
 
 fn print_snaps(conn: &Connection, people: &HashSet<String>) -> rusqlite::Result<BTreeMap<i64, PrintSnap>> {
@@ -196,23 +204,26 @@ fn speaker_exists(conn: &Connection, meeting_id: &str, key: &str) -> rusqlite::R
     Ok(n > 0)
 }
 
-/// Retags the lines of `from` to `into` in every version of the meeting (lines the user gave another speaker, and the
-/// user's own, are left). The lines as they were go to `undo`.
+/// Retags the lines of `from` to `into` in the transcript in use (the other versions are left as they are; lines the
+/// user gave another speaker, and the user's own, are left too). The lines as they were go to `undo`: the first state
+/// of a line only, so that a line merged twice (A into B, then B into C) goes back to A.
 fn retag_lines(conn: &Connection, meeting_id: &str, from: &str, into: &str, in_person: bool, undo: &mut UndoPayload) -> rusqlite::Result<()> {
     let (Some(from_tag), Some(into_tag)) = (tag_of_key(from), tag_of_key(into)) else { return Ok(()) };
+    let Some(version) = crate::db::transcript_versions::active_id(conn, meeting_id) else { return Ok(()) };
     let lines: Vec<LineSnap> = {
         let mut stmt = conn.prepare(
             "SELECT id, speaker_id, speaker_tag FROM transcript_segments
-             WHERE meeting_id = ?1 AND speaker_tag = ?2 AND edited_speaker IS NULL AND speaker <> 'User' AND COALESCE(speaker_id, '') <> 'you'",
+             WHERE meeting_id = ?1 AND version_id = ?3 AND speaker_tag = ?2 AND edited_speaker IS NULL AND speaker <> 'User' AND COALESCE(speaker_id, '') <> 'you'",
         )?;
-        let rows = stmt.query_map(params![meeting_id, from_tag], |r| Ok(LineSnap { id: r.get(0)?, speaker_id: r.get(1)?, speaker_tag: r.get(2)? }))?;
+        let rows = stmt.query_map(params![meeting_id, from_tag, version], |r| Ok(LineSnap { id: r.get(0)?, speaker_id: r.get(1)?, speaker_tag: r.get(2)? }))?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
     for line in &lines {
         let speaker_id = in_person.then_some(into);
         conn.execute("UPDATE transcript_segments SET speaker_tag = ?2, speaker_id = COALESCE(?3, speaker_id) WHERE id = ?1", params![line.id, into_tag, speaker_id])?;
     }
-    undo.lines.extend(lines);
+    let known: HashSet<String> = undo.lines.iter().map(|l| l.id.clone()).collect();
+    undo.lines.extend(lines.into_iter().filter(|l| !known.contains(&l.id)));
     Ok(())
 }
 
@@ -238,11 +249,21 @@ fn merge_speaker(conn: &Connection, meeting_id: &str, from: &str, into: &str, in
         )
         .optional()?;
     if let Some((segments, words, talk)) = gone {
-        conn.execute(
-            "UPDATE meeting_speakers SET segment_count = COALESCE(segment_count, 0) + ?3, word_count = COALESCE(word_count, 0) + ?4, talk_time_ms = COALESCE(talk_time_ms, 0) + ?5 WHERE meeting_id = ?1 AND speaker_id = ?2",
-            params![meeting_id, into, segments, words, talk],
-        )?;
-        conn.execute("DELETE FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, from])?;
+        let into_has_row: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, into], |r| r.get(0))?;
+        if into_has_row > 0 {
+            conn.execute(
+                "UPDATE meeting_speakers SET segment_count = COALESCE(segment_count, 0) + ?3, word_count = COALESCE(word_count, 0) + ?4, talk_time_ms = COALESCE(talk_time_ms, 0) + ?5 WHERE meeting_id = ?1 AND speaker_id = ?2",
+                params![meeting_id, into, segments, words, talk],
+            )?;
+            conn.execute("DELETE FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, from])?;
+        } else {
+            // `into` has a voice and no row: the row of `from` (its name and person) becomes the row of `into`.
+            conn.execute("UPDATE meeting_speakers SET speaker_id = ?3 WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, from, into])?;
+            let name: String = conn.query_row("SELECT display_name FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, into], |r| r.get(0))?;
+            if memory::is_default_name(&name) {
+                conn.execute("UPDATE meeting_speakers SET display_name = ?3 WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, into, memory::default_name_of(into)])?;
+            }
+        }
     }
     // The merged voice was read from this very transcript: a later run need not read it again.
     if let Ok(facts) = super::past::load_facts(conn, meeting_id, None) {
@@ -253,9 +274,18 @@ fn merge_speaker(conn: &Connection, meeting_id: &str, from: &str, into: &str, in
 
 /// Applies the user's decisions for the speakers of a past meeting, all or nothing. Merges come first (so a person
 /// learns the combined voice), then the names. Returns what was done, with the id that takes it back.
+///
+/// Refused while a speakers job is queued or running for the meeting. The check is made inside the transaction, and
+/// a job is queued under the same database lock, so the two cannot overlap.
 pub fn apply(conn: &Connection, meeting_id: &str, decisions: &[ReviewDecision]) -> Result<Applied, UserError> {
+    if !review::ready(conn) {
+        return Err(UserError::new("speakers.reviewNotReady"));
+    }
     let in_person = memory::audio_is_in_person(conn, meeting_id);
     let tx = conn.unchecked_transaction().map_err(UserError::db_write)?;
+    if speakers_job_open(&tx, meeting_id) {
+        return Err(UserError::new("speakers.alreadyRunning"));
+    }
     let result = apply_in(&tx, meeting_id, decisions, in_person).map_err(UserError::db_write)?;
     tx.commit().map_err(UserError::db_write)?;
     Ok(result)
@@ -363,6 +393,10 @@ fn apply_in(conn: &Connection, meeting_id: &str, decisions: &[ReviewDecision], i
     undo.added_prints = prints_after.keys().filter(|id| !prints_before.contains_key(id)).copied().collect();
 
     let id = Uuid::new_v4().to_string();
+    // Only the newest apply of a meeting can be taken back: an older one would put back what this one changed.
+    conn.execute("DELETE FROM recognize_undo WHERE meeting_id = ?1", params![meeting_id])?;
+    undo.people = after_people.iter().cloned().collect::<BTreeSet<_>>().into_iter().collect();
+    undo.check = checksum(conn, meeting_id, &undo)?;
     let payload = serde_json::to_string(&undo).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     conn.execute("DELETE FROM recognize_undo WHERE created_at < ?1", params![(chrono::Utc::now() - chrono::Duration::days(14)).to_rfc3339()])?;
     conn.execute("INSERT INTO recognize_undo (id, meeting_id, payload, created_at) VALUES (?1, ?2, ?3, ?4)", params![id, meeting_id, payload, memory::now()])?;
@@ -370,12 +404,84 @@ fn apply_in(conn: &Connection, meeting_id: &str, decisions: &[ReviewDecision], i
     Ok(applied)
 }
 
+/// A speakers job is queued or running for the meeting (its result is not final yet).
+pub fn speakers_job_open(conn: &Connection, meeting_id: &str) -> bool {
+    jobs_store::list_open(conn)
+        .map(|jobs| jobs.iter().any(|j| j.kind == JobKind::Speakers && j.meeting_id.as_deref() == Some(meeting_id) && matches!(j.status, JobStatus::Queued | JobStatus::Running)))
+        .unwrap_or(false)
+}
+
+/// A fingerprint of everything an apply touched, as it is now: the speaker rows, the voices and the lines of the
+/// meeting, the voices the apply added, replaced or removed, and the people it made (their name, voices and links to
+/// other meetings). When it differs from the one taken at the end of the apply, something changed since.
+fn checksum(conn: &Connection, meeting_id: &str, undo: &UndoPayload) -> rusqlite::Result<String> {
+    let mut h = Sha256::new();
+    let mut put = |tag: &str, bytes: &[u8]| {
+        h.update(tag.as_bytes());
+        h.update((bytes.len() as u64).to_le_bytes());
+        h.update(bytes);
+    };
+    put("rows", serde_json::to_string(&row_snaps(conn, meeting_id)?).unwrap_or_default().as_bytes());
+    for (key, print) in memory::meeting_prints(conn, meeting_id)? {
+        put("mp", key.as_bytes());
+        put("mpe", &voiceprint::to_blob(&print.embedding));
+        put("mps", &(print.seconds as f64).to_le_bytes());
+    }
+    {
+        let mut stmt = conn.prepare(
+            "SELECT id, COALESCE(speaker_id, ''), COALESCE(speaker_tag, ''), edited_speaker IS NOT NULL FROM transcript_segments WHERE meeting_id = ?1 ORDER BY id",
+        )?;
+        let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?)))?;
+        for row in rows {
+            let (id, speaker_id, tag, edited) = row?;
+            put("line", format!("{id}|{speaker_id}|{tag}|{edited}").as_bytes());
+        }
+    }
+    let watched: BTreeSet<i64> = undo.added_prints.iter().copied().chain(undo.changed_prints.iter().chain(&undo.removed_prints).map(|p| p.id)).collect();
+    let people: HashSet<String> = undo.people.iter().cloned().collect();
+    let now = print_snaps(conn, &people)?;
+    for id in &watched {
+        match now.get(id) {
+            Some(p) => {
+                put("pr", format!("{id}|{}|{}|{:?}", p.person_id, p.seconds, p.meeting_id).as_bytes());
+                put("pre", &voiceprint::to_blob(&p.embedding));
+            }
+            None => put("pr-gone", id.to_string().as_bytes()),
+        }
+    }
+    let mut created = undo.created_people.clone();
+    created.sort();
+    for id in &created {
+        let name: Option<String> = conn.query_row("SELECT name FROM people WHERE id = ?1", params![id], |r| r.get(0)).optional()?;
+        put("cp", format!("{id}|{name:?}").as_bytes());
+        let prints: Vec<i64> = {
+            let mut stmt = conn.prepare("SELECT id FROM voiceprints WHERE person_id = ?1 ORDER BY id")?;
+            let rows = stmt.query_map(params![id], |r| r.get::<_, i64>(0))?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()?
+        };
+        put("cpp", format!("{prints:?}").as_bytes());
+        let elsewhere: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM meeting_speakers WHERE meeting_id <> ?1 AND (person_id = ?2 OR suggested_person_id = ?2)",
+            params![meeting_id, id],
+            |r| r.get(0),
+        )?;
+        put("cpl", elsewhere.to_string().as_bytes());
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
 // ---------------------------------------------------------------- taking it back
 
 /// Puts back everything an [`apply`] changed: the people it made go (with their voices), the voices it added go,
 /// the ones it replaced or evicted return, the speaker rows, the meeting's voices and the lines come back as they
 /// were (a merged speaker is back). Returns whether there was something to undo (an id is used once).
+///
+/// Only the newest apply of a meeting can be undone (`Ok(false)` for an older id), and only while the meeting is as the
+/// apply left it (`speakers.undoStale` otherwise: the undo would take back later changes too).
 pub fn undo(conn: &Connection, meeting_id: &str, undo_id: &str) -> Result<bool, UserError> {
+    if !review::ready(conn) {
+        return Err(UserError::new("speakers.reviewNotReady"));
+    }
     let payload: Option<String> = conn
         .query_row("SELECT payload FROM recognize_undo WHERE id = ?1 AND meeting_id = ?2", params![undo_id, meeting_id], |r| r.get(0))
         .optional()
@@ -383,6 +489,12 @@ pub fn undo(conn: &Connection, meeting_id: &str, undo_id: &str) -> Result<bool, 
     let Some(payload) = payload else { return Ok(false) };
     let undo: UndoPayload = serde_json::from_str(&payload).map_err(|e| UserError::because("speakers.undoUnreadable", e))?;
     let tx = conn.unchecked_transaction().map_err(UserError::db_write)?;
+    if speakers_job_open(&tx, meeting_id) {
+        return Err(UserError::new("speakers.alreadyRunning"));
+    }
+    if undo.check.is_empty() || checksum(&tx, meeting_id, &undo).map_err(UserError::db_read)? != undo.check {
+        return Err(UserError::new("speakers.undoStale"));
+    }
     undo_in(&tx, meeting_id, &undo).map_err(UserError::db_write)?;
     tx.execute("DELETE FROM recognize_undo WHERE id = ?1", params![undo_id]).map_err(UserError::db_write)?;
     tx.commit().map_err(UserError::db_write)?;

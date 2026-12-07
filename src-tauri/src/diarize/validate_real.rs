@@ -47,6 +47,9 @@ impl SpeakersHost for RealHost {
     fn memory_on(&self) -> bool {
         true
     }
+    fn forget_generation(&self) -> u64 {
+        0
+    }
     fn finished(&self, _outcome: &Outcome) {}
 }
 

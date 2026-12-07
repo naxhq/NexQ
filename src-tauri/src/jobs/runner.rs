@@ -181,6 +181,10 @@ impl SpeakersHost for AppHost {
         self.state().speaker_memory.load(Ordering::Relaxed)
     }
 
+    fn forget_generation(&self) -> u64 {
+        self.state().speaker_forget_generation.load(Ordering::SeqCst)
+    }
+
     fn finished(&self, outcome: &crate::diarize::past::Outcome) {
         let payload = serde_json::json!({ "meeting_id": outcome.meeting_id });
         if outcome.kind == crate::diarize::past::Kind::NewVersion {

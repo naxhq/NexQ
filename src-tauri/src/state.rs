@@ -91,6 +91,9 @@ pub struct AppState {
     /// "Recognize people I've named" (speaker memory; off until the user turns it on).
     /// Read when a meeting starts (the worker collects voiceprints) and when it ends.
     pub speaker_memory: Arc<AtomicBool>,
+    /// Counts the times people were forgotten ("Forget" one person, everyone, or turning the switch off). A speakers
+    /// job notes it at its start and writes nothing at its end when it moved (it would bring back what was forgotten).
+    pub speaker_forget_generation: Arc<AtomicU64>,
     /// The running meeting's speaker worker (with the meeting's id), until
     /// `end_meeting` takes it for the pass after the meeting. A hot-swap of
     /// the capture keeps it, so speaker numbers hold for the whole meeting.
@@ -239,6 +242,7 @@ impl AppState {
             them_source: Arc::new(Mutex::new(Default::default())),
             local_diarization: Arc::new(AtomicBool::new(false)),
             speaker_memory: Arc::new(AtomicBool::new(false)),
+            speaker_forget_generation: Arc::new(AtomicU64::new(0)),
             live_diarizer: Arc::new(Mutex::new(None)),
             live_you_diarizer: Arc::new(Mutex::new(None)),
             original_default_device: Arc::new(Mutex::new(None)),
