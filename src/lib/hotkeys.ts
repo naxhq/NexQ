@@ -222,7 +222,8 @@ export function isLegacyHotkeyConfig(saved: unknown): boolean {
 /**
  * Bindings from whatever was saved to a usable, conflict-free set. Anything
  * missing, unreadable, reserved or clashing with another binding falls back
- * to that action's default. Ctrl+1..5 is a normal choice here: only
+ * to that action's default, or to no key ("") when that default is taken as well:
+ * one clash never costs the person the other keys. Ctrl+1..5 is a normal choice here: only
  * migrateSavedHotkeys, for an old config, discards it.
  */
 export function sanitizeHotkeys(saved: unknown, mac = isMacPlatform()): HotkeyConfig {
@@ -230,17 +231,27 @@ export function sanitizeHotkeys(saved: unknown, mac = isMacPlatform()): HotkeyCo
   const result: HotkeyConfig = { ...DEFAULT_HOTKEYS };
   const taken = new Set<string>();
   for (const { id } of HOTKEY_ACTIONS) {
+    // "" is a key left unset on purpose (or one that lost a clash): it stays unset and takes no key.
+    if (source[id] === "") {
+      result[id] = "";
+      continue;
+    }
     const canon = canonicalHotkey(source[id]);
     const usable =
       canon &&
       !taken.has(canon) &&
       !reservedHotkeyAction(canon, mac) &&
       !EDITING_SHORTCUTS[canon];
-    result[id] = usable ? canon : DEFAULT_HOTKEYS[id];
-    taken.add(result[id]);
+    if (usable) {
+      result[id] = canon;
+    } else if (taken.has(DEFAULT_HOTKEYS[id])) {
+      // The default is taken too (by a key the person chose): only this action loses its key.
+      result[id] = "";
+    } else {
+      result[id] = DEFAULT_HOTKEYS[id];
+    }
+    if (result[id]) taken.add(result[id]);
   }
-  // A fallback default can still land on a binding the user chose: start over.
-  if (taken.size !== HOTKEY_ACTIONS.length) return { ...DEFAULT_HOTKEYS };
   return result;
 }
 

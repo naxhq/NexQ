@@ -53,6 +53,7 @@
     "resetDone": "快捷键已重置为默认值",
     "pressFor": "请为“{{action}}”按一个键。按 Esc 取消。",
     "pressKey": "请按键…",
+    "notSet": "未设置",
     "changeFor": "更改“{{action}}”的快捷键，当前为 {{keys}}",
     "cancel": "取消",
     "switchAria": "{{action}}：在所有应用中有效",

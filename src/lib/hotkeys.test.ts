@@ -102,11 +102,18 @@ describe("hotkeys: loading an old saved config", () => {
     expect(clean.mode_recap).toBe("Ctrl+4");
   });
 
+  it("a key left unset stays unset, takes no key from the others and is not counted as a clash", () => {
+    const clean = sanitizeHotkeys({ ...DEFAULT_HOTKEYS, mode_say: "", mode_shorten: "", mode_recap: "Q" });
+    expect(clean).toEqual({ ...DEFAULT_HOTKEYS, mode_say: "", mode_shorten: "", mode_recap: "Q" });
+    expect(sanitizeHotkeys(clean)).toEqual(clean);
+  });
+
   it("unreadable, reserved or clashing values fall back to the defaults", () => {
     expect(sanitizeHotkeys({ mode_say: 42 }).mode_say).toBe("1");
     expect(sanitizeHotkeys({ mode_say: "Ctrl+Shift+D" }).mode_say).toBe("1");
-    // Two actions on one key, and a default that would clash: start over.
-    expect(sanitizeHotkeys({ mode_say: "2" })).toEqual(DEFAULT_HOTKEYS);
+    // Two actions on one key, and the default of the later one is taken too: only that action has no key.
+    expect(sanitizeHotkeys({ mode_say: "2" })).toEqual({ ...DEFAULT_HOTKEYS, mode_say: "2", mode_shorten: "" });
+    expect(sanitizeHotkeys({ mode_say: "2", mode_recap: "Ctrl+9" })).toEqual({ ...DEFAULT_HOTKEYS, mode_say: "2", mode_shorten: "", mode_recap: "Ctrl+9" });
     expect(sanitizeHotkeys({ mode_say: "Q", mode_shorten: "Q" })).toEqual({ ...DEFAULT_HOTKEYS, mode_say: "Q" });
   });
 

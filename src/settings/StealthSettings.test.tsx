@@ -60,6 +60,14 @@ describe("StealthSettings shortcut link rows", () => {
     expect(screen.queryByRole("img", { name: "Ctrl+Shift+S" })).toBeNull();
   });
 
+  it("shows Not set, not an empty key cap, for an action that has no key", () => {
+    useConfigStore.setState({ assistShortcut: "" });
+    render(<StealthSettings />);
+    expect(screen.getByRole("img", { name: "Not set" }).textContent).toBe("Not set");
+    expect(screen.getByRole("button", { name: "Change Assist from any app in Hotkeys, currently Not set" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Ctrl+Shift+H" })).toBeTruthy();
+  });
+
   it("adds a one-line note when the chosen AI can't read images", () => {
     useConfigStore.setState({ llmProvider: "openai" });
     render(<StealthSettings />);

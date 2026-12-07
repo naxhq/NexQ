@@ -53,6 +53,7 @@
     "resetDone": "Hotkeys reset to defaults",
     "pressFor": "Press a key for {{action}}. Escape cancels.",
     "pressKey": "Press a key…",
+    "notSet": "Not set",
     "changeFor": "Change hotkey for {{action}}, currently {{keys}}",
     "cancel": "Cancel",
     "switchAria": "{{action}}: works in every app",

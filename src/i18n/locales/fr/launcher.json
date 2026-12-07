@@ -217,7 +217,9 @@
   "stealth": {
     "name": "Masquer lors du partage d'écran",
     "hidden": "Masqué lors du partage d'écran. Cliquez pour afficher ({{shortcut}})",
-    "visible": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})"
+    "hiddenNoKey": "Masqué lors du partage d'écran. Cliquez pour afficher",
+    "visible": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})",
+    "visibleNoKey": "Visible dans le partage d'écran. Cliquez pour masquer"
   },
   "keepOnTop": {
     "on": "Reste au premier plan",

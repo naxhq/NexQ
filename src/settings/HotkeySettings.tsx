@@ -60,7 +60,8 @@ export function HotkeySettings() {
     [hotkeys, appShortcuts, stealth, assist, capture],
   );
   const name = useCallback((id: ShortcutId) => tApp(`hotkeys.names.${id}`), [tApp]);
-  const keyText = useCallback((id: ShortcutId, key: string) => shortcutLabelOf(shortcutDef(id).kind, key), []);
+  // An action without a key (it lost a clash) reads "Not set".
+  const keyText = useCallback((id: ShortcutId, key: string) => (key ? shortcutLabelOf(shortcutDef(id).kind, key) : t("hotkeys.notSet")), [t]);
 
   // When a key is clicked for rebinding, listen for the next key combo.
   useEffect(() => {
@@ -145,7 +146,8 @@ export function HotkeySettings() {
   const helpFor = (d: ShortcutDef) => {
     if (d.kind === "fixed") return null;
     const key = bindingFor(d.id, bindings);
-    return t(`hotkeys.actions.${d.id}.help`, { keys: keyText(d.id, key), default: keyText(d.id, defaultKeyFor(d.id)) });
+    const usual = keyText(d.id, defaultKeyFor(d.id));
+    return t(`hotkeys.actions.${d.id}.help`, { keys: key ? keyText(d.id, key) : usual, default: usual });
   };
 
   return (

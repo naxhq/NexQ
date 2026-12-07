@@ -53,6 +53,7 @@
     "resetDone": "Atalhos redefinidos para os padrões",
     "pressFor": "Pressione uma tecla para {{action}}. Esc cancela.",
     "pressKey": "Pressione uma tecla…",
+    "notSet": "Não definido",
     "changeFor": "Alterar o atalho de {{action}}, atualmente {{keys}}",
     "cancel": "Cancelar",
     "switchAria": "{{action}}: funciona em todos os aplicativos",

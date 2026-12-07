@@ -180,7 +180,7 @@ export function LauncherView() {
                 <button
                   onClick={() => setCurrentView("settings")}
                   className="cursor-pointer rounded-lg p-2 text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground ui-focus ui-r-lg"
-                  aria-label={t("view.settings", { shortcut: settingsKeys })}
+                  aria-label={settingsKeys ? t("view.settings", { shortcut: settingsKeys }) : t("view.settingsName")}
                 >
                   <Settings className="h-4 w-4" aria-hidden="true" />
                 </button>

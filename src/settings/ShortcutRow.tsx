@@ -54,7 +54,8 @@ export function ShortcutRow({
   const locked = def.kind === "fixed";
   const isGlobal = def.kind === "global";
   const changed = !locked && value !== defaultValue;
-  const keysText = shortcutLabelOf(def.kind, value);
+  const unset = !value && !locked;
+  const keysText = unset ? t("hotkeys.notSet") : shortcutLabelOf(def.kind, value);
   const defaultText = shortcutLabelOf(def.kind, defaultValue);
   const struck = isGlobal && !on;
 
@@ -115,6 +116,8 @@ export function ShortcutRow({
           >
             {recording ? (
               <span className="animate-pulse px-1 text-sm text-primary">{t("hotkeys.pressKey")}</span>
+            ) : unset ? (
+              <span className="px-1 text-sm text-muted-foreground">{keysText}</span>
             ) : (
               shortcutParts(def.kind, value).map((part, i) => (
                 <Kbd key={`${part}-${i}`} className={cn("h-6 min-w-6 px-1.5", struck && "line-through opacity-60")}>

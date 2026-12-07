@@ -217,7 +217,9 @@
   "stealth": {
     "name": "Ocultar no compartilhamento de tela",
     "hidden": "Oculto no compartilhamento de tela. Clique para mostrar ({{shortcut}})",
-    "visible": "Visível no compartilhamento de tela. Clique para ocultar ({{shortcut}})"
+    "hiddenNoKey": "Oculto no compartilhamento de tela. Clique para mostrar",
+    "visible": "Visível no compartilhamento de tela. Clique para ocultar ({{shortcut}})",
+    "visibleNoKey": "Visível no compartilhamento de tela. Clique para ocultar"
   },
   "keepOnTop": {
     "on": "Fica por cima",

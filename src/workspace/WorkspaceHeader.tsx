@@ -45,7 +45,7 @@ function StartButton({ starting, onStart, small }: { starting: boolean; onStart:
   const t = useT("workspace");
   const startKeys = useShortcutLabel("startEnd");
   return (
-    <Tooltip content={t("help.startMeeting", { shortcut: startKeys })}>
+    <Tooltip content={startKeys ? t("help.startMeeting", { shortcut: startKeys }) : t("help.startMeetingNoKey")}>
       <Button variant="primary" size={small ? "md" : "lg"} onClick={onStart} disabled={starting} aria-busy={starting}>
         {starting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />}
         {starting ? t("header.starting") : t("header.start")}
@@ -168,7 +168,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           size="sm"
           onClick={p.onSwitch}
           aria-haspopup="dialog"
-          aria-label={t("header.switch", { name: workspaceName, shortcut: switcherKey })}
+          aria-label={switcherKey ? t("header.switch", { name: workspaceName, shortcut: switcherKey }) : t("header.switchNoKey", { name: workspaceName })}
           className="min-w-0 shrink overflow-hidden px-1.5 text-foreground"
         >
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={13} />
