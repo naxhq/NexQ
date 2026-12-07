@@ -9,16 +9,14 @@ import { Button, IconButton, Tooltip } from "../../ui";
 import { FIXED_SPEAKER_NAMES, remoteSpeakerDisplayName, speakerDisplayName } from "../../lib/displayNames";
 import { defaultRemoteSpeakerName, effectiveSpeakerKey, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
 import {
-  confirmSpeakerSuggestion,
   getMeetingPeople,
-  rejectSpeakerSuggestion,
   renameSpeakerAs,
-  resolvePersonForName,
   startRecognizePeople,
 } from "../../lib/ipc";
 import { onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
 import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import { LearnVoicePrompt, type LearnPrompt } from "./LearnVoicePrompt";
+import { RecognizeToolbar } from "./RecognizeToolbar";
 import { planRename, saveRename } from "./speakerRename";
 import type { JobView, PersonCandidate, SpeakerPeople } from "../../lib/types";
 import { showToast } from "../../stores/toastStore";
@@ -55,6 +53,16 @@ function talkTimePercent(speaker: SpeakerIdentity, allSpeakers: SpeakerIdentity[
   return Math.round(((speaker.stats?.talk_time_ms ?? 0) / total) * 100);
 }
 
+/** The speaker has a name of its own: linked to a person, You, or renamed from the numbered default. */
+function isNamed(speaker: SpeakerIdentity, linked: boolean): boolean {
+  if (linked) return true;
+  if (speaker.id === "you" || speaker.id === "User") return true;
+  if (speaker.source === "fixed") return false;
+  const tag = speaker.source === "remote_tag" ? speaker.id.replace(/^them:/, "") : null;
+  if (tag !== null) return speaker.display_name !== defaultRemoteSpeakerName(tag);
+  return speaker.display_name !== speaker.id && !/^Speaker \d+$/.test(speaker.display_name);
+}
+
 /** A question about who a named speaker is: the people who share the name. */
 interface PersonPrompt {
   name: string;
@@ -68,11 +76,9 @@ interface SpeakerRowProps {
   color: string;
   allSpeakers: SpeakerIdentity[];
   onRename: (id: string, newName: string) => void;
-  /** What speaker memory knows about this speaker (a person, a "John?" suggestion). */
+  /** What speaker memory knows about this speaker (the person it is linked to). */
   people?: SpeakerPeople;
   prompt?: PersonPrompt | null;
-  onConfirmSuggestion: (id: string) => void;
-  onRejectSuggestion: (id: string) => void;
   onChoosePerson: (id: string, prompt: PersonPrompt, choice: PersonCandidate | "new") => void;
   onDismissPrompt: (id: string) => void;
   /** "Remember Jill's voice?", "Update ...?" or "Find this voice" under the row, after a rename with speaker memory on. */
@@ -126,13 +132,11 @@ function PersonPromptBox({ id, prompt, onChoose, onDismiss }: { id: string; prom
   );
 }
 
-function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onConfirmSuggestion, onRejectSuggestion, onChoosePerson, onDismissPrompt, learn, meetingId, recognizeJob, onRemember, onUpdate, onNotNow, onFind }: SpeakerRowProps) {
+function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onChoosePerson, onDismissPrompt, learn, meetingId, recognizeJob, onRemember, onUpdate, onNotNow, onFind }: SpeakerRowProps) {
   const t = useT("meeting");
   // The saved name is English for the built-in and numbered speakers; the UI language shows its own text
   // until the person types a name. The rename field starts with, and compares against, what is shown.
   const shownName = speakerDisplayName(speaker.display_name, t, speaker.id, people?.person?.is_self);
-  // The user's own voice is "You" in the interface language, wherever it is offered.
-  const suggestedName = people?.suggested ? (people.suggested.is_self ? t("audio:party.you") : people.suggested.name) : "";
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(shownName);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -232,33 +236,6 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onC
                   <UserCheck className="h-3 w-3" aria-label={t("speakersTab.people.recognized")} />
                 </span>
               </Tooltip>
-            )}
-            {people?.suggested && !people.person && (
-              <span className="ml-1 inline-flex items-center gap-0.5" data-testid="speaker-suggestion">
-                <Tooltip content={t("speakersTab.people.maybeHelp", { name: suggestedName })}>
-                  <span className="rounded px-1 text-[11px] font-medium" style={{ color: people.suggested.color }}>
-                    {t("speakersTab.people.maybe", { name: suggestedName })}
-                  </span>
-                </Tooltip>
-                <Tooltip content={t("speakersTab.people.yes", { name: suggestedName })}>
-                  <button
-                    onClick={() => onConfirmSuggestion(speaker.id)}
-                    className="rounded p-0.5 text-success hover:bg-success/10 cursor-pointer"
-                    aria-label={t("speakersTab.people.yes", { name: suggestedName })}
-                  >
-                    <Check className="h-3 w-3" />
-                  </button>
-                </Tooltip>
-                <Tooltip content={t("speakersTab.people.no", { name: suggestedName })}>
-                  <button
-                    onClick={() => onRejectSuggestion(speaker.id)}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-secondary cursor-pointer"
-                    aria-label={t("speakersTab.people.no", { name: suggestedName })}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </Tooltip>
-              </span>
             )}
             {!isFixed && (
               <Tooltip content={t("speakersTab.rename", { name: shownName })}>
@@ -484,28 +461,6 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     [meetingId, finishRename, closePrompt],
   );
 
-  const handleConfirmSuggestion = useCallback(
-    (id: string) => {
-      const name = people[id]?.suggested?.name;
-      confirmSpeakerSuggestion(meetingId, id)
-        .then(() => {
-          if (name) finishRename(id, name);
-          else loadPeople();
-        })
-        .catch(() => showToast(i18n.t("meeting:container.speakerSaveFailed"), "error"));
-    },
-    [meetingId, people, finishRename, loadPeople],
-  );
-
-  const handleRejectSuggestion = useCallback(
-    (id: string) => {
-      rejectSpeakerSuggestion(meetingId, id)
-        .then(loadPeople)
-        .catch(() => showToast(i18n.t("meeting:container.speakerSaveFailed"), "error"));
-    },
-    [meetingId, loadPeople],
-  );
-
   const handleRemember = useCallback(
     (id: string) => {
       const prompt = learnRef.current[id];
@@ -534,7 +489,7 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     [meetingId, loadPeople, setLearnFor],
   );
 
-  // "Find this voice" runs Recognize people for this meeting; when it ends the question is asked again.
+  // "Find this voice" runs Recognize people for this meeting; when it ends the review shows who spoke.
   const handleFind = useCallback(
     (id: string) => {
       const prompt = learnRef.current[id];
@@ -550,16 +505,13 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     [meetingId, setLearnFor],
   );
 
-  // What speaker memory knows changed (a "Recognize people" run ended, it was undone, a person was linked from
-  // another screen): the people shown follow, and so do the questions under the speakers. After a run, every
-  // "Find this voice" is looked at again (not only the one that waited: the run may have started from the panel above).
+  // What speaker memory knows changed (the review was saved or taken back, a person was linked from another
+  // screen): the people shown follow, and so do the questions under the speakers. A question about a name that is
+  // now linked to that person has nothing left to ask.
   const refreshPrompts = useCallback(
-    async (isCancelled: () => boolean, afterRecognize: boolean) => {
+    async (isCancelled: () => boolean) => {
       loadPeople();
       for (const [id, prompt] of Object.entries(learnRef.current)) {
-        // A "Find this voice" that waits for its run is settled when the run reports in, not by something else.
-        if (prompt.kind === "find" && prompt.waiting && !afterRecognize) continue;
-        // Recognize people also learns the speakers the person named: when it did this one, there is nothing left to ask.
         let linked = false;
         try {
           linked = (await getMeetingPeople(meetingId)).find((p) => p.speaker_id === id)?.person?.name.trim().toLowerCase() === prompt.name.trim().toLowerCase();
@@ -567,23 +519,7 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
           /* ask below */
         }
         if (isCancelled()) return;
-        if (linked) {
-          setLearnFor(id, null);
-          continue;
-        }
-        if (prompt.kind !== "find" || !afterRecognize) continue;
-        let resolution = null;
-        try {
-          resolution = await resolvePersonForName(meetingId, id, prompt.name);
-        } catch {
-          /* the question goes away below */
-        }
-        if (isCancelled()) return;
-        if (resolution?.enabled && resolution.has_print) {
-          setLearnFor(id, resolution.auto_link ? { kind: "update", name: prompt.name, personId: resolution.auto_link } : { kind: "remember", name: prompt.name });
-        } else if (prompt.waiting) {
-          setLearnFor(id, { kind: "find", name: prompt.name, waiting: false, missed: true });
-        }
+        if (linked) setLearnFor(id, null);
       }
     },
     [meetingId, setLearnFor, loadPeople],
@@ -595,17 +531,23 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     const stops: Array<() => void> = [];
     const keep = (p: Promise<() => void>) => p.then((fn) => { if (cancelled) fn(); else stops.push(fn); }).catch(() => {});
     const isCancelled = () => cancelled;
+    // A run ended: the review "Who spoke in this meeting?" takes over from every "Find this voice" (when there is
+    // nothing to review, the question says the voice was not found).
     keep(onSpeakersFound((outcome) => {
       if (outcome.meeting_id !== meetingId || !outcome.recognize) return;
-      void refreshPrompts(isCancelled, true);
+      for (const [id, prompt] of Object.entries(learnRef.current)) {
+        if (prompt.kind !== "find") continue;
+        setLearnFor(id, outcome.review_ready ? null : { kind: "find", name: prompt.name, waiting: false, missed: true });
+      }
+      loadPeople();
     }));
-    // Also what happens behind this screen: Undo of a run, a person linked or merged elsewhere.
+    // Also what happens behind this screen: Undo of a review, a person linked or merged elsewhere.
     keep(onMeetingSpeakersUpdated((e) => {
       if (e.meeting_id && e.meeting_id !== meetingId) return;
-      void refreshPrompts(isCancelled, false);
+      void refreshPrompts(isCancelled);
     }));
     return () => { cancelled = true; stops.forEach((fn) => fn()); };
-  }, [meetingId, persist, refreshPrompts]);
+  }, [meetingId, persist, refreshPrompts, setLearnFor, loadPeople]);
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(
@@ -624,20 +566,29 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     return 0;
   }, [meeting.duration_seconds, meeting.transcript]);
 
+  // The one action of the tab, in a row above everything: "11 speakers, 4 named" and "Recognize people".
+  const toolbar = persist ? (
+    <RecognizeToolbar meetingId={meetingId} speakers={speakersState.length} named={speakersState.filter((sp) => isNamed(sp, !!people[sp.id]?.person)).length} />
+  ) : null;
+
   if (speakersState.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-muted-foreground/50">
-        <Users className="mb-3 h-6 w-6" />
-        <p className="text-xs font-medium">{t("speakersTab.emptyTitle")}</p>
-        <p className="mt-1 text-[11px] text-muted-foreground/40">
-          {t("speakersTab.emptyBody")}
-        </p>
+      <div className="p-3">
+        {toolbar}
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground/50">
+          <Users className="mb-3 h-6 w-6" />
+          <p className="text-xs font-medium">{t("speakersTab.emptyTitle")}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground/40">
+            {t("speakersTab.emptyBody")}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="p-3">
+      {toolbar}
       {/* Temporal timeline */}
       {meeting.transcript.length >= 2 && meetingDurationMs > 0 && (
         <SpeakerTimeline
@@ -649,9 +600,11 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
         />
       )}
 
-      <div className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
-        {t("speakersTab.header", { count: speakersState.length })}
-      </div>
+      {!persist && (
+        <div className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
+          {t("speakersTab.header", { count: speakersState.length })}
+        </div>
+      )}
       <div className="space-y-0.5">
         {speakersState.map((speaker, i) => {
           const known = people[speaker.id];
@@ -671,8 +624,6 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
               onRename={handleRename}
               people={known}
               prompt={prompt}
-              onConfirmSuggestion={handleConfirmSuggestion}
-              onRejectSuggestion={handleRejectSuggestion}
               onChoosePerson={handleChoosePerson}
               onDismissPrompt={closePrompt}
               learn={learn[speaker.id] ?? null}

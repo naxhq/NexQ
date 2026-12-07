@@ -6,7 +6,7 @@ import type { JobView, SpeakersInfo } from "../../lib/types";
 import { jobStatusText } from "../import/importForm";
 import { JobProgressBar } from "../import/JobRows";
 import { useT } from "../../i18n";
-import { speakersReason } from "./FindSpeakers";
+import { speakersReason } from "../../lib/recognizePeople";
 
 /** The question under a speaker the person has just renamed, while speaker memory is on. */
 export type LearnPrompt =

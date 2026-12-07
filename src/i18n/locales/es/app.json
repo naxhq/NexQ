@@ -294,22 +294,12 @@
     "imported": "Se agregó \"{{title}}\" como reunión",
     "speakersFound": "Se encontraron hablantes en \"{{title}}\". La transcripción anterior se conserva en Versiones.",
     "speakersFoundKept": "Se encontraron hablantes en \"{{title}}\". La transcripción nueva está en Versiones, dentro de la reunión.",
-    "recognizedResult": "\"{{title}}\": {{result}}",
-    "recognizedNew": "Aprendido: {{names}} (nuevo).",
-    "recognizedUpdated": "Actualizado: {{names}}.",
-    "recognizedKnown": "Ya actualizado: {{names}}.",
-    "recognizedMatched": "Reconocido: {{names}}.",
-    "recognizedSuggested": "Posible coincidencia: {{names}}. Revisa la pestaña Hablantes.",
-    "recognizedAmbiguous": "No está claro a quién te refieres con {{names}}. Elige en la pestaña Hablantes.",
-    "recognizedFewWords": "Algunos hablantes que nombraste tienen muy poca voz para aprender de ellos.",
-    "recognizedNoSpeech": "No se aprendió nada en \"{{title}}\": los hablantes que nombraste tienen muy poca voz para aprender de ellos.",
-    "recognizedNothing": "No se aprendió nada en \"{{title}}\": ningún hablante tiene nombre todavía y ninguna voz coincidió con alguien que conoces.",
-    "yourVoice": "tu voz",
-    "undo": "Deshacer",
     "recognizedUndone": "Se deshizo lo que añadió Reconocer personas.",
     "recognizedNothingToUndo": "No queda nada que deshacer.",
     "recognizedUndoFailed": "No se pudo deshacer.",
-    "viewPeople": "Ver personas"
+    "recognizeReady": "Reconocer personas terminó en «{{title}}». Revisa quién habló.",
+    "recognizeNothing": "No hay nada que revisar en «{{title}}».",
+    "review": "Revisar"
   },
   "callLog": {
     "stalled": "Aún sin respuesta"

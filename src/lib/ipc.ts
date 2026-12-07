@@ -35,7 +35,9 @@ import type {
   PersonInfo,
   PersonMeeting,
   PersonResolution,
-  RecognizeUndo,
+  RecognizeApplied,
+  RecognizeReview,
+  ReviewDecision,
   RenameOutcome,
   SpeakerPeople,
   LogInfo,
@@ -268,9 +270,19 @@ export async function forgetPerson(personId: string): Promise<boolean> {
   return invoke<boolean>("forget_person", { personId });
 }
 
-/** Takes back what a "Recognize people" run added: the people it made and the voice signatures it added. */
-export async function undoRecognizePeople(meetingId: string, undo: RecognizeUndo): Promise<boolean> {
-  return invoke<boolean>("undo_recognize_people", { meetingId, createdPeople: undo.created_people, addedPrints: undo.added_prints });
+/** Takes back what saving the "Who spoke in this meeting?" review did (`undoId` comes from `applyRecognizeReview`). `false`: nothing was left to take back. */
+export async function undoRecognizePeople(meetingId: string, undoId: string): Promise<boolean> {
+  return invoke<boolean>("undo_recognize_people", { meetingId, undoId });
+}
+
+/** What the review "Who spoke in this meeting?" shows for a meeting after a "Recognize people" run (read from the database, no audio). */
+export async function getRecognizeReview(meetingId: string): Promise<RecognizeReview> {
+  return invoke<RecognizeReview>("get_recognize_review", { meetingId });
+}
+
+/** Saves the review: one decision per speaker that changes (the rest are left out or `skip`). Returns what it did and the id for Undo. */
+export async function applyRecognizeReview(meetingId: string, decisions: ReviewDecision[]): Promise<RecognizeApplied> {
+  return invoke<RecognizeApplied>("apply_recognize_review", { meetingId, decisions });
 }
 
 export async function forgetEveryone(): Promise<void> {
@@ -289,16 +301,6 @@ export async function resolvePersonForName(meetingId: string, speakerId: string,
 /** Renames a speaker and teaches speaker memory the way the person chose. */
 export async function renameSpeakerAs(meetingId: string, speakerId: string, newName: string, choice: PersonChoice): Promise<RenameOutcome> {
   return invoke<RenameOutcome>("rename_speaker_as", { meetingId, speakerId, newName, choice });
-}
-
-/** "John?" accepted. */
-export async function confirmSpeakerSuggestion(meetingId: string, speakerId: string): Promise<void> {
-  return invoke("confirm_speaker_suggestion", { meetingId, speakerId });
-}
-
-/** "John?" rejected: this voice is not John. */
-export async function rejectSpeakerSuggestion(meetingId: string, speakerId: string): Promise<void> {
-  return invoke("reject_speaker_suggestion", { meetingId, speakerId });
 }
 
 /** The user typed a name for a live speaker (`them:S2`, `speaker_1`): no match touches it from now on. */
@@ -939,22 +941,15 @@ export async function reindexMeetingTranscript(meetingId: string): Promise<void>
 }
 
 /** Whether "Transcribe again" is possible for a meeting, and why not when it is not. */
-/** Whether "Find speakers" can run for a past meeting, and why not. */
-export async function getSpeakersInfo(meetingId: string): Promise<SpeakersInfo> {
-  return invoke<SpeakersInfo>("get_speakers_info", { meetingId });
-}
-
-/** Queues "Find speakers" for a past meeting (the result is a new transcript version). */
-export async function startFindSpeakers(meetingId: string): Promise<JobView> {
-  return invoke<JobView>("start_find_speakers", { meetingId });
-}
-
 /** Whether "Recognize people" can run for a past meeting, and why not. */
 export async function getRecognizeInfo(meetingId: string): Promise<SpeakersInfo> {
   return invoke<SpeakersInfo>("get_recognize_info", { meetingId });
 }
 
-/** Queues "Recognize people" for a past meeting: its voices are worked out and matched with the people you named. */
+/**
+ * Queues "Recognize people" for a past meeting: one job that tells the voices apart when the meeting has no
+ * speakers yet, reads each voice and matches it with the people you named. When it ends, the review is ready.
+ */
 export async function startRecognizePeople(meetingId: string): Promise<JobView> {
   return invoke<JobView>("start_recognize_people", { meetingId });
 }

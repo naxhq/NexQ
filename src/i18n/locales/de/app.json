@@ -288,22 +288,12 @@
     "imported": "„{{title}}“ wurde als Meeting hinzugefügt",
     "speakersFound": "Sprecher in \"{{title}}\" gefunden. Das frühere Transkript bleibt unter Versionen erhalten.",
     "speakersFoundKept": "Sprecher in \"{{title}}\" gefunden. Das neue Transkript liegt im Meeting unter Versionen.",
-    "recognizedResult": "\"{{title}}\": {{result}}",
-    "recognizedNew": "{{names}} gelernt (neu).",
-    "recognizedUpdated": "{{names}} aktualisiert.",
-    "recognizedKnown": "Bereits auf dem neuesten Stand: {{names}}.",
-    "recognizedMatched": "{{names}} erkannt.",
-    "recognizedSuggested": "Möglicher Treffer: {{names}}. Prüfen Sie den Tab „Sprecher“.",
-    "recognizedAmbiguous": "Unklar, wer mit {{names}} gemeint ist. Wählen Sie im Tab „Sprecher“ aus.",
-    "recognizedFewWords": "Bei einigen von Ihnen benannten Sprechern gibt es zu wenig Sprache zum Lernen.",
-    "recognizedNoSpeech": "Nichts gelernt in \"{{title}}\": Die von Ihnen benannten Sprecher haben zu wenig Sprache zum Lernen.",
-    "recognizedNothing": "Nichts gelernt in \"{{title}}\": Noch kein Sprecher hat einen Namen, und keine Stimme passte zu einer bekannten Person.",
-    "yourVoice": "Ihre Stimme",
-    "undo": "Rückgängig",
     "recognizedUndone": "Was „Personen erkennen“ hinzugefügt hat, wurde rückgängig gemacht.",
     "recognizedNothingToUndo": "Es gibt nichts mehr rückgängig zu machen.",
     "recognizedUndoFailed": "Das ließ sich nicht rückgängig machen.",
-    "viewPeople": "Personen ansehen"
+    "recognizeReady": "„Personen erkennen“ ist für „{{title}}“ fertig. Prüfen Sie, wer gesprochen hat.",
+    "recognizeNothing": "In „{{title}}“ gibt es nichts zu prüfen.",
+    "review": "Prüfen"
   },
   "callLog": {
     "stalled": "Noch keine Antwort"
