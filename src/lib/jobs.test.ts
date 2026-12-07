@@ -190,6 +190,20 @@ describe("speakersFoundToast for Recognize people", () => {
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith("Undid what Recognize people added."));
   });
 
+  it("says when there was nothing left to undo, and shows a failed undo as an error", async () => {
+    const toast = vi.fn();
+    const undo = { created_people: ["p1"], added_prints: [4] };
+    speakersFoundToast(recognized({ people: [person("Lucia", "new")], undo }), toast, vi.fn());
+    invokeMock.mockResolvedValueOnce(false);
+    toast.mock.calls[0][1].secondary.onClick();
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith("Nothing left to undo."));
+
+    invokeMock.mockRejectedValueOnce(new Error("db"));
+    toast.mock.calls[0][1].secondary.onClick();
+    const { useToastStore } = await import("../stores/toastStore");
+    await vi.waitFor(() => expect(useToastStore.getState().toasts.some((t) => t.type === "error" && t.message === "Couldn't undo that.")).toBe(true));
+  });
+
   it("does not add the Find speakers message when Recognize people also made a new transcript", () => {
     const toast = vi.fn();
     speakersFoundToast(recognized({ kind: "new_version", active: true }), toast, vi.fn());

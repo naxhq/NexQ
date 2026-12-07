@@ -1310,3 +1310,21 @@ fn what_a_run_added_can_be_taken_back() {
     assert_eq!(row(&conn, "m1", "them:S2"), Some(("Lucia".into(), None, None)), "the name stays, the link goes");
     assert!(!undo_recognize(&conn, "m1", &created, &added).unwrap(), "nothing left to take back");
 }
+
+#[test]
+fn undo_leaves_a_person_another_meeting_has_taught_since() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
+    let (people_before, prints_before) = snapshot(&conn).unwrap();
+    let report = learn_named_speakers(&conn, "m1").unwrap();
+    let lucia = report.people[0].person_id.clone().unwrap();
+    // Meanwhile, in another meeting, Lucia is taught again.
+    add_positive(&conn, &lucia, Some("m2"), &vp(10.0, 30.0)).unwrap();
+    let (people, prints) = snapshot(&conn).unwrap();
+    assert_eq!(people.difference(&people_before).count(), 1);
+    let added: Vec<i64> = prints.difference(&prints_before).copied().collect();
+    assert!(undo_recognize(&conn, "m1", std::slice::from_ref(&lucia), &added).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "Lucia stays: another meeting has taught her");
+    assert_eq!(prints_count(&conn, &lucia, "positive"), 1, "only the print of the other meeting is left");
+}

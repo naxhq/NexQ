@@ -301,6 +301,7 @@
     "yourVoice": "Ihre Stimme",
     "undo": "Rückgängig",
     "recognizedUndone": "Was „Personen erkennen“ hinzugefügt hat, wurde rückgängig gemacht.",
+    "recognizedNothingToUndo": "Es gibt nichts mehr rückgängig zu machen.",
     "recognizedUndoFailed": "Das ließ sich nicht rückgängig machen.",
     "viewPeople": "Personen ansehen"
   },

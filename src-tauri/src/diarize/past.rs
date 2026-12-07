@@ -750,32 +750,42 @@ fn store_and_match(conn: &Connection, facts: &Facts, meeting_id: &str, prints: &
     Ok(Learned { people, self_updated: report.self_updated, self_known: report.self_known, unheard: report.unheard, undo: None })
 }
 
-/// An online meeting recorded in two channels has the user on the microphone: learns the user's own voice from
-/// it, as at the end of a live meeting (only the time the other side is silent counts). `None`: nothing to learn
-/// from here (no microphone channel, in person, recording gone, too little clean speech); `Some(false)`: the
-/// user's voice already has this meeting's; `Some(true)`: it was learned. Never fails the job but for a stop.
-fn learn_self_from_mic(host: &dyn SpeakersHost, ctx: &JobCtx, facts: &Facts, meeting_id: &str) -> Result<Option<bool>, JobError> {
+/// What listening to the microphone of the meeting found.
+enum Mic {
+    /// Nothing to learn from here: no microphone channel, in person, recording gone, or it could not be read.
+    Skip,
+    /// The user's voice already has this meeting's.
+    Known,
+    /// The microphone's voices, and when the other side spoke (in the time of the recording).
+    Heard { utterances: Vec<super::pipeline::LabelledUtterance>, remote_speech: Vec<(u64, u64)> },
+}
+
+/// An online meeting recorded in two channels has the user on the microphone. Reads that channel, as at the end of a
+/// live meeting, to learn the user's own voice from it (only the time the other side is silent counts). It only
+/// reads: nothing is written here, so a stop in the middle leaves the meeting as it was (see [`learn_self`]).
+/// `from` and `to` are where this step lies on the progress bar. Never fails the job but for a stop.
+fn listen_to_mic(host: &dyn SpeakersHost, ctx: &JobCtx, facts: &Facts, meeting_id: &str, (from, to): (f64, f64)) -> Result<Mic, JobError> {
     if facts.in_person || facts.lines.iter().all(Line::is_remote) {
-        return Ok(None);
+        return Ok(Mic::Skip);
     }
-    let Some(path) = facts.recording.as_ref().filter(|p| p.is_file()) else { return Ok(None) };
+    let Some(path) = facts.recording.as_ref().filter(|p| p.is_file()) else { return Ok(Mic::Skip) };
     let known = query(host.db().as_ref(), |c| memory::person_has_print_from(c, memory::YOU_ID, meeting_id)).ok_or_else(db_gone)?.unwrap_or(false);
     if known {
-        return Ok(Some(false));
+        return Ok(Mic::Known);
     }
     ctx.check()?;
-    let skip = |what: &str, error: &dyn std::fmt::Display| -> Result<Option<bool>, JobError> {
+    let skip = |what: &str, error: &dyn std::fmt::Display| -> Result<Mic, JobError> {
         log::warn!("Recognize people: could not learn your voice from the microphone of {meeting_id} ({what}): {error}");
-        Ok(None)
+        Ok(Mic::Skip)
     };
     let pcm = match host.decode(path) {
         Ok(pcm) => pcm,
         Err(e) => return skip("reading the recording", &e),
     };
-    let Some(you) = pcm.you().filter(|s| s.iter().any(|x| (*x as i32).abs() >= SILENT_PEAK)) else { return Ok(None) };
+    let Some(you) = pcm.you().filter(|s| s.iter().any(|x| (*x as i32).abs() >= SILENT_PEAK)) else { return Ok(Mic::Skip) };
     let audio: Vec<f32> = you.iter().map(|&s| s as f32 / 32768.0).collect();
     drop(pcm);
-    let analysis = match host.analyze(&audio, &|| ctx.check().is_err(), &|_| {}) {
+    let analysis = match host.analyze(&audio, &|| ctx.check().is_err(), &|f| ctx.progress(from + (to - from) * f.clamp(0.0, 1.0) as f64, phase::RECOGNIZING_PEOPLE)) {
         Ok(analysis) => analysis,
         Err(e) => return skip("listening", &e),
     };
@@ -784,13 +794,16 @@ fn learn_self_from_mic(host: &dyn SpeakersHost, ctx: &JobCtx, facts: &Facts, mee
         return Err(JobError::Cancelled);
     }
     ctx.check()?;
-    // When the other side spoke, in the time of the recording (the microphone also carries them without echo cancelling).
-    let remote_speech: Vec<(u64, u64)> = facts.windows(facts.remote()).into_iter().map(|(_, (s, e))| (s.max(0) as u64, e.max(0) as u64)).collect();
-    let learned = query(host.db().as_ref(), |c| memory::learn_you(c, meeting_id, &analysis.utterances, &remote_speech)).ok_or_else(db_gone)?;
-    match learned {
-        Ok(true) => Ok(Some(true)),
-        Ok(false) => Ok(None),
-        Err(e) => skip("saving", &e),
+    // When the other side spoke (the microphone also carries them without echo cancelling).
+    let remote_speech = facts.windows(facts.remote()).into_iter().map(|(_, (s, e))| (s.max(0) as u64, e.max(0) as u64)).collect();
+    Ok(Mic::Heard { utterances: analysis.utterances, remote_speech })
+}
+
+/// Teaches the user's own voice what [`listen_to_mic`] heard. Returns whether a voice was learned.
+fn learn_self(conn: &Connection, meeting_id: &str, mic: &Mic) -> rusqlite::Result<bool> {
+    match mic {
+        Mic::Heard { utterances, remote_speech } => memory::learn_you(conn, meeting_id, utterances, remote_speech),
+        Mic::Skip | Mic::Known => Ok(false),
     }
 }
 
@@ -798,7 +811,8 @@ fn learn_self_from_mic(host: &dyn SpeakersHost, ctx: &JobCtx, facts: &Facts, mee
 /// speakers the person named), teaches the people the speakers the person named (and the user's own voice: the
 /// speaker named "You", or the microphone of an online meeting), and matches the speakers nobody named with the
 /// people. With every voice already stored (a meeting recorded with speaker memory on) it does not read the
-/// recording for them. Speaker memory must be on.
+/// recording for them. Everything is read before anything is written, so a stop leaves the meeting as it was.
+/// Speaker memory must be on.
 fn run_recognize(host: &dyn SpeakersHost, ctx: &JobCtx, params: &SpeakersParams) -> Result<String, JobError> {
     let meeting_id = params.meeting_id.as_str();
     ctx.check()?;
@@ -820,18 +834,22 @@ fn run_recognize(host: &dyn SpeakersHost, ctx: &JobCtx, params: &SpeakersParams)
         log::warn!("Recognize people: could not store or match the voices of {meeting_id}: {error}");
         Learned::default()
     };
-    // What exists before, to tell afterwards what this run added (for Undo).
-    let before = query(host.db().as_ref(), memory::snapshot).and_then(Result::ok);
+    // The voices stored for the meeting before this run: the prints it adds are told apart from them (for Undo).
+    let prints_before = query(host.db().as_ref(), memory::snapshot).and_then(Result::ok).map(|(_, prints)| prints);
 
     let mut outcome = Outcome { recognize: true, title: params.title.clone(), ..none_found(meeting_id, Kind::NothingToChange) };
     let mut learned: Learned;
+    let mic;
     if !needs_analysis(&facts, &stored) {
-        ctx.progress(0.5, phase::RECOGNIZING_PEOPLE);
+        ctx.progress(0.05, phase::RECOGNIZING_PEOPLE);
+        mic = listen_to_mic(host, ctx, &facts, meeting_id, (0.05, 0.9))?;
+        ctx.progress(0.92, phase::RECOGNIZING_PEOPLE);
         learned = query(host.db().as_ref(), |c| store_and_match(c, &facts, meeting_id, &BTreeMap::new())).ok_or_else(db_gone)?.unwrap_or_else(warn);
         outcome = Outcome { kind: Kind::Voices, speakers: stored.len(), ..outcome };
     } else {
         let analysis = read_and_analyze(host, ctx, &facts, phase::RECOGNIZING_PEOPLE)?;
-        ctx.progress(0.96, phase::SAVING_TRANSCRIPT);
+        mic = listen_to_mic(host, ctx, &facts, meeting_id, (READ_SHARE + ANALYZE_SHARE, 0.98))?;
+        ctx.progress(0.98, phase::SAVING_TRANSCRIPT);
         let plan = (facts.mode() == Mode::Find).then(|| plan_find(&facts, &analysis)).filter(|plan| makes_version(&facts, plan));
         let prints = match &plan {
             Some(plan) => {
@@ -853,22 +871,29 @@ fn run_recognize(host: &dyn SpeakersHost, ctx: &JobCtx, params: &SpeakersParams)
         }
     }
 
-    ctx.progress(0.98, phase::RECOGNIZING_PEOPLE);
-    match learn_self_from_mic(host, ctx, &facts, meeting_id)? {
-        Some(true) => learned.self_updated = true,
-        Some(false) => learned.self_known = true,
-        None => {}
-    }
-    if let Some((people_before, prints_before)) = before {
-        if let Some(Ok((people, prints))) = query(host.db().as_ref(), memory::snapshot) {
-            let mut created_people: Vec<String> = people.difference(&people_before).filter(|id| id.as_str() != memory::YOU_ID).cloned().collect();
-            let mut added_prints: Vec<i64> = prints.difference(&prints_before).copied().collect();
-            created_people.sort();
-            added_prints.sort_unstable();
-            if !created_people.is_empty() || !added_prints.is_empty() {
-                learned.undo = Some(Undo { created_people, added_prints });
+    match mic {
+        Mic::Known => learned.self_known = true,
+        Mic::Heard { .. } => {
+            if query(host.db().as_ref(), |c| learn_self(c, meeting_id, &mic)).ok_or_else(db_gone)?.unwrap_or_else(|e| {
+                log::warn!("Recognize people: could not save your voice from the microphone of {meeting_id}: {e}");
+                false
+            }) {
+                learned.self_updated = true;
             }
         }
+        Mic::Skip => {}
+    }
+    // Undo takes back the people this run made (only those) and the voice prints it added to this meeting.
+    let mut created_people: Vec<String> = learned.people.iter().filter(|p| p.kind == LearnKind::New).filter_map(|p| p.person_id.clone()).collect();
+    created_people.sort();
+    created_people.dedup();
+    let mut added_prints: Vec<i64> = match (prints_before, query(host.db().as_ref(), memory::snapshot)) {
+        (Some(before), Some(Ok((_, after)))) => after.difference(&before).copied().collect(),
+        _ => Vec::new(),
+    };
+    added_prints.sort_unstable();
+    if !created_people.is_empty() || !added_prints.is_empty() {
+        learned.undo = Some(Undo { created_people, added_prints });
     }
     outcome.recognized = learned.people.iter().filter(|p| p.kind == LearnKind::Matched).count();
     outcome.suggested = learned.people.iter().filter(|p| p.kind == LearnKind::Suggested).count();

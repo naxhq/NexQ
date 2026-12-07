@@ -852,6 +852,15 @@ pub fn undo_recognize(conn: &Connection, meeting_id: &str, created_people: &[Str
     }
     // "You" is one fixed person: only its prints (above) go, never the person.
     for id in created_people.iter().filter(|id| id.as_str() != YOU_ID) {
+        // A person that has been taught from another meeting since is no longer only this run's.
+        let elsewhere: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM voiceprints WHERE person_id = ?1 AND kind = 'positive' AND (meeting_id IS NULL OR meeting_id <> ?2)",
+            params![id, meeting_id],
+            |r| r.get(0),
+        )?;
+        if elsewhere > 0 {
+            continue;
+        }
         removed += tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![id])?;
         tx.execute("UPDATE meeting_speakers SET person_id = NULL, match_score = NULL, color = NULL WHERE person_id = ?1", params![id])?;
         tx.execute("UPDATE meeting_speakers SET suggested_person_id = NULL, match_score = NULL WHERE suggested_person_id = ?1", params![id])?;

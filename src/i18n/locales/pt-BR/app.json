@@ -307,6 +307,7 @@
     "yourVoice": "sua voz",
     "undo": "Desfazer",
     "recognizedUndone": "O que Reconhecer pessoas adicionou foi desfeito.",
+    "recognizedNothingToUndo": "Não há mais nada para desfazer.",
     "recognizedUndoFailed": "Não foi possível desfazer.",
     "viewPeople": "Ver pessoas"
   },

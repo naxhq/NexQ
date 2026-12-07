@@ -307,6 +307,7 @@
     "yourVoice": "ta voix",
     "undo": "Annuler",
     "recognizedUndone": "Ce que Reconnaître les personnes avait ajouté est annulé.",
+    "recognizedNothingToUndo": "Il ne reste rien à annuler.",
     "recognizedUndoFailed": "Impossible d'annuler.",
     "viewPeople": "Voir les personnes"
   },

@@ -769,3 +769,22 @@ fn a_cancelled_recognize_makes_nothing() {
     assert_eq!(versions(&host).len(), 1);
     assert!(prints(&host).is_empty());
 }
+
+#[test]
+fn a_recognize_stopped_while_listening_to_the_microphone_writes_nothing_and_reports_nothing() {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut host = FakeHost::new(split_recording(14.0), true);
+    host.cancel_during = Some(cancel.clone());
+    let mut lines = tagged_lines();
+    lines.push(L("u1", "Mine", "User", None, 37_000));
+    meeting(&host, "rec-stop-mic", "live", "online", &lines);
+    // Every voice is stored and Lucia is named: the only listening this run does is to the microphone.
+    put_print(&host, "them:S1", 80.0);
+    put_print(&host, "them:S2", 200.0);
+    row(&host, "them:S1", "Lucia");
+    let before = memory::snapshot(&host.db.lock().unwrap()).unwrap();
+    assert_eq!(run_speakers(&host, &recognize_ctx(&host, cancel)), Err(JobError::Cancelled));
+    assert_eq!(memory::snapshot(&host.db.lock().unwrap()).unwrap(), before, "no person and no voice was added");
+    assert_eq!(linked(&host, "them:S1"), (None, None));
+    assert!(host.finished.lock().unwrap().is_empty());
+}

@@ -295,6 +295,7 @@
     "yourVoice": "あなたの声",
     "undo": "元に戻す",
     "recognizedUndone": "「人を認識」が追加した内容を元に戻しました。",
+    "recognizedNothingToUndo": "元に戻す内容はもうありません。",
     "recognizedUndoFailed": "元に戻せませんでした。",
     "viewPeople": "人を表示"
   },

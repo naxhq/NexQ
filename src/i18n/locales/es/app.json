@@ -307,6 +307,7 @@
     "yourVoice": "tu voz",
     "undo": "Deshacer",
     "recognizedUndone": "Se deshizo lo que añadió Reconocer personas.",
+    "recognizedNothingToUndo": "No queda nada que deshacer.",
     "recognizedUndoFailed": "No se pudo deshacer.",
     "viewPeople": "Ver personas"
   },

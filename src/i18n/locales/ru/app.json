@@ -313,6 +313,7 @@
     "yourVoice": "ваш голос",
     "undo": "Отменить",
     "recognizedUndone": "Всё, что добавила функция «Узнать людей», отменено.",
+    "recognizedNothingToUndo": "Отменять больше нечего.",
     "recognizedUndoFailed": "Не удалось отменить.",
     "viewPeople": "Показать людей"
   },

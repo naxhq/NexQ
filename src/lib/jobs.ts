@@ -109,8 +109,11 @@ export function undoRecognize(found: SpeakersFound, toast: JobDoneDeps["toast"] 
   if (!undo) return;
   void import("./ipc")
     .then((m) => m.undoRecognizePeople(found.meeting_id, undo))
-    .then(() => toast(String(i18n.t("app:jobs.recognizedUndone"))))
-    .catch(() => toast(String(i18n.t("app:jobs.recognizedUndoFailed"))));
+    // `false`: nothing was left to take back (another window did it already).
+    .then((removed) => toast(String(i18n.t(removed ? "app:jobs.recognizedUndone" : "app:jobs.recognizedNothingToUndo"))))
+    .catch(() => {
+      void import("../stores/toastStore").then(({ showToast }) => showToast(String(i18n.t("app:jobs.recognizedUndoFailed")), "error"));
+    });
 }
 
 /**

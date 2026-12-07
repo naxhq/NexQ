@@ -295,6 +295,7 @@
     "yourVoice": "你的声音",
     "undo": "撤销",
     "recognizedUndone": "已撤销“识别人员”添加的内容。",
+    "recognizedNothingToUndo": "没有可撤销的内容了。",
     "recognizedUndoFailed": "无法撤销。",
     "viewPeople": "查看人员"
   },

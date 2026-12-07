@@ -301,6 +301,7 @@
     "yourVoice": "your voice",
     "undo": "Undo",
     "recognizedUndone": "Undid what Recognize people added.",
+    "recognizedNothingToUndo": "Nothing left to undo.",
     "recognizedUndoFailed": "Couldn't undo that.",
     "viewPeople": "View People"
   },
