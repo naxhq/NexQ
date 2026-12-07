@@ -50,7 +50,11 @@
     "summarize": "Составить сводку",
     "suggestMemory": "Предложить для памяти",
     "recognizePeople": "Узнать людей",
-    "openSettings": "Открыть настройки"
+    "openSettings": "Открыть настройки",
+    "sections": {
+      "meeting": "Встреча",
+      "ai": "ИИ"
+    }
   },
   "import": {
     "form": {

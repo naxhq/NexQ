@@ -16,7 +16,8 @@
     "restoreTitle": "Restore every original line?",
     "restoreBody": "{{summary}}. All of them go back to what was said. This can't be undone.",
     "staleText": "Transcript edited since this summary",
-    "regenerate": "Regenerate"
+    "regenerate": "Regenerate",
+    "label": "Transcript editor"
   },
   "row": {
     "removedCount_one": "{{count}} line removed",

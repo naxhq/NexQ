@@ -9,7 +9,14 @@ vi.mock("../../lib/ipc", async (importOriginal) => ({
   renameMeeting: vi.fn(),
 }));
 vi.mock("../../workspace/MoveMeetingMenu", () => ({ MoveMeetingMenu: () => null }));
-vi.mock("../../memory/SuggestFromMeeting", () => ({ SuggestFromMeeting: () => null }));
+vi.mock("../../memory/SuggestFromMeeting", () => ({
+  useSuggestFromMeeting: () => ({
+    suggest: { id: "suggest-memory", label: "Suggest memory", onSelect: () => {} },
+    model: { id: "memory-model", label: "Memory model…", onSelect: () => {} },
+    running: false,
+    dialogs: null,
+  }),
+}));
 
 import { MeetingHeader } from "./MeetingHeader";
 import { useToastStore } from "../../stores/toastStore";

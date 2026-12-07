@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Check } from "lucide-react";
-import { cn } from "../lib/utils";
 import { Portal, placeBox, useDismiss, useMeasured } from "./portal";
 import { closeContextMenu, useContextMenuStore } from "./contextMenuStore";
-import { Tooltip } from "./Tooltip";
+import { MenuRows } from "./MenuRows";
 
 /**
  * The app's own context menu, drawn with the look of `Menu`: Up, Down, Home, End and typing move,
@@ -131,37 +129,7 @@ function OpenMenu({ request }: { request: NonNullable<ReturnType<typeof useConte
         style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 80, ...("maxHeight" in pos ? { maxHeight: pos.maxHeight, maxWidth: pos.maxWidth, overflowY: "auto" as const } : {}) }}
         className="ui-pop-in min-w-[11rem] max-w-[20rem] rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)]"
       >
-        {items.map((it, i) => {
-          const row = (
-            <div
-              ref={(el) => {
-                itemRefs.current[i] = el;
-              }}
-              role={it.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-              aria-checked={it.checked}
-              aria-disabled={it.disabled || undefined}
-              tabIndex={i === active ? 0 : -1}
-              onMouseMove={() => !it.disabled && setActive(i)}
-              onClick={() => choose(i)}
-              className={cn(
-                "ui-body flex cursor-default select-none items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none ui-focus",
-                i === active && !it.disabled && "bg-accent",
-                it.danger && "text-destructive",
-                it.disabled && "text-muted-foreground opacity-60",
-              )}
-            >
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center">{it.checked && <Check className="h-3.5 w-3.5" aria-hidden />}</span>
-              <span className="min-w-0 flex-1">{it.label}</span>
-              {it.hint && <span className="ui-meta shrink-0 text-muted-foreground">{it.hint}</span>}
-            </div>
-          );
-          return (
-            <div key={it.id} role="none">
-              {it.separatorBefore && <div role="separator" className="my-1 h-px bg-border" />}
-              {it.help ? <Tooltip content={it.help}>{row}</Tooltip> : row}
-            </div>
-          );
-        })}
+        <MenuRows items={items} active={active} setActive={setActive} choose={choose} itemRefs={itemRefs} faded />
       </div>
     </Portal>
   );

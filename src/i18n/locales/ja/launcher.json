@@ -50,7 +50,11 @@
     "summarize": "要約する",
     "suggestMemory": "記憶を提案",
     "recognizePeople": "人を認識",
-    "openSettings": "設定を開く"
+    "openSettings": "設定を開く",
+    "sections": {
+      "meeting": "会議",
+      "ai": "AI"
+    }
   },
   "import": {
     "form": {

@@ -231,11 +231,10 @@
       "saveFailed": "无法保存该模型。请重试。"
     },
     "suggestFromMeeting": {
-      "button": "根据这场会议提出建议",
+      "button": "建议记忆",
       "reading": "正在阅读会议",
       "fileFirst": "请先把这场会议归入一个工作区。",
-      "model": "模型",
-      "modelFor": "建议所用的模型：{{model}}",
+      "model": "记忆模型…",
       "waiting_other": "此工作区的记忆中有 {{count}} 条建议待处理",
       "nothingNew": "在这场会议中没有发现需要新记住的内容",
       "failed": "无法获取建议：{{error}}",

@@ -1,10 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Meeting } from "../../lib/types";
-import { FileText, NotebookText, Sparkles, MessageSquare, MessageCircleQuestion, Users, ListTodo, Bookmark, Loader2, ChevronDown } from "lucide-react";
-import { Button, Menu, Tooltip, type MenuItemSpec } from "../../ui";
+import { FileText, NotebookText, Sparkles, MessageSquare, MessageCircleQuestion, Users, ListTodo, Bookmark } from "lucide-react";
 import { useT } from "../../i18n";
-import { KeyActionTip } from "../KeyActionTip";
-import { ExportDropdown } from "./ExportDropdown";
 
 export type MeetingTab = "transcript" | "summary" | "notes" | "ask" | "ai" | "speakers" | "actions" | "bookmarks";
 
@@ -12,19 +9,13 @@ interface MeetingTabBarProps {
   activeTab: MeetingTab;
   setActiveTab: (tab: MeetingTab) => void;
   meeting: Meeting;
-  onGenerateSummary?: () => void;
-  onSuggestBookmarks?: () => void;
-  onExtractActions?: () => void;
-  isSummaryGenerating?: boolean;
-  isBookmarksSuggesting?: boolean;
-  isActionsExtracting?: boolean;
   /** Show the "Ask" tab (finished meetings only). */
   showAsk?: boolean;
   /** AI Log entries: AI interactions plus answered Ask questions. */
   aiLogCount?: number;
 }
 
-export function MeetingTabBar({ activeTab, setActiveTab, meeting, onGenerateSummary, onSuggestBookmarks, onExtractActions, isSummaryGenerating, isBookmarksSuggesting, isActionsExtracting, showAsk, aiLogCount }: MeetingTabBarProps) {
+export function MeetingTabBar({ activeTab, setActiveTab, meeting, showAsk, aiLogCount }: MeetingTabBarProps) {
   const t = useT("meeting");
   const actionCount = meeting.action_items?.length ?? 0;
   const bookmarkCount = meeting.bookmarks?.length ?? 0;
@@ -36,19 +27,6 @@ export function MeetingTabBar({ activeTab, setActiveTab, meeting, onGenerateSumm
   useEffect(() => {
     strip.current?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [activeTab]);
-
-  const noTranscript = meeting.transcript.length === 0;
-  const aiItems: MenuItemSpec[] = [];
-  if (onGenerateSummary) {
-    aiItems.push({ id: "summary", label: isSummaryGenerating ? t("tabs.menu.writingSummary") : meeting.summary ? t("tabs.menu.regenerateSummary") : t("tabs.menu.generateSummary"), help: t("tabs.menu.help.summary"), disabled: isSummaryGenerating || noTranscript, onSelect: onGenerateSummary });
-  }
-  if (onExtractActions) {
-    aiItems.push({ id: "actions", label: isActionsExtracting ? t("tabs.menu.findingActions") : t("tabs.menu.extractActions"), help: t("tabs.menu.help.actions"), disabled: isActionsExtracting || noTranscript, onSelect: onExtractActions });
-  }
-  if (onSuggestBookmarks) {
-    aiItems.push({ id: "bookmarks", label: isBookmarksSuggesting ? t("tabs.menu.findingBookmarks") : t("tabs.menu.suggestBookmarks"), help: t("tabs.menu.help.bookmarks"), disabled: isBookmarksSuggesting || noTranscript, onSelect: onSuggestBookmarks });
-  }
-  const aiBusy = !!(isSummaryGenerating || isActionsExtracting || isBookmarksSuggesting);
 
   return (
     <div className="relative flex items-center border-b border-border/20 px-3 py-1.5" role="tablist" aria-label={t("tabs.sections")}>
@@ -109,28 +87,6 @@ export function MeetingTabBar({ activeTab, setActiveTab, meeting, onGenerateSumm
           label={t("tabs.bookmarks")}
           count={bookmarkCount > 0 ? bookmarkCount : undefined}
         />
-      </div>
-
-      {/* The AI actions live in one menu; Export stays beside it, outside the scrolling strip */}
-      <div className="ml-auto flex shrink-0 items-center gap-1 pl-2">
-        {aiItems.length > 0 && (
-          <Menu
-            label={t("tabs.aiActions")}
-            align="end"
-            items={aiItems}
-            renderTrigger={(props) => (
-              <Tooltip content={<KeyActionTip name={t("tabs.aiActions")} effect={t("help.aiActions")} />}>
-                <Button {...props} variant="ghost" size="sm" aria-label={t("tabs.aiActions")}>
-                  {aiBusy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3 w-3" aria-hidden="true" />}
-                  {t("tabs.ai")}
-                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                </Button>
-              </Tooltip>
-            )}
-          />
-        )}
-        <div className="mx-1 h-4 w-px bg-border/20" />
-        <ExportDropdown meeting={meeting} />
       </div>
     </div>
   );

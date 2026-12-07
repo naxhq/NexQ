@@ -8,11 +8,10 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { Check } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "../lib/utils";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "./portal";
-import { TruncatedText } from "./TruncatedText";
-import { Tooltip } from "./Tooltip";
+import { MenuRows } from "./MenuRows";
 
 export interface MenuItemSpec {
   id: string;
@@ -27,6 +26,12 @@ export interface MenuItemSpec {
   help?: string;
   /** A thin rule above this item. */
   separatorBefore?: boolean;
+  /** A small icon before the label (a toggle's tick takes its place). */
+  icon?: LucideIcon;
+  /** `ai` tints the icon violet: the item sends something to the AI. */
+  tone?: "ai";
+  /** A heading drawn before this item: put it on the first item of a group. It is not a row, so keys skip it. */
+  section?: string;
   onSelect: () => void;
 }
 
@@ -186,39 +191,7 @@ export function Menu({ items, label, renderTrigger, align = "start", className }
               className,
             )}
           >
-            {items.map((it, i) => {
-              const row = (
-                <div
-                  ref={(el) => {
-                    itemRefs.current[i] = el;
-                  }}
-                  role={it.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-                  aria-checked={it.checked}
-                  aria-disabled={it.disabled || undefined}
-                  tabIndex={i === active ? 0 : -1}
-                  onMouseMove={() => !it.disabled && setActive(i)}
-                  onClick={() => choose(i)}
-                  className={cn(
-                    "ui-body flex cursor-default select-none items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none ui-focus",
-                    i === active && "bg-accent",
-                    it.danger && "text-destructive",
-                    it.disabled && "text-muted-foreground",
-                  )}
-                >
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                    {it.checked && <Check className="h-3.5 w-3.5" aria-hidden />}
-                  </span>
-                  <TruncatedText text={it.label} className="min-w-0 flex-1" />
-                  {it.hint && <span className="ui-meta shrink-0 text-muted-foreground">{it.hint}</span>}
-                </div>
-              );
-              return (
-                <div key={it.id} role="none">
-                  {it.separatorBefore && <div role="separator" className="my-1 h-px bg-border" />}
-                  {it.help ? <Tooltip content={it.help}>{row}</Tooltip> : row}
-                </div>
-              );
-            })}
+            <MenuRows items={items} active={active} setActive={setActive} choose={choose} itemRefs={itemRefs} />
           </div>
         </Portal>
       )}

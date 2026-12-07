@@ -16,7 +16,8 @@
     "restoreTitle": "Jede Originalzeile wiederherstellen?",
     "restoreBody": "{{summary}}. Alle werden auf das zurückgesetzt, was gesagt wurde. Das kann nicht rückgängig gemacht werden.",
     "staleText": "Transkript seit dieser Zusammenfassung bearbeitet",
-    "regenerate": "Neu erstellen"
+    "regenerate": "Neu erstellen",
+    "label": "Transkript-Editor"
   },
   "row": {
     "removedCount_one": "{{count}} Zeile entfernt",

@@ -50,7 +50,11 @@
     "summarize": "Zusammenfassen",
     "suggestMemory": "Für Gedächtnis vorschlagen",
     "recognizePeople": "Personen erkennen",
-    "openSettings": "Einstellungen öffnen"
+    "openSettings": "Einstellungen öffnen",
+    "sections": {
+      "meeting": "Meeting",
+      "ai": "KI"
+    }
   },
   "import": {
     "form": {
