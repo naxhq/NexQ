@@ -179,6 +179,40 @@ it("leaves the Assist shortcut to the overlay", async () => {
   expect(shortcuts.has(DEFAULT_ASSIST_SHORTCUT)).toBe(false);
 });
 
+it("holds Hide from screen share in the launcher", async () => {
+  await mountWindow("launcher");
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.setState({ stealthShortcut: "CmdOrCtrl+Shift+H" }));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+H")).toBe(true));
+});
+
+it("leaves Hide from screen share to the launcher, so the two windows never both register it", async () => {
+  await mountWindow("overlay");
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.setState({ stealthShortcut: "CmdOrCtrl+Shift+H" }));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(shortcuts.has("CmdOrCtrl+Shift+H")).toBe(false);
+});
+
+it("registers Hide from screen share exactly once, and moves with the edited key", async () => {
+  await mountWindow("launcher");
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.setState({ stealthShortcut: "CmdOrCtrl+Shift+H" }));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+H")).toBe(true));
+  act(() => useConfigStore.setState({ stealthShortcut: "CmdOrCtrl+Alt+H" }));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Alt+H")).toBe(true));
+  expect(shortcuts.has("CmdOrCtrl+Shift+H")).toBe(false);
+});
+
+it("does not register Hide from screen share where the system cannot hide a window (Linux without KDE support)", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+  await mountWindow("launcher");
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.setState({ stealthShortcut: "CmdOrCtrl+Shift+H" }));
+  await new Promise((r) => setTimeout(r, 30));
+  expect(shortcuts.has("CmdOrCtrl+Shift+H")).toBe(false);
+});
+
 describe("capture screen shortcut", () => {
   // Capturing is Windows only: pin the platform so the tests don't follow the host's.
   beforeEach(() => {
@@ -260,10 +294,9 @@ describe("capture screen shortcut", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     act(() => useConfigStore.setState({ stealthShortcut: key }));
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
-    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
     await new Promise((r) => setTimeout(r, 30));
-    await act(async () => { shortcuts.get(key)!({ state: "Pressed" }); });
-    await new Promise((r) => setTimeout(r, 20));
+    // The overlay takes neither: capture yields, and the launcher holds Hide from screen share.
+    expect(shortcuts.has(key)).toBe(false);
     expect(captured()).toBe(false);
   });
 

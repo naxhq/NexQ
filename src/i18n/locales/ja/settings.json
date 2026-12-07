@@ -213,7 +213,7 @@
   "network": {
     "title": "ネットワーク",
     "description": "NexQが、AI、音声認識、翻訳のサービスに接続する方法です。OllamaやLM Studioなどのローカルアプリは、プロキシを使用しません。",
-    "webViewNote": "Web Speech、Azure MAI Streaming、更新のお知らせは、アプリのWebビュー内で実行されます。ここでどのモードを選んでも、Windowsのプロキシ設定にのみ従います。",
+    "webViewNote": "Web Speech、Azure MAI Streaming、更新のお知らせは、アプリのWebビュー内で実行されます。ここでどのモードを選んでも、システムのプロキシ設定にのみ従います。",
     "mode": {
       "label": "プロキシモード",
       "system": "システム",
@@ -428,14 +428,12 @@
     "tagline": "AI会議アシスタント & リアルタイム面接コパイロット",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "ビルド日",
       "developer": "開発者",
       "architecture": "アーキテクチャ",
-      "architectureValue": "x86_64",
       "license": "ライセンス",
       "licenseValue": "MIT"
     },
@@ -467,6 +465,9 @@
       "retryHelp": "ダウンロードを再試行します。",
       "download": "ダウンロード",
       "downloadHelp": "新しいバージョンを今すぐダウンロードします。NexQの終了時、または「新機能」ウィンドウからインストールされます。",
+      "packageInstall": "更新するには、新しい.debまたは.rpmをインストールしてください",
+      "openRelease": "リリースを開く",
+      "openReleaseHelp": "GitHubのリリースページを開きます。新しい.debと.rpmがあります。",
       "skip": {
         "label": "このバージョンをスキップ",
         "action": "このバージョンをスキップ",

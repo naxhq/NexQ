@@ -36,6 +36,7 @@
     "keepTooltip": "自動クリーンアップでは削除されません",
     "trash": {
       "mac": "ゴミ箱",
+      "linux": "ゴミ箱",
       "other": "ごみ箱"
     },
     "count": {

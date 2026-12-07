@@ -374,7 +374,8 @@ describe("CliAgentSettings", () => {
     renderSettings();
     expect(screen.getByText("Beta")).toBeInTheDocument();
     expect(
-      screen.getByText("Uses your own Claude, Antigravity, Codex or OpenCode sign-in on this PC. NexQ never sees your credentials."),
+      // The agents the UI offers (all four in tests; OpenCode is left out on macOS and Linux).
+      screen.getByText("Uses your own Claude, Antigravity, Codex, or OpenCode sign-in on this PC. NexQ never sees your credentials."),
     ).toBeInTheDocument();
     await screen.findByText(/me@example\.com/);
   });

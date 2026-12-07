@@ -12,6 +12,7 @@
 //   "fixed"   a key that cannot be changed (Escape closes the panels).
 
 import i18n from "../i18n";
+import { stealthSupported } from "./stealthSupport";
 import type { HotkeyConfig } from "./types";
 import {
   DEFAULT_HOTKEYS,
@@ -140,7 +141,12 @@ export function isGlobalAction(id: string): id is GlobalActionId {
 }
 
 /** Capturing the screen works on Windows only for now: elsewhere its row and its key do not exist. */
-export function shortcutAvailable(id: ShortcutId, captureSupported = screenCaptureSupported()): boolean {
+export function shortcutAvailable(
+  id: ShortcutId,
+  captureSupported = screenCaptureSupported(),
+  stealthKeySupported = stealthSupported(),
+): boolean {
+  if (id === "stealth") return stealthKeySupported;
   return id !== "capture" || captureSupported;
 }
 
@@ -295,8 +301,8 @@ function comparableKey(key: string, mac: boolean): string {
 }
 
 /** Every key bound right now, with its action (the platform decides whether capture counts). */
-function boundKeys(b: ShortcutBindings, captureSupported: boolean): Array<{ id: ShortcutId; key: string }> {
-  return SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, captureSupported)).map((d) => ({ id: d.id, key: bindingFor(d.id, b) }));
+function boundKeys(b: ShortcutBindings, captureSupported: boolean, stealthKeySupported: boolean): Array<{ id: ShortcutId; key: string }> {
+  return SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, captureSupported, stealthKeySupported)).map((d) => ({ id: d.id, key: bindingFor(d.id, b) }));
 }
 
 /** The keys NexQ keeps for itself (dev log, the editing keys ...) with what each does. */
@@ -315,10 +321,11 @@ export function shortcutConflict(
   b: ShortcutBindings,
   mac = isMacPlatform(),
   captureSupported = screenCaptureSupported(),
+  stealthKeySupported = stealthSupported(),
 ): string | null {
   if (!isValidKey(shortcutDef(id).kind, candidate)) return i18n.t("app:hotkeys.keyCantBeUsed");
   const wanted = comparableKey(candidate, mac);
-  for (const other of boundKeys(b, captureSupported)) {
+  for (const other of boundKeys(b, captureSupported, stealthKeySupported)) {
     if (other.id !== id && other.key && comparableKey(other.key, mac) === wanted) return shortcutName(other.id);
   }
   for (const fixed of fixedKeys()) {
@@ -399,7 +406,8 @@ export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), ca
   claimed.add(comparableKey(CLOSE_PANELS_KEY, mac));
   let result = b;
   for (const id of CLAIM_ORDER) {
-    if (!shortcutAvailable(id, captureSupported)) continue;
+    // Hide-from-share counts as claimed everywhere: support is learned after load, and a clash must not appear then.
+    if (!shortcutAvailable(id, captureSupported, true)) continue;
     const key = bindingFor(id, result);
     const cmp = comparableKey(key, mac);
     if (!claimed.has(cmp)) {

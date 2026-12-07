@@ -1690,6 +1690,8 @@ export interface UpdateInfo {
   version: string;
   body: string | null;
   date: string | null;
+  /** Installed from a .deb or .rpm: it updates by installing the newer package, so the update is only announced. */
+  package_install: boolean;
 }
 
 export interface UpdateDownloadProgress {

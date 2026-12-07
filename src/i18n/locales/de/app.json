@@ -329,7 +329,8 @@
   "config": {
     "cliNotApplied": "Einstellungen für {{agent}} nicht übernommen: {{error}}",
     "aiSettingNotApplied": "Die KI-Einstellung konnte nicht übernommen werden: {{error}}",
-    "exportFolderUnusable": "Dieser Ordner kann nicht für Exporte verwendet werden"
+    "exportFolderUnusable": "Dieser Ordner kann nicht für Exporte verwendet werden",
+    "engineMoved": "Eine Spracherkennung, die auf diesem System nicht läuft, wurde auf Parakeet auf diesem PC umgestellt. Sie können das in den Einstellungen ändern."
   },
   "liveBriefStore": {
     "noMeeting": "Es läuft kein Meeting, also gibt es nichts zu ändern.",

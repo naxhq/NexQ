@@ -63,4 +63,11 @@ describe("preset names in the first-run order", () => {
       expect(names, saved).toContain(saved);
     }
   });
+
+  it("leaves out a preset that needs a speech engine this platform lacks (Web Speech on Linux)", async () => {
+    const { BUILT_IN_PRESETS, presetsOffered } = await import("./presets");
+    expect(presetsOffered(() => true)).toEqual(BUILT_IN_PRESETS);
+    const names = presetsOffered((stt) => stt !== "web_speech").map((p) => p.name);
+    expect(names).toEqual(["Fully Offline", "All Cloud", "Local Only (Parakeet)"]);
+  });
 });

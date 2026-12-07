@@ -791,6 +791,12 @@ select option {
 .ui-measure { max-width: 72ch; }
 .ui-kbd { font-family: inherit; font-size: 0.71875rem; line-height: 1; font-weight: 500; }
 
+/* Native controls (a <select>, a range slider) follow the app's theme, not the OS's. Without this,
+   WebKitGTK on a light GTK theme draws a light select box under the dark theme's light text,
+   so the chosen item can't be read (#226). The class is set on <html> by useTheme. */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
 /* Control surfaces: one step above the page, one more for the chosen item.
    --control-edge reaches 3:1 on the page and card backgrounds (WCAG 1.4.11). */
 :root {

@@ -4,7 +4,7 @@
     "label": "测试版",
     "help": "仍在测试中。它可以使用，但可能还有不完善之处。"
   },
-  "intro": "使用你在此电脑上自己的 Claude、Antigravity、Codex 或 OpenCode 登录。NexQ 永远看不到你的凭据。",
+  "intro": "使用你在此电脑上自己的 {{agents}} 登录。NexQ 永远看不到你的凭据。",
   "tile": {
     "help": "在下方显示 {{name}} 的连接、模型和备用设置。"
   },

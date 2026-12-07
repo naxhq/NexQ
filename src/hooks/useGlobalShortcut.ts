@@ -17,6 +17,7 @@ import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { normalizeAccelerator, screenCaptureSupported } from "../lib/shortcutLabel";
 import { shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
@@ -170,6 +171,7 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
 
 export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  const stealthKeySupported = useStealthSupported();
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const startEndKey = useConfigStore((s) => s.appShortcuts.startEnd);
@@ -202,9 +204,12 @@ export function useGlobalShortcut() {
   // Switch overlay / dashboard: every window holds it, the last to register answers.
   useSystemKey("switchView", switchViewKey, !off.includes("switchView"), pressSwitchView);
 
-  // Stealth mode shortcut (user-configurable). Never takes over a built-in key (e.g. a binding saved before
-  // it was bound): registering it would unregister that action's handler.
-  useSystemKey("stealth", stealthShortcut, !off.includes("stealth") && stealthFree, pressStealth);
+  // Hide from screen share. Held by the launcher only, as Ctrl+M is: two windows registering one key made
+  // one of them fail ("HotKey already registered") on every start, and the launcher lives as long as the app,
+  // hidden or not. Not held where hiding doesn't work (the key would only be taken from other apps), and
+  // never over a built-in key (e.g. a binding saved before it was bound): registering it would unregister
+  // that action's handler. It follows the key chosen in Settings > Hotkeys.
+  useSystemKey("stealth", stealthShortcut, isLauncher && stealthKeySupported && !off.includes("stealth") && stealthFree, pressStealth);
 
   // Assist from any app (Space only works while the overlay has focus). Held only during a meeting, by the
   // overlay window, so the key combination stays free for other apps the rest of the time.

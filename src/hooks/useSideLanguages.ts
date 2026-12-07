@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useLiveAudioConfig } from "../stores/liveAudioConfig";
 import { skipYouStt } from "../lib/audioMode";
 import { onCaptureWarning, onSTTConnectionStatus } from "../lib/events";
 import { SAME_AS_SHARED_LANGUAGE, sideLanguage, type SideLanguageHint } from "../lib/sttLanguages";
@@ -46,7 +47,8 @@ export interface SideLanguages {
 
 export function useSideLanguages(): SideLanguages {
   const t = useT("audio");
-  const config = useConfigStore((s) => s.meetingAudioConfig);
+  // The live setup: in person, the Room is the meeting's microphone (its language notices depend on it).
+  const config = useLiveAudioConfig();
   const sharedLanguage = useConfigStore((s) => s.sttLanguage);
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
   const whisperModel = useConfigStore((s) => s.activeWhisperModel);

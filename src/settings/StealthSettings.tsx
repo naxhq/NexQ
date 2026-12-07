@@ -4,6 +4,7 @@ import { showToast } from "../stores/toastStore";
 import { getStealthSupport } from "../lib/ipc";
 import { providerReadsImages } from "../lib/imageAttachments";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { useT } from "../i18n";
 import { backendTextNow } from "../lib/backendMessage";
@@ -25,6 +26,8 @@ export function StealthSettings() {
   const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   // The capture shortcut doesn't exist where capturing isn't supported: its key stays free there.
   const captureSupported = screenCaptureSupported();
+  // The same for hiding from screen share: no shortcut where it doesn't work (Linux for now).
+  const stealthKeySupported = useStealthSupported();
 
   const [support, setSupport] = useState<StealthSupport | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,7 +70,7 @@ export function StealthSettings() {
       </SettingRow>
 
       {/* The keys for these live on the Hotkeys page: one editor, a link here. */}
-      <ShortcutLinkRow id="stealth" label={t("hotkeys.link.stealthLabel")} />
+      {stealthKeySupported && <ShortcutLinkRow id="stealth" label={t("hotkeys.link.stealthLabel")} />}
       <ShortcutLinkRow id="assistAnyApp" />
       {captureSupported && <ShortcutLinkRow id="capture" note={!canReadImages ? t("hotkeys.capture.noImages") : undefined} />}
 

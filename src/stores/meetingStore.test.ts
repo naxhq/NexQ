@@ -98,3 +98,45 @@ it("a new AI title shows on the running meeting and in the recent list, and only
   expect(useMeetingStore.getState().activeMeeting?.title).toBe("Budget review");
   useMeetingStore.setState({ recentMeetings: [] });
 });
+
+describe("an in-person meeting's room microphone", () => {
+  const you = { role: "You", device_id: "usb-mic", is_input_device: true, stt_provider: "deepgram" } as const;
+  const them = { role: "Them", device_id: "speakers", is_input_device: false, stt_provider: "deepgram" } as const;
+  let savedAudio: unknown;
+
+  beforeEach(async () => {
+    const { useConfigStore } = await import("./configStore");
+    savedAudio = useConfigStore.getState().meetingAudioConfig;
+    useConfigStore.setState({
+      meetingAudioConfig: { you: { ...you }, them: { ...them }, recording_enabled: false, preset_name: null },
+    });
+  });
+
+  afterEach(async () => {
+    const { useConfigStore } = await import("./configStore");
+    useConfigStore.setState({ meetingAudioConfig: savedAudio as never });
+    useMeetingStore.setState({ roomMic: null, audioMode: "online" });
+  });
+
+  const capturedThem = () => JSON.parse(calls.get("start_capture_per_party")?.themConfig as string);
+
+  it("records the room with the microphone picked in the setup dialog, not with what Them hears online", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Workshop", "in_person", "team_meeting", { roomMic: "room-mic" });
+    expect(capturedThem()).toMatchObject({ device_id: "room-mic", is_input_device: true, stt_provider: "deepgram" });
+    expect(useMeetingStore.getState().roomMic).toBe("room-mic");
+    const { useConfigStore } = await import("./configStore");
+    // The saved setup still hears this PC, for the next online call.
+    expect(useConfigStore.getState().meetingAudioConfig?.them).toMatchObject({ device_id: "speakers", is_input_device: false });
+  });
+
+  it("uses the You microphone when none was picked (the shortcut, the tray)", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Workshop", "in_person", "team_meeting");
+    expect(capturedThem()).toMatchObject({ device_id: "usb-mic", is_input_device: true });
+  });
+
+  it("leaves an online meeting's Them on this PC's sound", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting", { roomMic: "room-mic" });
+    expect(capturedThem()).toMatchObject({ device_id: "speakers", is_input_device: false });
+    expect(useMeetingStore.getState().roomMic).toBeNull();
+  });
+});

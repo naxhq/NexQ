@@ -46,16 +46,38 @@ pub struct UpdateInfo {
     pub version: String,
     pub body: Option<String>,
     pub date: Option<String>,
+    /// This copy was installed from a .deb or .rpm: it updates by installing the newer package, so
+    /// the update is only announced, never downloaded.
+    pub package_install: bool,
 }
 
 impl UpdateInfo {
-    fn from_update(update: &Update) -> Self {
+    fn from_update(update: &Update, package_install: bool) -> Self {
         Self {
             version: update.version.clone(),
             body: update.body.clone(),
             date: update.date.map(|d| d.to_string()),
+            package_install,
         }
     }
+}
+
+/// The latest.json entry of the Linux AppImage, the only Linux build that updates itself.
+const APPIMAGE_TARGET: &str = "linux-x86_64-appimage";
+
+/// True for a .deb or .rpm install: Linux, and not running from an AppImage (which sets `APPIMAGE`).
+fn package_install_on(linux: bool, appimage: Option<&OsStr>) -> bool {
+    linux && appimage.is_none_or(|p| p.is_empty())
+}
+
+fn package_install() -> bool {
+    package_install_on(cfg!(target_os = "linux"), std::env::var_os("APPIMAGE").as_deref())
+}
+
+/// Whether this copy updates by installing a newer package (.deb or .rpm) instead of itself.
+#[command]
+pub fn is_package_install() -> bool {
+    package_install()
 }
 
 /// A downloaded update waiting to be installed (on Restart or on quit).
@@ -73,10 +95,17 @@ pub struct PendingUpdate {
 /// The updater with the app's proxy setting (Settings → General → Network):
 /// `system` leaves its own default (environment and OS), `none` is direct, and
 /// `manual` goes through the typed proxy unless the update host is bypassed.
-fn build_updater(app: &AppHandle, installer_arg: Option<&str>) -> tauri_plugin_updater::Result<tauri_plugin_updater::Updater> {
+fn build_updater(
+    app: &AppHandle,
+    installer_arg: Option<&str>,
+    target: Option<&str>,
+) -> tauri_plugin_updater::Result<tauri_plugin_updater::Updater> {
     let mut builder = app.updater_builder();
     if let Some(arg) = installer_arg {
         builder = builder.installer_arg(arg);
+    }
+    if let Some(target) = target {
+        builder = builder.target(target);
     }
     let host = url::Url::parse("https://github.com/").expect("update host");
     builder = match crate::net::updater_choice(&host) {
@@ -91,9 +120,15 @@ fn build_updater(app: &AppHandle, installer_arg: Option<&str>) -> tauri_plugin_u
 ///
 /// Returns `Some(UpdateInfo)` if a newer version is available, or `None` if the
 /// app is already up-to-date.
+///
+/// A .deb or .rpm install has no entry of its own in latest.json, so it reads the release's version
+/// from the AppImage's entry: the person is told a newer version exists and installs the package.
+/// Nothing is downloaded for it (`download_update` refuses).
 #[command]
 pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, UserError> {
-    let updater = build_updater(&app, None).map_err(|e| UserError::because("update.setupFailed", e))?;
+    let package = package_install();
+    let updater = build_updater(&app, None, package.then_some(APPIMAGE_TARGET))
+        .map_err(|e| UserError::because("update.setupFailed", e))?;
 
     let update = match updater.check().await {
         Ok(update) => update,
@@ -104,7 +139,7 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, User
         Err(e) => return Err(UserError::because("update.checkFailed", e)),
     };
 
-    Ok(update.as_ref().map(UpdateInfo::from_update))
+    Ok(update.as_ref().map(|u| UpdateInfo::from_update(u, package)))
 }
 
 /// On Linux only the AppImage updates itself: latest.json has an entry for it and none for a
@@ -145,14 +180,18 @@ pub async fn download_update(
 }
 
 async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<UpdateInfo, UserError> {
-    let updater = build_updater(app, None).map_err(|e| UserError::because("update.setupFailed", e))?;
+    // A package install must not replace its files itself: the package manager owns them.
+    if package_install() {
+        return Err(UserError::new("update.packageInstall"));
+    }
+    let updater = build_updater(app, None, None).map_err(|e| UserError::because("update.setupFailed", e))?;
     let update = match updater.check().await {
         Ok(update) => update,
         Err(e) if no_update_entry_for_this_install(&e) => None,
         Err(e) => return Err(UserError::because("update.checkFailed", e)),
     }
     .ok_or_else(|| UserError::new("update.none"))?;
-    let info = UpdateInfo::from_update(&update);
+    let info = UpdateInfo::from_update(&update, false);
 
     // Already downloaded this version — nothing to do.
     if let Ok(pending) = state.pending_update.lock() {
@@ -200,7 +239,7 @@ async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<Upda
 /// `version` as an [`Update`] whose installer gets [`POST_UPDATE_QUIT_ARG`]
 /// (installer arguments are fixed when the updater is built).
 async fn quit_variant(app: &AppHandle, version: &str) -> Option<Update> {
-    let checked = match build_updater(app, Some(POST_UPDATE_QUIT_ARG)) {
+    let checked = match build_updater(app, Some(POST_UPDATE_QUIT_ARG), None) {
         Ok(updater) => updater.check().await.map_err(|e| e.to_string()),
         Err(e) => Err(e.to_string()),
     };
@@ -415,7 +454,16 @@ fn skipped_version(app: &AppHandle) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_post_update_quit, no_update_entry_for_this_install, quit_action, QuitAction, POST_UPDATE_QUIT_ARG};
+    use super::{is_post_update_quit, no_update_entry_for_this_install, package_install_on, quit_action, QuitAction, POST_UPDATE_QUIT_ARG};
+
+    #[test]
+    fn only_a_linux_copy_outside_an_appimage_is_a_package_install() {
+        use std::ffi::OsStr;
+        assert!(package_install_on(true, None));
+        assert!(package_install_on(true, Some(OsStr::new(""))));
+        assert!(!package_install_on(true, Some(OsStr::new("/home/me/NexQ_3.6.0_amd64.AppImage"))));
+        assert!(!package_install_on(false, None));
+    }
 
     #[test]
     fn a_missing_update_entry_is_only_no_update_on_linux() {

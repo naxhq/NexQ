@@ -18,6 +18,7 @@ import {
   normalizeGlobalOff,
   reconcileBindings,
   recordKey,
+  shortcutAvailable,
   shortcutConflict,
   shortcutLabelOf,
   shortcutParts,
@@ -106,6 +107,13 @@ describe("one conflict check across every kind of key", () => {
   it("the key an action already has is not a conflict with itself", () => {
     expect(shortcutConflict("CmdOrCtrl+M", "startEnd", b, false, true)).toBeNull();
     expect(shortcutConflict("B", "bookmark", b, false, true)).toBeNull();
+  });
+
+  it("where hiding from screen share is unsupported its row is not listed and its key is not a conflict", () => {
+    expect(shortcutAvailable("stealth", true, false)).toBe(false);
+    expect(shortcutAvailable("stealth", true, true)).toBe(true);
+    expect(shortcutConflict("Ctrl+Shift+H", "mode_say", b, false, true, false)).toBeNull();
+    expect(shortcutConflict("Ctrl+Shift+H", "mode_say", b, false, true, true)).toBe("Hide from screen share");
   });
 
   it("a former fixed key is free once its action moves", () => {

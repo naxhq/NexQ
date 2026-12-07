@@ -30,6 +30,8 @@ These shortcuts are registered system-wide and work regardless of which applicat
 | `Ctrl+Shift+Space` | Assist from any app | During a meeting, generates AI Assist without switching to NexQ. Stops an automatic answer that's running |
 | `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, attaches a picture of the screen your mouse is on to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps |
 
+**On Linux with Wayland**, how far global shortcuts reach depends on the desktop. On KDE Plasma and on X11 they work from any app. On GNOME with Wayland they only reach NexQ while an X11 app (one running through XWayland) has focus, not from GNOME's own apps or other Wayland apps, and GNOME may then show a "NexQ is ready" notification instead of bringing the window forward. The meeting shortcuts below work as usual inside the NexQ windows.
+
 ## Meeting Shortcuts
 
 These shortcuts work when a meeting is active and the NexQ window (launcher or overlay) is focused. They do not trigger when typing in input fields, text areas, or dropdowns.

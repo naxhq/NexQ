@@ -75,6 +75,7 @@ import { toggleStealthMode } from "../hooks/useGlobalShortcut";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
 import { useShortcutLabel } from "../hooks/useShortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
 import { useT } from "../i18n";
@@ -361,6 +362,7 @@ export function OverlayView() {
   const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: devLogKey });
   const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const stealthKeys = formatShortcut(stealthShortcut);
+  const stealthAvailable = useStealthSupported();
   const stealthLabel = stealthMode
     ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
     : t("header.stealth.visibleAria", { shortcut: stealthKeys });
@@ -536,13 +538,13 @@ export function OverlayView() {
           <HeaderBtn icon={<Activity className="h-3.5 w-3.5" />} active={logOpen} onClick={() => togglePanel("calllog")} label={t("header.callLog")} tip={<ActionTip name={t("header.callLog")} help={t("header.help.callLog")} />} />
           <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} label={devLogLabel} tip={<ActionTip name={t("header.devLog")} shortcut={devLogKey} help={t("header.help.devLog")} />} />
           </>)}
-          <HeaderBtn
+          {stealthAvailable && <HeaderBtn
             icon={stealthMode ? <ScreenShareOff className="h-3.5 w-3.5" /> : <ScreenShare className="h-3.5 w-3.5" />}
             active={stealthMode}
             onClick={() => { toggleStealthMode().catch(() => {}); }}
             label={stealthLabel}
             tip={<ActionTip name={stealthMode ? t("header.stealth.hiddenName") : t("header.stealth.visibleName")} shortcut={stealthKeys} help={stealthMode ? t("header.help.stealthHidden") : t("header.help.stealthVisible")} />}
-          />
+          />}
           <HeaderBtn
             icon={keepOnTop ? <Pin className="h-3.5 w-3.5" /> : <PinOff className="h-3.5 w-3.5" />}
             active={keepOnTop}

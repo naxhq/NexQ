@@ -682,9 +682,15 @@
     "changeFailedNotRestored": "画面共有での表示を変更できませんでした（{{window}}：{{reason}}）。さらに、次のウィンドウを元に戻せませんでした：{{windows}}。もう一度切り替えるか、NexQを再起動してください。",
     "changeFailedVisible": "画面共有での表示を変更できませんでした（{{window}}：{{reason}}）。NexQは引き続き画面共有に表示されます。",
     "notSupported": "画面共有から隠す機能は、このプラットフォームでは利用できません。",
+    "noteGnome": "GNOMEでは、アプリが画面共有からウィンドウを隠すことはまだできません。画面全体ではなく、1つのウィンドウを共有してください。",
+    "noteHyprland": "Hyprlandでは、設定ファイルにno_screen_shareのウィンドウルールを追加するとNexQを隠せます。トラブルシューティングガイドを参照してください。",
+    "noteKde": "KDE Plasmaでは、KWinがNexQのウィンドウを画面共有、録画、スクリーンショットから除外します。",
+    "noteKdeOld": "KDE Plasma 6.6以降が必要です。",
     "noteMac": "macOS 14以降の一部のレコーダー（ScreenCaptureKit）では、ウィンドウをキャプチャできる場合があります。",
     "noteOther": "このプラットフォームでは利用できません。",
-    "noteWindows": "Windows 10のバージョン2004以降が必要です。"
+    "noteWayland": "お使いのデスクトップでは、アプリが画面共有からウィンドウを隠すことはできません。画面全体ではなく、1つのウィンドウを共有してください。",
+    "noteWindows": "Windows 10のバージョン2004以降が必要です。",
+    "noteX11": "X11では使用できません。X11ではどのアプリも画面全体をキャプチャできるためです。Wayland上のKDE Plasma 6.6以降ではNexQを隠せます。"
   },
   "stt": {
     "autoDetect": {
@@ -796,6 +802,7 @@
     "installFailed": "更新をインストールできませんでした。{{reason}}",
     "none": "利用できる更新はありません。",
     "nothingDownloaded": "インストールできる、ダウンロード済みの更新はありません。",
+    "packageInstall": "このNexQはパッケージからインストールされています。更新するには、新しい.debまたは.rpmをインストールしてください。",
     "savingRecording": "NexQは最後の録音をまだ保存しています。しばらく待ってから、もう一度お試しください。",
     "setupFailed": "更新の確認を開始できませんでした。{{reason}}"
   },
