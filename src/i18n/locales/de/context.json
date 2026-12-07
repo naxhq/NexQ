@@ -154,7 +154,9 @@
         "plural": "Präferenzen"
       }
     },
-    "unsupported": "Im Transkript nicht gefunden",
+    "unsupported": "Das ließ sich dem Transkript nicht zuordnen. Bitte prüfen Sie es vor dem Speichern.",
+    "unsupportedHelp": "Keine Stelle im Transkript passt genau zu diesem Vorschlag.",
+    "unsupportedAbout": "diese Warnung",
     "forgottenMeanwhile": "Dies wurde in der Zwischenzeit vergessen und deshalb nicht erneut gespeichert.",
     "form": {
       "kind": "Art",

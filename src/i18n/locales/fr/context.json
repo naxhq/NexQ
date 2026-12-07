@@ -163,7 +163,9 @@
         "plural": "Préférences"
       }
     },
-    "unsupported": "Introuvable dans la transcription",
+    "unsupported": "Impossible de relier ceci à la transcription. Vérifiez-le avant d'enregistrer.",
+    "unsupportedHelp": "Aucun passage de la transcription ne correspond de près à cette suggestion.",
+    "unsupportedAbout": "cet avertissement",
     "forgottenMeanwhile": "Cet élément a été oublié entre-temps et n'a donc pas été enregistré à nouveau.",
     "form": {
       "kind": "Type",

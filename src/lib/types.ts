@@ -2662,7 +2662,7 @@ export interface MemoryAutoRun {
 }
 
 export interface MemoryItem {
-  /** A suggestion the transcript does not support: shown as "Not found in the transcript". */
+  /** A suggestion the transcript does not support: shown as "Couldn't match this to the transcript". */
   unsupported?: boolean;
   id: string;
   workspace_id: string;

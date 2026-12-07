@@ -206,7 +206,8 @@ describe("MemorySection", () => {
     render(<MemorySection workspaceId="acme" />);
     const tray = await screen.findByRole("group", { name: "Suggestions" });
     expect(within(tray).getByText("2 suggestions from Hiring panel")).toBeInTheDocument();
-    expect(within(tray).getByRole("note")).toHaveTextContent("Not found in the transcript");
+    expect(within(tray).getByRole("note")).toHaveTextContent("Couldn't match this to the transcript. Check it before saving.");
+    expect(within(within(tray).getByRole("note")).getByRole("button", { name: "About this warning" })).toBeInTheDocument();
     const all = within(tray).getByRole("button", { name: /Save all reviewed/ });
     expect(all).toBeDisabled();
     await userEvent.click(within(tray).getByRole("checkbox", { name: "Reviewed: Offer sent" }));

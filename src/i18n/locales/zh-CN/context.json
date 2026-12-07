@@ -145,7 +145,9 @@
         "plural": "偏好"
       }
     },
-    "unsupported": "转录文本中未找到",
+    "unsupported": "无法与转录文本匹配。保存前请先检查。",
+    "unsupportedHelp": "转录文本中没有与此建议高度吻合的部分。",
+    "unsupportedAbout": "此警告",
     "forgottenMeanwhile": "它在此期间已被忘记，所以没有再次保存。",
     "form": {
       "kind": "类型",

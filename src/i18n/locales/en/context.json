@@ -154,7 +154,9 @@
         "plural": "Preferences"
       }
     },
-    "unsupported": "Not found in the transcript",
+    "unsupported": "Couldn't match this to the transcript. Check it before saving.",
+    "unsupportedHelp": "No part of the transcript closely matches this suggestion.",
+    "unsupportedAbout": "this warning",
     "forgottenMeanwhile": "This was forgotten in the meantime, so it was not saved again.",
     "form": {
       "kind": "Kind",
