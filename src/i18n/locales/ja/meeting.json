@@ -344,7 +344,7 @@
       "title": "この会議で誰が話しましたか?",
       "description": "NexQ は各声を、名前を付けた人と照合しました。「名前を保存」を押すまで何も変わりません。",
       "empty": "この録音には声が見つかりませんでした。",
-      "counts": "認識済み{{recognized}}、新しい声{{fresh}}、要確認{{check}}",
+      "counts": "認識済み: {{recognized}} · 新しい声: {{fresh}} · 要確認: {{check}}",
       "colSpeaker": "話者",
       "colWho": "誰ですか?",
       "apply": "{{name}}の変更を適用",

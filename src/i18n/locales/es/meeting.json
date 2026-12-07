@@ -358,7 +358,7 @@
       "title": "¿Quién habló en esta reunión?",
       "description": "NexQ comparó cada voz con las personas a las que has puesto nombre. No cambia nada hasta que pulses «Guardar nombres».",
       "empty": "No se encontró ninguna voz en esta grabación.",
-      "counts": "{{recognized}} reconocidos, {{fresh}} voces nuevas, {{check}} por revisar",
+      "counts": "Reconocidos: {{recognized}} · Voces nuevas: {{fresh}} · Por revisar: {{check}}",
       "colSpeaker": "Hablante",
       "colWho": "¿Quién es?",
       "apply": "Aplicar el cambio para {{name}}",

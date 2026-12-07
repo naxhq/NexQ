@@ -7,6 +7,7 @@
 //   &rec=0             the meeting has no recording
 //   &recognize=fail    the run fails while reading voices (Retry starts it again)
 //   &recognize=slow    each step takes three times as long
+//   &many=1            the review has 33 speakers of every status (scrolling, sticky header and footer, long names)
 // Dev builds only: main.tsx loads sweepInstall behind import.meta.env.DEV, so none of this reaches a release.
 
 type Json = Record<string, unknown>;
@@ -65,6 +66,27 @@ function speakerRow(v: Voice, over: Json): Json {
   };
 }
 
+/** Twenty-two more speakers, of every status, some with very long names (the `many` flag). */
+function manyMore(): Json[] {
+  const people = ["p-marcus", "p-priya", "p-elena", "p-hannah", "p-tom"];
+  const names = ["Speaker", "Christopher van der Westhuizen-Oyelaran", "Speaker", "Dr. Maria Fernanda Gonzalez-Villanueva", "Speaker"];
+  const rows: Json[] = [];
+  for (let k = 11; k <= 32; k++) {
+    const pick = names[k % names.length];
+    const voice: Voice = { tag: `S${k}`, name: pick === "Speaker" ? `Speaker ${k}` : pick, color: `hsl(${(k * 47) % 360} 70% 55%)`, talkMin: Math.max(0.3, 2 - k * 0.05), words: 60 };
+    const person = people[k % people.length];
+    switch (k % 6) {
+      case 0: rows.push(speakerRow(voice, { status: "clear", candidates: [cand(person, 70 + (k % 25))] })); break;
+      case 1: rows.push(speakerRow(voice, { status: "close", candidates: [cand(person, 80), cand(people[(k + 1) % people.length], 77)] })); break;
+      case 2: rows.push(speakerRow(voice, { status: "none" })); break;
+      case 3: rows.push(speakerRow(voice, { status: "no_voice", clip: null, reason: { code: "speakers.noVoice.tooLittle", params: { seconds: 3 } } })); break;
+      case 4: rows.push(speakerRow(voice, { status: "confirmed", person_id: person, candidates: [cand(person, 92)] })); break;
+      default: rows.push(speakerRow(voice, { status: "clear", candidates: [cand(person, 88)] }));
+    }
+  }
+  return rows;
+}
+
 function review(): Json {
   const v = (tag: string) => VOICES.find((x) => x.tag === tag)!;
   const speakers: Json[] = [
@@ -80,6 +102,7 @@ function review(): Json {
     speakerRow(v("S10"), { status: "confirmed", person_id: "p-alexandria", candidates: [cand("p-alexandria", 89)] }),
     { speaker_id: "you", label: "You", color: "#4f8cff", talk_ms: Math.round(5.9 * MIN), person_id: "p-you", status: "you", reason: null, candidates: [], name_matches: [], clip: { start_ms: 30_000, end_ms: 36_000 } },
   ];
+  if (new URLSearchParams(window.location.search).get("many") === "1") speakers.push(...manyMore());
   speakers.sort((a, b) => (b.talk_ms as number) - (a.talk_ms as number));
   return { meeting_id: MEETING_ID, speakers, same_voice: [{ a: "them:S7", b: "them:S8", score: 0.83 }] };
 }

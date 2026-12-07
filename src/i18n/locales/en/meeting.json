@@ -351,7 +351,7 @@
       "title": "Who spoke in this meeting?",
       "description": "NexQ compared each voice with the people you have named. Nothing changes until you press Save names.",
       "empty": "No voices were found in this recording.",
-      "counts": "{{recognized}} recognized, {{fresh}} new voices, {{check}} to check",
+      "counts": "Recognized: {{recognized}} · New voices: {{fresh}} · To check: {{check}}",
       "colSpeaker": "Speaker",
       "colWho": "Who is it?",
       "apply": "Apply the change for {{name}}",

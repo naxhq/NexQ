@@ -351,7 +351,7 @@
       "title": "Wer hat in diesem Meeting gesprochen?",
       "description": "NexQ hat jede Stimme mit den Personen verglichen, die Sie benannt haben. Es ändert sich nichts, bis Sie auf „Namen speichern“ klicken.",
       "empty": "In dieser Aufnahme wurden keine Stimmen gefunden.",
-      "counts": "{{recognized}} erkannt, {{fresh}} neue Stimmen, {{check}} zu prüfen",
+      "counts": "Erkannt: {{recognized}} · Neue Stimmen: {{fresh}} · Zu prüfen: {{check}}",
       "colSpeaker": "Sprecher",
       "colWho": "Wer ist es?",
       "apply": "Änderung für {{name}} übernehmen",

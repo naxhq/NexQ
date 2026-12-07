@@ -358,7 +358,7 @@
       "title": "Qui a parlé dans cette réunion ?",
       "description": "NexQ a comparé chaque voix avec les personnes que tu as nommées. Rien ne change tant que tu n'appuies pas sur « Enregistrer les noms ».",
       "empty": "Aucune voix n'a été trouvée dans cet enregistrement.",
-      "counts": "{{recognized}} reconnus, {{fresh}} nouvelles voix, {{check}} à vérifier",
+      "counts": "Reconnus : {{recognized}} · Nouvelles voix : {{fresh}} · À vérifier : {{check}}",
       "colSpeaker": "Intervenant",
       "colWho": "Qui est-ce ?",
       "apply": "Appliquer le changement pour {{name}}",

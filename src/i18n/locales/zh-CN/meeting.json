@@ -344,7 +344,7 @@
       "title": "这场会议里谁说过话？",
       "description": "NexQ 已将每个声音与你命名过的人比对。在你点击“保存名称”之前不会有任何改动。",
       "empty": "这段录音中没有找到声音。",
-      "counts": "已识别 {{recognized}}，新声音 {{fresh}}，待确认 {{check}}",
+      "counts": "已识别：{{recognized}} · 新声音：{{fresh}} · 待确认：{{check}}",
       "colSpeaker": "说话人",
       "colWho": "是谁？",
       "apply": "应用对 {{name}} 的更改",

@@ -95,7 +95,7 @@ describe("the review, row by row", () => {
   it("is a dialog titled 'Who spoke in this meeting?' with the counts and a row for each speaker", async () => {
     await open();
     expect(screen.getByRole("dialog", { name: "Who spoke in this meeting?" })).toBeInTheDocument();
-    expect(screen.getByTestId("review-counts")).toHaveTextContent("5 recognized, 2 new voices, 1 to check");
+    expect(screen.getByTestId("review-counts")).toHaveTextContent("Recognized: 5 · New voices: 2 · To check: 1");
     // The confirmed one is in the collapsed group, so it is not a row yet.
     expect(screen.getAllByRole("listitem").map((li) => li.getAttribute("data-status"))).toEqual(["you", "clear", "close", "none", "none", "clear", "clear", "no_voice"]);
   });
