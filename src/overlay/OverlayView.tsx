@@ -346,10 +346,10 @@ export function OverlayView() {
   const devLogKey = useShortcutLabel("devLog");
   const moreItems: MenuItemSpec[] = [
     { id: "focus", label: focusTooltip(mode), onSelect: cycleLayout },
-    { id: "stats", label: t("header.menu.stats"), hint: <Kbd>{statsKey}</Kbd>, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
-    { id: "bookmarks", label: t("header.menu.bookmarks"), hint: <Kbd>{bookmarksKey}</Kbd>, checked: bookmarksOpen, onSelect: () => togglePanel("bookmarks") },
+    { id: "stats", label: t("header.menu.stats"), hint: statsKey ? <Kbd>{statsKey}</Kbd> : undefined, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
+    { id: "bookmarks", label: t("header.menu.bookmarks"), hint: bookmarksKey ? <Kbd>{bookmarksKey}</Kbd> : undefined, checked: bookmarksOpen, onSelect: () => togglePanel("bookmarks") },
     { id: "calllog", label: t("header.menu.callLog"), checked: logOpen, onSelect: () => togglePanel("calllog") },
-    { id: "devlog", label: t("header.menu.devLog"), hint: <Kbd>{devLogKey}</Kbd>, checked: devLogOpen, onSelect: () => togglePanel("devlog") },
+    { id: "devlog", label: t("header.menu.devLog"), hint: devLogKey ? <Kbd>{devLogKey}</Kbd> : undefined, checked: devLogOpen, onSelect: () => togglePanel("devlog") },
     { id: "opacity", label: t("header.menu.transparency", { percent: opacityPercent }), separatorBefore: true, onSelect: cycleOpacity },
   ];
 
@@ -357,9 +357,11 @@ export function OverlayView() {
   const muteYouLabel = mutedYou ? t("header.unmuteYou") : t("header.muteYou");
   const muteThemLabel = mutedThem ? t("header.unmuteThem") : t("header.muteThem");
   const muteKey = useShortcutLabel("mute");
-  const statsLabel = t("header.withKey", { name: t("header.stats"), key: statsKey });
-  const bookmarksLabel = t("header.withKey", { name: t("header.bookmarks"), key: bookmarksKey });
-  const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: devLogKey });
+  // An action with no key (it lost a clash in Settings > Hotkeys) is named without one.
+  const nameWithKey = (name: string, key: string) => (key ? t("header.withKey", { name, key }) : name);
+  const statsLabel = nameWithKey(t("header.stats"), statsKey);
+  const bookmarksLabel = nameWithKey(t("header.bookmarks"), bookmarksKey);
+  const devLogLabel = nameWithKey(t("header.devLog"), devLogKey);
   const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const stealthKeys = formatShortcut(stealthShortcut);
   const stealthAvailable = useStealthSupported();

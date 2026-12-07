@@ -53,6 +53,7 @@
     "resetDone": "Atajos restablecidos a sus valores predeterminados",
     "pressFor": "Pulsa una tecla para {{action}}. Esc cancela.",
     "pressKey": "Pulsa una tecla…",
+    "notSet": "Sin asignar",
     "changeFor": "Cambiar el atajo de {{action}}, actualmente {{keys}}",
     "cancel": "Cancelar",
     "switchAria": "{{action}}: funciona en todas las aplicaciones",

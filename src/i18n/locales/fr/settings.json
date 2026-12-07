@@ -53,6 +53,7 @@
     "resetDone": "Raccourcis clavier rétablis par défaut",
     "pressFor": "Appuyez sur une touche pour {{action}}. Esc annule.",
     "pressKey": "Appuyez sur une touche…",
+    "notSet": "Non défini",
     "changeFor": "Changer le raccourci clavier de {{action}}, actuellement {{keys}}",
     "cancel": "Annuler",
     "switchAria": "{{action}} : fonctionne dans toutes les applications",

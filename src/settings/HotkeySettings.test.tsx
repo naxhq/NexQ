@@ -508,9 +508,34 @@ it("a saved config where two actions share a key keeps the first and sends the o
   saved.set("hotkeys", { mode_say: "B" });
   const store = await mount();
   await act(async () => { await store.getState().loadConfig(); });
-  // startEnd claims first; switchView then clashes and falls back to its own default... which is the same key,
-  // so the choices are dropped altogether and nothing is ever bound twice.
+  // startEnd claims first; switchView then clashes and its own default is that same key, so only switchView
+  // has no key. Nothing is bound twice and nothing else is reset.
   const app = store.getState().appShortcuts;
-  expect(app.startEnd === app.switchView).toBe(false);
+  expect(app.startEnd).toBe("CmdOrCtrl+B");
+  expect(app.switchView).toBe("");
   expect(store.getState().hotkeys.mode_say === app.bookmark).toBe(false);
+});
+
+it("an action with no key reads Not set, can be set by clicking it, and has a reset", async () => {
+  saved.set("appShortcuts", { startEnd: "CmdOrCtrl+B" }); // switchView loses its key to it on load
+  const store = await mount();
+  await act(async () => { await store.getState().loadConfig(); });
+  expect(store.getState().appShortcuts.switchView).toBe("");
+
+  const unset = row("Switch between overlay and dashboard");
+  expect(unset.textContent).toBe("Not set");
+  expect(unset.getAttribute("aria-label")).toBe("Change hotkey for Switch between overlay and dashboard, currently Not set");
+  expect(unset.querySelectorAll("kbd")).toHaveLength(0); // no empty key cap
+  // The reset brings the default back, when it is free.
+  expect(screen.getByRole("button", { name: /^Reset Switch between overlay and dashboard to / })).toBeTruthy();
+  // Not set rows are found by that text too.
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "not set" } });
+  expect(maybeRow("Switch between overlay and dashboard")).toBeTruthy();
+  expect(maybeRow("Add bookmark")).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+
+  // Clicking it starts recording and a new key is saved.
+  await record("Switch between overlay and dashboard", { code: "KeyJ", key: "j", ctrlKey: true, shiftKey: true });
+  expect(store.getState().appShortcuts.switchView).toBe("CmdOrCtrl+Shift+J");
+  expect(maybeRow("Switch between overlay and dashboard")!.textContent).not.toBe("Not set");
 });

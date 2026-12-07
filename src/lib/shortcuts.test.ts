@@ -153,7 +153,11 @@ describe("loading a config saved before these keys could be changed", () => {
     expect(normalizeAppShortcuts(null)).toEqual(DEFAULT_APP_SHORTCUTS);
     expect(normalizeAppShortcuts("junk")).toEqual(DEFAULT_APP_SHORTCUTS);
     expect(normalizeGlobalKey(undefined, DEFAULT_STEALTH_SHORTCUT)).toBe("CmdOrCtrl+Shift+H");
-    expect(normalizeGlobalKey("", DEFAULT_ASSIST_SHORTCUT)).toBe("CmdOrCtrl+Shift+Space");
+    expect(normalizeGlobalKey("nonsense", DEFAULT_ASSIST_SHORTCUT)).toBe("CmdOrCtrl+Shift+Space");
+    expect(normalizeGlobalKey(5, DEFAULT_ASSIST_SHORTCUT)).toBe("CmdOrCtrl+Shift+Space");
+    // Saved as no key (it lost a clash): stays no key.
+    expect(normalizeGlobalKey("", DEFAULT_ASSIST_SHORTCUT)).toBe("");
+    expect(normalizeAppShortcuts({ bookmark: "", startEnd: "", devLog: "" })).toEqual({ ...DEFAULT_APP_SHORTCUTS, bookmark: "", startEnd: "", devLog: "" });
     expect(normalizeGlobalKey("Ctrl+Alt+7", DEFAULT_CAPTURE_SHORTCUT)).toBe("Ctrl+Alt+7");
     expect(normalizeGlobalOff(undefined)).toEqual([]);
     expect(reconcileBindings(defaultBindings(), false, true)).toEqual(defaultBindings());
@@ -184,6 +188,52 @@ describe("loading a config saved before these keys could be changed", () => {
     const overlayClash = reconcileBindings({ ...b, hotkeys: { ...b.hotkeys, mode_say: "B" } }, false, true);
     expect(overlayClash.app.bookmark).toBe("B");
     expect(overlayClash.hotkeys.mode_say).toBe(DEFAULT_HOTKEYS.mode_say);
+  });
+
+  it("the repro: Hide from screen share and Assist on one key loses only Assist's key", () => {
+    const custom = withBinding(withBinding(defaultBindings(), "bookmark", "J"), "mode_say", "Q");
+    const b = { ...custom, stealth: "CmdOrCtrl+Shift+Space", assist: "CmdOrCtrl+Shift+Space", capture: "Ctrl+Alt+7" };
+    const fixed = reconcileBindings(b, false, true);
+    expect(fixed).toEqual({ ...b, assist: "" });
+  });
+
+  it("a clash whose default is free gives that default; one whose default is taken leaves the action with no key", () => {
+    const b = defaultBindings();
+    // Capture on Hide from screen share's key: its own default is free.
+    expect(reconcileBindings({ ...b, capture: DEFAULT_STEALTH_SHORTCUT }, false, true).capture).toBe(DEFAULT_CAPTURE_SHORTCUT);
+    // Two in-app keys whose own defaults are held by another action: both lose their key, nothing else moves.
+    const taken = {
+      ...b,
+      hotkeys: { ...b.hotkeys, mode_say: "3", mode_followup: "3" }, // Follow-up's default is the key What to Say holds
+      app: { ...b.app, mute: "N", notes: "N" }, // Notes' default is the key Mute holds
+    };
+    const fixed = reconcileBindings(taken, false, true);
+    expect(fixed.hotkeys).toEqual({ ...b.hotkeys, mode_say: "3", mode_followup: "" });
+    expect(fixed.app).toEqual({ ...b.app, mute: "N", notes: "" });
+    expect(fixed.stealth).toBe(b.stealth);
+    expect(fixed.assist).toBe(b.assist);
+  });
+
+  it("a window key's default taken by the key that holds it: the clashing action has none, every other key stays", () => {
+    // Assist and capture both on Ctrl+Shift+O (a window key), and Hide from screen share on the capture default.
+    const b = { ...defaultBindings(), assist: "Ctrl+Shift+O", capture: "Ctrl+Shift+O", stealth: DEFAULT_CAPTURE_SHORTCUT };
+    const fixed = reconcileBindings(b, false, true);
+    expect(fixed.app.workspaceSwitcher).toBe("Ctrl+Shift+O");
+    expect(fixed.stealth).toBe(DEFAULT_CAPTURE_SHORTCUT);
+    expect(fixed.assist).toBe(DEFAULT_ASSIST_SHORTCUT);
+    expect(fixed.capture).toBe(""); // the default is Hide from screen share's key now
+    expect(fixed.app).toEqual(b.app);
+    expect(fixed.hotkeys).toEqual(b.hotkeys);
+  });
+
+  it("an unset key neither claims a key nor clashes with another unset one", () => {
+    const b = { ...defaultBindings(), assist: "", capture: "" };
+    expect(reconcileBindings(b, false, true)).toEqual(b);
+  });
+
+  it("an unset key reads as no parts and no text", () => {
+    expect(shortcutParts("global", "")).toEqual([]);
+    expect(shortcutLabelOf("overlay", "")).toBe("");
   });
 
   it("an overlay key moved off its letter lets an in-app key use that letter on the next load", () => {

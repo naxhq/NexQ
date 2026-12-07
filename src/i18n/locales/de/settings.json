@@ -53,6 +53,7 @@
     "resetDone": "Hotkeys auf Standard zurückgesetzt",
     "pressFor": "Drücken Sie eine Taste für {{action}}. Esc bricht ab.",
     "pressKey": "Taste drücken…",
+    "notSet": "Nicht festgelegt",
     "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
     "cancel": "Abbrechen",
     "switchAria": "{{action}}: gilt in jeder App",

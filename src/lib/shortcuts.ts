@@ -273,6 +273,7 @@ const MAC_HOTKEY_SYMBOLS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥", Sh
 
 /** A key as the chips of its cap: ["Ctrl", "Shift", "H"], or ["⌘", "⇧", "H"] on a Mac. */
 export function shortcutParts(kind: ShortcutKind, key: string, mac = isMacPlatform()): string[] {
+  if (!key) return []; // no key set
   if (kind === "global") {
     const text = formatShortcut(key, mac);
     return mac ? [...text] : text.split("+");
@@ -338,22 +339,27 @@ export function shortcutConflict(
 // Loading what was saved
 // ---------------------------------------------------------------------------
 
-/** `appShortcuts` as saved (any shape, e.g. none at all in an old config) to a full set: a bad entry gets its default. */
+/**
+ * `appShortcuts` as saved (any shape, e.g. none at all in an old config) to a full set: a bad entry gets its
+ * default. An entry saved as "" stays "": that action has no key (it lost a clash, see `reconcileBindings`).
+ */
 export function normalizeAppShortcuts(saved: unknown): AppShortcuts {
   const source = saved && typeof saved === "object" ? (saved as Record<string, unknown>) : {};
   const result = { ...DEFAULT_APP_SHORTCUTS };
   for (const id of Object.keys(DEFAULT_APP_SHORTCUTS) as Array<keyof AppShortcuts>) {
     const value = source[id];
     const kind = shortcutDef(id).kind;
-    if (kind === "global" && isValidAccelerator(value)) result[id] = value;
+    if (value === "") result[id] = "";
+    else if (kind === "global" && isValidAccelerator(value)) result[id] = value;
     else if (kind === "overlay") result[id] = canonicalOverlayKey(value) ?? DEFAULT_APP_SHORTCUTS[id];
     else if (kind === "chord") result[id] = canonicalChord(value) ?? DEFAULT_APP_SHORTCUTS[id];
   }
   return result;
 }
 
-/** A saved global key (stealth, assist, capture): itself when usable, else its default. */
+/** A saved global key (stealth, assist, capture): itself when usable, "" when saved as no key, else its default. */
 export function normalizeGlobalKey(saved: unknown, fallback: string): string {
+  if (saved === "") return "";
   return isValidAccelerator(saved) ? saved : fallback;
 }
 
@@ -375,7 +381,7 @@ export function normalizeGlobalOff(saved: unknown): GlobalActionId[] {
   return out;
 }
 
-/** Order in which a clash is settled: the first to claim a key keeps it, the later one goes back to its default. */
+/** Order in which a clash is settled: the first to claim a key keeps it; the later one loses it (see `reconcileBindings`). */
 const CLAIM_ORDER: readonly ShortcutId[] = [
   // The window keys first: they were keys NexQ kept for itself before they could be changed.
   "workspaceSwitcher",
@@ -398,8 +404,9 @@ const CLAIM_ORDER: readonly ShortcutId[] = [
 
 /**
  * The bindings as loaded (every entry already usable on its own) made free of clashes with each other
- * and with the keys NexQ keeps. The one that claims a key first keeps it; a later one goes back to its
- * default. If a default is still taken the person's choices are dropped altogether.
+ * and with the keys NexQ keeps. The one that claims a key first keeps it. A later one that wants the same
+ * key goes back to its default, or, when that is taken too, has no key (""): it is then not registered and
+ * the Hotkeys page shows it as not set. Only the clashing action changes; nothing else is ever reset.
  */
 export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), captureSupported = screenCaptureSupported()): ShortcutBindings {
   const claimed = new Set(fixedKeys().map((f) => comparableKey(f.key, mac)));
@@ -409,6 +416,7 @@ export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), ca
     // Hide-from-share counts as claimed everywhere: support is learned after load, and a clash must not appear then.
     if (!shortcutAvailable(id, captureSupported, true)) continue;
     const key = bindingFor(id, result);
+    if (!key) continue; // no key: nothing to claim, nothing to clash with
     const cmp = comparableKey(key, mac);
     if (!claimed.has(cmp)) {
       claimed.add(cmp);
@@ -416,7 +424,10 @@ export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), ca
     }
     const fallback = defaultKeyFor(id);
     const fallbackCmp = comparableKey(fallback, mac);
-    if (claimed.has(fallbackCmp)) return defaultBindings();
+    if (claimed.has(fallbackCmp)) {
+      result = withBinding(result, id, "");
+      continue;
+    }
     result = withBinding(result, id, fallback);
     claimed.add(fallbackCmp);
   }

@@ -1,12 +1,14 @@
 import { useConfigStore } from "../stores/configStore";
-import { bindingFor, defaultKeyFor, shortcutDef, shortcutLabelOf, shortcutParts, type ShortcutId } from "../lib/shortcuts";
+import { bindingFor, shortcutDef, shortcutLabelOf, shortcutParts, type ShortcutId } from "../lib/shortcuts";
 
-/** The saved key of an action (its default when nothing is saved), following Settings > Hotkeys. */
+/**
+ * The key an action has now, following Settings > Hotkeys. "" when it has none (it lost a clash): a hint then
+ * shows nothing, rather than a key that would do nothing.
+ */
 function useShortcutKey(id: ShortcutId): string {
-  return useConfigStore((s) => {
-    const own = bindingFor(id, { hotkeys: s.hotkeys, app: s.appShortcuts, stealth: s.stealthShortcut, assist: s.assistShortcut, capture: s.captureShortcut });
-    return own || defaultKeyFor(id);
-  });
+  return useConfigStore((s) =>
+    bindingFor(id, { hotkeys: s.hotkeys, app: s.appShortcuts, stealth: s.stealthShortcut, assist: s.assistShortcut, capture: s.captureShortcut }),
+  );
 }
 
 /**

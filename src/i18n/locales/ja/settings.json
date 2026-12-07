@@ -53,6 +53,7 @@
     "resetDone": "ホットキーを既定に戻しました",
     "pressFor": "{{action}}のキーを押してください。Escキーでキャンセルします。",
     "pressKey": "キーを押してください…",
+    "notSet": "未設定",
     "changeFor": "{{action}}のホットキーを変更（現在：{{keys}}）",
     "cancel": "キャンセル",
     "switchAria": "{{action}}：すべてのアプリで有効",
