@@ -826,6 +826,12 @@ select option {
 }
 .ui-pop-in { animation: ui-pop-in 160ms var(--ui-ease) both; }
 .ui-fade-in { animation: ui-fade-in 140ms var(--ui-ease) both; }
+@keyframes ui-list-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* An item that joins a list (a search result, a new row): a short rise. The global reduced-motion rule removes it. */
+.ui-list-in { animation: ui-list-in 180ms var(--ui-ease) both; }
 .ui-sheet-in-right { animation: ui-sheet-in-right 240ms var(--ui-ease) both; }
 .ui-sheet-in-left { animation: ui-sheet-in-left 240ms var(--ui-ease) both; }
 

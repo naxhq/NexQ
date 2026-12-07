@@ -11,6 +11,8 @@
 //   &you=mic2                 You on the USB microphone instead of the default one
 //   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
 
+import { stubForgetEveryone, stubForgetPerson, stubListPeople, stubMergePeople, stubPersonMeetings, stubRenamePerson } from "./sweepPeople";
+
 type Json = Record<string, unknown>;
 type Internals = {
   invoke: (cmd: string, args?: Json) => Promise<unknown>;
@@ -210,6 +212,18 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
       return JSON.stringify(SWEEP_MEETINGS);
     case "get_meeting":
       return JSON.stringify(sweepMeeting(args.meetingId as string));
+    case "list_people":
+      return stubListPeople();
+    case "list_person_meetings":
+      return stubPersonMeetings(args.personId as string);
+    case "rename_person":
+      return stubRenamePerson(args.personId as string, args.name as string);
+    case "merge_people":
+      return stubMergePeople(args.from as string, args.into as string);
+    case "forget_person":
+      return stubForgetPerson(args.personId as string);
+    case "forget_everyone":
+      return stubForgetEveryone();
     case "list_workspaces":
       return WORKSPACES;
     case "get_workspaces_status":
