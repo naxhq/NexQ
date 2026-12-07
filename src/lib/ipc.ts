@@ -1156,6 +1156,11 @@ export async function setStealthMode(enabled: boolean): Promise<void> {
   return invoke("set_stealth_mode", { enabled });
 }
 
+/** Keep NexQ on top: put the meeting window and the dashboard above other apps, or not (see lib/keepOnTop.ts). */
+export async function setKeepOnTop(mode: "meeting" | "all" | "off"): Promise<void> {
+  return invoke("set_keep_on_top", { mode });
+}
+
 /** Meeting detection: apply the user's settings in the backend detector. */
 export async function setMeetingDetectionConfig(config: MeetingDetectionConfig): Promise<void> {
   return invoke("set_meeting_detection_config", { config });

@@ -95,6 +95,8 @@ use commands::model_commands;
 use commands::screen_capture_commands;
 // == MODULE COMMANDS: stealth ==
 use commands::stealth_commands;
+// == MODULE COMMANDS: keep on top ==
+use commands::keep_on_top_commands;
 // == MODULE COMMANDS: gemini cache ==
 use commands::gemini_cache_commands;
 // == MODULE COMMANDS: rag ==
@@ -978,6 +980,8 @@ pub fn run() {
             // == COMMANDS: stealth ==
             stealth_commands::set_stealth_mode,
             stealth_commands::get_stealth_support,
+            // == COMMANDS: keep on top ==
+            keep_on_top_commands::set_keep_on_top,
             log_commands::get_log_info,
             log_commands::set_verbose_logging,
             log_commands::open_log_folder,

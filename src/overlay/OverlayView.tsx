@@ -67,9 +67,12 @@ import {
   Eye,
   ScreenShare,
   ScreenShareOff,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { Kbd, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
+import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
@@ -351,6 +354,7 @@ export function OverlayView() {
   const statsLabel = t("header.withKey", { name: t("header.stats"), key: "S" });
   const bookmarksLabel = t("header.withKey", { name: t("header.bookmarks"), key: "K" });
   const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: "Ctrl+Shift+L" });
+  const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const stealthKeys = formatShortcut(stealthShortcut);
   const stealthLabel = stealthMode
     ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
@@ -533,6 +537,13 @@ export function OverlayView() {
             onClick={() => { toggleStealthMode().catch(() => {}); }}
             label={stealthLabel}
             tip={<ActionTip name={stealthMode ? t("header.stealth.hiddenName") : t("header.stealth.visibleName")} shortcut={stealthKeys} help={stealthMode ? t("header.help.stealthHidden") : t("header.help.stealthVisible")} />}
+          />
+          <HeaderBtn
+            icon={keepOnTop ? <Pin className="h-3.5 w-3.5" /> : <PinOff className="h-3.5 w-3.5" />}
+            active={keepOnTop}
+            onClick={toggleKeepOnTop}
+            label={keepOnTop ? t("header.keepOnTop.onAria") : t("header.keepOnTop.offAria")}
+            tip={<ActionTip name={keepOnTop ? t("header.keepOnTop.onName") : t("header.keepOnTop.offName")} help={keepOnTop ? t("header.help.keepOnTopOn") : t("header.help.keepOnTopOff")} />}
           />
           {!compactHeader && <HeaderBtn icon={<Eye className="h-3.5 w-3.5" />} onClick={cycleOpacity} label={t("header.transparency.aria", { percent: opacityPercent })} tip={<ActionTip name={t("header.transparency.name", { percent: opacityPercent })} help={t("header.help.transparency")} />} />}
           <HeaderBtn id="settings" icon={<Settings className="h-3.5 w-3.5" />} onClick={() => { returnFocusToSettings = true; setCurrentView("settings"); }} label={t("header.settings")} tip={<ActionTip name={t("header.settings")} help={t("header.help.settings")} />} />

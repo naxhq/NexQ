@@ -134,6 +134,8 @@
     "promptStart": "Startet ein NexQ-Meeting mit dem Namen dieses Gesprächs, sodass NexQ sofort zuhört und transkribiert.",
     "start": "Startet das Meeting mit diesen Einstellungen: NexQ beginnt zuzuhören und zu transkribieren, und das Meeting-Fenster öffnet sich.",
     "stealth": "Hält NexQ aus Bildschirmfreigaben und Aufzeichnungen heraus. Außerdem verschwinden die Fenster aus der Taskleiste. Mit dieser Schaltfläche oder der Tastenkombination holen Sie sie zurück.",
+    "keepOnTopOn": "Hält NexQ vor Ihren anderen Apps, damit Sie es lesen können, während Sie in diesen arbeiten. Klicken, damit andere Apps es überdecken können.",
+    "keepOnTopOff": "Ihre anderen Apps können NexQ überdecken. Klicken, um es davor zu halten.",
     "settings": "Öffnet die App-Einstellungen: Audio, Spracherkennung, KI-Modelle und mehr."
   },
   "next": {
@@ -212,6 +214,12 @@
     "name": "Bei Bildschirmfreigabe ausblenden",
     "hidden": "Bei Bildschirmfreigabe ausgeblendet. Zum Anzeigen klicken ({{shortcut}})",
     "visible": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})"
+  },
+  "keepOnTop": {
+    "on": "Bleibt im Vordergrund",
+    "off": "Nicht im Vordergrund gehalten",
+    "onAria": "Bleibt vor anderen Fenstern. Klicken, damit andere Apps NexQ überdecken können",
+    "offAria": "Andere Apps können NexQ überdecken. Klicken, um es im Vordergrund zu halten"
   },
   "view": {
     "startFailed": "Das Meeting konnte nicht gestartet werden",

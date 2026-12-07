@@ -153,6 +153,11 @@
       "help": "Masque les fenêtres de NexQ aux yeux des autres, alors que vous continuez à les voir. Fonctionne avec la plupart des outils de partage d'écran et d'enregistrement.",
       "unsupported": "Non disponible sur cet ordinateur."
     },
+    "keepOnTop": {
+      "label": "Garder NexQ au premier plan",
+      "description": "NexQ reste au-dessus de vos autres applications, pour que vous puissiez consulter une autre application sans perdre la fenêtre de la réunion. Désactivé, d'autres applications peuvent couvrir NexQ.",
+      "help": "Par défaut, seule la fenêtre de la réunion en cours reste au premier plan. Si vous le désactivez, aucune fenêtre de NexQ ne le fait ; si vous le réactivez, le tableau de bord reste aussi au premier plan."
+    },
     "shortcut": {
       "label": "Raccourci clavier",
       "description": "Fonctionne depuis n'importe quelle application. Aussi dans le menu de la zone de notification et l'overlay de réunion.",
