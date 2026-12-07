@@ -46,9 +46,9 @@ describe("the strip above a saved transcript", () => {
     expect(editSummary({ edited: 0, removed: 2 })).toBe("2 lines removed");
   });
 
-  it("is a labelled toolbar of its own, the transcript editor, with Undo and Versions inside it", () => {
+  it("is a labelled group of its own, the transcript editor, with Undo and Versions inside it", () => {
     render(<TranscriptEditBar editing={editing()} versions={[live]} onOpenVersions={() => {}} />);
-    const bar = screen.getByRole("toolbar", { name: "Transcript editor" });
+    const bar = screen.getByRole("group", { name: "Transcript editor" });
     expect(bar).toHaveTextContent("Transcript editor");
     expect(bar.querySelector("svg")).not.toBeNull();
     expect(within(bar).getByRole("button", { name: /Undo/ })).toBeTruthy();

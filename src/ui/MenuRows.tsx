@@ -1,4 +1,4 @@
-import type { MutableRefObject } from "react";
+import { useId, type MutableRefObject } from "react";
 import { Check } from "lucide-react";
 import { cn } from "../lib/utils";
 import type { MenuItemSpec } from "./Menu";
@@ -26,10 +26,13 @@ export function MenuRows({
   /** A disabled row is dimmed (context menu) rather than only muted. */
   faded?: boolean;
 }) {
+  const base = useId();
   return (
     <>
       {items.map((it, i) => {
         const Icon = it.icon;
+        // A disabled row can't be reached with the keys, so its reason is also given as its description.
+        const reason = it.disabled && typeof it.help === "string" ? `${base}-${it.id}` : undefined;
         const row = (
           <div
             ref={(el) => {
@@ -38,6 +41,7 @@ export function MenuRows({
             role={it.checked === undefined ? "menuitem" : "menuitemcheckbox"}
             aria-checked={it.checked}
             aria-disabled={it.disabled || undefined}
+            aria-describedby={reason}
             tabIndex={i === active ? 0 : -1}
             onMouseMove={() => !it.disabled && setActive(i)}
             onClick={() => choose(i)}
@@ -76,6 +80,11 @@ export function MenuRows({
               </div>
             )}
             {it.help ? <Tooltip content={it.help}>{row}</Tooltip> : row}
+            {reason && (
+              <span id={reason} className="sr-only">
+                {it.help}
+              </span>
+            )}
           </div>
         );
       })}

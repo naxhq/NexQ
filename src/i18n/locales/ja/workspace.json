@@ -375,7 +375,9 @@
   "move": {
     "label": "ワークスペースに移動",
     "moved": "{{name}}に移動しました",
-    "failed": "移動できませんでした：{{error}}"
+    "failed": "移動できませんでした：{{error}}",
+    "itemHelp": "この会議を{{name}}に移動します。",
+    "itemHelpHere": "この会議はすでに{{name}}にあります。"
   },
   "openFile": {
     "title": "フォルダー内のファイル",

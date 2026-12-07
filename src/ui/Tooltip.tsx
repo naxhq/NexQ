@@ -147,12 +147,14 @@ export function Tooltip({ content, children, delay = TOOLTIP_DELAY_MS, disabled 
     onFocus?: (e: FocusEvent) => void;
     onBlur?: (e: FocusEvent) => void;
     onPointerDown?: (e: MouseEvent) => void;
+    "aria-describedby"?: string;
   };
 
   return (
     <>
       {cloneElement(children, {
-        "aria-describedby": anchor ? id : undefined,
+        // A description the control already has (a disabled item's reason) stays; the bubble adds itself while it is open.
+        "aria-describedby": [own["aria-describedby"], anchor ? id : undefined].filter(Boolean).join(" ") || undefined,
         // Marks "this control has a hover tip" for the help-coverage tests.
         "data-has-tooltip": "",
         onMouseEnter: (e: MouseEvent) => {

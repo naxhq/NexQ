@@ -409,7 +409,9 @@
   "move": {
     "label": "Mover a un espacio de trabajo",
     "moved": "Movida a {{name}}",
-    "failed": "No se pudo mover: {{error}}"
+    "failed": "No se pudo mover: {{error}}",
+    "itemHelp": "Mueve esta reunión a {{name}}.",
+    "itemHelpHere": "Esta reunión ya está en {{name}}."
   },
   "openFile": {
     "title": "Un archivo de tu carpeta",

@@ -130,6 +130,8 @@ describe("meetings that are not filed", () => {
     await userEvent.click(screen.getByRole("button", { name: "AI actions" }));
     const item = screen.getByRole("menuitem", { name: "Suggest memory" });
     expect(item).toHaveAttribute("aria-disabled", "true");
+    // the reason is the item's description too, for a screen reader (keys skip a disabled item)
+    expect(item).toHaveAccessibleDescription("File this meeting in a workspace first.");
     await userEvent.hover(item);
     await waitFor(() => expect(screen.getAllByRole("tooltip").map((x) => x.textContent).join(" ")).toContain("File this meeting in a workspace first."));
   });

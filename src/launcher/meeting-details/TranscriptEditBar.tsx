@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * The transcript editor's own strip (a labelled, tinted toolbar above a saved transcript, apart from the
+ * The transcript editor's own strip (a labelled, tinted group above a saved transcript, apart from the
  * meeting actions above the tabs): what has been edited, "Show original", "Restore all edits", Undo,
  * and the way to the transcript versions.
  */
@@ -38,7 +38,7 @@ export function TranscriptEditBar({ editing, versions, onOpenVersions }: Props) 
 
   return (
     <div
-      role="toolbar"
+      role="group"
       aria-label={t("editBar.label")}
       className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border/40 bg-secondary/20 px-2.5 py-1"
       data-testid="transcript-edit-bar"

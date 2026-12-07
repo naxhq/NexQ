@@ -31,7 +31,7 @@ const stats = { durationDisplay: "30m", wordCount: 0, wordsPerMinute: 0, speaker
 function renderHeader(over: Partial<Meeting> = {}, ai: Parameters<typeof MeetingHeader>[0]["ai"] = {}) {
   return render(<MeetingHeader meeting={{ ...meeting, ...over } as Meeting} stats={stats} onBack={() => {}} onTitleChanged={() => {}} ai={ai} />);
 }
-const toolbar = () => screen.getByRole("toolbar", { name: "Meeting actions" });
+const toolbar = () => screen.getByRole("group", { name: "Meeting actions" });
 const group = (name: string) => within(toolbar()).getByRole("group", { name });
 
 beforeEach(() => {
@@ -106,7 +106,12 @@ describe("the action row of a past meeting", () => {
     await userEvent.click(within(group("Organize")).getByRole("button", { name: "Workspace" }));
     const menu = screen.getByRole("menu", { name: "Move to workspace" });
     expect(menu.querySelector("[data-menu-section]")).toHaveTextContent("Move to workspace");
-    expect(within(menu).getByRole("menuitemcheckbox", { name: "Acme" })).toHaveAttribute("aria-checked", "true");
+    const here = within(menu).getByRole("menuitemcheckbox", { name: "Acme" });
+    expect(here).toHaveAttribute("aria-checked", "true");
+    // every item says what it does; the one it is filed in says so and can't be chosen
+    expect(here).toHaveAccessibleDescription("This meeting is already filed in Acme.");
+    await userEvent.hover(within(menu).getByRole("menuitemcheckbox", { name: "General" }));
+    await waitFor(() => expect(screen.getAllByRole("tooltip").map((x) => x.textContent).join(" ")).toContain("Moves this meeting to General."));
   });
 });
 

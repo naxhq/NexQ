@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown, FolderInput } from "lucide-react";
-import { Menu, type MenuTriggerProps, Button, IconButton, Tooltip } from "../ui";
+import { Menu, type MenuItemSpec, type MenuTriggerProps, Button, IconButton, Tooltip } from "../ui";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { showToast } from "../stores/toastStore";
@@ -31,9 +31,11 @@ export function MoveMeetingMenu({ meetingId, currentWorkspaceId = "general", var
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const targets = workspaces.filter((w) => !w.archived || w.id === currentWorkspaceId);
 
-  const items = targets.map((w, i) => ({
+  const items: MenuItemSpec[] = targets.map((w, i) => ({
     id: w.id,
-    section: i === 0 ? t("move.label") : undefined,
+    // The meeting page's row names the menu; the other menus are already named by their trigger.
+    section: variant === "bar" && i === 0 ? t("move.label") : undefined,
+    help: t(w.id === currentWorkspaceId ? "move.itemHelpHere" : "move.itemHelp", { name: workspaceDisplayName(w, t) }),
     label: workspaceDisplayName(w, t),
     checked: w.id === currentWorkspaceId,
     disabled: w.id === currentWorkspaceId,

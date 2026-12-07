@@ -101,6 +101,21 @@ describe("Menu icons and sections", () => {
     expect(menu.querySelector("[data-menu-section]")!.className).not.toContain("border-t");
   });
 
+  it("gives a disabled item's reason as its description, and keeps it while the hover help is open", async () => {
+    setup([
+      { id: "x", label: "One", onSelect: vi.fn() },
+      { id: "y", label: "Two", disabled: true, help: "Not while it runs.", onSelect: vi.fn() },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const two = screen.getByRole("menuitem", { name: "Two" });
+    expect(two).toHaveAccessibleDescription("Not while it runs.");
+    await userEvent.hover(two);
+    await screen.findByRole("tooltip");
+    expect(two).toHaveAccessibleDescription(/Not while it runs\./);
+    // an enabled item is described by its hover help only
+    expect(screen.getByRole("menuitem", { name: "One" })).not.toHaveAttribute("aria-describedby");
+  });
+
   it("leaves a menu without sections or icons as it was", async () => {
     setup([
       { id: "x", label: "One", onSelect: vi.fn() },

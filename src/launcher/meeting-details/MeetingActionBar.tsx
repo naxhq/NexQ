@@ -74,7 +74,7 @@ export function MeetingActionBar({ meeting, ai }: { meeting: Meeting; ai?: Meeti
   const keepName = kept ? t("header.kept") : t("header.keep");
 
   return (
-    <div role="toolbar" aria-label={t("actionRow.label")} className="meeting-actions flex flex-wrap items-center gap-x-1 gap-y-1.5 px-5 pb-2.5" data-testid="meeting-actions">
+    <div role="group" aria-label={t("actionRow.label")} className="meeting-actions flex flex-wrap items-center gap-x-1 gap-y-1.5 px-5 pb-2.5" data-testid="meeting-actions">
       <Group name={t("actionRow.groups.ai")}>
         <MeetingAiMenu meeting={meeting} home={home} aiPrivate={aiPrivate} isLive={isLive} {...ai} />
       </Group>
