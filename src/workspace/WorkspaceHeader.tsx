@@ -12,7 +12,6 @@ import { AGG_PREFIX } from "./waveMeetings";
 import { HEADER_ROW } from "./headerCollapse";
 import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
-import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
 import { StatsInline } from "../stats/StatsInline";
 import { useImportDialog } from "../launcher/import/importDialogStore";
 import i18n, { useT } from "../i18n";
@@ -117,6 +116,7 @@ export interface WorkspaceHeaderProps {
  */
 export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const t = useT("workspace");
+  const switcherKey = useShortcutLabel("workspaceSwitcher");
   const remembered = useConfigStore((s) => s.rememberedMeetingSetup);
   const { workspace } = p;
   const workspaceName = workspaceDisplayName(workspace, t);
@@ -168,7 +168,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           size="sm"
           onClick={p.onSwitch}
           aria-haspopup="dialog"
-          aria-label={t("header.switch", { name: workspaceName, shortcut: formatShortcut(SWITCHER_SHORTCUT) })}
+          aria-label={t("header.switch", { name: workspaceName, shortcut: switcherKey })}
           className="min-w-0 shrink overflow-hidden px-1.5 text-foreground"
         >
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={13} />

@@ -140,18 +140,23 @@
         "description": "Fermer tous les panneaux ouverts."
       },
       "workspaceSwitcher": {
-        "description": "Chercher parmi les espaces de travail et en ouvrir un."
+        "description": "Chercher parmi les espaces de travail et en ouvrir un.",
+        "help": "Ouvre une boîte pour trouver un espace de travail par son nom et l'ouvrir, depuis n'importe où dans le launcher."
       },
       "workspaceCreate": {
-        "description": "Créer un nouvel espace de travail."
+        "description": "Créer un nouvel espace de travail.",
+        "help": "Crée un nouvel espace de travail depuis n'importe où dans le launcher."
       },
       "workspaceLibrary": {
-        "description": "Afficher ou masquer la Bibliothèque quand la fenêtre est trop étroite pour l'afficher à côté du chat."
+        "description": "Afficher ou masquer la Bibliothèque quand la fenêtre est trop étroite pour l'afficher à côté du chat.",
+        "help": "Affiche ou masque la Bibliothèque quand la fenêtre est trop étroite pour la garder à côté du chat."
       },
       "devLog": {
-        "description": "Afficher ou masquer le panneau du journal de développement."
+        "description": "Afficher ou masquer le panneau du journal de développement.",
+        "help": "Affiche ou masque le panneau du journal de développement dans une fenêtre de réunion."
       }
-    }
+    },
+    "chordModifier": "Cette touche doit être pressée avec Ctrl, Alt ou Cmd, pour ne pas gêner la saisie. Essayez Ctrl+Shift et une lettre."
   },
   "retention": {
     "title": "Conservation des enregistrements et des transcriptions",

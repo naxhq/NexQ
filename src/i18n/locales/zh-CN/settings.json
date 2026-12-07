@@ -140,18 +140,23 @@
         "description": "关闭所有已打开的面板。"
       },
       "workspaceSwitcher": {
-        "description": "搜索工作区并打开其中一个。"
+        "description": "搜索工作区并打开其中一个。",
+        "help": "在启动器的任何位置打开一个框，按名称查找并打开工作区。"
       },
       "workspaceCreate": {
-        "description": "新建一个工作区。"
+        "description": "新建一个工作区。",
+        "help": "在启动器的任何位置新建一个工作区。"
       },
       "workspaceLibrary": {
-        "description": "窗口太窄、无法在聊天旁显示资料库时，显示或隐藏资料库。"
+        "description": "窗口太窄、无法在聊天旁显示资料库时，显示或隐藏资料库。",
+        "help": "窗口太窄、无法把资料库放在聊天旁边时，显示或隐藏资料库。"
       },
       "devLog": {
-        "description": "显示或隐藏开发日志面板。"
+        "description": "显示或隐藏开发日志面板。",
+        "help": "在会议窗口中显示或隐藏开发日志面板。"
       }
-    }
+    },
+    "chordModifier": "此按键需要同时按住 Ctrl、Alt 或 Cmd，这样不会干扰输入。请试试 Ctrl+Shift 加一个字母。"
   },
   "retention": {
     "title": "保留录音和转录文本",

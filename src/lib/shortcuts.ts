@@ -8,6 +8,7 @@
 //   "mode"    in-app keys that run an AI action while a NexQ window has focus ("Space", "Ctrl+K").
 //   "overlay" a single letter or digit the meeting overlay answers to ("B"), matched on the typed
 //             character so it works on any keyboard layout.
+//   "chord"   an in-window key that needs Ctrl, Alt or Cmd ("Ctrl+Shift+O": the workspace keys, the dev log).
 //   "fixed"   a key that cannot be changed (Escape closes the panels).
 
 import i18n from "../i18n";
@@ -38,10 +39,9 @@ export const DEFAULT_CAPTURE_SHORTCUT = "CmdOrCtrl+Shift+S";
 
 export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture";
 export type OverlayActionId = "bookmark" | "stats" | "bookmarks" | "mute" | "notes";
-/** Keys NexQ keeps for itself: shown on the Hotkeys page with a lock, never changed. */
-export type FixedActionId = "closePanels" | "workspaceSwitcher" | "workspaceCreate" | "workspaceLibrary" | "devLog";
-export type ShortcutId = keyof HotkeyConfig | GlobalActionId | OverlayActionId | FixedActionId;
-export type ShortcutKind = "global" | "mode" | "overlay" | "fixed";
+export type ChordActionId = "workspaceSwitcher" | "workspaceCreate" | "workspaceLibrary" | "devLog";
+export type ShortcutId = keyof HotkeyConfig | GlobalActionId | OverlayActionId | ChordActionId | "closePanels";
+export type ShortcutKind = "global" | "mode" | "overlay" | "chord" | "fixed";
 /** Where a key works: shown as the chip on each row. */
 export type ShortcutScope = "anyApp" | "overlay" | "meetingWindow" | "inApp";
 export type ShortcutGroupId = "meetings" | "windows" | "ai" | "privacy" | "panels";
@@ -56,6 +56,10 @@ export interface AppShortcuts {
   bookmarks: string;
   mute: string;
   notes: string;
+  workspaceSwitcher: string;
+  workspaceCreate: string;
+  workspaceLibrary: string;
+  devLog: string;
 }
 
 export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
@@ -67,6 +71,10 @@ export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
   bookmarks: "K",
   mute: "M",
   notes: "N",
+  workspaceSwitcher: "Ctrl+Shift+O",
+  workspaceCreate: "Ctrl+Shift+N",
+  workspaceLibrary: "Ctrl+Shift+Y",
+  devLog: "Ctrl+Shift+L",
 };
 
 /** Every key the person can set, as the settings hold them. */
@@ -93,9 +101,9 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "notes", kind: "overlay", group: "meetings", scope: "meetingWindow" },
   { id: "switchView", kind: "global", group: "windows", scope: "anyApp" },
   { id: "settings", kind: "global", group: "windows", scope: "anyApp" },
-  { id: "workspaceSwitcher", kind: "fixed", group: "windows", scope: "inApp" },
-  { id: "workspaceCreate", kind: "fixed", group: "windows", scope: "inApp" },
-  { id: "workspaceLibrary", kind: "fixed", group: "windows", scope: "inApp" },
+  { id: "workspaceSwitcher", kind: "chord", group: "windows", scope: "inApp" },
+  { id: "workspaceCreate", kind: "chord", group: "windows", scope: "inApp" },
+  { id: "workspaceLibrary", kind: "chord", group: "windows", scope: "inApp" },
   { id: "mode_assist", kind: "mode", group: "ai", scope: "inApp" },
   { id: "mode_say", kind: "mode", group: "ai", scope: "inApp" },
   { id: "mode_shorten", kind: "mode", group: "ai", scope: "inApp" },
@@ -108,7 +116,7 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "stats", kind: "overlay", group: "panels", scope: "overlay" },
   { id: "bookmarks", kind: "overlay", group: "panels", scope: "overlay" },
   { id: "closePanels", kind: "fixed", group: "panels", scope: "overlay" },
-  { id: "devLog", kind: "fixed", group: "panels", scope: "inApp" },
+  { id: "devLog", kind: "chord", group: "panels", scope: "inApp" },
 ];
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroupId[] = ["meetings", "windows", "ai", "privacy", "panels"];
@@ -116,14 +124,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroupId[] = ["meetings", "windows
 /** The key Escape stands for in the overlay; it closes every panel and cannot be changed. */
 export const CLOSE_PANELS_KEY = "Escape";
 
-/** The key of each fixed action (the workspace keys and the dev log are the ones RESERVED_SHORTCUTS keeps). */
-const FIXED_KEYS: Record<FixedActionId, string> = {
-  closePanels: CLOSE_PANELS_KEY,
-  workspaceSwitcher: "CmdOrCtrl+Shift+O",
-  workspaceCreate: "CmdOrCtrl+Shift+N",
-  workspaceLibrary: "CmdOrCtrl+Shift+Y",
-  devLog: "CmdOrCtrl+Shift+L",
-};
 
 export const GLOBAL_ACTION_IDS: readonly GlobalActionId[] = ["startEnd", "switchView", "settings", "stealth", "assistAnyApp", "capture"];
 
@@ -169,11 +169,7 @@ export function bindingFor(id: ShortcutId, b: ShortcutBindings): string {
     case "capture":
       return b.capture;
     case "closePanels":
-    case "workspaceSwitcher":
-    case "workspaceCreate":
-    case "workspaceLibrary":
-    case "devLog":
-      return FIXED_KEYS[id];
+      return CLOSE_PANELS_KEY;
     case "startEnd":
     case "switchView":
     case "settings":
@@ -182,6 +178,10 @@ export function bindingFor(id: ShortcutId, b: ShortcutBindings): string {
     case "bookmarks":
     case "mute":
     case "notes":
+    case "workspaceSwitcher":
+    case "workspaceCreate":
+    case "workspaceLibrary":
+    case "devLog":
       return b.app[id];
     default:
       return b.hotkeys[id];
@@ -203,10 +203,6 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
     case "capture":
       return { ...b, capture: key };
     case "closePanels":
-    case "workspaceSwitcher":
-    case "workspaceCreate":
-    case "workspaceLibrary":
-    case "devLog":
       return b;
     case "startEnd":
     case "switchView":
@@ -216,6 +212,10 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
     case "bookmarks":
     case "mute":
     case "notes":
+    case "workspaceSwitcher":
+    case "workspaceCreate":
+    case "workspaceLibrary":
+    case "devLog":
       return { ...b, app: { ...b.app, [id]: key } };
     default:
       return { ...b, hotkeys: { ...b.hotkeys, [id]: key } };
@@ -241,6 +241,12 @@ export function canonicalOverlayKey(spec: unknown): string | null {
   return typeof spec === "string" && /^[A-Za-z0-9]$/.test(spec) ? spec.toUpperCase() : null;
 }
 
+/** The in-window chord a value stands for ("ctrl+shift+o" -> "Ctrl+Shift+O"), or null: it needs Ctrl, Alt or Cmd held. */
+export function canonicalChord(spec: unknown): string | null {
+  const canon = canonicalHotkey(spec);
+  return canon && /(^|\+)(Ctrl|Alt)\+/.test(canon) ? canon : null;
+}
+
 /** Is `key` a usable value for this kind of action? */
 export function isValidKey(kind: ShortcutKind, key: unknown): key is string {
   switch (kind) {
@@ -250,6 +256,8 @@ export function isValidKey(kind: ShortcutKind, key: unknown): key is string {
       return canonicalHotkey(key) !== null;
     case "overlay":
       return canonicalOverlayKey(key) !== null;
+    case "chord":
+      return canonicalChord(key) !== null;
     default:
       return false;
   }
@@ -259,8 +267,7 @@ const MAC_HOTKEY_SYMBOLS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥", Sh
 
 /** A key as the chips of its cap: ["Ctrl", "Shift", "H"], or ["⌘", "⇧", "H"] on a Mac. */
 export function shortcutParts(kind: ShortcutKind, key: string, mac = isMacPlatform()): string[] {
-  // A fixed key is Escape, or an accelerator such as CmdOrCtrl+Shift+O.
-  if (kind === "global" || (kind === "fixed" && key.includes("CmdOrCtrl"))) {
+  if (kind === "global") {
     const text = formatShortcut(key, mac);
     return mac ? [...text] : text.split("+");
   }
@@ -333,6 +340,7 @@ export function normalizeAppShortcuts(saved: unknown): AppShortcuts {
     const kind = shortcutDef(id).kind;
     if (kind === "global" && isValidAccelerator(value)) result[id] = value;
     else if (kind === "overlay") result[id] = canonicalOverlayKey(value) ?? DEFAULT_APP_SHORTCUTS[id];
+    else if (kind === "chord") result[id] = canonicalChord(value) ?? DEFAULT_APP_SHORTCUTS[id];
   }
   return result;
 }
@@ -362,6 +370,11 @@ export function normalizeGlobalOff(saved: unknown): GlobalActionId[] {
 
 /** Order in which a clash is settled: the first to claim a key keeps it, the later one goes back to its default. */
 const CLAIM_ORDER: readonly ShortcutId[] = [
+  // The window keys first: they were keys NexQ kept for itself before they could be changed.
+  "workspaceSwitcher",
+  "workspaceCreate",
+  "workspaceLibrary",
+  "devLog",
   "startEnd",
   "switchView",
   "settings",
@@ -409,11 +422,12 @@ export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), ca
 type RecorderEvent = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
 /** What a key press means as the new key of an action of this kind. */
-export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" | "overlayKey" };
+export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" | "overlayKey" | "chordModifier" };
 
 /**
  * The key a press stands for, per kind: a system-wide key needs a modifier (and is spelled as an
- * accelerator), an in-app key is any letter, number, Space, F-key or arrow with or without Ctrl/Alt/Shift,
+ * accelerator), an in-app key is any letter, number, Space, F-key or arrow with or without Ctrl/Alt/Shift
+ * (a window chord needs Ctrl, Alt or Cmd),
  * an overlay key is one letter or number typed alone. Anything else says why it was not taken.
  */
 export function recordKey(kind: ShortcutKind, e: RecorderEvent, mac = isMacPlatform()): RecordedKey {
@@ -427,7 +441,9 @@ export function recordKey(kind: ShortcutKind, e: RecorderEvent, mac = isMacPlatf
     return typed ? { key: typed } : { error: "overlayKey" };
   }
   const hotkey = hotkeyFromEvent(e);
-  return hotkey ? { key: hotkey } : { error: "badKey" };
+  if (!hotkey) return { error: "badKey" };
+  if (kind === "chord" && !canonicalChord(hotkey)) return { error: "chordModifier" };
+  return { key: hotkey };
 }
 
 /** Does every word of `query` appear in one of `texts` (case and spaces around "+" do not matter)? */

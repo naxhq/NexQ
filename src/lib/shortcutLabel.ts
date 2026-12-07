@@ -108,26 +108,14 @@ export function normalizeAccelerator(accelerator: string, mac = isMacPlatform())
 }
 
 /**
- * Keys NexQ keeps for itself that a user binding must not take: in-window
- * Ctrl+Shift+L (dev log), Ctrl+Shift+D (demo) and the launcher's workspace
- * keys. The keys a person can change are checked against their bindings
- * instead (lib/shortcuts.ts).
+ * Keys NexQ keeps for itself that a user binding must not take: the demo
+ * toggle (Ctrl+Shift+D, a developer and screenshot key, not listed in Settings).
+ * The keys a person can change are checked against their bindings instead
+ * (lib/shortcuts.ts).
  */
 export const RESERVED_SHORTCUTS: Record<string, string> = {
-  get "CmdOrCtrl+Shift+L"() {
-    return i18n.t("app:hotkeys.names.devLog");
-  },
   get "CmdOrCtrl+Shift+D"() {
     return i18n.t("app:reservedShortcuts.demoMode");
-  },
-  get "CmdOrCtrl+Shift+O"() {
-    return i18n.t("app:hotkeys.names.workspaceSwitcher");
-  },
-  get "CmdOrCtrl+Shift+N"() {
-    return i18n.t("app:hotkeys.names.workspaceCreate");
-  },
-  get "CmdOrCtrl+Shift+Y"() {
-    return i18n.t("app:hotkeys.names.workspaceLibrary");
   },
 };
 

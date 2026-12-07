@@ -3,7 +3,7 @@
     "search": {
       "placeholder": "Buscar por acción o tecla",
       "aria": "Buscar atajos",
-      "help": "Escriba parte del nombre de una acción o de una tecla, como \"marcador\" o \"ctrl+m\", para acotar la lista."
+      "help": "Escribe parte del nombre de una acción o de una tecla, como \"marcador\" o \"ctrl+m\", para acotar la lista."
     },
     "empty": {
       "title": "Ningún atajo coincide con «{{query}}»",
@@ -140,18 +140,23 @@
         "description": "Cerrar todos los paneles abiertos."
       },
       "workspaceSwitcher": {
-        "description": "Buscar entre los espacios de trabajo y abrir uno."
+        "description": "Buscar entre los espacios de trabajo y abrir uno.",
+        "help": "Abre un cuadro para buscar un espacio de trabajo por su nombre y abrirlo, desde cualquier punto del launcher."
       },
       "workspaceCreate": {
-        "description": "Crear un espacio de trabajo nuevo."
+        "description": "Crear un espacio de trabajo nuevo.",
+        "help": "Crea un espacio de trabajo nuevo desde cualquier punto del launcher."
       },
       "workspaceLibrary": {
-        "description": "Mostrar u ocultar la Biblioteca cuando la ventana es demasiado estrecha para verla junto al chat."
+        "description": "Mostrar u ocultar la Biblioteca cuando la ventana es demasiado estrecha para verla junto al chat.",
+        "help": "Muestra u oculta la Biblioteca cuando la ventana es demasiado estrecha para mantenerla junto al chat."
       },
       "devLog": {
-        "description": "Mostrar u ocultar el panel del registro de desarrollo."
+        "description": "Mostrar u ocultar el panel del registro de desarrollo.",
+        "help": "Muestra u oculta el panel del registro de desarrollo en una ventana de reunión."
       }
-    }
+    },
+    "chordModifier": "Esta tecla necesita Ctrl, Alt o Cmd pulsada a la vez, para que no moleste al escribir. Prueba con Ctrl+Shift y una letra."
   },
   "retention": {
     "title": "Conservar grabaciones y transcripciones",

@@ -104,7 +104,7 @@ describe("hotkeys: loading an old saved config", () => {
 
   it("unreadable, reserved or clashing values fall back to the defaults", () => {
     expect(sanitizeHotkeys({ mode_say: 42 }).mode_say).toBe("1");
-    expect(sanitizeHotkeys({ mode_say: "Ctrl+Shift+L" }).mode_say).toBe("1");
+    expect(sanitizeHotkeys({ mode_say: "Ctrl+Shift+D" }).mode_say).toBe("1");
     // Two actions on one key, and a default that would clash: start over.
     expect(sanitizeHotkeys({ mode_say: "2" })).toEqual(DEFAULT_HOTKEYS);
     expect(sanitizeHotkeys({ mode_say: "Q", mode_shorten: "Q" })).toEqual({ ...DEFAULT_HOTKEYS, mode_say: "Q" });

@@ -1,10 +1,10 @@
 // SP5 Enhancement 4: Consolidated keyboard shortcuts for live meeting overlay.
 // Single-key shortcuts (B, S, K, M, N by default; Settings > Hotkeys) work outside inputs; Escape always works;
-// Ctrl+Shift+L (dev log) is carried over from its previous individual handler.
+// The dev log chord (Ctrl+Shift+L by default) is carried over from its previous individual handler.
 
 import { useEffect } from "react";
 import { useMeetingStore } from "../stores/meetingStore";
-import { NOTES_UPDATE_EVENT, isTypingTarget } from "../lib/hotkeys";
+import { NOTES_UPDATE_EVENT, isTypingTarget, matchesHotkey } from "../lib/hotkeys";
 import { CLOSE_PANELS_KEY, canonicalOverlayKey, type OverlayActionId } from "../lib/shortcuts";
 import { useConfigStore } from "../stores/configStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
@@ -55,8 +55,8 @@ export function useMeetingShortcuts(actions: ShortcutActions) {
 
       // Ctrl+B is the global switch overlay / dashboard shortcut, not a bookmark key.
 
-      // Ctrl+Shift+L: dev log (consolidated from OverlayView inline handler)
-      if (e.ctrlKey && e.shiftKey && e.key === "L") {
+      // The dev log key (Ctrl+Shift+L unless it was changed in Settings > Hotkeys)
+      if (matchesHotkey(e, useConfigStore.getState().appShortcuts.devLog)) {
         e.preventDefault();
         actions.toggleDevLog();
         return;

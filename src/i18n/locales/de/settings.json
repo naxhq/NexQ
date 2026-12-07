@@ -140,18 +140,23 @@
         "description": "Alle geöffneten Bereiche schließen."
       },
       "workspaceSwitcher": {
-        "description": "Arbeitsbereiche durchsuchen und einen öffnen."
+        "description": "Arbeitsbereiche durchsuchen und einen öffnen.",
+        "help": "Öffnet ein Feld, in dem Sie einen Arbeitsbereich nach Namen finden und öffnen, von überall im Launcher aus."
       },
       "workspaceCreate": {
-        "description": "Einen neuen Arbeitsbereich anlegen."
+        "description": "Einen neuen Arbeitsbereich anlegen.",
+        "help": "Legt von überall im Launcher aus einen neuen Arbeitsbereich an."
       },
       "workspaceLibrary": {
-        "description": "Die Bibliothek ein- oder ausblenden, wenn das Fenster zu schmal ist, um sie neben dem Chat zu zeigen."
+        "description": "Die Bibliothek ein- oder ausblenden, wenn das Fenster zu schmal ist, um sie neben dem Chat zu zeigen.",
+        "help": "Blendet die Bibliothek ein oder aus, wenn das Fenster zu schmal ist, um sie neben dem Chat zu halten."
       },
       "devLog": {
-        "description": "Den Bereich mit dem Dev-Protokoll ein- oder ausblenden."
+        "description": "Den Bereich mit dem Dev-Protokoll ein- oder ausblenden.",
+        "help": "Blendet den Bereich mit dem Dev-Protokoll in einem Meeting-Fenster ein oder aus."
       }
-    }
+    },
+    "chordModifier": "Diese Taste braucht Ctrl, Alt oder Cmd dazu, damit sie dem Tippen nicht in die Quere kommt. Versuchen Sie Ctrl+Shift und einen Buchstaben."
   },
   "retention": {
     "title": "Aufnahmen und Transkripte aufbewahren",

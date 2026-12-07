@@ -140,18 +140,23 @@
         "description": "Fechar todos os painéis abertos."
       },
       "workspaceSwitcher": {
-        "description": "Buscar entre os espaços de trabalho e abrir um."
+        "description": "Buscar entre os espaços de trabalho e abrir um.",
+        "help": "Abre uma caixa para encontrar um espaço de trabalho pelo nome e abri-lo, de qualquer lugar do launcher."
       },
       "workspaceCreate": {
-        "description": "Criar um novo espaço de trabalho."
+        "description": "Criar um novo espaço de trabalho.",
+        "help": "Cria um novo espaço de trabalho de qualquer lugar do launcher."
       },
       "workspaceLibrary": {
-        "description": "Mostrar ou ocultar a Biblioteca quando a janela é estreita demais para exibi-la ao lado do chat."
+        "description": "Mostrar ou ocultar a Biblioteca quando a janela é estreita demais para exibi-la ao lado do chat.",
+        "help": "Mostra ou oculta a Biblioteca quando a janela é estreita demais para mantê-la ao lado do chat."
       },
       "devLog": {
-        "description": "Mostrar ou ocultar o painel do log de desenvolvimento."
+        "description": "Mostrar ou ocultar o painel do log de desenvolvimento.",
+        "help": "Mostra ou oculta o painel do log de desenvolvimento em uma janela de reunião."
       }
-    }
+    },
+    "chordModifier": "Esta tecla precisa de Ctrl, Alt ou Cmd pressionada junto, para não atrapalhar a digitação. Tente Ctrl+Shift e uma letra."
   },
   "retention": {
     "title": "Guardar gravações e transcrições",

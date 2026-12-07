@@ -140,18 +140,23 @@
         "description": "Close every open panel."
       },
       "workspaceSwitcher": {
-        "description": "Search your workspaces and open one."
+        "description": "Search your workspaces and open one.",
+        "help": "Opens a box to find a workspace by name and open it, from anywhere in the launcher."
       },
       "workspaceCreate": {
-        "description": "Start a new workspace."
+        "description": "Start a new workspace.",
+        "help": "Creates a new workspace from anywhere in the launcher."
       },
       "workspaceLibrary": {
-        "description": "Show or hide the Library when the window is too narrow to show it beside the chat."
+        "description": "Show or hide the Library when the window is too narrow to show it beside the chat.",
+        "help": "Shows or hides the Library when the window is too narrow to keep it beside the chat."
       },
       "devLog": {
-        "description": "Show or hide the developer log panel."
+        "description": "Show or hide the developer log panel.",
+        "help": "Shows or hides the developer log panel in a meeting window."
       }
-    }
+    },
+    "chordModifier": "This key needs Ctrl, Alt or Cmd held with it, so it can't get in the way of typing. Try Ctrl+Shift and a letter."
   },
   "retention": {
     "title": "Keeping recordings and transcripts",

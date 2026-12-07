@@ -9,6 +9,7 @@ import {
   SHORTCUT_DEFS,
   SHORTCUT_GROUPS,
   bindingFor,
+  canonicalChord,
   defaultBindings,
   isValidAccelerator,
   matchesQuery,
@@ -60,6 +61,10 @@ describe("the shortcut table", () => {
       bookmarks: "K",
       mute: "M",
       notes: "N",
+      workspaceSwitcher: "Ctrl+Shift+O",
+      workspaceCreate: "Ctrl+Shift+N",
+      workspaceLibrary: "Ctrl+Shift+Y",
+      devLog: "Ctrl+Shift+L",
     });
     const b = defaultBindings();
     for (const d of SHORTCUT_DEFS) {
@@ -201,6 +206,45 @@ describe("what each kind of key accepts", () => {
     expect(recordKey("overlay", press("KeyJ", "j", { ctrlKey: true }))).toEqual({ error: "overlayKey" });
     expect(recordKey("overlay", press("Space", " "))).toEqual({ error: "overlayKey" });
     expect(recordKey("overlay", press("ArrowUp", "ArrowUp"))).toEqual({ error: "overlayKey" });
+  });
+
+  it("window keys (workspace, dev log) need Ctrl, Alt or Cmd, and are kept as Ctrl+... chords", () => {
+    expect(recordKey("chord", press("KeyJ", "J", { ctrlKey: true, shiftKey: true }), false)).toEqual({ key: "Ctrl+Shift+J" });
+    expect(recordKey("chord", press("KeyJ", "J", { metaKey: true, shiftKey: true }), true)).toEqual({ key: "Ctrl+Shift+J" });
+    expect(recordKey("chord", press("F9", "F9", { altKey: true }), false)).toEqual({ key: "Alt+F9" });
+    expect(recordKey("chord", press("KeyJ", "J", { shiftKey: true }), false)).toEqual({ error: "chordModifier" });
+    expect(recordKey("chord", press("KeyJ", "j"), false)).toEqual({ error: "chordModifier" });
+    expect(recordKey("chord", press("Enter", "Enter", { ctrlKey: true }), false)).toEqual({ error: "badKey" });
+    expect(canonicalChord("ctrl+shift+o")).toBe("Ctrl+Shift+O");
+    expect(canonicalChord("Shift+O")).toBeNull();
+    expect(canonicalChord("O")).toBeNull();
+    const loaded = normalizeAppShortcuts({ workspaceSwitcher: "ctrl+alt+j", workspaceCreate: "N", devLog: 7 });
+    expect(loaded.workspaceSwitcher).toBe("Ctrl+Alt+J");
+    expect(loaded.workspaceCreate).toBe("Ctrl+Shift+N");
+    expect(loaded.devLog).toBe("Ctrl+Shift+L");
+  });
+
+  it("the demo toggle is kept for NexQ and never free", () => {
+    expect(shortcutConflict("Ctrl+Shift+D", "workspaceSwitcher", defaultBindings(), false, true)).toBe("Demo mode");
+    expect(shortcutConflict("CmdOrCtrl+Shift+D", "stealth", defaultBindings(), false, true)).toBe("Demo mode");
+  });
+
+  it("a window key against every other kind", () => {
+    const b = defaultBindings();
+    expect(shortcutConflict("CmdOrCtrl+Shift+O", "stealth", b, false, true)).toBe("Switch workspace");
+    expect(shortcutConflict("Ctrl+Shift+L", "mode_say", b, false, true)).toBe("Dev log");
+    expect(shortcutConflict("Ctrl+M", "devLog", b, false, true)).toBe("Start / end meeting");
+    expect(shortcutConflict("Ctrl+Shift+H", "workspaceCreate", b, false, true)).toBe("Hide from screen share");
+    expect(shortcutConflict("Ctrl+C", "devLog", b, false, true)).toBe("Copy");
+    expect(shortcutConflict("Ctrl+Shift+O", "workspaceSwitcher", b, false, true)).toBeNull();
+    expect(shortcutConflict("Shift+O", "workspaceSwitcher", b, false, true)).toBe("That key can't be used");
+  });
+
+  it("an old config whose action key sits on a window key's default gives the window key priority", () => {
+    const b = { ...defaultBindings(), stealth: "CmdOrCtrl+Shift+O" };
+    const fixed = reconcileBindings(b, false, true);
+    expect(fixed.app.workspaceSwitcher).toBe("Ctrl+Shift+O");
+    expect(fixed.stealth).toBe(DEFAULT_STEALTH_SHORTCUT);
   });
 
   it("an accelerator needs a modifier and a real key", () => {

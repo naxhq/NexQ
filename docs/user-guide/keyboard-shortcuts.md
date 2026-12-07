@@ -10,8 +10,8 @@ Settings > Hotkeys is one list of every shortcut, grouped by what it does: Meeti
 
 - **Change a key**: click it and press the new one. `Esc` cancels, and `Tab` leaves without changing anything. The change takes effect at once and is saved.
 - **Reset**: a row that is not on its default key has a small reset button. **Reset all** in the header puts every key back (the switches below stay as they are).
-- **Where a key works**: a key for **Any app** needs Ctrl, Alt or Cmd/Win held with another key, for example `Ctrl+Shift+H`. A key for **In NexQ** is one key, with or without modifiers. An **Overlay** key is a single letter or number, pressed on its own.
-- **One conflict check**: a key can only belong to one action. If you pick one that is taken, NexQ says which action has it and keeps the old key. Keys NexQ keeps for itself (Ctrl+C and the other editing keys, `Ctrl+Shift+L` for the Dev Log, and the workspace keys below) can't be used.
+- **Where a key works**: a key for **Any app** needs Ctrl, Alt or Cmd/Win held with another key, for example `Ctrl+Shift+H`. A key for **In NexQ** is one key, with or without modifiers; the workspace keys and the Dev log key are In NexQ keys that need Ctrl, Alt or Cmd, so they can't get in the way of typing. An **Overlay** key is a single letter or number, pressed on its own.
+- **One conflict check**: a key can only belong to one action. If you pick one that is taken, NexQ says which action has it and keeps the old key. Keys NexQ keeps for itself (`Escape`, Ctrl+C and the other editing keys, and `Ctrl+Shift+D`, which switches demo mode, a developer key that isn't listed) can't be used.
 - **Another app has the key**: if the system refuses a key for Any app because another program already holds it, NexQ tells you and you can pick a different one. If that happens later, when NexQ starts, a notice names the action that is off.
 - **Switches**: each Any app key has a switch. Turn it off to give the key back to other apps while NexQ runs; the action still works from the menus and buttons.
 
@@ -54,7 +54,7 @@ These overlay keys need a running meeting. They work only as bare keys (no Ctrl,
 | `N` | Update the live notes now (when live notes are on and not already updating) |
 | `Escape` | Clear the transcript lines you picked; with none picked, put away the panels you opened on the fly (speaker stats, bookmarks, AI Call Log, developer log) |
 
-`Ctrl+Shift+L` shows or hides the Dev Log panel. It is one of the keys NexQ keeps for itself, along with the workspace keys below, so no action can take it.
+`Ctrl+Shift+L` shows or hides the Dev Log panel. Like the workspace keys below, it can be changed in Settings > Hotkeys.
 
 With transcript lines picked (hover a line and click its circle, or `Ctrl`-click it; `Shift`-click for a range), the Assist, What to Say and Follow-Up keys ask about those lines instead of the whole conversation, and `5` opens the question box of the selection bar. See [Ask about lines you pick](interview-copilot.md#ask-about-lines-you-pick).
 
@@ -64,7 +64,7 @@ With transcript lines picked (hover a line and click its circle, or `Ctrl`-click
 
 ## Workspaces
 
-These work in the launcher (`Cmd` replaces `Ctrl` on macOS).
+These work in the launcher (`Cmd` replaces `Ctrl` on macOS). The keys below are the defaults; each can be changed in Settings > Hotkeys.
 
 | Shortcut | Action |
 |----------|--------|

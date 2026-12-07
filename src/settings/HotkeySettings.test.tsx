@@ -68,7 +68,7 @@ it("is one list in groups, every action in exactly one", async () => {
     "Switch between overlay and dashboard", "Open settings",
     "Assist", "What to Say", "Shorten", "Follow-Up", "Recap", "Ask Question", "Assist from any app", "Capture screen into Ask",
     "Hide from screen share",
-    "Speaker stats", "Bookmarks panel",
+    "Speaker stats", "Bookmarks panel", "Switch workspace", "New workspace", "Show the Library", "Dev log",
   ];
   for (const name of names) expect(screen.getAllByRole("button", { name: new RegExp(`Change hotkey for ${name},`) }), name).toHaveLength(1);
   expect(screen.getAllByRole("button", { name: /^Change hotkey for / })).toHaveLength(names.length);
@@ -91,31 +91,63 @@ it("shows each action with the key it really has and where it works", async () =
   expect(screen.getByText("Meeting window")).toBeTruthy();
 });
 
-it("the keys NexQ keeps for itself are listed with a lock and no editor: Escape, the workspace keys and the dev log", async () => {
+it("only Escape is locked: it is listed with a lock and no editor", async () => {
   await mount();
-  const locked: Array<[string, RegExp]> = [
-    ["Close open panels", /Esc.*fixed/],
-    ["Switch workspace", /Ctrl\+Shift\+O, fixed/],
-    ["New workspace", /Ctrl\+Shift\+N, fixed/],
-    ["Show the Library", /Ctrl\+Shift\+Y, fixed/],
-    ["Dev log", /Ctrl\+Shift\+L, fixed/],
-  ];
-  for (const [name, keys] of locked) {
-    expect(screen.getByText(name), name).toBeTruthy();
-    expect(maybeRow(name), name).toBeNull();
-    expect(screen.getByLabelText(new RegExp(`^${name}: .*${keys.source}`)), name).toBeTruthy();
-  }
-  // They count as rows in a group, and a search finds them by key.
-  fireEvent.change(screen.getByRole("searchbox", { name: "Search shortcuts" }), { target: { value: "ctrl+shift+o" } });
-  expect(screen.getByText("Switch workspace")).toBeTruthy();
-  expect(screen.queryByText("New workspace")).toBeNull();
+  expect(screen.getByText("Close open panels")).toBeTruthy();
+  expect(maybeRow("Close open panels")).toBeNull();
+  expect(screen.getByLabelText(/^Close open panels: .*Esc.*fixed/)).toBeTruthy();
+  // The workspace keys and the dev log have editors, like every other key.
+  for (const name of ["Switch workspace", "New workspace", "Show the Library", "Dev log"]) expect(maybeRow(name), name).toBeTruthy();
+  expect(row("Switch workspace").textContent).toMatch(/Ctrl.*Shift.*O/);
 });
 
-it("a key NexQ keeps for a workspace can't be taken by an action", async () => {
+it("the workspace keys and the dev log can be changed, and the old key is free", async () => {
   const store = await mount();
+  await record("Switch workspace", { code: "KeyJ", key: "j", ctrlKey: true, shiftKey: true });
+  await record("New workspace", { code: "KeyU", key: "u", ctrlKey: true, altKey: true });
+  await record("Show the Library", { code: "KeyI", key: "i", ctrlKey: true, altKey: true });
+  await record("Dev log", { code: "F9", key: "F9", ctrlKey: true });
+  expect(store.getState().appShortcuts).toMatchObject({
+    workspaceSwitcher: "Ctrl+Shift+J",
+    workspaceCreate: "Ctrl+Alt+U",
+    workspaceLibrary: "Ctrl+Alt+I",
+    devLog: "Ctrl+F9",
+  });
+  await vi.waitFor(() => expect(saved.get("appShortcuts")).toMatchObject({ workspaceSwitcher: "Ctrl+Shift+J", devLog: "Ctrl+F9" }));
+  // Ctrl+Shift+O is free for another action now.
   await record("Hide from screen share", { code: "KeyO", key: "O", ctrlKey: true, shiftKey: true });
+  expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+O");
+});
+
+it("a window key needs Ctrl, Alt or Cmd so it can't get in the way of typing", async () => {
+  const store = await mount();
+  await record("Switch workspace", { code: "KeyJ", key: "j", shiftKey: true });
+  expect(store.getState().appShortcuts.workspaceSwitcher).toBe("Ctrl+Shift+O");
+  expect(store.messages().some((m) => m.includes("needs Ctrl, Alt or Cmd held with it"))).toBe(true);
+  expect(screen.getByText("Press a key…")).toBeTruthy();
+});
+
+it("a key already used is refused for a window key too, naming the action, and Demo mode's key is kept", async () => {
+  const store = await mount();
+  await record("Switch workspace", { code: "KeyM", key: "M", ctrlKey: true });
+  expect(store.getState().appShortcuts.workspaceSwitcher).toBe("Ctrl+Shift+O");
+  expect(store.messages().some((m) => m.includes('"Start / end meeting"'))).toBe(true);
+  await record("Dev log", { code: "KeyD", key: "D", ctrlKey: true, shiftKey: true });
+  expect(store.getState().appShortcuts.devLog).toBe("Ctrl+Shift+L");
+  expect(store.messages().some((m) => m.includes('"Demo mode"'))).toBe(true);
+  // And an action can't take a workspace key.
+  await record("Hide from screen share", { code: "KeyN", key: "N", ctrlKey: true, shiftKey: true });
   expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+H");
-  expect(store.messages().some((m) => m.includes('"Switch workspace"'))).toBe(true);
+  expect(store.messages().some((m) => m.includes('"New workspace"'))).toBe(true);
+});
+
+it("a config saved with the window keys in other places is read back, and a bad entry gets its default", async () => {
+  saved.set("appShortcuts", { workspaceSwitcher: "Ctrl+Alt+J", devLog: "L" });
+  const store = await mount();
+  await act(async () => { await store.getState().loadConfig(); });
+  expect(store.getState().appShortcuts.workspaceSwitcher).toBe("Ctrl+Alt+J");
+  expect(store.getState().appShortcuts.devLog).toBe("Ctrl+Shift+L"); // no modifier: not usable
+  expect(store.getState().appShortcuts.workspaceCreate).toBe("Ctrl+Shift+N");
 });
 
 it("search finds an action by name or by its key, and says when nothing matches", async () => {
@@ -353,6 +385,7 @@ it("Reset all puts every key back, and is off while nothing is changed", async (
   expect(store.getState().appShortcuts).toEqual({
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
     bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N",
+    workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
   });
   expect(store.getState().captureShortcut).toBe("CmdOrCtrl+Shift+S");
   expect((all as HTMLButtonElement).disabled).toBe(true);
@@ -427,6 +460,7 @@ it("a config saved before these keys could be changed gives today's keys, and ke
   expect(store.getState().appShortcuts).toEqual({
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
     bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N",
+    workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
   });
   expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+H");
   expect(store.getState().assistShortcut).toBe("CmdOrCtrl+Shift+Space");

@@ -2,6 +2,7 @@ import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMeetingShortcuts } from "./useMeetingShortcuts";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useConfigStore } from "../stores/configStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
 
 const actions = () => ({
@@ -65,8 +66,21 @@ describe("useMeetingShortcuts", () => {
 
   it("Ctrl+Shift+L opens the dev log; Ctrl+B is the global overlay switch, not a bookmark", () => {
     press("b", { ctrlKey: true });
-    press("L", { ctrlKey: true, shiftKey: true });
+    press("L", { ctrlKey: true, shiftKey: true, code: "KeyL" });
     expect(a.addBookmark).not.toHaveBeenCalled();
     expect(a.toggleDevLog).toHaveBeenCalledTimes(1);
+  });
+
+  it("the dev log follows its key in Settings > Hotkeys, and the old key stops", () => {
+    const keys = useConfigStore.getState().appShortcuts;
+    useConfigStore.setState({ appShortcuts: { ...keys, devLog: "Ctrl+Alt+J" } });
+    try {
+      press("L", { ctrlKey: true, shiftKey: true, code: "KeyL" });
+      expect(a.toggleDevLog).not.toHaveBeenCalled();
+      press("j", { ctrlKey: true, altKey: true, code: "KeyJ" });
+      expect(a.toggleDevLog).toHaveBeenCalledTimes(1);
+    } finally {
+      useConfigStore.setState({ appShortcuts: keys });
+    }
   });
 });

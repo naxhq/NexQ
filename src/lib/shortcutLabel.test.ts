@@ -44,14 +44,15 @@ describe("acceleratorFromEvent", () => {
 describe("reserved shortcuts", () => {
   it("matches equivalent spellings on each platform", () => {
     expect(normalizeAccelerator("shift+ctrl+h", false)).toBe("CmdOrCtrl+Shift+H");
-    expect(reservedShortcutAction("Ctrl+Shift+L", false)).toBe("Dev log");
     expect(reservedShortcutAction("CommandOrControl+Shift+D", true)).toBe("Demo mode");
-    expect(reservedShortcutAction("Cmd+Shift+O", true)).toBe("Switch workspace");
-    // Control+Shift+L on a Mac is not Command+Shift+L.
-    expect(reservedShortcutAction("Ctrl+Shift+L", true)).toBeNull();
+    // Control+Shift+D on a Mac is not Command+Shift+D.
+    expect(reservedShortcutAction("Ctrl+Shift+D", true)).toBeNull();
     // The keys a person can change are no longer built in: Ctrl+M is checked against their bindings (shortcuts.test.ts).
     expect(reservedShortcutAction("Ctrl+M", false)).toBeNull();
     expect(reservedShortcutAction("CmdOrCtrl+Shift+H", false)).toBeNull();
+    // The workspace keys and the dev log can be changed now, so they are bindings too.
+    expect(reservedShortcutAction("Ctrl+Shift+O", false)).toBeNull();
+    expect(reservedShortcutAction("Ctrl+Shift+L", false)).toBeNull();
   });
 });
 

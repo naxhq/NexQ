@@ -122,7 +122,7 @@ Spot check: 20 new or changed strings, back-translated from the Chinese alone, t
 | # | Key | English | Chinese | Back-translation | Kept |
 |---|-----|---------|---------|------------------|------|
 | 1 | app:actionItems.parseFailed | Couldn't parse action items from AI response. Try again. | 无法从 AI 的回复中解析出行动项，请重试。 | Could not pull action items out of the AI's reply. Please retry. | yes |
-| 2 | app:shortcuts.captureKeyTaken | {{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General. | {{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。 | {{key}} is already used by another app, so "put screenshot into the Ask box" is turned off. Pick another key in Settings > General. | yes |
+| 2 | app:shortcuts.keyTaken | {{key}} is in use by another app, so "{{action}}" is off. Choose another key in Settings > Hotkeys. | {{key}} 已被其他应用占用，因此“{{action}}”已关闭。请在“设置 > 快捷键”中选择其他按键。 | {{key}} is already used by another app, so "{{action}}" is turned off. Pick another key in Settings > Hotkeys. | yes |
 | 3 | app:selection.tooMuchText | That is more text than one request can carry. Pick fewer lines. | 文字量超出一次请求可承载的范围。请少选几行。 | The amount of text is more than one request can carry. Select a few fewer lines. | yes |
 | 4 | app:usage.lastAnswerFirst | Last answer: {{total}} total, first words after {{first}} | 上次回答：共 {{total}}，首字出现于 {{first}} 后 | Last answer: {{total}} in all, first word appeared after {{first}}. | yes |
 | 5 | app:usage.costEstimateApi | ≈ {{cost}} estimate, billed to your API account | 约 {{cost}}（估算），计入你的 API 账户 | About {{cost}} (estimate), counted on your API account | yes |
