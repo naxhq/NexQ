@@ -636,6 +636,21 @@ fn a_speaker_with_too_little_clean_speech_gets_no_voice_and_a_reason() {
     assert_eq!(*host.decoded.lock().unwrap(), decoded);
 }
 
+#[test]
+fn an_old_guessed_voice_is_dropped_when_the_clean_read_finds_no_voice_for_it() {
+    let parts = [silence(0.5), tone(200.0, 7.0), silence(1.5), tone(500.0, 2.0), silence(1.5), tone(200.0, 7.0), silence(1.5), tone(500.0, 2.0), silence(1.0)];
+    let audio: Vec<i16> = parts.concat().iter().map(|x| (x * 32767.0) as i16).collect();
+    let host = FakeHost::new(mixed(audio), true);
+    let lines = vec![L("a1", TALK, "Them", Some("S1"), 500), L("b1", "B", "Them", Some("S2"), 9_000), L("a2", TALK, "Them", Some("S1"), 12_500), L("b2", "B", "Them", Some("S2"), 21_000)];
+    meeting(&host, "rec-old", "import", "online", &lines);
+    // An earlier read (from guessed line windows) left a voice for S2; its record is not of the current lines.
+    put_print(&host, "them:S2", 80.0);
+    review::set_voice_record(&host.db.lock().unwrap(), "m1", "them:S2", "an older transcript", None).unwrap();
+    recognize(&host).unwrap();
+    assert_eq!(prints(&host), ["them:S1"], "the old voice is gone, it is not shown as this speaker's");
+    assert_eq!(no_voice_reason(&host, "them:S2").as_deref(), Some("speakers.noVoiceTooLittle"));
+}
+
 /// An online meeting recorded in two channels: the other side on the right (the voices A and B), the user on the left
 /// after they stopped, for as long as `mic_seconds`.
 fn split_recording(mic_seconds: f32) -> RecordingPcm {

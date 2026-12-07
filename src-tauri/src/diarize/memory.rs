@@ -236,8 +236,14 @@ pub fn store_meeting_prints(conn: &Connection, meeting_id: &str, prints: &BTreeM
 
 /// Forgets the voice stored for one speaker of a meeting.
 pub fn forget_meeting_print(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<()> {
-    conn.execute("DELETE FROM meeting_speaker_prints WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id])?;
+    drop_meeting_print(conn, meeting_id, speaker_id)?;
     super::review::clear_voice_record(conn, meeting_id, speaker_id)?;
+    Ok(())
+}
+
+/// Drops the stored voice of one speaker and keeps how it was read (the reason it has none, when there is one).
+pub fn drop_meeting_print(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM meeting_speaker_prints WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id])?;
     Ok(())
 }
 

@@ -893,6 +893,9 @@ fn store_reads(conn: &Connection, facts: &Facts, meeting_id: &str, reads: &Reads
     }
     for (key, reason) in &reads.no_voice {
         review::set_voice_record(&tx, meeting_id, key, &review::lines_sig(facts, key), Some(reason))?;
+        // The clean read found no usable voice, so a voice stored by an older, guessed read is not kept: the review,
+        // the same-voice check and a later "Apply" would all use it as if it were this speaker's.
+        memory::drop_meeting_print(&tx, meeting_id, key)?;
     }
     let mut you = YouOutcome::default();
     match &reads.you {

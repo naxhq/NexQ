@@ -108,7 +108,12 @@ fn validate_real() {
         let before_prints = memory::meeting_prints(&host.db.lock().unwrap(), &id).unwrap();
         matrix("voices stored before (what the old job read)", &before_prints);
         // The old voices are what the old reading made: read them again the new way.
-        host.db.lock().unwrap().execute("DELETE FROM meeting_speaker_prints WHERE meeting_id = ?1", params![id]).unwrap();
+        // NEXQ_VALIDATE_KEEP_PRINTS=1 keeps them, as the owner's own database would: the job must then replace or drop them.
+        if std::env::var("NEXQ_VALIDATE_KEEP_PRINTS").is_err() {
+            for key in before_prints.keys() {
+                memory::forget_meeting_print(&host.db.lock().unwrap(), &id, key).unwrap();
+            }
+        }
         let params_json = serde_json::to_value(SpeakersParams { meeting_id: id.clone(), title: title.clone(), base_version_id: None, recognize: true }).unwrap();
         let job = store::enqueue(&host.db.lock().unwrap(), JobKind::Speakers, Some(past::PROVIDER), &params_json).unwrap();
         let ctx = JobCtx::for_test(job, Arc::new(Default::default()), Arc::new(Default::default()), Arc::new(Mutex::new(Vec::new())));
