@@ -41,7 +41,9 @@ async function blobSource(assetUrl: string, path: string, load: (url: string) =>
   const response = await load(assetUrl);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const type = path.toLowerCase().endsWith(".wav") ? "audio/wav" : "audio/ogg";
-  const blob = new Blob([await response.arrayBuffer()], { type });
+  // slice() re-types the body without copying it into a second buffer (a long WAV is large).
+  const body = await response.blob();
+  const blob = body.slice(0, body.size, type);
   const url = URL.createObjectURL(blob);
   let released = false;
   return {
