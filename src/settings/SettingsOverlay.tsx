@@ -44,6 +44,7 @@ import { Tooltip } from "../ui";
 import { onOpenSettingsTab } from "./settingsNav";
 import { PEOPLE_SETTINGS_FALLBACK_TAB, PEOPLE_SETTINGS_TAB } from "./peopleSettings";
 import { TruncatedText } from "../ui/TruncatedText";
+import { cn } from "../lib/utils";
 
 type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "speakers" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
@@ -99,6 +100,16 @@ const TAB_GROUPS: TabGroup[] = [
   },
 ];
 
+/**
+ * Tabs that are one stack of independent cards. On a wide window (the content box 72rem or more) their
+ * cards flow into two columns (index.css, .settings-flow) instead of one narrow column with empty sides.
+ * The other tabs lay themselves out (grids, two-pane pages).
+ */
+const FLOW_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>(["general", "about"]);
+
+/** How long a row reached from a link stays lit (the animation in index.css lasts a little less). */
+const ANCHOR_FLASH_MS = 1800;
+
 // Flat list for modal tabs (same order)
 const ALL_TABS: TabItem[] = TAB_GROUPS.flatMap((g) => g.items);
 
@@ -146,7 +157,19 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
     const box = scrollRef.current;
     if (!box) return;
     box.scrollTop = 0;
-    if (anchorRequest) box.querySelector(`[id="${anchorRequest.id}"]`)?.scrollIntoView?.({ block: "nearest" });
+    if (!anchorRequest) return;
+    const target = box.querySelector<HTMLElement>(`[id="${anchorRequest.id}"]`);
+    if (!target) return;
+    // A row that asks for it (data-flash-on-anchor, the Hotkeys rows) is centred and lit for a moment, so
+    // the eye finds it among its neighbours; a card is only brought into view.
+    const flash = target.hasAttribute("data-flash-on-anchor");
+    target.scrollIntoView?.({ block: flash ? "center" : "nearest" });
+    if (!flash) return;
+    target.classList.remove("ui-anchor-flash");
+    void target.offsetWidth; // restart the animation when the same row is asked for twice
+    target.classList.add("ui-anchor-flash");
+    const timer = window.setTimeout(() => target.classList.remove("ui-anchor-flash"), ANCHOR_FLASH_MS);
+    return () => window.clearTimeout(timer);
   }, [activeTab, anchorRequest]);
   const [isVisible, setIsVisible] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -248,8 +271,6 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   const currentTabLabel = tabLabel(activeTab);
   const currentTabIntro = t(`nav.intros.${activeTab}`);
 
-  // Wider content area for two-column settings pages
-  const contentMaxW = activeTab === "ai_actions" || activeTab === "translation" ? "max-w-4xl" : "max-w-2xl";
 
   // ─── Modal mode: render as overlay dialog ───
   if (isModal) {
@@ -414,11 +435,13 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
 
       {/* Content Area */}
       <main ref={scrollRef as React.RefObject<HTMLElement>} className="flex-1 overflow-y-auto" role="tabpanel">
-        <div className={`mx-auto ${contentMaxW} px-8 py-8`}>
+        {/* The content grows with the window (to 88rem) and its side padding with it; the pages measure
+            this box, not the window (container "settings"), so a page can use a second column when it is wide. */}
+        <div className="settings-cq mx-auto w-full max-w-[88rem] px-[clamp(1.25rem,3.5vw,4rem)] py-8">
           {/* Section Heading */}
           <div className="mb-8">
             <h1 className="text-xl font-semibold text-foreground">{currentTabLabel}</h1>
-            <p className="ui-body mt-1 text-muted-foreground">{currentTabIntro}</p>
+            <p className="ui-body mt-1 max-w-[70ch] text-muted-foreground">{currentTabIntro}</p>
             <div className="mt-2.5 flex items-center gap-2">
               <div className="h-[2px] w-8 rounded-full bg-primary/70" />
               <div className="h-px flex-1 bg-border/20" />
@@ -426,7 +449,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           </div>
 
           {/* Tab Content — animate on tab switch */}
-          <div key={activeTab} className="settings-content-enter">{renderTabContent()}</div>
+          <div key={activeTab} className={cn("settings-content-enter", FLOW_TABS.has(activeTab) && "settings-flow")}>{renderTabContent()}</div>
         </div>
       </main>
     </div>
