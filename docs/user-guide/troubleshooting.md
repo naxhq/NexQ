@@ -369,7 +369,7 @@ This includes:
 - Copies of the documents you add to the library (`context/` subdirectory)
 - RAG index and embeddings
 
-Up to version 3.6, macOS and Linux kept recordings in `~/.config/com.nexq.app/recordings` and library documents in `~/.nexq/context`. A newer version moves them into the data folder the first time it starts. If a file can't be moved, it stays where it was and still plays, and NexQ tries again at the next start.
+Up to version 3.7, macOS and Linux kept recordings in `~/.config/com.nexq.app/recordings` and library documents in `~/.nexq/context`. A newer version moves them into the data folder the first time it starts. If a file can't be moved, it stays where it was and NexQ tries again at the next start; until it is moved, that recording can't be played in NexQ (nothing is deleted).
 
 ### Settings Restored or Reset
 
