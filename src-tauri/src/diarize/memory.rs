@@ -117,6 +117,14 @@ fn forget_undo_records(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Drops the undo records of "Recognize people" that name this person (their copies of voices and links).
+fn forget_undo_records_of(conn: &Connection, person_id: &str) -> rusqlite::Result<()> {
+    if table_exists(conn, "recognize_undo") {
+        conn.execute("DELETE FROM recognize_undo WHERE instr(payload, ?1) > 0", params![person_id])?;
+    }
+    Ok(())
+}
+
 pub(super) fn table_exists(conn: &Connection, name: &str) -> bool {
     conn.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1", params![name], |r| r.get::<_, i64>(0)).map(|n| n > 0).unwrap_or(false)
 }
@@ -1433,6 +1441,7 @@ pub fn merge_people(conn: &Connection, from: &str, into: &str) -> rusqlite::Resu
     tx.execute("UPDATE meeting_speakers SET person_id = ?2, display_name = ?3, color = ?4 WHERE person_id = ?1", params![from, into, target.name, target.color])?;
     tx.execute("UPDATE meeting_speakers SET suggested_person_id = ?2 WHERE suggested_person_id = ?1", params![from, into])?;
     tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![from])?;
+    forget_undo_records_of(&tx, from)?; // an undo would bring `from` back, or give a voice to a person that is gone
     tx.execute("DELETE FROM people WHERE id = ?1", params![from])?;
     tx.commit()?;
     Ok(true)

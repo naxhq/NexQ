@@ -664,12 +664,12 @@
   },
   "speakers": {
     "alreadyHasSpeakers": "Esta reunião já tem falantes do serviço de fala. Ative \"Reconhecer pessoas que nomeei\" para associar as vozes a pessoas.",
-    "alreadyRunning": "Os falantes desta reunião já estão sendo procurados.",
+    "alreadyRunning": "Reconhecer pessoas já está em andamento nesta reunião.",
     "jobSettings": "O NexQ perdeu as configurações desta tarefa. Remova-a e inicie de novo.",
     "jobsNotReady": "O NexQ ainda está iniciando. Tente de novo em instantes.",
     "lastTryFailed": "A última tentativa falhou. Tente de novo ou remova-a primeiro.",
     "lastTryInterrupted": "A última tentativa foi interrompida quando o NexQ fechou. Tente de novo ou remova-a primeiro.",
-    "meetingLive": "Esta reunião ainda está sendo gravada. Procure os falantes quando ela terminar.",
+    "meetingLive": "Esta reunião ainda está sendo gravada. Use Reconhecer pessoas quando ela terminar.",
     "modelFailed": "Não foi possível iniciar o modelo de falantes: {{reason}}",
     "noModel": "O modelo de falantes não está neste PC. Baixe-o em Configurações, em Falantes e pessoas.",
     "noRecording": "Esta reunião não tem gravação, então não é possível encontrar os falantes.",
@@ -685,7 +685,9 @@
     "noVoiceNotRead": "A voz deste participante ainda não foi lida. Execute Reconhecer pessoas novamente.",
     "youTooLittle": "Apenas {{seconds}} segundos da sua própria voz estavam claros nesta reunião, o que não basta para aprendê-la.",
     "youMismatch": "A voz nas suas falas desta reunião não corresponde à voz que o NexQ conhece como sua, então não foi aprendida.",
-    "undoUnreadable": "O registro necessário para desfazer isto não pôde ser lido: {{reason}}"
+    "undoUnreadable": "O registro necessário para desfazer isto não pôde ser lido: {{reason}}",
+    "undoStale": "Não dá para desfazer: esta reunião mudou depois que você salvou.",
+    "reviewNotReady": "O reconhecimento de pessoas ainda não está disponível: o arquivo de reuniões não foi atualizado."
   },
   "stealth": {
     "changeFailedHidden": "Não foi possível alterar a visibilidade no compartilhamento de tela ({{window}}: {{reason}}). O NexQ continua oculto no compartilhamento de tela.",

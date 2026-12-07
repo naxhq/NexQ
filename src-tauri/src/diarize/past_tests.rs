@@ -30,7 +30,14 @@ fn mixed(samples: Vec<i16>) -> RecordingPcm {
 struct FakeHost {
     db: Arc<Mutex<Connection>>,
     pcm: RecordingPcm,
-    memory: bool,
+    memory: AtomicBool,
+    /// How many times people were forgotten (the job notes it at its start).
+    forgotten: std::sync::atomic::AtomicU64,
+    /// While the model loads (the job is running): the switch is turned off / people are forgotten.
+    switch_off_during: bool,
+    forget_during: bool,
+    /// The meeting is deleted while the job listens.
+    delete_meeting_during: bool,
     /// Set by the host's analysis, as a user cancelling in the middle of it would.
     cancel_during: Option<Arc<AtomicBool>>,
     finished: Mutex<Vec<Outcome>>,
@@ -39,7 +46,7 @@ struct FakeHost {
 
 impl FakeHost {
     fn new(pcm: RecordingPcm, memory: bool) -> Self {
-        Self { db: Arc::new(Mutex::new(crate::workspace::test_support::memory_db())), pcm, memory, cancel_during: None, finished: Mutex::new(Vec::new()), decoded: Mutex::new(0) }
+        Self { db: Arc::new(Mutex::new(crate::workspace::test_support::memory_db())), pcm, memory: AtomicBool::new(memory), forgotten: Default::default(), switch_off_during: false, forget_during: false, delete_meeting_during: false, cancel_during: None, finished: Mutex::new(Vec::new()), decoded: Mutex::new(0) }
     }
 }
 
@@ -55,13 +62,25 @@ impl SpeakersHost for FakeHost {
         if let Some(flag) = &self.cancel_during {
             flag.store(true, Ordering::SeqCst);
         }
+        if self.switch_off_during {
+            self.memory.store(false, Ordering::SeqCst);
+        }
+        if self.forget_during {
+            self.forgotten.fetch_add(1, Ordering::SeqCst);
+        }
+        if self.delete_meeting_during {
+            self.db.lock().unwrap().execute("DELETE FROM meetings WHERE id = 'm1'", []).unwrap();
+        }
         Ok(Box::new(ToneEmbedder))
     }
     fn vad(&self) -> Box<dyn Vad> {
         Box::new(LevelVad)
     }
     fn memory_on(&self) -> bool {
-        self.memory
+        self.memory.load(Ordering::SeqCst)
+    }
+    fn forget_generation(&self) -> u64 {
+        self.forgotten.load(Ordering::SeqCst)
     }
     fn finished(&self, outcome: &Outcome) {
         self.finished.lock().unwrap().push(outcome.clone());
@@ -724,6 +743,60 @@ fn recognize_learns_the_users_voice_from_the_user_lines_of_a_mixed_recording() {
     recognize(&host).unwrap();
     assert!(last_outcome(&host).learned.self_updated, "{:?}", last_outcome(&host).learned);
     assert_eq!(you_prints(&host), 1);
+}
+
+/// A meeting the user speaks in, whose job reads the voices of both sides and the user's own.
+fn you_and_them(host: &FakeHost, dir: &str) {
+    let mut lines = talky_lines();
+    lines.push(L("u1", TALK, "User", None, 47_000));
+    meeting(host, dir, "live", "online", &lines);
+    mark_split(host);
+}
+
+#[test]
+fn people_forgotten_while_a_recognize_job_runs_do_not_come_back() {
+    let mut host = FakeHost::new(split_recording(20.0), true);
+    host.forget_during = true;
+    you_and_them(&host, "rec-forget");
+    assert!(matches!(recognize(&host), Err(JobError::Cancelled)));
+    assert_eq!((people_count(&host), you_prints(&host), prints(&host).len()), (0, 0, 0), "no You, no voice, no record was written");
+    assert!(host.finished.lock().unwrap().is_empty(), "no result for the windows to review");
+}
+
+#[test]
+fn turning_speaker_memory_off_while_a_recognize_job_runs_stops_its_writes() {
+    let mut host = FakeHost::new(split_recording(20.0), true);
+    host.switch_off_during = true;
+    you_and_them(&host, "rec-off-during");
+    match recognize(&host) {
+        Err(JobError::Failed(e)) => assert_eq!(e.code, "speakers.memoryOff"),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!((people_count(&host), you_prints(&host), prints(&host).len()), (0, 0, 0));
+}
+
+#[test]
+fn a_recognize_job_that_cannot_store_what_it_read_fails_instead_of_offering_a_review() {
+    let mut host = FakeHost::new(split_recording(20.0), true);
+    host.delete_meeting_during = true;
+    you_and_them(&host, "rec-store-fails");
+    let result = recognize(&host);
+    assert!(matches!(result, Err(JobError::Failed(_))), "{result:?}");
+    assert!(host.finished.lock().unwrap().is_empty(), "no result with review_ready for the windows");
+}
+
+#[test]
+fn a_job_writes_only_the_speakers_of_the_transcript_in_use() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-active-keys", "import", "online", &tagged_lines());
+    let conn = host.db.lock().unwrap();
+    let facts = load_facts(&conn, "m1", None).unwrap();
+    let print = |a: f32| Voiceprint { embedding: vec![a.cos(), a.sin(), 0.0, 0.0], seconds: 30.0 };
+    let reads = Reads { prints: BTreeMap::from([("them:S1".to_string(), print(0.2)), ("them:S9".to_string(), print(1.0))]), no_voice: vec![("them:S8".to_string(), review::Reason::new("speakers.noVoiceTooLittle"))], ..Default::default() };
+    store_reads(&conn, &facts, "m1", &reads).unwrap();
+    assert_eq!(memory::meeting_prints(&conn, "m1").unwrap().keys().cloned().collect::<Vec<_>>(), ["them:S1"]);
+    let records = review::voice_records(&conn, "m1").unwrap();
+    assert!(records.contains_key("them:S1") && !records.contains_key("them:S9") && !records.contains_key("them:S8"));
 }
 
 #[test]

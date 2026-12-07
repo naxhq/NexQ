@@ -664,12 +664,12 @@
   },
   "speakers": {
     "alreadyHasSpeakers": "Dieses Meeting hat bereits Sprecher von seinem Spracherkennungsdienst. Aktiviere \"Von mir benannte Personen erkennen\", um ihre Stimmen mit Personen abzugleichen.",
-    "alreadyRunning": "Für dieses Meeting werden bereits Sprecher gesucht.",
+    "alreadyRunning": "Für dieses Meeting läuft bereits „Personen erkennen“.",
     "jobSettings": "NexQ hat die Einstellungen dieser Aufgabe verloren. Entferne sie und starte sie neu.",
     "jobsNotReady": "NexQ startet noch. Versuche es gleich noch einmal.",
     "lastTryFailed": "Der letzte Versuch ist fehlgeschlagen. Wiederhole oder entferne ihn zuerst.",
     "lastTryInterrupted": "Der letzte Versuch wurde beim Schließen von NexQ unterbrochen. Wiederhole oder entferne ihn zuerst.",
-    "meetingLive": "Dieses Meeting wird noch aufgezeichnet. Suche die Sprecher, wenn es beendet ist.",
+    "meetingLive": "Dieses Meeting wird noch aufgezeichnet. Verwenden Sie „Personen erkennen“, wenn es beendet ist.",
     "modelFailed": "Das Sprechermodell konnte nicht gestartet werden: {{reason}}",
     "noModel": "Das Sprechermodell ist nicht auf diesem PC. Laden Sie es in den Einstellungen unter Sprecher und Personen herunter.",
     "noRecording": "Dieses Meeting hat keine Aufnahme, daher können seine Sprecher nicht gefunden werden.",
@@ -685,7 +685,9 @@
     "noVoiceNotRead": "Die Stimme dieses Sprechers wurde noch nicht gelesen. Führen Sie „Personen erkennen“ erneut aus.",
     "youTooLittle": "In diesem Meeting waren nur {{seconds}} Sekunden Ihrer eigenen Stimme klar zu hören. Das reicht nicht, um sie zu lernen.",
     "youMismatch": "Die Stimme auf Ihren Zeilen in diesem Meeting passt nicht zu der Stimme, die NexQ als Ihre kennt, deshalb wurde sie nicht gelernt.",
-    "undoUnreadable": "Der Eintrag, der zum Rückgängigmachen nötig ist, konnte nicht gelesen werden: {{reason}}"
+    "undoUnreadable": "Der Eintrag, der zum Rückgängigmachen nötig ist, konnte nicht gelesen werden: {{reason}}",
+    "undoStale": "Rückgängig nicht möglich: Dieses Meeting wurde nach dem Speichern geändert.",
+    "reviewNotReady": "Die Personenerkennung ist noch nicht verfügbar: Die Meeting-Datei wurde nicht aktualisiert."
   },
   "stealth": {
     "changeFailedHidden": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}). NexQ bleibt bei Bildschirmfreigabe ausgeblendet.",

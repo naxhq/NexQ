@@ -141,6 +141,9 @@ pub trait SpeakersHost: Send + Sync {
     fn vad(&self) -> Box<dyn Vad>;
     /// Speaker memory is on ("Recognize people I've named").
     fn memory_on(&self) -> bool;
+    /// How many times people were forgotten so far (one person, everyone, or the switch turned off). A job notes it
+    /// at its start and writes nothing at its end when it moved: it would bring back what was forgotten.
+    fn forget_generation(&self) -> u64;
     /// The job ended with a result (the windows look again).
     fn finished(&self, outcome: &Outcome);
 }
@@ -622,6 +625,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
     }
 
     let memory_on = host.memory_on();
+    let generation = host.forget_generation();
     let facts = query(host.db().as_ref(), |c| load_facts(c, meeting_id, params.base_version_id.as_deref())).ok_or_else(db_gone)?.map_err(JobError::Failed)?;
     if let Some(code) = blocked(&facts, memory_on) {
         // Nothing to do is not a failure: the person is told what the meeting already has.
@@ -649,7 +653,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
                 let version = query(host.db().as_ref(), |c| write_version(c, &facts, meeting_id, &plan)).ok_or_else(db_gone)?.map_err(|e| JobError::Failed(UserError::from(e)))?;
                 if memory_on {
                     let prints = voices_by_cluster(&facts, &analysis, &plan);
-                    let done = query(host.db().as_ref(), |c| remember(c, &facts, meeting_id, &prints)).ok_or_else(db_gone)?;
+                    let done = query(host.db().as_ref(), |c| if writes_allowed(host, generation).is_ok() { remember(c, &facts, meeting_id, &prints) } else { Ok(false) }).ok_or_else(db_gone)?;
                     if let Err(error) = done {
                         log::warn!("Find speakers: could not store or match the voices of {meeting_id}: {error}");
                     }
@@ -662,7 +666,7 @@ pub fn run_speakers(host: &dyn SpeakersHost, ctx: &JobCtx) -> Result<String, Job
             if prints.is_empty() {
                 none_found(meeting_id, Kind::NothingToChange)
             } else {
-                let done = query(host.db().as_ref(), |c| remember(c, &facts, meeting_id, &prints)).ok_or_else(db_gone)?;
+                let done = query(host.db().as_ref(), |c| if writes_allowed(host, generation).is_ok() { remember(c, &facts, meeting_id, &prints) } else { Ok(false) }).ok_or_else(db_gone)?;
                 if let Err(error) = done {
                     log::warn!("Find speakers: could not store or match the voices of {meeting_id}: {error}");
                 }
@@ -881,17 +885,38 @@ struct YouOutcome {
     skipped: Option<String>,
 }
 
+/// Whether a job may still write what it read: speaker memory is still on, and nobody forgot people since the job
+/// started (`generation`). Call it under the database lock, right before writing.
+fn writes_allowed(host: &dyn SpeakersHost, generation: u64) -> Result<(), JobError> {
+    if !host.memory_on() {
+        return Err(JobError::Failed(UserError::new("speakers.memoryOff")));
+    }
+    if host.forget_generation() != generation {
+        return Err(JobError::Cancelled);
+    }
+    Ok(())
+}
+
 /// Writes what a run read: the voices (with how they were read) and why a speaker has none, and the user's own voice.
-fn store_reads(conn: &Connection, facts: &Facts, meeting_id: &str, reads: &Reads) -> rusqlite::Result<YouOutcome> {
+/// Only for the speakers of the transcript in use now: the version the run read may not be it any more.
+fn store_reads(conn: &Connection, facts: &Facts, meeting_id: &str, reads: &Reads) -> Result<YouOutcome, UserError> {
+    let active = load_facts(conn, meeting_id, None)?;
+    let live = review::remote_keys(&active);
+    let keep = |key: &str| !memory::is_voice_key(key) || live.contains(key);
+    write_reads(conn, facts, meeting_id, reads, &keep).map_err(UserError::db_write)
+}
+
+fn write_reads(conn: &Connection, facts: &Facts, meeting_id: &str, reads: &Reads, keep: &dyn Fn(&str) -> bool) -> rusqlite::Result<YouOutcome> {
     let tx = conn.unchecked_transaction()?;
-    memory::store_meeting_prints(&tx, meeting_id, &reads.prints)?;
-    for key in reads.prints.keys() {
+    let prints: BTreeMap<String, Voiceprint> = reads.prints.iter().filter(|(k, _)| keep(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
+    memory::store_meeting_prints(&tx, meeting_id, &prints)?;
+    for key in prints.keys() {
         review::set_voice_record(&tx, meeting_id, key, &review::lines_sig(facts, key), None)?;
     }
-    for key in &reads.marked {
+    for key in reads.marked.iter().filter(|k| keep(k)) {
         review::set_voice_record(&tx, meeting_id, key, &review::lines_sig(facts, key), None)?;
     }
-    for (key, reason) in &reads.no_voice {
+    for (key, reason) in reads.no_voice.iter().filter(|(k, _)| keep(k)) {
         review::set_voice_record(&tx, meeting_id, key, &review::lines_sig(facts, key), Some(reason))?;
         // The clean read found no usable voice, so a voice stored by an older, guessed read is not kept: the review,
         // the same-voice check and a later "Apply" would all use it as if it were this speaker's.
@@ -954,6 +979,7 @@ pub fn recognize(host: &dyn SpeakersHost, ctx: &JobCtx, params: &SpeakersParams)
     if !host.memory_on() {
         return Err(JobError::Failed(UserError::new("speakers.memoryOff")));
     }
+    let generation = host.forget_generation();
     let job_id = ctx.job.id.clone();
     let loaded = query(host.db().as_ref(), |c| {
         let facts = load_facts(c, meeting_id, params.base_version_id.as_deref())?;
@@ -1092,12 +1118,16 @@ pub fn recognize(host: &dyn SpeakersHost, ctx: &JobCtx, params: &SpeakersParams)
 
     // The last moment to stop: from here on the reads are written.
     ctx.check()?;
-    let you = query(host.db().as_ref(), |c| store_reads(c, &facts, meeting_id, &reads))
-        .ok_or_else(db_gone)?
-        .unwrap_or_else(|e| {
-            log::warn!("Recognize people: could not store the voices of {meeting_id}: {e}");
-            YouOutcome::default()
-        });
+    // Under the database lock: speaker memory still on and nobody forgot people since the start (the job would bring
+    // a forgotten person back, with "You" and the voices). A failed write is a failed job, not a result to review.
+    let you = query(host.db().as_ref(), |c| {
+        writes_allowed(host, generation)?;
+        store_reads(c, &facts, meeting_id, &reads).map_err(|e| {
+            log::warn!("Recognize people: could not store the voices of {meeting_id}: {}", e.message);
+            JobError::Failed(e)
+        })
+    })
+    .ok_or_else(db_gone)??;
     let (stored_now, no_voice) = query(host.db().as_ref(), |c| {
         let prints = memory::meeting_prints(c, meeting_id).unwrap_or_default();
         let keys = review::remote_keys(&facts);

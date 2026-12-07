@@ -105,7 +105,15 @@ pub fn voice_records(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Ha
     rows.collect()
 }
 
+/// Both tables of v28 are there (a meetings file whose step 28 failed has neither or one).
+pub fn ready(conn: &Connection) -> bool {
+    memory::table_exists(conn, "meeting_speaker_voice") && memory::table_exists(conn, "recognize_undo")
+}
+
 pub fn set_voice_record(conn: &Connection, meeting_id: &str, speaker_id: &str, lines_sig: &str, reason: Option<&Reason>) -> rusqlite::Result<()> {
+    if !memory::table_exists(conn, "meeting_speaker_voice") {
+        return Ok(());
+    }
     conn.execute(
         "INSERT OR REPLACE INTO meeting_speaker_voice (meeting_id, speaker_id, method, lines_sig, reason_code, reason_params, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
@@ -330,6 +338,9 @@ fn no_voice_reason(record: Option<&VoiceRecord>) -> Reason {
 
 /// What "Recognize people" proposes for a past meeting. Reads the database only.
 pub fn build(conn: &Connection, meeting_id: &str) -> Result<RecognizeReview, UserError> {
+    if !ready(conn) {
+        return Err(UserError::new("speakers.reviewNotReady"));
+    }
     let facts = past::load_facts(conn, meeting_id, None)?;
     let rows = memory::rows_of(conn, meeting_id).map_err(UserError::db_read)?;
     let prints = memory::meeting_prints(conn, meeting_id).map_err(UserError::db_read)?;
@@ -404,7 +415,7 @@ pub fn build(conn: &Connection, meeting_id: &str) -> Result<RecognizeReview, Use
                 .iter()
                 .filter(|p| p.id != YOU_ID && Some(p.id.as_str()) != person.map(|p| p.id.as_str()) && memory::names_match(&p.name, &label))
                 .map(|p| {
-                    let pct = print.and_then(|pr| gallery.iter().position(|(g, _)| g.id == p.id).and_then(|i| voiceprint::similarity(&pr.embedding, &gallery_prints[i].positives))).map(voiceprint::pct_of);
+                    let pct = print.and_then(|pr| gallery.iter().position(|(g, _)| g.id == p.id).and_then(|i| voiceprint::score(&pr.embedding, &gallery_prints[i]))).map(voiceprint::pct_of);
                     NameMatch { person_id: p.id.clone(), label: labels.get(&p.id).cloned().unwrap_or_else(|| p.name.clone()), pct }
                 })
                 .collect();
