@@ -269,7 +269,7 @@ Details: [The Library](docs/user-guide/library.md) and the [Claude subscription 
 ## Privacy
 
 - **Nothing leaves your machine unless you use a cloud provider.** A new install starts on your PC: Parakeet for both sides, and nothing goes to an online service unless you pick one. A local speech engine on both sides plus a local LLM works offline.
-- **Your data stays on disk you control.** Meetings, transcripts, recordings, models, memory and the search indexes live in the app data folder (`%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS).
+- **Your data stays on disk you control.** Meetings, transcripts, recordings, models, memory and the search indexes live in the app data folder (`%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS, `~/.local/share/com.nexq.app` on Linux).
 - **Workspaces keep material apart.** A meeting or chat reads only its own workspace, plus General or workspaces you chose to also use. **Keep separate** makes a workspace unusable by any other. Other workspaces' meetings and chats are never included.
 - **Searching happens on your PC.** Indexing your files and meetings for the workspace chat and the brief sends nothing anywhere. The one exception is **Write a summary after each meeting**, which sends one meeting's transcript to your model when the meeting ends (never for a meeting you keep out of AI, and you can switch it off).
 - **Live notes, the brief and memory suggestions** use the model you pick for them, so the transcript goes to that provider. With Ollama or LM Studio on your PC it stays there. Live notes and the brief are off until you turn them on.

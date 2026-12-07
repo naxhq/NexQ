@@ -365,8 +365,11 @@ This includes:
 - `nexq-before-workspaces.db`, a safety copy made once when you first upgraded to workspaces. It is deleted after 14 days ([details](workspaces.md#what-happens-when-you-upgrade))
 - Settings files: `config.json`, `nexq-settings.json` and `translation-config.json`, each with a `.bak` copy
 - Downloaded STT models (`models/` subdirectory)
-- Audio recordings (if recording is enabled)
+- Audio recordings, if recording is enabled (`recordings/` subdirectory)
+- Copies of the documents you add to the library (`context/` subdirectory)
 - RAG index and embeddings
+
+Up to version 3.6, macOS and Linux kept recordings in `~/.config/com.nexq.app/recordings` and library documents in `~/.nexq/context`. A newer version moves them into the data folder the first time it starts. If a file can't be moved, it stays where it was and still plays, and NexQ tries again at the next start.
 
 ### Settings Restored or Reset
 
