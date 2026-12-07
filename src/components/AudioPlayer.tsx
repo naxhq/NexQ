@@ -1,11 +1,12 @@
 // AudioPlayer — Spotify-style sticky bottom bar audio player
 // Uses an invisible <audio> element for playback (streamed through Tauri's
-// asset protocol, so large recordings are range-requested, not loaded into JS)
-// and delegates waveform visualization to WaveformCanvas.
+// asset protocol, so large recordings are range-requested, not loaded into JS;
+// on Linux played from a Blob URL, see recordingSource) and delegates waveform
+// visualization to WaveformCanvas.
 
 import React, { memo, useRef, useEffect, useCallback } from "react";
 import { copyFile } from "@tauri-apps/plugin-fs";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { recordingSource, type RecordingSource } from "@/lib/recordingSource";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useAudioPlayerStore } from "@/stores/audioPlayerStore";
 import { WaveformCanvas } from "@/components/WaveformCanvas";
@@ -223,7 +224,9 @@ function AudioPlayerImpl({
     };
     const handleSeeked = () => syncTime();
     const handleError = () => {
-      console.error("Failed to load audio file:", audio.error);
+      // A MediaError serialises as {}: log what it says.
+      const e = audio.error;
+      console.error(`Failed to load audio file: code ${e?.code ?? "?"}${e?.message ? ` (${e.message})` : ""}`);
     };
 
     // Resume AudioContext on play (browser requires user gesture)
@@ -247,12 +250,31 @@ function AudioPlayerImpl({
     updateCurrentTime(0);
     audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
-    audio.src = convertFileSrc(recordingPath);
-
-    // Connect GainNode after src is set
-    ensureGainNode(audio);
+    let cancelled = false;
+    let release = () => {};
+    const apply = (source: RecordingSource) => {
+      if (cancelled) {
+        source.release();
+        return;
+      }
+      release = source.release;
+      audio.preload = source.preload;
+      audio.src = source.url;
+      // Connect GainNode after src is set
+      ensureGainNode(audio);
+    };
+    const source = recordingSource(recordingPath);
+    if (source instanceof Promise) {
+      // Linux: the file is read first (see recordingSource).
+      source.then(apply).catch((err) => {
+        if (!cancelled) console.error(`Failed to load audio file: ${err instanceof Error ? err.message : String(err)}`);
+      });
+    } else {
+      apply(source);
+    }
 
     return () => {
+      cancelled = true;
       audio.removeEventListener("playing", handlePlaying);
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("ended", handleEnded);
@@ -262,6 +284,7 @@ function AudioPlayerImpl({
       audio.pause();
       audio.removeAttribute("src");
       audio.load(); // abort any in-flight range requests
+      release();
       setIsPlaying(false);
       setAudioElement(null);
       setGainNode(null);

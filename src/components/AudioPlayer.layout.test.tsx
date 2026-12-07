@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
@@ -43,11 +43,14 @@ beforeEach(() => {
   });
   HTMLMediaElement.prototype.pause = () => {};
   HTMLMediaElement.prototype.load = () => {};
+  // jsdom's user agent says "linux" on every host; these recordings are Windows paths.
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const props = {
@@ -83,5 +86,41 @@ describe("the player's downmix gain", () => {
     expect(downmix.gain.value).toBe(1);
     rerender(<AudioPlayer {...props} layout="split" />);
     expect(downmix.gain.value).toBe(2);
+  });
+});
+
+describe("on Linux", () => {
+  // WebKitGTK can't play media from asset://, so the player reads the file and plays a Blob URL.
+  it("plays the recording from a Blob URL read through the asset protocol, and frees it", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    const fetched: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      fetched.push(url);
+      return new Response(new Uint8Array([79, 103, 103, 83]), { status: 200 });
+    });
+    const revoked: string[] = [];
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:nexq/rec-1");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((u) => { revoked.push(u); });
+
+    const { container, unmount } = render(<AudioPlayer {...props} recordingPath="/home/a/.local/share/com.nexq.app/recordings/a.ogg" layout="mixed" />);
+    const audio = container.querySelector("audio")!;
+    await waitFor(() => expect(audio.getAttribute("src")).toBe("blob:nexq/rec-1"));
+    expect(audio.preload).toBe("auto");
+    expect(fetched).toEqual(["asset:///home/a/.local/share/com.nexq.app/recordings/a.ogg"]);
+    // the volume graph is still connected once the file is in
+    expect(sources).toBe(1);
+    expect(useAudioPlayerStore.getState().gainNode).toBe(created[1]);
+
+    unmount();
+    expect(revoked).toEqual(["blob:nexq/rec-1"]);
+  });
+
+  it("logs a recording that can't be read, with the reason", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    vi.stubGlobal("fetch", async () => new Response("", { status: 403 }));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(<AudioPlayer {...props} layout="mixed" />);
+    await waitFor(() => expect(errors).toHaveBeenCalledWith("Failed to load audio file: HTTP 403"));
+    expect(container.querySelector("audio")!.getAttribute("src")).toBeNull();
   });
 });
