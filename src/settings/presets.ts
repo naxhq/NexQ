@@ -5,6 +5,7 @@ import type {
   MeetingAudioConfig,
   STTProviderType,
 } from "../lib/types";
+import { sttEngineOffered } from "../lib/sttGroups";
 
 export interface MeetingPreset {
   /** Stable key for the preset's translated name and description. The saved `preset_name` stays the English name. */
@@ -121,4 +122,9 @@ export function applyPreset(
     recording_enabled: false,
     preset_name: preset.name,
   };
+}
+
+/** The presets this platform can run: one that picks a speech engine it lacks (Web Speech on Linux) is left out. */
+export function presetsOffered(offered: (stt: STTProviderType) => boolean = sttEngineOffered): MeetingPreset[] {
+  return BUILT_IN_PRESETS.filter((p) => offered(p.you.stt) && offered(p.them.stt));
 }

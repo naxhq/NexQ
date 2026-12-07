@@ -16,6 +16,7 @@ import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
@@ -96,6 +97,7 @@ function announceCaptureShortcutFailure(key: string): void {
 
 export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  const stealthKeySupported = useStealthSupported();
   // A plain string, so the effect below re-runs only when the set really changes.
   const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff.join("|"));
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
@@ -179,6 +181,11 @@ export function useGlobalShortcut() {
 
   // Stealth mode shortcut (user-configurable, re-registered when it changes)
   useEffect(() => {
+    // Where hiding from screen share doesn't work, its shortcut would only take the key from other apps.
+    if (!stealthKeySupported) return;
+    // One window holds it, as with Ctrl+M: both registering made one of them fail ("HotKey already
+    // registered") on every start. The launcher lives as long as the app, hidden or not.
+    if (getCurrentWebviewWindow().label !== "launcher") return;
     const key = stealthShortcut;
     // Never take over a built-in shortcut (e.g. a binding saved before it was
     // reserved): registering it would unregister that action's handler.
@@ -201,7 +208,7 @@ export function useGlobalShortcut() {
     return () => {
       if (registered) unregister(key).catch(() => {});
     };
-  }, [stealthShortcut]);
+  }, [stealthShortcut, stealthKeySupported]);
 
   // Global shortcuts (work even when window is not focused)
   useEffect(() => {

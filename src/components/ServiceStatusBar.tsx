@@ -8,6 +8,7 @@ import {
   ChevronUp, CheckCircle, Globe, Monitor, HardDrive, Cloud, ArrowUpCircle,
 } from "lucide-react";
 import { useConfigStore } from "../stores/configStore";
+import { useLiveAudioConfig } from "../stores/liveAudioConfig";
 import { useStreamStore } from "../stores/streamStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useSpeakerStore } from "../stores/speakerStore";
@@ -15,7 +16,7 @@ import { useAudioLevel } from "../hooks/useAudioLevel";
 import { hasApiKey, listLocalSTTEngines, getApiKey } from "../lib/ipc";
 import { hasSttCredential } from "../lib/whisperApi";
 import type { STTProviderType, LLMProviderType, LocalSTTEngineInfo } from "../lib/types";
-import { STT_GROUPS, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
+import { STT_GROUPS, sttEngineOffered, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
 import { sttSetupBlockMessage, sttSetupShort, type SttSetupIssue } from "../lib/sttSetup";
@@ -170,6 +171,9 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
   const llmProvider = useConfigStore((s) => s.llmProvider);
   const llmModel = useConfigStore((s) => s.llmModel);
   const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
+  // What each side records from in this meeting (in person, the Room is its microphone). Engine changes
+  // below still save from the saved setup, so the room microphone is never written to it.
+  const liveAudio = useLiveAudioConfig();
   const activeWhisperModel = useConfigStore((s) => s.activeWhisperModel);
   const activeModelPerEngine = useConfigStore((s) => s.activeModelPerEngine);
   const setMeetingAudioConfig = useConfigStore((s) => s.setMeetingAudioConfig);
@@ -356,7 +360,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
             {pickerOpen === "them" && (
               <STTPickerDropdown
                 currentProvider={themSttProvider as STTProviderType}
-                isInput={meetingAudioConfig?.them.is_input_device ?? false}
+                isInput={liveAudio?.them.is_input_device ?? false}
                 onSelect={(p) => handleProviderChange("them", p)}
                 onClose={() => setPickerOpen(null)}
                 otherPartyProvider={meetingAudioConfig?.you.stt_provider ?? null}
@@ -394,7 +398,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
               {pickerOpen === "you" && (
                 <STTPickerDropdown
                   currentProvider={youSttProvider as STTProviderType}
-                  isInput={meetingAudioConfig?.you.is_input_device ?? true}
+                  isInput={liveAudio?.you.is_input_device ?? true}
                   onSelect={(p) => handleProviderChange("you", p)}
                   onClose={() => setPickerOpen(null)}
                   otherPartyProvider={meetingAudioConfig?.them.stt_provider ?? null}
@@ -433,7 +437,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
           {pickerOpen === "them" && (
             <STTPickerDropdown
               currentProvider={themSttProvider as STTProviderType}
-              isInput={meetingAudioConfig?.them.is_input_device ?? false}
+              isInput={liveAudio?.them.is_input_device ?? false}
               onSelect={(p) => handleProviderChange("them", p)}
               onClose={() => setPickerOpen(null)}
               otherPartyProvider={meetingAudioConfig?.you.stt_provider ?? null}
@@ -746,6 +750,7 @@ function STTPickerDropdown({
   }
 
   function isAvailable(opt: (typeof STT_PROVIDER_OPTIONS)[0]): boolean {
+    if (!sttEngineOffered(opt.value)) return false;
     if (opt.inputOnly && !isInput) return false;
     if (opt.requiresDownload) return isLocalEngineReady(opt.requiresDownload);
     // Assume available if key status hasn't loaded yet — prevents false fallbacks

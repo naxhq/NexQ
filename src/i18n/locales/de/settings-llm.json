@@ -67,7 +67,7 @@
     "title": "API-Schlüssel",
     "label": "API-Schlüssel",
     "description": "Sicher in Ihrem Systemschlüsselbund gespeichert",
-    "help": "Der Schlüssel liegt {{store}}, nie in einer Einstellungsdatei, und wird nur an {{provider}} gesendet. Er wird gespeichert, wenn Sie das Feld verlassen.",
+    "help": "Der Schlüssel liegt {{store}}, nie in einer Einstellungsdatei, und wird nur an {{provider}} gesendet. Er wird gespeichert, wenn Sie das Feld verlassen. Leeren Sie das Feld, um ihn zu entfernen.",
     "default": "Leer",
     "placeholder": "API-Schlüssel für {{provider}} eingeben",
     "show": "API-Schlüssel anzeigen",
@@ -134,6 +134,7 @@
   "toast": {
     "customApplyFailed": "Der benutzerdefinierte Endpunkt konnte nicht angewendet werden: {{error}}",
     "keySaveFailed": "Der API-Schlüssel konnte nicht gespeichert werden",
+    "keyRemoveFailed": "Der API-Schlüssel konnte nicht entfernt werden",
     "switchFailed": "Der KI-Anbieter konnte nicht gewechselt werden: {{error}}"
   },
   "openrouter": {

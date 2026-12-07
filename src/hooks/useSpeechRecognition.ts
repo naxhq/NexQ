@@ -10,7 +10,7 @@
  * party has web_speech selected — YOU and THEM are treated identically.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { emit } from "@tauri-apps/api/event";
 import i18n from "../i18n";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -20,6 +20,7 @@ import { AUTO_STT_LANGUAGE, sideLanguage } from "../lib/sttLanguages";
 import { pushTranscript, ensureIpolicyOverride } from "../lib/ipc";
 import { overrideKey } from "../lib/audioConfigKeys";
 import { useCaptureSyncStore } from "../stores/captureSyncStore";
+import { getLiveAudioConfig, useLiveAudioConfig } from "../stores/liveAudioConfig";
 
 // Web Speech API types (not in all TS libs)
 interface SpeechRecognitionEvent extends Event {
@@ -76,10 +77,9 @@ function getSpeakerLabel(cfg: ReturnType<typeof useConfigStore.getState>["meetin
 }
 
 /** The language Web Speech recognises: that of the side it transcribes, else the shared one. */
-function webSpeechLanguage(state: ReturnType<typeof useConfigStore.getState>): string {
-  const cfg = state.meetingAudioConfig;
+function webSpeechLanguage(cfg: ReturnType<typeof useConfigStore.getState>["meetingAudioConfig"], shared: string): string {
   const side = cfg ? (getSpeakerLabel(cfg) === "Them" ? cfg.them : cfg.you) : null;
-  return sideLanguage(side, state.sttLanguage);
+  return sideLanguage(side, shared);
 }
 
 /**
@@ -89,16 +89,19 @@ function webSpeechLanguage(state: ReturnType<typeof useConfigStore.getState>): s
  */
 export function useSpeechRecognition() {
   const isRecording = useMeetingStore((s) => s.isRecording);
+  // The live setup: in person, Them is the meeting's room microphone, whatever Them hears online.
+  const liveConfig = useLiveAudioConfig();
+  const sharedLanguage = useConfigStore((s) => s.sttLanguage);
   // This side's own language when it has one, else the shared transcription language.
-  const sttLanguage = useConfigStore(webSpeechLanguage);
+  const sttLanguage = webSpeechLanguage(liveConfig, sharedLanguage);
 
   const audioMode = useMeetingStore((s) => s.audioMode);
 
   // Derive a stable boolean — only re-runs when web_speech status changes.
   // In in-person mode, SKIP web_speech for the "you" party — room mic captures everyone.
   // Only use web_speech if it's configured for the "them" (room) party in in-person mode.
-  const usesWebSpeech = useConfigStore((s) => {
-    const cfg = s.meetingAudioConfig;
+  const usesWebSpeech = useMemo(() => {
+    const cfg = liveConfig;
     if (!cfg) return false;
     const youIsWebSpeech = cfg.you.stt_provider === "web_speech" && cfg.you.is_input_device;
     const themIsWebSpeech = cfg.them.stt_provider === "web_speech" && cfg.them.is_input_device;
@@ -107,12 +110,12 @@ export function useSpeechRecognition() {
       return themIsWebSpeech;
     }
     return youIsWebSpeech || themIsWebSpeech;
-  });
+  }, [liveConfig, audioMode]);
 
   // Web Speech listens to the OS default microphone, which Rust switches to the chosen one
   // when the capture starts. Wait for the capture to settle on the config that applies to
   // this side (leaving Auto-detect, say, which skipped the override), then listen.
-  const wantedOverride = useConfigStore((s) => overrideKey(s.meetingAudioConfig, s.sttLanguage, audioMode === "in_person"));
+  const wantedOverride = overrideKey(liveConfig, sharedLanguage, audioMode === "in_person");
   const settledOverride = useCaptureSyncStore((s) => s.settledOverrideKey);
   const captureReady = settledOverride === null || settledOverride === wantedOverride;
 
@@ -164,7 +167,7 @@ export function useSpeechRecognition() {
       const alreadyTold = silencedRef.current;
       silencedRef.current = true;
       if (!firstRun && !alreadyTold) {
-        const side = getSpeakerLabel(useConfigStore.getState().meetingAudioConfig) === "Them"
+        const side = getSpeakerLabel(getLiveAudioConfig()) === "Them"
           ? (useMeetingStore.getState().audioMode === "in_person" ? "Room" : "Them")
           : "You";
         const sideName = i18n.t(`app:capture.side.${side.toLowerCase()}`);
@@ -191,7 +194,7 @@ export function useSpeechRecognition() {
     }
 
     // Determine speaker label from config — symmetric for YOU and THEM
-    const currentConfig = useConfigStore.getState().meetingAudioConfig;
+    const currentConfig = getLiveAudioConfig();
     const currentLanguage = sttLanguage || "en-US";
     const speakerLabel = getSpeakerLabel(currentConfig);
 
@@ -288,7 +291,7 @@ export function useSpeechRecognition() {
         if (!shouldRestartRef.current || !recognitionRef.current) return;
 
         // Check fresh config
-        const freshCfg = useConfigStore.getState().meetingAudioConfig;
+        const freshCfg = getLiveAudioConfig();
         const stillActive =
           (freshCfg?.you.stt_provider === "web_speech" && freshCfg?.you.is_input_device) ||
           (freshCfg?.them.stt_provider === "web_speech" && freshCfg?.them.is_input_device);
@@ -326,7 +329,7 @@ export function useSpeechRecognition() {
               } catch {
                 // proceed anyway
               }
-              const language = webSpeechLanguage(useConfigStore.getState());
+              const language = webSpeechLanguage(getLiveAudioConfig(), useConfigStore.getState().sttLanguage);
               if (language === AUTO_STT_LANGUAGE) return;
               if (instanceIdRef.current !== myInstanceId || !shouldRestartRef.current || !recognitionRef.current) return;
 

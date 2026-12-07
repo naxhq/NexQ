@@ -67,7 +67,7 @@
     "title": "API Key",
     "label": "API key",
     "description": "Stored securely in your system keychain",
-    "help": "The key is kept {{store}}, never in a settings file, and is sent only to {{provider}}. It is saved when you leave the box.",
+    "help": "The key is kept {{store}}, never in a settings file, and is sent only to {{provider}}. It is saved when you leave the box. Empty the box to remove it.",
     "default": "Empty",
     "placeholder": "Enter {{provider}} API key",
     "show": "Show API key",
@@ -134,6 +134,7 @@
   "toast": {
     "customApplyFailed": "Couldn't apply the custom endpoint: {{error}}",
     "keySaveFailed": "Failed to save API key",
+    "keyRemoveFailed": "Failed to remove API key",
     "switchFailed": "Couldn't switch the AI provider: {{error}}"
   },
   "openrouter": {

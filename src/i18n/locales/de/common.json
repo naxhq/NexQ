@@ -36,6 +36,7 @@
     "keepTooltip": "Wird von der automatischen Bereinigung nie entfernt",
     "trash": {
       "mac": "Papierkorb",
+      "linux": "Papierkorb",
       "other": "Papierkorb"
     },
     "count": {

@@ -136,6 +136,7 @@
     "stealth": "让 NexQ 不出现在屏幕共享和录制中。它也会把窗口从任务栏中移除，所以请用这个按钮或快捷键把它们找回来。",
     "keepOnTopOn": "让 NexQ 保持在其他应用之上，你在别的应用中工作时也能查看它。点击后，其他应用可以覆盖它。",
     "keepOnTopOff": "你的其他应用可以覆盖 NexQ。点击以让它保持在这些应用之上。",
+    "stealthLinux": "让 NexQ 不出现在屏幕共享、录屏和截图中。它仍会显示在你的屏幕和任务栏上。",
     "settings": "打开应用设置：音频、语音转文字、AI 模型等。"
   },
   "next": {
@@ -204,6 +205,8 @@
     "audioMode": "音频模式",
     "onlineHint": "麦克风 + 系统音频",
     "inPersonHint": "仅麦克风，同一房间",
+    "roomMic": "现场麦克风",
+    "roomMicHint": "在本次会议中录制整个现场。在线会议的设置不变。",
     "recordAudio": "录制音频",
     "recordHint": "保存为文件以便回放",
     "recordAudioLabel": "录制音频",

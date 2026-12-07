@@ -543,7 +543,7 @@ fn run_windows_speech_recognizer(
         if let Ok(args) = args.ok() {
             if let Ok(hypothesis) = args.Hypothesis() {
                 if let Ok(text) = hypothesis.Text() {
-                    let text_str = text.to_string();
+                    let text_str = text.to_string_lossy();
                     if !text_str.is_empty() {
                         // Use current_seg + 1 so the interim id matches what the
                         // next ResultGenerated will produce as the final.
@@ -587,7 +587,7 @@ fn run_windows_speech_recognizer(
         if let Ok(args) = args.ok() {
             if let Ok(result) = args.Result() {
                 if let Ok(text) = result.Text() {
-                    let text_str = text.to_string();
+                    let text_str = text.to_string_lossy();
                     if !text_str.is_empty() {
                         let confidence = match result.Confidence() {
                             Ok(SpeechRecognitionConfidence::High) => 0.95,

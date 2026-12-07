@@ -26,6 +26,7 @@ import {
   checkForUpdate,
   downloadUpdate,
   getPendingUpdate,
+  isPackageInstall,
   installUpdateNow,
 } from "../lib/ipc";
 import {
@@ -103,6 +104,12 @@ export async function hydrateUpdater(): Promise<void> {
   }
 
   try {
+    updater.setPackageInstall(await isPackageInstall());
+  } catch (err) {
+    console.warn("[updater] Failed to read the install kind:", err);
+  }
+
+  try {
     const pending = await getPendingUpdate();
     // setReady ignores a skipped version
     if (pending) updater.setReady(pending.version, pending.body);
@@ -134,7 +141,8 @@ export async function checkForUpdates(opts?: { manual?: boolean }): Promise<void
     return;
   }
 
-  if (update && useUpdaterStore.getState().autoUpdate) {
+  // A .deb or .rpm install is told about the update and installs the package itself.
+  if (update && !update.package_install && useUpdaterStore.getState().autoUpdate) {
     await downloadUpdateNow({ explicit: opts?.manual });
   }
 }
@@ -187,8 +195,8 @@ export function openUpdateDialog(): void {
  * agrees with what the user chose.
  */
 export async function downloadUpdateNow(opts?: { explicit?: boolean }): Promise<void> {
-  const { phase, version, skippedVersion, startDownload } = useUpdaterStore.getState();
-  if (phase === "downloading" || phase === "ready") return;
+  const { phase, version, skippedVersion, startDownload, packageInstall } = useUpdaterStore.getState();
+  if (phase === "downloading" || phase === "ready" || packageInstall) return;
 
   if (opts?.explicit && version && version === skippedVersion) {
     useUpdaterStore.getState().setSkippedVersion(undefined);

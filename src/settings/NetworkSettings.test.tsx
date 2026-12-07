@@ -34,13 +34,15 @@ describe("NetworkSettings", () => {
     expect(hasField("Proxy address")).toBe(false);
   });
 
-  it("says what runs in the web view and follows only the Windows proxy, in every mode", () => {
+  it("says what runs in the web view and follows only the system proxy, in every mode", () => {
     render(<NetworkSettings />);
     expect(WEB_VIEW_NOTE).toMatch(/Web Speech/);
     expect(WEB_VIEW_NOTE).toMatch(/Azure MAI/);
     expect(WEB_VIEW_NOTE).toMatch(/update notes/);
     expect(WEB_VIEW_NOTE).toMatch(/web view/);
-    expect(WEB_VIEW_NOTE).toMatch(/Windows proxy settings only/);
+    expect(WEB_VIEW_NOTE).toMatch(/system proxy settings only/);
+    // The web view is WebView2, WKWebView or WebKitGTK: no single OS is named.
+    expect(WEB_VIEW_NOTE).not.toMatch(/Windows|macOS|Linux/);
     expect(screen.getByText(WEB_VIEW_NOTE)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Manual" }));
     expect(screen.getByText(WEB_VIEW_NOTE)).toBeInTheDocument();

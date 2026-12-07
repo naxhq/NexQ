@@ -178,7 +178,7 @@
   "network": {
     "title": "Rede",
     "description": "Como o NexQ alcança os serviços de IA, fala e tradução. Aplicativos locais como o Ollama e o LM Studio nunca usam proxy.",
-    "webViewNote": "O Web Speech, o Azure MAI Streaming e as notas de atualização rodam dentro da visualização web do aplicativo. Eles seguem só as configurações de proxy do Windows, seja qual for o modo escolhido aqui.",
+    "webViewNote": "O Web Speech, o Azure MAI Streaming e as notas de atualização rodam dentro da visualização web do aplicativo. Eles seguem só as configurações de proxy do sistema, seja qual for o modo escolhido aqui.",
     "mode": {
       "label": "Modo de proxy",
       "system": "Sistema",
@@ -393,14 +393,12 @@
     "tagline": "Assistente de reunião com IA e copiloto de entrevistas em tempo real",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "Data da compilação",
       "developer": "Desenvolvedor",
       "architecture": "Arquitetura",
-      "architectureValue": "x86_64",
       "license": "Licença",
       "licenseValue": "MIT"
     },
@@ -432,6 +430,9 @@
       "retryHelp": "Tenta o download de novo.",
       "download": "Baixar",
       "downloadHelp": "Baixa a nova versão agora. Ela é instalada quando você sai do NexQ ou pela janela Novidades.",
+      "packageInstall": "Instale o novo .deb ou .rpm para atualizar",
+      "openRelease": "Abrir versão",
+      "openReleaseHelp": "Abre a página da versão no GitHub, com o novo .deb e .rpm.",
       "skip": {
         "label": "Ignorar esta versão",
         "action": "Ignorar esta versão",

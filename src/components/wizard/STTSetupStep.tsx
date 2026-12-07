@@ -13,6 +13,7 @@ import { cn } from "../../lib/utils";
 import { Globe, Cloud, Zap, CheckCircle, AlertCircle } from "lucide-react";
 import { LocalSpeechCard } from "./LocalSpeechCard";
 import { radioArrowKeys } from "./radioKeys";
+import { sttEngineOffered } from "../../lib/sttGroups";
 
 export interface ProviderChoice {
   value: STTProviderType;
@@ -35,7 +36,9 @@ export const WIZARD_STT_PROVIDERS: ProviderChoice[] = [
   { value: "cartesia", label: "Cartesia", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false },
 ];
 
-const themProviders = WIZARD_STT_PROVIDERS.filter((p) => p.value !== "web_speech");
+// The engines this platform can run (no Web Speech on Linux: WebKitGTK has no SpeechRecognition).
+const youProviders = WIZARD_STT_PROVIDERS.filter((p) => sttEngineOffered(p.value));
+const themProviders = youProviders.filter((p) => p.value !== "web_speech");
 
 export function STTSetupStep() {
   const t = useT("wizard");
@@ -112,7 +115,7 @@ export function STTSetupStep() {
             side="you"
             sideLabel={t("stt.online.you")}
             badgeClass="bg-primary/10 text-primary"
-            providers={WIZARD_STT_PROVIDERS}
+            providers={youProviders}
             selected={youSTT}
             keyStatus={keyStatus}
             checked={keysChecked}
