@@ -3,6 +3,7 @@ pub mod ai_runs;
 pub mod app_paths;
 #[cfg(target_os = "linux")]
 mod appimage;
+#[cfg(target_os = "linux")]
 mod linux_capture;
 pub mod audio;
 pub mod calendar;
