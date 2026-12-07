@@ -13,7 +13,9 @@ describe("Notice", () => {
     );
     const note = screen.getByRole("alert");
     expect(note).toHaveAttribute("data-tone", "warning");
-    expect(note.children).toHaveLength(3);
+    // the icon and the sentence stay together, the actions follow
+    expect(note.children).toHaveLength(2);
+    expect(note.children[0].querySelector("svg")).not.toBeNull();
     expect(note.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(note).toHaveTextContent("Token limit reached (244k).Keep going (+243k)");
     await userEvent.hover(screen.getByText("Token limit reached (244k)."));

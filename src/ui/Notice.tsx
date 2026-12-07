@@ -39,8 +39,11 @@ export function Notice({ tone = "info", text, help, actions, role, className, ..
       data-testid={rest["data-testid"]}
       className={cn("ui-body flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border px-2.5 py-1.5", box, className)}
     >
-      <Icon className={cn("h-3.5 w-3.5 shrink-0", mark)} aria-hidden="true" />
-      <TruncatedText text={text} tip={help} lines={2} className="min-w-0 max-w-full break-words" />
+      {/* The icon stays on the sentence's first line when the sentence wraps. */}
+      <span className="flex min-w-0 max-w-full items-start gap-2">
+        <Icon className={cn("mt-[3px] h-3.5 w-3.5 shrink-0", mark)} aria-hidden="true" />
+        <TruncatedText text={text} tip={help} lines={2} className="min-w-0 break-words" />
+      </span>
       {actions && <span className="flex flex-wrap items-center gap-1.5">{actions}</span>}
     </div>
   );
