@@ -228,7 +228,9 @@
     "stealthOn": "画面共有で非表示中",
     "stealthOff": "画面共有で表示中",
     "stealthFailed": "画面共有での表示を変更できませんでした：{{error}}",
-    "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。"
+    "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。",
+    "portalToggleMeeting": "会議の開始 / 終了",
+    "portalSwitchView": "オーバーレイとダッシュボードの切り替え"
   },
   "modelDownload": {
     "unknownError": "不明なエラー",

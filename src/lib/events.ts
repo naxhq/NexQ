@@ -15,6 +15,7 @@ import type {
   SpeakerPersonMatchedEvent,
 } from "./types";
 import type {
+  PortalShortcuts,
   AIScenario,
   RecordingLayout,
   DetectedMeeting,
@@ -52,6 +53,11 @@ import type {
 } from "./types";
 
 // == TRANSCRIPT EVENTS ==
+
+/** The desktop portal's hold on the global shortcuts changed (a bind, or a key edited in the system settings). */
+export function onPortalShortcutsChanged(handler: (status: PortalShortcuts) => void): Promise<UnlistenFn> {
+  return listen<PortalShortcuts>("portal_shortcuts_changed", (e) => handler(e.payload));
+}
 
 export function onTranscriptUpdate(
   handler: (event: TranscriptUpdateEvent) => void

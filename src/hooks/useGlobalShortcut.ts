@@ -21,6 +21,17 @@ import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
+import {
+  bindPortalShortcuts,
+  getPortalShortcuts,
+  onPortalShortcutPressed,
+  pluginRegisters,
+  portalIdFor,
+  portalShortcutsSettled,
+  xdgTrigger,
+  type PortalShortcuts,
+  type WantedShortcut,
+} from "../lib/portalShortcuts";
 
 /**
  * Ctrl+M: end the running meeting (in every window that holds it) or start one.
@@ -95,6 +106,43 @@ function announceCaptureShortcutFailure(key: string): void {
   showToast(i18n.t("app:shortcuts.captureKeyTaken", { key: formatShortcut(key) }), "warning");
 }
 
+/** Ctrl+B: in a NexQ editor it stays bold; otherwise flip between the overlay and the dashboard. */
+function switchViewFromShortcut(): void {
+  if (forwardChordToEditor("b")) return;
+  (async () => {
+    const target = switchShortcutTarget(await isOverlayVisible(), !!useMeetingStore.getState().activeMeeting);
+    if (target === "launcher") await showLauncherWindow();
+    else await showMeetingOverlay();
+  })().catch(() => {});
+}
+
+/** The portal keys the launcher asks the desktop for: the ones not turned off in Settings > Hotkeys. */
+export function wantedPortalShortcuts(off: string[]): WantedShortcut[] {
+  const descriptions: Record<string, string> = {
+    "CmdOrCtrl+M": i18n.t("app:shortcuts.portalToggleMeeting"),
+    "CmdOrCtrl+B": i18n.t("app:shortcuts.portalSwitchView"),
+  };
+  return Object.keys(descriptions)
+    .filter((key) => !off.includes(key))
+    .map((key) => ({ id: portalIdFor(key)!, description: descriptions[key], preferred_trigger: xdgTrigger(key) }));
+}
+
+/**
+ * Where the keys go. The launcher (re)binds the portal shortcuts on a Wayland session whenever
+ * the set turned off in Settings changes; the overlay waits for that first bind. Off sessions
+ * answer at once, and the plugin keeps every key.
+ */
+async function portalStatusFor(isLauncher: boolean, off: string[]): Promise<PortalShortcuts> {
+  try {
+    const status = await getPortalShortcuts();
+    if (status.state === "off") return status;
+    if (isLauncher) return await bindPortalShortcuts(wantedPortalShortcuts(off));
+    return await portalShortcutsSettled();
+  } catch {
+    return { state: "off", shortcuts: [] };
+  }
+}
+
 export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
   const stealthKeySupported = useStealthSupported();
@@ -104,6 +152,9 @@ export function useGlobalShortcut() {
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
+  // The portal binds once the saved settings are in, so the desktop never asks for a key
+  // the person turned off.
+  const configLoaded = useConfigStore((s) => s._loaded);
 
   // Assist from any app (Space only works while the overlay has focus). Held
   // only during a meeting, by the overlay window, so the key combination
@@ -210,9 +261,12 @@ export function useGlobalShortcut() {
     };
   }, [stealthShortcut, stealthKeySupported]);
 
-  // Global shortcuts (work even when window is not focused)
+  // Global shortcuts (work even when window is not focused). On Wayland the desktop portal
+  // holds Ctrl+M and Ctrl+B (the launcher binds them); the plugin registers whatever the
+  // portal doesn't, exactly as before.
   useEffect(() => {
     const shortcuts: string[] = [];
+    let cancelled = false;
 
     async function registerShortcuts() {
       const isLauncher = getCurrentWebviewWindow().label === "launcher";
@@ -230,15 +284,7 @@ export function useGlobalShortcut() {
         {
           key: "CmdOrCtrl+B",
           handler: (event) => {
-            if (event.state === "Pressed") {
-              // In a NexQ editor Ctrl+B is bold: the global key hands it over.
-              if (forwardChordToEditor("b")) return;
-              (async () => {
-                const target = switchShortcutTarget(await isOverlayVisible(), !!useMeetingStore.getState().activeMeeting);
-                if (target === "launcher") await showLauncherWindow();
-                else await showMeetingOverlay();
-              })().catch(() => {});
-            }
+            if (event.state === "Pressed") switchViewFromShortcut();
           },
         },
         {
@@ -252,13 +298,20 @@ export function useGlobalShortcut() {
       ];
 
       const off = globalShortcutsOff ? globalShortcutsOff.split("|") : [];
+      const portal = configLoaded ? await portalStatusFor(isLauncher, off) : await getPortalShortcuts().catch((): PortalShortcuts => ({ state: "off", shortcuts: [] }));
+      if (cancelled) return;
+      // Wayland before the settings are in: nothing yet (this runs again once they are).
+      if (portal.state !== "off" && !configLoaded) return;
       for (const { key, handler } of defs) {
         // Turned off in Settings > Hotkeys: the key stays with the other apps.
         if (off.includes(key)) continue;
         // The launcher holds these two keys; the overlay gets Settings by event.
         if ((key === "CmdOrCtrl+M" || key === "CmdOrCtrl+,") && !isLauncher) continue;
+        // The desktop portal holds it (Wayland).
+        if (!pluginRegisters(key, portal)) continue;
         try {
           await unregister(key).catch(() => {}); // Clean up stale registration
+          if (cancelled) return;
           await register(key, handler);
           shortcuts.push(key);
         } catch (err) {
@@ -270,11 +323,28 @@ export function useGlobalShortcut() {
     registerShortcuts();
 
     return () => {
+      cancelled = true;
       shortcuts.forEach((s) => {
         unregister(s).catch(() => {});
       });
     };
-  }, [globalShortcutsOff]);
+  }, [globalShortcutsOff, configLoaded]);
+
+  // A press of a portal shortcut, sent by the backend to the window that handles it.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    onPortalShortcutPressed((id) => {
+      if (id === "toggle-meeting") toggleMeetingFromShortcut().catch(() => {});
+      else if (id === "switch-view") switchViewFromShortcut();
+    })
+      .then((fn) => { if (cancelled) fn(); else stop = fn; })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   // Overlay window: the launcher passes on Ctrl+, while the overlay is showing.
   useEffect(() => {

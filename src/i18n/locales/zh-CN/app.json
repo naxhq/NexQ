@@ -228,7 +228,9 @@
     "stealthOn": "已对屏幕共享隐藏",
     "stealthOff": "屏幕共享中可见",
     "stealthFailed": "无法更改屏幕共享可见性：{{error}}",
-    "captureKeyTaken": "{{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。"
+    "captureKeyTaken": "{{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。",
+    "portalToggleMeeting": "开始/结束会议",
+    "portalSwitchView": "在悬浮窗和仪表板之间切换"
   },
   "modelDownload": {
     "unknownError": "未知错误",

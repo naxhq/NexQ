@@ -1677,6 +1677,37 @@ export interface StealthSupport {
   note_code?: string | null;
 }
 
+/** Mirrors `PortalState` in portal_shortcuts.rs. "off": the X11 plugin holds the global keys;
+ *  "pending": Wayland, not bound yet; "active": the desktop portal holds them. */
+export type PortalState = "off" | "pending" | "active";
+
+/** Mirrors `BoundShortcut` in portal_shortcuts.rs. */
+export interface BoundShortcut {
+  id: string;
+  /** As the desktop describes it ("Ctrl+M" on KDE, "Press <Control>m" on GNOME); empty without a key. */
+  trigger: string;
+}
+
+/** Mirrors `PortalShortcuts` in portal_shortcuts.rs: the `portal_shortcuts_changed` payload. */
+export interface PortalShortcuts {
+  state: PortalState;
+  shortcuts: BoundShortcut[];
+}
+
+/** Mirrors `WantedShortcut` in portal_shortcuts.rs. */
+export interface WantedShortcut {
+  id: string;
+  /** What it does, in the person's language: the desktop's dialog shows it. */
+  description: string;
+  /** The suggested key, in the XDG shortcuts format (`CTRL+m`). */
+  preferred_trigger: string;
+}
+
+/** Mirrors `PortalShortcutPressed` in portal_shortcuts.rs. */
+export interface PortalShortcutPressed {
+  id: string;
+}
+
 export interface RecentMeeting {
   id: string;
   title: string;

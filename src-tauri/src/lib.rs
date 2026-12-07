@@ -5,6 +5,8 @@ pub mod app_paths;
 mod appimage;
 #[cfg(target_os = "linux")]
 mod linux_capture;
+#[cfg(target_os = "linux")]
+mod portal_shortcuts;
 pub mod audio;
 pub mod calendar;
 pub mod store_guard;
@@ -99,6 +101,7 @@ use commands::model_commands;
 use commands::screen_capture_commands;
 // == MODULE COMMANDS: stealth ==
 use commands::stealth_commands;
+use commands::global_shortcut_commands;
 // == MODULE COMMANDS: keep on top ==
 use commands::keep_on_top_commands;
 // == MODULE COMMANDS: gemini cache ==
@@ -268,6 +271,9 @@ pub fn run() {
     let identifier = context.config().identifier.clone();
     let data_dir = app_paths::data_dir_for(&identifier);
     app_paths::init(data_dir.clone(), &identifier);
+    // On Wayland, global shortcuts go through the desktop portal (bound by the launcher).
+    #[cfg(target_os = "linux")]
+    portal_shortcuts::init();
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -989,6 +995,8 @@ pub fn run() {
             // == COMMANDS: stealth ==
             stealth_commands::set_stealth_mode,
             stealth_commands::get_stealth_support,
+            global_shortcut_commands::get_portal_shortcuts,
+            global_shortcut_commands::bind_portal_shortcuts,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
             log_commands::get_log_info,

@@ -238,7 +238,9 @@
     "stealthOn": "Oculto no compartilhamento de tela",
     "stealthOff": "Visível no compartilhamento de tela",
     "stealthFailed": "Não foi possível alterar a visibilidade no compartilhamento de tela: {{error}}",
-    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral."
+    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral.",
+    "portalToggleMeeting": "Iniciar / encerrar reunião",
+    "portalSwitchView": "Alternar entre sobreposição e painel"
   },
   "modelDownload": {
     "unknownError": "Erro desconhecido",

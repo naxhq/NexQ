@@ -233,7 +233,9 @@
     "stealthOn": "Hidden from screen share",
     "stealthOff": "Visible in screen share",
     "stealthFailed": "Couldn't change screen-share visibility: {{error}}",
-    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General."
+    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General.",
+    "portalToggleMeeting": "Start or end a meeting",
+    "portalSwitchView": "Switch between overlay and dashboard"
   },
   "modelDownload": {
     "unknownError": "Unknown error",

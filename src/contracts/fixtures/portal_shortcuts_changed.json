@@ -1,0 +1,13 @@
+{
+  "shortcuts": [
+    {
+      "id": "toggle-meeting",
+      "trigger": "Ctrl+M"
+    },
+    {
+      "id": "switch-view",
+      "trigger": ""
+    }
+  ],
+  "state": "active"
+}

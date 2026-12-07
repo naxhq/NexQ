@@ -30,6 +30,8 @@ import type {
   CalendarStatus,
   NextCalendarEvent,
   StealthSupport,
+  PortalShortcuts,
+  WantedShortcut,
   SpeakerModelStatus,
   PersonChoice,
   PersonInfo,
@@ -1262,6 +1264,16 @@ export async function captureScreenUnderCursor(): Promise<ArrayBuffer> {
 
 export async function getStealthSupport(): Promise<StealthSupport> {
   return invoke<StealthSupport>("get_stealth_support");
+}
+
+/** Whether the desktop portal holds NexQ's global shortcuts (Wayland), and their triggers. */
+export async function getPortalShortcuts(): Promise<PortalShortcuts> {
+  return invoke<PortalShortcuts>("get_portal_shortcuts");
+}
+
+/** Binds `shortcuts` through the desktop portal (an empty list releases every key). */
+export async function bindPortalShortcuts(shortcuts: WantedShortcut[]): Promise<PortalShortcuts> {
+  return invoke<PortalShortcuts>("bind_portal_shortcuts", { shortcuts });
 }
 
 /** Diagnostics: where the app log lives and whether verbose logging is on. */

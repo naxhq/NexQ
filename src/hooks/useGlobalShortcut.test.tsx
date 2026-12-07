@@ -9,6 +9,10 @@ const emitted = vi.hoisted(() => [] as Array<[string, unknown]>);
 const invoked = vi.hoisted(() => [] as Array<[string, Record<string, unknown> | undefined]>);
 const eventHandlers = vi.hoisted(() => new Map<string, () => void>());
 const windowState = vi.hoisted(() => ({ overlayVisible: false }));
+/** The desktop portal (Wayland): what get_portal_shortcuts answers (null: not Linux, so off). */
+const portal = vi.hoisted(() => ({ status: null as unknown }));
+/** Listeners on one window (`getCurrentWebviewWindow().listen`), by "label:event". */
+const windowHandlers = vi.hoisted(() => new Map<string, (event: { payload: unknown }) => void>());
 vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
   register: async (key: string, handler: (event: { state: string }) => void) => {
     if (key === registerFailure.key) throw new Error("already registered");
@@ -38,6 +42,11 @@ vi.mock("@tauri-apps/api/core", () => ({
       };
       return JSON.stringify(meeting);
     }
+    if (command === "get_portal_shortcuts") return portal.status;
+    if (command === "bind_portal_shortcuts") {
+      const wanted = (args?.shortcuts ?? []) as Array<{ id: string; preferred_trigger: string }>;
+      return { state: "active", shortcuts: wanted.map((w) => ({ id: w.id, trigger: w.preferred_trigger })) };
+    }
     return null;
   },
 }));
@@ -45,10 +54,23 @@ vi.mock("@tauri-apps/api/core", () => ({
 const stores: Array<{ getState: () => { stopTimer: () => void } }> = [];
 
 async function mountWindow(label: "launcher" | "overlay") {
+  await mountHook(label);
+  // The launcher holds Ctrl+, too; the overlay's last key is Ctrl+B.
+  await waitFor(() => expect(shortcuts.has(label === "launcher" ? "CmdOrCtrl+," : "CmdOrCtrl+B")).toBe(true));
+  return stores[stores.length - 1] as unknown as Awaited<ReturnType<typeof mountHook>>;
+}
+
+async function mountHook(label: "launcher" | "overlay", config: Record<string, unknown> = {}) {
   // Static imports would share Zustand stores across the simulated webviews.
   vi.resetModules();
   vi.doMock("@tauri-apps/api/webviewWindow", () => ({
-    getCurrentWebviewWindow: () => ({ label }),
+    getCurrentWebviewWindow: () => ({
+      label,
+      listen: async (event: string, handler: (e: { payload: unknown }) => void) => {
+        windowHandlers.set(`${label}:${event}`, handler);
+        return () => { windowHandlers.delete(`${label}:${event}`); };
+      },
+    }),
     WebviewWindow: {
       getByLabel: async (name: string) =>
         name === "overlay" && windowState.overlayVisible
@@ -59,15 +81,15 @@ async function mountWindow(label: "launcher" | "overlay") {
   const { useGlobalShortcut } = await import("./useGlobalShortcut");
   const { useMeetingStore } = await import("../stores/meetingStore");
   const { useConfigStore } = await import("../stores/configStore");
-  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null });
+  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, ...config });
   stores.push(useMeetingStore);
   renderHook(() => useGlobalShortcut());
-  // The launcher holds Ctrl+, too; the overlay's last key is Ctrl+B.
-  await waitFor(() => expect(shortcuts.has(label === "launcher" ? "CmdOrCtrl+," : "CmdOrCtrl+B")).toBe(true));
   return useMeetingStore;
 }
 
 beforeEach(() => {
+  portal.status = null;
+  windowHandlers.clear();
   invoked.length = 0;
   shortcuts.clear();
   eventHandlers.clear();
@@ -517,4 +539,67 @@ it("a system-wide key turned off in Settings is left to other apps, and comes ba
   act(() => useConfigStore.getState().setGlobalShortcutOn("CmdOrCtrl+M", false));
   await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(false));
   expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
+});
+
+describe("on Wayland, through the desktop portal", () => {
+  const bindCalls = () => invoked.filter(([c]) => c === "bind_portal_shortcuts").map(([, a]) => a?.shortcuts);
+
+  it("the launcher asks the desktop for Ctrl+M and Ctrl+B, and the plugin keeps only Ctrl+,", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    await mountHook("launcher", { _loaded: true });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
+    expect(bindCalls()).toEqual([
+      [
+        { id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+m" },
+        { id: "switch-view", description: expect.any(String), preferred_trigger: "CTRL+b" },
+      ],
+    ]);
+    expect(shortcuts.has("CmdOrCtrl+M")).toBe(false);
+    expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
+  });
+
+  it("binds nothing before the saved settings are in, and never asks for a key turned off", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    await mountHook("launcher", { _loaded: false });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(bindCalls()).toEqual([]);
+    expect(shortcuts.size).toBe(0);
+
+    const config = (await import("../stores/configStore")).useConfigStore;
+    act(() => config.setState({ _loaded: true, globalShortcutsOff: ["CmdOrCtrl+B"] }));
+    await waitFor(() => expect(bindCalls().length).toBe(1));
+    expect(bindCalls()[0]).toEqual([{ id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+m" }]);
+    // Turned off: no X11 grab either.
+    expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
+  });
+
+  it("a press the desktop reports starts a meeting in the launcher", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    const launcher = await mountHook("launcher", { _loaded: true });
+    await waitFor(() => expect(windowHandlers.has("launcher:portal_shortcut_pressed")).toBe(true));
+    await waitFor(() => expect(bindCalls().length).toBe(1));
+    await act(async () => { windowHandlers.get("launcher:portal_shortcut_pressed")!({ payload: { id: "toggle-meeting" } }); });
+    await waitFor(() => expect(launcher.getState().activeMeeting?.id).toBe("shortcut-meeting"));
+  });
+
+  it("the overlay waits for the launcher's bind, and takes Ctrl+B back with the plugin if the portal fails", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    await mountHook("overlay", { _loaded: true });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
+    expect(bindCalls()).toEqual([]); // only the launcher binds
+
+    const changed = eventHandlers.get("portal_shortcuts_changed") as unknown as (e: { payload: unknown }) => void;
+    await act(async () => { changed({ payload: { state: "off", shortcuts: [] } }); });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+B")).toBe(true));
+  });
+
+  it("an X11 session keeps every key with the plugin and never binds", async () => {
+    portal.status = { state: "off", shortcuts: [] };
+    await mountHook("launcher", { _loaded: true });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+M")).toBe(true);
+    expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
+    expect(bindCalls()).toEqual([]);
+  });
 });

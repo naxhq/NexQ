@@ -238,7 +238,9 @@
     "stealthOn": "Oculto al compartir pantalla",
     "stealthOff": "Visible al compartir pantalla",
     "stealthFailed": "No se pudo cambiar la visibilidad al compartir pantalla: {{error}}",
-    "captureKeyTaken": "Otra aplicación usa {{key}}, así que Capturar la pantalla en Preguntar está desactivado. Elige otra tecla en Configuración > General."
+    "captureKeyTaken": "Otra aplicación usa {{key}}, así que Capturar la pantalla en Preguntar está desactivado. Elige otra tecla en Configuración > General.",
+    "portalToggleMeeting": "Iniciar o finalizar reunión",
+    "portalSwitchView": "Cambiar entre superposición y panel"
   },
   "modelDownload": {
     "unknownError": "Error desconocido",

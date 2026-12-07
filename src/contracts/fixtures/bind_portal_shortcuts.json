@@ -1,0 +1,14 @@
+{
+  "shortcuts": [
+    {
+      "description": "Start or end a meeting",
+      "id": "toggle-meeting",
+      "preferred_trigger": "CTRL+m"
+    },
+    {
+      "description": "Switch between the overlay and the dashboard",
+      "id": "switch-view",
+      "preferred_trigger": "CTRL+b"
+    }
+  ]
+}

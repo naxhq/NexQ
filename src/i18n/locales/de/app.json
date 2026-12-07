@@ -233,7 +233,9 @@
     "stealthOn": "Bei Bildschirmfreigabe ausgeblendet",
     "stealthOff": "Bei Bildschirmfreigabe sichtbar",
     "stealthFailed": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden: {{error}}",
-    "captureKeyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste."
+    "captureKeyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste.",
+    "portalToggleMeeting": "Meeting starten / beenden",
+    "portalSwitchView": "Zwischen Overlay und Dashboard wechseln"
   },
   "modelDownload": {
     "unknownError": "Unbekannter Fehler",
