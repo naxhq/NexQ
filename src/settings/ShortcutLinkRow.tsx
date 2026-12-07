@@ -9,7 +9,7 @@ import { hotkeyRowId, openSettingsTab } from "./settingsNav";
  * The place a shortcut used to be edited (General): its name and key, and a link that opens Hotkeys at
  * that row. There is one editor, on the Hotkeys page.
  */
-export function ShortcutLinkRow({ id, note }: { id: ShortcutId; note?: ReactNode }) {
+export function ShortcutLinkRow({ id, note, label }: { id: ShortcutId; note?: ReactNode; label?: string }) {
   const t = useT("settings");
   const tApp = useT("app");
   const name = tApp(`hotkeys.names.${id}`);
@@ -18,7 +18,7 @@ export function ShortcutLinkRow({ id, note }: { id: ShortcutId; note?: ReactNode
   const defaultText = shortcutLabelOf(shortcutDef(id).kind, defaultKeyFor(id));
   return (
     <SettingRow
-      label={name}
+      label={label ?? name}
       description={note ? <span className="text-warning">{note}</span> : undefined}
       help={{ body: t(`hotkeys.actions.${id}.help`, { keys, default: defaultText }), defaultValue: defaultText }}
     >

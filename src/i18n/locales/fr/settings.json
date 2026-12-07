@@ -61,7 +61,8 @@
     "lockedAria": "{{action}} : {{keys}}, fixe",
     "link": {
       "change": "Modifier dans Raccourcis clavier",
-      "aria": "Modifier {{action}} dans Raccourcis clavier, actuellement {{keys}}"
+      "aria": "Modifier {{action}} dans Raccourcis clavier, actuellement {{keys}}",
+      "stealthLabel": "Raccourci pour masquer lors du partage d'écran"
     },
     "capture": {
       "noImages": "Désactivé : cette IA ne peut pas lire les images. Utilisez Claude (abonnement) ou OpenCode."

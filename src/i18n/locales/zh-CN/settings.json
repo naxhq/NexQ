@@ -61,7 +61,8 @@
     "lockedAria": "{{action}}：{{keys}}，固定",
     "link": {
       "change": "在快捷键中更改",
-      "aria": "在快捷键中更改{{action}}，当前为 {{keys}}"
+      "aria": "在快捷键中更改{{action}}，当前为 {{keys}}",
+      "stealthLabel": "共享屏幕时隐藏的快捷键"
     },
     "capture": {
       "noImages": "已关闭：此 AI 无法读取图片。请使用 Claude（订阅）或 OpenCode。"

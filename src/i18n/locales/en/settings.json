@@ -61,7 +61,8 @@
     "lockedAria": "{{action}}: {{keys}}, fixed",
     "link": {
       "change": "Change in Hotkeys",
-      "aria": "Change {{action}} in Hotkeys, currently {{keys}}"
+      "aria": "Change {{action}} in Hotkeys, currently {{keys}}",
+      "stealthLabel": "Shortcut for hiding from screen share"
     },
     "capture": {
       "noImages": "Off: this AI can't read images. Use Claude (subscription) or OpenCode."

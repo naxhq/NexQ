@@ -61,7 +61,8 @@
     "lockedAria": "{{action}}：{{keys}}、固定",
     "link": {
       "change": "ホットキーで変更",
-      "aria": "{{action}}をホットキーで変更、現在は{{keys}}"
+      "aria": "{{action}}をホットキーで変更、現在は{{keys}}",
+      "stealthLabel": "画面共有で非表示にするショートカット"
     },
     "capture": {
       "noImages": "オフ：このAIは画像を読み取れません。Claude（サブスクリプション）またはOpenCodeを使用してください。"

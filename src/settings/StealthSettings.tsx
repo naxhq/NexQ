@@ -67,7 +67,7 @@ export function StealthSettings() {
       </SettingRow>
 
       {/* The keys for these live on the Hotkeys page: one editor, a link here. */}
-      <ShortcutLinkRow id="stealth" />
+      <ShortcutLinkRow id="stealth" label={t("hotkeys.link.stealthLabel")} />
       <ShortcutLinkRow id="assistAnyApp" />
       {captureSupported && <ShortcutLinkRow id="capture" note={!canReadImages ? t("hotkeys.capture.noImages") : undefined} />}
 

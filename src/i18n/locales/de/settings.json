@@ -61,7 +61,8 @@
     "lockedAria": "{{action}}: {{keys}}, fest",
     "link": {
       "change": "In Hotkeys ändern",
-      "aria": "{{action}} in Hotkeys ändern, aktuell {{keys}}"
+      "aria": "{{action}} in Hotkeys ändern, aktuell {{keys}}",
+      "stealthLabel": "Tastenkombination zum Ausblenden bei Bildschirmfreigabe"
     },
     "capture": {
       "noImages": "Aus: Diese KI kann keine Bilder lesen. Verwenden Sie Claude (Abonnement) oder OpenCode."

@@ -61,7 +61,8 @@
     "lockedAria": "{{action}}: {{keys}}, fija",
     "link": {
       "change": "Cambiar en Atajos",
-      "aria": "Cambiar {{action}} en Atajos, ahora {{keys}}"
+      "aria": "Cambiar {{action}} en Atajos, ahora {{keys}}",
+      "stealthLabel": "Atajo para ocultar al compartir pantalla"
     },
     "capture": {
       "noImages": "Desactivado: esta IA no puede leer imágenes. Usa Claude (suscripción) u OpenCode."

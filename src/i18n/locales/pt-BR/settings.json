@@ -61,7 +61,8 @@
     "lockedAria": "{{action}}: {{keys}}, fixa",
     "link": {
       "change": "Alterar em Atalhos",
-      "aria": "Alterar {{action}} em Atalhos, atualmente {{keys}}"
+      "aria": "Alterar {{action}} em Atalhos, atualmente {{keys}}",
+      "stealthLabel": "Atalho para ocultar no compartilhamento de tela"
     },
     "capture": {
       "noImages": "Desativado: esta IA não consegue ler imagens. Use o Claude (assinatura) ou o OpenCode."
