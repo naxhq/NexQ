@@ -392,7 +392,9 @@
   "move": {
     "label": "Move to workspace",
     "moved": "Moved to {{name}}",
-    "failed": "Couldn't move it: {{error}}"
+    "failed": "Couldn't move it: {{error}}",
+    "itemHelp": "Moves this meeting to {{name}}.",
+    "itemHelpHere": "This meeting is already filed in {{name}}."
   },
   "openFile": {
     "title": "A file in your folder",

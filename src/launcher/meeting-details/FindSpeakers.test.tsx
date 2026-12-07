@@ -38,7 +38,7 @@ import type { JobView, SpeakersFound, SpeakersInfo } from "../../lib/types";
 const ON: SpeakersInfo = { available: true, reason: null, mode: "find", running_job: null };
 const OFF: SpeakersInfo = {
   available: false,
-  reason: "The speaker model is not on this PC. Download it in Settings, under Audio and devices.",
+  reason: "The speaker model is not on this PC. Download it in Settings, under Speakers & People.",
   reason_code: "speakers.noModel",
   mode: "find",
   running_job: null,

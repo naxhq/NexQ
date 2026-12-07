@@ -668,7 +668,7 @@
     "lastTryInterrupted": "El último intento se interrumpió al cerrar NexQ. Reinténtalo o quítalo primero.",
     "meetingLive": "Esta reunión todavía se está grabando. Busca los hablantes cuando termine.",
     "modelFailed": "No se pudo iniciar el modelo de hablantes: {{reason}}",
-    "noModel": "El modelo de hablantes no está en este PC. Descárgalo en Ajustes, en Audio y dispositivos.",
+    "noModel": "El modelo de hablantes no está en este PC. Descárgalo en Ajustes, en Hablantes y personas.",
     "noRecording": "Esta reunión no tiene grabación, así que no se pueden encontrar sus hablantes.",
     "noSpeech": "La grabación no tiene voz que distinguir.",
     "noTranscript": "Esta reunión no tiene transcripción.",

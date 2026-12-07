@@ -94,6 +94,22 @@
       }
     }
   },
+  "actionRow": {
+    "label": "Meeting-Aktionen",
+    "groups": {
+      "ai": "KI",
+      "organize": "Organisieren",
+      "share": "Teilen"
+    },
+    "workspace": "Arbeitsbereich",
+    "sections": {
+      "transcript": "Aus dem Transkript",
+      "people": "Gedächtnis und Personen"
+    },
+    "suggestMemoryLive": "Das Gedächtnis wird nach dem Ende des Meetings vorgeschlagen.",
+    "suggestMemoryNoTranscript": "Dieses Meeting hat kein Transkript zum Lesen.",
+    "recognizeLive": "Verfügbar, wenn das Meeting beendet ist."
+  },
   "export": {
     "button": "Exportieren",
     "meeting": "Meeting exportieren",
@@ -255,7 +271,7 @@
   "help": {
     "export": "Speichert dieses Meeting als Markdown-, Untertitel- oder JSON-Datei.",
     "generateSummary": "Schreibt mit Ihrem KI-Modell eine Zusammenfassung dieses Meetings.",
-    "aiActions": "Schreiben Sie eine Zusammenfassung, finden Sie Aufgaben oder lassen Sie Lesezeichen vorschlagen, alles aus dem Transkript.",
+    "aiActions": "Schreiben Sie eine Zusammenfassung, finden Sie Aufgaben oder lassen Sie Lesezeichen aus dem Transkript vorschlagen. Lassen Sie vorschlagen, was Sie sich merken sollten, erkennen Sie die Sprechenden oder wählen Sie das Gedächtnismodell.",
     "ask": "Sendet Ihre Frage zu diesem Meeting an Ihr KI-Modell. Die Antwort wird mit dem Meeting gespeichert.",
     "stop": "Beendet die Antwort. Was bisher geschrieben wurde, wird nicht gespeichert.",
     "bookmarkSuggest": "Bittet Ihr KI-Modell, die markierenswerten Momente auszuwählen. Sie entscheiden, welche Sie behalten.",
@@ -293,6 +309,8 @@
       "newPerson": "Neue Person",
       "newPersonHelp": "Das ist eine andere Person namens {{name}}. Eine neue Person wird angelegt.",
       "which": "Welche Person heißt {{name}}?",
+      "chooseInTab": "Mehrere Personen heißen {{name}}. Wählen Sie im Tab „Sprecher“ die richtige aus.",
+      "openSpeakers": "Sprecher öffnen",
       "dismiss": "Umbenennen abbrechen",
       "remember": "Stimme von {{name}} merken?",
       "rememberHelp": "Speichert auf diesem PC eine kurze Stimmsignatur für {{name}}, damit andere Meetings die Person benennen können. Sie wird nirgendwohin gesendet.",

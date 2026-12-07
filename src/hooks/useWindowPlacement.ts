@@ -12,9 +12,12 @@ import { useConfigStore } from "../stores/configStore";
 import { startPlacement, type PlacementController, type PlacementWindow } from "../lib/placementController";
 import type { MonitorLike, PlacementOptions } from "../lib/windowPlacement";
 
-/** Limits of each window (tauri.conf.json): the minimum size and the frame around the content. */
+/**
+ * Limits of each window (tauri.conf.json): the minimum size and the frame around the content.
+ * Neither window has a native frame (the launcher draws its own title bar), so the frame is zero.
+ */
 export const PLACEMENT_OPTIONS: Record<"launcher" | "overlay", PlacementOptions> = {
-  launcher: { minW: 700, minH: 500, chromeW: 16, chromeH: 40 },
+  launcher: { minW: 700, minH: 500 },
   overlay: { minW: 400, minH: 480 },
 };
 

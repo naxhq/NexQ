@@ -1196,3 +1196,218 @@ fn a_placeholder_name_or_you_cannot_be_remembered() {
         assert!(!resolve_person_for_name(&conn, true, "m1", "them:S1", name).unwrap().can_learn, "{name}");
     }
 }
+
+// ---------------------------------------------------------------- recognize people: learning the named
+
+fn kinds(report: &LearnReport) -> Vec<(String, LearnKind)> {
+    report.people.iter().map(|p| (p.name.clone(), p.kind)).collect()
+}
+
+#[test]
+fn a_named_speaker_becomes_a_new_person_once() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
+    let first = learn_named_speakers(&conn, "m1").unwrap();
+    assert_eq!(kinds(&first), [("Lucia".into(), LearnKind::New)]);
+    let id = first.people[0].person_id.clone().unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Lucia".into(), Some(id.clone()), None)), "the speaker is linked");
+    assert_eq!(prints_count(&conn, &id, "positive"), 1);
+    // A second run changes nothing.
+    let again = learn_named_speakers(&conn, "m1").unwrap();
+    assert_eq!(kinds(&again), [("Lucia".into(), LearnKind::Known)]);
+    assert_eq!((count(&conn, "SELECT COUNT(*) FROM people"), prints_count(&conn, &id, "positive")), (1, 1));
+}
+
+#[test]
+fn a_named_speaker_teaches_the_one_person_of_that_name_whose_voice_fits() {
+    let conn = db();
+    let lucia = known_person(&conn, "Lucia", 10.0, "m0");
+    put_print(&conn, "m1", "them:S1", 0.0);
+    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
+    let report = learn_named_speakers(&conn, "m1").unwrap();
+    assert_eq!(kinds(&report), [("Lucia".into(), LearnKind::Updated)]);
+    assert_eq!(prints_count(&conn, &lucia.id, "positive"), 2);
+    assert_eq!(kinds(&learn_named_speakers(&conn, "m1").unwrap()), [("Lucia".into(), LearnKind::Known)]);
+    assert_eq!(prints_count(&conn, &lucia.id, "positive"), 2, "no duplicate print for the same meeting and speaker");
+}
+
+#[test]
+fn a_name_that_is_not_one_person_with_that_voice_is_left_for_the_person_to_choose() {
+    let conn = db();
+    // One Lucia, but her voice is 90 degrees from this speaker's.
+    known_person(&conn, "Lucia", 90.0, "m0");
+    put_print(&conn, "m1", "them:S1", 0.0);
+    // Two Anas.
+    known_person(&conn, "Ana", 0.0, "m0");
+    known_person(&conn, "Ana", 5.0, "m2");
+    put_print(&conn, "m1", "them:S2", 0.0);
+    save_off(&conn, "m1", &[("them:S1", "Lucia"), ("them:S2", "Ana")]);
+    let report = learn_named_speakers(&conn, "m1").unwrap();
+    assert_eq!(kinds(&report), [("Lucia".into(), LearnKind::Ambiguous), ("Ana".into(), LearnKind::Ambiguous)]);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 3, "nobody was made or guessed");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 3);
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().1, None);
+}
+
+#[test]
+fn a_name_nexq_gave_by_matching_teaches_nothing() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    put_print(&conn, "m1", "them:S1", 0.0);
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    reconcile(&conn, "m1", &Options { match_speakers: true, learn_names: false, in_person: false, attendees: Vec::new() }).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1").unwrap().1, Some(ana.id.clone()), "matched");
+    let report = learn_named_speakers(&conn, "m1").unwrap();
+    assert_eq!(report, LearnReport::default());
+    assert_eq!(prints_count(&conn, &ana.id, "positive"), 1);
+}
+
+#[test]
+fn a_speaker_with_too_little_speech_teaches_nothing_and_is_counted() {
+    let conn = db();
+    store_meeting_prints(&conn, "m1", &BTreeMap::from([("them:S1".to_string(), vp(0.0, 4.0))])).unwrap();
+    save_off(&conn, "m1", &[("them:S1", "Lucia"), ("them:S2", "Mia"), ("them:S3", "Speaker 3")]);
+    let report = learn_named_speakers(&conn, "m1").unwrap();
+    assert_eq!((report.people.len(), report.unheard), (0, 2), "Lucia is too short, Mia has no voice, Speaker 3 is not a name");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+}
+
+#[test]
+fn a_speaker_named_you_teaches_the_users_own_voice_once_and_updates_it_in_place() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S2", 0.0);
+    save_off(&conn, "m1", &[("them:S2", "You")]);
+    let first = learn_named_speakers(&conn, "m1").unwrap();
+    assert!(first.self_updated && !first.self_known && first.people.is_empty());
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people WHERE name <> 'You'"), 0, "no person called You");
+    let again = learn_named_speakers(&conn, "m1").unwrap();
+    assert!(again.self_known && !again.self_updated);
+    // The recording was read again and the voice came out a little different: replaced, not added.
+    put_print(&conn, "m1", "them:S2", 12.0);
+    let changed = learn_named_speakers(&conn, "m1").unwrap();
+    assert!(changed.self_updated);
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
+}
+
+#[test]
+fn what_a_run_added_can_be_taken_back() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 120.0);
+    save_off(&conn, "m1", &[("them:S1", "Ana"), ("them:S2", "Lucia")]);
+    let (people_before, prints_before) = snapshot(&conn).unwrap();
+    learn_named_speakers(&conn, "m1").unwrap();
+    let (people, prints) = snapshot(&conn).unwrap();
+    let created: Vec<String> = people.difference(&people_before).cloned().collect();
+    let added: Vec<i64> = prints.difference(&prints_before).copied().collect();
+    assert_eq!((created.len(), added.len()), (1, 2), "Lucia is new; Ana and Lucia got a print each");
+    assert!(undo_recognize(&conn, "m1", &created, &added).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "only Ana is left");
+    assert_eq!(prints_count(&conn, &ana.id, "positive"), 1);
+    assert_eq!(row(&conn, "m1", "them:S2"), Some(("Lucia".into(), None, None)), "the name stays, the link goes");
+    assert!(!undo_recognize(&conn, "m1", &created, &added).unwrap(), "nothing left to take back");
+}
+
+#[test]
+fn undo_leaves_a_person_another_meeting_has_taught_since() {
+    let conn = db();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
+    let (people_before, prints_before) = snapshot(&conn).unwrap();
+    let report = learn_named_speakers(&conn, "m1").unwrap();
+    let lucia = report.people[0].person_id.clone().unwrap();
+    // Meanwhile, in another meeting, Lucia is taught again.
+    add_positive(&conn, &lucia, Some("m2"), &vp(10.0, 30.0)).unwrap();
+    let (people, prints) = snapshot(&conn).unwrap();
+    assert_eq!(people.difference(&people_before).count(), 1);
+    let added: Vec<i64> = prints.difference(&prints_before).copied().collect();
+    assert!(undo_recognize(&conn, "m1", std::slice::from_ref(&lucia), &added).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "Lucia stays: another meeting has taught her");
+    assert_eq!(prints_count(&conn, &lucia, "positive"), 1, "only the print of the other meeting is left");
+}
+
+// ---------------------------------------------------------------- renaming away and back
+
+/// A meeting `m1` whose speaker `them:S1` is linked to Zira (a person learned in `m0`).
+fn linked_zira(conn: &Connection) -> Person {
+    let zira = known_person(conn, "Zira", 0.0, "m0");
+    put_print(conn, "m1", "them:S1", 5.0);
+    save(conn, "m1", &[("them:S1", "Speaker 1")]);
+    let out = rename_and_learn(conn, true, "m1", "them:S1", "Zira", &Choice::Auto).unwrap();
+    assert_eq!(out.person_id.as_deref(), Some(zira.id.as_str()));
+    zira
+}
+
+#[test]
+fn renaming_a_linked_speaker_away_and_back_relinks_and_removes_the_reject_it_made() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    assert_eq!(prints_count(&conn, &zira.id, "positive"), 2);
+
+    // Away: the link ends and Zira learns that this voice is not hers.
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Zora".into(), None, None)));
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+
+    // Back, answering "Update Zira's voice": linked again, the reject of this meeting is gone, nothing is learned twice.
+    let out = rename_and_learn(&conn, true, "m1", "them:S1", "Zira", &Choice::Person(zira.id.clone())).unwrap();
+    assert_eq!(out.person_id.as_deref(), Some(zira.id.as_str()));
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Zira".into(), Some(zira.id.clone()), None)));
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 0);
+    assert_eq!(prints_count(&conn, &zira.id, "positive"), 2);
+}
+
+#[test]
+fn renaming_back_without_the_answer_still_relinks_because_it_takes_the_correction_back() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    // The Transcript tab saves the name first and asks after (a `skip`): going back to Zira is already settled.
+    let out = rename_and_learn(&conn, true, "m1", "them:S1", "Zira", &Choice::Skip).unwrap();
+    assert_eq!(out.person_id.as_deref(), Some(zira.id.as_str()));
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Zira".into(), Some(zira.id.clone()), None)));
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 0);
+}
+
+#[test]
+fn resolving_the_name_a_speaker_was_renamed_away_from_says_it_restores() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    assert!(!resolve_person_for_name(&conn, true, "m1", "them:S1", "Zira").unwrap().restores, "still linked: nothing to restore");
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    let resolution = resolve_person_for_name(&conn, true, "m1", "them:S1", "Zira").unwrap();
+    assert!(resolution.restores);
+    assert_eq!(resolution.auto_link.as_deref(), Some(zira.id.as_str()));
+    assert!(!resolve_person_for_name(&conn, true, "m1", "them:S1", "Zoe").unwrap().restores);
+}
+
+#[test]
+fn a_reject_from_another_meeting_or_voice_stays_when_a_speaker_goes_back() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    // Zira was rejected for another voice in another meeting: that is a different decision.
+    add_reject(&conn, &zira.id, Some("m2"), &vp(120.0, 30.0)).unwrap();
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Skip).unwrap();
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 2);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zira", &Choice::Person(zira.id.clone())).unwrap();
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+    let kept: Option<String> = conn.query_row("SELECT meeting_id FROM voiceprints WHERE person_id = ?1 AND kind = 'reject'", params![zira.id], |r| r.get(0)).unwrap();
+    assert_eq!(kept.as_deref(), Some("m2"));
+}
+
+#[test]
+fn renaming_away_without_going_back_keeps_the_reject() {
+    let conn = db();
+    let zira = linked_zira(&conn);
+    rename_and_learn(&conn, true, "m1", "them:S1", "Zora", &Choice::Auto).unwrap();
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+    // Zora is a new person; "Zira" typed for a different voice does not restore anything.
+    put_print(&conn, "m2", "them:S1", 120.0);
+    save(&conn, "m2", &[("them:S1", "Speaker 1")]);
+    let out = rename_and_learn(&conn, true, "m2", "them:S1", "Zira", &Choice::Skip).unwrap();
+    assert_eq!(out.person_id, None);
+    assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+}

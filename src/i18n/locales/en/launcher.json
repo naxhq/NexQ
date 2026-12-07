@@ -50,7 +50,11 @@
     "summarize": "Summarize",
     "suggestMemory": "Suggest memory",
     "recognizePeople": "Recognize people",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "sections": {
+      "meeting": "Meeting",
+      "ai": "AI"
+    }
   },
   "import": {
     "form": {
@@ -130,6 +134,8 @@
     "promptStart": "Starts a NexQ meeting named after this call, so NexQ begins listening and transcribing right away.",
     "start": "Starts the meeting with these choices: NexQ begins listening and transcribing, and the meeting window opens.",
     "stealth": "Keeps NexQ out of screen sharing and recordings. It also removes the windows from the taskbar, so use this button or the shortcut to bring them back.",
+    "keepOnTopOn": "Keeps NexQ above your other apps, so you can read it while you work in them. Click to let other apps cover it.",
+    "keepOnTopOff": "Your other apps can cover NexQ. Click to keep it above them.",
     "settings": "Opens the app settings: audio, speech to text, AI models and more."
   },
   "next": {
@@ -208,6 +214,12 @@
     "name": "Hide from screen share",
     "hidden": "Hidden from screen share. Click to show ({{shortcut}})",
     "visible": "Visible in screen share. Click to hide ({{shortcut}})"
+  },
+  "keepOnTop": {
+    "on": "Stays on top",
+    "off": "Not kept on top",
+    "onAria": "Kept on top of other windows. Click to let other apps cover NexQ",
+    "offAria": "Other apps can cover NexQ. Click to keep it on top"
   },
   "view": {
     "startFailed": "Failed to start meeting",

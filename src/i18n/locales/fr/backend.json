@@ -668,7 +668,7 @@
     "lastTryInterrupted": "Le dernier essai a été interrompu à la fermeture de NexQ. Relance-le ou supprime-le d'abord.",
     "meetingLive": "Cette réunion est encore en cours d'enregistrement. Cherche les intervenants quand elle sera terminée.",
     "modelFailed": "Le modèle d'intervenants n'a pas pu démarrer : {{reason}}",
-    "noModel": "Le modèle d'intervenants n'est pas sur ce PC. Télécharge-le dans Réglages, sous Audio et appareils.",
+    "noModel": "Le modèle d'intervenants n'est pas sur ce PC. Téléchargez-le dans Réglages, sous Intervenants et personnes.",
     "noRecording": "Cette réunion n'a pas d'enregistrement, donc ses intervenants ne peuvent pas être trouvés.",
     "noSpeech": "L'enregistrement ne contient pas de parole à distinguer.",
     "noTranscript": "Cette réunion n'a pas de transcription.",

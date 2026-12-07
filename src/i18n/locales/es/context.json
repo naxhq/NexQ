@@ -253,11 +253,10 @@
       "saveFailed": "No se pudo guardar el modelo. Inténtalo de nuevo."
     },
     "suggestFromMeeting": {
-      "button": "Sugerir a partir de esta reunión",
+      "button": "Sugerir memoria",
       "reading": "Leyendo la reunión",
       "fileFirst": "Clasifica primero esta reunión en un espacio de trabajo.",
-      "model": "Modelo",
-      "modelFor": "Modelo para sugerencias: {{model}}",
+      "model": "Modelo de memoria…",
       "waiting_one": "{{count}} sugerencia esperando en la memoria de este espacio de trabajo",
       "waiting_many": "{{count}} de sugerencias esperando en la memoria de este espacio de trabajo",
       "waiting_other": "{{count}} sugerencias esperando en la memoria de este espacio de trabajo",

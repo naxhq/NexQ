@@ -284,6 +284,12 @@
       "hiddenAria": "Oculto al compartir pantalla. Haz clic para mostrar ({{shortcut}})",
       "visibleAria": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
     },
+    "keepOnTop": {
+      "onName": "Se mantiene encima",
+      "offName": "No se mantiene encima",
+      "onAria": "Se mantiene encima de otras ventanas. Haz clic para que otras apps la cubran",
+      "offAria": "Otras apps pueden cubrir esta ventana. Haz clic para mantenerla encima"
+    },
     "transparency": {
       "name": "Transparencia: {{percent}} %",
       "aria": "Transparencia: {{percent}} % (haz clic para cambiar)"
@@ -317,6 +323,8 @@
       "devLog": "Muestra mensajes técnicos de la aplicación. Es útil cuando algo no funciona.",
       "stealthHidden": "NexQ está oculto al compartir pantalla y en las grabaciones, y solo tú lo ves. Haz clic para mostrarlo de nuevo.",
       "stealthVisible": "Oculta esta ventana al compartir pantalla y en las grabaciones, para que solo tú la veas. Haz clic para activarlo.",
+      "keepOnTopOn": "Mantiene NexQ por encima de tus otras apps, para que puedas leerlo mientras trabajas en ellas. Haz clic para que otras apps lo cubran.",
+      "keepOnTopOff": "Tus otras apps pueden cubrir NexQ. Haz clic para mantenerlo por encima de ellas.",
       "transparency": "Recorre los niveles de transparencia de esta ventana. Cada clic pasa al siguiente nivel.",
       "settings": "Abre Configuración. Tu reunión sigue en marcha y vuelves a ella después.",
       "minimize": "Aparta esta ventana sin finalizar la reunión.",

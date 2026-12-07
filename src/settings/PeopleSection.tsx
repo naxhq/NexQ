@@ -4,6 +4,7 @@ import { formatDate, useT } from "../i18n";
 import { onPeopleChanged } from "../lib/events";
 import { forgetEveryone, forgetPerson, listPeople, listPersonMeetings, mergePeople, renamePerson } from "../lib/ipc";
 import { speakerMemoryWanted } from "../lib/speakers";
+import { openMeetingFromSettings } from "./peopleSettings";
 import { useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
 import type { PersonInfo, PersonMeeting } from "../lib/types";
@@ -16,10 +17,15 @@ function labelOf(person: PersonInfo): string {
 
 type Level = "low" | "mid" | "high";
 
+/** What each level of a person's bar asks: Strong needs both, Good needs either (voice samples, seconds of speech). */
+export const MATCH_BAR = { high: { samples: 3, seconds: 60 }, mid: { samples: 2, seconds: 30 } } as const;
+/** What each level of your own bar asks: voice samples only, one per online meeting. */
+export const SELF_BAR = { high: 4, mid: 2 } as const;
+
 /** How well the voice is known: more samples and more speech make a steadier match. */
 export function matchLevel(person: Pick<PersonInfo, "positive_prints" | "seconds">): Level {
-  if (person.positive_prints >= 3 && person.seconds >= 60) return "high";
-  if (person.positive_prints >= 2 || person.seconds >= 30) return "mid";
+  if (person.positive_prints >= MATCH_BAR.high.samples && person.seconds >= MATCH_BAR.high.seconds) return "high";
+  if (person.positive_prints >= MATCH_BAR.mid.samples || person.seconds >= MATCH_BAR.mid.seconds) return "mid";
   return "low";
 }
 
@@ -28,8 +34,8 @@ export function matchLevel(person: Pick<PersonInfo, "positive_prints" | "seconds
  * spoke for 10 seconds or more (the other bar counts people you named, with their speech in minutes).
  */
 export function selfLevel(person: Pick<PersonInfo, "positive_prints">): Level {
-  if (person.positive_prints >= 4) return "high";
-  if (person.positive_prints >= 2) return "mid";
+  if (person.positive_prints >= SELF_BAR.high) return "high";
+  if (person.positive_prints >= SELF_BAR.mid) return "mid";
   return "low";
 }
 
@@ -53,7 +59,18 @@ function PersonRow({ person, others, onChanged }: PersonRowProps) {
   const [meetings, setMeetings] = useState<PersonMeeting[] | null>(null);
   const [confirmForget, setConfirmForget] = useState(false);
   const level = self ? selfLevel(person) : matchLevel(person);
-  const levelText = t(level === "high" ? "people.levelHigh" : level === "mid" ? "people.levelMid" : "people.levelLow");
+  const levelName = (l: Level) => t(l === "high" ? "people.levelHigh" : l === "mid" ? "people.levelMid" : "people.levelLow");
+  const levelText = levelName(level);
+  // The numbers behind the bar, from the same thresholds that set it: what the voice has, and what the next level needs.
+  const next =
+    level === "high"
+      ? null
+      : self
+        ? t("people.qualityNeedSamples", { next: levelName(level === "low" ? "mid" : "high"), count: level === "low" ? SELF_BAR.mid : SELF_BAR.high })
+        : level === "low"
+          ? t("people.qualityNeedEither", { next: levelName("mid"), count: MATCH_BAR.mid.samples, seconds: MATCH_BAR.mid.seconds })
+          : t("people.qualityNeedBoth", { next: levelName("high"), count: MATCH_BAR.high.samples, seconds: MATCH_BAR.high.seconds });
+  const qualityDetail = [t("people.qualityNow", { level: levelText, count: person.positive_prints, seconds: Math.round(person.seconds) }), next].filter(Boolean).join(" ");
 
   const failed = () => showToast(t("people.failed"), "error");
 
@@ -126,14 +143,18 @@ function PersonRow({ person, others, onChanged }: PersonRowProps) {
             {person.last_heard ? t("people.lastHeard", { date: formatDate(person.last_heard) }) : self ? t("people.youNeverMatched") : t("people.neverHeard")}
           </p>
           <div className="mt-1 flex items-center gap-1.5">
-            <div
-              role="img"
-              aria-label={t("people.qualityValue", { level: levelText })}
-              className="h-1 w-20 overflow-hidden rounded-full bg-secondary/40"
-            >
-              <div className="h-full rounded-full" style={{ width: LEVEL_WIDTH[level], backgroundColor: person.color }} />
-            </div>
-            <span className="ui-meta text-muted-foreground">{levelText}</span>
+            <Tooltip content={qualityDetail}>
+              <div className="flex items-center gap-1.5 rounded outline-none ui-focus" tabIndex={0} data-testid="person-quality">
+                <div
+                  role="img"
+                  aria-label={t("people.qualityValue", { level: levelText })}
+                  className="h-1 w-20 overflow-hidden rounded-full bg-secondary/40"
+                >
+                  <div className="h-full rounded-full" style={{ width: LEVEL_WIDTH[level], backgroundColor: person.color }} />
+                </div>
+                <span className="ui-meta text-muted-foreground">{levelText}</span>
+              </div>
+            </Tooltip>
             <HelpTip label={t("people.quality")} body={self ? t("people.youQualityHelp") : t("people.qualityHelp")} />
           </div>
         </div>
@@ -204,9 +225,17 @@ function PersonRow({ person, others, onChanged }: PersonRowProps) {
             <li className="ui-meta text-muted-foreground">{t("people.meetingsNone")}</li>
           ) : (
             meetings.map((m) => (
-              <li key={m.meeting_id} className="flex items-baseline gap-2">
-                <TruncatedText text={m.title} className="ui-meta min-w-0 flex-1 text-foreground" />
-                <span className="ui-meta shrink-0 text-muted-foreground">{formatDate(m.start_time)}</span>
+              <li key={m.meeting_id}>
+                <Tooltip content={t("people.openMeeting", { title: m.title })}>
+                  <button
+                    type="button"
+                    onClick={() => openMeetingFromSettings(m.meeting_id)}
+                    className="flex w-full items-baseline gap-2 rounded px-1 py-0.5 text-left outline-none transition-colors hover:bg-accent ui-focus"
+                  >
+                    <TruncatedText text={m.title} className="ui-meta min-w-0 flex-1 text-foreground" />
+                    <span className="ui-meta shrink-0 text-muted-foreground">{formatDate(m.start_time)}</span>
+                  </button>
+                </Tooltip>
               </li>
             ))
           )}

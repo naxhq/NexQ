@@ -6,7 +6,7 @@ import { scenarioDisplayName, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
-import { Trash2, Pencil, Check, X, Star, Pin, Clock, Timer, Users, FileText, Lock, Radio, MapPin } from "lucide-react";
+import { Trash2, Pencil, Check, X, Star, Pin, Clock, Timer, Users, FileText, Lock, Radio, MapPin, ExternalLink, Sparkles, BookmarkPlus, UserCheck, Settings } from "lucide-react";
 import { keepTooltip } from "../lib/retentionConfig";
 import { Tooltip, openContextMenu, pointOf, editableOf, type MenuItemSpec } from "../ui";
 import { useT } from "../i18n";
@@ -219,16 +219,8 @@ export function MeetingCard({
     // A field inside the row (the rename box) has the text menu.
     if (editableOf(e.target)) return;
     e.preventDefault();
-    const items: MenuItemSpec[] = [
-      { id: "open", label: t("card.open"), help: t("card.help.open"), onSelect: () => onSelect(meeting.id) },
-      { id: "rename", label: t("card.rename"), help: t("card.help.rename"), onSelect: handleStartEditFromMenu },
-      {
-        id: "favorite",
-        label: isFavorite ? t("card.removeFavorite") : t("card.addFavorite"),
-        help: isFavorite ? t("card.help.removeFavorite") : t("card.help.addFavorite"),
-        disabled: !onToggleFavorite,
-        onSelect: () => onToggleFavorite?.(meeting.id),
-      },
+    // Two groups, so a long menu reads at a glance: what the meeting is, and what the AI does with it.
+    const aiItems: MenuItemSpec[] = [
       // A meeting kept out of AI is summarized from its own Summary tab, which asks first.
       ...(onSummarize && !meeting.has_summary && !isLive && !isPrivate && (meeting.segment_count ?? 0) > 0
         ? [
@@ -236,6 +228,8 @@ export function MeetingCard({
               id: "summarize",
               label: t("card.summarize"),
               help: t("card.help.summarize"),
+              icon: Sparkles,
+              tone: "ai",
               onSelect: () => void onSummarize(meeting.id),
             } satisfies MenuItemSpec,
           ]
@@ -257,6 +251,8 @@ export function MeetingCard({
                 id: "suggest-memory",
                 label: t("card.suggestMemory"),
                 help: t(why ?? "card.help.suggestMemory"),
+                icon: BookmarkPlus,
+                tone: "ai",
                 disabled: why !== null,
                 onSelect: () => void onSuggestMemory(meeting),
               } satisfies MenuItemSpec;
@@ -270,6 +266,8 @@ export function MeetingCard({
               id: "recognize-people",
               label: t("card.recognizePeople"),
               help: t(!recognizeOn ? "card.help.recognizePeopleOff" : isLive ? "card.help.recognizePeopleLive" : "card.help.recognizePeople"),
+              icon: UserCheck,
+              tone: "ai",
               disabled: !recognizeOn || isLive,
               onSelect: () => void onRecognizePeople(meeting.id),
             } satisfies MenuItemSpec,
@@ -279,12 +277,25 @@ export function MeetingCard({
                     id: "recognize-people-settings",
                     label: t("card.openSettings"),
                     help: t("card.help.openSettings"),
+                    icon: Settings,
                     onSelect: () => openPeopleSettings(),
                   } satisfies MenuItemSpec,
                 ]
               : []),
           ]
         : []),
+    ];
+    const items: MenuItemSpec[] = [
+      { id: "open", label: t("card.open"), help: t("card.help.open"), icon: ExternalLink, section: t("card.sections.meeting"), onSelect: () => onSelect(meeting.id) },
+      { id: "rename", label: t("card.rename"), help: t("card.help.rename"), icon: Pencil, onSelect: handleStartEditFromMenu },
+      {
+        id: "favorite",
+        label: isFavorite ? t("card.removeFavorite") : t("card.addFavorite"),
+        help: isFavorite ? t("card.help.removeFavorite") : t("card.help.addFavorite"),
+        icon: Star,
+        disabled: !onToggleFavorite,
+        onSelect: () => onToggleFavorite?.(meeting.id),
+      },
       ...(onSetPrivate
         ? [
             {
@@ -293,11 +304,13 @@ export function MeetingCard({
               // a meeting is kept out of AI after it ends
               disabled: isLive && !isPrivate,
               help: isLive && !isPrivate ? t("card.help.keepOutOfAiLive") : isPrivate ? t("card.help.allowAi") : t("card.help.keepOutOfAi"),
+              icon: Lock,
               onSelect: () => void onSetPrivate(meeting.id, !isPrivate),
             } satisfies MenuItemSpec,
           ]
         : []),
-      { id: "delete", label: t("card.deleteMeeting"), help: t("help.delete"), danger: true, separatorBefore: true, onSelect: () => setShowDeleteConfirm(true) },
+      ...aiItems.map((it, i) => (i === 0 ? { ...it, section: t("card.sections.ai") } : it)),
+      { id: "delete", label: t("card.deleteMeeting"), help: t("help.delete"), icon: Trash2, danger: true, separatorBefore: true, onSelect: () => setShowDeleteConfirm(true) },
     ];
     openContextMenu({
       ...pointOf(e),

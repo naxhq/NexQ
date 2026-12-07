@@ -93,6 +93,22 @@
       }
     }
   },
+  "actionRow": {
+    "label": "会议操作",
+    "groups": {
+      "ai": "AI",
+      "organize": "整理",
+      "share": "分享"
+    },
+    "workspace": "工作区",
+    "sections": {
+      "transcript": "基于转录文本",
+      "people": "记忆与人员"
+    },
+    "suggestMemoryLive": "记忆会在会议结束后建议。",
+    "suggestMemoryNoTranscript": "这场会议没有可读取的转录文本。",
+    "recognizeLive": "会议结束后可用。"
+  },
   "export": {
     "button": "导出",
     "meeting": "导出会议",
@@ -252,7 +268,7 @@
   "help": {
     "export": "把这场会议保存为 Markdown、字幕或 JSON 文件。",
     "generateSummary": "用你的 AI 模型撰写这场会议的摘要。",
-    "aiActions": "撰写摘要、查找行动项或建议书签，全部基于转录文本。",
+    "aiActions": "根据转录文本撰写摘要、查找行动项或建议书签。还可以建议要记住的内容、识别发言人员，或选择记忆模型。",
     "ask": "把你关于这场会议的问题发给你的 AI 模型。回答会随会议一起保存。",
     "stop": "停止回答。到目前为止写出的内容不会保存。",
     "bookmarkSuggest": "请你的 AI 模型挑出值得标记的时刻。保留哪些由你决定。",
@@ -287,6 +303,8 @@
       "newPerson": "新的人",
       "newPersonHelp": "这是另一个 {{name}}。将添加一个新的人。",
       "which": "是哪位 {{name}}？",
+      "chooseInTab": "有多位名为 {{name}} 的人。请在“发言人”标签页中选择。",
+      "openSpeakers": "打开发言人",
       "dismiss": "取消重命名",
       "remember": "记住 {{name}} 的声音吗？",
       "rememberHelp": "在此电脑上保存 {{name}} 的简短声纹，让其他会议能认出此人。声纹不会发送到任何地方。",

@@ -7,6 +7,13 @@
   },
   "on": "On",
   "off": "Off",
+  "titleBar": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close",
+    "closeEffect": "Hides NexQ to the system tray. A running meeting keeps going."
+  },
   "actionNames": {
     "Assist": "Assist",
     "WhatToSay": "Say",

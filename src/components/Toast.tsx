@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { TOAST_EXIT_MS, toastDurationMs, useToastStore } from "../stores/toastStore";
 import type { Toast as ToastData } from "../stores/toastStore";
 import { CheckCircle, XCircle, Info, AlertTriangle, X } from "lucide-react";
@@ -118,24 +118,26 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       {/* Message */}
       <p className="flex-1 min-w-0 pt-[3px] text-sm font-medium leading-snug text-foreground/90">
         {toast.message}
-        {toast.action && (
-          <>
-            <span aria-hidden="true" className="text-muted-foreground/70"> · </span>
-            <button
-              type="button"
-              disabled={actionLocked}
-              onClick={() => {
-                if (actedRef.current || actionLocked) return;
-                actedRef.current = true;
-                setActed(true);
-                toast.action?.onClick();
-                handleDismiss();
-              }}
-              className="font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-60"
-            >
-              {toast.action.label}
-            </button>
-          </>
+        {[toast.action, toast.action?.secondary].map((action, index) =>
+          action ? (
+            <Fragment key={index}>
+              <span aria-hidden="true" className="text-muted-foreground/70"> · </span>
+              <button
+                type="button"
+                disabled={actionLocked}
+                onClick={() => {
+                  if (actedRef.current || actionLocked) return;
+                  actedRef.current = true;
+                  setActed(true);
+                  action.onClick();
+                  handleDismiss();
+                }}
+                className="font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-60"
+              >
+                {action.label}
+              </button>
+            </Fragment>
+          ) : null,
         )}
       </p>
 

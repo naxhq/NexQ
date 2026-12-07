@@ -153,6 +153,11 @@
       "help": "Verbirgt die Fenster von NexQ vor den Blicken anderer, während Sie sie weiter sehen. Es funktioniert mit den meisten Tools für Bildschirmfreigabe und Aufzeichnung.",
       "unsupported": "Auf diesem Computer nicht verfügbar."
     },
+    "keepOnTop": {
+      "label": "NexQ im Vordergrund halten",
+      "description": "NexQ bleibt vor Ihren anderen Apps, sodass Sie eine andere App prüfen können, ohne das Meeting-Fenster zu verlieren. Ist die Option aus, können andere Apps NexQ überdecken.",
+      "help": "Standardmäßig bleibt nur das Fenster des laufenden Meetings im Vordergrund. Schalten Sie dies aus, bleibt kein NexQ-Fenster im Vordergrund; schalten Sie es wieder ein, bleibt auch das Dashboard im Vordergrund."
+    },
     "shortcut": {
       "label": "Tastenkombination",
       "description": "Funktioniert aus jeder App. Auch im Infobereichsmenü und im Meeting-Overlay.",

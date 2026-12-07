@@ -93,8 +93,11 @@ export function useMeasured<T extends HTMLElement>(dep: unknown) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     if (!el) return;
+    // scrollHeight, not the drawn height: once placed with a max-height the box is drawn clipped,
+    // and measuring that would keep it on a side that is too short for it.
     const r = el.getBoundingClientRect();
-    setSize((s) => (s.width === r.width && s.height === r.height ? s : { width: r.width, height: r.height }));
+    const height = Math.max(r.height, el.scrollHeight);
+    setSize((s) => (s.width === r.width && s.height === height ? s : { width: r.width, height }));
   }, [el, dep]);
   return { setEl, size };
 }

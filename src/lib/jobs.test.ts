@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+const invokeMock = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invokeMock(...args) }));
+
 import type { JobView } from "./types";
 import { jobTitle, onJobReported, resetHandledJobs, speakersFoundToast, type JobDoneDeps } from "./jobs";
 import type { SpeakersFound } from "./types";
@@ -126,32 +129,79 @@ describe("speakersFoundToast", () => {
 
 describe("speakersFoundToast for Recognize people", () => {
   const recognized = (over: Partial<SpeakersFound>): SpeakersFound => ({
-    meeting_id: "m1", title: "Budget call", kind: "voices", speakers: 2, lines: 0, version_id: null, active: false, recognize: true, recognized: 2, suggested: 0, ...over,
+    meeting_id: "m1", title: "Budget call", kind: "voices", speakers: 2, lines: 0, version_id: null, active: false, recognize: true, recognized: 0, suggested: 0,
+    people: [], self_updated: false, self_known: false, unheard: 0, undo: null, ...over,
   });
+  const person = (name: string, kind: NonNullable<SpeakersFound["people"]>[number]["kind"]) => ({ person_id: name.toLowerCase(), name, kind });
 
-  it("says how many people were recognized, with a View People action that opens the People settings", () => {
+  it("says who was learned and that your own voice was updated, with a View People action that opens the People settings", () => {
     const toast = vi.fn();
     const view = vi.fn();
-    speakersFoundToast(recognized({}), toast, view);
+    speakersFoundToast(recognized({ people: [person("Lucia", "new")], self_updated: true }), toast, view);
     expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast.mock.calls[0][0]).toBe('Recognized 2 people in "Budget call"');
+    expect(toast.mock.calls[0][0]).toBe('"Budget call": Learned Lucia (new). Updated your voice.');
     expect(toast.mock.calls[0][1]).toMatchObject({ label: "View People" });
     toast.mock.calls[0][1].onClick();
     expect(view).toHaveBeenCalledTimes(1);
   });
 
-  it("says one person in the singular", () => {
+  it("names people that were updated, recognized or already known, in one list", () => {
     const toast = vi.fn();
-    speakersFoundToast(recognized({ recognized: 1 }), toast, vi.fn());
-    expect(toast.mock.calls[0][0]).toBe('Recognized 1 person in "Budget call"');
+    speakersFoundToast(
+      recognized({ people: [person("Ana", "updated"), person("Bo", "updated"), person("Cy", "matched"), person("Di", "known")], self_known: true }),
+      toast,
+      vi.fn(),
+    );
+    expect(toast.mock.calls[0][0]).toBe('"Budget call": Updated Ana and Bo. Recognized Cy. Already up to date: Di and your voice.');
   });
 
-  it("says when no one you named was recognized, and when there are only suggestions", () => {
+  it("says when a name needs a choice or only a suggestion was made", () => {
     const toast = vi.fn();
-    speakersFoundToast(recognized({ recognized: 0, suggested: 0 }), toast, vi.fn());
-    expect(toast.mock.calls[0][0]).toBe('No one you\'ve named was recognized in "Budget call"');
-    speakersFoundToast(recognized({ recognized: 0, suggested: 2 }), toast, vi.fn());
-    expect(toast.mock.calls[1][0]).toContain("Check the Speakers tab");
+    speakersFoundToast(recognized({ people: [person("Ana", "ambiguous"), person("Mia", "suggested")] }), toast, vi.fn());
+    expect(toast.mock.calls[0][0]).toContain("Possible match: Mia. Check the Speakers tab.");
+    expect(toast.mock.calls[0][0]).toContain("Not sure which Ana you mean");
+  });
+
+  it("says why nothing was learned: too little speech, or nothing named", () => {
+    const toast = vi.fn();
+    speakersFoundToast(recognized({ unheard: 1 }), toast, vi.fn());
+    expect(toast.mock.calls[0][0]).toBe('Nothing learned in "Budget call": the speakers you named have too little speech to learn from.');
+    speakersFoundToast(recognized({}), toast, vi.fn());
+    expect(toast.mock.calls[1][0]).toContain("no speaker has a name yet");
+  });
+
+  it("adds a note when some of the named speakers had too little speech", () => {
+    const toast = vi.fn();
+    speakersFoundToast(recognized({ people: [person("Lucia", "new")], unheard: 1 }), toast, vi.fn());
+    expect(toast.mock.calls[0][0]).toContain("Some speakers you named have too little speech");
+  });
+
+  it("offers Undo only when the run added something, and takes it back", async () => {
+    const toast = vi.fn();
+    speakersFoundToast(recognized({ people: [person("Lucia", "known")] }), toast, vi.fn());
+    expect(toast.mock.calls[0][1].secondary).toBeUndefined();
+
+    const undo = { created_people: ["p1"], added_prints: [4, 5] };
+    speakersFoundToast(recognized({ people: [person("Lucia", "new")], undo }), toast, vi.fn());
+    const action = toast.mock.calls[1][1];
+    expect(action.secondary).toMatchObject({ label: "Undo" });
+    action.secondary.onClick();
+    await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("undo_recognize_people", { meetingId: "m1", createdPeople: ["p1"], addedPrints: [4, 5] }));
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith("Undid what Recognize people added."));
+  });
+
+  it("says when there was nothing left to undo, and shows a failed undo as an error", async () => {
+    const toast = vi.fn();
+    const undo = { created_people: ["p1"], added_prints: [4] };
+    speakersFoundToast(recognized({ people: [person("Lucia", "new")], undo }), toast, vi.fn());
+    invokeMock.mockResolvedValueOnce(false);
+    toast.mock.calls[0][1].secondary.onClick();
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith("Nothing left to undo."));
+
+    invokeMock.mockRejectedValueOnce(new Error("db"));
+    toast.mock.calls[0][1].secondary.onClick();
+    const { useToastStore } = await import("../stores/toastStore");
+    await vi.waitFor(() => expect(useToastStore.getState().toasts.some((t) => t.type === "error" && t.message === "Couldn't undo that.")).toBe(true));
   });
 
   it("does not add the Find speakers message when Recognize people also made a new transcript", () => {

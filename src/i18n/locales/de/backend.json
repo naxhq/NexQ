@@ -668,7 +668,7 @@
     "lastTryInterrupted": "Der letzte Versuch wurde beim Schließen von NexQ unterbrochen. Wiederhole oder entferne ihn zuerst.",
     "meetingLive": "Dieses Meeting wird noch aufgezeichnet. Suche die Sprecher, wenn es beendet ist.",
     "modelFailed": "Das Sprechermodell konnte nicht gestartet werden: {{reason}}",
-    "noModel": "Das Sprechermodell ist nicht auf diesem PC. Lade es in den Einstellungen unter Audio und Geräte herunter.",
+    "noModel": "Das Sprechermodell ist nicht auf diesem PC. Laden Sie es in den Einstellungen unter Sprecher und Personen herunter.",
     "noRecording": "Dieses Meeting hat keine Aufnahme, daher können seine Sprecher nicht gefunden werden.",
     "noSpeech": "Die Aufnahme enthält keine Sprache, die sich unterscheiden ließe.",
     "noTranscript": "Dieses Meeting hat kein Transkript.",

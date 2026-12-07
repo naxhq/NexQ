@@ -17,3 +17,14 @@ export function openPeopleSettings(): void {
   // Settings may already be open: it listens for this.
   openSettingsTab(PEOPLE_SETTINGS_TAB, PEOPLE_SECTION_ID);
 }
+
+/**
+ * Opens a meeting from the Settings page (a row of the meetings a person was in): the meeting opens in the
+ * launcher and Settings closes, the way a memory's source meeting does from its dialog.
+ */
+export function openMeetingFromSettings(meetingId: string): void {
+  const store = useMeetingStore.getState();
+  store.openMeetingAt(meetingId);
+  if (store.settingsOpen) store.setSettingsOpen(false);
+  if (store.currentView === "settings") store.setCurrentView("launcher");
+}

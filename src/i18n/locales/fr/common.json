@@ -7,6 +7,13 @@
   },
   "on": "Activé",
   "off": "Désactivé",
+  "titleBar": {
+    "minimize": "Réduire",
+    "maximize": "Agrandir",
+    "restore": "Restaurer",
+    "close": "Fermer",
+    "closeEffect": "Masque NexQ dans la zone de notification. Une réunion en cours continue."
+  },
   "actionNames": {
     "Assist": "Aider",
     "WhatToSay": "Dire",

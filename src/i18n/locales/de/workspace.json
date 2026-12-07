@@ -392,7 +392,9 @@
   "move": {
     "label": "In Arbeitsbereich verschieben",
     "moved": "Nach {{name}} verschoben",
-    "failed": "Das Verschieben war nicht möglich: {{error}}"
+    "failed": "Das Verschieben war nicht möglich: {{error}}",
+    "itemHelp": "Verschiebt dieses Meeting nach {{name}}.",
+    "itemHelpHere": "Dieses Meeting ist bereits in {{name}} abgelegt."
   },
   "openFile": {
     "title": "Eine Datei in Ihrem Ordner",

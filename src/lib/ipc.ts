@@ -35,6 +35,7 @@ import type {
   PersonInfo,
   PersonMeeting,
   PersonResolution,
+  RecognizeUndo,
   RenameOutcome,
   SpeakerPeople,
   LogInfo,
@@ -265,6 +266,11 @@ export async function mergePeople(from: string, into: string): Promise<boolean> 
 /** Removes a person and their voice signatures; the names already in meetings stay. */
 export async function forgetPerson(personId: string): Promise<boolean> {
   return invoke<boolean>("forget_person", { personId });
+}
+
+/** Takes back what a "Recognize people" run added: the people it made and the voice signatures it added. */
+export async function undoRecognizePeople(meetingId: string, undo: RecognizeUndo): Promise<boolean> {
+  return invoke<boolean>("undo_recognize_people", { meetingId, createdPeople: undo.created_people, addedPrints: undo.added_prints });
 }
 
 export async function forgetEveryone(): Promise<void> {
@@ -1148,6 +1154,11 @@ export async function rebuildTrayMenu(meetingActive: boolean): Promise<void> {
 /** Stealth mode: keep every NexQ window out of screen sharing, recordings and screenshots. */
 export async function setStealthMode(enabled: boolean): Promise<void> {
   return invoke("set_stealth_mode", { enabled });
+}
+
+/** Keep NexQ on top: put the meeting window and the dashboard above other apps, or not (see lib/keepOnTop.ts). */
+export async function setKeepOnTop(mode: "meeting" | "all" | "off"): Promise<void> {
+  return invoke("set_keep_on_top", { mode });
 }
 
 /** Meeting detection: apply the user's settings in the backend detector. */

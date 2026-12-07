@@ -95,6 +95,22 @@
       }
     }
   },
+  "actionRow": {
+    "label": "Actions de la réunion",
+    "groups": {
+      "ai": "IA",
+      "organize": "Organiser",
+      "share": "Partager"
+    },
+    "workspace": "Espace de travail",
+    "sections": {
+      "transcript": "À partir de la transcription",
+      "people": "Mémoire et personnes"
+    },
+    "suggestMemoryLive": "La mémoire est suggérée une fois la réunion terminée.",
+    "suggestMemoryNoTranscript": "Cette réunion n'a pas de transcription à lire.",
+    "recognizeLive": "Disponible quand la réunion est terminée."
+  },
   "export": {
     "button": "Exporter",
     "meeting": "Exporter la réunion",
@@ -258,7 +274,7 @@
   "help": {
     "export": "Enregistrez cette réunion dans un fichier Markdown, de sous-titres ou JSON.",
     "generateSummary": "Rédigez un résumé de cette réunion avec votre modèle d'IA.",
-    "aiActions": "Rédigez un résumé, trouvez les tâches ou suggérez des signets, le tout à partir de la transcription.",
+    "aiActions": "Rédigez un résumé, trouvez les tâches ou suggérez des signets à partir de la transcription. Suggérez ce qu'il faut retenir, reconnaissez les personnes qui ont parlé ou choisissez le modèle de mémoire.",
     "ask": "Envoyez votre question sur cette réunion à votre modèle d'IA. La réponse est enregistrée avec la réunion.",
     "stop": "Arrêtez la réponse. Ce qui a déjà été écrit n'est pas enregistré.",
     "bookmarkSuggest": "Demandez à votre modèle d'IA de repérer les moments à marquer. Vous choisissez ceux à conserver.",
@@ -299,6 +315,8 @@
       "newPerson": "Nouvelle personne",
       "newPersonHelp": "C'est un autre {{name}}. Une nouvelle personne est ajoutée.",
       "which": "Quel {{name}} ?",
+      "chooseInTab": "Plusieurs personnes s'appellent {{name}}. Choisis laquelle dans l'onglet Intervenants.",
+      "openSpeakers": "Ouvrir Intervenants",
       "dismiss": "Annuler le changement de nom",
       "remember": "Retenir la voix de {{name}} ?",
       "rememberHelp": "Enregistre sur ce PC une courte signature vocale de {{name}}, pour que d'autres réunions la nomment. Elle n'est envoyée nulle part.",

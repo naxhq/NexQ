@@ -220,6 +220,57 @@ describe("MeetingCard right-click menu", () => {
     ]);
   });
 
+  it("groups the menu in Meeting and AI sections, with an icon on every item and the AI items tinted violet", () => {
+    useConfigStore.setState({ speakers: { ...DEFAULT_SPEAKERS, enabled: true, recognizePeople: true } });
+    setupMenu({}, { onSummarize: vi.fn(), onSuggestMemory: vi.fn(), onRecognizePeople: vi.fn() } as never);
+    const menu = screen.getByRole("menu");
+    // the headings are not items: only the rows are
+    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "Open meeting",
+      "Rename",
+      "Add to favorites",
+      "Keep out of AI",
+      "Summarize",
+      "Suggest memory",
+      "Recognize people",
+      "Delete meeting",
+    ]);
+    const headings = Array.from(menu.querySelectorAll("[data-menu-section]")).map((h) => h.textContent);
+    expect(headings).toEqual(["Meeting", "AI"]);
+    // the heading sits right before the first item of its group
+    expect(menu.querySelector("[data-menu-section]")!.nextElementSibling).toBe(screen.getByRole("menuitem", { name: "Open meeting" }));
+    for (const item of within(menu).getAllByRole("menuitem")) expect(item.querySelector("svg")).not.toBeNull();
+    for (const name of ["Summarize", "Suggest memory", "Recognize people"]) {
+      expect(screen.getByRole("menuitem", { name }).querySelector("svg")).toHaveClass("text-violet-400");
+    }
+    expect(screen.getByRole("menuitem", { name: "Rename" }).querySelector("svg")).not.toHaveClass("text-violet-400");
+    // Delete is a danger item after a rule, outside both sections
+    const del = screen.getByRole("menuitem", { name: "Delete meeting" });
+    expect(del).toHaveClass("text-destructive");
+    expect(del.parentElement!.querySelector("[role=separator]")).not.toBeNull();
+    useConfigStore.setState({ speakers: DEFAULT_SPEAKERS });
+  });
+
+  it("leaves the AI heading out when there is nothing AI to offer", () => {
+    setupMenu();
+    const menu = screen.getByRole("menu");
+    expect(Array.from(menu.querySelectorAll("[data-menu-section]")).map((h) => h.textContent)).toEqual(["Meeting"]);
+  });
+
+  it("moves between items with the arrow keys and skips the headings", async () => {
+    useConfigStore.setState({ speakers: { ...DEFAULT_SPEAKERS, enabled: true, recognizePeople: true } });
+    setupMenu({}, { onSummarize: vi.fn(), onSuggestMemory: vi.fn(), onRecognizePeople: vi.fn() } as never);
+    expect(screen.getByRole("menuitem", { name: "Open meeting" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Keep out of AI" })).toHaveFocus();
+    // across the "AI" heading
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Summarize" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(screen.getByRole("menuitem", { name: "Keep out of AI" })).toHaveFocus();
+    useConfigStore.setState({ speakers: DEFAULT_SPEAKERS });
+  });
+
   it("offers Remove from favorites and Allow AI when they apply", () => {
     setupMenu({ ai_private: true }, {}, true);
     expect(screen.getByRole("menuitem", { name: "Remove from favorites" })).toBeInTheDocument();

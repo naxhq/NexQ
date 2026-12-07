@@ -375,7 +375,9 @@
   "move": {
     "label": "移到工作区",
     "moved": "已移到 {{name}}",
-    "failed": "无法移动：{{error}}"
+    "failed": "无法移动：{{error}}",
+    "itemHelp": "将这场会议移到{{name}}。",
+    "itemHelpHere": "这场会议已在{{name}}中。"
   },
   "openFile": {
     "title": "你文件夹中的一个文件",

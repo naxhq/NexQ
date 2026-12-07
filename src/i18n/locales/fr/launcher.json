@@ -50,7 +50,11 @@
     "summarize": "Résumer",
     "suggestMemory": "Suggérer pour la mémoire",
     "recognizePeople": "Reconnaître les personnes",
-    "openSettings": "Ouvrir Réglages"
+    "openSettings": "Ouvrir Réglages",
+    "sections": {
+      "meeting": "Réunion",
+      "ai": "IA"
+    }
   },
   "import": {
     "form": {
@@ -130,6 +134,8 @@
     "promptStart": "Démarre une réunion NexQ portant le nom de cet appel, pour que NexQ commence tout de suite à écouter et à transcrire.",
     "start": "Démarre la réunion avec ces choix : NexQ commence à écouter et à transcrire, et la fenêtre de réunion s'ouvre.",
     "stealth": "Garde NexQ hors du partage d'écran et des enregistrements. Cela retire aussi les fenêtres de la barre des tâches : utilisez ce bouton ou le raccourci clavier pour les faire revenir.",
+    "keepOnTopOn": "Garde NexQ au-dessus de vos autres applications, pour que vous puissiez le lire pendant que vous travaillez dans celles-ci. Cliquez pour laisser d'autres applications le couvrir.",
+    "keepOnTopOff": "Vos autres applications peuvent couvrir NexQ. Cliquez pour le garder au-dessus d'elles.",
     "settings": "Ouvre les paramètres de l'application : audio, reconnaissance vocale, modèles d'IA et plus encore."
   },
   "next": {
@@ -209,6 +215,12 @@
     "name": "Masquer lors du partage d'écran",
     "hidden": "Masqué lors du partage d'écran. Cliquez pour afficher ({{shortcut}})",
     "visible": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})"
+  },
+  "keepOnTop": {
+    "on": "Reste au premier plan",
+    "off": "Pas maintenu au premier plan",
+    "onAria": "Reste au-dessus des autres fenêtres. Cliquez pour laisser d'autres applications couvrir NexQ",
+    "offAria": "D'autres applications peuvent couvrir NexQ. Cliquez pour le garder au premier plan"
   },
   "view": {
     "startFailed": "Impossible de démarrer la réunion",

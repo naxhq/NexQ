@@ -281,6 +281,12 @@
       "hiddenAria": "Bei Bildschirmfreigabe ausgeblendet. Zum Anzeigen klicken ({{shortcut}})",
       "visibleAria": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})"
     },
+    "keepOnTop": {
+      "onName": "Im Vordergrund gehalten",
+      "offName": "Nicht im Vordergrund gehalten",
+      "onAria": "Bleibt vor anderen Fenstern. Klicken, damit andere Apps es überdecken können",
+      "offAria": "Andere Apps können dieses Fenster überdecken. Klicken, um es im Vordergrund zu halten"
+    },
     "transparency": {
       "name": "Transparenz: {{percent}} %",
       "aria": "Transparenz: {{percent}} % (zum Wechseln klicken)"
@@ -314,6 +320,8 @@
       "devLog": "Zeigt technische Meldungen der App. Nützlich, wenn etwas nicht funktioniert.",
       "stealthHidden": "NexQ ist bei Bildschirmfreigaben und Aufzeichnungen ausgeblendet, und nur Sie sehen es. Klicken, um es wieder anzuzeigen.",
       "stealthVisible": "Blendet dieses Fenster bei Bildschirmfreigaben und Aufzeichnungen aus, sodass nur Sie es sehen. Klicken, um das Ausblenden einzuschalten.",
+      "keepOnTopOn": "Hält NexQ vor Ihren anderen Apps, damit Sie es lesen können, während Sie in diesen arbeiten. Klicken, damit andere Apps es überdecken können.",
+      "keepOnTopOff": "Ihre anderen Apps können NexQ überdecken. Klicken, um es davor zu halten.",
       "transparency": "Wechselt durch die Durchsichtigkeitsstufen dieses Fensters. Jeder Klick geht zur nächsten Stufe.",
       "settings": "Öffnet die Einstellungen. Ihr Meeting läuft weiter, und Sie kehren danach dorthin zurück.",
       "minimize": "Schiebt dieses Fenster aus dem Weg, ohne das Meeting zu beenden.",

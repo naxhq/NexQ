@@ -18,7 +18,8 @@
     "restoreTitle": "Restaurar todas as linhas originais?",
     "restoreBody": "{{summary}}. Todas voltam ao que foi dito. Isso não pode ser desfeito.",
     "staleText": "Transcrição editada depois deste resumo",
-    "regenerate": "Gerar de novo"
+    "regenerate": "Gerar de novo",
+    "label": "Editor de transcrição"
   },
   "row": {
     "removedCount_one": "{{count}} linha removida",

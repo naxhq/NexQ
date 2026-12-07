@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, SpeakersFound, TranscriptSegment, TranscriptVersion, TranslationResult } from "../../lib/types";
-import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
+import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
 import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress, onMeetingSpeakersUpdated, onSpeakersFound } from "../../lib/events";
@@ -51,7 +51,9 @@ import { NotesTab } from "./NotesTab";
 import { segmentAt } from "../../live-notes/jump";
 import { AudioPlayer, AudioPlayerSkeleton } from "../../components/AudioPlayer";
 import { Loader2 } from "lucide-react";
+import { recognizePeopleIn } from "../../lib/recognizePeople";
 import { isCliAgent } from "../../lib/cliAgents";
+import { renameFromTranscript } from "./speakerRename";
 
 const NO_LINES: TranscriptSegment[] = [];
 
@@ -592,7 +594,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   const handleRenameSpeaker = useCallback((speakerKey: string, name: string) => {
     setMeeting((prev) => (prev ? { ...prev, speakers: withSpeakerName(prev.speakers, speakerKey, name) } : prev));
     if (isDemoActive) return;
-    renameSpeaker(meetingId, speakerKey, name).catch((err) => {
+    // The same questions as in the Speakers tab ("Remember Jill's voice?"), asked as a toast here.
+    renameFromTranscript(meetingId, speakerKey, name, () => setActiveTab("speakers")).catch((err) => {
       console.error("[MeetingDetails] Failed to save the speaker name:", err);
       showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
     });
@@ -644,33 +647,36 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         stats={stats}
         onBack={onBack}
         onTitleChanged={handleTitleChanged}
+        ai={{
+          onGenerateSummary: () => {
+            setActiveTab("summary");
+            if (!summaryGeneration.isGenerating) {
+              guardedSummary.generate();
+            }
+          },
+          onExtractActions: () => {
+            setActiveTab("actions");
+            if (!actionExtraction.isExtracting) {
+              guardedExtraction.extract();
+            }
+          },
+          onSuggestBookmarks: () => {
+            setActiveTab("bookmarks");
+            if (!bookmarkSuggestions.isSuggesting) {
+              void guardedBookmarks.suggest();
+            }
+          },
+          onRecognizePeople: isDemoActive ? undefined : recognizePeopleIn,
+          isSummaryGenerating: summaryGeneration.isGenerating,
+          isActionsExtracting: actionExtraction.isExtracting,
+          isBookmarksSuggesting: bookmarkSuggestions.isSuggesting,
+        }}
       />
 
       <MeetingTabBar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         meeting={meeting}
-        onGenerateSummary={() => {
-          setActiveTab("summary");
-          if (!summaryGeneration.isGenerating) {
-            guardedSummary.generate();
-          }
-        }}
-        onExtractActions={() => {
-          setActiveTab("actions");
-          if (!actionExtraction.isExtracting) {
-            guardedExtraction.extract();
-          }
-        }}
-        onSuggestBookmarks={() => {
-          setActiveTab("bookmarks");
-          if (!bookmarkSuggestions.isSuggesting) {
-            void guardedBookmarks.suggest();
-          }
-        }}
-        isSummaryGenerating={summaryGeneration.isGenerating}
-        isActionsExtracting={actionExtraction.isExtracting}
-        isBookmarksSuggesting={bookmarkSuggestions.isSuggesting}
         showAsk={showAsk}
         aiLogCount={meeting.ai_interactions.length + chatExchanges.length}
       />

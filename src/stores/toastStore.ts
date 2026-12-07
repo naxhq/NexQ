@@ -6,6 +6,8 @@ export type ToastType = "success" | "error" | "info" | "warning";
 export interface ToastAction {
   label: string;
   onClick: () => void;
+  /** A second link after the first ("Message · View People · Undo"); either one runs once and closes the toast. */
+  secondary?: { label: string; onClick: () => void };
 }
 
 export interface Toast {

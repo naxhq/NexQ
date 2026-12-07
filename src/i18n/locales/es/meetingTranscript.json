@@ -18,7 +18,8 @@
     "restoreTitle": "¿Restaurar todas las líneas originales?",
     "restoreBody": "{{summary}}. Todas vuelven a lo que se dijo. No se puede deshacer.",
     "staleText": "Transcripción editada desde este resumen",
-    "regenerate": "Regenerar"
+    "regenerate": "Regenerar",
+    "label": "Editor de transcripción"
   },
   "row": {
     "removedCount_one": "{{count}} línea quitada",

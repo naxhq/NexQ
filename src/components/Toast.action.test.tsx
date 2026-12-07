@@ -8,6 +8,21 @@ afterEach(() => {
 });
 
 describe("a toast with a button", () => {
+  it("shows a second link and runs only the one that was pressed, once", () => {
+    vi.useFakeTimers();
+    const first = vi.fn();
+    const second = vi.fn();
+    render(<ToastContainer />);
+    act(() => {
+      useToastStore.getState().addToast("Learned Lucia (new).", "success", { label: "View People", onClick: first, secondary: { label: "Undo", onClick: second } });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    fireEvent.click(screen.getByRole("button", { name: "View People" }));
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   it("runs the action and closes the toast", () => {
     vi.useFakeTimers();
     const onClick = vi.fn();
