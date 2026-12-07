@@ -22,6 +22,8 @@
     "cycleSpeed": "Wiedergabegeschwindigkeit wechseln",
     "download": "Aufnahme herunterladen",
     "processing": "Audio wird verarbeitet…",
+    "cantLoad": "Diese Aufnahme konnte nicht geladen werden.",
+    "tooLarge": "Diese Aufnahme ist zu groß, um hier abgespielt zu werden ({{size}}). Laden Sie sie herunter, um sie in einer anderen App zu öffnen.",
     "help": {
       "play": "Spielt die Aufnahme ab.",
       "pause": "Hält die Aufnahme an.",

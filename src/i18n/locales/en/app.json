@@ -22,6 +22,8 @@
     "cycleSpeed": "Cycle playback speed",
     "download": "Download recording",
     "processing": "Processing audio…",
+    "cantLoad": "This recording could not be loaded.",
+    "tooLarge": "This recording is too large to play here ({{size}}). Use Download to open it in another app.",
     "help": {
       "play": "Play the recording.",
       "pause": "Pause the recording.",

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://localhost/${encodeURIComponent(p)}` }));
 
-import { recordingSource } from "./recordingSource";
+import { MAX_BLOB_BYTES, RecordingTooLargeError, recordingSource } from "./recordingSource";
 
 describe("recordingSource", () => {
   it("streams the asset URL on Windows and macOS, without reading anything", () => {
@@ -35,6 +35,25 @@ describe("recordingSource", () => {
     expect(blobs[1].type).toBe("audio/wav");
     create.mockRestore();
     revoke.mockRestore();
+  });
+
+  it("refuses a recording too large for memory before reading anything, by the known size or the announced one", async () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    const load = vi.fn(async () => new Response("x", { headers: { "content-length": String(MAX_BLOB_BYTES + 1) } }));
+    // the size the app knows: not even requested
+    await expect(recordingSource("/r/big.wav", true, load, MAX_BLOB_BYTES + 1)).rejects.toBeInstanceOf(RecordingTooLargeError);
+    expect(load).not.toHaveBeenCalled();
+    // the size the response announces: the body is not read
+    const body = vi.spyOn(Response.prototype, "blob");
+    await expect(recordingSource("/r/big.wav", true, load)).rejects.toMatchObject({ bytes: MAX_BLOB_BYTES + 1 });
+    expect(body).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    // an ordinary recording still loads
+    const ok = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-length": "3" } }));
+    create.mockReturnValue("blob:ok");
+    expect((await recordingSource("/r/a.ogg", true, ok, 3)).url).toBe("blob:ok");
+    create.mockRestore();
+    body.mockRestore();
   });
 
   it("fails with the status when the file can't be read", async () => {

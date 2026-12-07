@@ -112,6 +112,43 @@ describe("liveBriefStore", () => {
     expect(useLiveBriefStore.getState()).toMatchObject({ sheet: null, hidden: false, hiddenSince: null });
   });
 
+  it("a window opened while a topic change hides the sheet still gets the earlier topics and says it is looking", async () => {
+    h.sheet = { now: null, hidden: true, history: [sheet("Travel")] } as unknown as BriefSheet;
+    await useLiveBriefStore.getState().attach("m1");
+    expect(useLiveBriefStore.getState()).toMatchObject({ sheet: null, hidden: true });
+    expect(useLiveBriefStore.getState().history.map((t) => t.now)).toEqual(["Travel"]);
+    expect(typeof useLiveBriefStore.getState().hiddenSince).toBe("number");
+  });
+
+  it("a pin does not survive Stop and Start: topic ids count from 1 again in the next run", async () => {
+    await useLiveBriefStore.getState().attach("m1");
+    h.onState!(bs("on"));
+    h.onSheet!({ meeting_id: "m1", sheet: { ...sheet("Pricing"), topic_id: 1 }, history: [] });
+    useLiveBriefStore.getState().togglePin(1);
+    expect(useLiveBriefStore.getState().pinned).toEqual([1]);
+    h.onState!(bs("off", ["start"]));
+    expect(useLiveBriefStore.getState().pinned).toEqual([]);
+    // pinned again while off (an old panel), then the run starts: still nothing pinned, no old topics
+    useLiveBriefStore.getState().togglePin(1);
+    h.onSheet!({ meeting_id: "m1", sheet: null, history: [{ ...sheet("Old"), topic_id: 1 }] });
+    h.onState!(bs("on"));
+    expect(useLiveBriefStore.getState().pinned).toEqual([]);
+    expect(useLiveBriefStore.getState().history).toEqual([]);
+  });
+
+  it("a panel opened again after the run was stopped and started meanwhile shows what the backend holds now, not old pins", async () => {
+    h.sheet = { ...sheet("Pricing"), topic_id: 1, history: [{ ...sheet("Travel"), topic_id: 0 }] };
+    const off = await useLiveBriefStore.getState().attach("m1");
+    useLiveBriefStore.getState().togglePin(1);
+    off();
+    // closed while the run was stopped and started again: the backend now has a new run with its own topics
+    h.sheet = { ...sheet("Hiring"), topic_id: 5 };
+    await useLiveBriefStore.getState().attach("m1");
+    expect(useLiveBriefStore.getState().sheet?.now).toBe("Hiring");
+    expect(useLiveBriefStore.getState().history).toEqual([]);
+    expect(useLiveBriefStore.getState().pinned).toEqual([]);
+  });
+
   it("ignores another meeting's events", async () => {
     await useLiveBriefStore.getState().attach("m1");
     h.onSheet!({ meeting_id: "zzz", sheet: sheet("Nope") });

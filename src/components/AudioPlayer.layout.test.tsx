@@ -119,8 +119,20 @@ describe("on Linux", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
     vi.stubGlobal("fetch", async () => new Response("", { status: 403 }));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { container } = render(<AudioPlayer {...props} layout="mixed" />);
+    const { container, findByRole } = render(<AudioPlayer {...props} layout="mixed" />);
     await waitFor(() => expect(errors).toHaveBeenCalledWith("Failed to load audio file: HTTP 403"));
     expect(container.querySelector("audio")!.getAttribute("src")).toBeNull();
+    // and says so in the player, in place of the waveform
+    expect((await findByRole("alert")).textContent).toBe("This recording could not be loaded.");
+  });
+
+  it("does not read a recording too large for memory, and says why", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    const fetched = vi.fn(async () => new Response(""));
+    vi.stubGlobal("fetch", fetched);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { findByRole } = render(<AudioPlayer {...props} recordingSize={900 * 1024 * 1024} layout="mixed" />);
+    expect((await findByRole("alert")).textContent).toBe("This recording is too large to play here (900.0 MB). Use Download to open it in another app.");
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

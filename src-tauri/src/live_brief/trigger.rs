@@ -104,6 +104,11 @@ impl BriefTrigger {
         self.topic_search_due
     }
 
+    /// Tokens left under the cap (a manual search needs them like any other).
+    pub fn under_cap(&self) -> bool {
+        self.guard.under_cap()
+    }
+
     pub fn request_manual(&mut self) {
         self.manual = true;
     }
@@ -118,7 +123,9 @@ impl BriefTrigger {
 
     pub fn poll(&mut self, now: u64) -> BriefAction {
         if self.manual {
-            if self.total_speech_ms == 0 || matches!(self.guard.state, RunState::Stopped | RunState::CapReached) {
+            // Over the cap nothing starts (paused after "Stop" on the limit prompt included): the request
+            // would wait for ever, so it is dropped (`request_refresh` already told the person why).
+            if self.total_speech_ms == 0 || matches!(self.guard.state, RunState::Stopped | RunState::CapReached) || !self.guard.under_cap() {
                 self.manual = false;
                 return BriefAction::Wait;
             }
@@ -337,6 +344,21 @@ mod tests {
         assert_eq!(b.after_search(1_000, &ids(&["a"])), ModelDecision::Call(CallReason::Manual));
         b.request_manual();
         assert_eq!(b.after_search(2_000, &[]), ModelDecision::Skip, "nothing found, nothing to call");
+    }
+
+    #[test]
+    fn a_manual_request_over_the_cap_is_dropped_not_kept_waiting() {
+        let mut b = t();
+        b.on_speech(5_000);
+        // "Stop" on the limit prompt: paused by the person, over the cap.
+        b.guard.used = b.guard.cap;
+        b.pause();
+        b.request_manual();
+        assert_eq!(b.poll(0), BriefAction::Wait);
+        // Once there is room again, the old request does not suddenly run.
+        b.guard.cap += 1_000_000;
+        b.resume();
+        assert_eq!(b.poll(0), BriefAction::Wait, "no pending manual search is left");
     }
 
     #[test]

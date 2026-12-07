@@ -139,7 +139,11 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
     }
     // A refusal the person was told ("nothing heard yet") is over once the brief is working again.
     const working = s.status === "running" || s.status === "on" || s.status === "waiting";
-    set({ run: s, deadline: typeof s.next_in_ms === "number" ? Date.now() + s.next_in_ms : null, ...(working ? { notice: null } : {}) });
+    // Topic ids count from 1 in every run, and a stopped run drops its topics: a pin made before a Stop must not
+    // land on an unrelated topic of the next run, which would open pinned.
+    const wasOff = get().run?.status === "off";
+    const forget = s.status === "off" ? { pinned: [] as number[] } : wasOff ? { pinned: [] as number[], history: [] as BriefSheet[] } : {};
+    set({ run: s, deadline: typeof s.next_in_ms === "number" ? Date.now() + s.next_in_ms : null, ...(working ? { notice: null } : {}), ...forget });
   };
 
   const rereadWorkspace = async (): Promise<boolean | null> => {
@@ -177,6 +181,8 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
       set({ workspaceId, workspaceEnabled: null });
       void rereadWorkspace();
       let alive = true;
+      // Set once an event of the brief itself came in: from then on events win over what is read below.
+      let heard = false;
       const [offState, offSheet] = await Promise.all([
         onBriefState((e) => {
           if (!alive) return;
@@ -185,6 +191,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         }),
         onBriefSheet((e) => {
           if (!alive || !e || e.meeting_id !== get().meetingId) return;
+          heard = true;
           const next = cleanSheet(e.sheet);
           // Every event carries the topics that are over; an older backend sent none.
           const history = cleanHistory(e.history);
@@ -205,8 +212,31 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         const [sheet, settings] = await Promise.all([getMeetingBrief(meetingId), getBriefSettings()]);
         if (alive && get().meetingId === meetingId) {
           // A window opened late gets the topics that are over with the sheet; events that came first win.
-          const past = cleanHistory((sheet as BriefSheet | null)?.history);
-          set((cur) => ({ sheet: cur.sheet ?? cleanSheet(sheet), history: cur.history.length > 0 ? cur.history : past, settings: okSettings(settings) ?? cur.settings }));
+          // While a topic change hides the sheet it comes without one ("hidden"), with only the topics that are over.
+          const past = cleanHistory((sheet as { history?: unknown } | null)?.history);
+          const hiddenNow = !cleanSheet(sheet) && (sheet as { hidden?: unknown } | null)?.hidden === true;
+          set((cur) => {
+            if (!heard) {
+              // This window was closed for a while (or is new): what the backend holds now is the truth, not what
+              // it remembered, and a pin only stays for a topic that is still there.
+              const fresh = cleanSheet(sheet);
+              const ids = new Set([...past, ...(fresh ? [fresh] : [])].map((t) => t.topic_id));
+              return {
+                sheet: fresh,
+                history: past,
+                pinned: cur.pinned.filter((id) => ids.has(id)),
+                hidden: hiddenNow,
+                hiddenSince: hiddenNow ? (cur.hidden && cur.hiddenSince ? cur.hiddenSince : Date.now()) : null,
+                settings: okSettings(settings) ?? cur.settings,
+              };
+            }
+            return {
+              sheet: cur.sheet ?? cleanSheet(sheet),
+              history: cur.history.length > 0 ? cur.history : past,
+              ...(hiddenNow && !cur.sheet && !cur.hidden ? { hidden: true, hiddenSince: Date.now() } : {}),
+              settings: okSettings(settings) ?? cur.settings,
+            };
+          });
         }
       } catch (e) {
         if (alive) set({ error: describeError(e) });

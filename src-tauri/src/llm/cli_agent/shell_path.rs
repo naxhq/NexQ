@@ -75,7 +75,7 @@ fn login_shell() -> PathBuf {
 /// included); stdin is closed and stderr dropped.
 #[cfg(unix)]
 fn login_shell_path(shell: &Path, timeout: Duration) -> Option<OsString> {
-    use std::io::Read;
+    use std::io::{BufRead, BufReader};
     use std::process::{Command, Stdio};
     use std::time::Instant;
 
@@ -86,30 +86,50 @@ fn login_shell_path(shell: &Path, timeout: Duration) -> Option<OsString> {
         cmd.current_dir(home);
     }
     let mut child = cmd.spawn().ok()?;
-    let mut stdout = child.stdout.take()?;
+    let stdout = child.stdout.take()?;
+    // The reader stops at the end mark, not at the end of the stream: a profile that leaves a background
+    // process holding the shell's stdout would keep the stream open long after the shell has printed
+    // everything (and long after it has exited).
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let _ = stdout.read_to_end(&mut bytes);
-        let _ = tx.send(bytes);
+        let mut out = String::new();
+        for line in BufReader::new(stdout).split(b'\n') {
+            let Ok(line) = line else { break };
+            let text = String::from_utf8_lossy(&line).into_owned();
+            let done = text.trim() == END_MARK;
+            out.push_str(&text);
+            out.push('\n');
+            if done {
+                break;
+            }
+        }
+        let _ = tx.send(out);
     });
     let deadline = Instant::now() + timeout;
-    let status = loop {
+    let Ok(output) = rx.recv_timeout(timeout) else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return None;
+    };
+    // The shell has printed its answer. It normally exits at once; one that fails is not trusted. One
+    // that lingers (an exit hook of its profile) is killed: the answer is already here.
+    let grace = Duration::from_millis(500).min(deadline.saturating_duration_since(Instant::now()));
+    let until = Instant::now() + grace;
+    let failed = loop {
         match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            Ok(Some(status)) => break !status.success(),
+            Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(10)),
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return None;
+                break false;
             }
         }
     };
-    if !status.success() {
+    if failed {
         return None;
     }
-    let bytes = rx.recv_timeout(Duration::from_secs(1)).ok()?;
-    parse_marked_path(&String::from_utf8_lossy(&bytes))
+    parse_marked_path(&output)
 }
 
 #[cfg(not(unix))]
@@ -219,5 +239,19 @@ mod tests {
         let failing = fake_shell("fail", &format!("echo {START_MARK}\necho /usr/bin\necho {END_MARK}\nexit 1"));
         assert_eq!(login_shell_path(&failing, Duration::from_secs(5)), None);
         assert_eq!(login_shell_path(Path::new("/nonexistent/shell"), Duration::from_secs(1)), None);
+    }
+
+    /// A profile that leaves a background process holding the shell's stdout must not cost the PATH:
+    /// the answer is read up to its end mark, not up to the end of the stream.
+    #[cfg(unix)]
+    #[test]
+    fn a_background_process_holding_stdout_does_not_lose_the_path() {
+        let shell = fake_shell(
+            "background",
+            &format!("sleep 4 &\necho {START_MARK}\necho /opt/homebrew/bin:/usr/bin\necho {END_MARK}"),
+        );
+        let started = std::time::Instant::now();
+        assert_eq!(login_shell_path(&shell, Duration::from_secs(2)), Some(OsString::from("/opt/homebrew/bin:/usr/bin")));
+        assert!(started.elapsed() < Duration::from_secs(2), "it did not wait for the background process");
     }
 }
