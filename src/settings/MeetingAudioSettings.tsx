@@ -46,7 +46,7 @@ import {
   Cpu,
   Info,
 } from "lucide-react";
-import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
+import { type MeetingPreset, applyPreset, presetsOffered } from "./presets";
 import { ThemListenTo } from "./ThemListenTo";
 import { AudioLevelsBox } from "./AudioLevelsBox";
 import { changeListenTo, changeThemDevice } from "./listenTo";
@@ -405,7 +405,7 @@ export function MeetingAudioSettings() {
           <span className="mr-1 shrink-0 text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
             {t("presets.label")}
           </span>
-          {BUILT_IN_PRESETS.map((preset) => (
+          {presetsOffered().map((preset) => (
             <Tooltip key={preset.name} content={t(`presets.${preset.id}.description`)}>
               <button
                 type="button"
