@@ -31,6 +31,8 @@ export function PeopleSection() {
   const [mergeId, setMergeId] = useState<string | null>(null);
   const [forgetId, setForgetId] = useState<string | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
+  // Merge or Forget opened from the Person dialog: cancelling reopens that dialog, focus on the button that was used.
+  const [returnTo, setReturnTo] = useState<{ id: string; focus: "merge" | "forget" } | null>(null);
 
   const refresh = useCallback(() => {
     listPeople()
@@ -73,7 +75,17 @@ export function PeopleSection() {
 
   const open = (p: PersonInfo, rename = false) => {
     setRenameOnOpen(rename);
+    setReturnTo(null);
     setOpenId(p.id);
+  };
+  /** Cancelling Merge or Forget: back to the Person dialog it came from, if any. */
+  const cancelSub = () => {
+    setMergeId(null);
+    setForgetId(null);
+    if (returnTo) {
+      setRenameOnOpen(false);
+      setOpenId(returnTo.id);
+    }
   };
   const sortOptions = PEOPLE_SORTS.map((s) => ({ value: s, label: t(`people.sort.${s}`) }));
   const overflow: MenuItemSpec[] = [{ id: "forget-all", label: t("people.forgetAll"), icon: Trash2, danger: true, help: t("people.forgetAllHelp"), onSelect: () => setConfirmAll(true) }];
@@ -167,8 +179,14 @@ export function PeopleSection() {
               canMerge={others(person).length > 0}
               onOpen={() => open(person)}
               onRename={() => open(person, true)}
-              onMerge={() => setMergeId(person.id)}
-              onForget={() => setForgetId(person.id)}
+              onMerge={() => {
+                setReturnTo(null);
+                setMergeId(person.id);
+              }}
+              onForget={() => {
+                setReturnTo(null);
+                setForgetId(person.id);
+              }}
             />
           ))}
         </ul>
@@ -181,13 +199,16 @@ export function PeopleSection() {
           label={display(opened)}
           canMerge={others(opened).length > 0}
           startRenaming={renameOnOpen}
+          returnFocus={returnTo?.id === opened.id ? returnTo.focus : undefined}
           onClose={() => setOpenId(null)}
           onRename={(name) => renamePerson(opened.id, name).then(refresh).catch(failed)}
           onMerge={() => {
+            setReturnTo({ id: opened.id, focus: "merge" });
             setOpenId(null);
             setMergeId(opened.id);
           }}
           onForget={() => {
+            setReturnTo({ id: opened.id, focus: "forget" });
             setOpenId(null);
             setForgetId(opened.id);
           }}
@@ -203,11 +224,12 @@ export function PeopleSection() {
           key={merging.id}
           from={merging}
           candidates={others(merging)}
-          onClose={() => setMergeId(null)}
+          onClose={cancelSub}
           onConfirm={(intoId) =>
             mergePeople(merging.id, intoId)
               .then(() => {
                 setMergeId(null);
+                setReturnTo(null);
                 refresh();
               })
               .catch(failed)
@@ -224,9 +246,10 @@ export function PeopleSection() {
         onConfirm={() => {
           const id = forgetId;
           setForgetId(null);
+          setReturnTo(null);
           if (id) forgetPerson(id).then(refresh).catch(failed);
         }}
-        onCancel={() => setForgetId(null)}
+        onCancel={cancelSub}
       />
 
       <ConfirmDialog

@@ -23,11 +23,16 @@ function MeetingRow({ meeting, onOpen }: { meeting: PersonMeeting; onOpen: () =>
         data-testid="person-meeting"
         onClick={onOpen}
         className={cn(
-          "group relative block w-full cursor-pointer rounded-lg py-2 pl-3.5 pr-2 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/60",
-          "before:absolute before:bottom-2 before:left-1 before:top-2 before:w-[3px] before:rounded-full before:transition-colors before:content-['']",
-          learned ? "before:bg-primary/50 hover:before:bg-primary" : "before:bg-border hover:before:bg-muted-foreground/60",
+          "group flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/60",
         )}
       >
+        <span
+          aria-hidden="true"
+          className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", learned ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}
+        >
+          <CalendarDays className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
         <TruncatedText text={meeting.title} className="ui-body block font-medium text-foreground" />
         <span className="ui-meta mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
           <span className="inline-flex items-center gap-1 tabular-nums">
@@ -58,6 +63,7 @@ function MeetingRow({ meeting, onOpen }: { meeting: PersonMeeting; onOpen: () =>
             <StatusPill tone="primary" icon={AudioLines} label={t("people.voiceLearned")} help={t("people.voiceLearnedHelp")} />
           </span>
         )}
+        </span>
       </button>
     </li>
   );
@@ -83,6 +89,8 @@ export interface PersonDialogProps {
   canMerge: boolean;
   /** Open with the name already in edit mode (the menu's "Rename"). */
   startRenaming?: boolean;
+  /** Reopened after Merge or Forget was cancelled: focus goes back to the button that opened it. */
+  returnFocus?: "merge" | "forget";
   onClose: () => void;
   onRename: (name: string) => void;
   onMerge: () => void;
@@ -94,10 +102,12 @@ export interface PersonDialogProps {
  * The person in the middle of the screen: name (rename in place), how reliably the voice is recognized,
  * and the meetings they were in, each a row that opens that meeting. A modal, so the page behind keeps its place.
  */
-export function PersonDialog({ person, label, canMerge, startRenaming = false, onClose, onRename, onMerge, onForget, onOpenMeeting }: PersonDialogProps) {
+export function PersonDialog({ person, label, canMerge, startRenaming = false, returnFocus, onClose, onRename, onMerge, onForget, onOpenMeeting }: PersonDialogProps) {
   const t = useT("audio");
   const self = person.is_self;
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const mergeRef = useRef<HTMLButtonElement | null>(null);
+  const forgetRef = useRef<HTMLButtonElement | null>(null);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [editing, setEditing] = useState(startRenaming && !self);
   const [name, setName] = useState(person.name);
@@ -203,17 +213,17 @@ export function PersonDialog({ person, label, canMerge, startRenaming = false, o
       title={label}
       header={header}
       placement="center"
-      initialFocusRef={closeRef}
+      initialFocusRef={returnFocus === "merge" ? mergeRef : returnFocus === "forget" ? forgetRef : closeRef}
       className="max-h-[min(46rem,100%)] max-w-2xl"
       footer={
         <>
           {!self && (
             <div className="mr-auto flex items-center gap-2">
-              <Button onClick={onMerge} disabled={!canMerge}>
+              <Button ref={mergeRef} onClick={onMerge} disabled={!canMerge}>
                 <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("people.menuMerge")}
               </Button>
-              <Button variant="ghost" className="hover:text-destructive" onClick={onForget}>
+              <Button ref={forgetRef} variant="ghost" className="hover:text-destructive" onClick={onForget}>
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("people.forget", { name: label })}
               </Button>

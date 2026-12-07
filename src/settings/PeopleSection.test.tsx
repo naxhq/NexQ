@@ -339,6 +339,22 @@ describe("People: merge and forget everyone", () => {
     expect(ipc.mergePeople).toHaveBeenCalledWith("p1", "p2");
   });
 
+  it("cancelling Merge or Forget opened from the person dialog returns to that dialog, focus on the button used", async () => {
+    ipc.people = [person({}), person({ id: "p2", name: "Mia" })];
+    const user = userEvent.setup();
+    render(<PeopleSection />);
+    await user.click(await screen.findByRole("button", { name: "Open Erin" }));
+    await user.click(await screen.findByRole("button", { name: /Merge into another person/ }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Merge Erin into another person" })).getByRole("button", { name: "Cancel" }));
+    const back = await screen.findByRole("dialog", { name: "Erin" });
+    await waitFor(() => expect(within(back).getByRole("button", { name: /Merge into another person/ })).toHaveFocus());
+    await user.click(within(back).getByRole("button", { name: "Forget Erin" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    const again = await screen.findByRole("dialog", { name: "Erin" });
+    await waitFor(() => expect(within(again).getByRole("button", { name: "Forget Erin" })).toHaveFocus());
+    expect(ipc.forgetPerson).not.toHaveBeenCalled();
+  });
+
   it("cannot merge when nobody else is there", async () => {
     ipc.people = [person({})];
     const user = userEvent.setup();
