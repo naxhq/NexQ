@@ -48,6 +48,18 @@ pub fn search_path() -> Option<OsString> {
     }
 }
 
+/// Reads the login shell's `PATH` in the background at start (macOS), so the
+/// first CLI agent lookup or spawn finds it ready instead of waiting for the
+/// shell (up to [`SHELL_PATH_TIMEOUT`]) on whatever thread asked first.
+pub fn warm_up() {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::thread::Builder::new().name("shell-path".into()).spawn(|| {
+            let _ = search_path();
+        });
+    }
+}
+
 /// The user's shell: `SHELL` when it names an absolute path, `/bin/zsh` (the
 /// macOS default) otherwise.
 fn login_shell() -> PathBuf {

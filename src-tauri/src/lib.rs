@@ -275,6 +275,8 @@ pub fn run() {
     // On Wayland, global shortcuts go through the desktop portal (bound by the launcher).
     #[cfg(target_os = "linux")]
     portal_shortcuts::init();
+    // macOS: read the login shell's PATH (where `claude` is found) off the main thread.
+    llm::cli_agent::shell_path::warm_up();
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
