@@ -39,7 +39,8 @@
     "avgResponse": "Avg response",
     "firstWord": "First word",
     "tokens": "Tokens",
-    "errors": "Errors"
+    "errors": "Errors",
+    "response": "Full response"
   },
   "source": {
     "transcript": {

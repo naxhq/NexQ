@@ -99,7 +99,9 @@
       "muteHelp": "为 NexQ 静音或取消静音你的麦克风。通话中的其他人不受影响。",
       "notesHelp": "让实时笔记立即更新，而不是等待。",
       "closePanelsHelp": "关闭所有打开的面板并回到转录文本。",
-      "settingsHelp": "在 NexQ 的任何位置打开此“设置”界面。关闭后，{{keys}} 会还给其他应用。"
+      "settingsHelp": "在 NexQ 的任何位置打开此“设置”界面。关闭后，{{keys}} 会还给其他应用。",
+      "overlayMouse": "切换浮层鼠标操作",
+      "overlayMouseHelp": "在会议中切换点击穿透。再次按下可操作浮层。"
     }
   },
   "retention": {
@@ -307,7 +309,8 @@
       "label": "语言",
       "description": "NexQ 自己界面的语言。默认是英语。",
       "help": "立即更改 NexQ 界面中的文字，无需重启。标有“预览”的语言由机器翻译，尚未经过审阅；许可证和隐私文本仍保持英文。",
-      "preview": "{{name}}（预览）"
+      "preview": "{{name}}（预览）",
+      "followRecognition": "跟随识别语言"
     },
     "theme": {
       "label": "主题",
@@ -387,6 +390,19 @@
       "default": "默认的应用数据目录",
       "change": "更改",
       "pickerTitle": "选择数据目录"
+    },
+    "aiReserve": {
+      "invalidUrl": "请输入不含凭据的环回 URL。",
+      "modelHelp": "使用备用服务器在模型列表中返回的 ID。",
+      "urlHelp": "对于 llama.cpp，请使用包含 /v1 的 OpenAI 兼容 API 基础 URL。",
+      "label": "会议备用 AI",
+      "help": "主模型未通过启动检查时，备用模型用于实时回答。自定义服务器需要不含凭据的本地 URL。主服务为云端 API 时才能使用云端备用模型。",
+      "model": "备用模型 ID",
+      "url": "备用服务器 URL"
+    },
+    "requireAi": {
+      "label": "开始前检查音频和 AI",
+      "description": "NexQ 会检查音频设备和在线转录，然后发送简短请求测试所选 AI。测试不会包含会议内容。"
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "在你说话时同步更新的笔记和简报。",
       "other_apps": "让 Claude、Cursor、Codex 等应用读取你的会议。",
       "scenarios": "选择会议类型并编辑它的指令。",
+      "candidate_profile": "保存可重复使用的候选人档案，并选择面试阶段。",
       "noise_presets": "让 NexQ 适应你所在的房间。",
       "confidence": "标出转录文本不确定的词。",
       "hotkeys": "在会议中运行 AI 操作的按键。",
@@ -749,6 +766,32 @@
       "never": "0%（从不）",
       "half": "50%",
       "always": "100%（始终）"
+    }
+  },
+  "candidateProfile": {
+    "title": "候选人档案",
+    "hint": "当前档案会随面试请求发送给配置的 AI 提供方。",
+    "clear": "清空",
+    "name": "档案名称",
+    "save": "保存档案",
+    "remove": "删除 {{name}}",
+    "role": "目标职位",
+    "seniority": "级别",
+    "responseLanguage": "回答语言",
+    "technologies": "技术",
+    "resume": "简历信息",
+    "vacancy": "职位描述或面试主题",
+    "interviewStage": "面试阶段",
+    "stages": {
+      "general": "通用",
+      "hr_screening": "人事初筛",
+      "java_coding": "Java 编程",
+      "java_concurrency": "Java 并发",
+      "algorithms": "算法",
+      "architecture": "系统设计",
+      "experience": "工作经验",
+      "final_team": "终面／团队",
+      "offer": "录用沟通"
     }
   }
 }

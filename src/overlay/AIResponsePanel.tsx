@@ -27,6 +27,7 @@ import { CHIP_BASE, CHIP_OFF } from "./chipStyles";
 import { Tooltip } from "../ui/Tooltip";
 import { Trans } from "react-i18next";
 import { useT } from "../i18n";
+import { SpeakAnswerButton } from "./SpeakAnswerButton";
 import { revealSelection, selectedLinesLabel } from "../lib/transcriptSelection";
 import { SourceActivityLines, SourceNotices } from "../sources/SourceActivityLines";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -262,6 +263,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
                 copied={copiedId === "current"}
                 pinned={currentResponse ? pinnedIds.has(currentResponse.id) : false}
                 onCopy={() => handleCopy(currentContent, "current")}
+                content={currentContent}
                 onPin={currentResponse ? () => handlePin(currentResponse.id) : undefined}
               />
             )}
@@ -285,6 +287,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
               copied={copiedId === displayResponse.id}
               pinned={pinnedIds.has(displayResponse.id)}
               onCopy={() => handleCopy(displayContent, displayResponse!.id)}
+              content={displayContent}
               onPin={() => handlePin(displayResponse!.id)}
             />
             <SourceNotices notices={displayResponse.source_notices ?? []} />
@@ -406,6 +409,7 @@ function AnswerHeader({
   pinned,
   onCopy,
   onPin,
+  content,
 }: {
   response: AIResponse | null;
   mode: AIResponse["mode"];
@@ -413,6 +417,7 @@ function AnswerHeader({
   pinned: boolean;
   onCopy: () => void;
   onPin?: () => void;
+  content: string;
 }) {
   const t = useT("overlay");
   const actions = useAIActionsStore((s) => s.configs.actions);
@@ -444,6 +449,7 @@ function AnswerHeader({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        <SpeakAnswerButton key={response?.id} content={content} />
         <ActionButton
           icon={copied ? Check : Copy}
           label={t("aiResponse.copy")}

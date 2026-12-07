@@ -310,6 +310,18 @@
       "kind": "prose",
       "match": "ms after the signal",
       "reason": "Detail of a line for the developer log (Ctrl+Shift+L), not shown in the app."
+    },
+    {
+      "file": "lib/candidateProfile.ts",
+      "kind": "prose",
+      "match": "Preferred response language",
+      "reason": "A field label inside the candidate profile sent as model context."
+    },
+    {
+      "file": "lib/candidateProfile.ts",
+      "kind": "prose",
+      "match": "Candidate profile (use as factual context and never invent experience or achievements)",
+      "reason": "A model instruction for factual use of the candidate profile."
     }
   ],
   "unusedKeys": []

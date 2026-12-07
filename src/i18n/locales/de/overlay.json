@@ -29,7 +29,10 @@
     "about": "Zu {{lines}}",
     "copy": "In die Zwischenablage kopieren",
     "unpin": "Lösen",
-    "pin": "Antwort anheften"
+    "pin": "Antwort anheften",
+    "speakAnswer": "Antwort vorlesen",
+    "stopSpeaking": "Vorlesen beenden",
+    "speechUnavailable": "Keine lokale Stimme verfügbar."
   },
   "bookmarkPanel": {
     "empty": "Noch keine Lesezeichen. Klicken Sie mit der rechten Maustaste auf eine Zeile oder drücken Sie B, um ein Lesezeichen zu setzen.",
@@ -217,6 +220,10 @@
     "separator": "Kapitel um {{time}}: {{title}}"
   },
   "modeButtons": {
+    "repairScreenQuestion": "Analysiere den Fehler in diesem Bildschirmtext und schlage eine Lösung vor.",
+    "previousScreenAnswer": "Vorherige Antwort:\n{{answer}}",
+    "watchScreen": "Bildschirm auf Fehler prüfen",
+    "watchScreenHelp": "Prüft den Bildschirm 45 Sekunden lang lokal. Bei einem Fehler landet der Text im Frageentwurf.",
     "ask": "Eine Frage stellen",
     "send": "Frage senden",
     "close": "Fragefeld schließen",
@@ -235,7 +242,9 @@
       "stop": "Erneut klicken, um diese Antwort zu beenden.",
       "send": "Sendet Ihre Frage und alle angehängten Screenshots an die KI. Drücken Sie Enter zum Senden.",
       "close": "Schließt das Fragefeld, ohne zu senden. Drücken Sie Esc."
-    }
+    },
+    "readScreenText": "Bildschirmtext lesen",
+    "screenTextFailed": "NexQ konnte den Bildschirmtext nicht lesen."
   },
   "focusTooltip": {
     "split": "KI-Bereich fokussieren",

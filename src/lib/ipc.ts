@@ -13,6 +13,7 @@ import type {
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest, SpeakersInfo,
   StatsReport, StatsLine, StatsPeriod,
+  MeetingAiReserve,
 } from "./types";
 import type {
   McpAppId, McpChange, McpStatus,
@@ -109,8 +110,8 @@ export async function getAudioLevel(): Promise<string> {
   return invoke("get_audio_level");
 }
 
-export async function testAudioDevice(deviceId: string): Promise<boolean> {
-  return invoke("test_audio_device", { deviceId });
+export async function testAudioDevice(deviceId: string, isInput?: boolean): Promise<boolean> {
+  return invoke("test_audio_device", { deviceId, ...(isInput !== undefined && { isInput }) });
 }
 
 export async function startAudioTest(
@@ -373,6 +374,10 @@ export async function testLLMConnection(provider: string): Promise<boolean> {
   return invoke("test_llm_connection", { provider });
 }
 
+export async function checkMeetingAi(): Promise<void> {
+  return invoke("check_meeting_ai");
+}
+
 export async function getLLMProviders(): Promise<string[]> {
   const result = await invoke<string>("get_llm_providers");
   return JSON.parse(result);
@@ -547,8 +552,13 @@ export async function hasApiKey(provider: string): Promise<boolean> {
 export async function startMeeting(
   title?: string,
   workspaceId?: string,
+  aiReserve?: MeetingAiReserve,
 ): Promise<Meeting> {
-  const result = await invoke<string>("start_meeting", { title, ...(workspaceId ? { workspaceId } : {}) });
+  const result = await invoke<string>("start_meeting", {
+    title,
+    ...(workspaceId ? { workspaceId } : {}),
+    ...(aiReserve ? { aiReserve } : {}),
+  });
   return JSON.parse(result);
 }
 
@@ -706,9 +716,10 @@ export async function updateMeetingMode(meetingId: string, audioMode: string, ai
 export async function setActiveScenario(
   systemPrompt: string,
   summaryPrompt: string,
-  questionDetectionPrompt: string
+  questionDetectionPrompt: string,
+  candidateProfile?: string,
 ): Promise<void> {
-  return invoke("set_active_scenario", { systemPrompt, summaryPrompt, questionDetectionPrompt });
+  return invoke("set_active_scenario", { systemPrompt, summaryPrompt, questionDetectionPrompt, ...(candidateProfile && { candidateProfile }) });
 }
 
 export async function updateSpeakerContext(speakerContext: string): Promise<void> {
@@ -1258,6 +1269,10 @@ export async function endDetectedMeetingNow(): Promise<void> {
  */
 export async function captureScreenUnderCursor(): Promise<ArrayBuffer> {
   return invoke<ArrayBuffer>("capture_screen_under_cursor");
+}
+
+export async function readScreenText(): Promise<string> {
+  return invoke("read_screen_text");
 }
 
 export async function getStealthSupport(): Promise<StealthSupport> {

@@ -30,7 +30,10 @@
     "about": "Cerca de {{lines}}",
     "copy": "Copiar para a área de transferência",
     "unpin": "Desafixar",
-    "pin": "Fixar resposta"
+    "pin": "Fixar resposta",
+    "speakAnswer": "Ler resposta em voz alta",
+    "stopSpeaking": "Parar leitura",
+    "speechUnavailable": "Não há uma voz local disponível."
   },
   "bookmarkPanel": {
     "empty": "Ainda sem marcadores. Clique com o botão direito em uma linha ou pressione B para marcar.",
@@ -220,6 +223,10 @@
     "separator": "Capítulo em {{time}}: {{title}}"
   },
   "modeButtons": {
+    "repairScreenQuestion": "Diagnostique o erro neste texto da tela e sugira uma correção.",
+    "previousScreenAnswer": "Resposta anterior:\n{{answer}}",
+    "watchScreen": "Monitorar erros na tela",
+    "watchScreenHelp": "Verifica a tela localmente por 45 segundos. Se houver um erro, o texto vai para o rascunho da pergunta.",
     "ask": "Fazer uma pergunta",
     "send": "Enviar pergunta",
     "close": "Fechar a entrada de pergunta",
@@ -238,7 +245,9 @@
       "stop": "Clique de novo para interromper esta resposta.",
       "send": "Envia sua pergunta, e as capturas de tela anexadas, à IA. Pressione Enter para enviar.",
       "close": "Fecha a caixa de pergunta sem enviar. Pressione Esc."
-    }
+    },
+    "readScreenText": "Ler o texto da tela",
+    "screenTextFailed": "O NexQ não conseguiu ler o texto da tela."
   },
   "focusTooltip": {
     "split": "Focar no painel da IA",

@@ -9,12 +9,14 @@ import {
   OVERLAY_SINGLE_KEYS,
   hotkeyConflict,
   hotkeyFromEvent,
+  hotkeysAsTaken,
 } from "../lib/hotkeys";
-import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
+import { formatShortcut, OVERLAY_MOUSE_SHORTCUT, screenCaptureSupported } from "../lib/shortcutLabel";
 import { RotateCcw } from "lucide-react";
 import { useT } from "../i18n";
 import { Button, SettingRow, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
+import { ShortcutButton } from "./ShortcutButton";
 
 const MODIFIER_CODES = /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/;
 
@@ -32,6 +34,8 @@ export function HotkeySettings() {
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  const overlayMouseShortcut = useConfigStore((s) => s.overlayMouseShortcut);
+  const setOverlayMouseShortcut = useConfigStore((s) => s.setOverlayMouseShortcut);
   const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff);
   const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
   // No capture shortcut where capturing isn't supported: don't list it or treat its key as taken.
@@ -74,6 +78,7 @@ export function HotkeySettings() {
         [assistShortcut]: t("hotkeys.names.assistAnyApp"),
         ...(captureSupported ? { [captureShortcut]: t("hotkeys.names.capture") } : {}),
         [stealthShortcut]: t("hotkeys.names.stealth"),
+        [overlayMouseShortcut]: t("hotkeys.other.overlayMouse"),
       });
       if (taken) {
         // Keep listening: the current binding stays as it is.
@@ -87,13 +92,14 @@ export function HotkeySettings() {
 
     window.addEventListener("keydown", handler, { capture: true });
     return () => window.removeEventListener("keydown", handler, { capture: true });
-  }, [editingKey, hotkeys, setHotkeys, assistShortcut, captureShortcut, captureSupported, stealthShortcut, t, actionLabel]);
+  }, [editingKey, hotkeys, setHotkeys, assistShortcut, captureShortcut, captureSupported, stealthShortcut, overlayMouseShortcut, t, actionLabel]);
 
   const handleResetDefaults = useCallback(() => {
     setHotkeys(DEFAULT_HOTKEYS);
+    setOverlayMouseShortcut(OVERLAY_MOUSE_SHORTCUT);
     setEditingKey(null);
     showToast(t("hotkeys.resetDone"), "info");
-  }, [setHotkeys, t]);
+  }, [setHotkeys, setOverlayMouseShortcut, t]);
 
   // `global`: a system-wide key NexQ takes from every app, so it has a switch to give it back.
   const fixed: ReadonlyArray<{ id: string; keys: string; action: string; help: string; global?: string }> = [
@@ -105,6 +111,7 @@ export function HotkeySettings() {
     { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("hotkeys.other.startEnd"), help: t("hotkeys.other.startEndHelp", { keys: formatShortcut("CmdOrCtrl+M") }), global: "CmdOrCtrl+M" },
     { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: t("hotkeys.other.switchView"), help: t("hotkeys.other.switchViewHelp", { keys: formatShortcut("CmdOrCtrl+B") }), global: "CmdOrCtrl+B" },
     { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: t("hotkeys.other.settings"), help: t("hotkeys.other.settingsHelp", { keys: formatShortcut("CmdOrCtrl+,") }), global: "CmdOrCtrl+," },
+    { id: "overlayMouse", keys: formatShortcut(overlayMouseShortcut), action: t("hotkeys.other.overlayMouse"), help: t("hotkeys.other.overlayMouseHelp"), global: OVERLAY_MOUSE_SHORTCUT },
     ...OVERLAY_SINGLE_KEYS.map((k) => ({
       id: k.id,
       keys: k.key,
@@ -179,7 +186,19 @@ export function HotkeySettings() {
               className={on ? undefined : "[&_label]:text-muted-foreground [&_label]:line-through"}
             >
               <span className="inline-flex items-center gap-3">
-                <kbd className={`rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs ${on ? "text-foreground" : "text-muted-foreground line-through"}`}>{keys}</kbd>
+                {id === "overlayMouse" ? (
+                  <ShortcutButton value={overlayMouseShortcut} defaultValue={OVERLAY_MOUSE_SHORTCUT}
+                    onChange={setOverlayMouseShortcut} allowFunctionKeys
+                    others={{
+                      ...hotkeysAsTaken(hotkeys),
+                      [assistShortcut]: t("hotkeys.names.assistAnyApp"),
+                      [stealthShortcut]: t("hotkeys.names.stealth"),
+                      ...(captureSupported ? { [captureShortcut]: t("hotkeys.names.capture") } : {}),
+                    }}
+                  />
+                ) : (
+                  <kbd className={`rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs ${on ? "text-foreground" : "text-muted-foreground line-through"}`}>{keys}</kbd>
+                )}
                 {global && (
                   <Tooltip content={help}>
                     <span className="inline-flex">

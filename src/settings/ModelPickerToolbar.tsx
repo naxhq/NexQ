@@ -1,7 +1,7 @@
 // Sort and filter controls above the local model list. The choice is remembered (configStore).
 
 import { SORT_KEYS, isDefaultPrefs, languageCodes, sortLabel } from "../lib/modelPicker";
-import { useT } from "../i18n";
+import { intlLocale, useLanguage, useT } from "../i18n";
 import { HelpTip, Select, Switch, Tooltip } from "../ui";
 import { languageNames } from "./ModelDetails";
 import type { LocalSTTModelInfo, ModelAvailability, ModelPickerPrefs, ModelSortKey } from "../lib/types";
@@ -31,14 +31,15 @@ export function ModelPickerToolbar({
   shown: number;
 }) {
   const t = useT("models");
+  const locale = intlLocale(useLanguage());
   const codes = languageCodes(models);
-  const names = languageNames(codes);
+  const names = languageNames(codes, locale);
   const languages = codes
     .map((code, i) => ({ code, name: names[i] }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
   // A remembered language that no model in this list covers still has to show as chosen.
   if (prefs.language !== "any" && prefs.language !== "multilingual" && !codes.includes(prefs.language)) {
-    languages.push({ code: prefs.language, name: languageNames([prefs.language])[0] });
+    languages.push({ code: prefs.language, name: languageNames([prefs.language], locale)[0] });
   }
   const filtered = !isDefaultPrefs({ ...prefs, sort: "recommended" });
 

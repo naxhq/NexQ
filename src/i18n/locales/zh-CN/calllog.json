@@ -39,7 +39,8 @@
     "avgResponse": "平均响应",
     "firstWord": "首字",
     "tokens": "Token",
-    "errors": "错误"
+    "errors": "错误",
+    "response": "完整响应"
   },
   "source": {
     "transcript": {

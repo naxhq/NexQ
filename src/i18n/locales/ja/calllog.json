@@ -39,7 +39,8 @@
     "avgResponse": "平均応答時間",
     "firstWord": "最初の応答",
     "tokens": "トークン",
-    "errors": "エラー"
+    "errors": "エラー",
+    "response": "応答全体"
   },
   "source": {
     "transcript": {

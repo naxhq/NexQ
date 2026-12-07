@@ -5,6 +5,7 @@ import { DEFAULT_MEETING_DETECTION, normalizeMeetingDetection } from "../lib/mee
 import type {
   ThemeMode,
   LLMProviderType,
+  MeetingAiReserve,
   CustomLlmAuthType,
   MeetingDetectionConfig,
   ThemAudioSource,
@@ -51,11 +52,12 @@ import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
 import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, speakerMemoryWanted, withDerivedDiarize } from "../lib/speakers";
 import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig } from "../lib/freshInstall";
-import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
+import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, resolveUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
 import { setLanguage } from "../i18n/setLanguage";
 import i18n from "../i18n";
 import { plainError } from "../lib/plainError";
+import { normalizeAccelerator, OVERLAY_MOUSE_SHORTCUT, readOverlayMouseShortcut } from "../lib/shortcutLabel";
 import { keepOnTopMode } from "../lib/keepOnTop";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
@@ -100,6 +102,36 @@ export const DEFAULT_CLI_AGENT_CONFIGS: Record<CliAgentKind, ClaudeCliConfig> = 
 export const CLI_FALLBACK_PROVIDERS: LLMProviderType[] = [
   "ollama", "lm_studio", "openai", "anthropic", "groq", "gemini", "openrouter",
 ];
+
+export const MEETING_RESERVE_PROVIDERS: readonly LLMProviderType[] = [
+  ...CLI_FALLBACK_PROVIDERS, "custom",
+];
+
+export const MEETING_RESERVE_LOCAL_PROVIDERS: readonly LLMProviderType[] = ["ollama", "lm_studio", "custom"];
+
+export function meetingReserveUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value.trim());
+    const loopback = url.hostname === "localhost" || url.hostname === "[::1]" || url.hostname.startsWith("127.");
+    if (!loopback || !["http:", "https:"].includes(url.protocol) || url.username || url.password || /[?#]/.test(url.href)) return;
+    return url.href.replace(/\/+$/, "");
+  } catch {
+    return;
+  }
+}
+
+function readMeetingAiReserve(value: unknown, legacyUrls?: Partial<Record<LLMProviderType, string>>): MeetingAiReserve | null {
+  if (!value || typeof value !== "object") return null;
+  const { provider, model, base_url } = value as Partial<MeetingAiReserve>;
+  if (!provider || !MEETING_RESERVE_PROVIDERS.includes(provider) || typeof model !== "string") return null;
+  const savedUrl = MEETING_RESERVE_LOCAL_PROVIDERS.includes(provider) ? base_url ?? legacyUrls?.[provider] : undefined;
+  const endpoint = typeof savedUrl === "string" && savedUrl.trim() ? meetingReserveUrl(savedUrl) : undefined;
+  return {
+    provider,
+    model: savedUrl && !endpoint ? "" : model.trim(),
+    ...(endpoint && { base_url: endpoint }),
+  };
+}
 
 function isFallbackCandidate(provider: string): boolean {
   return (CLI_FALLBACK_PROVIDERS as string[]).includes(provider);
@@ -452,6 +484,10 @@ interface ConfigState {
   micDeviceId: string | null;
   systemDeviceId: string | null;
   recordingEnabled: boolean;
+  requireAiBeforeMeeting: boolean;
+  setRequireAiBeforeMeeting: (enabled: boolean) => void;
+  meetingAiReserve: MeetingAiReserve | null;
+  setMeetingAiReserve: (reserve: MeetingAiReserve | null) => void;
 
   // Two-Party Audio Config (new)
   meetingAudioConfig: MeetingAudioConfig | null;
@@ -599,6 +635,8 @@ interface ConfigState {
   assistShortcut: string;
   /** Global shortcut that captures the screen under the pointer into Ask. */
   captureShortcut: string;
+  overlayMouseShortcut: string;
+  setOverlayMouseShortcut: (shortcut: string) => void;
   /** Offer to start NexQ when Zoom, Teams, Meet… start a call. */
   meetingDetection: MeetingDetectionConfig;
   /**
@@ -795,6 +833,17 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   micDeviceId: null,
   systemDeviceId: null,
   recordingEnabled: false,
+  requireAiBeforeMeeting: false,
+  meetingAiReserve: null,
+  setMeetingAiReserve: (reserve) => {
+    const meetingAiReserve = readMeetingAiReserve(reserve);
+    set({ meetingAiReserve });
+    persistValue("llmFallback", meetingAiReserve && { ...meetingAiReserve, base_url: meetingAiReserve.base_url ?? "" });
+  },
+  setRequireAiBeforeMeeting: (requireAiBeforeMeeting) => {
+    set({ requireAiBeforeMeeting });
+    persistValue("requireAiBeforeMeeting", requireAiBeforeMeeting);
+  },
   meetingAudioConfig: null,
   customPresets: [],
   activeWhisperModel: null,
@@ -861,6 +910,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   globalShortcutsOff: [],
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
+  overlayMouseShortcut: OVERLAY_MOUSE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
   themAudioSource: ALL_SYSTEM_AUDIO,
   proxy: DEFAULT_PROXY,
@@ -902,6 +952,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   setSTTLanguage: (language) => {
     set({ sttLanguage: language });
     persistValue("sttLanguage", language);
+    if (get().uiLanguage === "auto") setLanguage(resolveUiLanguage("auto", language));
     // Apply immediately to Rust backend
     import("../lib/ipc").then(({ setSTTLanguage: setBackendSTTLanguage }) =>
       setBackendSTTLanguage(language)
@@ -1293,7 +1344,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     const uiLanguage = normalizeUiLanguage(language);
     set({ uiLanguage });
     persistValue("uiLanguage", uiLanguage);
-    setLanguage(uiLanguage);
+    setLanguage(resolveUiLanguage(uiLanguage, get().sttLanguage));
   },
   setStatsScope: (scope) => {
     const statsScope = normalizeStatsScope(scope);
@@ -1479,6 +1530,11 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ captureShortcut: shortcut });
     persistValue("captureShortcut", shortcut);
   },
+  setOverlayMouseShortcut: (shortcut) => {
+    const overlayMouseShortcut = readOverlayMouseShortcut(shortcut);
+    set({ overlayMouseShortcut });
+    persistValue("overlayMouseShortcut", overlayMouseShortcut);
+  },
   setMeetingDetection: (config) => {
     set({ meetingDetection: config });
     persistValue("meetingDetection", config);
@@ -1531,6 +1587,11 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const micDeviceId = await store.get<string | null>("micDeviceId");
       const systemDeviceId = await store.get<string | null>("systemDeviceId");
       const recordingEnabled = await store.get<boolean>("recordingEnabled");
+      const requireAiBeforeMeeting = await store.get<boolean>("requireAiBeforeMeeting");
+      const meetingAiReserve = readMeetingAiReserve(
+        await store.get("llmFallback"),
+        await store.get<Partial<Record<LLMProviderType, string>>>("llmBaseUrls"),
+      );
       const meetingAudioConfig = await store.get<MeetingAudioConfig>("meetingAudioConfig");
       const customPresets = await store.get<MeetingAudioConfig[]>("customPresets");
       const autoTrigger = await store.get<boolean>("autoTrigger");
@@ -1546,6 +1607,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const savedHotkeys = await store.get<unknown>("hotkeys");
       // Older versions saved bindings nothing read (Ctrl+1..5 after a Reset): fix them here.
       const hotkeys = migrateSavedHotkeys(savedHotkeys);
+      const savedOverlayMouseShortcut = await store.get("overlayMouseShortcut");
+      const legacyOverlayMouseShortcut = (savedHotkeys as { overlay_click_through?: unknown } | null)?.overlay_click_through;
       if (savedHotkeys != null && JSON.stringify(savedHotkeys) !== JSON.stringify(hotkeys)) {
         persistValue("hotkeys", hotkeys);
       }
@@ -1601,6 +1664,17 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const globalShortcutsOff = await store.get<string[]>("globalShortcutsOff");
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
+      const savedMouseKey = readOverlayMouseShortcut(savedOverlayMouseShortcut ?? legacyOverlayMouseShortcut);
+      const mouseKeyTaken = [
+        stealthShortcut ?? DEFAULT_STEALTH_SHORTCUT,
+        assistShortcut ?? DEFAULT_ASSIST_SHORTCUT,
+        captureShortcut ?? DEFAULT_CAPTURE_SHORTCUT,
+        ...Object.values(hotkeys),
+      ].some((key) => normalizeAccelerator(key) === savedMouseKey);
+      const overlayMouseShortcut = mouseKeyTaken ? OVERLAY_MOUSE_SHORTCUT : savedMouseKey;
+      if (savedOverlayMouseShortcut == null && legacyOverlayMouseShortcut != null) {
+        await store.set("overlayMouseShortcut", overlayMouseShortcut);
+      }
       const stealthMode = await store.get<boolean>("stealthMode");
       // A config saved before "Keep NexQ on top" has no key: that keeps today's behaviour (meeting window only).
       const keepOnTop = await store.get<boolean>("keepOnTop");
@@ -1756,6 +1830,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(micDeviceId !== undefined && { micDeviceId }),
         ...(systemDeviceId !== undefined && { systemDeviceId }),
         ...(recordingEnabled != null && { recordingEnabled }),
+        requireAiBeforeMeeting: requireAiBeforeMeeting ?? Boolean(meetingAiReserve?.model),
+        meetingAiReserve,
         ...(resolvedMeetingConfig != null && { meetingAudioConfig: resolvedMeetingConfig }),
         ...(customPresets != null && { customPresets }),
         ...(autoTrigger != null && { autoTrigger }),
@@ -1824,6 +1900,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(Array.isArray(globalShortcutsOff) && { globalShortcutsOff }),
         ...(assistShortcut != null && { assistShortcut }),
         ...(captureShortcut != null && { captureShortcut }),
+        overlayMouseShortcut,
         ...(stealthMode != null && { stealthMode }),
         ...(typeof keepOnTop === "boolean" && { keepOnTop }),
         meetingDetection,
@@ -1881,7 +1958,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         // The language chosen in one window reaches the others at once, no restart.
         const next = normalizeUiLanguage(val);
         set({ uiLanguage: next });
-        setLanguage(next);
+        setLanguage(resolveUiLanguage(next, get().sttLanguage));
       });
       store.onKeyChange<unknown>("vocabularyMerged", (val) => {
         if (val === true) set({ vocabularyMerged: true });
@@ -1893,7 +1970,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (val != null) set({ sttProvider: val });
       });
       store.onKeyChange<string>("sttLanguage", (val) => {
-        if (val != null) set({ sttLanguage: val });
+        if (val == null) return;
+        set({ sttLanguage: val });
+        if (get().uiLanguage === "auto") setLanguage(resolveUiLanguage("auto", val));
       });
       store.onKeyChange<LLMProviderType>("llmProvider", (val) => {
         if (val != null) set({ llmProvider: val });
@@ -1924,6 +2003,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // settings the overlay window saves.
       store.onKeyChange<boolean>("autoSummary", (val) => {
         if (val != null) set({ autoSummary: val });
+      });
+      store.onKeyChange<boolean>("requireAiBeforeMeeting", (val) => {
+        set({ requireAiBeforeMeeting: val === true });
+      });
+      store.onKeyChange("llmFallback", (val) => {
+        set({ meetingAiReserve: readMeetingAiReserve(val) });
       });
       store.onKeyChange<boolean>("aiTitles", (val) => {
         if (val != null) set({ aiTitles: val });
@@ -1989,6 +2074,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       });
       store.onKeyChange<string>("captureShortcut", (val) => {
         if (val != null) set({ captureShortcut: val });
+      });
+      store.onKeyChange("overlayMouseShortcut", (val) => {
+        set({ overlayMouseShortcut: readOverlayMouseShortcut(val) });
       });
       store.onKeyChange<MeetingDetectionConfig>("meetingDetection", (val) => {
         if (val != null) set({ meetingDetection: normalizeMeetingDetection(val) });
@@ -2056,7 +2144,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       );
 
       // The language of NexQ's own screens.
-      setLanguage(uiLanguage);
+      setLanguage(resolveUiLanguage(uiLanguage, get().sttLanguage));
 
       // One vocabulary: the Deepgram keyterms move into the global list, once (retried next load if it fails).
       // It also runs when the marker is set but keyterms are in the config again (nothing is stranded).

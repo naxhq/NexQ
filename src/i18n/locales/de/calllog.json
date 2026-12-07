@@ -39,7 +39,8 @@
     "avgResponse": "Ø Antwortzeit",
     "firstWord": "Erstes Wort",
     "tokens": "Tokens",
-    "errors": "Fehler"
+    "errors": "Fehler",
+    "response": "Gesamte Antwort"
   },
   "source": {
     "transcript": {

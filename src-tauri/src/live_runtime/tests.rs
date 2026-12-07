@@ -127,7 +127,7 @@ impl LlmFactory for FakeFactory {
         }
         let cancel = Arc::new(CancelToken::new());
         let provider = self.0.active.lock().unwrap().clone();
-        Ok(LlmSlot { llm: Arc::new(FakeLlm { st: self.0.clone(), purpose, meeting: meeting_id.to_string(), cancel: cancel.clone(), provider }), cancel, expected: Arc::new(std::sync::atomic::AtomicU64::new(super::llm::NO_GENERATION)) })
+        Ok(LlmSlot { llm: Arc::new(FakeLlm { st: self.0.clone(), purpose, meeting: meeting_id.to_string(), cancel: cancel.clone(), provider }), cancel, expected: Arc::new(std::sync::atomic::AtomicU64::new(super::llm::NO_GENERATION)), fixed_model: None })
     }
 }
 

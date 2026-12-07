@@ -228,7 +228,9 @@
     "stealthOn": "已对屏幕共享隐藏",
     "stealthOff": "屏幕共享中可见",
     "stealthFailed": "无法更改屏幕共享可见性：{{error}}",
-    "captureKeyTaken": "{{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。"
+    "captureKeyTaken": "{{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。",
+    "overlayMouseOn": "鼠标点击现在会穿透浮层。",
+    "overlayMouseOff": "已恢复浮层鼠标操作。"
   },
   "modelDownload": {
     "unknownError": "未知错误",
@@ -303,11 +305,16 @@
     "stalled": "尚无响应"
   },
   "meeting": {
+    "whisperDrainFailed": "Whisper 无法完成转录。会议仍处于打开状态。请再按一次结束。",
+    "reserveActive": "主模型未通过启动检查。本次会议的实时回答将使用备用模型。",
     "extraWorkspacesFailed": "已在没有额外工作区的情况下开始：{{error}}",
     "openSttSettings": "打开 STT 设置",
     "captureFailed": "音频采集失败：{{error}}",
     "drainFailed": "Azure MAI Streaming 无法完成转录文本的收尾。会议仍处于打开状态。请再按一次“结束”。",
-    "closeFailed": "无法在数据库中关闭此会议。它仍处于打开状态。请再按一次“结束”。"
+    "closeFailed": "无法在数据库中关闭此会议。它仍处于打开状态。请再按一次“结束”。",
+    "inputNotReady": "所选的音频输入不可用。",
+    "outputNotReady": "所选的音频输出不可用。",
+    "sttNotReady": "某个所选的转录提供方不可用。"
   },
   "rag": {
     "ollamaConnected_other": "Ollama 已连接：有 {{count}} 个模型可用",
@@ -412,7 +419,8 @@
     "switchView": "在悬浮窗和仪表板之间切换",
     "openSettings": "打开设置",
     "devLog": "开发日志",
-    "demoMode": "演示模式"
+    "demoMode": "演示模式",
+    "overlayMouse": "切换浮层鼠标操作"
   },
   "requestJson": {
     "notValid": "不是有效的 JSON：{{reason}}",

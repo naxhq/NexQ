@@ -99,7 +99,9 @@
       "muteHelp": "Mutes or unmutes your microphone for NexQ. Other people on the call are not affected.",
       "notesHelp": "Asks the live notes to update right now instead of waiting.",
       "closePanelsHelp": "Closes any open panel and goes back to the transcript.",
-      "settingsHelp": "Opens this Settings screen from anywhere in NexQ. Turn it off to give {{keys}} back to other apps."
+      "settingsHelp": "Opens this Settings screen from anywhere in NexQ. Turn it off to give {{keys}} back to other apps.",
+      "overlayMouse": "Toggle overlay mouse",
+      "overlayMouseHelp": "Toggles click-through during a meeting. Press it again to interact with the overlay."
     }
   },
   "retention": {
@@ -304,6 +306,7 @@
   },
   "general": {
     "language": {
+      "followRecognition": "Follow recognition language",
       "label": "Language",
       "description": "The language of NexQ's own screens. English is the default.",
       "help": "Changes the words in NexQ's screens, right away, without a restart. Languages marked Preview are machine translated and not yet reviewed; license and privacy text stays English.",
@@ -387,6 +390,19 @@
       "default": "Default app data directory",
       "change": "Change",
       "pickerTitle": "Select Data Directory"
+    },
+    "aiReserve": {
+      "invalidUrl": "Enter a loopback URL without credentials.",
+      "modelHelp": "Use the ID the backup server returns in its model list.",
+      "urlHelp": "For llama.cpp use the OpenAI-compatible base URL, including /v1.",
+      "label": "Meeting AI backup",
+      "help": "Used for live answers when the primary model fails the start check. Custom needs a local URL without credentials. A cloud backup requires a cloud API as the primary.",
+      "model": "Backup model ID",
+      "url": "Backup server URL"
+    },
+    "requireAi": {
+      "label": "Check audio and AI before starting",
+      "description": "NexQ checks configured audio devices and online transcription, then tests the selected AI with a short request. Meeting content is never included."
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "Notes and a brief that update while you talk.",
       "other_apps": "Let Claude, Cursor, Codex and others read your meetings.",
       "scenarios": "Pick the kind of meeting and edit its instructions.",
+      "candidate_profile": "Save reusable profiles and set the interview stage.",
       "noise_presets": "Match NexQ to the room you are in.",
       "confidence": "Mark words the transcript is unsure about.",
       "hotkeys": "Keys that run AI actions during a meeting.",
@@ -749,6 +766,32 @@
       "never": "0% (never)",
       "half": "50%",
       "always": "100% (always)"
+    }
+  },
+  "candidateProfile": {
+    "title": "Candidate profiles",
+    "hint": "The active profile is included in Interview requests sent to your configured AI provider. Use only facts you want to share.",
+    "clear": "Clear",
+    "name": "Profile name",
+    "save": "Save profile",
+    "remove": "Delete {{name}}",
+    "role": "Target role",
+    "seniority": "Level",
+    "responseLanguage": "Answer language",
+    "technologies": "Technologies",
+    "resume": "Resume facts",
+    "vacancy": "Vacancy or interview focus",
+    "interviewStage": "Interview stage",
+    "stages": {
+      "general": "General",
+      "hr_screening": "HR screening",
+      "java_coding": "Java coding",
+      "java_concurrency": "Java concurrency",
+      "algorithms": "Algorithms",
+      "architecture": "System design",
+      "experience": "Experience",
+      "final_team": "Final / team",
+      "offer": "Offer"
     }
   }
 }

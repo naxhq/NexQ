@@ -24,11 +24,11 @@
     "upload": {
       "choose": "选择文件",
       "adding": "正在添加文件",
-      "hint": "PDF、文本、Markdown 或 Word。你也可以把它们拖放到此窗口。",
+      "hint": "PDF、文本、Markdown、Word 或 Excel。你也可以把它们拖放到此窗口。",
       "aboutAdding": "添加文件",
       "filterName": "上下文文件",
       "failed_other": "{{count}} 个无法读取",
-      "skipped_other": "{{count}} 个不是 PDF、文本、Markdown 或 Word 文件",
+      "skipped_other": "{{count}} 个不是 PDF、文本、Markdown、Word 或 Excel 文件",
       "pair": "{{first}}，{{second}}",
       "sentence": "{{text}}。",
       "nothingAdded": "没有添加任何内容。",

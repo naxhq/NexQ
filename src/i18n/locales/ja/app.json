@@ -228,7 +228,9 @@
     "stealthOn": "画面共有で非表示中",
     "stealthOff": "画面共有で表示中",
     "stealthFailed": "画面共有での表示を変更できませんでした：{{error}}",
-    "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。"
+    "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。",
+    "overlayMouseOn": "クリックがオーバーレイを通過します。",
+    "overlayMouseOff": "オーバーレイを再びクリックできます。"
   },
   "modelDownload": {
     "unknownError": "不明なエラー",
@@ -303,11 +305,16 @@
     "stalled": "まだ応答がありません"
   },
   "meeting": {
+    "whisperDrainFailed": "Whisper が文字起こしを完了できませんでした。会議は開いたままです。もう一度「終了」を押してください。",
+    "reserveActive": "メインモデルは開始時の確認に失敗しました。会議中の回答には予備モデルを使用します。",
     "extraWorkspacesFailed": "追加のワークスペースなしで開始しました：{{error}}",
     "openSttSettings": "STT設定を開く",
     "captureFailed": "音声のキャプチャに失敗しました：{{error}}",
     "drainFailed": "Azure MAI Streamingが文字起こしの処理を完了できませんでした。会議はまだ開いています。もう一度「終了」を押してください。",
-    "closeFailed": "データベースで会議を閉じることができませんでした。会議はまだ開いています。もう一度「終了」を押してください。"
+    "closeFailed": "データベースで会議を閉じることができませんでした。会議はまだ開いています。もう一度「終了」を押してください。",
+    "inputNotReady": "選択した音声入力は利用できません。",
+    "outputNotReady": "選択した音声出力は利用できません。",
+    "sttNotReady": "選択した文字起こしプロバイダーを利用できません。"
   },
   "rag": {
     "ollamaConnected_other": "Ollamaに接続しました。利用可能なモデル：{{count}}個",
@@ -412,7 +419,8 @@
     "switchView": "オーバーレイとダッシュボードの切り替え",
     "openSettings": "設定を開く",
     "devLog": "開発ログ",
-    "demoMode": "デモモード"
+    "demoMode": "デモモード",
+    "overlayMouse": "オーバーレイのクリック透過を切り替える"
   },
   "requestJson": {
     "notValid": "有効なJSONではありません：{{reason}}",

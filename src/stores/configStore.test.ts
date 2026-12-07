@@ -45,6 +45,39 @@ const CODEX_MODEL = {
 };
 const KINDS = ["claude_cli", "antigravity_cli", "codex_cli", "opencode_cli"] as const;
 
+describe("meeting AI backup", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+  });
+
+  it.each([undefined, false])("preserves a legacy backup URL with strict setting %s", async (strict) => {
+    saved.set("llmFallback", { provider: "lm_studio", model: "legacy" });
+    saved.set("llmBaseUrls", { lm_studio: "http://127.0.0.1:5321/v1/" });
+    if (strict != null) saved.set("requireAiBeforeMeeting", strict);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().meetingAiReserve).toEqual({ provider: "lm_studio", model: "legacy", base_url: "http://127.0.0.1:5321/v1" });
+    expect(store.getState().requireAiBeforeMeeting).toBe(strict ?? true);
+  });
+
+  it("omits a URL with credentials from the saved backup", async () => {
+    const store = await freshStore();
+    store.getState().setMeetingAiReserve({ provider: "custom", model: "backup", base_url: "http://user:example@localhost/v1" });
+    await vi.waitFor(() => {
+      expect(saved.get("llmFallback")).toEqual({ provider: "custom", model: "", base_url: "" });
+    });
+  });
+
+  it("migrates a legacy shortcut for overlay click-through", async () => {
+    saved.set("hotkeys", { overlay_click_through: "F8" });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().overlayMouseShortcut).toBe("F8");
+    expect(saved.get("overlayMouseShortcut")).toBe("F8");
+  });
+});
+
 describe("configStore: CLI agent config", () => {
   beforeEach(() => {
     saved.clear();

@@ -100,6 +100,12 @@ Changing a side's language during a meeting briefly restarts transcription, the 
 
 ## LLM Provider Comparison
 
+Turn on **Settings > General > Check audio and AI before starting** to confirm your setup before a meeting is created. NexQ checks the selected input and output where those devices are used, verifies configured online transcription and probes the selected AI with a short fixed prompt. The probe contains no meeting data. Subscription CLI providers use their existing connection check. Leave the switch off to allow meetings to start without ready AI.
+
+With that check enabled, **Meeting AI backup** lets you choose a provider and model ID. NexQ probes the backup only if the primary AI check fails. The meeting starts when the backup responds. Live answers and automatic live notes and brief use the backup for that meeting. Explicit notes and brief model selections, workspace chat and saved provider settings keep their own model selection.
+
+For a backup llama.cpp server, pick **Custom** and enter its local base URL, such as `http://127.0.0.1:8080/v1`, and the ID listed by that server. Local backup URLs use loopback without credentials or redirects. A cloud backup is available when the primary is already a cloud API and its backup credentials are configured in **LLM providers**.
+
 ![LLM Providers settings panel](../../website/public/screenshots/Setting/Setting-LLM%20Providers.png)
 
 NexQ supports 12 LLM providers. The LLM powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items.
@@ -302,6 +308,10 @@ The Custom provider talks to any service that follows the OpenAI API, not only l
 5. Click **Use Custom for AI responses**.
 
 The same steps work for other OpenAI-compatible services: use the base URL from the service's documentation. If you would rather use one key for many models, choose the **OpenRouter** provider instead of Custom.
+
+### Local llama.cpp
+
+For a locally running `llama-server`, choose **Custom** and use its OpenAI-compatible base URL, for example `http://127.0.0.1:8080/v1`. Set **Auth Type** to **None** if the local server does not require a key. Load models and select the alias returned by the server, or enter that alias as the model ID. NexQ uses the endpoint to check the selected model and to send the AI requests you make during the meeting.
 
 ## Tips
 

@@ -39,7 +39,8 @@
     "avgResponse": "Resposta média",
     "firstWord": "Primeira palavra",
     "tokens": "Tokens",
-    "errors": "Erros"
+    "errors": "Erros",
+    "response": "Resposta completa"
   },
   "source": {
     "transcript": {

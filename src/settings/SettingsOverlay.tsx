@@ -8,6 +8,7 @@ import { STTSettings } from "./STTSettings";
 import { HotkeySettings } from "./HotkeySettings";
 import { MeetingAudioSettings } from "./MeetingAudioSettings";
 import { ScenarioSettings } from "./ScenarioSettings";
+import { CandidateProfileSettings } from "./CandidateProfileSettings";
 import { NoisePresetSettings } from "./NoisePresetSettings";
 import { ConfidenceSettings } from "./ConfidenceSettings";
 import {
@@ -27,6 +28,7 @@ import {
   Globe,
   SpellCheck,
   CalendarDays,
+  ContactRound,
   Users,
 } from "lucide-react";
 import { ContextStrategySettings } from "./ContextStrategySettings";
@@ -45,7 +47,7 @@ import { onOpenSettingsTab } from "./settingsNav";
 import { PEOPLE_SETTINGS_FALLBACK_TAB, PEOPLE_SETTINGS_TAB } from "./peopleSettings";
 import { TruncatedText } from "../ui/TruncatedText";
 
-type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "speakers" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
+type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "speakers" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "candidate_profile" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
 // ── Tab groups for sidebar (contextually organized, importance-ordered) ──
 interface TabItem {
@@ -85,6 +87,7 @@ const TAB_GROUPS: TabGroup[] = [
       { id: "live_notes", icon: <NotebookText className="h-4 w-4" /> },
       { id: "other_apps", icon: <Plug className="h-4 w-4" /> },
       { id: "scenarios", icon: <Theater className="h-4 w-4" /> },
+      { id: "candidate_profile", icon: <ContactRound className="h-4 w-4" /> },
       { id: "noise_presets", icon: <Volume2 className="h-4 w-4" /> },
       { id: "confidence", icon: <BarChart2 className="h-4 w-4" /> },
     ],
@@ -116,7 +119,7 @@ interface SettingsOverlayProps {
 
 export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   const t = useT("settings");
-  const tabLabel = (id: SettingsTab) => t(`nav.tabs.${id}`);
+  const tabLabel = (id: SettingsTab) => id === "candidate_profile" ? t("candidateProfile.title") : t(`nav.tabs.${id}`);
   const setSettingsOpen = useMeetingStore((s) => s.setSettingsOpen);
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
   const previousView = useMeetingStore((s) => s.previousView);
@@ -216,6 +219,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
         return <OtherAppsSettings />;
       case "scenarios":
         return <ScenarioSettings />;
+      case "candidate_profile":
+        return <CandidateProfileSettings />;
       case "noise_presets":
         return <NoisePresetSettings />;
       case "confidence":

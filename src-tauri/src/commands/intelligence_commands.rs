@@ -277,15 +277,29 @@ fn tail_chars(text: &str, n: usize) -> String {
     text.chars().skip(count.saturating_sub(n)).collect()
 }
 
+fn cap_live_coaching_transcript(text: String) -> String {
+    const LIMIT: usize = 6_000;
+    if text.chars().count() <= LIMIT {
+        return text;
+    }
+    let tail = tail_chars(&text, LIMIT);
+    let recent = tail.split_once('\n').filter(|(_, rest)| !rest.trim().is_empty())
+        .map_or(tail.as_str(), |(_, rest)| rest);
+    format!("[Earlier transcript omitted]\n{recent}")
+}
+
 /// The meeting scope of a request (the past meeting it names, else the
 /// running meeting, else none: Utility) and that scope's close epoch, read
 /// together so a meeting ending right after can't have its session
 /// recreated by this request (see `MeetingSessions::ensure_current`).
-fn request_scope(state: &AppState, past_meeting_id: Option<&str>) -> (SessionScope, u64) {
+fn request_scope(
+    state: &AppState,
+    past_meeting_id: Option<&str>,
+) -> (SessionScope, u64, Option<crate::state::MeetingAiReserve>) {
     if let Some(id) = past_meeting_id.filter(|id| !id.is_empty()) {
         let scope = SessionScope::Past(id.to_string());
         let epoch = state.meeting_sessions.epoch(&scope);
-        return (scope, epoch);
+        return (scope, epoch, None);
     }
     // The epoch is read under the `live_meeting` lock: `end_meeting` clears
     // the live meeting before it closes the scope, so a request that still
@@ -296,8 +310,14 @@ fn request_scope(state: &AppState, past_meeting_id: Option<&str>) -> (SessionSco
         None => SessionScope::Utility,
     };
     let epoch = state.meeting_sessions.epoch(&scope);
+    let reserve = match &scope {
+        SessionScope::Live(id) => state.meeting_ai_reserve.lock().ok().and_then(|slot| {
+            slot.as_ref().filter(|(owner, _)| owner == id).map(|(_, reserve)| reserve.clone())
+        }),
+        _ => None,
+    };
     drop(live);
-    (scope, epoch)
+    (scope, epoch, reserve)
 }
 
 /// Where this request goes (see `choose_route`). `with_sources`: it may use
@@ -1264,10 +1284,10 @@ pub async fn generate_assist(
         .unwrap_or(global_defaults.temperature);
 
     // ── Route: warm Claude session, fallback provider, or stateless ──
-    let (scope, epoch) = request_scope(&state, past_meeting_id.as_deref());
+    let (scope, epoch, reserve) = request_scope(&state, past_meeting_id.as_deref());
     // What this request may use: its own meeting's scope (a past meeting's for
     // its summary and chat), never another workspace's material.
-    let scoped = crate::workspace::runtime::for_request(&state, past_meeting_id.as_deref());
+    let scoped = crate::workspace::runtime::for_session_scope(&state, &scope);
     // Who asked (a live answer only), with what the workspace memory says about them.
     // Picked lines are what someone said, not a question the asker asked: no asker for them.
     let asker = asker_section(&state, &scoped, asked_by.as_deref().filter(|_| !has_selection), &mode, past_meeting_id.as_deref());
@@ -1281,7 +1301,11 @@ pub async fn generate_assist(
     let plan = request_plan(&state, &mode, &scope, sources, &scoped);
     let with_sources = plan.with_sources();
     let (no_library, no_tools) = plan.key_flags();
-    let mut route = request_route_locked(&state, &mode, &scope, with_sources, no_library, no_tools);
+    let mut route = if reserve.is_some() {
+        Route::Stateless
+    } else {
+        request_route_locked(&state, &mode, &scope, with_sources, no_library, no_tools)
+    };
     // Only a Claude session carries images: the other CLI agents' requests with
     // images take the stateless path, which says so.
     if !images.is_empty() && matches!(route, Route::ClaudeSession(_)) && !state.cli_settings.active().supports_images() {
@@ -1371,11 +1395,10 @@ pub async fn generate_assist(
     // Only a Claude session carries images; no other route can send them, and
     // answering without the image would silently ignore what the user attached.
     if !images.is_empty() {
-        let active = state
-            .llm
-            .as_ref()
-            .and_then(|l| l.lock().ok())
-            .and_then(|r| r.active_provider_type().cloned());
+        let active = reserve.as_ref().map(|route| route.kind.clone()).or_else(|| {
+            state.llm.as_ref().and_then(|l| l.lock().ok())
+                .and_then(|r| r.active_provider_type().cloned())
+        });
         let message = images_refusal(active.as_ref()).to_string();
         // End the stream too: a session attempt above may already have started
         // it, and the frontend ignores errors for streams it never started, so
@@ -1433,6 +1456,10 @@ pub async fn generate_assist(
         }
     };
 
+    if matches!(scope, SessionScope::Live(_)) && matches!(mode.as_str(), "Assist" | "WhatToSay") {
+        transcript_text = cap_live_coaching_transcript(transcript_text);
+    }
+
     // Prepend speaker context from active scenario (if set) before transcript
     if let Ok(scenario) = state.active_scenario.read() {
         if !scenario.speaker_context.is_empty() && !transcript_text.is_empty() {
@@ -1449,7 +1476,7 @@ pub async fn generate_assist(
 
     // Resolve base system prompt: per-action config > active scenario > hardcoded template.
     // Active scenario is set by the frontend at meeting start based on the selected AI scenario.
-    let base_system_prompt = action_cfg
+    let mut base_system_prompt = action_cfg
         .as_ref()
         .map(|c| c.system_prompt.clone())
         .unwrap_or_else(|| {
@@ -1461,6 +1488,15 @@ pub async fn generate_assist(
                 crate::intelligence::prompt_templates::get_system_prompt(&mode).to_string()
             })
         });
+    // Per-action prompts take precedence over the scenario template, but an
+    // active interview's factual context applies even with a custom action.
+    if past_meeting_id.is_none()
+        && state.live_meeting.lock().is_ok_and(|meeting| meeting.is_some())
+    {
+        if let Ok(scenario) = state.active_scenario.read() {
+            scenario.append_candidate_profile(&mut base_system_prompt);
+        }
+    }
 
     // Append composed instructions (tone + format + length + custom text) to system prompt.
     // These are behavioral directives that belong in the system context, not as reference materials.
@@ -1475,7 +1511,10 @@ pub async fn generate_assist(
 
     // Get the LLM provider and model info: the fallback provider when Claude
     // is unavailable, else the active one.
-    let (provider_arc, model, provider_name, provider_type) = {
+    let using_reserve = reserve.is_some();
+    let (provider_arc, model, provider_name, provider_type) = if let Some(reserve) = reserve {
+        (reserve.provider, reserve.model, reserve.kind.display_name().to_owned(), Some(reserve.kind))
+    } else {
         let params = GenerationParams {
             request_id: Some(request_id.clone()),
             cancel: Some(cancel_token.clone()),
@@ -1486,7 +1525,7 @@ pub async fn generate_assist(
 
     // Check for active Gemini context cache — only applies when Gemini is the provider
     // and only for a request whose scope is the one the cache was built from.
-    let active_cache_name = if provider_type == Some(ProviderType::Gemini) && plan.library {
+    let active_cache_name = if !using_reserve && provider_type == Some(ProviderType::Gemini) && plan.library {
         // One lock: the name and the scope it was built for are read together.
         let fingerprint = scoped.scope.fingerprint();
         state.gemini_cache
@@ -1571,10 +1610,9 @@ pub async fn generate_assist(
             parts.push(part);
         }
     }
-    if past_meeting_id.is_none() {
-        let live_id = state.live_meeting.lock().ok().and_then(|m| m.as_ref().map(|m| m.id.clone()));
-        if let (Some(rt), Some(id)) = (crate::live_runtime::global(), live_id) {
-            if let Some(extra) = rt.answer_extras(&id, &mode, None) {
+    if let SessionScope::Live(id) = &scope {
+        if let Some(rt) = crate::live_runtime::global() {
+            if let Some(extra) = rt.answer_extras(id, &mode, None) {
                 parts.push(extra);
             }
         }
@@ -1589,6 +1627,9 @@ pub async fn generate_assist(
     }
 
     // Run the generation asynchronously
+    if using_reserve && (state.meeting_sessions.epoch(&scope) != epoch || is_cancelled(&params)) {
+        return Ok(());
+    }
     let mode_clone = mode.clone();
     let result = IntelligenceEngine::generate_assist(
         &system_prompt,
@@ -1795,6 +1836,7 @@ pub async fn set_active_scenario(
     system_prompt: String,
     summary_prompt: String,
     question_detection_prompt: String,
+    candidate_profile: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
@@ -1802,6 +1844,7 @@ pub async fn set_active_scenario(
     scenario.system_prompt = system_prompt;
     scenario.summary_prompt = summary_prompt;
     scenario.question_detection_prompt = question_detection_prompt;
+    scenario.candidate_profile = candidate_profile.filter(|profile| !profile.trim().is_empty());
     log::info!("Active scenario updated (system_prompt len={}, summary_prompt len={})",
         scenario.system_prompt.len(), scenario.summary_prompt.len());
     Ok(())
@@ -1851,6 +1894,34 @@ fn default_window_seconds(mode: &str, action_window: Option<u64>, global_window:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_coaching_keeps_recent_complete_lines_and_a_single_long_line() {
+        let historical = "ю".repeat(7_000);
+        assert_eq!(
+            cap_live_coaching_transcript(format!("{historical}\n[Them] New question")),
+            "[Earlier transcript omitted]\n[Them] New question",
+        );
+        assert!(cap_live_coaching_transcript(historical).ends_with(&"ю".repeat(6_000)));
+    }
+
+    #[test]
+    fn ai_reserve_belongs_only_to_the_live_meeting_that_selected_it() {
+        let state = AppState::new();
+        let reserve = crate::state::MeetingAiReserve {
+            provider: Arc::new(tokio::sync::Mutex::new(Box::new(crate::llm::ollama::OllamaClient::new(None)))),
+            model: "test-backup".to_owned(),
+            kind: ProviderType::Ollama,
+            base_url: None,
+        };
+        *state.meeting_ai_reserve.lock().unwrap() = Some(("meeting-a".to_owned(), reserve));
+        assert!(request_scope(&state, None).2.is_none());
+        *state.live_meeting.lock().unwrap() = Some(crate::state::LiveMeeting { id: "meeting-a".to_owned(), start_ms: 0 });
+        assert_eq!(request_scope(&state, None).2.unwrap().model, "test-backup");
+        assert!(request_scope(&state, Some("meeting-a")).2.is_none());
+        state.live_meeting.lock().unwrap().as_mut().unwrap().id = "meeting-b".to_owned();
+        assert!(request_scope(&state, None).2.is_none());
+    }
 
     #[test]
     fn an_empty_model_is_only_ready_for_a_cli_agent() {

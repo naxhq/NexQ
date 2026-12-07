@@ -10,5 +10,11 @@ export const DEFAULT_UI_LANGUAGE: UiLanguage = "en";
 
 /** A saved value that is not a known language is read as English. */
 export function normalizeUiLanguage(value: unknown): UiLanguage {
-  return typeof value === "string" && UI_LANGUAGES.includes(value) ? value : DEFAULT_UI_LANGUAGE;
+  return typeof value === "string" && (value === "auto" || UI_LANGUAGES.includes(value)) ? value : DEFAULT_UI_LANGUAGE;
+}
+
+export function resolveUiLanguage(language: UiLanguage, sttLanguage: string): string {
+  if (language !== "auto") return language;
+  const stt = sttLanguage.trim().toLowerCase().split(/[-_]/)[0];
+  return stt === "ru" ? "ru" : DEFAULT_UI_LANGUAGE;
 }

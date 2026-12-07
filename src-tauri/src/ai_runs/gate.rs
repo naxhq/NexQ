@@ -86,7 +86,7 @@ pub struct LiveGate {
     started: Notify,
     /// Woken when it returns to 0.
     idle: Notify,
-    target: Mutex<LiveTarget>,
+    targets: Mutex<(LiveTarget, Option<LiveTarget>)>,
 }
 
 /// While alive, a live answer is running. Dropping it frees the gate.
@@ -125,16 +125,24 @@ impl LiveGate {
     }
 
     pub fn set_target(&self, target: LiveTarget) {
-        *self.target.lock().unwrap() = target;
+        self.targets.lock().unwrap().0 = target;
+        self.started.notify_waiters();
     }
 
     pub fn target(&self) -> LiveTarget {
-        self.target.lock().unwrap().clone()
+        let (primary, reserve) = &*self.targets.lock().unwrap();
+        reserve.as_ref().unwrap_or(primary).clone()
+    }
+
+    pub(crate) fn set_meeting_target(&self, target: Option<LiveTarget>) {
+        self.targets.lock().unwrap().1 = target;
+        self.started.notify_waiters();
     }
 
     /// Does a live answer compete with a run on the local server `server`?
     pub fn shares_server(&self, server: &str) -> bool {
-        match &*self.target.lock().unwrap() {
+        let (primary, reserve) = &*self.targets.lock().unwrap();
+        match reserve.as_ref().unwrap_or(primary) {
             LiveTarget::Unknown => true,
             LiveTarget::NoLocalServer => false,
             LiveTarget::Server(live) => live == server,
@@ -161,16 +169,21 @@ impl LiveGate {
         }
     }
 
-    /// Resolves once a live answer runs (at once when one does).
-    pub async fn live_started(&self) {
+    /// The active server can change while a background request is streaming.
+    pub async fn live_started_on(&self, server: &str) {
         loop {
             let started = self.started.notified();
-            tokio::pin!(started);
+            let idle = self.idle.notified();
+            tokio::pin!(started, idle);
             started.as_mut().enable();
-            if self.is_busy() {
+            idle.as_mut().enable();
+            if self.is_busy() && self.shares_server(server) {
                 return;
             }
-            started.await;
+            tokio::select! {
+                _ = started => {}
+                _ = idle => {}
+            }
         }
     }
 }
@@ -239,14 +252,31 @@ mod tests {
         let gate = LiveGate::new();
         let watcher = {
             let gate = gate.clone();
-            tokio::spawn(async move { gate.live_started().await })
+            tokio::spawn(async move { gate.live_started_on("localhost:4219").await })
         };
         tokio::time::sleep(Duration::from_millis(30)).await;
         assert!(!watcher.is_finished());
         let _busy = gate.enter();
         tokio::time::timeout(Duration::from_secs(2), watcher).await.unwrap().unwrap();
         // Already busy: returns at once.
-        tokio::time::timeout(Duration::from_millis(200), gate.live_started()).await.unwrap();
+        tokio::time::timeout(Duration::from_millis(200), gate.live_started_on("localhost:4219")).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_background_run_observes_a_meeting_backup_and_restores_the_primary_target() {
+        let gate = LiveGate::new();
+        gate.set_target(LiveTarget::NoLocalServer);
+        let watcher = gate.live_started_on("localhost:4219");
+        tokio::pin!(watcher);
+        assert!(futures::poll!(&mut watcher).is_pending());
+        gate.set_meeting_target(Some(LiveTarget::Server("localhost:4219".to_owned())));
+        gate.set_target(LiveTarget::Server("localhost:4220".to_owned()));
+        assert!(!gate.shares_server("localhost:4220"));
+        let _busy = gate.enter();
+        tokio::time::timeout(Duration::from_secs(2), watcher).await.unwrap();
+        gate.set_meeting_target(None);
+        assert!(!gate.shares_server("localhost:4219"));
+        assert!(gate.shares_server("localhost:4220"));
     }
 
     #[test]

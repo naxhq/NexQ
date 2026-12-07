@@ -9,22 +9,23 @@ interface ShortcutButtonProps {
   onChange: (accelerator: string) => void;
   /** Other user shortcuts this one must not take, with the action each belongs to. */
   others?: Record<string, string>;
+  allowFunctionKeys?: boolean;
 }
 
 /**
  * A rebindable global shortcut: click, then the next Ctrl/Cmd/Alt combination
  * becomes the shortcut; Esc cancels. Always used inside a SettingRow, which gives it its help.
  */
-export function ShortcutButton({ value, defaultValue, onChange, others = {} }: ShortcutButtonProps) {
+export function ShortcutButton({ value, defaultValue, onChange, others = {}, allowFunctionKeys = false }: ShortcutButtonProps) {
   const t = useT("settings");
   const [recording, setRecording] = useState(false);
 
   /** The action that already uses `accel`, if any (a built-in shortcut or another binding). */
   const takenBy = useCallback(
     (accel: string) =>
-      reservedShortcutAction(accel) ??
+      (allowFunctionKeys && accel === defaultValue ? null : reservedShortcutAction(accel)) ??
       Object.entries(others).find(([other]) => normalizeAccelerator(other) === normalizeAccelerator(accel))?.[1],
-    [others],
+    [allowFunctionKeys, defaultValue, others],
   );
 
   useEffect(() => {
@@ -36,7 +37,8 @@ export function ShortcutButton({ value, defaultValue, onChange, others = {} }: S
         setRecording(false);
         return;
       }
-      const accel = acceleratorFromEvent(e);
+      const accel = acceleratorFromEvent(e) ?? (allowFunctionKeys && /^F(?:[1-9]|1\d|2[0-4])$/.test(e.code)
+        ? `${e.shiftKey ? "Shift+" : ""}${e.code}` : null);
       if (!accel) return;
       const taken = takenBy(accel);
       if (taken) {
@@ -50,7 +52,7 @@ export function ShortcutButton({ value, defaultValue, onChange, others = {} }: S
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [recording, onChange, takenBy, t]);
+  }, [recording, onChange, takenBy, t, allowFunctionKeys]);
 
   return (
     <div className="flex items-center gap-2">

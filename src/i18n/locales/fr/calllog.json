@@ -39,7 +39,8 @@
     "avgResponse": "Réponse moy.",
     "firstWord": "Premier mot",
     "tokens": "Jetons",
-    "errors": "Erreurs"
+    "errors": "Erreurs",
+    "response": "Réponse complète"
   },
   "source": {
     "transcript": {

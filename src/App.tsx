@@ -314,7 +314,7 @@ function App() {
   useEffect(() => {
     if (windowLabel !== "overlay") return;
     let unlisten: (() => void) | undefined;
-    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; workspaceId?: string; borrowed?: string[] }>(
+    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; workspaceId?: string; borrowed?: string[]; aiReserveActive?: boolean }>(
       "nexq:meeting_started",
       async (e) => {
         const { meeting, audioMode, aiScenario, borrowed } = e.payload;
@@ -349,6 +349,7 @@ function App() {
           settingsOpen: false,
         });
         useMeetingStore.getState().startTimer();
+        if (e.payload.aiReserveActive) showToast(i18n.t("app:meeting.reserveActive"), "info");
         // Then tell the launcher this window owns the meeting's speaker/bookmark data.
         emitOverlayMeetingReady(meeting.id).catch(() => {});
       }

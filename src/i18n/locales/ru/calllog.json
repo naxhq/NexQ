@@ -39,7 +39,8 @@
     "avgResponse": "Ср. время ответа",
     "firstWord": "Первое слово",
     "tokens": "Токены",
-    "errors": "Ошибки"
+    "errors": "Ошибки",
+    "response": "Весь ответ"
   },
   "source": {
     "transcript": {

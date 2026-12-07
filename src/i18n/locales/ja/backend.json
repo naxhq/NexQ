@@ -322,7 +322,10 @@
     "unsupportedType": "NexQは.{{extension}}ファイルを読み取れません。読み取れるのは、.pdf、.txt、.md、.docxです。",
     "wordTooBig": "このWordファイルは展開後のデータが大きすぎて、NexQで読み取れません。",
     "wordTooComplex": "このWordファイルは複雑すぎて、NexQで読み取れません。",
-    "wordUnreadable": "NexQはこのWordファイルを読み取れませんでした。{{reason}}"
+    "wordUnreadable": "NexQはこのWordファイルを読み取れませんでした。{{reason}}",
+    "excelUnreadable": "NexQ はこのブックを読み取れませんでした：{{reason}}",
+    "excelTooLarge": "このブックは抽出の上限を超えています。",
+    "excelEmpty": "このブックに読み取れるセルの値がありません。"
   },
   "live": {
     "answerUnreadableBrief": "モデルの回答をブリーフィングとして使えませんでした。",
@@ -586,7 +589,9 @@
     "captureFailed": "NexQは画面をキャプチャできませんでした。",
     "meetingOnly": "画面のキャプチャは、会議中のみ利用できます。",
     "overlayOnly": "画面のキャプチャは、会議のオーバーレイからのみ利用できます。",
-    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。"
+    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。",
+    "ocrFailed": "NexQ は画面のテキストを読み取れませんでした：{{reason}}",
+    "noText": "画面に読み取れるテキストが見つかりませんでした。"
   },
   "settings": {
     "storeOpenFailed": "設定のファイルを開けませんでした。{{reason}}"
@@ -687,6 +692,8 @@
     "noteWindows": "Windows 10のバージョン2004以降が必要です。"
   },
   "stt": {
+    "whisperDrainStopped": "最後の言葉を文字起こしする前に Whisper が停止しました。",
+    "whisperDrainTimeout": "最後の言葉の文字起こしで Whisper がタイムアウトしました。",
     "autoDetect": {
       "needsSeparateSetup": "言語の自動検出を使うには、自分と相手を別々に設定する必要があります。「音声とデバイス」を開き、それぞれの音声認識プロバイダーを選択してから、もう一度開始してください。",
       "notTranscribed": "{{side}}の音声は文字起こしされません。{{name}}では言語を自動検出できません。「音声とデバイス」で変更するか、言語を選択してください。",

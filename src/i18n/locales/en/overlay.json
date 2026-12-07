@@ -29,7 +29,10 @@
     "about": "About {{lines}}",
     "copy": "Copy to clipboard",
     "unpin": "Unpin",
-    "pin": "Pin response"
+    "pin": "Pin response",
+    "speakAnswer": "Speak answer",
+    "stopSpeaking": "Stop speaking",
+    "speechUnavailable": "No local voice is available for this answer."
   },
   "bookmarkPanel": {
     "empty": "No bookmarks yet. Right-click a line or press B to bookmark.",
@@ -217,6 +220,10 @@
     "separator": "Chapter at {{time}}: {{title}}"
   },
   "modeButtons": {
+    "repairScreenQuestion": "Diagnose the error in this screen text and suggest a fix.",
+    "previousScreenAnswer": "Previous answer:\n{{answer}}",
+    "watchScreen": "Watch for screen errors",
+    "watchScreenHelp": "Checks the screen locally for 45 seconds. If an error appears, its text goes into the Ask draft.",
     "ask": "Ask a question",
     "send": "Send question",
     "close": "Close question input",
@@ -235,7 +242,9 @@
       "stop": "Click again to stop this answer.",
       "send": "Sends your question, and any attached screenshots, to the AI. Press Enter to send.",
       "close": "Closes the question box without sending. Press Esc."
-    }
+    },
+    "readScreenText": "Read screen text",
+    "screenTextFailed": "NexQ couldn't read text from the screen."
   },
   "focusTooltip": {
     "split": "Focus AI panel",

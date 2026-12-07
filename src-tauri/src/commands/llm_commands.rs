@@ -3,7 +3,7 @@ use crate::user_error::UserError;
 use tauri::{command, State};
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::llm::provider::LLMProvider;
+use crate::llm::provider::{GenerationParams, LLMMessage, LLMProvider, TokenSink};
 use crate::llm::{create_provider, LLMRouter, ProviderConfig, ProviderType};
 use crate::llm::openrouter_models;
 use crate::state::AppState;
@@ -161,6 +161,170 @@ pub async fn test_llm_connection(
 
     let provider_guard = provider_arc.lock().await;
     provider_guard.test_connection_coded().await
+}
+
+/// Checks the active model before meeting creation. The probe carries a fixed
+/// prompt without workspace material, tools, images or conversation history.
+#[command]
+pub async fn check_meeting_ai(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
+    let llm = state.llm.as_ref().ok_or_else(UserError::not_ready)?;
+    let (active, model, cli) = {
+        let router = llm.lock().map_err(|_| UserError::busy())?;
+        (
+            router.get_provider().map_err(UserError::from)?,
+            router.active_model().to_owned(),
+            router.active_provider_type().and_then(ProviderType::cli_agent_kind).is_some(),
+        )
+    };
+    probe_meeting_model(&active, &model, cli, app).await
+}
+
+async fn probe_meeting_model(
+    active: &TokioMutex<Box<dyn LLMProvider>>,
+    model: &str,
+    cli: bool,
+    app: tauri::AppHandle,
+) -> Result<(), UserError> {
+    let check = async {
+        let provider = active.lock().await;
+        if cli {
+            // Defer CLI session launch to start_meeting, where the workspace and
+            // its source permissions are known.
+            return provider.test_connection_coded().await;
+        }
+        let received = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let sink: TokenSink = {
+            let received = Arc::clone(&received);
+            Arc::new(move |text| {
+                if !text.trim().is_empty() {
+                    received.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            })
+        };
+        provider.stream_completion(
+            vec![LLMMessage { role: "user".to_owned(), content: "Reply with OK.".to_owned() }],
+            model,
+            GenerationParams { max_tokens: Some(24), silent: true, thinking_auto_off: true, ..Default::default() },
+            app,
+            Some(sink),
+        ).await.map_err(UserError::from)?;
+        Ok(received.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    match tokio::time::timeout(std::time::Duration::from_secs(20), check).await {
+        Ok(Ok(true)) => Ok(()),
+        Ok(Ok(false)) => Err(UserError::because("ai.invalidResponse", "the readiness check received no answer")),
+        Ok(Err(error)) => Err(error),
+        Err(_) => Err(UserError::because("ai.connectionFailed", "the readiness check timed out")),
+    }
+}
+
+#[derive(serde::Deserialize)]
+pub struct MeetingAiReserveRequest {
+    provider: String,
+    model: String,
+    base_url: Option<String>,
+}
+
+fn is_local_provider(kind: &ProviderType) -> bool {
+    matches!(kind, ProviderType::Ollama | ProviderType::LmStudio | ProviderType::Custom)
+}
+
+fn local_custom_endpoint(value: Option<&str>) -> Option<String> {
+    let url = reqwest::Url::parse(value?.trim()).ok()?;
+    let host = url.host_str()?;
+    let local = host == "localhost"
+        || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback());
+    (local && matches!(url.scheme(), "http" | "https")
+        && url.username().is_empty() && url.password().is_none()
+        && url.query().is_none() && url.fragment().is_none())
+        .then(|| url.as_str().trim_end_matches('/').to_owned())
+}
+
+pub(crate) async fn prepare_meeting_ai_reserve(
+    state: &AppState,
+    request: MeetingAiReserveRequest,
+    app: tauri::AppHandle,
+) -> Result<crate::state::MeetingAiReserve, UserError> {
+    let kind = ProviderType::from_str(request.provider.trim()).map_err(UserError::from)?;
+    let model = request.model.trim().to_owned();
+    let llm = state.llm.as_ref().ok_or_else(UserError::not_ready)?;
+    {
+        let current = llm.lock().map_err(|_| UserError::busy())?;
+        if model.is_empty() || kind.is_cli_agent()
+            || (request.base_url.as_deref().is_none_or(|url| url.trim().is_empty())
+                && current.active_provider_type() == Some(&kind) && current.active_model() == model)
+        {
+            return Err(UserError::because("ai.notConfigured", "choose a different, non-subscription provider/model pair"));
+        }
+        if !is_local_provider(&kind)
+            && current.active_provider_type().is_none_or(|active| is_local_provider(active) || active.is_cli_agent())
+        {
+            return Err(UserError::because("ai.notConfigured", "choose a local backup model for this meeting"));
+        }
+    }
+    let has_url = request.base_url.as_deref().is_some_and(|url| !url.trim().is_empty());
+    let base_url = if kind == ProviderType::Custom || (is_local_provider(&kind) && has_url) {
+        Some(local_custom_endpoint(request.base_url.as_deref())
+            .ok_or_else(|| UserError::because("ai.notConfigured", "the backup needs a loopback URL without credentials"))?)
+    } else {
+        None
+    };
+    let client = if is_local_provider(&kind) {
+        let http = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .read_timeout(std::time::Duration::from_secs(45))
+            .build().map_err(UserError::internal)?;
+        let client: Box<dyn LLMProvider> = match kind {
+            ProviderType::Ollama => Box::new(crate::llm::ollama::OllamaClient::new(base_url.as_deref()).with_http_client(http)),
+            ProviderType::LmStudio => Box::new(crate::llm::openai_compat::create_lm_studio_client(base_url.as_deref()).with_http_client(http)),
+            ProviderType::Custom => Box::new(crate::llm::custom::CustomClient::new(crate::llm::custom::CustomConfig {
+                base_url: base_url.clone().expect("validated Custom backup URL"),
+                auth_type: crate::llm::custom::CustomAuthType::None,
+                auth_value: None,
+                auth_header: None,
+            }).with_http_client(http)),
+            _ => unreachable!("checked local provider"),
+        };
+        client
+    } else {
+        let credentials = state.credentials.as_ref().ok_or_else(UserError::not_ready)?;
+        let api_key = credentials.lock().map_err(|_| UserError::busy())?
+            .get_key(kind.as_str()).map_err(UserError::internal)?;
+        create_provider(&ProviderConfig {
+            provider_type: kind.as_str().to_owned(),
+            api_key,
+            base_url: None,
+            auth_type: None,
+            auth_value: None,
+            auth_header: None,
+            thinking: Default::default(),
+            extra_request_json: None,
+        }).map_err(crate::llm::coded_setup_error)?
+    };
+    let provider = Arc::new(TokioMutex::new(client));
+    probe_meeting_model(&provider, &model, false, app).await?;
+    Ok(crate::state::MeetingAiReserve { provider, model, kind, base_url })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_meeting_reserve_accepts_only_credential_free_loopback_urls() {
+        for endpoint in ["http://127.0.0.1:4219/v1", "http://localhost:4219/v1", "https://[::1]:4219/v1"] {
+            assert_eq!(local_custom_endpoint(Some(&format!("{endpoint}/"))).as_deref(), Some(endpoint));
+        }
+        for endpoint in [
+            "https://example.com/v1", "http://localhost.example.com/v1",
+            "http://user:token@localhost/v1", "http://localhost/v1?token=value",
+            "http://localhost/v1#auth", "ftp://localhost/v1", "http://0.0.0.0/v1",
+        ] {
+            assert!(local_custom_endpoint(Some(endpoint)).is_none(), "{endpoint}");
+        }
+    }
 }
 
 #[command]

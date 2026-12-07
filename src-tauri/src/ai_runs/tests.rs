@@ -971,7 +971,7 @@ async fn a_memory_run_after_the_meeting_ended_is_not_stale() {
     let r = rig();
     r.settings.set_active(CliAgentKind::Claude);
     let runs = Arc::new(AiRuns::with_parts(r.api.clone(), r.cli.clone(), r.gate.clone(), r.configs.clone()));
-    let factory = AiRunsFactory { runs, resolver: Arc::new(|_| None) };
+    let factory = AiRunsFactory { runs, resolver: Arc::new(|_| None), meeting_reserve: None };
     let sel = Selection { provider: Some("claude_cli".into()), model: Some("sonnet".into()), effort: None };
     let request = LlmRequest { system: "SYS".into(), user: "transcript".into(), max_output_tokens: 256, purpose: "memory" };
     // The meeting ends: its notes scope closes and its generation moves.
@@ -1001,7 +1001,7 @@ async fn a_provider_that_needs_a_model_and_has_none_is_no_ai_model() {
             let provider = p.unwrap_or(provider).to_string();
             Some(cheapest(&CheapestInput { provider: &provider, active_model: model, ..Default::default() }))
         });
-        AiRunsFactory { runs, resolver }
+        AiRunsFactory { runs, resolver, meeting_reserve: None }
     };
     let none = Selection::default();
     let no_model = crate::user_error::UserError::new("ai.noProviderSelected").message;

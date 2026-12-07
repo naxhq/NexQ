@@ -29,12 +29,17 @@ export function StealthSettings() {
   const setAssistShortcut = useConfigStore((s) => s.setAssistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const setCaptureShortcut = useConfigStore((s) => s.setCaptureShortcut);
+  const overlayMouseShortcut = useConfigStore((s) => s.overlayMouseShortcut);
   const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   // The capture shortcut doesn't exist where capturing isn't supported: its key stays free there.
   const captureSupported = screenCaptureSupported();
   // The in-meeting action keys (Settings > Hotkeys) are taken too, e.g. Alt+K.
   const hotkeys = useConfigStore((s) => s.hotkeys);
-  const actionKeys = useMemo(() => hotkeysAsTaken(hotkeys), [hotkeys]);
+  const overlayMouseName = t("hotkeys.other.overlayMouse");
+  const actionKeys = useMemo(() => ({
+    ...hotkeysAsTaken(hotkeys),
+    [overlayMouseShortcut]: overlayMouseName,
+  }), [hotkeys, overlayMouseShortcut, overlayMouseName]);
   const assistName = t("stealth.names.assist");
   const captureName = t("stealth.names.capture");
   const stealthName = t("stealth.names.stealth");

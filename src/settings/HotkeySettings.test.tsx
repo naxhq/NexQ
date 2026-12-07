@@ -142,8 +142,10 @@ it("the system-wide keys have switches that are saved for every window", async (
   expect(screen.getByText("Switch between overlay and dashboard (any app)").closest("[data-help-row]")?.className).toContain("line-through");
   fireEvent.click(ctrlB());
   expect(store.getState().globalShortcutsOff).toEqual([]);
-  // Keys that are not system-wide have no switch.
-  expect(screen.getAllByRole("switch")).toHaveLength(3);
+  const overlayMouse = screen.getByRole("switch", { name: "F12 in every app" });
+  fireEvent.click(overlayMouse);
+  expect(store.getState().globalShortcutsOff).toContain("F12");
+  expect(screen.getAllByRole("switch")).toHaveLength(4);
 });
 
 it("a saved off key is read back on load", async () => {

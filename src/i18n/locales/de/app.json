@@ -233,7 +233,9 @@
     "stealthOn": "Bei Bildschirmfreigabe ausgeblendet",
     "stealthOff": "Bei Bildschirmfreigabe sichtbar",
     "stealthFailed": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden: {{error}}",
-    "captureKeyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste."
+    "captureKeyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste.",
+    "overlayMouseOn": "Mausklicks gehen jetzt durch das Overlay.",
+    "overlayMouseOff": "Das Overlay reagiert wieder auf die Maus."
   },
   "modelDownload": {
     "unknownError": "Unbekannter Fehler",
@@ -309,11 +311,16 @@
     "stalled": "Noch keine Antwort"
   },
   "meeting": {
+    "whisperDrainFailed": "Whisper konnte die Transkription nicht abschließen. Das Meeting läuft weiter. Drücke erneut auf Beenden.",
+    "reserveActive": "Das Hauptmodell hat die Startprüfung nicht bestanden. Live-Antworten nutzen das Ersatzmodell.",
     "extraWorkspacesFailed": "Ohne die zusätzlichen Arbeitsbereiche gestartet: {{error}}",
     "openSttSettings": "STT-Einstellungen öffnen",
     "captureFailed": "Audioaufnahme fehlgeschlagen: {{error}}",
     "drainFailed": "Azure MAI Streaming konnte das Transkript nicht vollständig abrufen. Das Meeting ist noch offen. Drücken Sie erneut auf „Beenden“.",
-    "closeFailed": "Das Meeting konnte in der Datenbank nicht geschlossen werden. Es ist noch offen. Drücken Sie erneut auf „Beenden“."
+    "closeFailed": "Das Meeting konnte in der Datenbank nicht geschlossen werden. Es ist noch offen. Drücken Sie erneut auf „Beenden“.",
+    "inputNotReady": "Der gewählte Audioeingang ist nicht verfügbar.",
+    "outputNotReady": "Der gewählte Audioausgang ist nicht verfügbar.",
+    "sttNotReady": "Ein gewählter Transkriptionsdienst ist nicht verfügbar."
   },
   "rag": {
     "ollamaConnected_one": "Ollama verbunden: {{count}} Modell verfügbar",
@@ -422,7 +429,8 @@
     "switchView": "Zwischen Overlay und Dashboard wechseln",
     "openSettings": "Einstellungen öffnen",
     "devLog": "Dev-Protokoll",
-    "demoMode": "Demomodus"
+    "demoMode": "Demomodus",
+    "overlayMouse": "Maus für Overlay umschalten"
   },
   "requestJson": {
     "notValid": "Kein gültiges JSON: {{reason}}",

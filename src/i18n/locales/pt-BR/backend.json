@@ -322,7 +322,10 @@
     "unsupportedType": "O NexQ não lê arquivos .{{extension}}. Ele lê .pdf, .txt, .md e .docx.",
     "wordTooBig": "Este arquivo do Word se expande para dados demais para o NexQ ler.",
     "wordTooComplex": "Este arquivo do Word é complexo demais para o NexQ ler.",
-    "wordUnreadable": "O NexQ não conseguiu ler este arquivo do Word: {{reason}}"
+    "wordUnreadable": "O NexQ não conseguiu ler este arquivo do Word: {{reason}}",
+    "excelUnreadable": "O NexQ não conseguiu ler esta pasta de trabalho: {{reason}}",
+    "excelTooLarge": "Esta pasta de trabalho excede o limite de extração.",
+    "excelEmpty": "Esta pasta de trabalho não tem valores de células legíveis."
   },
   "live": {
     "answerUnreadableBrief": "A resposta do modelo não pôde ser usada como briefing.",
@@ -586,7 +589,9 @@
     "captureFailed": "O NexQ não conseguiu capturar a tela.",
     "meetingOnly": "A captura de tela só está disponível durante uma reunião.",
     "overlayOnly": "A captura de tela só está disponível na sobreposição da reunião.",
-    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto."
+    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto.",
+    "ocrFailed": "O NexQ não conseguiu ler o texto da tela: {{reason}}",
+    "noText": "Nenhum texto legível foi encontrado na tela."
   },
   "settings": {
     "storeOpenFailed": "Não foi possível abrir o arquivo de configurações: {{reason}}"
@@ -687,6 +692,8 @@
     "noteWindows": "Requer o Windows 10 versão 2004 ou posterior."
   },
   "stt": {
+    "whisperDrainStopped": "O Whisper parou antes de transcrever as últimas palavras.",
+    "whisperDrainTimeout": "O Whisper demorou demais para finalizar as últimas palavras.",
     "autoDetect": {
       "needsSeparateSetup": "A detecção automática exige que \"Você\" e \"Outros\" sejam configurados separadamente. Abra Áudio e dispositivos, escolha um provedor de STT para cada lado e comece de novo.",
       "notTranscribed": "Não será possível transcrever o lado \"{{side}}\": {{name}} não detecta o idioma. Altere em Áudio e dispositivos ou escolha um idioma.",

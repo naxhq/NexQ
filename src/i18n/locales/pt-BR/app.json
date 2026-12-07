@@ -238,7 +238,9 @@
     "stealthOn": "Oculto no compartilhamento de tela",
     "stealthOff": "Visível no compartilhamento de tela",
     "stealthFailed": "Não foi possível alterar a visibilidade no compartilhamento de tela: {{error}}",
-    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral."
+    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral.",
+    "overlayMouseOn": "Os cliques agora atravessam a sobreposição.",
+    "overlayMouseOff": "A interação com a sobreposição foi restaurada."
   },
   "modelDownload": {
     "unknownError": "Erro desconhecido",
@@ -315,11 +317,16 @@
     "stalled": "Ainda sem resposta"
   },
   "meeting": {
+    "whisperDrainFailed": "O Whisper não conseguiu concluir a transcrição. A reunião continua aberta. Pressione Encerrar novamente.",
+    "reserveActive": "O modelo principal falhou na verificação inicial. As respostas ao vivo usam o modelo de reserva.",
     "extraWorkspacesFailed": "Iniciada sem os espaços de trabalho extras: {{error}}",
     "openSttSettings": "Abrir as configurações de STT",
     "captureFailed": "Falha na captura de áudio: {{error}}",
     "drainFailed": "O Azure MAI Streaming não conseguiu terminar de processar a transcrição. A reunião continua aberta. Pressione Encerrar de novo.",
-    "closeFailed": "Não foi possível fechar a reunião no banco de dados. Ela continua aberta. Pressione Encerrar de novo."
+    "closeFailed": "Não foi possível fechar a reunião no banco de dados. Ela continua aberta. Pressione Encerrar de novo.",
+    "inputNotReady": "A entrada de áudio selecionada não está disponível.",
+    "outputNotReady": "A saída de áudio selecionada não está disponível.",
+    "sttNotReady": "Um provedor de transcrição selecionado não está disponível."
   },
   "rag": {
     "ollamaConnected_one": "Ollama conectado: {{count}} modelo disponível",
@@ -432,7 +439,8 @@
     "switchView": "Alternar entre sobreposição e painel",
     "openSettings": "Abrir configurações",
     "devLog": "Log de desenvolvimento",
-    "demoMode": "Modo de demonstração"
+    "demoMode": "Modo de demonstração",
+    "overlayMouse": "Alternar cliques na sobreposição"
   },
   "requestJson": {
     "notValid": "JSON inválido: {{reason}}",

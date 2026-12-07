@@ -431,6 +431,12 @@ export type LLMProviderType =
   | "codex_cli"
   | "opencode_cli";
 
+export interface MeetingAiReserve {
+  provider: LLMProviderType;
+  model: string;
+  base_url?: string;
+}
+
 /**
  * How much a provider's model thinks before answering. "auto" sends nothing
  * (the provider's own default); the others map to each API's own parameter.
@@ -1019,7 +1025,7 @@ export interface ContextResource {
   status?: "ready" | "loading" | "missing";
 }
 
-export type ContextFileType = "pdf" | "txt" | "md" | "docx" | "note";
+export type ContextFileType = "pdf" | "txt" | "md" | "docx" | "xlsx" | "note";
 
 /** `get_workspace_note`: a note as the edit dialog shows it (mirrors `NoteText` in Rust). */
 export interface NoteText {

@@ -4,6 +4,11 @@ import { load, Store } from "@tauri-apps/plugin-store";
 import type { AIScenario, ScenarioTemplate } from "../lib/types";
 import { BUILT_IN_SCENARIOS, getScenarioById } from "../lib/scenarios";
 import i18n from "../i18n";
+import {
+  EMPTY_CANDIDATE_PROFILE, EMPTY_CANDIDATE_PROFILES,
+  readInterviewStage,
+  type CandidatePreset, type CandidateProfile, type CandidateProfiles,
+} from "../lib/candidateProfile";
 
 const STORE_FILE = "config.json";
 
@@ -30,6 +35,8 @@ interface ScenarioState {
   activeScenarioId: AIScenario;
   customScenarios: ScenarioTemplate[];
   scenarioOverrides: Record<string, Partial<ScenarioTemplate>>;
+  candidateProfiles: CandidateProfiles;
+  setCandidateProfiles: (profiles: CandidateProfiles) => void;
 
   // Actions
   setActiveScenario: (id: AIScenario) => void;
@@ -55,6 +62,12 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
   activeScenarioId: "team_meeting",
   customScenarios: [],
   scenarioOverrides: {},
+  candidateProfiles: EMPTY_CANDIDATE_PROFILES,
+
+  setCandidateProfiles: (candidateProfiles) => {
+    set({ candidateProfiles });
+    void persistValue("candidateProfileState", candidateProfiles);
+  },
 
   setActiveScenario: (id) => {
     set({ activeScenarioId: id });
@@ -169,12 +182,26 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
       const activeScenarioId = await store.get<AIScenario>("activeScenarioId");
       const customScenarios = await store.get<ScenarioTemplate[]>("customScenarios");
       const scenarioOverrides = await store.get<Record<string, Partial<ScenarioTemplate>>>("scenarioOverrides");
+      const savedProfiles = await store.get<CandidateProfiles>("candidateProfileState");
+      // Older versions saved the draft, presets and selection under separate keys.
+      const candidateProfiles: CandidateProfiles = savedProfiles ?? {
+        profile: { ...EMPTY_CANDIDATE_PROFILE, ...await store.get<Partial<CandidateProfile>>("candidateProfile") },
+        presets: (await store.get<CandidatePreset[]>("candidateProfiles") ?? []).map((preset) => ({
+          ...preset,
+          profile: { ...EMPTY_CANDIDATE_PROFILE, ...preset.profile },
+        })),
+        activeId: await store.get<string>("activeCandidateProfileId") ?? null,
+      };
+      const interviewStage = readInterviewStage(
+        candidateProfiles.interviewStage ?? await store.get<unknown>("activeInterviewStage"),
+      );
 
       set((s) => ({
         ...s,
         ...(activeScenarioId != null && { activeScenarioId }),
         ...(customScenarios != null && { customScenarios }),
         ...(scenarioOverrides != null && { scenarioOverrides }),
+        candidateProfiles: { ...candidateProfiles, interviewStage },
       }));
 
       console.log("[scenarioStore] Scenario config loaded");
@@ -197,6 +224,9 @@ export async function watchSavedScenarios(): Promise<() => void> {
     }),
     store.onKeyChange<ScenarioState["scenarioOverrides"]>("scenarioOverrides", (value) => {
       useScenarioStore.setState({ scenarioOverrides: value ?? {} });
+    }),
+    store.onKeyChange<CandidateProfiles>("candidateProfileState", (value) => {
+      useScenarioStore.setState({ candidateProfiles: value ?? EMPTY_CANDIDATE_PROFILES });
     }),
   ]);
   return () => stop.forEach((fn) => fn());

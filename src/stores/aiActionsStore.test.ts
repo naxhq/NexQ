@@ -56,4 +56,16 @@ describe("loadConfigs with saved settings", () => {
     await useAIActionsStore.getState().loadConfigs();
     expect(useAIActionsStore.getState().configs.globalDefaults.questionDetection).toBe(false);
   });
+
+  it("refreshes the saved Assist default and preserves a user-authored Ask prompt", async () => {
+    disk.saved = { actions: {
+      Assist: { isDefaultPrompt: true, systemPrompt: "Obsolete language instruction", visible: false },
+      AskQuestion: { isDefaultPrompt: false, systemPrompt: "My own prompt" },
+    } };
+    await useAIActionsStore.getState().loadConfigs();
+    const { actions } = useAIActionsStore.getState().configs;
+    expect(actions.Assist.systemPrompt).toContain("language of the latest clear spoken question");
+    expect(actions.Assist.visible).toBe(false);
+    expect(actions.AskQuestion.systemPrompt).toBe("My own prompt");
+  });
 });

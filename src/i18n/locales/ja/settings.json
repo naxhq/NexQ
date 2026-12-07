@@ -99,7 +99,9 @@
       "muteHelp": "NexQでのマイクを、ミュートまたはミュート解除します。通話の他の参加者には影響しません。",
       "notesHelp": "待たずに、ライブノートの更新を今すぐ依頼します。",
       "closePanelsHelp": "開いているパネルをすべて閉じて、文字起こしに戻ります。",
-      "settingsHelp": "NexQのどこからでも、この設定画面を開きます。オフにすると、{{keys}}は他のアプリに戻ります。"
+      "settingsHelp": "NexQのどこからでも、この設定画面を開きます。オフにすると、{{keys}}は他のアプリに戻ります。",
+      "overlayMouse": "オーバーレイのクリック透過を切り替える",
+      "overlayMouseHelp": "会議中に切り替えます。もう一度押すとオーバーレイを操作できます。"
     }
   },
   "retention": {
@@ -307,7 +309,8 @@
       "label": "言語",
       "description": "NexQ自身の画面の言語です。既定は英語です。",
       "help": "NexQの画面の言葉を、再起動なしですぐに変更します。「プレビュー」と表示された言語は機械翻訳で、まだ確認されていません。ライセンスとプライバシーに関するテキストは、英語のままです。",
-      "preview": "{{name}}（プレビュー）"
+      "preview": "{{name}}（プレビュー）",
+      "followRecognition": "認識言語に合わせる"
     },
     "theme": {
       "label": "テーマ",
@@ -387,6 +390,19 @@
       "default": "既定のアプリのデータディレクトリ",
       "change": "変更",
       "pickerTitle": "データディレクトリを選択"
+    },
+    "aiReserve": {
+      "invalidUrl": "認証情報のないループバック URL を入力してください。",
+      "modelHelp": "予備サーバーのモデル一覧に表示される ID を指定します。",
+      "urlHelp": "llama.cpp では、末尾に /v1 を含む OpenAI 互換のベース URL を指定します。",
+      "label": "会議用の予備 AI",
+      "help": "開始時の確認でメインモデルが失敗した場合、会議中の回答に使います。カスタムサーバーには認証情報のないローカル URL が必要です。クラウドの予備モデルはメインがクラウド API の場合に使えます。",
+      "model": "予備モデルの ID",
+      "url": "予備サーバーの URL"
+    },
+    "requireAi": {
+      "label": "開始前に音声と AI を確認",
+      "description": "音声デバイスとオンライン文字起こしを確認し、選択した AI をテストします。会議の内容は送信しません。"
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "話している間に更新される、ノートとブリーフィングです。",
       "other_apps": "Claude、Cursor、Codexなどに、会議を読ませます。",
       "scenarios": "会議の種類を選び、その指示を編集します。",
+      "candidate_profile": "再利用できるプロフィールを保存し、面接の段階を選びます。",
       "noise_presets": "NexQを、今いる部屋に合わせます。",
       "confidence": "文字起こしで確信が持てない単語に印を付けます。",
       "hotkeys": "会議中にAIアクションを実行するキーです。",
@@ -749,6 +766,32 @@
       "never": "0%（なし）",
       "half": "50%",
       "always": "100%（すべて）"
+    }
+  },
+  "candidateProfile": {
+    "title": "候補者プロフィール",
+    "hint": "有効なプロフィールは面接リクエストに含まれ、設定した AI プロバイダーに送信されます。",
+    "clear": "消去",
+    "name": "プロフィール名",
+    "save": "プロフィールを保存",
+    "remove": "{{name}} を削除",
+    "role": "希望職種",
+    "seniority": "経験レベル",
+    "responseLanguage": "回答言語",
+    "technologies": "技術",
+    "resume": "履歴書の内容",
+    "vacancy": "募集要項または面接のテーマ",
+    "interviewStage": "面接の段階",
+    "stages": {
+      "general": "一般",
+      "hr_screening": "人事面接",
+      "java_coding": "Java コーディング",
+      "java_concurrency": "Java の並行処理",
+      "algorithms": "アルゴリズム",
+      "architecture": "システム設計",
+      "experience": "実務経験",
+      "final_team": "最終・チーム",
+      "offer": "オファー"
     }
   }
 }

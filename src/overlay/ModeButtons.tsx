@@ -7,7 +7,9 @@ import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { cancelGeneration } from "../lib/ipc";
+import { cancelGeneration, readScreenText } from "../lib/ipc";
+import { backendTextNow, isBackendCode } from "../lib/backendMessage";
+import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
@@ -23,6 +25,8 @@ import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import {
   Loader2,
+  ScanText,
+  ScanSearch,
   Sparkles,
   MessageSquare,
   Scissors,
@@ -46,6 +50,9 @@ export const MODE_ICONS: Record<string, typeof Sparkles> = {
 
 // Ordered built-in modes — AskQuestion now included
 const BUILT_IN_ORDER = ["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "AskQuestion"];
+const SCREEN_CHECK_INTERVAL_MS = 3_000;
+const SCREEN_CHECK_DURATION_MS = 45_000;
+const SCREEN_FAILURE = /\b(?:AssertionError|stack trace|compilation failed|compile error|runtime error|cannot find symbol|incompatible types|arrays first differed|[1-9]\d*\s+tests?\s+failed|tests?:\s*[1-9]\d*\s+failed)\b|^\s*FAILED\s+\S+|expected\s*[:<][^\n]*(?:\n.{0,80})?(?:but was|actual)\s*[:<]|ошибка компиляции|ошибка выполнения|тесты не пройдены/im;
 
 export function ModeButtons() {
   const t = useT("overlay");
@@ -61,6 +68,7 @@ export function ModeButtons() {
   const actions = useAIActionsStore((s) => s.configs.actions);
   const hotkeys = useConfigStore((s) => s.hotkeys);
   const [askInputText, setAskInputText] = useState("");
+  const [readingScreen, setReadingScreen] = useState(false);
   const [askInputVisible, setAskInputVisible] = useState(false);
 
   // The Ask hotkey (Settings > Hotkeys) fires this event to toggle the ask input
@@ -146,16 +154,68 @@ export function ModeButtons() {
   // The overlay stays mounted between meetings: each meeting starts with an
   // empty Ask box (no leftover text or screenshots from the last one).
   const meetingId = useMeetingStore((s) => s.activeMeeting?.id ?? "");
+  const [watchedMeeting, setWatchedMeeting] = useState("");
+  const watchingScreen = !!meetingId && watchedMeeting === meetingId;
+  const previousScreenAnswer = useRef("");
+  const screenWatchDeadline = useRef(0);
+  useEffect(() => {
+    if (!askInputVisible || locked) setWatchedMeeting("");
+  }, [askInputVisible, locked]);
   useEffect(() => {
     setAskInputText("");
     setAskInputVisible(false);
     clearAskImages();
+    setWatchedMeeting("");
   }, [meetingId, clearAskImages]);
+
+  const appendScreenText = useCallback((text: string) => {
+    setAskInputText((draft) => [draft, text].filter(Boolean).join("\n\n").slice(0, 8000));
+    setAskInputVisible(true);
+  }, []);
+
+  useEffect(() => {
+    if (!watchingScreen) return;
+    const deadlineAt = screenWatchDeadline.current;
+    let active = true;
+    let pending = false;
+    const timer = setInterval(async () => {
+      if (pending || Date.now() >= deadlineAt) return;
+      pending = true;
+      try {
+        const text = await readScreenText();
+        if (active && Date.now() < deadlineAt && screenWatchDeadline.current === deadlineAt
+          && useMeetingStore.getState().activeMeeting?.id === meetingId && SCREEN_FAILURE.test(text)) {
+          const previous = previousScreenAnswer.current;
+          appendScreenText([
+            t("modeButtons.repairScreenQuestion"),
+            text.slice(0, 5_800),
+            previous && t("modeButtons.previousScreenAnswer", { answer: previous }),
+          ].filter(Boolean).join("\n\n"));
+          setWatchedMeeting("");
+        }
+      } catch (error) {
+        if (active && screenWatchDeadline.current === deadlineAt
+          && useMeetingStore.getState().activeMeeting?.id === meetingId
+          && !isBackendCode(error, "screen.noText") && !isBackendCode(error, "app.busy")) {
+          setWatchedMeeting("");
+          showToast(backendTextNow(error, t("modeButtons.screenTextFailed")), "error");
+        }
+      } finally {
+        pending = false;
+      }
+    }, SCREEN_CHECK_INTERVAL_MS);
+    const deadline = setTimeout(() => setWatchedMeeting(""), Math.max(0, deadlineAt - Date.now()));
+    return () => {
+      active = false;
+      clearInterval(timer);
+      clearTimeout(deadline);
+    };
+  }, [appendScreenText, meetingId, t, watchingScreen]);
 
   // The capture shortcut: open the Ask box with the screenshot attached, the
   // same way a paste would, and put the cursor in it (also when it was already
   // open). Also takes one that arrived before this mounted.
-  const askInputRef = useRef<HTMLInputElement>(null);
+  const askInputRef = useRef<HTMLTextAreaElement>(null);
   const [focusAsk, setFocusAsk] = useState(0);
   const wantsFocus = useRef(false);
   // The user's own answer is running: the Ask box stays hidden until it ends.
@@ -209,6 +269,24 @@ export function ModeButtons() {
     setAskInputText("");
     setAskInputVisible(false);
   }, [askInputText, askImages, askSending, locked, removeSentImages, setAskSending, t]);
+
+  async function addScreenText() {
+    if (!meetingId || readingScreen) return;
+    setReadingScreen(true);
+    try {
+      const text = await readScreenText();
+      if (useMeetingStore.getState().activeMeeting?.id !== meetingId) return;
+      appendScreenText(text);
+      wantsFocus.current = true;
+      setFocusAsk((n) => n + 1);
+    } catch (error) {
+      if (useMeetingStore.getState().activeMeeting?.id === meetingId) {
+        showToast(backendTextNow(error, t("modeButtons.screenTextFailed")), "error");
+      }
+    } finally {
+      setReadingScreen(false);
+    }
+  }
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -266,23 +344,47 @@ export function ModeButtons() {
         >
           <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} note={askImageNote} />
           <div className="flex items-center gap-1.5">
-          <input
+          <textarea
             ref={askInputRef}
-            type="text"
+            rows={askInputText.includes("\n") ? 4 : 1}
             value={askInputText}
             onChange={(e) => setAskInputText(e.target.value)}
             onPaste={onAskPaste}
             onKeyDown={(e) => {
               e.stopPropagation();
-              if (e.key === "Enter") { e.preventDefault(); handleAskSubmit(); }
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleAskSubmit(); }
               if (e.key === "Escape") { e.preventDefault(); setAskInputVisible(false); }
             }}
             placeholder={askPlaceholder(canAttachImage)}
             aria-label={t("modeButtons.ask")}
             autoFocus
-            maxLength={2000}
-            className="flex-1 min-w-0 bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
+            maxLength={8000}
+            className="flex-1 min-w-0 resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
+          {meetingId && screenCaptureSupported() && (
+            <Tooltip content={t("modeButtons.readScreenText")}>
+              <button type="button" onClick={() => void addScreenText()} disabled={readingScreen || watchingScreen}
+                aria-label={t("modeButtons.readScreenText")} className="rounded-md p-1 text-info/60 hover:bg-info/10 disabled:opacity-30">
+                {readingScreen ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <ScanText className="h-3 w-3" aria-hidden="true" />}
+              </button>
+            </Tooltip>
+          )}
+          {meetingId && screenCaptureSupported() && (
+            <Tooltip content={t("modeButtons.watchScreenHelp")}>
+              <button type="button" onClick={() => {
+                if (!watchingScreen) {
+                  const { currentMode, currentContent, isStreaming } = useStreamStore.getState();
+                  previousScreenAnswer.current = !isStreaming && currentMode === "AskQuestion" ? currentContent.slice(0, 1_800) : "";
+                }
+                screenWatchDeadline.current = watchingScreen ? 0 : Date.now() + SCREEN_CHECK_DURATION_MS;
+                setWatchedMeeting(watchingScreen ? "" : meetingId);
+              }}
+                aria-label={t("modeButtons.watchScreen")} aria-pressed={watchingScreen} disabled={readingScreen}
+                className="rounded-md p-1 text-info/60 hover:bg-info/10 aria-pressed:bg-info/20 aria-pressed:text-info disabled:opacity-30">
+                <ScanSearch className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </Tooltip>
+          )}
           <Tooltip content={<ActionTip name={t("modeButtons.send")} shortcut="Enter" help={t("modeButtons.help.send")} />}>
             <button
               onClick={handleAskSubmit}

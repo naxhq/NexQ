@@ -233,7 +233,9 @@
     "stealthOn": "Hidden from screen share",
     "stealthOff": "Visible in screen share",
     "stealthFailed": "Couldn't change screen-share visibility: {{error}}",
-    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General."
+    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General.",
+    "overlayMouseOn": "Overlay mouse clicks now pass through. Press the shortcut again to restore interaction.",
+    "overlayMouseOff": "Overlay mouse interaction restored."
   },
   "modelDownload": {
     "unknownError": "Unknown error",
@@ -309,11 +311,16 @@
     "stalled": "No response yet"
   },
   "meeting": {
+    "whisperDrainFailed": "Whisper could not finish draining the transcript. The meeting is still open. Press End again.",
+    "reserveActive": "The primary model failed the start check. Live answers now use the backup model.",
     "extraWorkspacesFailed": "Started without the extra workspaces: {{error}}",
     "openSttSettings": "Open STT settings",
     "captureFailed": "Audio capture failed: {{error}}",
     "drainFailed": "Azure MAI Streaming could not finish draining the transcript. The meeting is still open. Press End again.",
-    "closeFailed": "The meeting could not be closed in the database. It is still open. Press End again."
+    "closeFailed": "The meeting could not be closed in the database. It is still open. Press End again.",
+    "inputNotReady": "The selected audio input is unavailable.",
+    "outputNotReady": "The selected audio output is unavailable.",
+    "sttNotReady": "A selected transcription provider is unavailable."
   },
   "rag": {
     "ollamaConnected_one": "Ollama connected: {{count}} model available",
@@ -422,7 +429,8 @@
     "switchView": "Switch between overlay and dashboard",
     "openSettings": "Open settings",
     "devLog": "Dev log",
-    "demoMode": "Demo mode"
+    "demoMode": "Demo mode",
+    "overlayMouse": "Toggle overlay mouse"
   },
   "requestJson": {
     "notValid": "Not valid JSON: {{reason}}",

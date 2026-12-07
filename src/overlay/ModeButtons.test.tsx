@@ -8,10 +8,11 @@ vi.mock("../lib/userAction", () => ({
 vi.mock("../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/ipc")>()),
   cancelGeneration: vi.fn(() => Promise.resolve()),
+  readScreenText: vi.fn(),
 }));
 
 import { ModeButtons } from "./ModeButtons";
-import { cancelGeneration } from "../lib/ipc";
+import { cancelGeneration, readScreenText } from "../lib/ipc";
 import { runUserAction } from "../lib/userAction";
 import { useQuestionStore } from "../stores/questionStore";
 import { useStreamStore } from "../stores/streamStore";
@@ -76,6 +77,115 @@ describe("ModeButtons Ask box with a pasted image", () => {
     await screen.findByRole("group", { name: "Attached images" });
     expect(input()).toBeTruthy();
     expect(vi.mocked(runUserAction)).not.toHaveBeenCalled();
+  });
+
+  it("adds multiline screen text to the editable Ask draft without sending", async () => {
+    useMeetingStore.setState({ activeMeeting: { id: "ocr-meeting" } as never });
+    vi.mocked(readScreenText).mockResolvedValue("first line\nsecond line");
+    try {
+      render(<ModeButtons />);
+      openAsk();
+      fireEvent.change(input(), { target: { value: "Explain this" } });
+      fireEvent.click(screen.getByRole("button", { name: "Read screen text" }));
+      await waitFor(() => expect(input().value).toBe("Explain this\n\nfirst line\nsecond line"));
+      expect(runUserAction).not.toHaveBeenCalled();
+      fireEvent.click(button(/^Send/));
+      await waitFor(() => expect(runUserAction).toHaveBeenCalled());
+    } finally {
+      act(() => useMeetingStore.setState({ activeMeeting: null }));
+    }
+  });
+
+  it("discards OCR that finishes after the meeting changes", async () => {
+    let finish!: (text: string) => void;
+    vi.mocked(readScreenText).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    useMeetingStore.setState({ activeMeeting: { id: "first" } as never });
+    try {
+      render(<ModeButtons />);
+      openAsk();
+      fireEvent.click(screen.getByRole("button", { name: "Read screen text" }));
+      await act(async () => {
+        useMeetingStore.setState({ activeMeeting: { id: "second" } as never });
+        finish("Text from the first meeting");
+      });
+      openAsk();
+      expect(input().value).toBe("");
+      expect(runUserAction).not.toHaveBeenCalled();
+    } finally {
+      act(() => useMeetingStore.setState({ activeMeeting: null }));
+    }
+  });
+
+  it("only watches the screen when armed, and puts detected errors in Ask without sending", async () => {
+    vi.useFakeTimers();
+    useMeetingStore.setState({ activeMeeting: { id: "watch-meeting" } as never });
+    const read = vi.mocked(readScreenText).mockReset()
+      .mockResolvedValueOnce("2 tests passed")
+      .mockResolvedValueOnce("MyClass.java:12: error: cannot find symbol");
+    try {
+      render(<ModeButtons />);
+      openAsk();
+      await act(async () => vi.advanceTimersByTimeAsync(6_000));
+      expect(read).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Watch for screen errors" }));
+      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      expect(input().value).toBe("");
+      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      expect(input().value).toContain("Diagnose the error in this screen text");
+      expect(input().value).toContain("MyClass.java:12: error: cannot find symbol");
+      expect(runUserAction).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTimeAsync(45_000));
+      expect(read).toHaveBeenCalledTimes(2);
+    } finally {
+      act(() => useMeetingStore.setState({ activeMeeting: null }));
+      vi.useRealTimers();
+    }
+  });
+
+  it("discards a watched capture when the meeting ends during OCR", async () => {
+    vi.useFakeTimers();
+    useMeetingStore.setState({ activeMeeting: { id: "old-watch" } as never });
+    let finish!: (text: string) => void;
+    vi.mocked(readScreenText).mockReset().mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    try {
+      render(<ModeButtons />);
+      openAsk();
+      fireEvent.click(screen.getByRole("button", { name: "Watch for screen errors" }));
+      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      await act(async () => {
+        useMeetingStore.setState({ activeMeeting: { id: "next-meeting" } as never });
+        finish("AssertionError in the old meeting");
+      });
+      openAsk();
+      expect(input().value).toBe("");
+      expect(runUserAction).not.toHaveBeenCalled();
+    } finally {
+      act(() => useMeetingStore.setState({ activeMeeting: null }));
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a native OCR failure and stops watching", async () => {
+    vi.useFakeTimers();
+    useMeetingStore.setState({ activeMeeting: { id: "watch-error" } as never });
+    const read = vi.mocked(readScreenText).mockReset().mockRejectedValue({
+      code: "screen.ocrFailed", params: { reason: "Test OCR failure" }, message: "Test OCR failure",
+    });
+    try {
+      render(<ModeButtons />);
+      openAsk();
+      const watch = screen.getByRole("button", { name: "Watch for screen errors" });
+      fireEvent.click(watch);
+      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      expect(watch.getAttribute("aria-pressed")).toBe("false");
+      expect(useToastStore.getState().toasts).toEqual(expect.arrayContaining([expect.objectContaining({ type: "error" })]));
+      await act(async () => vi.advanceTimersByTimeAsync(12_000));
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(runUserAction).not.toHaveBeenCalled();
+    } finally {
+      act(() => useMeetingStore.setState({ activeMeeting: null }));
+      vi.useRealTimers();
+    }
   });
 
   it("puts the cursor in the Ask box for a screenshot, also when the box was already open", async () => {

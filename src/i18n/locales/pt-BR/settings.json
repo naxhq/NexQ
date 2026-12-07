@@ -99,7 +99,9 @@
       "muteHelp": "Silencia ou reativa o seu microfone para o NexQ. As outras pessoas da chamada não são afetadas.",
       "notesHelp": "Pede às notas ao vivo que se atualizem agora em vez de esperar.",
       "closePanelsHelp": "Fecha qualquer painel aberto e volta para a transcrição.",
-      "settingsHelp": "Abre esta tela de Configurações de qualquer lugar do NexQ. Se você desativar, {{keys}} volta para os outros aplicativos."
+      "settingsHelp": "Abre esta tela de Configurações de qualquer lugar do NexQ. Se você desativar, {{keys}} volta para os outros aplicativos.",
+      "overlayMouse": "Alternar cliques na sobreposição",
+      "overlayMouseHelp": "Durante uma reunião, pressione novamente para interagir com a sobreposição."
     }
   },
   "retention": {
@@ -307,7 +309,8 @@
       "label": "Idioma",
       "description": "O idioma das telas do próprio NexQ. O inglês é o padrão.",
       "help": "Altera as palavras nas telas do NexQ, na hora, sem reiniciar. Os idiomas marcados como Versão prévia são traduzidos por máquina e ainda não foram revisados; o texto de licença e privacidade continua em inglês.",
-      "preview": "{{name}} (Versão prévia)"
+      "preview": "{{name}} (Versão prévia)",
+      "followRecognition": "Seguir o idioma de reconhecimento"
     },
     "theme": {
       "label": "Tema",
@@ -387,6 +390,19 @@
       "default": "Diretório de dados padrão do aplicativo",
       "change": "Alterar",
       "pickerTitle": "Selecionar o diretório de dados"
+    },
+    "aiReserve": {
+      "invalidUrl": "Digite uma URL de loopback sem credenciais.",
+      "modelHelp": "Use o ID que o servidor de reserva retorna na lista de modelos.",
+      "urlHelp": "Para llama.cpp use a URL base compatível com OpenAI, incluindo /v1.",
+      "label": "IA de reserva para reuniões",
+      "help": "Responde ao vivo se o modelo principal falhar na verificação inicial. Um servidor personalizado exige uma URL local sem credenciais. A reserva na nuvem exige uma API principal na nuvem.",
+      "model": "ID do modelo de reserva",
+      "url": "URL do servidor de reserva"
+    },
+    "requireAi": {
+      "label": "Verificar áudio e IA antes de iniciar",
+      "description": "O NexQ verifica os dispositivos de áudio e a transcrição online e testa a IA sem enviar o conteúdo da reunião."
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "Notas e um briefing que se atualizam enquanto você fala.",
       "other_apps": "Deixe o Claude, o Cursor, o Codex e outros lerem suas reuniões.",
       "scenarios": "Escolha o tipo de reunião e edite as instruções dele.",
+      "candidate_profile": "Salve perfis reutilizáveis e escolha a etapa da entrevista.",
       "noise_presets": "Ajuste o NexQ à sala em que você está.",
       "confidence": "Marque as palavras de que a transcrição não tem certeza.",
       "hotkeys": "Teclas que executam ações de IA durante uma reunião.",
@@ -749,6 +766,32 @@
       "never": "0% (nunca)",
       "half": "50%",
       "always": "100% (sempre)"
+    }
+  },
+  "candidateProfile": {
+    "title": "Perfis de candidatos",
+    "hint": "O perfil ativo é incluído nas solicitações de entrevista enviadas ao provedor de IA configurado.",
+    "clear": "Limpar",
+    "name": "Nome do perfil",
+    "save": "Salvar perfil",
+    "remove": "Excluir {{name}}",
+    "role": "Cargo desejado",
+    "seniority": "Nível",
+    "responseLanguage": "Idioma da resposta",
+    "technologies": "Tecnologias",
+    "resume": "Dados do currículo",
+    "vacancy": "Vaga ou tema da entrevista",
+    "interviewStage": "Etapa da entrevista",
+    "stages": {
+      "general": "Geral",
+      "hr_screening": "Triagem de RH",
+      "java_coding": "Programação em Java",
+      "java_concurrency": "Concorrência em Java",
+      "algorithms": "Algoritmos",
+      "architecture": "Projeto de sistemas",
+      "experience": "Experiência",
+      "final_team": "Final / equipe",
+      "offer": "Oferta"
     }
   }
 }

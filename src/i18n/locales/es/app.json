@@ -238,7 +238,9 @@
     "stealthOn": "Oculto al compartir pantalla",
     "stealthOff": "Visible al compartir pantalla",
     "stealthFailed": "No se pudo cambiar la visibilidad al compartir pantalla: {{error}}",
-    "captureKeyTaken": "Otra aplicación usa {{key}}, así que Capturar la pantalla en Preguntar está desactivado. Elige otra tecla en Configuración > General."
+    "captureKeyTaken": "Otra aplicación usa {{key}}, así que Capturar la pantalla en Preguntar está desactivado. Elige otra tecla en Configuración > General.",
+    "overlayMouseOn": "Los clics ahora atraviesan la superposición.",
+    "overlayMouseOff": "Se ha restaurado la interacción con la superposición."
   },
   "modelDownload": {
     "unknownError": "Error desconocido",
@@ -315,11 +317,16 @@
     "stalled": "Aún sin respuesta"
   },
   "meeting": {
+    "whisperDrainFailed": "Whisper no pudo terminar la transcripción. La reunión sigue abierta. Pulsa Finalizar de nuevo.",
+    "reserveActive": "El modelo principal falló en la comprobación inicial. Las respuestas en directo usan el modelo de respaldo.",
     "extraWorkspacesFailed": "Se inició sin los espacios de trabajo adicionales: {{error}}",
     "openSttSettings": "Abrir configuración de STT",
     "captureFailed": "Error en la captura de audio: {{error}}",
     "drainFailed": "Azure MAI Streaming no pudo terminar de entregar el resto de la transcripción. La reunión sigue abierta. Pulsa Finalizar de nuevo.",
-    "closeFailed": "No se pudo cerrar la reunión en la base de datos. Sigue abierta. Pulsa Finalizar de nuevo."
+    "closeFailed": "No se pudo cerrar la reunión en la base de datos. Sigue abierta. Pulsa Finalizar de nuevo.",
+    "inputNotReady": "La entrada de audio seleccionada no está disponible.",
+    "outputNotReady": "La salida de audio seleccionada no está disponible.",
+    "sttNotReady": "Un proveedor de transcripción seleccionado no está disponible."
   },
   "rag": {
     "ollamaConnected_one": "Ollama conectado: {{count}} modelo disponible",
@@ -432,7 +439,8 @@
     "switchView": "Cambiar entre superposición y panel",
     "openSettings": "Abrir configuración",
     "devLog": "Registro de desarrollo",
-    "demoMode": "Modo de demostración"
+    "demoMode": "Modo de demostración",
+    "overlayMouse": "Alternar clics en la superposición"
   },
   "requestJson": {
     "notValid": "JSON no válido: {{reason}}",

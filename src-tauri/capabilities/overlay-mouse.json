@@ -1,0 +1,6 @@
+{
+  "identifier": "overlay-mouse",
+  "description": "Toggle mouse events for the meeting overlay",
+  "windows": ["overlay"],
+  "permissions": ["core:window:allow-set-ignore-cursor-events"]
+}

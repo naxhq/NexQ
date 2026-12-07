@@ -313,6 +313,14 @@ export function CallLogPanel({ embedded = false, onClose }: { embedded?: boolean
             </div>
           )}
 
+          {stats.responseP95Ms != null && (
+            <div className="flex shrink-0 justify-between border-b border-border/20 bg-secondary/20 px-3 py-1.5">
+              <StatTile label={`${t("stats.firstWord")} P50`} value={stats.firstTokenP50Ms == null ? "—" : formatDuration(stats.firstTokenP50Ms)} />
+              <StatTile label={`${t("stats.firstWord")} P95`} value={stats.firstTokenP95Ms == null ? "—" : formatDuration(stats.firstTokenP95Ms)} />
+              <StatTile label={`${t("stats.response")} P95`} value={formatDuration(stats.responseP95Ms)} />
+            </div>
+          )}
+
           {/* ── Batch translation progress ── */}
           {batchProgress && (
             <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 border-b border-primary/10 shrink-0">

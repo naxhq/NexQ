@@ -35,6 +35,19 @@ pub struct PendingRecording {
     pub start_time_ms: u64,
 }
 
+#[derive(Clone)]
+pub(crate) struct MeetingAiReserve {
+    pub provider: Arc<tokio::sync::Mutex<Box<dyn crate::llm::provider::LLMProvider>>>,
+    pub model: String,
+    pub kind: crate::llm::ProviderType,
+    pub base_url: Option<String>,
+}
+
+pub(crate) struct CaptureTranscriptDrain {
+    pub provider: crate::stt::provider::STTProviderType,
+    pub receiver: tokio::sync::oneshot::Receiver<Result<(), crate::stt::provider::STTProviderType>>,
+}
+
 /// Active scenario prompts pushed from the frontend when a meeting starts.
 /// The intelligence pipeline reads these instead of hardcoded prompt_templates.
 #[derive(Default)]
@@ -43,6 +56,16 @@ pub struct ActiveScenario {
     pub summary_prompt: String,
     pub question_detection_prompt: String,
     pub speaker_context: String,
+    pub candidate_profile: Option<String>,
+}
+
+impl ActiveScenario {
+    pub fn append_candidate_profile(&self, prompt: &mut String) {
+        if let Some(profile) = &self.candidate_profile {
+            prompt.push_str("\n\n");
+            prompt.push_str(profile);
+        }
+    }
 }
 
 /// Central application state managed by Tauri.
@@ -120,9 +143,10 @@ pub struct AppState {
     /// Where a language change for one side reaches the running audio loop
     /// (audio::side_swap). Replaced at every capture start; None before the first.
     pub side_swap: Mutex<Option<crate::audio::side_swap::SideSwapSender>>,
-    /// Completion signal for an active MAI capture's provider and transcript drain.
+    /// Completion signal for an active MAI or Whisper capture's transcript drain.
     /// Stop/restart waits for this before emitting stopped or persisting the recording.
-    pub mai_capture_drain: tokio::sync::Mutex<Option<tokio::sync::oneshot::Receiver<()>>>,
+    pub(crate) capture_drain: tokio::sync::Mutex<Option<CaptureTranscriptDrain>>,
+    pub(crate) capture_transition: tokio::sync::Mutex<()>,
     /// In-memory cache for OpenRouter model catalog (TTL: 4 hours).
     pub openrouter_cache: Arc<Mutex<Option<OpenRouterModelCache>>>,
     /// Tray icon manager — initialized after the tray handle is available.
@@ -173,6 +197,7 @@ pub struct AppState {
     pub meeting_sessions: Arc<MeetingSessions>,
     /// The running meeting (set by `start_meeting`, cleared by `end_meeting`).
     pub live_meeting: Arc<Mutex<Option<LiveMeeting>>>,
+    pub(crate) meeting_ai_reserve: Arc<Mutex<Option<(String, MeetingAiReserve)>>>,
     /// The fallback provider client last built (reused while unchanged).
     pub claude_fallback: Arc<Mutex<Option<CachedFallback>>>,
     /// Notes folders and MCP servers the user set up (`set_personal_sources`).
@@ -247,7 +272,8 @@ impl AppState {
             pending_recording: Arc::new(Mutex::new(None)),
             auto_refusals: Mutex::new([None, None]),
             side_swap: Mutex::new(None),
-            mai_capture_drain: tokio::sync::Mutex::new(None),
+            capture_drain: tokio::sync::Mutex::new(None),
+            capture_transition: tokio::sync::Mutex::new(()),
             openrouter_cache: Arc::new(Mutex::new(None)),
             tray_manager: Arc::new(Mutex::new(None)),
             gemini_cache: Arc::new(Mutex::new(None)),
@@ -275,6 +301,7 @@ impl AppState {
             claude_health: Arc::new(HealthTracker::default()),
             meeting_sessions: Arc::new(MeetingSessions::default()),
             live_meeting: Arc::new(Mutex::new(None)),
+            meeting_ai_reserve: Arc::new(Mutex::new(None)),
             claude_fallback: Arc::new(Mutex::new(None)),
             personal_sources: Arc::new(RwLock::new(PersonalSourcesConfig::default())),
             sources_secrets_rev: Arc::new(AtomicU64::new(0)),

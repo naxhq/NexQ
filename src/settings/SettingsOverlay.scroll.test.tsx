@@ -41,6 +41,13 @@ afterEach(() => {
 /** The box that scrolls: the content area in the page layout, the panel in the small modal. */
 const scrollBox = () => screen.getByRole("tabpanel");
 
+it("shows a translated introduction on the Candidate profiles page", async () => {
+  const user = userEvent.setup();
+  render(<SettingsOverlay isModal={false} />);
+  await user.click(screen.getByRole("tab", { name: "Candidate profiles" }));
+  expect(screen.getByText("Save reusable profiles and set the interview stage.", { selector: "p" })).toBeInTheDocument();
+});
+
 describe.each([
   ["page", false],
   ["modal", true],

@@ -23,10 +23,15 @@ async function getStore(): Promise<Store> {
 /** Saved settings with any setting or built-in action added since they were saved. */
 function withDefaults(saved: AllActionConfigs): AllActionConfigs {
   const defaults = createDefaultConfigs();
+  const actions = { ...defaults.actions, ...saved.actions };
+  for (const mode of ["Assist", "AskQuestion"]) {
+    const action = actions[mode];
+    if (action.isDefaultPrompt) actions[mode] = { ...action, systemPrompt: defaults.actions[mode].systemPrompt };
+  }
   return {
     ...defaults,
     ...saved,
-    actions: { ...defaults.actions, ...saved.actions },
+    actions,
     globalDefaults: { ...defaults.globalDefaults, ...saved.globalDefaults },
   };
 }
@@ -52,7 +57,8 @@ const DEFAULT_PROMPTS: Record<string, string> = {
     "You are an AI meeting assistant. A question has been detected in the meeting. " +
     "Based on the transcript, uploaded documents, and available context, provide a clear, " +
     "accurate, and actionable response. Focus on directly addressing the detected question. " +
-    "Be concise but thorough.",
+    "Be concise but thorough. Answer in the language of the latest clear spoken question. " +
+    "Translate only when requested.",
   WhatToSay:
     "You are a real-time response coach. Based on the recent conversation, suggest exactly " +
     "what the user should say next. Write in first person as if the user would speak it directly. " +
@@ -78,7 +84,8 @@ const DEFAULT_PROMPTS: Record<string, string> = {
     "The user has a specific question about the meeting or uploaded documents. Answer directly " +
     "and helpfully based on all available context — transcript, documents, and meeting history. " +
     "If the answer isn't clear from the context, say so. Be precise and cite specific parts of " +
-    "the discussion or documents when possible.",
+    "the discussion or documents when possible. Answer in the language of the user's question. " +
+    "Translate only when requested.",
 };
 
 function createDefaultConfigs(): AllActionConfigs {

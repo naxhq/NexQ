@@ -83,7 +83,17 @@ pub fn build(app: &AppHandle, state: &AppState) -> Option<Arc<LiveRuntimes>> {
             priced: &priced,
         }))
     });
-    let factory = Arc::new(AiRunsFactory { runs: runs.clone(), resolver });
+    let reserve_slot = state.meeting_ai_reserve.clone();
+    let reserve_app = app.clone();
+    let factory = Arc::new(AiRunsFactory {
+        runs: runs.clone(),
+        resolver,
+        meeting_reserve: Some(Arc::new(move |meeting_id| {
+            let slot = reserve_slot.lock().ok()?;
+            slot.as_ref().filter(|(owner, _)| owner == meeting_id)
+                .map(|(_, reserve)| (reserve.clone(), reserve_app.clone()))
+        })),
+    });
     let gate = runs.gate().clone();
     let close_runs = runs.clone();
     let live_id = live.clone();

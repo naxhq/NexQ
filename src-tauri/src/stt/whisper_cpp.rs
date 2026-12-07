@@ -12,14 +12,14 @@
 //   - Pause detection: with a VAD, a line ends after ~0.8 s without speech once
 //     every pass for it has returned; otherwise (and as a backstop) no new
 //     words for `pause_secs`
-//   - Aggressive stop: drop channels immediately, don't block on pending tasks
+//   - Bounded stop: finish queued utterances before discarding speculative work
 //   - Queue limit: drop stale fast passes if inference falls behind
 
 use async_trait::async_trait;
 use std::collections::BinaryHeap;
 use std::cmp::Ordering;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering as AtomicOrdering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
@@ -33,6 +33,7 @@ const SAMPLE_RATE: u32 = 16000;
 
 /// Maximum line duration in seconds before force-finalize.
 const MAX_LINE_SECS: f32 = 30.0;
+const FINAL_DRAIN_TIMEOUT: Duration = Duration::from_secs(12);
 
 /// Seconds without speech that end a line when a voice activity detector is
 /// listening (the `pause_secs` default of 1.5 s was tuned for word-based detection).
@@ -103,7 +104,16 @@ pub(crate) fn clean_whisper_text(text: &str) -> String {
         return String::new();
     }
 
-    cleaned
+    // Keep an ambiguous ordinary "string pull" as spoken unless it appears
+    // in the context of a Java question.
+    if lower.contains("java") {
+        static STRING_POOL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(r"(?i)\bstring (?:pull|pool)\b").expect("fixed String Pool pattern")
+        });
+        STRING_POOL.replace_all(&cleaned, "String Pool").into_owned()
+    } else {
+        cleaned
+    }
 }
 
 /// The pause that ends a line, in seconds: a user-set `pause_secs` is kept;
@@ -123,18 +133,19 @@ fn line_has_ended(silence_secs: f32, pause: f32, speech_unsent: bool, passes_out
 enum InferenceTask {
     FastPass {
         samples: Vec<f32>,
-        segment_id: String,
+        line: u64,
         timestamp_ms: u64,
     },
     CorrectionPass {
         samples: Vec<f32>,
-        segment_id: String,
+        line: u64,
         timestamp_ms: u64,
         fast_words: Vec<String>,
     },
     Finalize {
-        segment_id: String,
-        text: String,
+        line: u64,
+        samples: Vec<f32>,
+        fallback_text: String,
         timestamp_ms: u64,
     },
     Shutdown,
@@ -143,10 +154,10 @@ enum InferenceTask {
 impl InferenceTask {
     fn priority(&self) -> u8 {
         match self {
+            InferenceTask::Finalize { .. } => 30,
+            InferenceTask::Shutdown => 25,
             InferenceTask::FastPass { .. } => 10,
-            InferenceTask::CorrectionPass { .. } => 8,
-            InferenceTask::Finalize { .. } => 5,
-            InferenceTask::Shutdown => 0,
+            InferenceTask::CorrectionPass { .. } => 20,
         }
     }
 }
@@ -180,7 +191,26 @@ impl Ord for PrioritizedTask {
 
 /// Feedback from inference thread back to the provider.
 struct FastPassFeedback {
+    line: u64,
     text: String,
+}
+
+struct PassCancellation<'a> {
+    stopped: &'a AtomicBool,
+    finalized_lines: &'a AtomicU64,
+    speculative_line: Option<u64>,
+}
+
+impl PassCancellation<'_> {
+    fn cancelled(&self) -> bool {
+        self.stopped.load(AtomicOrdering::Relaxed) || self.speculative_line
+            .is_some_and(|line| line < self.finalized_lines.load(AtomicOrdering::Relaxed))
+    }
+}
+
+unsafe extern "C" fn cancel_pass(data: *mut std::ffi::c_void) -> bool {
+    // The synchronous Whisper call holds this stack value until all callbacks return.
+    unsafe { &*data.cast::<PassCancellation<'_>>() }.cancelled()
 }
 
 // ── WhisperCppSTT ──
@@ -193,6 +223,7 @@ pub struct WhisperCppSTT {
     is_streaming: bool,
     result_tx: Option<mpsc::Sender<TranscriptResult>>,
     stop_flag: Arc<AtomicBool>,
+    finalized_lines: Arc<AtomicU64>,
     start_time: Option<Instant>,
     config: Arc<RwLock<DualPassConfig>>,
 
@@ -248,6 +279,7 @@ impl WhisperCppSTT {
             is_streaming: false,
             result_tx: None,
             stop_flag: Arc::new(AtomicBool::new(false)),
+            finalized_lines: Arc::new(AtomicU64::new(0)),
             start_time: None,
             config,
             fast_buffer: Vec::new(),
@@ -273,8 +305,14 @@ impl WhisperCppSTT {
         self.vocabulary = terms;
     }
 
-    fn current_segment_id(&self) -> String {
-        format!("line_{}", self.line_counter)
+    fn finalize_line(&self, timestamp_ms: u64) {
+        self.finalized_lines.store(self.line_counter + 1, AtomicOrdering::Relaxed);
+        self.send_task(InferenceTask::Finalize {
+            line: self.line_counter,
+            samples: Self::i16_to_f32(&self.line_audio),
+            fallback_text: self.fast_text_this_line.clone(),
+            timestamp_ms,
+        });
     }
 
     fn i16_to_f32(samples: &[i16]) -> Vec<f32> {
@@ -291,7 +329,7 @@ impl WhisperCppSTT {
         if let Some(ref rx_mutex) = self.feedback_rx {
             if let Ok(rx) = rx_mutex.lock() {
                 while let Ok(fb) = rx.try_recv() {
-                    if !fb.text.is_empty() {
+                    if fb.line == self.line_counter && !fb.text.is_empty() {
                         if !self.fast_text_this_line.is_empty() {
                             self.fast_text_this_line.push(' ');
                         }
@@ -352,10 +390,16 @@ impl STTProvider for WhisperCppSTT {
 
         let (inf_tx, inf_rx) = std::sync::mpsc::channel::<InferenceTask>();
         let (fb_tx, fb_rx) = std::sync::mpsc::channel::<FastPassFeedback>();
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
         let model_path = self.model_path.clone();
         let language = self.language.clone();
         let initial_prompt = crate::vocabulary::whisper_prompt("", &self.vocabulary);
+        // A worker detached after a timeout still belongs to the old stream.
+        self.stop_flag = Arc::new(AtomicBool::new(false));
+        self.finalized_lines = Arc::new(AtomicU64::new(0));
+        self.passes_outstanding = Arc::new(AtomicUsize::new(0));
         let stop_flag = Arc::clone(&self.stop_flag);
+        let finalized_lines = Arc::clone(&self.finalized_lines);
         let tx = result_tx.clone();
         let outstanding = Arc::clone(&self.passes_outstanding);
         let threads = crate::stt::local_threads::session_threads() as i32;
@@ -377,6 +421,7 @@ impl STTProvider for WhisperCppSTT {
                 Ok(ctx) => ctx,
                 Err(e) => {
                     log::error!("WhisperCppSTT: Failed to load model: {}", e);
+                    let _ = ready_tx.send(Err(e.to_string()));
                     return;
                 }
             };
@@ -385,19 +430,25 @@ impl STTProvider for WhisperCppSTT {
                 Ok(s) => s,
                 Err(e) => {
                     log::error!("WhisperCppSTT: Failed to create state: {}", e);
+                    let _ = ready_tx.send(Err(e.to_string()));
                     return;
                 }
             };
 
             log::info!("WhisperCppSTT: Model loaded, inference thread ready");
+            if ready_tx.send(Ok(())).is_err() {
+                return;
+            }
 
             let mut pending = BinaryHeap::<PrioritizedTask>::new();
             let mut seq_counter = 0u64;
-            let mut last_emitted_text = String::new();
+            let mut last_partial: Option<(u64, String)> = None;
+            let mut finalized_through = None;
 
             let run_whisper = |state: &mut whisper_rs::WhisperState,
                                samples: &[f32],
-                               lang: &str|
+                               lang: &str,
+                               speculative_line: Option<u64>|
              -> (String, Option<String>) {
                 let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
                 let lang_code = lang.split('-').next().unwrap_or(lang);
@@ -412,6 +463,18 @@ impl STTProvider for WhisperCppSTT {
                 params.set_print_timestamps(false);
                 params.set_n_threads(threads);
                 params.set_no_context(true);
+                // This stream supplies its own timestamps. For short utterances
+                // avoid encoding tens of seconds of padding for each decode.
+                params.set_no_timestamps(true);
+                let frames = samples.len().div_ceil(SAMPLE_RATE as usize / 50) as i32;
+                let audio_context = frames + 200;
+                if audio_context < ctx.n_audio_ctx() {
+                    params.set_audio_ctx(audio_context);
+                }
+                if speculative_line.is_some() {
+                    let seconds = samples.len().div_ceil(SAMPLE_RATE as usize) as i32;
+                    params.set_max_tokens(16 * seconds + 16);
+                }
                 // Suppress blank/silence hallucinations
                 params.set_suppress_blank(true);
                 params.set_suppress_nst(true);
@@ -422,6 +485,15 @@ impl STTProvider for WhisperCppSTT {
                     params.set_initial_prompt(&initial_prompt);
                 }
 
+                let mut cancellation = PassCancellation { stopped: &stop_flag, finalized_lines: &finalized_lines, speculative_line };
+                // whisper_full uses the pointer only for the duration of this blocking call.
+                unsafe {
+                    params.set_abort_callback(Some(cancel_pass));
+                    params.set_abort_callback_user_data((&mut cancellation as *mut PassCancellation<'_>).cast());
+                }
+                if cancellation.cancelled() {
+                    return (String::new(), crate::stt::provider::reported_language(lang));
+                }
                 match crate::stt::lat_probe::timed(|| state.full(params, samples)) {
                     Ok(()) => {
                         let n = state.full_n_segments();
@@ -442,6 +514,7 @@ impl STTProvider for WhisperCppSTT {
                         };
                         (clean_whisper_text(&text), detected_language)
                     }
+                    Err(_) if cancellation.cancelled() => (String::new(), crate::stt::provider::reported_language(lang)),
                     Err(e) => {
                         log::error!("WhisperCppSTT: Inference failed: {}", e);
                         (String::new(), crate::stt::provider::reported_language(lang))
@@ -520,17 +593,22 @@ impl STTProvider for WhisperCppSTT {
 
                     InferenceTask::FastPass {
                         samples,
-                        segment_id,
+                        line,
                         timestamp_ms,
                     } => {
-                        let (text, detected_language) = run_whisper(&mut state, &samples, &language);
-                        if !text.is_empty() {
+                        if finalized_through.is_some_and(|last| line <= last) {
+                            outstanding.fetch_sub(1, AtomicOrdering::SeqCst);
+                            continue;
+                        }
+                        let (text, detected_language) = run_whisper(&mut state, &samples, &language, Some(line));
+                        if !text.is_empty() && !stop_flag.load(AtomicOrdering::SeqCst) {
                             let _ = fb_tx.send(FastPassFeedback {
+                                line,
                                 text: text.clone(),
                             });
 
-                            if text != last_emitted_text {
-                                last_emitted_text = text.clone();
+                            if !last_partial.as_ref().is_some_and(|(previous, value)| *previous == line && *value == text) {
+                                last_partial = Some((line, text.clone()));
                                 let _ = tx.blocking_send(TranscriptResult {
                                     text,
                                     is_final: false,
@@ -538,7 +616,7 @@ impl STTProvider for WhisperCppSTT {
                                     timestamp_ms,
                                     speaker: None,
                                     language: detected_language,
-                                    segment_id: Some(segment_id),
+                                    segment_id: Some(format!("line_{line}")),
                                     duration_ms: None,
                                     speaker_tag: None,
                                     turn: None,
@@ -551,13 +629,16 @@ impl STTProvider for WhisperCppSTT {
 
                     InferenceTask::CorrectionPass {
                         samples,
-                        segment_id,
+                        line,
                         timestamp_ms,
                         fast_words,
                     } => {
+                        if finalized_through.is_some_and(|last| line <= last) {
+                            continue;
+                        }
                         let (correction_text, detected_language) =
-                            run_whisper(&mut state, &samples, &language);
-                        if correction_text.is_empty() {
+                            run_whisper(&mut state, &samples, &language, Some(line));
+                        if correction_text.is_empty() || stop_flag.load(AtomicOrdering::SeqCst) {
                             continue;
                         }
 
@@ -568,8 +649,8 @@ impl STTProvider for WhisperCppSTT {
 
                         let merged = word_diff::merge_correction(&old_words, &correction_words);
 
-                        if !merged.is_empty() && merged != last_emitted_text {
-                            last_emitted_text = merged.clone();
+                        if !merged.is_empty() && !last_partial.as_ref().is_some_and(|(previous, value)| *previous == line && *value == merged) {
+                            last_partial = Some((line, merged.clone()));
                             let _ = tx.blocking_send(TranscriptResult {
                                 text: merged,
                                 is_final: false,
@@ -577,7 +658,7 @@ impl STTProvider for WhisperCppSTT {
                                 timestamp_ms,
                                 speaker: None,
                                 language: detected_language,
-                                segment_id: Some(segment_id),
+                                segment_id: Some(format!("line_{line}")),
                                 duration_ms: None,
                                 speaker_tag: None,
                                 turn: None,
@@ -586,21 +667,24 @@ impl STTProvider for WhisperCppSTT {
                     }
 
                     InferenceTask::Finalize {
-                        segment_id,
-                        text,
+                        line,
+                        samples,
+                        fallback_text,
                         timestamp_ms,
                     } => {
-                        last_emitted_text.clear();
+                        let (text, detected_language) = run_whisper(&mut state, &samples, &language, None);
+                        let text = if text.is_empty() { fallback_text } else { text };
+                        finalized_through = Some(line);
 
-                        if !text.is_empty() {
+                        if !text.is_empty() && !stop_flag.load(AtomicOrdering::SeqCst) {
                             let _ = tx.blocking_send(TranscriptResult {
                                 text,
                                 is_final: true,
                                 confidence: 0.92,
                                 timestamp_ms,
                                 speaker: None,
-                                language: crate::stt::provider::reported_language(&language),
-                                segment_id: Some(segment_id),
+                                language: detected_language,
+                                segment_id: Some(format!("line_{line}")),
                                 duration_ms: None,
                                 speaker_tag: None,
                                 turn: None,
@@ -613,17 +697,24 @@ impl STTProvider for WhisperCppSTT {
             log::info!("WhisperCppSTT: Inference thread exiting");
         })?;
 
+        match tokio::time::timeout(Duration::from_secs(15), ready_rx).await {
+            Ok(Ok(Ok(()))) => {}
+            Ok(Ok(Err(error))) => return Err(format!("Whisper could not initialize: {error}").into()),
+            Ok(Err(_)) => return Err("Whisper exited before initialization".into()),
+            Err(_) => {
+                self.stop_flag.store(true, AtomicOrdering::SeqCst);
+                return Err("Whisper did not initialize in time".into());
+            }
+        }
         self.result_tx = Some(result_tx);
         self.inference_tx = Some(inf_tx);
         self.feedback_rx = Some(std::sync::Mutex::new(fb_rx));
         self.inference_thread = Some(thread);
         self.is_streaming = true;
-        self.stop_flag.store(false, AtomicOrdering::SeqCst);
         self.start_time = Some(Instant::now());
         self.fast_buffer.clear();
         self.line_audio.clear();
         self.buffer_has_speech = false;
-        self.passes_outstanding.store(0, AtomicOrdering::SeqCst);
         self.tracker = Some(SpeechTracker::create());
         self.fast_text_this_line.clear();
         self.prev_fast_text.clear();
@@ -687,12 +778,11 @@ impl STTProvider for WhisperCppSTT {
             if self.buffer_has_speech {
                 let samples_i16 = std::mem::take(&mut self.fast_buffer);
                 let samples_f32 = Self::i16_to_f32(&samples_i16);
-                let seg_id = self.current_segment_id();
 
                 self.passes_outstanding.fetch_add(1, AtomicOrdering::SeqCst);
                 self.send_task(InferenceTask::FastPass {
                     samples: samples_f32,
-                    segment_id: seg_id,
+                    line: self.line_counter,
                     timestamp_ms,
                 });
 
@@ -722,7 +812,6 @@ impl STTProvider for WhisperCppSTT {
 
         if should_correct {
             let samples_f32 = Self::i16_to_f32(&self.line_audio);
-            let seg_id = self.current_segment_id();
             let fast_words: Vec<String> = self
                 .fast_text_this_line
                 .split_whitespace()
@@ -731,7 +820,7 @@ impl STTProvider for WhisperCppSTT {
 
             self.send_task(InferenceTask::CorrectionPass {
                 samples: samples_f32,
-                segment_id: seg_id,
+                line: self.line_counter,
                 timestamp_ms,
                 fast_words,
             });
@@ -753,14 +842,7 @@ impl STTProvider for WhisperCppSTT {
             Some(last) => last.elapsed().as_secs_f32() >= config.pause_secs,
             None => false,
         };
-        let should_finalize = self.has_content_this_line
-            && !self.fast_text_this_line.is_empty()
-            && (line_ended || words_stopped);
-
-        // A line whose passes found no words is dropped once it has gone quiet.
-        if self.has_content_this_line && self.fast_text_this_line.is_empty() && line_ended {
-            self.start_new_line();
-        }
+        let should_finalize = self.has_content_this_line && (line_ended || words_stopped);
 
         let force_finalize =
             self.has_content_this_line && self.line_audio.len() >= max_line_samples;
@@ -768,14 +850,7 @@ impl STTProvider for WhisperCppSTT {
         if should_finalize || force_finalize {
             self.drain_feedback();
 
-            let seg_id = self.current_segment_id();
-            let text = self.fast_text_this_line.clone();
-
-            self.send_task(InferenceTask::Finalize {
-                segment_id: seg_id,
-                text,
-                timestamp_ms,
-            });
+            self.finalize_line(timestamp_ms);
 
             self.start_new_line();
         }
@@ -790,34 +865,40 @@ impl STTProvider for WhisperCppSTT {
 
         log::info!("WhisperCppSTT: Stopping stream");
 
-        // Set stop flag IMMEDIATELY — inference thread checks this before each task
-        self.stop_flag.store(true, AtomicOrdering::SeqCst);
-
-        // Send shutdown signal
+        self.drain_feedback();
+        if self.has_content_this_line || self.buffer_has_speech {
+            let timestamp_ms = self.start_time.map(|t| t.elapsed().as_millis() as u64).unwrap_or_default();
+            self.finalize_line(timestamp_ms);
+        }
+        // Drain completed lines ahead of shutdown; speculative passes can be discarded.
         self.send_task(InferenceTask::Shutdown);
 
-        // Drop channels immediately to prevent old results from leaking
-        // into new meetings. This closes the mpsc channels, causing
-        // blocking_send to fail and recv to return None.
         self.inference_tx = None;
         self.feedback_rx = None;
         self.result_tx = None;
 
+        let mut timed_out = false;
         // Join with timeout — don't block forever if inference is stuck
         if let Some(thread) = self.inference_thread.take() {
-            let join_deadline = Instant::now() + Duration::from_secs(2);
+            let join_deadline = Instant::now() + FINAL_DRAIN_TIMEOUT;
             loop {
                 if thread.is_finished() {
-                    let _ = thread.join();
+                    if thread.join().is_err() {
+                        self.is_streaming = false;
+                        self.tracker = None;
+                        return Err("Whisper inference worker stopped unexpectedly".into());
+                    }
                     break;
                 }
                 if Instant::now() >= join_deadline {
-                    log::warn!("WhisperCppSTT: Inference thread didn't stop in 2s, detaching");
+                    timed_out = true;
+                    self.stop_flag.store(true, AtomicOrdering::SeqCst);
+                    log::warn!("WhisperCppSTT: Final inference exceeded {FINAL_DRAIN_TIMEOUT:?}, detaching");
                     // Thread will exit eventually when it checks stop_flag
                     // or when the channel is closed
                     break;
                 }
-                std::thread::sleep(Duration::from_millis(50));
+                tokio::time::sleep(Duration::from_millis(20)).await;
             }
         }
 
@@ -827,7 +908,11 @@ impl STTProvider for WhisperCppSTT {
         self.tracker = None;
 
         log::info!("WhisperCppSTT: Stream stopped");
-        Ok(())
+        if timed_out {
+            Err("Whisper timed out while finalizing the last utterance".into())
+        } else {
+            Ok(())
+        }
     }
 
     async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
@@ -887,6 +972,78 @@ pub fn transcribe_clip(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalizes_string_pool_only_with_java_context() {
+        assert_eq!(clean_whisper_text("What is string pull in Java?"), "What is String Pool in Java?");
+        assert_eq!(clean_whisper_text("Please string pull this value."), "Please string pull this value.");
+    }
+
+    #[test]
+    fn finalization_owns_the_entire_line_before_shutdown_or_speculative_passes() {
+        let mut stt = WhisperCppSTT::new(PathBuf::new(), Arc::new(RwLock::new(DualPassConfig::default())));
+        let (tx, rx) = std::sync::mpsc::channel();
+        stt.inference_tx = Some(tx);
+        stt.line_counter = 2;
+        stt.fast_text_this_line = "a partial".into();
+        stt.line_audio = vec![16384, -16384, 8192];
+        stt.fast_buffer = vec![8192];
+        stt.finalize_line(42);
+
+        let task = rx.try_recv().unwrap();
+        assert!(task.priority() > InferenceTask::Shutdown.priority());
+        assert!(InferenceTask::Shutdown.priority() > InferenceTask::FastPass {
+            samples: vec![], line: 2, timestamp_ms: 42,
+        }.priority());
+        let InferenceTask::Finalize { line, samples, fallback_text, timestamp_ms } = task else {
+            panic!("expected full finalization");
+        };
+        assert_eq!((line, timestamp_ms), (2, 42));
+        assert_eq!(samples, [0.5, -0.5, 0.25]);
+        assert_eq!(fallback_text, "a partial");
+    }
+
+    #[test]
+    fn feedback_from_a_closed_line_cannot_be_appended_to_the_next_line() {
+        let mut stt = WhisperCppSTT::new(PathBuf::new(), Arc::new(RwLock::new(DualPassConfig::default())));
+        let (tx, rx) = std::sync::mpsc::channel();
+        stt.feedback_rx = Some(std::sync::Mutex::new(rx));
+        stt.start_new_line();
+        tx.send(FastPassFeedback { line: 0, text: "old audio".into() }).unwrap();
+        tx.send(FastPassFeedback { line: 1, text: "new audio".into() }).unwrap();
+        stt.drain_feedback();
+        assert_eq!(stt.fast_text_this_line, "new audio");
+    }
+
+    #[tokio::test]
+    #[ignore = "needs a downloaded ggml model"]
+    async fn a_real_whisper_stream_finalizes_the_beginning_and_end_of_a_synthetic_line() {
+        let model = PathBuf::from(std::env::var_os("NEXQ_WHISPER_BIN").expect("set NEXQ_WHISPER_BIN"));
+        let wav = PathBuf::from(std::env::var_os("NEXQ_WHISPER_WAV").expect("set NEXQ_WHISPER_WAV"));
+        let mut input = hound::WavReader::open(wav).unwrap();
+        assert_eq!((input.spec().sample_rate, input.spec().channels), (16_000, 1));
+        let samples: Vec<i16> = input.samples::<i16>().collect::<Result<_, _>>().unwrap();
+        let mut stt = WhisperCppSTT::new(model, Arc::new(RwLock::new(DualPassConfig::default())));
+        let (tx, mut rx) = mpsc::channel(64);
+        stt.start_stream(tx).await.unwrap();
+        for (index, pcm) in samples.chunks(1600).enumerate() {
+            stt.feed_audio(AudioChunk {
+                pcm_data: pcm.to_vec(),
+                source: crate::audio::AudioSource::System,
+                timestamp_ms: index as u64 * 100,
+                is_speech: true,
+            }).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        stt.stop_stream().await.unwrap();
+        let mut finals = Vec::new();
+        while let Ok(result) = rx.try_recv() {
+            if result.is_final {
+                finals.push(result.text.to_lowercase());
+            }
+        }
+        assert!(finals.iter().any(|text| text.contains("penguin") && text.contains("umbrella")), "{finals:?}");
+    }
 
     #[test]
     fn the_default_pause_is_shortened_with_a_vad_and_a_custom_one_is_kept() {

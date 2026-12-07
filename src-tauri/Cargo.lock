@@ -3472,6 +3472,7 @@ dependencies = [
  "ogg",
  "ort",
  "pdf-extract",
+ "quick-xml",
  "regex",
  "reqwest 0.12.28",
  "rrule",

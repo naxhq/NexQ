@@ -28,7 +28,10 @@
     "about": "涉及 {{lines}}",
     "copy": "复制到剪贴板",
     "unpin": "取消固定",
-    "pin": "固定回答"
+    "pin": "固定回答",
+    "speakAnswer": "朗读答案",
+    "stopSpeaking": "停止朗读",
+    "speechUnavailable": "没有可用的本地语音。"
   },
   "bookmarkPanel": {
     "empty": "还没有书签。右键单击某一行或按 B 即可添加书签。",
@@ -214,6 +217,10 @@
     "separator": "{{time}} 的章节：{{title}}"
   },
   "modeButtons": {
+    "repairScreenQuestion": "分析屏幕文字中的错误并提出修复办法。",
+    "previousScreenAnswer": "上一条回答：\n{{answer}}",
+    "watchScreen": "监测屏幕错误",
+    "watchScreenHelp": "在本机检查屏幕 45 秒。发现错误时会将文本放入提问草稿。",
     "ask": "提出问题",
     "send": "发送问题",
     "close": "关闭提问框",
@@ -232,7 +239,9 @@
       "stop": "再次点击即可停止此回答。",
       "send": "把你的问题和附加的截图发送给 AI。按 Enter 发送。",
       "close": "不发送并关闭提问框。按 Esc。"
-    }
+    },
+    "readScreenText": "读取屏幕文字",
+    "screenTextFailed": "NexQ 无法读取屏幕上的文字。"
   },
   "focusTooltip": {
     "split": "聚焦 AI 面板",

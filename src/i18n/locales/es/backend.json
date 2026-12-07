@@ -322,7 +322,10 @@
     "unsupportedType": "NexQ no puede leer archivos .{{extension}}. Lee .pdf, .txt, .md y .docx.",
     "wordTooBig": "Este archivo de Word se descomprime en demasiados datos para que NexQ lo lea.",
     "wordTooComplex": "Este archivo de Word es demasiado complejo para que NexQ lo lea.",
-    "wordUnreadable": "NexQ no pudo leer este archivo de Word: {{reason}}"
+    "wordUnreadable": "NexQ no pudo leer este archivo de Word: {{reason}}",
+    "excelUnreadable": "NexQ no pudo leer este libro: {{reason}}",
+    "excelTooLarge": "Este libro supera el límite de extracción.",
+    "excelEmpty": "Este libro no contiene valores de celdas legibles."
   },
   "live": {
     "answerUnreadableBrief": "La respuesta del modelo no se pudo usar como briefing.",
@@ -586,7 +589,9 @@
     "captureFailed": "NexQ no pudo capturar la pantalla.",
     "meetingOnly": "La captura de pantalla solo está disponible durante una reunión.",
     "overlayOnly": "La captura de pantalla solo está disponible desde la superposición de la reunión.",
-    "windowsOnly": "Por ahora, capturar la pantalla solo está disponible en Windows."
+    "windowsOnly": "Por ahora, capturar la pantalla solo está disponible en Windows.",
+    "ocrFailed": "NexQ no pudo leer el texto de la pantalla: {{reason}}",
+    "noText": "No se encontró texto legible en la pantalla."
   },
   "settings": {
     "storeOpenFailed": "No se pudo abrir el archivo de configuración: {{reason}}"
@@ -687,6 +692,8 @@
     "noteWindows": "Requiere Windows 10 versión 2004 o posterior."
   },
   "stt": {
+    "whisperDrainStopped": "Whisper se detuvo antes de transcribir las últimas palabras.",
+    "whisperDrainTimeout": "Whisper tardó demasiado en terminar las últimas palabras.",
     "autoDetect": {
       "needsSeparateSetup": "La detección automática necesita que \"Tú\" y \"Otros\" se configuren por separado. Abre Audio y dispositivos, elige un proveedor de reconocimiento de voz para cada lado y empieza de nuevo.",
       "notTranscribed": "\"{{side}}\" no se transcribirá: {{name}} no puede detectar el idioma. Cámbialo en Audio y dispositivos o elige un idioma.",

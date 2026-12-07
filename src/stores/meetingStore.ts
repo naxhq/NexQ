@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AppView, Meeting, MeetingSummary, AudioMode, AIScenario, WindowMeetingEndedEvent } from "../lib/types";
+import type { AppView, Meeting, MeetingAiReserve, MeetingSummary, AudioMode, AIScenario, WindowMeetingEndedEvent } from "../lib/types";
 import { shouldPersistOverlayData } from "../lib/windows";
 import { skipYouStt } from "../lib/audioMode";
 import {
@@ -10,6 +10,9 @@ import {
   startCapture,
   startCapturePerParty,
   stopCapture,
+  checkMeetingAi,
+  testAudioDevice,
+  testSTTConnection,
 } from "../lib/ipc";
 import { useConfigStore } from "./configStore";
 import { useTranscriptStore } from "./transcriptStore";
@@ -18,6 +21,8 @@ import { showToast, useToastStore } from "./toastStore";
 import { useSttSetupStore } from "./sttSetupStore";
 import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
 import { pickScenario } from "../workspace/scenarioOrder";
+import { candidateProfileContext } from "../lib/candidateProfile";
+import { sttGroup } from "../lib/sttGroups";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
 import { backendTextNow, isBackendCode } from "../lib/backendMessage";
 
@@ -117,7 +122,6 @@ interface MeetingState {
 }
 
 // Overlapping starts keep the flag up until the last one settles.
-let startingFlows = 0;
 
 export const useMeetingStore = create<MeetingState>((set, get) => ({
   currentView: "launcher",
@@ -181,7 +185,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   setSelectedMeetingId: (id) => set({ selectedMeetingId: id, selectedMeetingMoment: null }),
 
   startMeetingFlow: async (title?: string, audioMode?: AudioMode, scenario?: AIScenario, options?: StartMeetingOptions) => {
-    startingFlows += 1;
+    if (get().meetingStarting) return;
     set({ meetingStarting: true });
     try {
       // A real meeting replaces any running demo: leave the demo first so its
@@ -215,6 +219,40 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           }
           useToastStore.getState().dismissByKey("stt-needs-setup");
         }
+        const startup = useConfigStore.getState();
+        let aiReserve: MeetingAiReserve | undefined;
+        if (startup.requireAiBeforeMeeting) {
+          const { default: i18n } = await import("../i18n");
+          const devices = savedAudio
+            ? [
+                ...(!skipYouStt(resolvedMode) ? [savedAudio.you] : []),
+                ...(savedAudio.them.is_input_device || startup.themAudioSource.mode === "all" ? [savedAudio.them] : []),
+              ].map(({ device_id, is_input_device }) => ({ id: device_id, input: is_input_device }))
+            : [
+                { id: startup.micDeviceId || "default", input: true },
+                { id: startup.systemDeviceId || "default", input: false },
+              ];
+          for (const { id, input } of devices) {
+            if (!await testAudioDevice(id, input)) {
+              throw new Error(i18n.t(input ? "app:meeting.inputNotReady" : "app:meeting.outputNotReady"));
+            }
+          }
+          const providers = savedAudio
+            ? [savedAudio.them.stt_provider, ...(!skipYouStt(resolvedMode) ? [savedAudio.you.stt_provider] : [])]
+            : [startup.sttProvider];
+          for (const provider of new Set(providers)) {
+            if (sttGroup(provider) === "cloud" && !await testSTTConnection(provider)) {
+              throw new Error(i18n.t("app:meeting.sttNotReady"));
+            }
+          }
+          try {
+            await checkMeetingAi();
+          } catch (error) {
+            const reserve = startup.meetingAiReserve;
+            if (!reserve?.model || (reserve.provider === "custom" && !reserve.base_url)) throw error;
+            aiReserve = reserve;
+          }
+        }
         // An explicit pick beats the workspace's scenario, which beats the current/remembered one.
         const workspaces = useWorkspaceStore.getState().workspaces;
         const asked = options?.workspaceId ? workspaceById(workspaces, options.workspaceId) : defaultWorkspaceOf(workspaces);
@@ -240,12 +278,14 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           scenarios.setActiveScenario(resolvedScenario);
 
           // Push scenario prompts to Rust backend for scenario-aware intelligence
-          const template = useScenarioStore.getState().getActiveTemplate();
+          const currentScenarios = useScenarioStore.getState();
+          const template = currentScenarios.getActiveTemplate();
           const { setActiveScenario } = await import("../lib/ipc");
           await setActiveScenario(
             template.system_prompt,
             template.summary_prompt,
-            template.question_detection_prompt
+            template.question_detection_prompt,
+            candidateProfileContext(resolvedScenario, currentScenarios.candidateProfiles),
           );
         } catch { /* non-critical */ }
 
@@ -259,7 +299,11 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         }
 
         // 1. Create meeting record in SQLite
-        const meeting = await ipcStartMeeting(title, options?.workspaceId);
+        const meeting = await ipcStartMeeting(title, options?.workspaceId, aiReserve);
+        if (aiReserve) {
+          const { default: i18n } = await import("../i18n");
+          showToast(i18n.t("app:meeting.reserveActive"), "info");
+        }
 
         // 1-. A request the backend could not honour: the meeting runs filed nowhere, and the person is told how to file it.
         if (options?.workspaceId && meeting.workspace_notice) {
@@ -374,6 +418,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             aiScenario: resolvedScenario,
             workspaceId: meeting.workspace_id ?? options?.workspaceId ?? defaultWorkspaceOf(workspaces).id,
             borrowed,
+            ...(aiReserve && { aiReserveActive: true }),
           }).catch(() => {});
         });
       } catch (err) {
@@ -381,8 +426,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         throw err;
       }
     } finally {
-      startingFlows -= 1;
-      if (startingFlows === 0) set({ meetingStarting: false });
+      set({ meetingStarting: false });
     }
   },
 
@@ -415,11 +459,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     try {
       await stopCapture();
     } catch (err) {
-      if (isBackendCode(err, "stt.maiDrainStopped") || isBackendCode(err, "stt.maiDrainTimeout")) {
+      const whisperDrainFailed = isBackendCode(err, "stt.whisperDrainStopped") || isBackendCode(err, "stt.whisperDrainTimeout");
+      if (whisperDrainFailed || isBackendCode(err, "stt.maiDrainStopped") || isBackendCode(err, "stt.maiDrainTimeout")) {
         // Do not snapshot the transcript while a final may still reach the
         // launcher. Keep the meeting open so End can retry the drain.
         const { default: i18n } = await import("../i18n");
-        throw new Error(i18n.t("app:meeting.drainFailed"));
+        throw new Error(i18n.t(whisperDrainFailed ? "app:meeting.whisperDrainFailed" : "app:meeting.drainFailed"));
       }
       console.warn("[meetingStore] Audio capture failed to stop:", err);
     }

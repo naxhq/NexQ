@@ -133,6 +133,11 @@ impl CustomClient {
     }
 
     /// Applies the user's thinking setting and extra request JSON.
+    pub(crate) fn with_http_client(mut self, client: reqwest::Client) -> Self {
+        self.client = client;
+        self
+    }
+
     pub fn with_options(mut self, options: RequestOptions) -> Self {
         self.options = options;
         self

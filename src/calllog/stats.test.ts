@@ -65,6 +65,9 @@ describe("call log stats", () => {
     expect(stats.avgLatencyMs).toBe(1500);
     // 640 ms reported by the backend, 900 ms measured from the timestamps.
     expect(stats.avgFirstTokenMs).toBe(770);
+    expect(stats.firstTokenP50Ms).toBe(640);
+    expect(stats.firstTokenP95Ms).toBe(900);
+    expect(stats.responseP95Ms).toBe(1800);
     expect(stats.totalTokens).toBe(10 + 4000 + 190 + 189 + 50);
     expect(stats.errorCount).toBe(1);
   });
@@ -73,6 +76,9 @@ describe("call log stats", () => {
     const stats = callLogStats([entry({ status: "sending" })]);
     expect(stats.avgLatencyMs).toBeNull();
     expect(stats.avgFirstTokenMs).toBeNull();
+    expect(stats.firstTokenP50Ms).toBeNull();
+    expect(stats.firstTokenP95Ms).toBeNull();
+    expect(stats.responseP95Ms).toBeNull();
     expect(stats.totalTokens).toBe(0);
   });
 

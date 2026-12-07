@@ -22,8 +22,8 @@ pub const ASSIST_PROMPT: &str = "\
 You are an AI meeting assistant. A question has been detected in the meeting. \
 Based on the transcript, uploaded documents, and available context, provide a clear, \
 accurate, and actionable response. Focus on directly addressing the detected question. \
-Be concise but thorough. \
-IMPORTANT: Respond in the same language used in the conversation transcript.";
+Be concise but thorough. Answer in the language of the latest clear spoken question. \
+Translate only when requested.";
 
 pub const WHAT_TO_SAY_PROMPT: &str = "\
 You are a real-time response coach. Based on the recent conversation, suggest exactly \
@@ -127,7 +127,8 @@ pub const ASK_QUESTION_PROMPT: &str = "\
 The user has a specific question about the meeting or uploaded documents. Answer directly \
 and helpfully based on all available context — transcript, documents, and meeting history. \
 If the answer isn't clear from the context, say so. Be precise and cite specific parts of \
-the discussion or documents when possible.";
+the discussion or documents when possible. Answer in the language of the user's question. \
+Translate only when requested.";
 
 pub const MEETING_ASK_PROMPT: &str = "\
 The user is asking about a meeting that has already ended. Answer from its transcript \

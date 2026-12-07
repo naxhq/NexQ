@@ -99,7 +99,9 @@
       "muteHelp": "Schaltet Ihr Mikrofon für NexQ stumm oder hebt die Stummschaltung auf. Andere Personen im Gespräch sind nicht betroffen.",
       "notesHelp": "Fordert die Live-Notizen auf, sich sofort zu aktualisieren, statt zu warten.",
       "closePanelsHelp": "Schließt jeden geöffneten Bereich und geht zurück zum Transkript.",
-      "settingsHelp": "Öffnet diese Einstellungen von überall in NexQ. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
+      "settingsHelp": "Öffnet diese Einstellungen von überall in NexQ. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück.",
+      "overlayMouse": "Maus für Overlay umschalten",
+      "overlayMouseHelp": "Während einer Besprechung zwischen Durchklicken und Bedienung wechseln."
     }
   },
   "retention": {
@@ -307,7 +309,8 @@
       "label": "Sprache",
       "description": "Die Sprache der Benutzeroberfläche von NexQ. Englisch ist der Standard.",
       "help": "Ändert die Texte der Benutzeroberfläche von NexQ sofort und ohne Neustart. Sprachen mit der Kennzeichnung Vorschau sind maschinell übersetzt und noch nicht geprüft. Lizenz- und Datenschutztexte bleiben auf Englisch.",
-      "preview": "{{name}} (Vorschau)"
+      "preview": "{{name}} (Vorschau)",
+      "followRecognition": "Erkennungssprache folgen"
     },
     "theme": {
       "label": "Design",
@@ -387,6 +390,19 @@
       "default": "Standard-Datenverzeichnis der App",
       "change": "Ändern",
       "pickerTitle": "Datenverzeichnis auswählen"
+    },
+    "aiReserve": {
+      "invalidUrl": "Gib eine Loopback-URL ohne Zugangsdaten ein.",
+      "modelHelp": "Verwende die ID aus der Modellliste des Ersatzservers.",
+      "urlHelp": "Für llama.cpp nutze die OpenAI-kompatible Basis-URL mit /v1.",
+      "label": "KI-Ersatz für Meetings",
+      "help": "Diese KI antwortet live, wenn das Hauptmodell die Startprüfung nicht besteht. Für eigene Server ist eine lokale URL ohne Zugangsdaten nötig. Ein Cloud-Ersatz erfordert eine Cloud-API als Hauptanbieter.",
+      "model": "ID des Ersatzmodells",
+      "url": "URL des Ersatzservers"
+    },
+    "requireAi": {
+      "label": "Audio und KI vor dem Start prüfen",
+      "description": "NexQ prüft die Audiogeräte und Online-Transkription und testet die gewählte KI kurz ohne Meetinginhalte."
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "Notizen und ein Briefing, die sich aktualisieren, während Sie sprechen.",
       "other_apps": "Lassen Sie Claude, Cursor, Codex und andere Ihre Meetings lesen.",
       "scenarios": "Wählen Sie die Art des Meetings und bearbeiten Sie seine Anweisungen.",
+      "candidate_profile": "Speichern Sie wiederverwendbare Profile und wählen Sie die Interviewphase.",
       "noise_presets": "Passen Sie NexQ an den Raum an, in dem Sie sind.",
       "confidence": "Markieren Sie Wörter, bei denen sich das Transkript unsicher ist.",
       "hotkeys": "Tasten, die während eines Meetings KI-Aktionen ausführen.",
@@ -749,6 +766,32 @@
       "never": "0 % (nie)",
       "half": "50 %",
       "always": "100 % (immer)"
+    }
+  },
+  "candidateProfile": {
+    "title": "Bewerberprofile",
+    "hint": "Das aktive Profil wird bei Vorstellungsgesprächen an den gewählten KI-Anbieter gesendet.",
+    "clear": "Leeren",
+    "name": "Profilname",
+    "save": "Profil speichern",
+    "remove": "{{name}} löschen",
+    "role": "Zielposition",
+    "seniority": "Karrierestufe",
+    "responseLanguage": "Antwortsprache",
+    "technologies": "Technologien",
+    "resume": "Lebenslauf",
+    "vacancy": "Stelle oder Gesprächsthema",
+    "interviewStage": "Phase des Vorstellungsgesprächs",
+    "stages": {
+      "general": "Allgemein",
+      "hr_screening": "HR-Vorgespräch",
+      "java_coding": "Java-Programmierung",
+      "java_concurrency": "Nebenläufigkeit in Java",
+      "algorithms": "Algorithmen",
+      "architecture": "Systementwurf",
+      "experience": "Erfahrung",
+      "final_team": "Abschluss / Team",
+      "offer": "Angebot"
     }
   }
 }

@@ -28,6 +28,7 @@ The result: the AI can reference your documents when generating responses, makin
 |--------|-----------|-------|
 | PDF | `.pdf` | Text-based PDFs. Scanned image PDFs are not supported. |
 | Word | `.docx` | Microsoft Word documents |
+| Excel | `.xlsx` | Workbook values with sheet names and row boundaries. Formula cells use saved results. |
 | Plain Text | `.txt` | Any plain text file |
 | Markdown | `.md` | Markdown formatted documents |
 

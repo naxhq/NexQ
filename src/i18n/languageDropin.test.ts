@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LANGUAGES, SOURCE_LANGUAGE, isKnownLanguage, languageDirection, sortLanguages, type LanguageInfo } from "./languages";
-import { UI_LANGUAGES, normalizeUiLanguage } from "../lib/uiLanguage";
+import { UI_LANGUAGES, normalizeUiLanguage, resolveUiLanguage } from "../lib/uiLanguage";
 import { checkCatalogs, checkLanguageInfo, loadCatalogs, type Catalog } from "../../scripts/i18n-check.mjs";
 import { defaultNames, main as newMain, scaffoldLanguage } from "../../scripts/i18n-new.mjs";
 import { formatStatus, main as statusMain, missingTree, statusReport } from "../../scripts/i18n-status.mjs";
@@ -75,6 +75,13 @@ describe("languages come from the language.json files", () => {
     const mk = (code: string, englishName: string): LanguageInfo => ({ code, name: englishName, englishName, preview: true, dir: "ltr" });
     const sorted = sortLanguages([mk("pt-BR", "Portuguese"), mk("en", "English"), mk("de", "German"), mk("ar", "Arabic")]);
     expect(sorted.map((l) => l.code)).toEqual(["en", "ar", "de", "pt-BR"]);
+  });
+
+  it("preserves the saved recognition-language mode and explicit interface languages", () => {
+    expect(normalizeUiLanguage("auto")).toBe("auto");
+    expect(resolveUiLanguage("auto", "ru-RU")).toBe("ru");
+    expect(resolveUiLanguage("auto", "en-US")).toBe("en");
+    expect(resolveUiLanguage("de", "ru-RU")).toBe("de");
   });
 
   it("reads left to right unless a language says rtl", () => {

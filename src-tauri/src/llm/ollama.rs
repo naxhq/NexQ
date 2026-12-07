@@ -2,14 +2,17 @@
 
 use futures::StreamExt;
 use serde_json::json;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_token, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end_with_usage, emit_error, emit_token, StreamUsage, TokenSink,
 };
 use super::stream_parser::{LineBuffer, NDJSONParser};
 use super::thinking::{self, RequestOptions, Sent, ThinkingSetting};
+
+const INITIAL_RESPONSE_TIMEOUT: Duration = Duration::from_secs(20);
+const REPLY_IDLE_TIMEOUT: Duration = Duration::from_secs(45);
 
 /// The context size each local model was last asked for by a background run
 /// (`ai_runs`), by `(server, model)`. A server reloads a model whenever the
@@ -116,16 +119,54 @@ impl OllamaClient {
     pub fn new(base_url: Option<&str>) -> Self {
         Self {
             base_url: base_url.unwrap_or("http://localhost:11434").to_string(),
-            client: crate::net::client(),
+            client: crate::net::builder()
+                .connect_timeout(Duration::from_secs(10))
+                .read_timeout(REPLY_IDLE_TIMEOUT)
+                .build()
+                .unwrap_or_else(|_| crate::net::client()),
             options: RequestOptions::default(),
         }
     }
 
     /// Applies the user's thinking setting and extra request JSON.
+    pub(crate) fn with_http_client(mut self, client: reqwest::Client) -> Self {
+        self.client = client;
+        self
+    }
+
     pub fn with_options(mut self, options: RequestOptions) -> Self {
         self.options = options;
         self
     }
+
+    async fn retry_chat(
+        &self,
+        url: &str,
+        mut body: serde_json::Value,
+        params: &GenerationParams,
+    ) -> Result<(String, u64, u64), LLMError> {
+        body["stream"] = json!(false);
+        let request = self.client.post(url).timeout(REPLY_IDLE_TIMEOUT).json(&body).send();
+        let response = cancellable(params, tokio::time::timeout(INITIAL_RESPONSE_TIMEOUT, request))
+            .await?
+            .map_err(|_| LLMError::ConnectionFailed("Ollama did not start responding to the retry".to_owned()))??;
+        if !response.status().is_success() {
+            return Err(LLMError::ProviderError(format!("Ollama retry failed ({})", response.status())));
+        }
+        let value = cancellable(params, response.json::<serde_json::Value>()).await??;
+        parse_complete_reply(&value)
+    }
+}
+
+fn parse_complete_reply(value: &serde_json::Value) -> Result<(String, u64, u64), LLMError> {
+    let text = NDJSONParser::extract_ollama_token(value)
+        .filter(|text| !text.trim().is_empty())
+        .ok_or_else(|| LLMError::InvalidResponse("Ollama returned no answer after one retry".to_owned()))?;
+    Ok((
+        text,
+        value["prompt_eval_count"].as_u64().unwrap_or_default(),
+        value["eval_count"].as_u64().unwrap_or_default(),
+    ))
 }
 
 #[async_trait::async_trait]
@@ -233,6 +274,7 @@ impl LLMProvider for OllamaClient {
         let params = with_shared_context(params, &self.base_url, model);
         let url = format!("{}/api/chat", self.base_url);
         let start = Instant::now();
+        let first_text_deadline = tokio::time::Instant::now() + INITIAL_RESPONSE_TIMEOUT;
 
         let setting = thinking::resolve(&params, self.options.thinking);
         thinking::apply_prompt_hint(&mut messages, model, setting);
@@ -260,26 +302,40 @@ impl LLMProvider for OllamaClient {
                     LLMError::ConnectionFailed(format!("Failed to connect to Ollama: {}", e))
                 })
             }
-        })
-        .await?;
+        });
+        // Bound the initial exchange without putting a total timeout on a healthy
+        // streaming response. An initial timeout uses the same one retry as an empty reply.
+        let sent = cancellable(&params, tokio::time::timeout_at(first_text_deadline, sent)).await?;
 
         let response = match sent {
-            Sent::Ok(response) => response,
-            Sent::Failed { status, body } => {
+            Ok(Ok(Sent::Ok(response))) => Some(response),
+            Ok(Ok(Sent::Failed { status, body })) => {
                 let err_msg = format!("Ollama completion failed ({}): {}", status, body);
                 check_cancelled(&params)?;
                 emit_error(&app_handle, &params, &err_msg);
                 return Err(LLMError::ProviderError(err_msg));
             }
+            Ok(Err(error)) => return Err(error),
+            Err(_) => None,
         };
 
-        let mut stream = response.bytes_stream();
+        let mut stream = futures::stream::iter(response).flat_map(reqwest::Response::bytes_stream);
         let mut line_buffer = LineBuffer::new();
         let mut token_count: u64 = 0;
         let mut prompt_tokens: u64 = 0;
         let mut completion_tokens: u64 = 0;
+        let mut first_token_ms = None;
 
-        while let Some(chunk_result) = cancellable(&params, stream.next()).await? {
+        'stream: loop {
+            let next = if first_token_ms.is_some() {
+                cancellable(&params, stream.next()).await?
+            } else {
+                match cancellable(&params, tokio::time::timeout_at(first_text_deadline, stream.next())).await? {
+                    Ok(next) => next,
+                    Err(_) => break,
+                }
+            };
+            let Some(chunk_result) = next else { break };
             check_cancelled(&params)?;
             let chunk = chunk_result.map_err(|e| {
                 if is_cancelled(&params) {
@@ -304,13 +360,16 @@ impl LLMProvider for OllamaClient {
                         if let Some(ct) = data.get("eval_count").and_then(|v| v.as_u64()) {
                             completion_tokens = ct;
                         }
-                        continue;
+                        break 'stream;
                     }
 
                     // Extract token
                     if let Some(token) = NDJSONParser::extract_ollama_token(&data) {
                         if !token.is_empty() {
                             token_count += 1;
+                            if !token.trim().is_empty() {
+                                first_token_ms.get_or_insert_with(|| start.elapsed().as_millis() as u64);
+                            }
                             check_cancelled(&params)?;
                             emit_token(&app_handle, &params, &token, sink.as_ref());
                         }
@@ -333,11 +392,31 @@ impl LLMProvider for OllamaClient {
                 } else if let Some(token) = NDJSONParser::extract_ollama_token(&data) {
                     if !token.is_empty() {
                         token_count += 1;
+                        if !token.trim().is_empty() {
+                            first_token_ms.get_or_insert_with(|| start.elapsed().as_millis() as u64);
+                        }
                         check_cancelled(&params)?;
                         emit_token(&app_handle, &params, &token, sink.as_ref());
                     }
                 }
             }
+        }
+
+        // Retry once when the first text deadline elapsed or the stream ended
+        // before any visible text. Both retry the same model.
+        if first_token_ms.is_none() {
+            drop(stream);
+            let use_thinking = thinking::should_send("ollama", &self.base_url, model, setting);
+            let (body, _) = build_chat_body(&messages, model, &params, setting, extra.as_ref(), use_thinking);
+            let (answer, input, output) = self.retry_chat(&url, body, &params).await.inspect_err(|error| {
+                emit_error(&app_handle, &params, &error.to_string());
+            })?;
+            first_token_ms = Some(start.elapsed().as_millis() as u64);
+            check_cancelled(&params)?;
+            emit_token(&app_handle, &params, &answer, sink.as_ref());
+            token_count = 1;
+            prompt_tokens = input;
+            completion_tokens = output;
         }
 
         let latency_ms = start.elapsed().as_millis() as u64;
@@ -357,7 +436,11 @@ impl LLMProvider for OllamaClient {
         };
 
         check_cancelled(&params)?;
-        emit_end_with_stats(&app_handle, &params, &stats);
+        let usage = StreamUsage::from_stats(&stats).map(|mut usage| {
+            usage.first_token_ms = first_token_ms;
+            usage
+        });
+        emit_end_with_usage(&app_handle, &params, stats.total_tokens, stats.latency_ms, usage);
 
         Ok(stats)
     }
@@ -366,6 +449,54 @@ impl LLMProvider for OllamaClient {
 #[cfg(test)]
 mod thinking_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn recovery_reuses_the_model_and_messages_in_a_non_streaming_request() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut chunk = [0; 1024];
+            loop {
+                let count = socket.read(&mut chunk).await.unwrap();
+                assert!(count > 0, "client closed before the request was read");
+                request.extend_from_slice(&chunk[..count]);
+                let Some(end) = request.windows(4).position(|bytes| bytes == b"\r\n\r\n") else { continue };
+                let headers = std::str::from_utf8(&request[..end]).unwrap();
+                let length = headers.lines().filter_map(|line| line.split_once(':'))
+                    .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+                    .map(|(_, value)| value.trim().parse::<usize>().unwrap()).unwrap();
+                if request.len() >= end + 4 + length {
+                    assert!(headers.starts_with("POST /api/chat "));
+                    let body: serde_json::Value = serde_json::from_slice(&request[end + 4..]).unwrap();
+                    assert_eq!(body["model"], "backup-test");
+                    assert_eq!(body["messages"][0]["content"], "Reply with OK.");
+                    assert_eq!(body["stream"], false);
+                    break;
+                }
+            }
+            let reply = r#"{"message":{"content":"OK"},"prompt_eval_count":17,"eval_count":2}"#;
+            socket.write_all(format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                reply.len(),
+            ).as_bytes()).await.unwrap();
+        });
+        let client = OllamaClient::new(Some(&base));
+        let body = json!({"model":"backup-test","stream":true,"messages":[{"role":"user","content":"Reply with OK."}]});
+        let answer = client.retry_chat(&format!("{base}/api/chat"), body, &GenerationParams::default()).await.unwrap();
+        server.await.unwrap();
+        assert_eq!(answer, ("OK".into(), 17, 2));
+    }
+
+    #[test]
+    fn recovery_requires_visible_text_and_keeps_usage_counts() {
+        let reply = json!({"message":{"content":"OK"},"prompt_eval_count":17,"eval_count":2});
+        assert_eq!(parse_complete_reply(&reply).unwrap(), ("OK".to_owned(), 17, 2));
+        let empty = json!({"message":{"content":" \n","thinking":"Long internal thought"}});
+        assert!(parse_complete_reply(&empty).is_err());
+    }
     use crate::llm::thinking::{parse_extra_request, ThinkingSetting::*};
 
     fn user() -> Vec<LLMMessage> {

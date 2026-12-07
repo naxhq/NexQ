@@ -1,5 +1,7 @@
 import i18n from "../i18n";
 
+export const OVERLAY_MOUSE_SHORTCUT = "F12";
+
 /** True on macOS (shortcuts show ⌘ ⇧ ⌥ ⌃ there). */
 export function isMacPlatform(): boolean {
   return typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
@@ -111,6 +113,9 @@ export function normalizeAccelerator(accelerator: string, mac = isMacPlatform())
  * Ctrl+Shift+L dev log, Ctrl+Shift+D demo). A user binding must not take one.
  */
 export const RESERVED_SHORTCUTS: Record<string, string> = {
+  get [OVERLAY_MOUSE_SHORTCUT]() {
+    return i18n.t("app:reservedShortcuts.overlayMouse");
+  },
   get "CmdOrCtrl+M"() {
     return i18n.t("app:reservedShortcuts.startEnd");
   },
@@ -135,4 +140,14 @@ export function reservedShortcutAction(accelerator: string, mac = isMacPlatform(
     if (normalizeAccelerator(accel, mac) === wanted) return action;
   }
   return null;
+}
+
+export function readOverlayMouseShortcut(value: unknown): string {
+  if (typeof value !== "string") return OVERLAY_MOUSE_SHORTCUT;
+  const key = normalizeAccelerator(value.trim());
+  const parts = key.split("+");
+  const code = parts.pop() ?? "";
+  const supported = /^F(?:[1-9]|1\d|2[0-4])$/.test(code)
+    || (/^(?:[A-Z0-9]|Space)$/.test(code) && parts.some((modifier) => modifier !== "Shift"));
+  return supported && !reservedShortcutAction(key) ? key : OVERLAY_MOUSE_SHORTCUT;
 }

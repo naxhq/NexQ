@@ -238,7 +238,9 @@
     "stealthOn": "Masqué lors du partage d'écran",
     "stealthOff": "Visible dans le partage d'écran",
     "stealthFailed": "Impossible de changer la visibilité dans le partage d'écran : {{error}}",
-    "captureKeyTaken": "{{key}} est utilisé par une autre application, donc Capturer l'écran dans Demander est désactivé. Choisissez une autre touche dans Paramètres > Général."
+    "captureKeyTaken": "{{key}} est utilisé par une autre application, donc Capturer l'écran dans Demander est désactivé. Choisissez une autre touche dans Paramètres > Général.",
+    "overlayMouseOn": "Les clics traversent la fenêtre flottante.",
+    "overlayMouseOff": "La fenêtre flottante répond de nouveau aux clics."
   },
   "modelDownload": {
     "unknownError": "Erreur inconnue",
@@ -315,11 +317,16 @@
     "stalled": "Aucune réponse pour l'instant"
   },
   "meeting": {
+    "whisperDrainFailed": "Whisper n’a pas pu terminer la transcription. La réunion est toujours ouverte. Appuyez à nouveau sur Terminer.",
+    "reserveActive": "Le modèle principal a échoué à la vérification initiale. Les réponses en direct utilisent le modèle de secours.",
     "extraWorkspacesFailed": "Démarrage sans les espaces de travail supplémentaires : {{error}}",
     "openSttSettings": "Ouvrir les paramètres STT",
     "captureFailed": "Échec de la capture audio : {{error}}",
     "drainFailed": "Azure MAI Streaming n'a pas pu finir de traiter la transcription. La réunion est toujours ouverte. Appuyez de nouveau sur Terminer.",
-    "closeFailed": "La réunion n'a pas pu être fermée dans la base de données. Elle est toujours ouverte. Appuyez de nouveau sur Terminer."
+    "closeFailed": "La réunion n'a pas pu être fermée dans la base de données. Elle est toujours ouverte. Appuyez de nouveau sur Terminer.",
+    "inputNotReady": "L’entrée audio sélectionnée est indisponible.",
+    "outputNotReady": "La sortie audio sélectionnée est indisponible.",
+    "sttNotReady": "Un fournisseur de transcription sélectionné est indisponible."
   },
   "rag": {
     "ollamaConnected_one": "Ollama connecté : {{count}} modèle disponible",
@@ -432,7 +439,8 @@
     "switchView": "Basculer entre l'overlay et le tableau de bord",
     "openSettings": "Ouvrir les paramètres",
     "devLog": "Journal de développement",
-    "demoMode": "Mode démo"
+    "demoMode": "Mode démo",
+    "overlayMouse": "Basculer les clics sur la fenêtre flottante"
   },
   "requestJson": {
     "notValid": "JSON non valide : {{reason}}",

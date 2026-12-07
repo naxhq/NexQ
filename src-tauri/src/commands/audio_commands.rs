@@ -12,9 +12,9 @@ use crate::audio::session_monitor;
 use crate::audio::vad::{calculate_peak, calculate_rms, VoiceActivityDetector};
 use crate::audio::side_swap::{self, Side, SideSwapMsg, SwapSignal, Tagged};
 use crate::audio::{AudioCaptureManager, AudioLevel, AudioSource};
-use crate::stt::provider::STTProvider;
+use crate::stt::provider::{STTProvider, STTProviderType};
 use crate::stt::segment_accumulator::AccumulatorOutput;
-use crate::state::AppState;
+use crate::state::{AppState, CaptureTranscriptDrain};
 
 /// The `segment` of a `transcript_update` / `transcript_final` payload for an
 /// accumulator output, under `id` and labelled `speaker`. A diarized line
@@ -59,44 +59,48 @@ impl Drop for TranscriptTally {
     }
 }
 
-// Above STOP_LIMIT (4s) + MAI_TRANSCRIPT_DRAIN_TIMEOUT (8s), with slack.
-const MAI_CAPTURE_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(14);
-const MAI_TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+// Above the provider's final inference (up to 12s) plus transcript drain.
+const CAPTURE_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(22);
+const TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
 
-/// Wait only for captures that installed the MAI drain receiver. On timeout or
+/// Wait for captures with a final transcript drain. On timeout or
 /// a worker failure, preserve the receiver and fail the stop/restart instead
 /// of allowing post-stop transcript events to race persistence.
-async fn wait_for_mai_capture_drain(state: &AppState) -> Result<(), UserError> {
+async fn wait_for_capture_drain(state: &AppState) -> Result<(), UserError> {
     // Keep the async mutex for the entire wait so concurrent stop/restart
     // commands cannot observe an empty slot and pass the barrier.
-    let mut slot = state.mai_capture_drain.lock().await;
-    let Some(mut receiver) = slot.take() else {
+    let mut slot = state.capture_drain.lock().await;
+    let Some(CaptureTranscriptDrain { provider, receiver }) = slot.as_mut() else {
         return Ok(());
     };
-
-    match tokio::time::timeout(MAI_CAPTURE_DRAIN_TIMEOUT, &mut receiver).await {
-        Ok(Ok(())) => Ok(()),
-        // The worker closed the channel without confirming a successful drain.
-        // Do not leave a closed receiver in AppState; surface the failure once.
-        Ok(Err(_)) => Err(UserError::new("stt.maiDrainStopped")),
+    let fallback = provider.clone();
+    let result = match tokio::time::timeout(CAPTURE_DRAIN_TIMEOUT, receiver).await {
+        Ok(result) => result.unwrap_or(Err(fallback)),
         Err(_) => {
-            // Keep a still-live receiver so a retry can observe eventual
-            // completion; it is not a consumed/closed oneshot.
-            *slot = Some(receiver);
-            Err(UserError::new("stt.maiDrainTimeout"))
+            return Err(UserError::new(if fallback == STTProviderType::WhisperCpp {
+                "stt.whisperDrainTimeout"
+            } else {
+                "stt.maiDrainTimeout"
+            }));
         }
-    }
+    };
+    // Keep an incomplete receiver in the slot even when the caller is cancelled.
+    *slot = None;
+    result.map_err(|provider| {
+        UserError::new(if provider == STTProviderType::WhisperCpp { "stt.whisperDrainStopped" } else { "stt.maiDrainStopped" })
+    })
 }
 
-async fn store_mai_capture_drain(
+async fn store_capture_drain(
     state: &AppState,
-    receiver: tokio::sync::oneshot::Receiver<()>,
+    provider: STTProviderType,
+    receiver: tokio::sync::oneshot::Receiver<Result<(), STTProviderType>>,
 ) -> Result<(), UserError> {
     // Called after the new capture is already running, so never fail here: an
     // older receiver still in the slot belongs to a capture that is gone.
-    let mut slot = state.mai_capture_drain.lock().await;
-    if slot.replace(receiver).is_some() {
-        log::warn!("Azure MAI Streaming: replaced a drain barrier from an earlier capture");
+    let mut slot = state.capture_drain.lock().await;
+    if slot.replace(CaptureTranscriptDrain { provider, receiver }).is_some() {
+        log::warn!("Replaced a transcript drain barrier from an earlier capture");
     }
     Ok(())
 }
@@ -105,7 +109,7 @@ async fn drain_transcript_tasks(
     mut tasks: Vec<tokio::task::JoinHandle<()>>,
 ) -> bool {
     let mut completed = vec![false; tasks.len()];
-    let drained = tokio::time::timeout(MAI_TRANSCRIPT_DRAIN_TIMEOUT, async {
+    let drained = tokio::time::timeout(TRANSCRIPT_DRAIN_TIMEOUT, async {
         for (index, task) in tasks.iter_mut().enumerate() {
             if (&mut *task).await.is_err() {
                 completed[index] = true;
@@ -190,6 +194,7 @@ pub async fn start_capture(
     system_device_id: String,
 ) -> Result<(), UserError> {
     let state = app.state::<AppState>();
+    let _capture = state.capture_transition.lock().await;
 
     // The legacy single-provider route also uses browser Web Speech for the
     // microphone and may use providers/models that cannot honor `auto`.
@@ -218,10 +223,10 @@ pub async fn start_capture(
             }
         }
     }
-    // A prior stop may have ended the device streams while its MAI worker was
+    // A prior stop may have ended the device streams while recognition was
     // still draining the final SDK results. Do not start a replacement capture
     // until that capture's transcript pipeline has completed.
-    wait_for_mai_capture_drain(&state).await?;
+    wait_for_capture_drain(&state).await?;
 
     // Create the audio chunk channel
     let (tx, mut rx) = mpsc::channel::<crate::audio::AudioChunk>(256);
@@ -245,7 +250,6 @@ pub async fn start_capture(
     // System audio (WASAPI loopback = other party in Zoom/Meet) needs a
     // cloud STT provider (Deepgram/Whisper/Azure/Groq) configured in Settings.
     // If no cloud provider is configured, system audio won't be transcribed.
-    let mut system_mai_selected = false;
     let system_stt: Option<Box<dyn STTProvider>> = {
         let stt_config = state.stt.as_ref().and_then(|stt_arc| {
             let router = stt_arc.lock().ok()?;
@@ -269,7 +273,6 @@ pub async fn start_capture(
         match stt_config {
             Some((pt, dk, dg_cfg, ak, ar, gk, ck, lang)) => {
                 use crate::stt::provider::STTProviderType;
-                system_mai_selected = pt == STTProviderType::AzureMaiStreaming;
                 let p: Box<dyn STTProvider> = match pt {
                     STTProviderType::Deepgram => {
                         let mut p = match dk.as_deref() {
@@ -367,9 +370,11 @@ pub async fn start_capture(
         false
     };
 
-    let (mai_drain_tx, mai_drain_rx) = if has_system_stt && system_mai_selected {
+    let draining_provider = system_stt_provider.as_ref().map(|provider| provider.provider_type())
+        .filter(|kind| matches!(kind, STTProviderType::AzureMaiStreaming | STTProviderType::WhisperCpp));
+    let (drain_tx, drain_rx) = if let Some(kind) = draining_provider {
         let (sender, receiver) = tokio::sync::oneshot::channel();
-        (Some(sender), Some(receiver))
+        (Some(sender), Some((kind, receiver)))
     } else {
         (None, None)
     };
@@ -538,25 +543,30 @@ pub async fn start_capture(
         }
 
         // Clean shutdown
+        let mut whisper_failed = false;
         if let Some(ref mut provider) = system_stt_provider {
-            let _ = provider.stop_stream().await;
+            let stopped = provider.stop_stream().await;
+            whisper_failed = provider.provider_type() == STTProviderType::WhisperCpp && stopped.is_err();
         }
-        if let Some(drain_tx) = mai_drain_tx {
+        if let Some(drain_tx) = drain_tx {
             let drained = match system_transcript_task {
                 Some(task) => drain_transcript_tasks(vec![task]).await,
                 None => true,
             };
-            if drained {
-                let _ = drain_tx.send(());
-            } else {
-                log::error!("Azure MAI system transcript task did not drain before timeout");
+            if !drained || whisper_failed {
+                log::error!("System transcript task did not drain before timeout");
+            }
+            if whisper_failed {
+                let _ = drain_tx.send(Err(STTProviderType::WhisperCpp));
+            } else if drained {
+                let _ = drain_tx.send(Ok(()));
             }
         }
         log::info!("Audio processing task exiting");
     });
 
-    if let Some(receiver) = mai_drain_rx {
-        store_mai_capture_drain(&state, receiver).await?;
+    if let Some((kind, receiver)) = drain_rx {
+        store_capture_drain(&state, kind, receiver).await?;
     }
 
     log::info!("Audio capture started via command");
@@ -568,6 +578,7 @@ pub async fn start_capture(
 #[command]
 pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Result<(), UserError> {
     let state = app.state::<AppState>();
+    let _capture = state.capture_transition.lock().await;
 
     // Restore original default capture device if IPolicyConfig override was active
     restore_default_device_if_overridden(&state, &app);
@@ -596,7 +607,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
         }
     };
 
-    // Park the recorder result even if the bounded MAI drain times out. A retry
+    // Park the recorder result even if the bounded transcript drain times out. A retry
     // can then finish the drain without losing the WAV that end_meeting needs.
     if let Some((wav_path, start_time_ms)) = recording_info {
         let mut pending = state
@@ -610,10 +621,10 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
         log::info!("Recording info stored for post-meeting pipeline");
     }
 
-    // MAI closes the SDK stream asynchronously and may emit its last transcript
+    // MAI and Whisper may emit their last transcript
     // only after the capture device has stopped. Keep the UI and meeting
     // persistence behind that bounded drain barrier.
-    wait_for_mai_capture_drain(&state).await?;
+    wait_for_capture_drain(&state).await?;
 
     // Every side's thread has stopped: the windows drop what they showed about reconnecting.
     let _ = app.emit("audio_capture_stopped", ());
@@ -710,8 +721,13 @@ pub async fn stop_audio_test(app: AppHandle) -> Result<bool, UserError> {
 
 /// Test whether a specific audio device can be opened (legacy quick check).
 #[command]
-pub async fn test_audio_device(device_id: String) -> Result<bool, UserError> {
-    device_manager::test_device(&device_id).map_err(|e| UserError::because("audio.devicesFailed", e))
+pub async fn test_audio_device(device_id: String, is_input: Option<bool>) -> Result<bool, UserError> {
+    tokio::task::spawn_blocking(move || match is_input {
+        Some(is_input) => Ok(device_manager::test_device_direction(&device_id, is_input)),
+        None => device_manager::test_device(&device_id).map_err(|e| UserError::because("audio.devicesFailed", e)),
+    })
+    .await
+    .map_err(UserError::internal)?
 }
 
 /// Enable or disable audio recording to file.
@@ -1150,6 +1166,7 @@ pub async fn start_capture_per_party(
     let skip_you_stt = skip_you_stt.unwrap_or(false);
 
     let state = app.state::<AppState>();
+    let _capture = state.capture_transition.lock().await;
 
     // Validate provider/model combinations before stopping an existing meeting,
     // switching the default microphone, or starting new audio capture.
@@ -1165,9 +1182,9 @@ pub async fn start_capture_per_party(
         .map(|guard| guard.as_ref().is_some_and(|mgr| mgr.is_capturing()))
         .unwrap_or(false);
     if !was_capturing {
-        // A previous stop can have closed the devices while its MAI transcript
+        // A previous stop can have closed the devices while its transcript
         // task is still finishing. Do not replace that capture's resources.
-        wait_for_mai_capture_drain(&state).await?;
+        wait_for_capture_drain(&state).await?;
     }
     let you_result = if skip_you_stt {
         crate::stt::emit_stt_debug(&app, "info", "stt", "'You' STT skipped (in-person meeting)");
@@ -1227,12 +1244,12 @@ pub async fn start_capture_per_party(
         }
     }
     if stopped_existing_capture {
-        // The old capture is already stopped. If its MAI transcripts don't
-        // drain in time, drop the barrier and start the new capture anyway:
-        // a late transcript is better than a meeting left with no audio.
-        if let Err(e) = wait_for_mai_capture_drain(&state).await {
-            log::warn!("start_capture_per_party: {e}; restarting capture anyway");
-            state.mai_capture_drain.lock().await.take();
+        if let Err(error) = wait_for_capture_drain(&state).await {
+            if state.capture_drain.lock().await.is_some() {
+                return Err(error);
+            }
+            log::warn!("Previous transcript drain failed after its worker stopped: {error}");
+            crate::stt::emit_stt_debug(&app, "warning", "stt", &error.message);
         }
     }
     if stopped_existing_capture {
@@ -1355,23 +1372,6 @@ pub async fn start_capture_per_party(
         }));
     }
 
-    {
-        let mut guard = state
-            .audio
-            .lock()
-            .map_err(|_| UserError::busy())?;
-        let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
-        log::info!(
-            "AudioCaptureManager::start_capture mic='{}', system='{}'",
-            mic_device, system_device
-        );
-        crate::commands::them_source_commands::prepare_capture(&app, mgr);
-        mgr.start_capture(&mic_device, &system_device, system_is_input, tx, capture_status_sink(&app))?;
-        for warning in mgr.take_warnings() {
-            let _ = app.emit("capture_warning", &warning);
-        }
-    }
-
     // Start STT streams
     // Each side's results arrive tagged with the generation of the provider that made
     // them (a side's provider can be swapped alone, see audio::side_swap).
@@ -1428,13 +1428,46 @@ pub async fn start_capture_per_party(
         }
     }
 
+    // Load both recognizers before starting devices. Cold model loading can
+    // take longer than the device queue can buffer without losing audio.
+    let capture_started = (|| -> Result<(), UserError> {
+        let mut guard = state.audio.lock().map_err(|_| UserError::busy())?;
+        let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
+        log::info!("AudioCaptureManager::start_capture mic='{mic_device}', system='{system_device}'");
+        crate::commands::them_source_commands::prepare_capture(&app, mgr);
+        mgr.start_capture(&mic_device, &system_device, system_is_input, tx, capture_status_sink(&app))?;
+        for warning in mgr.take_warnings() {
+            let _ = app.emit("capture_warning", &warning);
+        }
+        Ok(())
+    })();
+    if let Err(error) = capture_started {
+        for provider in [you_stt_provider.as_mut(), them_stt_provider.as_mut()].into_iter().flatten() {
+            let _ = provider.stop_stream().await;
+        }
+        #[cfg(target_os = "windows")]
+        if let Some(original) = state.original_default_device.lock().ok().and_then(|mut slot| slot.take()) {
+            let _ = crate::audio::device_default::restore_default_capture_device(&original);
+        }
+        return Err(error);
+    }
+
     let mai_you_active =
         you_stt_provider.is_some() && you.stt_provider == crate::stt::azure_mai_streaming::ID;
     let mai_them_active =
         them_stt_provider.is_some() && them.stt_provider == crate::stt::azure_mai_streaming::ID;
-    let (mai_drain_tx, mai_drain_rx) = if mai_you_active || mai_them_active {
+    let whisper_you_active = you_stt_provider.as_ref().is_some_and(|provider| provider.provider_type() == STTProviderType::WhisperCpp);
+    let whisper_them_active = them_stt_provider.as_ref().is_some_and(|provider| provider.provider_type() == STTProviderType::WhisperCpp);
+    let drain_kind = if mai_you_active || mai_them_active {
+        Some(STTProviderType::AzureMaiStreaming)
+    } else if whisper_you_active || whisper_them_active {
+        Some(STTProviderType::WhisperCpp)
+    } else {
+        None
+    };
+    let (drain_tx, drain_rx) = if let Some(kind) = drain_kind {
         let (sender, receiver) = tokio::sync::oneshot::channel();
-        (Some(sender), Some(receiver))
+        (Some(sender), Some((kind, receiver)))
     } else {
         (None, None)
     };
@@ -1451,7 +1484,7 @@ pub async fn start_capture_per_party(
     // Uses SegmentAccumulator for cloud providers (Deepgram, Groq, etc.)
     // Skips accumulator for web_speech (browser handles segmentation)
     // and whisper_cpp (dual-pass engine manages its own line breaking).
-    let mut mai_transcript_tasks = Vec::new();
+    let mut final_transcript_tasks = Vec::new();
     if you_stt_provider.is_some() {
         let stt_app = app.clone();
         let prefix = session_prefix.clone();
@@ -1541,8 +1574,8 @@ pub async fn start_capture_per_party(
                 .await;
             }
         });
-        if mai_you_active {
-            mai_transcript_tasks.push(transcript_task);
+        if mai_you_active || whisper_you_active {
+            final_transcript_tasks.push(transcript_task);
         }
     }
 
@@ -1662,8 +1695,8 @@ pub async fn start_capture_per_party(
                 }
             }
         });
-        if mai_them_active {
-            mai_transcript_tasks.push(transcript_task);
+        if mai_them_active || whisper_them_active {
+            final_transcript_tasks.push(transcript_task);
         }
     }
 
@@ -2004,26 +2037,33 @@ pub async fn start_capture_per_party(
 
         // Clean shutdown, both parties at once: a cloud provider waits for its
         // last results here (Deepgram up to a few seconds).
-        tokio::join!(
+        let (you_whisper_failed, them_whisper_failed) = tokio::join!(
             async {
                 if let Some(ref mut provider) = you_stt_provider {
-                    let _ = provider.stop_stream().await;
+                    let stopped = provider.stop_stream().await;
+                    return provider.provider_type() == STTProviderType::WhisperCpp && stopped.is_err();
                 }
+                false
             },
             async {
                 if let Some(ref mut provider) = them_stt_provider {
-                    let _ = provider.stop_stream().await;
+                    let stopped = provider.stop_stream().await;
+                    return provider.provider_type() == STTProviderType::WhisperCpp && stopped.is_err();
                 }
+                false
             },
         );
         // The transcript tasks end (and flush) once no result channel is left open.
         drop(you_stt_tx);
         drop(them_stt_tx);
-        if let Some(drain_tx) = mai_drain_tx {
-            if drain_transcript_tasks(mai_transcript_tasks).await {
-                let _ = drain_tx.send(());
+        if let Some(drain_tx) = drain_tx {
+            let drained = drain_transcript_tasks(final_transcript_tasks).await;
+            if you_whisper_failed || them_whisper_failed {
+                let _ = drain_tx.send(Err(STTProviderType::WhisperCpp));
+            } else if drained {
+                let _ = drain_tx.send(Ok(()));
             } else {
-                log::error!("Azure MAI transcript task did not drain before timeout");
+                log::error!("Transcript task did not drain before timeout");
             }
         }
 
@@ -2041,8 +2081,8 @@ pub async fn start_capture_per_party(
         log::info!("Per-party audio processing task exiting");
     });
 
-    if let Some(receiver) = mai_drain_rx {
-        store_mai_capture_drain(&state, receiver).await?;
+    if let Some((kind, receiver)) = drain_rx {
+        store_capture_drain(&state, kind, receiver).await?;
     }
 
     log::info!("Per-party audio capture started");
@@ -2953,6 +2993,7 @@ pub async fn set_party_language(
         serde_json::from_str(&config).map_err(|e| UserError::internal(format!("Invalid party config: {e}")))?;
     let skip_you_stt = skip_you_stt.unwrap_or(false);
     let state = app.state::<AppState>();
+    let _capture = state.capture_transition.lock().await;
 
     // Question detection follows the side's language: right away when the browser runs its
     // speech recognition (no Rust provider restarts), else once the new provider is running.

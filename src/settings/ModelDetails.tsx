@@ -7,7 +7,7 @@ import { open } from "@tauri-apps/plugin-shell";
 import type { LocalSTTModelDetails } from "../lib/types";
 import { groupAccuracy } from "../lib/publishedAccuracy";
 import { whisperTooSlowReason } from "../lib/whisperLive";
-import { useT } from "../i18n";
+import { intlLocale, useLanguage, useT } from "../i18n";
 import { HelpTip, Term } from "../ui";
 
 /** "Spanish", "Japanese": language names in the app's language; the code itself when the browser does not know it. */
@@ -94,6 +94,7 @@ export function PublishedAccuracy({ info }: { info: LocalSTTModelDetails }) {
 
 export function ModelDetails({ info, tooSlowForLive = false }: { info: LocalSTTModelDetails; tooSlowForLive?: boolean }) {
   const t = useT("models");
+  const locale = intlLocale(useLanguage());
   const languagesKnown = info.languages_known !== false;
   const multilingual = languagesKnown && info.languages.length > 0;
   const estimated = (info.ram_source ?? "").toLowerCase().startsWith("estimated");
@@ -134,7 +135,7 @@ export function ModelDetails({ info, tooSlowForLive = false }: { info: LocalSTTM
       {multilingual && (
         <details>
           <summary className="cursor-pointer select-none hover:text-foreground">{t("details.languages")}</summary>
-          <p className="mt-0.5">{languageNames(info.languages).join(", ")}</p>
+          <p className="mt-0.5">{languageNames(info.languages, locale).join(", ")}</p>
         </details>
       )}
       <PublishedAccuracy info={info} />

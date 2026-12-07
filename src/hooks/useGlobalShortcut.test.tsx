@@ -9,6 +9,7 @@ const emitted = vi.hoisted(() => [] as Array<[string, unknown]>);
 const invoked = vi.hoisted(() => [] as Array<[string, Record<string, unknown> | undefined]>);
 const eventHandlers = vi.hoisted(() => new Map<string, () => void>());
 const windowState = vi.hoisted(() => ({ overlayVisible: false }));
+const setIgnoreCursorEvents = vi.hoisted(() => vi.fn(async (_ignore: boolean) => {}));
 vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
   register: async (key: string, handler: (event: { state: string }) => void) => {
     if (key === registerFailure.key) throw new Error("already registered");
@@ -44,11 +45,11 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 const stores: Array<{ getState: () => { stopTimer: () => void } }> = [];
 
-async function mountWindow(label: "launcher" | "overlay") {
+async function mountWindow(label: "launcher" | "overlay", configLoaded = true) {
   // Static imports would share Zustand stores across the simulated webviews.
   vi.resetModules();
   vi.doMock("@tauri-apps/api/webviewWindow", () => ({
-    getCurrentWebviewWindow: () => ({ label }),
+    getCurrentWebviewWindow: () => ({ label, setIgnoreCursorEvents }),
     WebviewWindow: {
       getByLabel: async (name: string) =>
         name === "overlay" && windowState.overlayVisible
@@ -59,11 +60,13 @@ async function mountWindow(label: "launcher" | "overlay") {
   const { useGlobalShortcut } = await import("./useGlobalShortcut");
   const { useMeetingStore } = await import("../stores/meetingStore");
   const { useConfigStore } = await import("../stores/configStore");
-  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null });
+  useConfigStore.setState({ _loaded: configLoaded, stealthShortcut: "", meetingAudioConfig: null });
   stores.push(useMeetingStore);
   renderHook(() => useGlobalShortcut());
   // The launcher holds Ctrl+, too; the overlay's last key is Ctrl+B.
-  await waitFor(() => expect(shortcuts.has(label === "launcher" ? "CmdOrCtrl+," : "CmdOrCtrl+B")).toBe(true));
+  if (configLoaded) {
+    await waitFor(() => expect(shortcuts.has(label === "launcher" ? "CmdOrCtrl+," : "CmdOrCtrl+B")).toBe(true));
+  }
   return useMeetingStore;
 }
 
@@ -74,11 +77,45 @@ beforeEach(() => {
   windowState.overlayVisible = false;
   captureFailure.message = "";
   registerFailure.key = "";
+  setIgnoreCursorEvents.mockClear();
 });
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await act(async () => cleanup());
   for (const store of stores.splice(0)) store.getState().stopTimer();
   vi.restoreAllMocks();
+});
+
+it("waits for saved shortcut preferences before registering global keys", async () => {
+  await mountWindow("launcher", false);
+  expect(shortcuts.size).toBe(0);
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.setState({ _loaded: true, globalShortcutsOff: ["CmdOrCtrl+B"] }));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
+  expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
+});
+
+it("restores normal overlay mouse input when a meeting ends", async () => {
+  const overlay = await mountWindow("overlay");
+  expect(shortcuts.has("F12")).toBe(false);
+  act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
+  await waitFor(() => expect(shortcuts.has("F12")).toBe(true));
+  await act(async () => { shortcuts.get("F12")!({ state: "Pressed" }); });
+  expect(setIgnoreCursorEvents).toHaveBeenLastCalledWith(true);
+  act(() => overlay.setState({ activeMeeting: null }));
+  await waitFor(() => expect(shortcuts.has("F12")).toBe(false));
+  expect(setIgnoreCursorEvents).toHaveBeenLastCalledWith(false);
+});
+
+it("rebinds overlay mouse passthrough with mouse input restored", async () => {
+  const overlay = await mountWindow("overlay");
+  act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
+  await waitFor(() => expect(shortcuts.has("F12")).toBe(true));
+  await act(async () => { shortcuts.get("F12")!({ state: "Pressed" }); });
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.getState().setOverlayMouseShortcut("F8"));
+  await waitFor(() => expect(shortcuts.has("F8")).toBe(true));
+  expect(shortcuts.has("F12")).toBe(false);
+  expect(setIgnoreCursorEvents).toHaveBeenLastCalledWith(false);
 });
 
 it("starts recording in the launcher that owns Web Speech when the overlay loads last", async () => {
@@ -256,10 +293,15 @@ describe("capture screen shortcut", () => {
   });
 
   it("yields to Hide from screen share when bound to the same keys", async () => {
+    await mountWindow("launcher");
+    const launcherConfig = (await import("../stores/configStore")).useConfigStore;
     const { overlay, useConfigStore, key } = await overlayWithProvider("claude_cli");
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    act(() => useConfigStore.setState({ stealthShortcut: key }));
-    act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
+    act(() => {
+      launcherConfig.setState({ stealthShortcut: key });
+      useConfigStore.setState({ stealthShortcut: key });
+      overlay.setState({ activeMeeting: { id: "m1" } as Meeting });
+    });
     await waitFor(() => expect(shortcuts.has(key)).toBe(true));
     await new Promise((r) => setTimeout(r, 30));
     await act(async () => { shortcuts.get(key)!({ state: "Pressed" }); });
@@ -492,7 +534,7 @@ it("a system-wide key turned off in Settings is left to other apps, and comes ba
   const { useConfigStore } = await import("../stores/configStore");
   const { useMeetingStore } = await import("../stores/meetingStore");
   stores.push(useMeetingStore);
-  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["CmdOrCtrl+B"] });
+  useConfigStore.setState({ _loaded: true, stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["CmdOrCtrl+B"] });
   renderHook(() => useGlobalShortcut());
   await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
   expect(shortcuts.has("CmdOrCtrl+M")).toBe(true);

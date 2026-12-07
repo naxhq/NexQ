@@ -134,6 +134,8 @@ pub struct AiRunRequest {
     /// with `ScopeChanged` ("changed while this was starting"): build the
     /// context again and retry once. `None`: read when the run starts.
     pub expected_generation: Option<u64>,
+    /// The already-probed client for automatic live notes and the brief.
+    pub(crate) meeting_reserve: Option<(crate::state::MeetingAiReserve, tauri::AppHandle)>,
 }
 
 impl AiRunRequest {
@@ -152,6 +154,7 @@ impl AiRunRequest {
             recycle_after: None,
             est_input_tokens: None,
             expected_generation: None,
+            meeting_reserve: None,
         }
     }
 }
@@ -816,8 +819,15 @@ impl AiRuns {
         req: AiRunRequest,
         sink: Option<TokenSink>,
     ) -> Result<AiRunResult, AiRunError> {
-        let config = self.configs.config_for(&req.selection)?;
-        let local = local_server_id(&ptype, config.base_url.as_deref());
+        let config = if req.meeting_reserve.is_none() {
+            Some(self.configs.config_for(&req.selection)?)
+        } else {
+            None
+        };
+        let base_url = req.meeting_reserve.as_ref()
+            .and_then(|(route, _)| route.base_url.as_deref())
+            .or_else(|| config.as_ref().and_then(|c| c.base_url.as_deref()));
+        let local = local_server_id(&ptype, base_url);
         self.admit(&req, local.as_deref()).await?;
 
         // Size: what goes in plus what may come out, against the real window.
@@ -826,9 +836,9 @@ impl AiRuns {
             estimate_tokens(&system) + req.messages.iter().map(|m| estimate_tokens(&m.content) + 4).sum::<u64>()
         });
         let needed = input + req.max_output;
-        let mut window = self.model_window(&req.selection).await;
+        let mut window = if config.is_some() { self.model_window(&req.selection).await } else { None };
         // A num_ctx the user set in the provider's extra JSON wins over ours.
-        let user_ctx = user_num_ctx(config.extra_request_json.as_deref());
+        let user_ctx = user_num_ctx(config.as_ref().and_then(|c| c.extra_request_json.as_deref()));
         if let Some(user) = user_ctx {
             window = Some(window.map_or(user, |w| w.min(user)));
         }
@@ -837,8 +847,9 @@ impl AiRuns {
                 return Err(AiRunError::TooLong { needed, window: w });
             }
         }
-        let num_ctx = (matches!(ptype, ProviderType::Ollama) && user_ctx.is_none())
-            .then(|| self.sticky_context(&config, &req.selection.model, needed, window));
+        let num_ctx = config.as_ref()
+            .filter(|_| matches!(ptype, ProviderType::Ollama) && user_ctx.is_none())
+            .map(|config| self.sticky_context(config, &req.selection.model, needed, window));
 
         let mut messages = Vec::with_capacity(req.messages.len() + 1);
         if !system.is_empty() {
@@ -865,16 +876,19 @@ impl AiRuns {
 
         let collector = Collector::new(sink);
         let started = Instant::now();
-        let work = self.api.stream(
-            config,
-            messages,
-            req.selection.model.clone(),
-            params,
-            Some(collector.sink()),
-        );
+        let work = async {
+            if let Some((reserve, app)) = req.meeting_reserve.clone() {
+                let provider = tokio::select! {
+                    provider = reserve.provider.lock() => provider,
+                    _ = inner.cancelled() => return Err(crate::llm::provider::LLMError::Cancelled),
+                };
+                provider.stream_completion(messages, &req.selection.model, params, app, Some(collector.sink())).await
+            } else {
+                self.api.stream(config.expect("API run config"), messages, req.selection.model.clone(), params, Some(collector.sink())).await
+            }
+        };
         tokio::pin!(work);
 
-        let watch_live = local.as_deref().is_some_and(|s| self.gate.shares_server(s));
         let (mut stopped, mut preempted) = (false, false);
         let outcome = loop {
             tokio::select! {
@@ -883,7 +897,7 @@ impl AiRuns {
                     stopped = true;
                     inner.cancel();
                 }
-                _ = self.gate.live_started(), if watch_live && !stopped => {
+                _ = self.gate.live_started_on(local.as_deref().unwrap_or_default()), if local.is_some() && !stopped => {
                     stopped = true;
                     preempted = true;
                     inner.cancel();
@@ -988,7 +1002,6 @@ impl AiRuns {
             cache_system: true,
             cancel: Some(inner.clone()),
         };
-        let watch_live = local.as_deref().is_some_and(|s| self.gate.shares_server(s));
         let work = self.api.tool_round(config, request);
         tokio::pin!(work);
         let (mut stopped, mut preempted) = (false, false);
@@ -999,7 +1012,7 @@ impl AiRuns {
                     stopped = true;
                     inner.cancel();
                 }
-                _ = self.gate.live_started(), if watch_live && !stopped => {
+                _ = self.gate.live_started_on(local.as_deref().unwrap_or_default()), if local.is_some() && !stopped => {
                     stopped = true;
                     preempted = true;
                     inner.cancel();

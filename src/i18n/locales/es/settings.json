@@ -99,7 +99,9 @@
       "muteHelp": "Silencia o activa tu micrófono para NexQ. Las demás personas de la llamada no se ven afectadas.",
       "notesHelp": "Pide que las notas en vivo se actualicen ahora en lugar de esperar.",
       "closePanelsHelp": "Cierra cualquier panel abierto y vuelve a la transcripción.",
-      "settingsHelp": "Abre esta pantalla de Configuración desde cualquier punto de NexQ. Si lo desactivas, otras aplicaciones recuperan {{keys}}."
+      "settingsHelp": "Abre esta pantalla de Configuración desde cualquier punto de NexQ. Si lo desactivas, otras aplicaciones recuperan {{keys}}.",
+      "overlayMouse": "Alternar clics en la superposición",
+      "overlayMouseHelp": "Durante una reunión, pulsa de nuevo para interactuar con la superposición."
     }
   },
   "retention": {
@@ -307,7 +309,8 @@
       "label": "Idioma",
       "description": "El idioma de las propias pantallas de NexQ. El predeterminado es el inglés.",
       "help": "Cambia las palabras de las pantallas de NexQ al instante, sin reiniciar. Los idiomas marcados como Versión preliminar están traducidos automáticamente y aún no se han revisado; el texto de licencia y privacidad se queda en inglés.",
-      "preview": "{{name}} (Versión preliminar)"
+      "preview": "{{name}} (Versión preliminar)",
+      "followRecognition": "Seguir el idioma de reconocimiento"
     },
     "theme": {
       "label": "Tema",
@@ -387,6 +390,19 @@
       "default": "Directorio de datos predeterminado",
       "change": "Cambiar",
       "pickerTitle": "Seleccionar directorio de datos"
+    },
+    "aiReserve": {
+      "invalidUrl": "Introduce una URL de bucle local sin credenciales.",
+      "modelHelp": "Usa el ID que devuelve el servidor de respaldo en su lista de modelos.",
+      "urlHelp": "Para llama.cpp usa la URL base compatible con OpenAI, incluido /v1.",
+      "label": "IA de respaldo para reuniones",
+      "help": "Responde en directo si el modelo principal falla en la comprobación inicial. Un servidor personalizado requiere una URL local sin credenciales. El respaldo en la nube requiere una API principal en la nube.",
+      "model": "ID del modelo de respaldo",
+      "url": "URL del servidor de respaldo"
+    },
+    "requireAi": {
+      "label": "Comprobar el audio y la IA antes de empezar",
+      "description": "NexQ comprueba los dispositivos y la transcripción en línea, y prueba la IA sin incluir el contenido de la reunión."
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "Notas y un briefing que se actualizan mientras hablas.",
       "other_apps": "Deja que Claude, Cursor, Codex y otros lean tus reuniones.",
       "scenarios": "Elige el tipo de reunión y edita sus instrucciones.",
+      "candidate_profile": "Guarda perfiles reutilizables y elige la etapa de la entrevista.",
       "noise_presets": "Adapta NexQ a la sala en la que estás.",
       "confidence": "Marca las palabras de las que la transcripción no está segura.",
       "hotkeys": "Teclas que ejecutan acciones de IA durante una reunión.",
@@ -749,6 +766,32 @@
       "never": "0 % (nunca)",
       "half": "50 %",
       "always": "100 % (siempre)"
+    }
+  },
+  "candidateProfile": {
+    "title": "Perfiles de candidato",
+    "hint": "El perfil activo se incluye en las solicitudes de entrevista al proveedor de IA configurado.",
+    "clear": "Borrar",
+    "name": "Nombre del perfil",
+    "save": "Guardar perfil",
+    "remove": "Eliminar {{name}}",
+    "role": "Puesto objetivo",
+    "seniority": "Nivel",
+    "responseLanguage": "Idioma de respuesta",
+    "technologies": "Tecnologías",
+    "resume": "Datos del currículum",
+    "vacancy": "Vacante o tema de la entrevista",
+    "interviewStage": "Etapa de la entrevista",
+    "stages": {
+      "general": "General",
+      "hr_screening": "Selección de RR. HH.",
+      "java_coding": "Programación en Java",
+      "java_concurrency": "Concurrencia en Java",
+      "algorithms": "Algoritmos",
+      "architecture": "Diseño de sistemas",
+      "experience": "Experiencia",
+      "final_team": "Final / equipo",
+      "offer": "Oferta"
     }
   }
 }

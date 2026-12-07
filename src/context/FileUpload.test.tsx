@@ -78,11 +78,11 @@ describe("adding files to a workspace", () => {
 
   it("Choose files adds what was picked to the open workspace", async () => {
     const b = mockBackend({ load_context_file: resource("p1"), list_workspaces: [ws(), ws({ id: "acme", name: "Acme" })] });
-    picked.paths = ["/p1.pdf", "/skip.exe"];
+    picked.paths = ["/p1.XLSX", "/skip.exe"];
     render(<FileUpload />);
     await userEvent.click(screen.getByRole("button", { name: /Choose files/ }));
     await waitFor(() => expect(b.called("load_context_file")).toHaveLength(1));
-    expect(b.called("load_context_file")[0].args).toMatchObject({ workspaceId: useWorkspaceStore.getState().openId });
+    expect(b.called("load_context_file")[0].args).toMatchObject({ filePath: "/p1.XLSX", workspaceId: useWorkspaceStore.getState().openId });
     expect(await screen.findByRole("status")).toHaveTextContent(/isn't a PDF/);
   });
 });
@@ -116,7 +116,7 @@ describe("file import diagnostic messages", () => {
   });
   it("adds no hint for an error it does not know, or when nothing failed", () => {
     expect(describeAdd(0, 1, 0, "PDF file not found: x.pdf")).toBe("1 couldn't be read.");
-    expect(describeAdd(2, 0, 1, "The PDF parser stopped unexpectedly.")).toBe("1 isn't a PDF, text, Markdown or Word file.");
+    expect(describeAdd(2, 0, 1, "The PDF parser stopped unexpectedly.")).toBe("1 isn't a PDF, text, Markdown, Word or Excel file.");
     expect(describeAdd(1, 0, 0)).toBeNull();
   });
 });

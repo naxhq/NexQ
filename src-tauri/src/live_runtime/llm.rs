@@ -29,6 +29,8 @@ pub struct LlmSlot {
     pub cancel: Arc<CancelToken>,
     /// The scope generation read before the request was built (`NO_GENERATION`: none).
     pub expected: Arc<AtomicU64>,
+    /// A meeting backup is fixed for this slot, including its final pass.
+    pub(crate) fixed_model: Option<ModelLabel>,
 }
 
 /// Makes the model call of one runtime. A new slot (new cancel token) is made
@@ -93,6 +95,7 @@ pub struct AiRunsLlm {
     purpose: AiPurpose,
     meeting_id: String,
     selection: ModelSelection,
+    reserve: Option<(crate::state::MeetingAiReserve, tauri::AppHandle)>,
     cancel: Arc<CancelToken>,
     expected: Arc<AtomicU64>,
     /// The scope's generation now (the AI run service's, for this meeting and purpose).
@@ -111,6 +114,7 @@ impl LlmCall for AiRunsLlm {
             let mut run = AiRunRequest::new(self.purpose, self.selection.clone(), &req.system, &req.user);
             run.max_output = req.max_output_tokens as u64;
             run.cancel = self.cancel.clone();
+            run.meeting_reserve = self.reserve.clone();
             run.session_key = scope.clone().map(|s| SessionKey::plain(s, Tier::Fast));
             // A notes session starts over every 25 runs so its history stays small.
             run.recycle_after = if self.purpose == AiPurpose::Notes { Some(25) } else { None };
@@ -151,12 +155,14 @@ impl LlmCall for AiRunsLlm {
 
 /// Picks the cheapest model for a provider (None = the app's active one).
 pub type CheapestResolver = Arc<dyn Fn(Option<&str>) -> Option<CheapestChoice> + Send + Sync>;
+type ReserveForMeeting = Arc<dyn Fn(&str) -> Option<(crate::state::MeetingAiReserve, tauri::AppHandle)> + Send + Sync>;
 
 /// The app's factory: every call goes through `AiRuns`.
 pub struct AiRunsFactory {
     pub runs: Arc<AiRuns>,
     /// "Automatic" for a provider (None = the app's active one); see `cheapest`.
     pub resolver: CheapestResolver,
+    pub(crate) meeting_reserve: Option<ReserveForMeeting>,
 }
 
 impl AiRunsFactory {
@@ -183,7 +189,21 @@ impl AiRunsFactory {
 
 impl LlmFactory for AiRunsFactory {
     fn make(&self, purpose: AiPurpose, meeting_id: &str, sel: &Selection) -> Result<LlmSlot, String> {
-        let selection = self.selection_of(sel)?;
+        let automatic = sel.provider.as_deref().is_none_or(str::is_empty) && sel.model.as_deref().is_none_or(str::is_empty);
+        let reserve = if automatic && matches!(purpose, AiPurpose::Notes | AiPurpose::Brief) {
+            self.meeting_reserve.as_ref().and_then(|lookup| lookup(meeting_id))
+        } else {
+            None
+        };
+        let selection = match &reserve {
+            Some((route, _)) => ModelSelection::new(route.kind.as_str(), &route.model, None),
+            None => self.selection_of(sel)?,
+        };
+        let fixed_model = reserve.as_ref().map(|_| ModelLabel {
+            provider: selection.provider.clone(),
+            model: selection.model.clone(),
+            label: explicit_label(&selection.provider, &selection.model),
+        });
         let cancel = Arc::new(CancelToken::new());
         let expected = Arc::new(AtomicU64::new(NO_GENERATION));
         let (runs, id) = (self.runs.clone(), meeting_id.to_string());
@@ -194,8 +214,8 @@ impl LlmFactory for AiRunsFactory {
             // end bumps, so every memory run after a meeting looked stale and never ran.)
             _ => 0,
         });
-        let llm = AiRunsLlm { runs: self.runs.clone(), purpose, meeting_id: meeting_id.to_string(), selection, cancel: cancel.clone(), expected: expected.clone(), generation };
-        Ok(LlmSlot { llm: Arc::new(llm), cancel, expected })
+        let llm = AiRunsLlm { runs: self.runs.clone(), purpose, meeting_id: meeting_id.to_string(), selection, reserve, cancel: cancel.clone(), expected: expected.clone(), generation };
+        Ok(LlmSlot { llm: Arc::new(llm), cancel, expected, fixed_model })
     }
 
     fn automatic(&self, provider: Option<&str>) -> Option<CheapestChoice> {
@@ -282,6 +302,9 @@ impl SwapLlm {
     /// Automatic (no provider named) that moved from a local model to an online provider since it was
     /// last dismissed. Looked at whenever the state is built, so it shows before the next run.
     pub fn moved_online(&self) -> Option<(String, String)> {
+        if self.slot.lock().unwrap().fixed_model.is_some() {
+            return None;
+        }
         let sel = self.selection.lock().unwrap().clone();
         if sel.provider.as_deref().is_some_and(|p| !p.is_empty()) {
             return None;
@@ -311,7 +334,8 @@ impl SwapLlm {
     }
 
     pub fn label(&self) -> Option<ModelLabel> {
-        self.factory.label(&self.selection())
+        let fixed_model = self.slot.lock().unwrap().fixed_model.clone();
+        fixed_model.or_else(|| self.factory.label(&self.selection()))
     }
 
     pub fn cancel(&self) {
@@ -345,18 +369,18 @@ impl LlmCall for SwapLlm {
         // model list that landed since the last run applies now, also after errors. A pinned
         // model resolves to itself. Nothing usable means this run stops with the reason, never a fallback.
         let sel = self.selection.lock().unwrap().clone();
-        let key = self.factory.resolved(&sel).map_err(|message| LlmError { kind: LlmErrorKind::Failed, message, code: "no_provider" })?;
         let (llm, cancel) = {
             let mut g = self.slot.lock().unwrap();
             let mut k = self.slot_key.lock().unwrap();
-            if *k != key {
-                let fresh = self
-                    .factory
-                    .make(self.purpose, &self.meeting_id, &sel)
-                    .map_err(|message| LlmError { kind: LlmErrorKind::Failed, message, code: "no_provider" })?;
-                fresh.expected.store(g.expected.load(Ordering::SeqCst), Ordering::SeqCst);
-                *g = fresh;
-                *k = key;
+            if g.fixed_model.is_none() {
+                let no_provider = |message| LlmError { kind: LlmErrorKind::Failed, message, code: "no_provider" };
+                let key = self.factory.resolved(&sel).map_err(no_provider)?;
+                if *k != key {
+                    let fresh = self.factory.make(self.purpose, &self.meeting_id, &sel).map_err(no_provider)?;
+                    fresh.expected.store(g.expected.load(Ordering::SeqCst), Ordering::SeqCst);
+                    *g = fresh;
+                    *k = key;
+                }
             }
             (g.llm.clone(), g.cancel.clone())
         };

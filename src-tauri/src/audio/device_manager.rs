@@ -230,6 +230,16 @@ pub fn test_device(device_id: &str) -> Result<bool, String> {
     Ok(false)
 }
 
+/// Check the requested direction without falling back to the other direction
+/// when both sides use the same OS label (including "default").
+pub fn test_device_direction(device_id: &str, is_input: bool) -> bool {
+    if is_input {
+        find_input_device(device_id).is_ok_and(|device| device.default_input_config().is_ok())
+    } else {
+        find_output_device(device_id).is_ok_and(|device| device.default_output_config().is_ok())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::belongs_in_list;

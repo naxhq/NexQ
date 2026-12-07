@@ -13,6 +13,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
 import { useMeetingStore } from "./meetingStore";
 import { useScenarioStore } from "./scenarioStore";
+import { useConfigStore } from "./configStore";
 
 const boardReview = {
   id: "custom_1",
@@ -26,12 +27,20 @@ const boardReview = {
 
 const calls = new Map<string, Record<string, unknown>>();
 let stopError: unknown;
+let checkError: unknown;
+let reserveError: unknown;
+let outputOk = true;
+const reserve = { provider: "custom", model: "nexq-smoke", base_url: "http://127.0.0.1:4219/v1" } as const;
 
 beforeAll(() => {
   mockWindows("launcher");
   mockIPC((cmd, args) => {
     calls.set(cmd, args as Record<string, unknown>);
     if (cmd === "stop_capture" && stopError) throw stopError;
+    if (cmd === "check_meeting_ai" && checkError) throw checkError;
+    if (cmd === "start_meeting" && reserveError && (args as Record<string, unknown> | undefined)?.aiReserve) throw reserveError;
+    if (cmd === "test_audio_device") return (args as Record<string, unknown> | undefined)?.isInput === true || outputOk;
+    if (cmd === "test_stt_connection") return true;
     return cmd === "start_meeting" ? JSON.stringify({ id: "meeting-1", title: "Standup" }) : [];
   });
 });
@@ -40,12 +49,16 @@ beforeEach(() => {
   calls.clear();
   saved.config = {};
   stopError = undefined;
+  checkError = undefined;
+  reserveError = undefined;
+  outputOk = true;
+  useConfigStore.setState({ requireAiBeforeMeeting: false, meetingAiReserve: null, meetingAudioConfig: null, micDeviceId: null, systemDeviceId: null });
 });
 
-it("keeps the meeting open if the MAI transcript is still draining", async () => {
+it.each(["stt.maiDrainTimeout", "stt.whisperDrainTimeout"])("keeps the meeting open on %s", async (code) => {
   const meetings = useMeetingStore.getState();
   await meetings.startMeetingFlow("Standup", "online", "team_meeting");
-  stopError = { code: "stt.maiDrainTimeout", params: {}, message: "Azure MAI Streaming took too long to finish the last words." };
+  stopError = { code, params: {}, message: "The transcript is still draining." };
   await expect(meetings.endMeetingFlow()).rejects.toThrow("Press End again");
   expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
   expect(calls.has("end_meeting")).toBe(false);
@@ -59,6 +72,72 @@ afterEach(() => {
 });
 
 describe("startMeetingFlow's scenario", () => {
+  it("does not accept a working default input as proof of a working output", async () => {
+    useConfigStore.setState({ requireAiBeforeMeeting: true });
+    outputOk = false;
+    await expect(useMeetingStore.getState().startMeetingFlow()).rejects.toThrow("output");
+    expect(calls.get("test_audio_device")).toEqual({ deviceId: "default", isInput: false });
+    expect(calls.has("check_meeting_ai")).toBe(false);
+    expect(calls.has("start_meeting")).toBe(false);
+  });
+  it("checks required AI before creating a meeting and allows retry", async () => {
+    useConfigStore.setState({ requireAiBeforeMeeting: true });
+    checkError = new Error("model unreachable");
+    const meetings = useMeetingStore.getState();
+    await expect(meetings.startMeetingFlow()).rejects.toThrow("model unreachable");
+    expect(calls.has("start_meeting")).toBe(false);
+    checkError = undefined;
+    calls.clear();
+    await Promise.all([meetings.startMeetingFlow(), meetings.startMeetingFlow()]);
+    expect([...calls.keys()].indexOf("check_meeting_ai")).toBeLessThan([...calls.keys()].indexOf("start_meeting"));
+  });
+
+  it("does not test AI when starting with the default preferences", async () => {
+    useConfigStore.setState({ meetingAiReserve: reserve });
+    await useMeetingStore.getState().startMeetingFlow();
+    expect(calls.has("start_meeting")).toBe(true);
+    expect(calls.has("check_meeting_ai")).toBe(false);
+    expect(calls.get("start_meeting")).not.toHaveProperty("aiReserve");
+  });
+
+  it("uses the configured reserve only after the primary start check fails", async () => {
+    useConfigStore.setState({ requireAiBeforeMeeting: true, meetingAiReserve: reserve });
+    const meetings = useMeetingStore.getState();
+    checkError = new Error("primary unreachable");
+    await meetings.startMeetingFlow();
+    expect(calls.get("start_meeting")).toHaveProperty("aiReserve", reserve);
+    meetings.stopTimer();
+    useMeetingStore.setState({ activeMeeting: null });
+    calls.clear();
+    checkError = undefined;
+    await meetings.startMeetingFlow();
+    expect(calls.get("start_meeting")).not.toHaveProperty("aiReserve");
+  });
+
+  it("does not start capture when the backend refuses the reserve", async () => {
+    useConfigStore.setState({ requireAiBeforeMeeting: true, meetingAiReserve: reserve });
+    checkError = new Error("primary unreachable");
+    reserveError = new Error("backup unreachable");
+    await expect(useMeetingStore.getState().startMeetingFlow()).rejects.toThrow("backup unreachable");
+    expect(useMeetingStore.getState().activeMeeting).toBeNull();
+    expect(calls.has("start_capture")).toBe(false);
+    expect(calls.has("start_capture_per_party")).toBe(false);
+  });
+  it.each(["interview", "team_meeting"] as const)("loads legacy profile data and scopes it for %s", async (scenario) => {
+    saved.config.candidateProfile = { role: "Backend developer" };
+    saved.config.candidateProfiles = [{ id: "p1", name: "Backend", profile: { role: "Backend developer" } }];
+    saved.config.activeCandidateProfileId = "p1";
+    saved.config.activeInterviewStage = "java_concurrency";
+    await useMeetingStore.getState().startMeetingFlow("Demo", "online", scenario);
+    const prompt = String(calls.get("set_active_scenario")?.candidateProfile);
+    expect(prompt.includes("Target role: Backend developer")).toBe(scenario === "interview");
+    expect(prompt.includes("thread safety")).toBe(scenario === "interview");
+    expect(useScenarioStore.getState().candidateProfiles).toMatchObject({
+      activeId: "p1",
+      presets: [{ id: "p1", profile: { role: "Backend developer", resume: "" } }],
+    });
+  });
+
   it("uses a custom scenario's prompts, even one saved by another window", async () => {
     saved.config.customScenarios = [boardReview];
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_1");

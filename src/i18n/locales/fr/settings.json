@@ -99,7 +99,9 @@
       "muteHelp": "Coupe ou rétablit votre microphone pour NexQ. Les autres personnes de l'appel ne sont pas concernées.",
       "notesHelp": "Demande aux notes en direct de se mettre à jour tout de suite, sans attendre.",
       "closePanelsHelp": "Ferme les panneaux ouverts et revient à la transcription.",
-      "settingsHelp": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Si vous la désactivez, les autres applications retrouvent {{keys}}."
+      "settingsHelp": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Si vous la désactivez, les autres applications retrouvent {{keys}}.",
+      "overlayMouse": "Basculer les clics sur la fenêtre flottante",
+      "overlayMouseHelp": "Pendant une réunion, appuyez de nouveau pour interagir avec la fenêtre flottante."
     }
   },
   "retention": {
@@ -307,7 +309,8 @@
       "label": "Langue",
       "description": "La langue des écrans propres à NexQ. L'anglais est la langue par défaut.",
       "help": "Change les textes des écrans de NexQ, tout de suite, sans redémarrage. Les langues marquées Préversion sont traduites automatiquement et pas encore relues ; le texte des licences et de la confidentialité reste en anglais.",
-      "preview": "{{name}} (préversion)"
+      "preview": "{{name}} (préversion)",
+      "followRecognition": "Suivre la langue de reconnaissance"
     },
     "theme": {
       "label": "Thème",
@@ -387,6 +390,19 @@
       "default": "Dossier de données par défaut de l'application",
       "change": "Changer",
       "pickerTitle": "Sélectionner le dossier de données"
+    },
+    "aiReserve": {
+      "invalidUrl": "Saisissez une URL de bouclage sans identifiants.",
+      "modelHelp": "Utilisez l’identifiant renvoyé dans la liste des modèles du serveur de secours.",
+      "urlHelp": "Pour llama.cpp, utilisez l’URL de base compatible OpenAI, avec /v1.",
+      "label": "IA de secours pour les réunions",
+      "help": "Elle répond en direct si le modèle principal échoue à la vérification initiale. Un serveur personnalisé exige une URL locale sans identifiants. Le secours dans le cloud exige une API principale dans le cloud.",
+      "model": "Identifiant du modèle de secours",
+      "url": "URL du serveur de secours"
+    },
+    "requireAi": {
+      "label": "Vérifier l’audio et l’IA avant de démarrer",
+      "description": "NexQ vérifie les appareils audio et la transcription en ligne, puis teste l’IA sans inclure le contenu de la réunion."
     }
   },
   "about": {
@@ -727,6 +743,7 @@
       "live_notes": "Des notes et un briefing qui se mettent à jour pendant que vous parlez.",
       "other_apps": "Laissez Claude, Cursor, Codex et d'autres lire vos réunions.",
       "scenarios": "Choisissez le type de réunion et modifiez ses instructions.",
+      "candidate_profile": "Enregistrez des profils réutilisables et choisissez l’étape de l’entretien.",
       "noise_presets": "Adaptez NexQ à la pièce où vous êtes.",
       "confidence": "Marquez les mots dont la transcription n'est pas sûre.",
       "hotkeys": "Les touches qui lancent les actions IA pendant une réunion.",
@@ -749,6 +766,32 @@
       "never": "0 % (jamais)",
       "half": "50 %",
       "always": "100 % (toujours)"
+    }
+  },
+  "candidateProfile": {
+    "title": "Profils de candidature",
+    "hint": "Le profil actif est inclus dans les requêtes d’entretien envoyées au fournisseur d’IA configuré.",
+    "clear": "Effacer",
+    "name": "Nom du profil",
+    "save": "Enregistrer le profil",
+    "remove": "Supprimer {{name}}",
+    "role": "Poste visé",
+    "seniority": "Niveau",
+    "responseLanguage": "Langue de réponse",
+    "technologies": "Technologies",
+    "resume": "Informations du CV",
+    "vacancy": "Offre ou sujet de l’entretien",
+    "interviewStage": "Étape de l’entretien",
+    "stages": {
+      "general": "Général",
+      "hr_screening": "Présélection RH",
+      "java_coding": "Programmation Java",
+      "java_concurrency": "Concurrence en Java",
+      "algorithms": "Algorithmes",
+      "architecture": "Conception de systèmes",
+      "experience": "Expérience",
+      "final_team": "Final / équipe",
+      "offer": "Offre"
     }
   }
 }

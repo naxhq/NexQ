@@ -38,6 +38,8 @@ In NexQ Settings, select the **Interview** scenario. This configures the AI prom
 
 ### 4. Load Your Resume and Job Description
 
+In **Settings > Candidate profiles**, you can save a compact profile with job details and facts from your resume. Use **Interview stage** to choose the focus for the live Interview scenario. The active profile goes to the AI provider you selected. Include only facts you want to share.
+
 Use Context Intelligence (RAG) to give the AI background about you and the role:
 
 1. Open the [workspace](workspaces.md) you will start the interview in. A workspace just for the job search keeps these files apart from your other meetings

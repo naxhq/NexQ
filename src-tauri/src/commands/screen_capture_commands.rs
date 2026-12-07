@@ -122,6 +122,20 @@ pub struct Timings {
 
 /// The frame as PNG bytes, shrunk so its long edge is at most `max_edge`.
 pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), UserError> {
+    let (img, mut timings) = resize_frame(frame, max_edge)?;
+    let t = Instant::now();
+    let mut out = Cursor::new(Vec::new());
+    PngEncoder::new(&mut out)
+        .write_image(img.as_raw(), img.width(), img.height(), ExtendedColorType::Rgb8)
+        .map_err(|e| {
+            log::warn!("screen capture: PNG encoding failed: {e}");
+            failed()
+        })?;
+    timings.encode = t.elapsed();
+    Ok((out.into_inner(), timings))
+}
+
+fn resize_frame(frame: Frame, max_edge: u32) -> Result<(RgbImage, Timings), UserError> {
     let Frame { width, height, bgra } = frame;
     if width == 0 || height == 0 || bgra.len() != width as usize * height as usize * 4 {
         log::warn!("screen capture: malformed frame {width}x{height}, {} bytes", bgra.len());
@@ -149,16 +163,7 @@ pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), Use
     }
     timings.resize = t.elapsed();
 
-    let t = Instant::now();
-    let mut out = Cursor::new(Vec::new());
-    PngEncoder::new(&mut out)
-        .write_image(img.as_raw(), img.width(), img.height(), ExtendedColorType::Rgb8)
-        .map_err(|e| {
-            log::warn!("screen capture: PNG encoding failed: {e}");
-            failed()
-        })?;
-    timings.encode = t.elapsed();
-    Ok((out.into_inner(), timings))
+    Ok((img, timings))
 }
 
 /// Whether `label` may capture: only the overlay window, and only during a
@@ -208,6 +213,122 @@ pub async fn capture_screen_under_cursor(
         timings.encode
     );
     Ok(tauri::ipc::Response::new(png))
+}
+
+/// Runs Windows OCR on the same permitted frame as the screenshot shortcut.
+/// Sends only the recognized text back to the overlay for local review.
+#[command]
+pub async fn read_screen_text(window: Window, state: State<'_, AppState>) -> Result<String, UserError> {
+    check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst))?;
+    #[cfg(not(windows))]
+    return Err(UserError::new("screen.windowsOnly"));
+    #[cfg(windows)]
+    read_monitor_text().await
+}
+
+#[cfg(windows)]
+async fn read_monitor_text() -> Result<String, UserError> {
+    let started = Instant::now();
+    let (result_tx, result_rx) = tokio::sync::oneshot::channel();
+    // The shared runtime pool can already be in an STA. WinRT OCR needs
+    // a known MTA, so capture and recognize on a fresh native thread.
+    std::thread::Builder::new().name("screen-ocr".into()).spawn(move || {
+        let result = (|| {
+            static OCR: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let _slot = OCR.try_lock().map_err(|_| UserError::busy())?;
+            let frame = platform::grab_under_cursor()?;
+            read_frame_text(frame).map_err(|e| UserError::because("screen.ocrFailed", e))
+        })();
+        let _ = result_tx.send(result);
+    }).map_err(UserError::internal)?;
+    let text = tokio::time::timeout(Duration::from_secs(12), result_rx)
+        .await
+        .map_err(|e| UserError::because("screen.ocrFailed", e))?
+        .map_err(UserError::internal)?
+        .inspect_err(|error| {
+            if error.code != "app.busy" {
+                log::warn!("Screen OCR failed after {:?}: {}", started.elapsed(), error.code);
+            }
+        })?;
+    log::debug!("Screen OCR read {} characters in {:?}", text.chars().count(), started.elapsed());
+    if text.is_empty() {
+        return Err(UserError::new("screen.noText"));
+    }
+    Ok(text)
+}
+
+#[cfg(windows)]
+fn read_frame_text(frame: Frame) -> Result<String, Box<dyn std::error::Error>> {
+    use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
+    use windows::Media::Ocr::OcrEngine;
+    use windows::Storage::Streams::DataWriter;
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+
+    struct Com;
+    impl Drop for Com {
+        fn drop(&mut self) {
+            unsafe { CoUninitialize() };
+        }
+    }
+    // This worker has no UI apartment. Each successful init is
+    // balanced on that same thread, including when a WinRT call fails.
+    unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok()?;
+    let _com = Com;
+    let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
+    let max_edge = OcrEngine::MaxImageDimension()?.min(2560);
+    let (image, _) = resize_frame(frame, max_edge)?;
+    let bytes: Vec<u8> = image.pixels().flat_map(|p| [p[2], p[1], p[0], 255]).collect();
+    let writer = DataWriter::new()?;
+    writer.WriteBytes(&bytes)?;
+    let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
+        &writer.DetachBuffer()?,
+        BitmapPixelFormat::Bgra8,
+        image.width() as i32,
+        image.height() as i32,
+    )?;
+    let lines = engine.RecognizeAsync(&bitmap)?.join()?.Lines()?;
+    let mut text = String::new();
+    for i in 0..lines.Size()? {
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        text.push_str(&lines.GetAt(i)?.Text()?.to_string_lossy());
+    }
+    Ok(text.trim().chars().take(6_000).collect())
+}
+
+#[cfg(all(test, windows))]
+#[test]
+#[ignore = "requires an installed Windows OCR language and NEXQ_OCR_TEST_IMAGE"]
+fn windows_ocr_reads_synthetic_screen_text() {
+    let path = std::env::var_os("NEXQ_OCR_TEST_IMAGE").expect("NEXQ_OCR_TEST_IMAGE");
+    let image = image::open(std::path::Path::new(&path)).unwrap().to_rgba8();
+    let (width, height) = image.dimensions();
+    let mut bgra = image.into_raw();
+    for pixel in bgra.chunks_exact_mut(4) {
+        pixel.swap(0, 2);
+    }
+    let text = read_frame_text(Frame { width, height, bgra }).unwrap();
+    assert!(text.contains("NEXQ OCR TEST"), "unexpected OCR result: {text}");
+}
+
+#[cfg(all(test, windows))]
+#[tokio::test]
+#[ignore = "requires a synthetic fixture visible on the monitor under the pointer"]
+async fn windows_ocr_reads_the_visible_test_window_from_an_sta_caller() {
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+    struct Sta;
+    impl Drop for Sta {
+        fn drop(&mut self) {
+            unsafe { CoUninitialize() };
+        }
+    }
+    // The Tokio test runs on one thread, so the guard uninitializes this STA.
+    unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok().unwrap();
+    let _sta = Sta;
+    let expected = std::env::var("NEXQ_OCR_TEST_TEXT").expect("NEXQ_OCR_TEST_TEXT");
+    let text = read_monitor_text().await.expect("run OCR from an STA caller").to_lowercase();
+    assert!(text.contains(&expected.to_lowercase()), "the visible fixture was not recognized");
 }
 
 #[cfg(windows)]

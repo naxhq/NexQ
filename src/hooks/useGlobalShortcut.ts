@@ -15,7 +15,7 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
-import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
+import { formatShortcut, normalizeAccelerator, OVERLAY_MOUSE_SHORTCUT, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
 import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
@@ -88,6 +88,10 @@ export async function toggleStealthMode(): Promise<void> {
 /** Keys whose registration failure was already announced (once is enough). */
 const announcedCaptureKeys = new Set<string>();
 
+// Keep registration, mouse updates and cleanup ordered through rapid meeting
+// changes and React effect remounts.
+let shortcutQueue = Promise.resolve();
+
 function announceCaptureShortcutFailure(key: string): void {
   if (announcedCaptureKeys.has(key)) return;
   announcedCaptureKeys.add(key);
@@ -95,21 +99,62 @@ function announceCaptureShortcutFailure(key: string): void {
 }
 
 export function useGlobalShortcut() {
+  const configLoaded = useConfigStore((s) => s._loaded);
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
   // A plain string, so the effect below re-runs only when the set really changes.
   const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff.join("|"));
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
+  const overlayMouseShortcut = useConfigStore((s) => s.overlayMouseShortcut);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
+  const overlayMouseEnabled = !globalShortcutsOff.split("|").includes(OVERLAY_MOUSE_SHORTCUT);
+
+  useEffect(() => {
+    if (!configLoaded || !meetingActive || !overlayMouseEnabled) return;
+    const overlay = getCurrentWebviewWindow();
+    if (overlay.label !== "overlay") return;
+    const key = overlayMouseShortcut;
+    let active = true;
+    let registered = false;
+    let ignored = false;
+    shortcutQueue = shortcutQueue.then(async () => {
+      if (!active) return;
+      await register(key, (event) => {
+        if (event.state !== "Pressed") return;
+        shortcutQueue = shortcutQueue.then(async () => {
+          if (!active && !ignored) return;
+          await overlay.setIgnoreCursorEvents(!ignored);
+          ignored = !ignored;
+          showToast(i18n.t(ignored ? "app:shortcuts.overlayMouseOn" : "app:shortcuts.overlayMouseOff"), "info");
+          if (!active && registered) {
+            await unregister(key);
+            registered = false;
+          }
+        }).catch(console.warn);
+      });
+      registered = true;
+    }).catch(console.warn);
+    return () => {
+      active = false;
+      shortcutQueue = shortcutQueue.then(async () => {
+        // Keep the key available to restore interaction if resetting the window fails.
+        if (ignored) {
+          await overlay.setIgnoreCursorEvents(false);
+          ignored = false;
+        }
+        if (registered) await unregister(key);
+      }).catch(console.warn);
+    };
+  }, [configLoaded, meetingActive, overlayMouseEnabled, overlayMouseShortcut]);
 
   // Assist from any app (Space only works while the overlay has focus). Held
   // only during a meeting, by the overlay window, so the key combination
   // stays free for other apps the rest of the time.
   useEffect(() => {
     const key = assistShortcut;
-    if (!meetingActive || !key || getCurrentWebviewWindow().label !== "overlay") return;
-    if (reservedShortcutAction(key) || normalizeAccelerator(key) === normalizeAccelerator(stealthShortcut)) {
+    if (!configLoaded || !meetingActive || !key || getCurrentWebviewWindow().label !== "overlay") return;
+    if (reservedShortcutAction(key) || [stealthShortcut, overlayMouseShortcut].some((other) => normalizeAccelerator(key) === normalizeAccelerator(other))) {
       console.warn(`[useGlobalShortcut] Assist shortcut ${key} collides with another shortcut; not registered`);
       return;
     }
@@ -135,7 +180,7 @@ export function useGlobalShortcut() {
       cancelled = true;
       if (registered) unregister(key).catch(() => {});
     };
-  }, [assistShortcut, stealthShortcut, meetingActive]);
+  }, [configLoaded, assistShortcut, stealthShortcut, meetingActive, overlayMouseShortcut]);
 
   // Capture the screen under the mouse into the Ask box. Held only during a
   // meeting, by the overlay window, and only while the chosen AI can read
@@ -143,11 +188,12 @@ export function useGlobalShortcut() {
   // Assist and Hide from screen share win a collision.
   useEffect(() => {
     const key = captureShortcut;
-    if (!screenCaptureSupported() || !meetingActive || !canReadImages || !key) return;
+    if (!configLoaded || !screenCaptureSupported() || !meetingActive || !canReadImages || !key) return;
     if (getCurrentWebviewWindow().label !== "overlay") return;
     const wanted = normalizeAccelerator(key);
     if (
       reservedShortcutAction(key) ||
+      wanted === normalizeAccelerator(overlayMouseShortcut) ||
       wanted === normalizeAccelerator(stealthShortcut) ||
       wanted === normalizeAccelerator(assistShortcut)
     ) {
@@ -175,36 +221,43 @@ export function useGlobalShortcut() {
       cancelled = true;
       if (registered) unregister(key).catch(() => {});
     };
-  }, [captureShortcut, assistShortcut, stealthShortcut, meetingActive, canReadImages]);
+  }, [configLoaded, captureShortcut, assistShortcut, stealthShortcut, meetingActive, canReadImages, overlayMouseShortcut]);
 
   // Stealth mode shortcut (user-configurable, re-registered when it changes)
   useEffect(() => {
+    if (!configLoaded || getCurrentWebviewWindow().label !== "launcher") return;
     const key = stealthShortcut;
     // Never take over a built-in shortcut (e.g. a binding saved before it was
     // reserved): registering it would unregister that action's handler.
-    if (!key || reservedShortcutAction(key)) {
+    if (!key || reservedShortcutAction(key) || normalizeAccelerator(key) === normalizeAccelerator(overlayMouseShortcut)) {
       if (key) console.warn(`[useGlobalShortcut] Stealth shortcut ${key} collides with a built-in shortcut; not registered`);
       return;
     }
+    let active = true;
     let registered = false;
     (async () => {
       try {
         await unregister(key).catch(() => {});
+        if (!active) return;
         await register(key, (event) => {
-          if (event.state === "Pressed") toggleStealthMode().catch(() => {});
+          if (active && event.state === "Pressed") toggleStealthMode().catch(() => {});
         });
         registered = true;
+        if (!active) unregister(key).catch(() => {});
       } catch (err) {
         console.warn(`Failed to register stealth shortcut ${key}:`, err);
       }
     })();
     return () => {
+      active = false;
       if (registered) unregister(key).catch(() => {});
     };
-  }, [stealthShortcut]);
+  }, [configLoaded, stealthShortcut, overlayMouseShortcut]);
 
   // Global shortcuts (work even when window is not focused)
   useEffect(() => {
+    if (!configLoaded) return;
+    let active = true;
     const shortcuts: string[] = [];
 
     async function registerShortcuts() {
@@ -246,13 +299,15 @@ export function useGlobalShortcut() {
 
       const off = globalShortcutsOff ? globalShortcutsOff.split("|") : [];
       for (const { key, handler } of defs) {
+        if (!active) break;
         // Turned off in Settings > Hotkeys: the key stays with the other apps.
         if (off.includes(key)) continue;
         // The launcher holds these two keys; the overlay gets Settings by event.
         if ((key === "CmdOrCtrl+M" || key === "CmdOrCtrl+,") && !isLauncher) continue;
         try {
           await unregister(key).catch(() => {}); // Clean up stale registration
-          await register(key, handler);
+          if (!active) break;
+          await register(key, (event) => { if (active) handler(event); });
           shortcuts.push(key);
         } catch (err) {
           console.warn(`Failed to register shortcut ${key}:`, err);
@@ -260,14 +315,15 @@ export function useGlobalShortcut() {
       }
     }
 
-    registerShortcuts();
+    shortcutQueue = shortcutQueue.then(registerShortcuts).catch(console.warn);
 
     return () => {
-      shortcuts.forEach((s) => {
-        unregister(s).catch(() => {});
-      });
+      active = false;
+      shortcutQueue = shortcutQueue.then(async () => {
+        await Promise.all(shortcuts.map((key) => unregister(key).catch(() => {})));
+      }).catch(console.warn);
     };
-  }, [globalShortcutsOff]);
+  }, [configLoaded, globalShortcutsOff]);
 
   // Overlay window: the launcher passes on Ctrl+, while the overlay is showing.
   useEffect(() => {

@@ -124,7 +124,13 @@ pub(crate) fn live_session_record_flags(
     let (scenario_prompt, speaker_context) = state
         .active_scenario
         .read()
-        .map(|s| (s.system_prompt.clone(), s.speaker_context.clone()))
+        .map(|s| {
+            let mut prompt = s.system_prompt.clone();
+            if live_id.is_some() {
+                s.append_candidate_profile(&mut prompt);
+            }
+            (prompt, s.speaker_context.clone())
+        })
         .unwrap_or_default();
     // The running meeting's own scope: its workspace, what it borrows, and
     // General when its workspace includes it.
@@ -359,6 +365,13 @@ fn start_session_attempt(
 ) {
     let (epoch, generation) = {
         let state = app.state::<AppState>();
+        if let SessionScope::Live(id) = &key.scope {
+            if state.meeting_ai_reserve.lock().ok().is_some_and(|slot| {
+                slot.as_ref().is_some_and(|(owner, _)| owner == id)
+            }) {
+                return;
+            }
+        }
         (state.meeting_sessions.epoch(&key.scope), state.agent_sessions.generation_for(&key))
     };
     let app = app.clone();
@@ -719,6 +732,7 @@ pub async fn save_meeting_ai_interactions(
 pub async fn start_meeting(
     title: Option<String>,
     workspace_id: Option<String>,
+    ai_reserve: Option<crate::commands::llm_commands::MeetingAiReserveRequest>,
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<String, UserError> {
@@ -729,9 +743,21 @@ pub async fn start_meeting(
         None => UserError::new("meeting.cannotStartFileClosed"),
     })?;
 
+    let reserve = match ai_reserve {
+        Some(request) => Some(crate::commands::llm_commands::prepare_meeting_ai_reserve(&state, request, app.clone()).await?),
+        None => None,
+    };
+    let using_reserve = reserve.is_some();
+
     let db = db
         .lock()
         .map_err(|_| UserError::busy())?;
+
+    // The database lock serializes creation with the flag set below, including
+    // callers in different windows that finished their readiness checks together.
+    if state.meeting_active.load(Ordering::SeqCst) {
+        return Err(UserError::busy());
+    }
 
     let title = title.unwrap_or_else(|| {
         format!(
@@ -777,6 +803,12 @@ pub async fn start_meeting(
         .map(|t| t.timestamp_millis())
         .unwrap_or_else(|_| chrono::Utc::now().timestamp_millis());
     if let Ok(mut live) = state.live_meeting.lock() {
+        if let Ok(mut slot) = state.meeting_ai_reserve.lock() {
+            crate::ai_runs::LiveGate::global().set_meeting_target(reserve.as_ref().map(|route| {
+                crate::ai_runs::LiveTarget::for_provider(&route.kind, route.base_url.as_deref())
+            }));
+            *slot = reserve.map(|route| (meeting.id.clone(), route));
+        }
         *live = Some(LiveMeeting {
             id: meeting.id.clone(),
             start_ms,
@@ -786,7 +818,7 @@ pub async fn start_meeting(
     if let Some(rt) = crate::live_runtime::global() {
         rt.on_meeting_start(&meeting.id);
     }
-    if routing::cli_agent_is_active(&state) {
+    if !using_reserve && routing::cli_agent_is_active(&state) {
         let key = SessionKey::plain(SessionScope::Live(meeting.id.clone()), Tier::Fast);
         start_session_in_background(&app, key, |state| {
             live_session_record(state, Tier::Fast, &[], false)
@@ -869,10 +901,16 @@ pub async fn end_meeting(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<(), UserError> {
-    state.meeting_active.store(false, Ordering::SeqCst);
     if let Ok(mut live) = state.live_meeting.lock() {
-        if live.as_ref().map(|m| m.id == meeting_id).unwrap_or(true) {
+        if live.as_ref().is_some_and(|m| m.id == meeting_id) {
             *live = None;
+            state.meeting_active.store(false, Ordering::SeqCst);
+        }
+        if let Ok(mut slot) = state.meeting_ai_reserve.lock() {
+            if slot.as_ref().is_some_and(|(id, _)| id == &meeting_id) {
+                *slot = None;
+                crate::ai_runs::LiveGate::global().set_meeting_target(None);
+            }
         }
     }
     close_scope_in_background(&state, SessionScope::Live(meeting_id.clone()));

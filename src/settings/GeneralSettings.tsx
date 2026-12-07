@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from "react";
-import { useConfigStore } from "../stores/configStore";
+import { MEETING_RESERVE_LOCAL_PROVIDERS, MEETING_RESERVE_PROVIDERS, meetingReserveUrl, useConfigStore } from "../stores/configStore";
 import { FolderOpen, Sun, Moon, Monitor } from "lucide-react";
 import type { ThemeMode, AutoExportFormat } from "../lib/types";
+import { LLM_LABELS } from "../lib/llmLabels";
 import { normalizeUiLanguage } from "../lib/uiLanguage";
 import { StealthSettings } from "./StealthSettings";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
@@ -30,19 +31,82 @@ export function LanguageSetting() {
         className="w-52"
         value={normalizeUiLanguage(uiLanguage)}
         onChange={(code) => setUiLanguage(normalizeUiLanguage(code))}
-        options={LANGUAGES.map((l) => ({ value: l.code, label: l.preview ? t("general.language.preview", { name: l.name }) : l.name }))}
+        options={[
+          { value: "auto", label: t("general.language.followRecognition") },
+          ...LANGUAGES.map((l) => ({ value: l.code, label: l.preview ? t("general.language.preview", { name: l.name }) : l.name })),
+        ]}
       />
     </SettingRow>
   );
 }
 
 const EXPORT_FORMATS: AutoExportFormat[] = ["markdown", "srt", "vtt", "json"];
+const RESERVE_INPUT = "w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20";
+
+function MeetingAiReserveSettings() {
+  const t = useT("settings");
+  const reserve = useConfigStore((s) => s.meetingAiReserve);
+  const setReserve = useConfigStore((s) => s.setMeetingAiReserve);
+  return (
+    <>
+      <SettingRow label={t("general.aiReserve.label")} help={{ body: t("general.aiReserve.help"), defaultValue: t("common:off") }}>
+        <Select
+          label={t("general.aiReserve.label")}
+          className="w-52"
+          value={reserve?.provider ?? "off"}
+          onChange={(value) => {
+            const provider = MEETING_RESERVE_PROVIDERS.find((option) => option === value);
+            setReserve(provider ? { provider, model: "" } : null);
+          }}
+          options={[
+            { value: "off", label: t("common:off") },
+            ...MEETING_RESERVE_PROVIDERS.map((provider) => ({ value: provider, label: LLM_LABELS[provider] })),
+          ]}
+        />
+      </SettingRow>
+      {reserve && (
+        <SettingRow label={t("general.aiReserve.model")} help={{ body: t("general.aiReserve.modelHelp") }} layout="stacked">
+          {({ controlId }) => (
+            <input id={controlId} key={`${reserve.provider}/${reserve.model}`}
+              defaultValue={reserve.model} className={RESERVE_INPUT} spellCheck={false}
+              onBlur={(e) => {
+                if (e.target.value.trim() !== reserve.model) setReserve({ ...reserve, model: e.target.value });
+              }}
+            />
+          )}
+        </SettingRow>
+      )}
+      {reserve && MEETING_RESERVE_LOCAL_PROVIDERS.includes(reserve.provider) && (
+        <SettingRow label={t("general.aiReserve.url")} help={{ body: t("general.aiReserve.urlHelp") }} layout="stacked">
+          {({ controlId }) => (
+            <input id={controlId} key={reserve.base_url} defaultValue={reserve.base_url}
+              placeholder="http://127.0.0.1:8080/v1" className={RESERVE_INPUT} spellCheck={false} autoComplete="off"
+              onChange={(e) => e.currentTarget.setCustomValidity("")}
+              onBlur={(e) => {
+                const text = e.currentTarget.value.trim();
+                const endpoint = meetingReserveUrl(text);
+                if (text && !endpoint) {
+                  e.currentTarget.setCustomValidity(t("general.aiReserve.invalidUrl"));
+                  e.currentTarget.reportValidity();
+                  return;
+                }
+                if (endpoint !== reserve.base_url) setReserve({ ...reserve, base_url: endpoint });
+              }}
+            />
+          )}
+        </SettingRow>
+      )}
+    </>
+  );
+}
 
 export function GeneralSettings() {
   const t = useT("settings");
   const theme = useConfigStore((s) => s.theme);
   const setTheme = useConfigStore((s) => s.setTheme);
   const autoSummary = useConfigStore((s) => s.autoSummary);
+  const requireAiBeforeMeeting = useConfigStore((s) => s.requireAiBeforeMeeting);
+  const setRequireAiBeforeMeeting = useConfigStore((s) => s.setRequireAiBeforeMeeting);
   const setAutoSummary = useConfigStore((s) => s.setAutoSummary);
   const aiTitles = useConfigStore((s) => s.aiTitles);
   const setAiTitles = useConfigStore((s) => s.setAiTitles);
@@ -123,6 +187,10 @@ export function GeneralSettings() {
       <NetworkSettings />
 
       <SettingsSection title={t("general.behavior.title")}>
+        <SettingRow label={t("general.requireAi.label")} help={{ body: t("general.requireAi.description"), defaultValue: t("common:off") }}>
+          <Switch checked={requireAiBeforeMeeting} onChange={setRequireAiBeforeMeeting} aria-label={t("general.requireAi.label")} />
+        </SettingRow>
+        {requireAiBeforeMeeting && <MeetingAiReserveSettings />}
         <SettingRow
           label={t("general.autoSummary.label")}
           description={t("general.autoSummary.description")}
