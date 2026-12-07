@@ -1,56 +1,97 @@
 {
-  "shortcut": {
-    "reset": "Réinitialiser",
-    "pressKeys": "Appuyez sur les touches…",
-    "recordingLabel": "Appuyez sur le nouveau raccourci, ou sur Esc pour annuler",
-    "changeLabel": "Changer le raccourci clavier, actuellement {{keys}}",
-    "alreadyUsed": "{{keys}} est déjà utilisé par « {{action}} »",
-    "set": "Raccourci défini sur {{keys}}"
-  },
   "hotkeys": {
-    "title": "Raccourcis clavier",
-    "description": "Ces touches lancent les actions IA pendant une réunion lorsqu'une fenêtre NexQ est active. Cliquez sur un raccourci, puis appuyez sur la nouvelle touche. Esc annule.",
+    "search": {
+      "placeholder": "Rechercher par action ou touche",
+      "aria": "Rechercher des raccourcis",
+      "help": "Saisissez une partie du nom d'une action ou d'une touche, comme \"signet\" ou \"ctrl+m\", pour réduire la liste."
+    },
+    "empty": {
+      "title": "Aucun raccourci ne correspond à « {{query}} »",
+      "body": "Essayez le nom d'une action, comme signet, ou une touche, comme Ctrl+M.",
+      "clear": "Effacer la recherche"
+    },
     "reset": {
-      "label": "Rétablir les valeurs par défaut",
-      "aria": "Rétablir tous les raccourcis clavier par défaut",
-      "help": "Remet les six touches d'action sur leurs touches d'origine. Les raccourcis de la section Général ne changent pas."
+      "all": "Tout réinitialiser",
+      "allAria": "Réinitialiser tous les raccourcis à leurs valeurs par défaut",
+      "allHelp": "Remet chaque raccourci sur sa touche d'origine. Les interrupteurs qui rendent une touche aux autres applications ne changent pas.",
+      "row": "Réinitialiser {{action}} sur {{keys}}",
+      "rowTip": "Revenir à {{keys}}"
+    },
+    "groups": {
+      "meetings": {
+        "title": "Réunions",
+        "description": "Démarrer, terminer et marquer une réunion."
+      },
+      "windows": {
+        "title": "Fenêtres et affichage",
+        "description": "Passer d'une fenêtre de NexQ aux paramètres."
+      },
+      "ai": {
+        "title": "IA et Demander",
+        "description": "Lancer une action IA, depuis NexQ ou depuis n'importe quelle application."
+      },
+      "privacy": {
+        "title": "Confidentialité",
+        "description": "Garder NexQ hors du partage d'écran."
+      },
+      "panels": {
+        "title": "Panneaux de l'overlay",
+        "description": "Ouvrir et fermer des panneaux dans l'overlay de réunion."
+      }
+    },
+    "scope": {
+      "anyApp": "Toute application",
+      "overlay": "Overlay",
+      "meetingWindow": "Fenêtre de réunion",
+      "inApp": "Dans NexQ"
     },
     "badKey": "Cette touche ne peut pas être utilisée. Essayez une lettre, un chiffre, Space, une touche F ou une flèche.",
+    "needsModifier": "Une touche valable dans toutes les applications doit être combinée avec Ctrl, Alt, Cmd ou Win. Essayez Ctrl+Shift et une lettre.",
+    "overlayKey": "Cette touche agit seule : utilisez une lettre ou un chiffre, sans Ctrl, Alt ni Shift.",
     "alreadyUsed": "{{keys}} est déjà utilisé par « {{action}} »",
+    "osRefused": "{{keys}} est déjà utilisé par une autre application. Essayez une autre touche.",
     "nowIs": "{{action}} : {{keys}}",
     "resetDone": "Raccourcis clavier rétablis par défaut",
     "pressFor": "Appuyez sur une touche pour {{action}}. Esc annule.",
     "pressKey": "Appuyez sur une touche…",
     "changeFor": "Changer le raccourci clavier de {{action}}, actuellement {{keys}}",
     "cancel": "Annuler",
-    "footer": "Les modifications sont enregistrées automatiquement. Les touches d'action ne se déclenchent pas pendant que vous saisissez du texte. Une touche marquée « toute application » est retirée aux autres applications tant que NexQ s'exécute. Désactivez-la pour la leur rendre.",
-    "names": {
-      "mode_assist": "Aider",
-      "mode_say": "Dire",
-      "mode_shorten": "Raccourcir",
-      "mode_followup": "Suivi",
-      "mode_recap": "Récapitulatif",
-      "mode_ask": "Demander",
-      "assistAnyApp": "Aider depuis n'importe quelle application",
-      "capture": "Capturer l'écran dans Demander",
-      "stealth": "Masquer lors du partage d'écran",
-      "settings": "Ouvrir les paramètres",
-      "bookmark": "Ajouter un signet",
-      "stats": "Statistiques des intervenants",
-      "bookmarks": "Panneau des signets",
-      "mute": "Couper le son",
-      "notes": "Mettre à jour les notes maintenant",
-      "closePanels": "Fermer les panneaux ouverts"
+    "switchAria": "{{action}} : fonctionne dans toutes les applications",
+    "locked": "Échap ferme toujours les panneaux ouverts. Cette touche ne peut pas être modifiée.",
+    "lockedAria": "{{action}} : {{keys}}, fixe",
+    "link": {
+      "change": "Modifier dans Raccourcis clavier",
+      "aria": "Modifier {{action}} dans Raccourcis clavier, actuellement {{keys}}"
     },
-    "where": {
-      "bookmark": "overlay, en réunion",
-      "stats": "overlay, en réunion",
-      "bookmarks": "overlay, en réunion",
-      "mute": "overlay, en réunion",
-      "notes": "fenêtre de réunion",
-      "closePanels": "overlay"
+    "capture": {
+      "noImages": "Désactivé : cette IA ne peut pas lire les images. Utilisez Claude (abonnement) ou OpenCode."
     },
+    "footer": "Les modifications sont enregistrées immédiatement. Les touches de NexQ et de l'overlay ne se déclenchent pas pendant que vous tapez dans un champ de texte. Une touche marquée « Toute application » est retirée à toutes les autres applications tant que NexQ tourne : désactivez son interrupteur pour la rendre. Si une autre application détient déjà une touche, NexQ vous le signale.",
     "actions": {
+      "startEnd": {
+        "description": "Démarrer une réunion ou terminer celle en cours.",
+        "help": "Démarre une réunion, ou termine celle en cours, depuis n'importe quelle application. Si vous la désactivez, les autres applications retrouvent {{keys}}."
+      },
+      "bookmark": {
+        "description": "Marquer ce moment de la réunion.",
+        "help": "Marque ce moment de la réunion pour le retrouver plus tard."
+      },
+      "mute": {
+        "description": "Couper ou rétablir votre micro.",
+        "help": "Coupe ou rétablit votre microphone pour NexQ. Les autres personnes de l'appel ne sont pas concernées."
+      },
+      "notes": {
+        "description": "Actualiser les notes en direct maintenant.",
+        "help": "Demande aux notes en direct de se mettre à jour tout de suite, sans attendre."
+      },
+      "switchView": {
+        "description": "Basculer entre l'overlay et le tableau de bord.",
+        "help": "Passe du petit overlay de réunion à la fenêtre complète. Si vous la désactivez, les autres applications retrouvent {{keys}}, qui met par exemple le texte en gras dans Word."
+      },
+      "settings": {
+        "description": "Ouvrir ou fermer les paramètres.",
+        "help": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Si vous la désactivez, les autres applications retrouvent {{keys}}."
+      },
       "mode_assist": {
         "description": "Répondre à ce qui vient d'être dit.",
         "help": "Demande à l'IA la réponse qui convient à la conversation en cours. Fonctionne lorsqu'une fenêtre NexQ est active."
@@ -74,32 +115,30 @@
       "mode_ask": {
         "description": "Saisir votre propre question.",
         "help": "Ouvre la zone Demander pour saisir une question destinée à l'IA. Enter l'envoie."
+      },
+      "assistAnyApp": {
+        "description": "Pendant une réunion, demande une réponse sans passer à NexQ. Space ne fonctionne que dans l'overlay.",
+        "help": "Demande une réponse à l'IA pendant qu'une autre application est au premier plan, pour ne jamais changer de fenêtre en pleine conversation."
+      },
+      "capture": {
+        "description": "Pendant une réunion, joint l'écran où se trouve la souris à la zone Demander. Vous l'envoyez vous-même.",
+        "help": "Prend une capture de l'écran où se trouve la souris et la place dans la zone Demander. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer."
+      },
+      "stealth": {
+        "description": "Afficher ou masquer NexQ dans le partage d'écran et les enregistrements.",
+        "help": "La touche qui active et désactive Masquer lors du partage d'écran depuis n'importe quelle application. Choisissez-en une qu'aucun autre programme n'utilise."
+      },
+      "stats": {
+        "description": "Afficher qui a parlé et combien.",
+        "help": "Affiche qui a parlé, et combien, jusqu'ici."
+      },
+      "bookmarks": {
+        "description": "Ouvrir la liste de vos moments marqués.",
+        "help": "Ouvre la liste des moments que vous avez marqués."
+      },
+      "closePanels": {
+        "description": "Fermer tous les panneaux ouverts."
       }
-    },
-    "other": {
-      "title": "Autres raccourcis",
-      "description": "Ces touches sont définies ailleurs ou fixes. Elles sont listées à titre d'information.",
-      "fixedHelp": "Touche fixe, qui ne peut pas être modifiée ici.",
-      "assistAnyApp": "Aider depuis n'importe quelle application (à changer dans Général)",
-      "assistAnyAppHelp": "Demande une réponse sans passer à NexQ. À changer dans Général, sous Masquer lors du partage d'écran.",
-      "capture": "Capturer l'écran dans Demander (à changer dans Général)",
-      "captureHelp": "Joint l'écran où se trouve la souris à la zone Demander. À changer dans Général.",
-      "stealth": "Masquer lors du partage d'écran (à changer dans Général)",
-      "stealthHelp": "Affiche ou masque NexQ dans le partage d'écran et les enregistrements, depuis n'importe quelle application. À changer dans Général.",
-      "startEnd": "Démarrer / terminer la réunion (toute application)",
-      "startEndHelp": "Démarre une réunion, ou termine celle en cours, depuis n'importe quelle application. Si vous la désactivez, les autres applications retrouvent {{keys}}.",
-      "switchView": "Basculer entre l'overlay et le tableau de bord (toute application)",
-      "switchViewHelp": "Passe du petit overlay de réunion à la fenêtre complète. Si vous la désactivez, les autres applications retrouvent {{keys}}, qui met par exemple le texte en gras dans Word.",
-      "settings": "Ouvrir les paramètres (toute application)",
-      "switchAria": "{{keys}} dans toutes les applications",
-      "where": "{{action}} ({{where}})",
-      "bookmarkHelp": "Marque ce moment de la réunion pour le retrouver plus tard.",
-      "statsHelp": "Affiche qui a parlé, et combien, jusqu'ici.",
-      "bookmarksHelp": "Ouvre la liste des moments que vous avez marqués.",
-      "muteHelp": "Coupe ou rétablit votre microphone pour NexQ. Les autres personnes de l'appel ne sont pas concernées.",
-      "notesHelp": "Demande aux notes en direct de se mettre à jour tout de suite, sans attendre.",
-      "closePanelsHelp": "Ferme les panneaux ouverts et revient à la transcription.",
-      "settingsHelp": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Si vous la désactivez, les autres applications retrouvent {{keys}}."
     }
   },
   "retention": {
@@ -141,11 +180,6 @@
     }
   },
   "stealth": {
-    "names": {
-      "assist": "Aider",
-      "capture": "Capturer l'écran dans Demander",
-      "stealth": "Masquer lors du partage d'écran"
-    },
     "toggleFailed": "Impossible de changer la visibilité dans le partage d'écran : {{error}}",
     "hide": {
       "label": "Masquer lors du partage d'écran",
@@ -157,22 +191,6 @@
       "label": "Garder NexQ au premier plan",
       "description": "NexQ reste au-dessus de vos autres applications, pour que vous puissiez consulter une autre application sans perdre la fenêtre de la réunion. Désactivé, d'autres applications peuvent couvrir NexQ.",
       "help": "Par défaut, seule la fenêtre de la réunion en cours reste au premier plan. Si vous le désactivez, aucune fenêtre de NexQ ne le fait ; si vous le réactivez, le tableau de bord reste aussi au premier plan."
-    },
-    "shortcut": {
-      "label": "Raccourci clavier",
-      "description": "Fonctionne depuis n'importe quelle application. Aussi dans le menu de la zone de notification et l'overlay de réunion.",
-      "help": "La touche qui active et désactive Masquer lors du partage d'écran depuis n'importe quelle application. Choisissez-en une qu'aucun autre programme n'utilise."
-    },
-    "assist": {
-      "label": "Aider depuis n'importe quelle application",
-      "description": "Pendant une réunion, demande une réponse sans passer à NexQ. Space ne fonctionne que dans l'overlay.",
-      "help": "Demande une réponse à l'IA pendant qu'une autre application est au premier plan, pour ne jamais changer de fenêtre en pleine conversation."
-    },
-    "capture": {
-      "label": "Capturer l'écran dans Demander",
-      "description": "Pendant une réunion, joint l'écran où se trouve la souris à la zone Demander. Vous l'envoyez vous-même.",
-      "noImages": "Désactivé : cette IA ne peut pas lire les images. Utilisez Claude (abonnement) ou OpenCode.",
-      "help": "Prend une capture de l'écran où se trouve la souris et la place dans la zone Demander. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer."
     }
   },
   "network": {
@@ -729,7 +747,7 @@
       "scenarios": "Choisissez le type de réunion et modifiez ses instructions.",
       "noise_presets": "Adaptez NexQ à la pièce où vous êtes.",
       "confidence": "Marquez les mots dont la transcription n'est pas sûre.",
-      "hotkeys": "Les touches qui lancent les actions IA pendant une réunion.",
+      "hotkeys": "Tous les raccourcis clavier au même endroit : changez une touche, rendez une touche globale ou recherchez.",
       "general": "Apparence, confidentialité, stockage et comportement au quotidien.",
       "about": "Version, mises à jour et aide."
     }

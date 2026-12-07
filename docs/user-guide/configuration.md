@@ -414,11 +414,14 @@ A higher threshold marks more words. The setting only changes the transcript dis
 
 ![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
 
-Settings > Hotkeys lists the in-meeting keys and the other shortcuts NexQ uses.
+Settings > Hotkeys is one list of every shortcut NexQ has, grouped by what it does (Meetings, Windows and view, AI and Ask, Privacy, Overlay panels) with a search box and a **Reset all** button. Every key can be changed except `Escape`, which always closes the open panels.
 
-- **Rebindable here** -- Assist (`Space`) and the five action keys: What to Say (`1`), Shorten (`2`), Follow-Up (`3`), Recap (`4`) and Ask Question (`5`). Click a binding and press the new key. Reset to Defaults brings the originals back
-- **Fixed** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), and in the overlay `Escape`, `B`, `S`, `K`, `M` and `N` (update the live notes). These are listed in the editor but can't be changed. Ctrl+M, Ctrl+B and Ctrl+, work in every app while NexQ runs; each has a switch that turns it off and gives the key back to other apps (Ctrl+B is bold in Word, for example)
-- **Changed in General** -- Assist from any app, Capture screen into Ask and Hide from screen share. Their keys are set in Settings > General and shown in Hotkeys for reference
+- **In NexQ** -- Assist (`Space`) and the five action keys: What to Say (`1`), Shorten (`2`), Follow-Up (`3`), Recap (`4`) and Ask Question (`5`). Click a key and press the new one; a small reset button on the row brings the original back
+- **Any app** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), `Ctrl+Shift+H` (hide from screen share), `Ctrl+Shift+Space` (Assist from any app) and `Ctrl+Shift+S` (capture the screen into Ask). They work in every app while NexQ runs and need Ctrl, Alt or Cmd/Win with another key. Each has a switch that turns it off and gives the key back to other apps (Ctrl+B is bold in Word, for example)
+- **Overlay keys** -- `B` (bookmark), `S` (speaker stats), `K` (bookmarks panel), `M` (mute) and `N` (update the live notes): one letter or number, pressed on its own during a meeting
+- **Also in General** -- Hide from screen share, Assist from any app and Capture screen into Ask show their key in Settings > General with a **Change in Hotkeys** link that opens this page at that row
+
+A key can belong to one action only: if you choose one that is taken, NexQ names the action that has it. If another program already holds a key for Any app, NexQ says so and you pick another.
 
 See [Keyboard Shortcuts](keyboard-shortcuts.md) for the full reference and what each key does.
 

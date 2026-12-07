@@ -69,6 +69,7 @@ export function acceleratorFromEvent(
   else if (/^Digit[0-9]$/.test(e.code)) key = e.code.slice(5);
   else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.code)) key = e.code;
   else if (e.code === "Space") key = "Space";
+  else if (e.code === "Comma") key = ","; // "CmdOrCtrl+," is the Settings key and must be recordable again
   else return null;
   parts.push(key);
   return parts.join("+");
@@ -107,24 +108,26 @@ export function normalizeAccelerator(accelerator: string, mac = isMacPlatform())
 }
 
 /**
- * Shortcuts NexQ already uses (global: Ctrl+M, Ctrl+B, Ctrl+,; in-window:
- * Ctrl+Shift+L dev log, Ctrl+Shift+D demo). A user binding must not take one.
+ * Keys NexQ keeps for itself that a user binding must not take: in-window
+ * Ctrl+Shift+L (dev log), Ctrl+Shift+D (demo) and the launcher's workspace
+ * keys. The keys a person can change are checked against their bindings
+ * instead (lib/shortcuts.ts).
  */
 export const RESERVED_SHORTCUTS: Record<string, string> = {
-  get "CmdOrCtrl+M"() {
-    return i18n.t("app:reservedShortcuts.startEnd");
-  },
-  get "CmdOrCtrl+B"() {
-    return i18n.t("app:reservedShortcuts.switchView");
-  },
-  get "CmdOrCtrl+,"() {
-    return i18n.t("app:reservedShortcuts.openSettings");
-  },
   get "CmdOrCtrl+Shift+L"() {
     return i18n.t("app:reservedShortcuts.devLog");
   },
   get "CmdOrCtrl+Shift+D"() {
     return i18n.t("app:reservedShortcuts.demoMode");
+  },
+  get "CmdOrCtrl+Shift+O"() {
+    return i18n.t("app:reservedShortcuts.workspaceSwitcher");
+  },
+  get "CmdOrCtrl+Shift+N"() {
+    return i18n.t("app:reservedShortcuts.workspaceCreate");
+  },
+  get "CmdOrCtrl+Shift+Y"() {
+    return i18n.t("app:reservedShortcuts.workspaceLibrary");
   },
 };
 

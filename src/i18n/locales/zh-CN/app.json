@@ -228,7 +228,7 @@
     "stealthOn": "已对屏幕共享隐藏",
     "stealthOff": "屏幕共享中可见",
     "stealthFailed": "无法更改屏幕共享可见性：{{error}}",
-    "captureKeyTaken": "{{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。"
+    "keyTaken": "{{key}} 已被其他应用占用，因此“{{action}}”已关闭。请在“设置 > 快捷键”中选择其他按键。"
   },
   "modelDownload": {
     "unknownError": "未知错误",
@@ -408,11 +408,11 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "开始 / 结束会议",
-    "switchView": "在悬浮窗和仪表板之间切换",
-    "openSettings": "打开设置",
     "devLog": "开发日志",
-    "demoMode": "演示模式"
+    "demoMode": "演示模式",
+    "workspaceSwitcher": "切换工作区",
+    "workspaceCreate": "新建工作区",
+    "workspaceLibrary": "显示资料库"
   },
   "requestJson": {
     "notValid": "不是有效的 JSON：{{reason}}",
@@ -420,7 +420,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "不能使用该按键",
-    "keyOf": "“{{action}}”的按键",
     "names": {
       "mode_assist": "协助",
       "mode_say": "说什么",
@@ -428,20 +427,18 @@
       "mode_followup": "追问",
       "mode_recap": "回顾",
       "mode_ask": "提问",
+      "startEnd": "开始 / 结束会议",
+      "switchView": "在悬浮窗和仪表板之间切换",
+      "settings": "打开设置",
+      "assistAnyApp": "在任意应用中协助",
+      "capture": "把屏幕截图放入提问框",
+      "stealth": "共享屏幕时隐藏",
       "bookmark": "添加书签",
       "stats": "说话人统计",
       "bookmarks": "书签面板",
       "mute": "静音",
       "notes": "立即更新笔记",
       "closePanels": "关闭已打开的面板"
-    },
-    "where": {
-      "bookmark": "悬浮窗，会议中",
-      "stats": "悬浮窗，会议中",
-      "bookmarks": "悬浮窗，会议中",
-      "mute": "悬浮窗，会议中",
-      "notes": "会议窗口",
-      "closePanels": "悬浮窗"
     },
     "editing": {
       "copy": "复制",

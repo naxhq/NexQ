@@ -298,7 +298,7 @@ describe("capture screen shortcut", () => {
     registerFailure.key = "CmdOrCtrl+Shift+S";
     const { overlay, useConfigStore } = await overlayWithProvider("claude_cli");
     const { useToastStore } = await import("../stores/toastStore");
-    const toasts = () => useToastStore.getState().toasts.filter((t) => t.message.includes("Settings > General"));
+    const toasts = () => useToastStore.getState().toasts.filter((t) => t.message.includes("Settings > Hotkeys"));
 
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
     await waitFor(() => expect(toasts()).toHaveLength(1));
@@ -492,15 +492,69 @@ it("a system-wide key turned off in Settings is left to other apps, and comes ba
   const { useConfigStore } = await import("../stores/configStore");
   const { useMeetingStore } = await import("../stores/meetingStore");
   stores.push(useMeetingStore);
-  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["CmdOrCtrl+B"] });
+  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["switchView"] });
   renderHook(() => useGlobalShortcut());
   await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
   expect(shortcuts.has("CmdOrCtrl+M")).toBe(true);
   expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
 
-  act(() => useConfigStore.getState().setGlobalShortcutOn("CmdOrCtrl+B", true));
+  act(() => useConfigStore.getState().setGlobalShortcutOn("switchView", true));
   await waitFor(() => expect(shortcuts.has("CmdOrCtrl+B")).toBe(true));
-  act(() => useConfigStore.getState().setGlobalShortcutOn("CmdOrCtrl+M", false));
+  act(() => useConfigStore.getState().setGlobalShortcutOn("startEnd", false));
   await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(false));
   expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
+});
+
+describe("a system-wide key changed in Settings > Hotkeys", () => {
+  async function launcherWithStore() {
+    vi.resetModules();
+    vi.doMock("@tauri-apps/api/webviewWindow", () => ({
+      getCurrentWebviewWindow: () => ({ label: "launcher" }),
+      WebviewWindow: { getByLabel: async () => null },
+    }));
+    const { useGlobalShortcut } = await import("./useGlobalShortcut");
+    const { useConfigStore } = await import("../stores/configStore");
+    const { useMeetingStore } = await import("../stores/meetingStore");
+    stores.push(useMeetingStore);
+    useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null });
+    renderHook(() => useGlobalShortcut());
+    return useConfigStore;
+  }
+
+  it("is registered at once and the old key is given back", async () => {
+    const config = await launcherWithStore();
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(true));
+    const press = shortcuts.get("CmdOrCtrl+M");
+
+    act(() => config.getState().setShortcut("startEnd", "CmdOrCtrl+Shift+M"));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+M")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+M")).toBe(false);
+    expect(shortcuts.get("CmdOrCtrl+Shift+M")).not.toBe(press);
+
+    // Settings is untouched, and so is the key of the other built-ins.
+    expect(shortcuts.has("CmdOrCtrl+,")).toBe(true);
+    expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
+
+    // And back to the default.
+    act(() => config.getState().resetShortcuts());
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+Shift+M")).toBe(false);
+  });
+
+  it("tells the user once, naming the action and Hotkeys, when the OS refuses the key", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    registerFailure.key = "CmdOrCtrl+Shift+M";
+    const config = await launcherWithStore();
+    const { useToastStore } = await import("../stores/toastStore");
+    useToastStore.setState({ toasts: [] });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(true));
+
+    act(() => config.getState().setShortcut("startEnd", "CmdOrCtrl+Shift+M"));
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    const toast = useToastStore.getState().toasts[0];
+    expect(toast.message).toContain("Start / end meeting");
+    expect(toast.message).toContain("Ctrl+Shift+M");
+    expect(toast.message).toContain("Settings > Hotkeys");
+    expect(toast.type).toBe("warning");
+  });
 });

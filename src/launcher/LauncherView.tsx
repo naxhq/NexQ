@@ -1,5 +1,5 @@
 import { Suspense, useState, useCallback, useEffect, useRef } from "react";
-import { formatShortcut } from "../lib/shortcutLabel";
+import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
@@ -54,6 +54,7 @@ export function LauncherView() {
   const database = useWorkspaceStore((s) => s.database);
 
   const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
+  const settingsKeys = useShortcutLabel("settings");
   const [isStarting, setIsStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   // A start error describes the setup it failed with: changing the audio setup makes it stale.
@@ -175,11 +176,11 @@ export function LauncherView() {
             <>
               <LauncherStealthButton />
               <LauncherKeepOnTopButton />
-              <Tooltip content={<KeyActionTip name={t("view.settingsName")} shortcut={formatShortcut("CmdOrCtrl+,")} effect={t("help.settings")} />}>
+              <Tooltip content={<KeyActionTip name={t("view.settingsName")} shortcut={settingsKeys} effect={t("help.settings")} />}>
                 <button
                   onClick={() => setCurrentView("settings")}
                   className="cursor-pointer rounded-lg p-2 text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground ui-focus ui-r-lg"
-                  aria-label={t("view.settings", { shortcut: formatShortcut("CmdOrCtrl+,") })}
+                  aria-label={t("view.settings", { shortcut: settingsKeys })}
                 >
                   <Settings className="h-4 w-4" aria-hidden="true" />
                 </button>

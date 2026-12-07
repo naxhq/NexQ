@@ -238,7 +238,7 @@
     "stealthOn": "Oculto no compartilhamento de tela",
     "stealthOff": "Visível no compartilhamento de tela",
     "stealthFailed": "Não foi possível alterar a visibilidade no compartilhamento de tela: {{error}}",
-    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral."
+    "keyTaken": "{{key}} está em uso por outro aplicativo, então \"{{action}}\" está desativado. Escolha outra tecla em Configurações > Atalhos."
   },
   "modelDownload": {
     "unknownError": "Erro desconhecido",
@@ -428,11 +428,11 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "Iniciar / encerrar reunião",
-    "switchView": "Alternar entre sobreposição e painel",
-    "openSettings": "Abrir configurações",
     "devLog": "Log de desenvolvimento",
-    "demoMode": "Modo de demonstração"
+    "demoMode": "Modo de demonstração",
+    "workspaceSwitcher": "Alternar espaço de trabalho",
+    "workspaceCreate": "Novo espaço de trabalho",
+    "workspaceLibrary": "Mostrar a Biblioteca"
   },
   "requestJson": {
     "notValid": "JSON inválido: {{reason}}",
@@ -440,7 +440,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "Essa tecla não pode ser usada",
-    "keyOf": "Tecla de {{action}}",
     "names": {
       "mode_assist": "Ajudar",
       "mode_say": "Dizer",
@@ -448,20 +447,18 @@
       "mode_followup": "Acompanhamento",
       "mode_recap": "Recapitulação",
       "mode_ask": "Perguntar",
+      "startEnd": "Iniciar / encerrar reunião",
+      "switchView": "Alternar entre sobreposição e painel",
+      "settings": "Abrir configurações",
+      "assistAnyApp": "Ajuda de qualquer aplicativo",
+      "capture": "Capturar a tela para Perguntar",
+      "stealth": "Ocultar no compartilhamento de tela",
       "bookmark": "Adicionar marcador",
       "stats": "Estatísticas de falantes",
       "bookmarks": "Painel de marcadores",
       "mute": "Silenciar",
       "notes": "Atualizar notas agora",
       "closePanels": "Fechar painéis abertos"
-    },
-    "where": {
-      "bookmark": "sobreposição, em uma reunião",
-      "stats": "sobreposição, em uma reunião",
-      "bookmarks": "sobreposição, em uma reunião",
-      "mute": "sobreposição, em uma reunião",
-      "notes": "janela da reunião",
-      "closePanels": "sobreposição"
     },
     "editing": {
       "copy": "Copiar",

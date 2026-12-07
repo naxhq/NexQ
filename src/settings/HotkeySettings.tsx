@@ -1,199 +1,255 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RotateCcw, Search, X } from "lucide-react";
 import { useConfigStore } from "../stores/configStore";
-import { Switch } from "../ui/Switch";
 import { showToast } from "../stores/toastStore";
-import type { HotkeyConfig } from "../lib/types";
-import {
-  DEFAULT_HOTKEYS,
-  HOTKEY_ACTIONS,
-  OVERLAY_SINGLE_KEYS,
-  hotkeyConflict,
-  hotkeyFromEvent,
-} from "../lib/hotkeys";
-import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
-import { RotateCcw } from "lucide-react";
+import { providerReadsImages } from "../lib/imageAttachments";
 import { useT } from "../i18n";
-import { Button, SettingRow, Tooltip } from "../ui";
+import { screenCaptureSupported } from "../lib/shortcutLabel";
+import { osAcceptsKey } from "../lib/globalKeyProbe";
+import {
+  SHORTCUT_DEFS,
+  SHORTCUT_GROUPS,
+  bindingFor,
+  defaultKeyFor,
+  isGlobalAction,
+  matchesQuery,
+  recordKey,
+  shortcutAvailable,
+  shortcutConflict,
+  shortcutDef,
+  shortcutLabelOf,
+  type ShortcutBindings,
+  type ShortcutDef,
+  type ShortcutId,
+} from "../lib/shortcuts";
+import { Button, EmptyState, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
+import { ShortcutRow } from "./ShortcutRow";
 
 const MODIFIER_CODES = /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/;
 
-/** The words for an in-app action: its catalog text, or the name the code gives it. */
-function useActionName() {
-  const t = useT("settings");
-  return (id: string, fallback: string) => t(`hotkeys.names.${id}`, { defaultValue: fallback });
-}
-
+/**
+ * Settings > Hotkeys: every shortcut of NexQ in one list, grouped by what it does. Click a key to record a
+ * new one (Esc cancels, Tab leaves, modifiers wait); one conflict check covers system-wide, in-app and
+ * overlay keys. Search finds an action by name or by its key.
+ */
 export function HotkeySettings() {
   const t = useT("settings");
-  const name = useActionName();
+  const tApp = useT("app");
   const hotkeys = useConfigStore((s) => s.hotkeys);
-  const setHotkeys = useConfigStore((s) => s.setHotkeys);
-  const assistShortcut = useConfigStore((s) => s.assistShortcut);
-  const captureShortcut = useConfigStore((s) => s.captureShortcut);
-  const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  const appShortcuts = useConfigStore((s) => s.appShortcuts);
+  const stealth = useConfigStore((s) => s.stealthShortcut);
+  const assist = useConfigStore((s) => s.assistShortcut);
+  const capture = useConfigStore((s) => s.captureShortcut);
   const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff);
+  const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
+  const setShortcut = useConfigStore((s) => s.setShortcut);
+  const resetShortcuts = useConfigStore((s) => s.resetShortcuts);
   const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
-  // No capture shortcut where capturing isn't supported: don't list it or treat its key as taken.
+  // No capture shortcut where capturing isn't supported: its row and its key don't exist.
   const captureSupported = screenCaptureSupported();
 
-  const [editingKey, setEditingKey] = useState<keyof HotkeyConfig | null>(null);
+  const [editingId, setEditingId] = useState<ShortcutId | null>(null);
+  const [query, setQuery] = useState("");
 
-  const actionLabel = useCallback(
-    (id: string) => name(id, HOTKEY_ACTIONS.find((a) => a.id === id)?.label ?? id),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t],
+  const bindings: ShortcutBindings = useMemo(
+    () => ({ hotkeys, app: appShortcuts, stealth, assist, capture }),
+    [hotkeys, appShortcuts, stealth, assist, capture],
   );
+  const name = useCallback((id: ShortcutId) => tApp(`hotkeys.names.${id}`), [tApp]);
+  const keyText = useCallback((id: ShortcutId, key: string) => shortcutLabelOf(shortcutDef(id).kind, key), []);
 
-  // When a row is clicked for rebinding, listen for the next key combo
+  // When a key is clicked for rebinding, listen for the next key combo.
   useEffect(() => {
-    if (!editingKey) return;
-    const label = actionLabel(editingKey);
+    if (!editingId) return;
+    const id = editingId;
+    const def = shortcutDef(id);
+    let finished = false;
 
     const handler = (e: KeyboardEvent) => {
-      // Tab can't be a hotkey and must keep moving focus: stop recording, leave the key alone.
+      // Tab can't be a shortcut and must keep moving focus: stop recording, leave the key alone.
       if (e.code === "Tab") {
-        setEditingKey(null);
+        setEditingId(null);
         return;
       }
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat) return; // a held key (e.g. the Enter that opened this) is not a choice
       if (e.code === "Escape") {
-        setEditingKey(null);
+        setEditingId(null);
         return;
       }
       if (MODIFIER_CODES.test(e.code)) return; // keep waiting for the real key
+      if (finished) return;
 
-      const combo = hotkeyFromEvent(e);
-      if (!combo) {
-        showToast(t("hotkeys.badKey"), "error");
+      const recorded = recordKey(def.kind, e);
+      if ("error" in recorded) {
+        showToast(t(`hotkeys.${recorded.error}`), "error");
         return;
       }
-      const taken = hotkeyConflict(combo, editingKey, hotkeys, {
-        [assistShortcut]: t("hotkeys.names.assistAnyApp"),
-        ...(captureSupported ? { [captureShortcut]: t("hotkeys.names.capture") } : {}),
-        [stealthShortcut]: t("hotkeys.names.stealth"),
-      });
+      const combo = recorded.key;
+      if (combo === bindingFor(id, bindings)) {
+        setEditingId(null); // the same key again: nothing to change
+        return;
+      }
+      const taken = shortcutConflict(combo, id, bindings, undefined, captureSupported);
       if (taken) {
         // Keep listening: the current binding stays as it is.
-        showToast(t("hotkeys.alreadyUsed", { keys: combo, action: taken }), "error");
+        showToast(t("hotkeys.alreadyUsed", { keys: keyText(id, combo), action: taken }), "error");
         return;
       }
-      setHotkeys({ ...hotkeys, [editingKey]: combo });
-      setEditingKey(null);
-      showToast(t("hotkeys.nowIs", { action: label, keys: combo }), "success");
+      finished = true;
+      void (async () => {
+        // A system-wide key is also asked of the OS: another app may already hold it.
+        if (def.kind === "global" && !(await osAcceptsKey(combo))) {
+          finished = false;
+          showToast(t("hotkeys.osRefused", { keys: keyText(id, combo) }), "error");
+          return;
+        }
+        setShortcut(id, combo);
+        setEditingId(null);
+        showToast(t("hotkeys.nowIs", { action: name(id), keys: keyText(id, combo) }), "success");
+      })();
     };
 
     window.addEventListener("keydown", handler, { capture: true });
     return () => window.removeEventListener("keydown", handler, { capture: true });
-  }, [editingKey, hotkeys, setHotkeys, assistShortcut, captureShortcut, captureSupported, stealthShortcut, t, actionLabel]);
+  }, [editingId, bindings, setShortcut, t, name, keyText, captureSupported]);
 
-  const handleResetDefaults = useCallback(() => {
-    setHotkeys(DEFAULT_HOTKEYS);
-    setEditingKey(null);
+  const defs = useMemo(() => SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, captureSupported)), [captureSupported]);
+  const anyChanged = defs.some((d) => d.kind !== "fixed" && bindingFor(d.id, bindings) !== defaultKeyFor(d.id));
+
+  const visible = useMemo(() => {
+    const matches = (d: ShortcutDef) =>
+      matchesQuery(query, [
+        name(d.id),
+        keyText(d.id, bindingFor(d.id, bindings)),
+        bindingFor(d.id, bindings),
+        t(`hotkeys.scope.${d.scope}`),
+        t(`hotkeys.groups.${d.group}.title`),
+      ]);
+    return defs.filter(matches);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defs, query, bindings, t]);
+
+  const handleResetAll = useCallback(() => {
+    setEditingId(null);
+    resetShortcuts();
     showToast(t("hotkeys.resetDone"), "info");
-  }, [setHotkeys, t]);
+  }, [resetShortcuts, t]);
 
-  // `global`: a system-wide key NexQ takes from every app, so it has a switch to give it back.
-  const fixed: ReadonlyArray<{ id: string; keys: string; action: string; help: string; global?: string }> = [
-    { id: "assistAnyApp", keys: formatShortcut(assistShortcut), action: t("hotkeys.other.assistAnyApp"), help: t("hotkeys.other.assistAnyAppHelp") },
-    ...(captureSupported
-      ? [{ id: "capture", keys: formatShortcut(captureShortcut), action: t("hotkeys.other.capture"), help: t("hotkeys.other.captureHelp") }]
-      : []),
-    { id: "stealth", keys: formatShortcut(stealthShortcut), action: t("hotkeys.other.stealth"), help: t("hotkeys.other.stealthHelp") },
-    { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("hotkeys.other.startEnd"), help: t("hotkeys.other.startEndHelp", { keys: formatShortcut("CmdOrCtrl+M") }), global: "CmdOrCtrl+M" },
-    { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: t("hotkeys.other.switchView"), help: t("hotkeys.other.switchViewHelp", { keys: formatShortcut("CmdOrCtrl+B") }), global: "CmdOrCtrl+B" },
-    { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: t("hotkeys.other.settings"), help: t("hotkeys.other.settingsHelp", { keys: formatShortcut("CmdOrCtrl+,") }), global: "CmdOrCtrl+," },
-    ...OVERLAY_SINGLE_KEYS.map((k) => ({
-      id: k.id,
-      keys: k.key,
-      action: t("hotkeys.other.where", { action: name(k.id, k.label), where: t(`hotkeys.where.${k.id}`, { defaultValue: k.where }) }),
-      help: t(`hotkeys.other.${k.id}Help`, { defaultValue: "" }),
-    })),
-  ];
+  const helpFor = (d: ShortcutDef) => {
+    if (d.kind === "fixed") return null;
+    const key = bindingFor(d.id, bindings);
+    return t(`hotkeys.actions.${d.id}.help`, { keys: keyText(d.id, key), default: keyText(d.id, defaultKeyFor(d.id)) });
+  };
 
   return (
-    <div className="space-y-6">
-      <SettingsSection
-        title={t("hotkeys.title")}
-        description={t("hotkeys.description")}
-        action={
-          <Tooltip content={t("hotkeys.reset.help")}>
-            <Button size="sm" onClick={handleResetDefaults} aria-label={t("hotkeys.reset.aria")}>
+    <div className="hotkeys-page space-y-4">
+      {/* Announces the recording state to screen readers (the region exists before its text changes). */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {editingId ? t("hotkeys.pressFor", { action: name(editingId) }) : ""}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Tooltip content={t("hotkeys.search.help")}>
+        <div className="relative w-full max-w-[26rem] min-w-[14rem] flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <input
+            type="text"
+            role="searchbox"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setEditingId(null)}
+            placeholder={t("hotkeys.search.placeholder")}
+            aria-label={t("hotkeys.search.aria")}
+            className="ui-body ui-focus h-8 w-full rounded-lg border border-border/40 bg-background/50 pl-8 pr-8 text-foreground placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label={t("hotkeys.empty.clear")}
+              className="ui-focus absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          )}
+        </div>
+        </Tooltip>
+        <Tooltip content={t("hotkeys.reset.allHelp")}>
+          <span className="inline-flex">
+            <Button size="sm" onClick={handleResetAll} disabled={!anyChanged} aria-label={t("hotkeys.reset.allAria")}>
               <RotateCcw className="h-3 w-3" aria-hidden />
-              {t("hotkeys.reset.label")}
+              {t("hotkeys.reset.all")}
             </Button>
-          </Tooltip>
-        }
-      >
-        {/* Announces the recording state to screen readers (the region exists before its text changes). */}
-        <p role="status" aria-live="polite" className="sr-only">
-          {editingKey ? t("hotkeys.pressFor", { action: actionLabel(editingKey) }) : ""}
-        </p>
+          </span>
+        </Tooltip>
+      </div>
 
-        {HOTKEY_ACTIONS.map(({ id: action }) => {
-          const isEditing = editingKey === action;
-          const binding = hotkeys[action] || DEFAULT_HOTKEYS[action];
-          const label = actionLabel(action);
-          return (
-            <SettingRow
-              key={action}
-              label={label}
-              description={t(`hotkeys.actions.${action}.description`)}
-              help={{ body: t(`hotkeys.actions.${action}.help`), defaultValue: DEFAULT_HOTKEYS[action] }}
-            >
-              <span className="inline-flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingKey(action)}
-                  aria-label={t("hotkeys.changeFor", { action: label, keys: binding })}
-                  className="ui-focus cursor-pointer rounded-lg"
-                >
-                  {isEditing ? (
-                    <span className="block animate-pulse rounded-lg bg-primary/20 px-2.5 py-1 font-mono text-primary">{t("hotkeys.pressKey")}</span>
-                  ) : (
-                    <kbd className="block rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs text-foreground">{binding}</kbd>
-                  )}
-                </button>
-                {isEditing && (
-                  <Button size="sm" variant="ghost" onClick={() => setEditingKey(null)}>
-                    {t("hotkeys.cancel")}
-                  </Button>
-                )}
-              </span>
-            </SettingRow>
-          );
-        })}
-      </SettingsSection>
+      {visible.length === 0 ? (
+        <EmptyState
+          title={t("hotkeys.empty.title", { query: query.trim() })}
+          body={t("hotkeys.empty.body")}
+          action={
+            <Button size="sm" onClick={() => setQuery("")}>
+              {t("hotkeys.empty.clear")}
+            </Button>
+          }
+        />
+      ) : (
+        // Groups flow into as many columns as the width allows (34rem or more each).
+        <div className="gap-x-6 [column-width:34rem]">
+          {SHORTCUT_GROUPS.map((group) => {
+            const rows = visible.filter((d) => d.group === group);
+            if (rows.length === 0) return null;
+            return (
+              <SettingsSection
+                key={group}
+                title={t(`hotkeys.groups.${group}.title`)}
+                description={t(`hotkeys.groups.${group}.description`)}
+                className="mb-6 break-inside-avoid"
+              >
+                {rows.map((d) => {
+                  const value = bindingFor(d.id, bindings);
+                  return (
+                    <ShortcutRow
+                      key={d.id}
+                      def={d}
+                      name={name(d.id)}
+                      description={t(`hotkeys.actions.${d.id}.description`)}
+                      help={helpFor(d)}
+                      note={d.id === "capture" && !canReadImages ? t("hotkeys.capture.noImages") : undefined}
+                      scopeLabel={t(`hotkeys.scope.${d.scope}`)}
+                      value={value}
+                      defaultValue={defaultKeyFor(d.id)}
+                      recording={editingId === d.id}
+                      on={!(isGlobalAction(d.id) && globalShortcutsOff.includes(d.id))}
+                      onRecord={() => setEditingId(d.id)}
+                      onCancel={() => setEditingId(null)}
+                      onReset={() => resetOne(d.id)}
+                      onSwitch={(on) => isGlobalAction(d.id) && setGlobalShortcutOn(d.id, on)}
+                    />
+                  );
+                })}
+              </SettingsSection>
+            );
+          })}
+        </div>
+      )}
 
-      <SettingsSection title={t("hotkeys.other.title")} description={t("hotkeys.other.description")}>
-        {fixed.map(({ id, keys, action, help, global }) => {
-          const on = !global || !globalShortcutsOff.includes(global);
-          return (
-            <SettingRow
-              key={id}
-              label={action}
-              help={{ body: help || t("hotkeys.other.fixedHelp") }}
-              // A key that is off is struck through: it no longer belongs to NexQ.
-              className={on ? undefined : "[&_label]:text-muted-foreground [&_label]:line-through"}
-            >
-              <span className="inline-flex items-center gap-3">
-                <kbd className={`rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs ${on ? "text-foreground" : "text-muted-foreground line-through"}`}>{keys}</kbd>
-                {global && (
-                  <Tooltip content={help}>
-                    <span className="inline-flex">
-                      <Switch checked={on} onChange={(v) => setGlobalShortcutOn(global, v)} aria-label={t("hotkeys.other.switchAria", { keys })} />
-                    </span>
-                  </Tooltip>
-                )}
-              </span>
-            </SettingRow>
-          );
-        })}
-      </SettingsSection>
-
-      <p className="ui-meta text-muted-foreground/70">{t("hotkeys.footer")}</p>
+      <p className="ui-meta max-w-[70ch] text-muted-foreground/80">{t("hotkeys.footer")}</p>
     </div>
   );
+
+  /** One key back to its default, refused (and said so) when another action has it by now. */
+  function resetOne(id: ShortcutId) {
+    const fallback = defaultKeyFor(id);
+    const taken = shortcutConflict(fallback, id, bindings, undefined, captureSupported);
+    if (taken) {
+      showToast(t("hotkeys.alreadyUsed", { keys: keyText(id, fallback), action: taken }), "error");
+      return;
+    }
+    setShortcut(id, fallback);
+  }
 }

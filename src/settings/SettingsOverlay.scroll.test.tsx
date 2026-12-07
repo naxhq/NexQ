@@ -23,7 +23,7 @@ vi.mock("./SpeakersPeopleSettings", () => ({
 }));
 
 import { SettingsOverlay } from "./SettingsOverlay";
-import { openSettingsTab } from "./settingsNav";
+import { hotkeyRowId, openSettingsTab } from "./settingsNav";
 import { useMeetingStore } from "../stores/meetingStore";
 
 const scrollIntoView = vi.fn();
@@ -92,6 +92,18 @@ describe.each([
     act(() => openSettingsTab("speakers", "settings-people-section"));
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
     expect(scrollIntoView.mock.contexts[1]).toBe(document.getElementById("settings-people-section"));
+  });
+
+  it("a General link opens Hotkeys at that action's row, centred and lit for a moment", () => {
+    render(<SettingsOverlay isModal={isModal} />);
+    act(() => openSettingsTab("hotkeys", hotkeyRowId("stealth")));
+    const row = document.getElementById(hotkeyRowId("stealth"));
+    expect(row).not.toBeNull();
+    expect(screen.getByRole("tab", { name: "Hotkeys" }).getAttribute("aria-selected")).toBe("true");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(row);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+    expect(row!.classList.contains("ui-anchor-flash")).toBe(true);
   });
 
   it("ignores a tab that does not exist", () => {

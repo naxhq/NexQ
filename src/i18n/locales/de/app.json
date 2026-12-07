@@ -233,7 +233,7 @@
     "stealthOn": "Bei Bildschirmfreigabe ausgeblendet",
     "stealthOff": "Bei Bildschirmfreigabe sichtbar",
     "stealthFailed": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden: {{error}}",
-    "captureKeyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste."
+    "keyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „{{action}}“ aus. Wählen Sie unter Einstellungen > Hotkeys eine andere Taste."
   },
   "modelDownload": {
     "unknownError": "Unbekannter Fehler",
@@ -418,11 +418,11 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "Meeting starten / beenden",
-    "switchView": "Zwischen Overlay und Dashboard wechseln",
-    "openSettings": "Einstellungen öffnen",
     "devLog": "Dev-Protokoll",
-    "demoMode": "Demomodus"
+    "demoMode": "Demomodus",
+    "workspaceSwitcher": "Arbeitsbereich wechseln",
+    "workspaceCreate": "Neuer Arbeitsbereich",
+    "workspaceLibrary": "Bibliothek anzeigen"
   },
   "requestJson": {
     "notValid": "Kein gültiges JSON: {{reason}}",
@@ -430,7 +430,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "Diese Taste kann nicht verwendet werden",
-    "keyOf": "Taste für {{action}}",
     "names": {
       "mode_assist": "Helfen",
       "mode_say": "Sagen",
@@ -438,20 +437,18 @@
       "mode_followup": "Nachfragen",
       "mode_recap": "Rückblick",
       "mode_ask": "Fragen",
+      "startEnd": "Meeting starten / beenden",
+      "switchView": "Zwischen Overlay und Dashboard wechseln",
+      "settings": "Einstellungen öffnen",
+      "assistAnyApp": "Aus jeder App helfen",
+      "capture": "Bildschirm in Fragen aufnehmen",
+      "stealth": "Bei Bildschirmfreigabe ausblenden",
       "bookmark": "Lesezeichen hinzufügen",
       "stats": "Sprecherstatistik",
       "bookmarks": "Lesezeichenbereich",
       "mute": "Stummschalten",
       "notes": "Notizen jetzt aktualisieren",
       "closePanels": "Geöffnete Bereiche schließen"
-    },
-    "where": {
-      "bookmark": "Overlay, in einem Meeting",
-      "stats": "Overlay, in einem Meeting",
-      "bookmarks": "Overlay, in einem Meeting",
-      "mute": "Overlay, in einem Meeting",
-      "notes": "Meeting-Fenster",
-      "closePanels": "Overlay"
     },
     "editing": {
       "copy": "Kopieren",

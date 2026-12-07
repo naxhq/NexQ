@@ -1,12 +1,21 @@
 # Keyboard Shortcuts
 
-NexQ has two levels of keyboard shortcuts: **global shortcuts** that work even when the app is not focused, and **meeting shortcuts** that work during an active meeting when the NexQ window is focused.
+NexQ has three kinds of keyboard shortcut: **global shortcuts** that work even when the app is not focused, **meeting shortcuts** that work during an active meeting when the NexQ window is focused, and single **overlay keys** for the panels of the meeting overlay. Every one of them can be changed in Settings > Hotkeys (Escape, which closes the open panels, is the one exception). The keys in the tables below are the defaults.
 
 ## Hotkey Configuration
 
 ![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
 
-Settings > Hotkeys lets you change the meeting keys below (Assist and the five actions). Click a binding and press the new key; Reset to Defaults brings back `Space` and `1` to `5`. The three Ctrl+Shift shortcuts in the Global table are changed in Settings > General, and Ctrl+M, Ctrl+B and Ctrl+, can't be changed, but each has a switch that turns it off so other apps get the key back.
+Settings > Hotkeys is one list of every shortcut, grouped by what it does: Meetings, Windows and view, AI and Ask, Privacy and Overlay panels. Each row has the action, a short description, a label for where the key works (Any app, Overlay, Meeting window or In NexQ) and the key itself. The search box at the top finds an action by its name or by its key, such as `ctrl+m`.
+
+- **Change a key**: click it and press the new one. `Esc` cancels, and `Tab` leaves without changing anything. The change takes effect at once and is saved.
+- **Reset**: a row that is not on its default key has a small reset button. **Reset all** in the header puts every key back (the switches below stay as they are).
+- **Where a key works**: a key for **Any app** needs Ctrl, Alt or Cmd/Win held with another key, for example `Ctrl+Shift+H`. A key for **In NexQ** is one key, with or without modifiers. An **Overlay** key is a single letter or number, pressed on its own.
+- **One conflict check**: a key can only belong to one action. If you pick one that is taken, NexQ says which action has it and keeps the old key. Keys NexQ keeps for itself (Ctrl+C and the other editing keys, `Ctrl+Shift+L` for the Dev Log, and the workspace keys below) can't be used.
+- **Another app has the key**: if the system refuses a key for Any app because another program already holds it, NexQ tells you and you can pick a different one. If that happens later, when NexQ starts, a notice names the action that is off.
+- **Switches**: each Any app key has a switch. Turn it off to give the key back to other apps while NexQ runs; the action still works from the menus and buttons.
+
+The hide from screen share, Assist from any app and capture rows in Settings > General show their key and a **Change in Hotkeys** link: it opens this page at that row and lights it up for a moment.
 
 ## Global Shortcuts
 
@@ -17,9 +26,9 @@ These shortcuts are registered system-wide and work regardless of which applicat
 | `Ctrl+M` | Start / End Meeting | Starts a new meeting if none is active; ends the current meeting if one is running |
 | `Ctrl+B` | Switch between overlay and dashboard | Switches between the launcher (dashboard) and the overlay (meeting) window. With no meeting running, it brings the dashboard back. In a NexQ text editor, such as the talking points editor, it makes the selection bold instead |
 | `Ctrl+,` | Open / Close Settings | Toggles the settings panel |
-| `Ctrl+Shift+H` | Hide from screen share | Turns stealth mode on or off. Change it in Settings > General |
-| `Ctrl+Shift+Space` | Assist from any app | During a meeting, generates AI Assist without switching to NexQ. Stops an automatic answer that's running. Change it in Settings > General |
-| `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, attaches a picture of the screen your mouse is on to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps. Change it in Settings > General |
+| `Ctrl+Shift+H` | Hide from screen share | Turns stealth mode on or off |
+| `Ctrl+Shift+Space` | Assist from any app | During a meeting, generates AI Assist without switching to NexQ. Stops an automatic answer that's running |
+| `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, attaches a picture of the screen your mouse is on to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps |
 
 ## Meeting Shortcuts
 
@@ -34,7 +43,7 @@ These shortcuts work when a meeting is active and the NexQ window (launcher or o
 | `4` | Recap | Provides a recap of the conversation so far |
 | `5` | Ask Question | Opens the free-form question input for custom AI queries |
 
-These overlay keys are fixed (they can't be rebound in Settings > Hotkeys) and need a running meeting. They work only as bare keys (no Ctrl, Alt, Meta or Shift held). Only `Escape` also works while typing in an input.
+These overlay keys need a running meeting. They work only as bare keys (no Ctrl, Alt, Meta or Shift held), and each can be changed to another single letter or number in Settings > Hotkeys. `Escape` is fixed, and is the only one that also works while typing in an input.
 
 | Shortcut | Action |
 |----------|--------|
@@ -45,7 +54,7 @@ These overlay keys are fixed (they can't be rebound in Settings > Hotkeys) and n
 | `N` | Update the live notes now (when live notes are on and not already updating) |
 | `Escape` | Clear the transcript lines you picked; with none picked, put away the panels you opened on the fly (speaker stats, bookmarks, AI Call Log, developer log) |
 
-`Ctrl+Shift+L` shows or hides the Dev Log panel.
+`Ctrl+Shift+L` shows or hides the Dev Log panel. It is one of the keys NexQ keeps for itself, along with the workspace keys below, so no action can take it.
 
 With transcript lines picked (hover a line and click its circle, or `Ctrl`-click it; `Shift`-click for a range), the Assist, What to Say and Follow-Up keys ask about those lines instead of the whole conversation, and `5` opens the question box of the selection bar. See [Ask about lines you pick](interview-copilot.md#ask-about-lines-you-pick).
 

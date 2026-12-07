@@ -228,7 +228,7 @@
     "stealthOn": "画面共有で非表示中",
     "stealthOff": "画面共有で表示中",
     "stealthFailed": "画面共有での表示を変更できませんでした：{{error}}",
-    "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。"
+    "keyTaken": "{{key}}は別のアプリで使用されているため、「{{action}}」はオフです。設定の「ホットキー」で別のキーを選択してください。"
   },
   "modelDownload": {
     "unknownError": "不明なエラー",
@@ -408,11 +408,11 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "会議の開始 / 終了",
-    "switchView": "オーバーレイとダッシュボードの切り替え",
-    "openSettings": "設定を開く",
     "devLog": "開発ログ",
-    "demoMode": "デモモード"
+    "demoMode": "デモモード",
+    "workspaceSwitcher": "ワークスペースの切り替え",
+    "workspaceCreate": "新しいワークスペース",
+    "workspaceLibrary": "ライブラリを表示"
   },
   "requestJson": {
     "notValid": "有効なJSONではありません：{{reason}}",
@@ -420,7 +420,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "そのキーは使用できません",
-    "keyOf": "{{action}}のキー",
     "names": {
       "mode_assist": "アシスト",
       "mode_say": "発言案",
@@ -428,20 +427,18 @@
       "mode_followup": "追加質問",
       "mode_recap": "振り返り",
       "mode_ask": "質問する",
+      "startEnd": "会議の開始 / 終了",
+      "switchView": "オーバーレイとダッシュボードの切り替え",
+      "settings": "設定を開く",
+      "assistAnyApp": "どのアプリからでもアシスト",
+      "capture": "画面をキャプチャして質問に追加",
+      "stealth": "画面共有で非表示",
       "bookmark": "ブックマークを追加",
       "stats": "話者の統計",
       "bookmarks": "ブックマークのパネル",
       "mute": "ミュート",
       "notes": "ノートを今すぐ更新",
       "closePanels": "開いているパネルを閉じる"
-    },
-    "where": {
-      "bookmark": "オーバーレイ（会議中）",
-      "stats": "オーバーレイ（会議中）",
-      "bookmarks": "オーバーレイ（会議中）",
-      "mute": "オーバーレイ（会議中）",
-      "notes": "会議ウィンドウ",
-      "closePanels": "オーバーレイ"
     },
     "editing": {
       "copy": "コピー",

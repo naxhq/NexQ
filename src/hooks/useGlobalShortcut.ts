@@ -15,7 +15,8 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
-import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
+import { normalizeAccelerator, screenCaptureSupported } from "../lib/shortcutLabel";
+import { shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
 import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
@@ -85,189 +86,138 @@ export async function toggleStealthMode(): Promise<void> {
   }
 }
 
-/** Keys whose registration failure was already announced (once is enough). */
-const announcedCaptureKeys = new Set<string>();
+/** Keys whose registration failure was already announced in this window (once per action and key is enough). */
+const announcedKeys = new Set<string>();
 
-function announceCaptureShortcutFailure(key: string): void {
-  if (announcedCaptureKeys.has(key)) return;
-  announcedCaptureKeys.add(key);
-  showToast(i18n.t("app:shortcuts.captureKeyTaken", { key: formatShortcut(key) }), "warning");
+function announceKeyTaken(id: GlobalActionId, key: string): void {
+  const mark = `${id}|${key}`;
+  if (announcedKeys.has(mark)) return;
+  announcedKeys.add(mark);
+  showToast(i18n.t("app:shortcuts.keyTaken", { key: shortcutLabelOf("global", key), action: shortcutName(id) }), "warning");
+}
+
+/** Do two system-wide keys come to the same accelerator on this platform? */
+function sameAccelerator(a: string, b: string): boolean {
+  return !!a && !!b && normalizeAccelerator(a) === normalizeAccelerator(b);
+}
+
+/** The key presses of a system-wide shortcut (a held key repeats Pressed, the release is ignored). */
+type PressHandler = (key: string) => void;
+
+function pressStartEnd(): void {
+  toggleMeetingFromShortcut().catch(() => {});
+}
+
+function pressSettings(): void {
+  toggleSettingsFromShortcut().catch(() => {});
+}
+
+function pressSwitchView(key: string): void {
+  // In a NexQ editor Ctrl+B is bold: while the switch key is that chord, the global key hands it over.
+  if (sameAccelerator(key, "CmdOrCtrl+B") && forwardChordToEditor("b")) return;
+  (async () => {
+    const target = switchShortcutTarget(await isOverlayVisible(), !!useMeetingStore.getState().activeMeeting);
+    if (target === "launcher") await showLauncherWindow();
+    else await showMeetingOverlay();
+  })().catch(() => {});
+}
+
+function pressStealth(): void {
+  toggleStealthMode().catch(() => {});
+}
+
+function pressAssist(): void {
+  const visible = useAIActionsStore.getState().configs.actions["Assist"]?.visible !== false;
+  if (visible && !askAboutSelection("Assist")) runYourAction("Assist").catch(() => {});
+}
+
+function pressCapture(): void {
+  captureScreenIntoAsk().catch(() => {});
+}
+
+/**
+ * Holds one system-wide key while `active`. A changed key is registered at once and the old one given
+ * back (unregister, then register). If the OS refuses the new key (another app has it) the person is told
+ * once, with the name of the action, and the key stays free. Survives a restart because the key is saved.
+ */
+function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler): void {
+  useEffect(() => {
+    if (!active || !key) return;
+    let registered = false;
+    let cancelled = false;
+    (async () => {
+      try {
+        // A stale registration (hot reload, a second window) goes first.
+        await unregister(key).catch(() => {});
+        if (cancelled) return;
+        await register(key, (event) => {
+          if (event.state === "Pressed") onPress(key);
+        });
+        registered = true;
+        // The meeting ended or the key changed while registering.
+        if (cancelled) unregister(key).catch(() => {});
+      } catch (err) {
+        console.warn(`Failed to register shortcut ${key} (${id}):`, err);
+        if (!cancelled) announceKeyTaken(id, key);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (registered) unregister(key).catch(() => {});
+    };
+  }, [id, key, active, onPress]);
 }
 
 export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
-  // A plain string, so the effect below re-runs only when the set really changes.
-  const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff.join("|"));
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
+  const startEndKey = useConfigStore((s) => s.appShortcuts.startEnd);
+  const switchViewKey = useConfigStore((s) => s.appShortcuts.switchView);
+  const settingsKey = useConfigStore((s) => s.appShortcuts.settings);
+  // A plain string, so the effects below re-run only when the set really changes.
+  const off = useConfigStore((s) => s.globalShortcutsOff.join("|")).split("|");
   const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
+  const windowLabel = getCurrentWebviewWindow().label;
+  const isLauncher = windowLabel === "launcher";
+  const isOverlay = windowLabel === "overlay";
 
-  // Assist from any app (Space only works while the overlay has focus). Held
-  // only during a meeting, by the overlay window, so the key combination
-  // stays free for other apps the rest of the time.
+  // Start/end, switch view and Settings (the keys NexQ always had) win a clash with the other keys, then
+  // Hide from screen share, then Assist. Settings > Hotkeys refuses a clash; this guards a saved or hand-edited one.
+  const yieldsToBuiltin = (key: string) => [startEndKey, switchViewKey, settingsKey].some((k) => sameAccelerator(k, key));
+  const stealthFree = !yieldsToBuiltin(stealthShortcut);
+  const assistFree = !yieldsToBuiltin(assistShortcut) && !sameAccelerator(assistShortcut, stealthShortcut);
+  const captureFree =
+    !yieldsToBuiltin(captureShortcut) && !sameAccelerator(captureShortcut, stealthShortcut) && !sameAccelerator(captureShortcut, assistShortcut);
+  const clashes = [stealthFree ? "" : "stealth", assistFree ? "" : "assistAnyApp", captureFree ? "" : "capture"].filter(Boolean).join(",");
   useEffect(() => {
-    const key = assistShortcut;
-    if (!meetingActive || !key || getCurrentWebviewWindow().label !== "overlay") return;
-    if (reservedShortcutAction(key) || normalizeAccelerator(key) === normalizeAccelerator(stealthShortcut)) {
-      console.warn(`[useGlobalShortcut] Assist shortcut ${key} collides with another shortcut; not registered`);
-      return;
-    }
-    let registered = false;
-    let cancelled = false;
-    (async () => {
-      try {
-        await unregister(key).catch(() => {});
-        if (cancelled) return;
-        await register(key, (event) => {
-          if (event.state !== "Pressed") return;
-          const visible = useAIActionsStore.getState().configs.actions["Assist"]?.visible !== false;
-          if (visible && !askAboutSelection("Assist")) runYourAction("Assist").catch(() => {});
-        });
-        registered = true;
-        // The meeting ended (or the key changed) while registering.
-        if (cancelled) unregister(key).catch(() => {});
-      } catch (err) {
-        console.warn(`Failed to register Assist shortcut ${key}:`, err);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      if (registered) unregister(key).catch(() => {});
-    };
-  }, [assistShortcut, stealthShortcut, meetingActive]);
+    if (clashes) console.warn(`[useGlobalShortcut] a shortcut collides with another one and is not registered: ${clashes}`);
+  }, [clashes]);
 
-  // Capture the screen under the mouse into the Ask box. Held only during a
-  // meeting, by the overlay window, and only while the chosen AI can read
-  // images, so the key combination stays free for other apps otherwise.
-  // Assist and Hide from screen share win a collision.
-  useEffect(() => {
-    const key = captureShortcut;
-    if (!screenCaptureSupported() || !meetingActive || !canReadImages || !key) return;
-    if (getCurrentWebviewWindow().label !== "overlay") return;
-    const wanted = normalizeAccelerator(key);
-    if (
-      reservedShortcutAction(key) ||
-      wanted === normalizeAccelerator(stealthShortcut) ||
-      wanted === normalizeAccelerator(assistShortcut)
-    ) {
-      console.warn(`[useGlobalShortcut] Capture shortcut ${key} collides with another shortcut; not registered`);
-      return;
-    }
-    let registered = false;
-    let cancelled = false;
-    (async () => {
-      try {
-        await unregister(key).catch(() => {});
-        if (cancelled) return;
-        await register(key, (event) => {
-          if (event.state === "Pressed") captureScreenIntoAsk().catch(() => {});
-        });
-        registered = true;
-        // The meeting ended (or the key or provider changed) while registering.
-        if (cancelled) unregister(key).catch(() => {});
-      } catch (err) {
-        console.warn(`Failed to register capture shortcut ${key}:`, err);
-        if (!cancelled) announceCaptureShortcutFailure(key);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      if (registered) unregister(key).catch(() => {});
-    };
-  }, [captureShortcut, assistShortcut, stealthShortcut, meetingActive, canReadImages]);
+  // Start / end meeting and Settings: held by the launcher only (two windows registering the same key leave it
+  // to whichever registered last); the launcher hands the Settings press to the overlay while that is showing.
+  useSystemKey("startEnd", startEndKey, isLauncher && !off.includes("startEnd"), pressStartEnd);
+  useSystemKey("settings", settingsKey, isLauncher && !off.includes("settings"), pressSettings);
+  // Switch overlay / dashboard: every window holds it, the last to register answers.
+  useSystemKey("switchView", switchViewKey, !off.includes("switchView"), pressSwitchView);
 
-  // Stealth mode shortcut (user-configurable, re-registered when it changes)
-  useEffect(() => {
-    const key = stealthShortcut;
-    // Never take over a built-in shortcut (e.g. a binding saved before it was
-    // reserved): registering it would unregister that action's handler.
-    if (!key || reservedShortcutAction(key)) {
-      if (key) console.warn(`[useGlobalShortcut] Stealth shortcut ${key} collides with a built-in shortcut; not registered`);
-      return;
-    }
-    let registered = false;
-    (async () => {
-      try {
-        await unregister(key).catch(() => {});
-        await register(key, (event) => {
-          if (event.state === "Pressed") toggleStealthMode().catch(() => {});
-        });
-        registered = true;
-      } catch (err) {
-        console.warn(`Failed to register stealth shortcut ${key}:`, err);
-      }
-    })();
-    return () => {
-      if (registered) unregister(key).catch(() => {});
-    };
-  }, [stealthShortcut]);
+  // Stealth mode shortcut (user-configurable). Never takes over a built-in key (e.g. a binding saved before
+  // it was bound): registering it would unregister that action's handler.
+  useSystemKey("stealth", stealthShortcut, !off.includes("stealth") && stealthFree, pressStealth);
 
-  // Global shortcuts (work even when window is not focused)
-  useEffect(() => {
-    const shortcuts: string[] = [];
+  // Assist from any app (Space only works while the overlay has focus). Held only during a meeting, by the
+  // overlay window, so the key combination stays free for other apps the rest of the time.
+  useSystemKey("assistAnyApp", assistShortcut, isOverlay && meetingActive && !off.includes("assistAnyApp") && assistFree, pressAssist);
 
-    async function registerShortcuts() {
-      const isLauncher = getCurrentWebviewWindow().label === "launcher";
-      // Register each shortcut independently — one failure shouldn't block the rest.
-      // Unregister first to handle hot-reload / React strict mode re-mounts.
-      const defs: Array<{ key: string; handler: (event: { state: string }) => void }> = [
-        {
-          key: "CmdOrCtrl+M",
-          handler: (event) => {
-            if (event.state === "Pressed") {
-              toggleMeetingFromShortcut().catch(() => {});
-            }
-          },
-        },
-        {
-          key: "CmdOrCtrl+B",
-          handler: (event) => {
-            if (event.state === "Pressed") {
-              // In a NexQ editor Ctrl+B is bold: the global key hands it over.
-              if (forwardChordToEditor("b")) return;
-              (async () => {
-                const target = switchShortcutTarget(await isOverlayVisible(), !!useMeetingStore.getState().activeMeeting);
-                if (target === "launcher") await showLauncherWindow();
-                else await showMeetingOverlay();
-              })().catch(() => {});
-            }
-          },
-        },
-        {
-          key: "CmdOrCtrl+,",
-          handler: (event) => {
-            if (event.state === "Pressed") {
-              toggleSettingsFromShortcut().catch(() => {});
-            }
-          },
-        },
-      ];
-
-      const off = globalShortcutsOff ? globalShortcutsOff.split("|") : [];
-      for (const { key, handler } of defs) {
-        // Turned off in Settings > Hotkeys: the key stays with the other apps.
-        if (off.includes(key)) continue;
-        // The launcher holds these two keys; the overlay gets Settings by event.
-        if ((key === "CmdOrCtrl+M" || key === "CmdOrCtrl+,") && !isLauncher) continue;
-        try {
-          await unregister(key).catch(() => {}); // Clean up stale registration
-          await register(key, handler);
-          shortcuts.push(key);
-        } catch (err) {
-          console.warn(`Failed to register shortcut ${key}:`, err);
-        }
-      }
-    }
-
-    registerShortcuts();
-
-    return () => {
-      shortcuts.forEach((s) => {
-        unregister(s).catch(() => {});
-      });
-    };
-  }, [globalShortcutsOff]);
+  // Capture the screen under the mouse into the Ask box. Held only during a meeting, by the overlay window,
+  // and only while the chosen AI can read images. Hide from screen share and Assist win a clash.
+  useSystemKey(
+    "capture",
+    captureShortcut,
+    screenCaptureSupported() && isOverlay && meetingActive && canReadImages && !off.includes("capture") && captureFree,
+    pressCapture,
+  );
 
   // Overlay window: the launcher passes on Ctrl+, while the overlay is showing.
   useEffect(() => {

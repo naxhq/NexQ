@@ -1,0 +1,39 @@
+import type { ReactNode } from "react";
+import { useT } from "../i18n";
+import { useShortcutLabel, useShortcutParts } from "../hooks/useShortcutLabel";
+import { defaultKeyFor, shortcutDef, shortcutLabelOf, type ShortcutId } from "../lib/shortcuts";
+import { Button, Kbd, SettingRow } from "../ui";
+import { hotkeyRowId, openSettingsTab } from "./settingsNav";
+
+/**
+ * The place a shortcut used to be edited (General): its name and key, and a link that opens Hotkeys at
+ * that row. There is one editor, on the Hotkeys page.
+ */
+export function ShortcutLinkRow({ id, note }: { id: ShortcutId; note?: ReactNode }) {
+  const t = useT("settings");
+  const tApp = useT("app");
+  const name = tApp(`hotkeys.names.${id}`);
+  const parts = useShortcutParts(id);
+  const keys = useShortcutLabel(id);
+  const defaultText = shortcutLabelOf(shortcutDef(id).kind, defaultKeyFor(id));
+  return (
+    <SettingRow
+      label={name}
+      description={note ? <span className="text-warning">{note}</span> : undefined}
+      help={{ body: t(`hotkeys.actions.${id}.help`, { keys, default: defaultText }), defaultValue: defaultText }}
+    >
+      <span className="inline-flex items-center gap-3">
+        <span className="inline-flex gap-1" aria-label={keys} role="img">
+          {parts.map((part, i) => (
+            <Kbd key={`${part}-${i}`} className="h-6 min-w-6 px-1.5">
+              {part}
+            </Kbd>
+          ))}
+        </span>
+        <Button size="sm" variant="quiet" aria-label={t("hotkeys.link.aria", { action: name, keys })} onClick={() => openSettingsTab("hotkeys", hotkeyRowId(id))}>
+          {t("hotkeys.link.change")}
+        </Button>
+      </span>
+    </SettingRow>
+  );
+}
