@@ -570,6 +570,30 @@ mod tests {
     }
 
     #[test]
+    fn a_quote_of_function_words_does_not_vouch_for_an_invented_name() {
+        let mut inp = input(vec![]);
+        inp.lines.push(line(450_000, "Yes, so we will do that and we will see."));
+        let raw = r#"{"items":[{"kind":"person","title":"Dmitri Volkov","text":"Dmitri Volkov will approve it.","quote":"so we will do that","t":"07:30"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 1);
+        assert!(r.proposals[0].unsupported);
+    }
+
+    #[test]
+    fn german_meetings_are_not_flagged_for_capitalised_nouns() {
+        let mut inp = input(vec![]);
+        inp.language = OutputLanguage::Meeting;
+        inp.lines = vec![
+            line(30_000, "Wir haben heute über die Planung gesprochen und die Aufgaben sind noch nicht klar."),
+            line(90_000, "Der Vertrag mit Acme wird nicht verlängert, das ist die Entscheidung der Geschäftsführung."),
+        ];
+        let raw = r#"{"items":[{"kind":"decision","title":"Vertrag Acme","text":"Der Vertrag mit Acme wird beendet, die Geschäftsleitung entscheidet über Kündigung und Nachfolge.","t":"01:30"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 1);
+        assert!(!r.proposals[0].unsupported);
+    }
+
+    #[test]
     fn quote_is_optional_and_a_missing_one_is_not_a_warning() {
         let raw = r#"{"items":[{"kind":"fact","title":"CFO","text":"Ana Pérez is the new CFO.","t":"01:00"},
                               {"kind":"fact","title":"CFO","text":"Ana Pérez is the new CFO.","quote":null,"t":"01:30"}]}"#;

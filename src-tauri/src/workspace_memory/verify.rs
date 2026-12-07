@@ -60,6 +60,8 @@ pub(super) struct Index {
     /// NFKC text of the whole transcript and its speakers: for CJK names.
     all_text: String,
     speakers: HashSet<String>,
+    /// The transcript is German: every noun has a capital there, so a capital says nothing about names.
+    german: bool,
 }
 
 // ---------------------------------------------------------------- folding
@@ -387,6 +389,25 @@ fn name_candidates(text: &str) -> (Vec<String>, Vec<String>) {
 
 // ---------------------------------------------------------------- the index
 
+const GERMAN_WORDS: &[&str] = &[
+    "der", "die", "das", "und", "ist", "nicht", "ein", "eine", "mit", "auf", "für", "den", "dem", "wir", "ich", "zu", "von", "auch", "wird", "werden", "haben",
+    "noch", "aber", "dass", "oder", "sind", "ja", "dann", "bei",
+];
+
+/// More than one word in ten is a common German word.
+fn looks_german(lines: &[MemLine]) -> bool {
+    let (mut all, mut de) = (0usize, 0usize);
+    for l in lines {
+        for t in tokens(&l.text) {
+            all += 1;
+            if GERMAN_WORDS.contains(&t.as_str()) {
+                de += 1;
+            }
+        }
+    }
+    all >= 8 && de * 10 > all
+}
+
 impl Index {
     pub(super) fn new(lines: &[MemLine]) -> Index {
         let mut speakers = HashSet::new();
@@ -409,7 +430,8 @@ impl Index {
                 LineIdx { ms: l.ms, words: drop_fillers(tokens(&l.text)).into_iter().collect(), stems }
             })
             .collect();
-        Index { lines: idx, all_stems, numbers: numbers_of_transcript(lines), all_text, speakers }
+        let german = looks_german(lines);
+        Index { lines: idx, all_stems, numbers: numbers_of_transcript(lines), all_text, speakers, german }
     }
 
     /// The best 1 to 3 lines in a row for a list of wanted words (`hits[i]` = which wanted
@@ -506,6 +528,18 @@ impl Index {
         if score < QUOTE_ACCEPT {
             return None;
         }
+        // Function words alone prove nothing ("we will do that"): the lines around the match must
+        // hold real words of the quote, at least two when it has that many. A quote with none is no quote.
+        let content: Vec<usize> = (0..words.len()).filter(|i| weights[*i] >= 1.0).collect();
+        if content.is_empty() {
+            return None;
+        }
+        let from = line.saturating_sub(MAX_SPAN - 1);
+        let to = (line + MAX_SPAN).min(self.lines.len());
+        let found: HashSet<usize> = hits[from..to].iter().flatten().copied().filter(|i| weights[*i] >= 1.0).collect();
+        if found.len() < content.len().min(2) {
+            return None;
+        }
         Some(line)
     }
 
@@ -573,7 +607,7 @@ impl Index {
                 _ => {}
             }
         }
-        let supported = matched && !self.invented_number(text) && (by_quote || !self.invented_name(text, skip_latin_names));
+        let supported = matched && !self.invented_number(text) && (by_quote || !self.invented_name(text, skip_latin_names || self.german));
         Verdict { supported, source_ms }
     }
 }
