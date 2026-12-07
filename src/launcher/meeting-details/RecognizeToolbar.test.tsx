@@ -113,9 +113,9 @@ describe("RecognizeToolbar, nothing running", () => {
   });
 
   it.each([
-    ["a live meeting", "speakers.meetingLive", "This meeting is still being recorded. Find speakers when it has ended."],
+    ["a live meeting", "speakers.meetingLive", "This meeting is still being recorded. Use Recognize people when it has ended."],
     ["a missing speaker model", "speakers.noModel", "The speaker model is not on this PC. Download it in Settings, under Speakers & People."],
-    ["a run already going", "speakers.alreadyRunning", "Speakers are already being found for this meeting."],
+    ["a run already going", "speakers.alreadyRunning", "Recognize people is already working on this meeting."],
   ])("is disabled for %s with the backend's sentence as its hover help, and no settings row", async (_name, code, message) => {
     ipc.getRecognizeInfo.mockResolvedValue({ available: false, reason: message, reason_code: code, mode: "recognize", running_job: null });
     render(<RecognizeToolbar meetingId="m1" speakers={3} named={1} />);

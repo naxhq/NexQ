@@ -297,7 +297,7 @@ describe("saving", () => {
     await act(async () => {
       useToastStore.getState().toasts[0].action!.onClick();
     });
-    await waitFor(() => expect(useToastStore.getState().toasts.some((t) => t.type === "error" && t.message === "Can't undo: this meeting changed since you saved.")).toBe(true));
+    await waitFor(() => expect(useToastStore.getState().toasts.some((t) => t.type === "error" && t.message === "Can't undo: this meeting changed after you saved.")).toBe(true));
     // Nothing was taken back, so the review is not offered again.
     expect(useRecognizeStore.getState().ready["m1"]).toBeUndefined();
   });
