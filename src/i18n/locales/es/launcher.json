@@ -134,6 +134,8 @@
     "promptStart": "Inicia una reunión de NexQ con el nombre de esta llamada, de modo que NexQ empieza a escuchar y transcribir de inmediato.",
     "start": "Inicia la reunión con estas opciones: NexQ empieza a escuchar y transcribir, y se abre la ventana de la reunión.",
     "stealth": "Mantiene NexQ fuera de las pantallas compartidas y las grabaciones. También quita las ventanas de la barra de tareas, así que usa este botón o el atajo para recuperarlas.",
+    "keepOnTopOn": "Mantiene NexQ por encima de tus otras apps, para que puedas leerlo mientras trabajas en ellas. Haz clic para que otras apps lo cubran.",
+    "keepOnTopOff": "Tus otras apps pueden cubrir NexQ. Haz clic para mantenerlo por encima de ellas.",
     "settings": "Abre la configuración de la aplicación: audio, reconocimiento de voz, modelos de IA y más."
   },
   "next": {
@@ -213,6 +215,12 @@
     "name": "Ocultar al compartir pantalla",
     "hidden": "Oculto al compartir pantalla. Haz clic para mostrar ({{shortcut}})",
     "visible": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
+  },
+  "keepOnTop": {
+    "on": "Se mantiene encima",
+    "off": "No se mantiene encima",
+    "onAria": "Se mantiene encima de otras ventanas. Haz clic para que otras apps cubran NexQ",
+    "offAria": "Otras apps pueden cubrir NexQ. Haz clic para mantenerlo encima"
   },
   "view": {
     "startFailed": "No se pudo iniciar la reunión",

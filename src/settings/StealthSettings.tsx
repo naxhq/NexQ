@@ -5,6 +5,7 @@ import { getStealthSupport } from "../lib/ipc";
 import { providerReadsImages } from "../lib/imageAttachments";
 import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
 import { hotkeysAsTaken } from "../lib/hotkeys";
+import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { useT } from "../i18n";
 import { backendTextNow } from "../lib/backendMessage";
 import { SettingRow, Switch } from "../ui";
@@ -21,6 +22,7 @@ export function StealthSettings() {
   const t = useT("settings");
   const stealthMode = useConfigStore((s) => s.stealthMode);
   const setStealthMode = useConfigStore((s) => s.setStealthMode);
+  const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const shortcut = useConfigStore((s) => s.stealthShortcut);
   const setShortcut = useConfigStore((s) => s.setStealthShortcut);
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
@@ -79,6 +81,14 @@ export function StealthSettings() {
         disabledReason={unsupported ? supportNote ?? t("stealth.hide.unsupported") : undefined}
       >
         <Switch checked={stealthMode} onChange={() => void toggle()} disabled={busy || unsupported} aria-label={t("stealth.hide.label")} />
+      </SettingRow>
+
+      <SettingRow
+        label={t("stealth.keepOnTop.label")}
+        description={t("stealth.keepOnTop.description")}
+        help={{ body: t("stealth.keepOnTop.help"), defaultValue: t("common:on") }}
+      >
+        <Switch checked={keepOnTop} onChange={toggleKeepOnTop} aria-label={t("stealth.keepOnTop.label")} />
       </SettingRow>
 
       <SettingRow

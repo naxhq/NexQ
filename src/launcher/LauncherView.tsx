@@ -24,6 +24,7 @@ import type { AudioMode, AIScenario } from "../lib/types";
 import { SttSetupBlockedError } from "../lib/sttSetup";
 import { Settings, Radio } from "lucide-react";
 import { LauncherStealthButton } from "./LauncherStealthButton";
+import { LauncherKeepOnTopButton } from "./LauncherKeepOnTopButton";
 import { TitleBar } from "../components/TitleBar";
 import { ImportRecordingDialog } from "./import/ImportRecordingDialog";
 import { MediaDropLayer } from "./import/MediaDropLayer";
@@ -173,6 +174,7 @@ export function LauncherView() {
           actions={
             <>
               <LauncherStealthButton />
+              <LauncherKeepOnTopButton />
               <Tooltip content={<KeyActionTip name={t("view.settingsName")} shortcut={formatShortcut("CmdOrCtrl+,")} effect={t("help.settings")} />}>
                 <button
                   onClick={() => setCurrentView("settings")}

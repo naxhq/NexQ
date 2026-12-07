@@ -153,6 +153,11 @@
       "help": "Hides NexQ's windows from other people's view while you keep seeing them. It works for most screen-sharing and recording tools.",
       "unsupported": "Not available on this computer."
     },
+    "keepOnTop": {
+      "label": "Keep NexQ on top",
+      "description": "NexQ stays above your other apps, so you can check another app without losing the meeting window. When it is off, other apps can cover NexQ.",
+      "help": "Out of the box only the live meeting window stays on top. Turn this off and no NexQ window does; turn it on again and the dashboard stays on top too."
+    },
     "shortcut": {
       "label": "Shortcut",
       "description": "Works from any app. Also in the tray menu and the meeting overlay.",

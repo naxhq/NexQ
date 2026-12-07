@@ -49,7 +49,7 @@ afterEach(() => {
   cleanup();
   useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false });
   useTranslationStore.setState({ autoTranslateActive: false });
-  useConfigStore.setState({ stealthMode: false });
+  useConfigStore.setState({ stealthMode: false, keepOnTop: undefined });
 });
 
 function header(container: HTMLElement): HTMLElement {
@@ -71,6 +71,19 @@ describe("overlay header help", () => {
     useTranslationStore.setState({ autoTranslateActive: true });
     const { container } = renderOverlay();
     expectHelpOnEveryControl(header(container));
+  });
+
+  it("the header has a pin: pressed for a config that never set it, and a click turns it off", () => {
+    useConfigStore.setState({ keepOnTop: undefined });
+    renderOverlay();
+    const pin = screen.getByRole("button", { name: /Click to let other apps cover it/ });
+    expect(pin.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(pin);
+    expect(useConfigStore.getState().keepOnTop).toBe(false);
+    const off = screen.getByRole("button", { name: /Click to keep it on top/ });
+    expect(off.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(off);
+    expect(useConfigStore.getState().keepOnTop).toBe(true);
   });
 
   it("the layout menu's actions have hover help", () => {

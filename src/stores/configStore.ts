@@ -56,6 +56,7 @@ import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normal
 import { setLanguage } from "../i18n/setLanguage";
 import i18n from "../i18n";
 import { plainError } from "../lib/plainError";
+import { keepOnTopMode } from "../lib/keepOnTop";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -278,6 +279,13 @@ function pushMeetingDetection(config: MeetingDetectionConfig): void {
 }
 
 /** Tells the backend when to free unused models; it also reads the saved value itself at startup. */
+/** Put the windows' always-on-top flags in line with the setting (the backend decides per window). */
+function pushKeepOnTop(enabled: boolean): void {
+  import("../lib/ipc")
+    .then(({ setKeepOnTop }) => setKeepOnTop(keepOnTopMode(enabled)))
+    .catch((e) => console.warn("[configStore] Failed to apply keep on top:", e));
+}
+
 function pushModelIdleMinutes(minutes: ModelIdleMinutes): void {
   import("../lib/ipc").then(({ setModelIdleMinutes }) =>
     setModelIdleMinutes(minutes).catch((e) =>
@@ -580,6 +588,12 @@ interface ConfigState {
   stealthMode: boolean;
   /** Global shortcut that toggles stealth mode. */
   stealthShortcut: string;
+  /**
+   * Keep NexQ on top of other apps. Unset (a config saved before this existed) means the live meeting
+   * window stays on top and the dashboard does not; `false` means no window does; `true` means both do.
+   * See lib/keepOnTop.ts.
+   */
+  keepOnTop?: boolean;
   /** Fixed system-wide shortcuts (Ctrl+M, Ctrl+B, Ctrl+,) the person turned off, as accelerators. */
   globalShortcutsOff: string[];
   assistShortcut: string;
@@ -729,6 +743,8 @@ interface ConfigState {
   /** Record a stealth change the backend already applied (tray toggle). */
   stealthModeApplied: (enabled: boolean) => void;
   setStealthShortcut: (shortcut: string) => void;
+  /** Turn "Keep NexQ on top" on or off: saved, then applied to the windows. */
+  setKeepOnTop: (enabled: boolean) => void;
   /** Turn one fixed system-wide shortcut on or off (persisted, every window follows). */
   setGlobalShortcutOn: (shortcut: string, on: boolean) => void;
   setAssistShortcut: (shortcut: string) => void;
@@ -1444,6 +1460,11 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ stealthShortcut: shortcut });
     persistValue("stealthShortcut", shortcut);
   },
+  setKeepOnTop: (enabled) => {
+    set({ keepOnTop: enabled });
+    persistValue("keepOnTop", enabled);
+    pushKeepOnTop(enabled);
+  },
   setGlobalShortcutOn: (shortcut, on) => {
     const off = get().globalShortcutsOff.filter((k) => k !== shortcut);
     if (!on) off.push(shortcut);
@@ -1581,6 +1602,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
       const stealthMode = await store.get<boolean>("stealthMode");
+      // A config saved before "Keep NexQ on top" has no key: that keeps today's behaviour (meeting window only).
+      const keepOnTop = await store.get<boolean>("keepOnTop");
       // A config saved by v3.1.0 has one boolean per app and none of the newer keys.
       const meetingDetection = normalizeMeetingDetection(await store.get<unknown>("meetingDetection"));
       // A config saved before per-app audio has no key: that means all system audio.
@@ -1802,6 +1825,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(assistShortcut != null && { assistShortcut }),
         ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
+        ...(typeof keepOnTop === "boolean" && { keepOnTop }),
         meetingDetection,
         themAudioSource,
         proxy,
@@ -1954,6 +1978,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<string>("stealthShortcut", (val) => {
         if (val != null) set({ stealthShortcut: val });
       });
+      store.onKeyChange<boolean>("keepOnTop", (val) => {
+        if (typeof val === "boolean") set({ keepOnTop: val });
+      });
       store.onKeyChange<string[]>("globalShortcutsOff", (val) => {
         if (Array.isArray(val)) set({ globalShortcutsOff: val });
       });
@@ -1987,6 +2014,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (error) set({ proxyError: error });
       });
       pushModelIdleMinutes(modelIdleMinutes);
+
+      // A saved choice is applied to the windows (every window asks; the backend leaves a window that is
+      // already right alone). Never set means the windows are built the way that default wants.
+      if (typeof keepOnTop === "boolean") pushKeepOnTop(keepOnTop);
 
       // The backend already restored it natively at startup; this re-applies it
       // and, if the windows can't be hidden, shows the setting as off.

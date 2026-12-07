@@ -153,6 +153,11 @@
       "help": "Oculta as janelas do NexQ da vista das outras pessoas enquanto você continua vendo. Funciona na maioria das ferramentas de compartilhamento de tela e gravação.",
       "unsupported": "Não disponível neste computador."
     },
+    "keepOnTop": {
+      "label": "Manter o NexQ por cima",
+      "description": "O NexQ fica acima dos seus outros apps, para você olhar outro app sem perder a janela da reunião. Desativado, outros apps podem cobrir o NexQ.",
+      "help": "De fábrica, só a janela da reunião em andamento fica por cima. Se você desativar, nenhuma janela do NexQ fica; se ativar de novo, o painel também fica por cima."
+    },
     "shortcut": {
       "label": "Atalho",
       "description": "Funciona em qualquer aplicativo. Também no menu da bandeja e na sobreposição da reunião.",

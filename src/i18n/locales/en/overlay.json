@@ -281,6 +281,12 @@
       "hiddenAria": "Hidden from screen share. Click to show ({{shortcut}})",
       "visibleAria": "Visible in screen share. Click to hide ({{shortcut}})"
     },
+    "keepOnTop": {
+      "onName": "Kept on top",
+      "offName": "Not kept on top",
+      "onAria": "Kept on top of other windows. Click to let other apps cover it",
+      "offAria": "Other apps can cover this window. Click to keep it on top"
+    },
     "transparency": {
       "name": "Transparency: {{percent}}%",
       "aria": "Transparency: {{percent}}% (click to cycle)"
@@ -314,6 +320,8 @@
       "devLog": "Shows technical messages from the app. Useful when something does not work.",
       "stealthHidden": "NexQ is hidden from screen sharing and recordings, and only you see it. Click to show it again.",
       "stealthVisible": "Hides this window from screen sharing and recordings, so only you see it. Click to turn it on.",
+      "keepOnTopOn": "Keeps NexQ above your other apps, so you can read it while you work in them. Click to let other apps cover it.",
+      "keepOnTopOff": "Your other apps can cover NexQ. Click to keep it above them.",
       "transparency": "Moves through the see-through levels of this window. Each click goes to the next level.",
       "settings": "Opens Settings. Your meeting keeps running and you come back to it afterwards.",
       "minimize": "Moves this window out of the way without ending the meeting.",
