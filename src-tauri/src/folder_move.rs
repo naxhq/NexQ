@@ -165,7 +165,7 @@ fn copy_whole(old: &Path, new: &Path, size: u64) -> io::Result<()> {
     let part = part_name(new);
     let _ = fs::remove_file(&part); // left by an earlier run that didn't finish
     let copied = fs::copy(old, &part).and_then(|_| {
-        fs::File::open(&part)?.sync_all()?;
+        fs::OpenOptions::new().write(true).open(&part)?.sync_all()?; // flushing needs a handle that can write (Windows)
         let got = fs::metadata(&part)?.len();
         if got != size {
             return Err(io::Error::other(format!("the copy has {got} of {size} bytes")));
