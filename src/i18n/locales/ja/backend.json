@@ -796,6 +796,7 @@
     "installFailed": "更新をインストールできませんでした。{{reason}}",
     "none": "利用できる更新はありません。",
     "nothingDownloaded": "インストールできる、ダウンロード済みの更新はありません。",
+    "packageInstall": "このNexQはパッケージからインストールされています。更新するには、新しい.debまたは.rpmをインストールしてください。",
     "savingRecording": "NexQは最後の録音をまだ保存しています。しばらく待ってから、もう一度お試しください。",
     "setupFailed": "更新の確認を開始できませんでした。{{reason}}"
   },

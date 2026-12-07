@@ -430,6 +430,9 @@
       "retryHelp": "Relance le téléchargement.",
       "download": "Télécharger",
       "downloadHelp": "Télécharge la nouvelle version maintenant. Elle s'installe quand vous quittez NexQ, ou depuis la fenêtre Nouveautés.",
+      "packageInstall": "Installez le nouveau .deb ou .rpm pour mettre à jour",
+      "openRelease": "Ouvrir la version",
+      "openReleaseHelp": "Ouvre la page de la version sur GitHub, avec le nouveau .deb et .rpm.",
       "skip": {
         "label": "Ignorer cette version",
         "action": "Ignorer cette version",

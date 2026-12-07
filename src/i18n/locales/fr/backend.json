@@ -796,6 +796,7 @@
     "installFailed": "Impossible d'installer la mise à jour : {{reason}}",
     "none": "Aucune mise à jour n'est disponible.",
     "nothingDownloaded": "Aucune mise à jour téléchargée n'est prête à être installée.",
+    "packageInstall": "Cette copie de NexQ a été installée depuis un paquet. Installez le nouveau .deb ou .rpm pour mettre à jour.",
     "savingRecording": "NexQ est encore en train de sauvegarder le dernier enregistrement. Réessayez dans un instant.",
     "setupFailed": "Impossible de lancer la recherche de mises à jour : {{reason}}"
   },

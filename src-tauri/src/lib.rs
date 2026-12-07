@@ -1042,6 +1042,7 @@ pub fn run() {
             translation_model_commands::activate_opus_mt_model,
             // == COMMANDS: updater ==
             updater_commands::check_for_update,
+            updater_commands::is_package_install,
             updater_commands::download_update,
             updater_commands::install_update_now,
             updater_commands::get_pending_update,
