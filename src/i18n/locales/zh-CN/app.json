@@ -322,7 +322,8 @@
   "config": {
     "cliNotApplied": "未应用 {{agent}} 的设置：{{error}}",
     "aiSettingNotApplied": "无法应用 AI 设置：{{error}}",
-    "exportFolderUnusable": "该文件夹无法用于导出"
+    "exportFolderUnusable": "该文件夹无法用于导出",
+    "engineMoved": "此系统无法运行的语音引擎已切换为本机上的 Parakeet。你可以在设置中更改。"
   },
   "liveBriefStore": {
     "noMeeting": "没有正在进行的会议，所以没有可更改的内容。",

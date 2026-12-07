@@ -329,7 +329,8 @@
   "config": {
     "cliNotApplied": "{{agent}} settings not applied: {{error}}",
     "aiSettingNotApplied": "Couldn't apply the AI setting: {{error}}",
-    "exportFolderUnusable": "That folder can't be used for exports"
+    "exportFolderUnusable": "That folder can't be used for exports",
+    "engineMoved": "A speech engine that doesn't run on this system was switched to Parakeet, on this PC. You can change it in Settings."
   },
   "liveBriefStore": {
     "noMeeting": "No meeting is running, so there is nothing to change.",
