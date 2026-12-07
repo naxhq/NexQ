@@ -6,7 +6,7 @@
 import { invoke } from "./invoke";
 import { codedText } from "./sourcesText";
 import type {
-  AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
+  AutomaticModel, BriefHistoryOnly, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
@@ -30,6 +30,8 @@ import type {
   CalendarStatus,
   NextCalendarEvent,
   StealthSupport,
+  PortalShortcuts,
+  WantedShortcut,
   SpeakerModelStatus,
   PersonChoice,
   PersonInfo,
@@ -1259,6 +1261,16 @@ export async function getStealthSupport(): Promise<StealthSupport> {
   return invoke<StealthSupport>("get_stealth_support");
 }
 
+/** Whether the desktop portal holds NexQ's global shortcuts (Wayland), and their triggers. */
+export async function getPortalShortcuts(): Promise<PortalShortcuts> {
+  return invoke<PortalShortcuts>("get_portal_shortcuts");
+}
+
+/** Binds `shortcuts` through the desktop portal (an empty list releases every key). */
+export async function bindPortalShortcuts(shortcuts: WantedShortcut[]): Promise<PortalShortcuts> {
+  return invoke<PortalShortcuts>("bind_portal_shortcuts", { shortcuts });
+}
+
 /** Diagnostics: where the app log lives and whether verbose logging is on. */
 export async function getLogInfo(): Promise<LogInfo> {
   return invoke<LogInfo>("get_log_info");
@@ -1878,8 +1890,8 @@ export async function setNotetakerSettings(patch: Partial<NotetakerSettings>): P
 
 // == IPC: Brief ==
 
-export async function getMeetingBrief(meetingId: string): Promise<BriefSheet | null> {
-  return invoke<BriefSheet | null>("get_meeting_brief", { meetingId });
+export async function getMeetingBrief(meetingId: string): Promise<BriefSheet | BriefHistoryOnly | null> {
+  return invoke<BriefSheet | BriefHistoryOnly | null>("get_meeting_brief", { meetingId });
 }
 export async function briefStart(meetingId: string): Promise<void> {
   return invoke("brief_start", { meetingId });
@@ -1926,7 +1938,7 @@ export async function listMemory(workspaceId: string): Promise<MemoryItem[]> {
 /** A new item under a new id; `status` is "saved" when absent (the person typed it). */
 export interface MemoryCreate {
   workspace_id: string;
-  /** The check against the transcript did not find it ("Not found in the transcript"). */
+  /** Nothing in the transcript matched it ("Couldn't match this to the transcript"). */
   unsupported?: boolean;
   kind: MemoryItem["kind"];
   title: string;

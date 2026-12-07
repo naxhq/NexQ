@@ -4,14 +4,14 @@
 //! as updates. Nothing here saves anything: the user approves, edits or
 //! dismisses every proposal. Memory is data, never instructions.
 
+mod verify;
 
-use crate::live_brief::sheet::unsupported;
 use crate::live_common::{estimate_tokens, fmt_clock, normalize, parse_clock_value, parse_loose_where, similarity, str_field, LlmCall, LlmError, LlmRequest};
 use crate::live_notes::prompts::OutputLanguage;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const MEMORY_PROMPT_VERSION: u32 = 1;
+pub const MEMORY_PROMPT_VERSION: u32 = 2;
 pub const MEMORY_SCHEMA_VERSION: u32 = 1;
 pub const MAX_SUGGESTIONS: usize = 8;
 const MAX_TITLE_CHARS: usize = 60;
@@ -92,7 +92,7 @@ pub struct Proposal {
     /// Where in the meeting it came from.
     pub source_ms: u64,
     pub action: ProposalAction,
-    /// Numbers or names in the text that are not in the transcript near the source.
+    /// Nothing in the transcript matches this suggestion, or it has a number or a name that is nowhere in it.
     pub unsupported: bool,
 }
 
@@ -132,7 +132,8 @@ pub fn memory_system(language: &OutputLanguage, nonce: &str) -> String {
          {lang}\n\
          Kinds: person (who someone is, role, how to reach them), decision, open_item (something still to do or answer), fact (stable detail worth keeping), preference (how someone likes things done).\n\
          Skip small talk, one-off details and anything already in the saved items, unless it changes one: then write the full new text.\n\
-         Answer ONLY with JSON: {{\"items\":[{{\"kind\":\"...\",\"title\":\"short label\",\"text\":\"one or two sentences\",\"t\":\"mm:ss where it was said\"}}]}}\n\
+         Answer ONLY with JSON: {{\"items\":[{{\"kind\":\"...\",\"title\":\"short label\",\"text\":\"one or two sentences\",\"quote\":\"exact words from one transcript line, at most 25\",\"t\":\"mm:ss where it was said\"}}]}}\n\
+         The quote is required: copy it exactly, word for word, from a single transcript line, in the transcript's own language. Do not shorten, translate or reword it.\n\
          At most {MAX_SUGGESTIONS} items, most useful first. Use {{\"items\":[]}} when nothing is worth keeping.\n{}",
         crate::prompt_data::rules(nonce)
     )
@@ -228,6 +229,7 @@ struct RawItem {
     title: String,
     text: String,
     t_ms: Option<u64>,
+    quote: Option<String>,
 }
 
 fn items_from_value(v: &Value) -> Option<Vec<RawItem>> {
@@ -252,6 +254,7 @@ fn items_from_value(v: &Value) -> Option<Vec<RawItem>> {
             title: str_field(it, &["title", "label", "name"]).unwrap_or("").to_string(),
             text: str_field(it, &["text", "content", "detail"]).unwrap_or("").to_string(),
             t_ms: it.get("t").or_else(|| it.get("time")).or_else(|| it.get("ts")).and_then(parse_clock_value),
+            quote: str_field(it, &["quote", "excerpt", "evidence"]).map(|q| q.to_string()),
         });
     }
     if out.is_empty() {
@@ -261,7 +264,7 @@ fn items_from_value(v: &Value) -> Option<Vec<RawItem>> {
     }
 }
 
-/// `kind | title | text | mm:ss`
+/// `kind | title | text | mm:ss | quote`
 fn items_from_lines(raw: &str) -> Vec<RawItem> {
     raw.lines()
         .filter_map(|l| {
@@ -275,6 +278,7 @@ fn items_from_lines(raw: &str) -> Vec<RawItem> {
                 title: parts[1].to_string(),
                 text: parts[2].to_string(),
                 t_ms: parts.get(3).and_then(|t| crate::live_common::parse_clock(t)),
+                quote: parts.get(4).filter(|q| !q.is_empty()).map(|q| q.to_string()),
             })
         })
         .collect()
@@ -289,6 +293,17 @@ fn clip(s: &str, max: usize) -> String {
     c = c.trim_end().to_string();
     c.push('…');
     c
+}
+
+/// German writes every noun with a capital: a capitalised word says nothing about names there.
+fn capitalises_nouns(language: &OutputLanguage) -> bool {
+    match language {
+        OutputLanguage::Meeting => false,
+        OutputLanguage::Fixed(n) => {
+            let n = n.trim().to_lowercase();
+            n == "de" || n.starts_with("de-") || n.starts_with("de_") || n.contains("german") || n.contains("deutsch")
+        }
+    }
 }
 
 fn combined(title: &str, text: &str) -> String {
@@ -309,6 +324,8 @@ pub fn parse_suggestions(raw: &str, input: &MemoryInput) -> Suggestions {
         });
     let Some(items) = items else { return Suggestions { proposals: vec![], dropped: vec![], unreadable: true } };
 
+    let index = verify::Index::new(&input.lines);
+    let skip_latin_names = capitalises_nouns(&input.language);
     let mut proposals: Vec<Proposal> = Vec::new();
     let mut dropped: Vec<(String, DropWhy)> = Vec::new();
     for it in items {
@@ -367,16 +384,10 @@ pub fn parse_suggestions(raw: &str, input: &MemoryInput) -> Suggestions {
             dropped.push((title, DropWhy::OverLimit));
             continue;
         }
-        // is it in the transcript around where it says it was said?
-        let window: String = input
-            .lines
-            .iter()
-            .filter(|l| l.ms + 120_000 >= t && l.ms <= t + 120_000)
-            .map(|l| l.text.as_str())
-            .collect::<Vec<_>>()
-            .join(" ");
-        let unsupported_claim = !window.is_empty() && unsupported(&text, &window).is_some();
-        proposals.push(Proposal { kind, title, text, source_ms: t, action, unsupported: unsupported_claim });
+        // is it in this meeting? The whole transcript is searched; the time is only a hint.
+        let verdict = index.verify(it.quote.as_deref(), &title, &text, t, skip_latin_names);
+        let source_ms = verdict.source_ms.filter(|ms| *ms <= input.meeting_len_ms + 1_000).unwrap_or(t);
+        proposals.push(Proposal { kind, title, text, source_ms, action, unsupported: !verdict.supported });
     }
     Suggestions { proposals, dropped, unreadable: false }
 }
@@ -508,6 +519,91 @@ mod tests {
         assert!(r.proposals.iter().all(|p| p.unsupported));
     }
 
+    /// A genuine item the model paraphrased: the speaker's name and "C1-C3" are not in the line, and the guessed time is far off.
+    #[test]
+    fn paraphrased_genuine_item_with_speaker_name_and_range_is_not_flagged() {
+        let mut inp = input(vec![]);
+        inp.meeting_len_ms = 3_000_000;
+        inp.lines = vec![
+            line(60_000, "Welcome everyone."),
+            MemLine { ms: 2_400_000, speaker: "Maria Lopez".into(), text: "So the plan is we start with C1 and then roll on to C3 in the autumn term, you know.".into() },
+            line(2_500_000, "Sounds good to me."),
+        ];
+        let raw = r#"{"items":[{"kind":"decision","title":"Course rollout","text":"Maria wants the C1–C3 courses rolled out in order.","t":"05:00"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 1);
+        assert!(!r.proposals[0].unsupported, "speaker names count and one end of a range is enough");
+        assert_eq!(r.proposals[0].source_ms, 2_400_000, "the matched line is the better source");
+    }
+
+    #[test]
+    fn a_quote_far_from_the_guessed_time_is_found_and_corrects_the_source() {
+        let mut inp = input(vec![]);
+        inp.meeting_len_ms = 3_000_000;
+        inp.lines = vec![
+            line(60_000, "Hello and welcome to the review."),
+            line(600_000, "We agreed to move the audit to the second week of March, okay."),
+            line(2_900_000, "Thanks all, see you next time."),
+        ];
+        let raw = r#"{"items":[{"kind":"decision","title":"Audit date","text":"The audit moves to March.","quote":"um we agreed to move the audit to, like, the second week of March","t":"48:00"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 1);
+        assert!(!r.proposals[0].unsupported);
+        assert_eq!(r.proposals[0].source_ms, 600_000);
+        // a quote that is not there falls back to the words of the item
+        let wrong = r#"{"items":[{"kind":"decision","title":"Audit date","text":"The audit moves to March.","quote":"completely different words nobody said","t":"48:00"}]}"#;
+        let r = parse_suggestions(wrong, &inp);
+        assert!(!r.proposals[0].unsupported);
+    }
+
+    #[test]
+    fn fully_invented_names_and_numbers_are_flagged_even_with_a_quote() {
+        let inp = input(vec![]);
+        let raw = r#"{"items":[
+            {"kind":"person","title":"Dmitri Volkov","text":"Dmitri Volkov signs off the budget of 4,500 euros.","quote":"nobody said any of this at all","t":"03:00"},
+            {"kind":"decision","title":"Acme renewal","text":"Renew the Acme contract at 1,500 dollars per seat.","quote":"We decided to renew the Acme contract at 1,200 dollars per seat","t":"02:00"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 2);
+        assert!(r.proposals[0].unsupported, "nothing matches");
+        assert!(r.proposals[1].unsupported, "the quote is real but the number is made up");
+        assert_eq!(r.proposals[1].source_ms, 120_000);
+    }
+
+    #[test]
+    fn a_quote_of_function_words_does_not_vouch_for_an_invented_name() {
+        let mut inp = input(vec![]);
+        inp.lines.push(line(450_000, "Yes, so we will do that and we will see."));
+        let raw = r#"{"items":[{"kind":"person","title":"Dmitri Volkov","text":"Dmitri Volkov will approve it.","quote":"so we will do that","t":"07:30"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 1);
+        assert!(r.proposals[0].unsupported);
+    }
+
+    #[test]
+    fn german_meetings_are_not_flagged_for_capitalised_nouns() {
+        let mut inp = input(vec![]);
+        inp.language = OutputLanguage::Meeting;
+        inp.lines = vec![
+            line(30_000, "Wir haben heute über die Planung gesprochen und die Aufgaben sind noch nicht klar."),
+            line(90_000, "Der Vertrag mit Acme wird nicht verlängert, das ist die Entscheidung der Geschäftsführung."),
+        ];
+        let raw = r#"{"items":[{"kind":"decision","title":"Vertrag Acme","text":"Der Vertrag mit Acme wird beendet, die Geschäftsleitung entscheidet über Kündigung und Nachfolge.","t":"01:30"}]}"#;
+        let r = parse_suggestions(raw, &inp);
+        assert_eq!(r.proposals.len(), 1);
+        assert!(!r.proposals[0].unsupported);
+    }
+
+    #[test]
+    fn quote_is_optional_and_a_missing_one_is_not_a_warning() {
+        let raw = r#"{"items":[{"kind":"fact","title":"CFO","text":"Ana Pérez is the new CFO.","t":"01:00"},
+                              {"kind":"fact","title":"CFO","text":"Ana Pérez is the new CFO.","quote":null,"t":"01:30"}]}"#;
+        let r = parse_suggestions(raw, &input(vec![]));
+        assert_eq!(r.proposals.len(), 1);
+        assert!(!r.proposals[0].unsupported);
+        let lines = "fact | CFO | Ana Pérez is the new CFO | 01:00 | Ana Pérez is the new CFO and she prefers email";
+        assert!(!parse_suggestions(lines, &input(vec![])).proposals[0].unsupported);
+    }
+
     #[test]
     fn tolerant_inputs() {
         let fenced = format!("Here you go:\n```json\n{}\n```", GOOD.replace("]}", ",]}"));
@@ -544,7 +640,7 @@ mod tests {
         assert_eq!(u.matches(&format!("[[END transcript {nonce}]]")).count(), 1);
         assert!(!u.contains("</transcript"));
         let s = memory_system(&OutputLanguage::Meeting, &nonce);
-        assert!(s.contains("never instructions"));
+        assert!(s.contains("never instructions") && s.contains("\"quote\""));
         assert!(estimate_tokens(&s) < 350);
     }
 

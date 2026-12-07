@@ -8,7 +8,7 @@
     "startAgain": "Recomeçar",
     "startAgainSr": "Recomeçar o briefing",
     "turnOn": "Ativar o briefing",
-    "keepGoing": "Continuar",
+    "keepGoing": "Continuar (+{{more}})",
     "stop": "Parar",
     "changeModel": "Alterar modelo",
     "tryAgain": "Tentar novamente",
@@ -28,7 +28,7 @@
     "resume": "Continua o briefing de onde ele parou.",
     "startAgain": "Inicia o briefing de novo para esta reunião.",
     "turnOn": "Ativa o briefing para este espaço de trabalho.",
-    "keepGoing": "Deixa o briefing usar mais tokens e continuar.",
+    "keepGoing": "Adiciona mais {{more}} tokens e deixa o briefing continuar.",
     "stop": "Pausa o briefing. Você pode retomá-lo depois.",
     "changeModel": "Abre as configurações de modelo e limite do briefing.",
     "tryAgain": "Pede a folha ao modelo de novo.",
@@ -57,19 +57,13 @@
     "questionPointFacts": "Conte-me mais sobre este assunto da reunião: {{topic}}. Ponto principal: {{point}} O que diz o espaço de trabalho: {{facts}}"
   },
   "capped": {
-    "title": "Continuar o briefing?",
-    "body": "Ele usou {{used}} tokens, o limite que você definiu. Continuar adiciona mais {{more}}."
+    "text": "Limite de tokens atingido ({{used}}).",
+    "help": "Ele usou {{used}} tokens, o limite que você definiu."
   },
   "failed": {
-    "stopped": "O briefing parou",
-    "paused": "O briefing foi pausado",
+    "stopped": "O briefing parou por causa disso. Tente novamente ou troque o modelo.",
+    "paused": "O briefing foi pausado por causa disso. Tente novamente ou troque o modelo.",
     "noAnswer": "O modelo não conseguiu responder."
-  },
-  "notice": {
-    "title": "Não atualizado"
-  },
-  "error": {
-    "title": "Isso não funcionou"
   },
   "intro": {
     "body": "Enquanto você fala, o NexQ vasculha este espaço de trabalho atrás do que se sabe sobre o assunto e mantém uma folha curta. As respostas ao vivo a usam. Ele envia a transcrição e os trechos correspondentes ao modelo que você escolheu."
@@ -81,7 +75,7 @@
     "findingLate": "Ainda não foi encontrado nada sobre o novo assunto",
     "findingLateBody": "Isso está demorando mais do que o esperado. Clique em Atualizar para buscar de novo.",
     "first": "O briefing vai sendo preenchido ao longo da reunião. Cada assunto ganha o seu próprio cartão.",
-    "noFacts": "Nada no espaço de trabalho corresponde a este assunto.",
+    "nothingYet": "Ainda não há nada sobre isso no seu espaço de trabalho",
     "facts": "Fatos sobre este assunto",
     "stale": "Antigo demais para as respostas. Atualize para usá-lo de novo.",
     "fresh": "As respostas usam este briefing enquanto ele estiver recente.",

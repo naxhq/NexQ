@@ -22,7 +22,7 @@ vi.mock("../lib/ipc", () => ({
 
 import { BriefPanel } from "./BriefPanel";
 import { FactList } from "./BriefFacts";
-import { isOpenable, splitFigures, wasCut } from "./sources";
+import { dedupeCrumbs, isOpenable, splitFigures, wasCut } from "./sources";
 import { openBriefSource } from "./openSource";
 import { DEFAULT_BRIEF_SETTINGS, useLiveBriefStore } from "../stores/liveBriefStore";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -47,6 +47,18 @@ describe("how a fact reads", () => {
     const figures = Array.from(container.querySelectorAll("strong.lb-fig")).map((n) => n.textContent);
     expect(figures).toEqual(["$1,200.50", "15%", "3"]);
     expect(container.querySelector(".lb-fact-text")?.textContent).toBe("Berlin plan: Acme renewed at $1,200.50 per seat, a 15% discount until 3 March.");
+  });
+
+  it("says a source's name once: the file name and the heading that repeats it are one", () => {
+    expect(dedupeCrumbs("223122-AD Zoom — Meeting 2026-11-04 1530 > AD Zoom — Meeting 2026-11-04 15:30 > Transcript")).toBe("AD Zoom — Meeting 2026-11-04 15:30 > Transcript");
+    expect(dedupeCrumbs("2026-11-19 CDM Undergraduate Marketing Transcript > CDM Undergraduate Marketing Transcript")).toBe("CDM Undergraduate Marketing Transcript");
+    expect(dedupeCrumbs("Budget plan > Budget plan 2026 > Risks")).toBe("Budget plan 2026 > Risks");
+    expect(dedupeCrumbs("notes > Q3 > Q3 review > Q3")).toBe("notes > Q3 > Q3 review > Q3");
+    expect(dedupeCrumbs("guide > Setup > Install")).toBe("guide > Setup > Install");
+    expect(dedupeCrumbs("Weekly sync")).toBe("Weekly sync");
+    // and a source saved before the indexer fixed it reads right in the chip
+    render(<FactList stealth={false} facts={[fact("A fact", src({ kind: "folder", ref_id: "f1", title: "2026-11-19 CDM Marketing Transcript > CDM Marketing Transcript" }))]} />);
+    expect(screen.getByRole("button", { name: "Open source: CDM Marketing Transcript" })).toBeInTheDocument();
   });
 
   it("splits figures without losing a character of the line", () => {
@@ -125,9 +137,8 @@ describe("nothing is hidden", () => {
     });
     render(<BriefPanel />);
     for (const [name, help] of [
-      ["Keep going", "Lets the brief use more tokens and carry on."],
+      ["Keep going (+60k)", "Adds 60k more tokens and lets the brief carry on."],
       ["Stop", "Pauses the brief. You can resume it later."],
-      ["Dismiss", "Hides this message."],
     ] as const) {
       await userEvent.hover(screen.getByRole("button", { name }));
       expect(await screen.findByRole("tooltip")).toHaveTextContent(help);
@@ -225,7 +236,7 @@ describe("a source with no way to open it", () => {
 });
 
 describe("a sheet that is too old", () => {
-  it("offers Refresh right there", async () => {
+  it("shows it in the time and makes the header's Refresh the primary button, with no banner of its own", async () => {
     const refresh = vi.fn(async () => {});
     useLiveBriefStore.setState({
       meetingId: "m1",
@@ -240,9 +251,16 @@ describe("a sheet that is too old", () => {
       refresh: refresh as never,
     });
     render(<BriefPanel />);
-    const note = screen.getByText(/Too old for answers/).closest(".lb-stale") as HTMLElement;
-    expect(note).toHaveAttribute("role", "status");
-    await userEvent.click(within(note).getByRole("button", { name: "Refresh" }));
+    expect(document.querySelector(".lb-stale")).toBeNull();
+    expect(screen.queryByText(/Too old for answers/)).toBeNull();
+    const age = document.querySelector(".lb-age") as HTMLElement;
+    expect(age).toHaveAttribute("data-stale");
+    await userEvent.hover(age);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Too old for answers. Refresh to use it again.");
+    const buttons = screen.getAllByRole("button", { name: "Refresh" });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAttribute("data-primary");
+    await userEvent.click(buttons[0]);
     expect(refresh).toHaveBeenCalled();
   });
 });

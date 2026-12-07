@@ -8,7 +8,7 @@ use crate::live_brief::prompts::{brief_system, brief_user_with, pack_passages};
 pub const CONTEXT_INSTRUCTIONS_CHARS: usize = 1_200;
 pub const CONTEXT_NOTES_CHARS: usize = 2_400;
 use crate::live_brief::search::{LocalSearch, Passage};
-use crate::live_brief::sheet::{parse_sheet_with, Sheet, SheetHolder, SheetView, SentPassage};
+use crate::live_brief::sheet::{parse_sheet_in, Sheet, SheetHolder, SheetView, SentPassage};
 use crate::live_brief::topic::{TopicConfig, TopicDetector};
 use crate::live_brief::trigger::{BriefAction, BriefTrigger, BriefTriggerConfig, CallReason, ModelDecision, SearchReason};
 use crate::live_common::{content_terms, estimate_tokens, speech_units_x2, Clock, LlmCall, LlmError, LlmErrorKind, LlmReply, LlmRequest, RunState};
@@ -42,7 +42,7 @@ impl Default for BriefConfig {
             recent_ms: 60_000,
             recent_tokens: 300,
             memory_tokens: 400,
-            max_output_tokens: 450,
+            max_output_tokens: 800,
         }
     }
 }
@@ -152,6 +152,26 @@ pub struct BriefEngine<L: LlmCall, C: Clock, S: LocalSearch> {
     pub nonce: String,
     /// Bumped by a scope change; a call prepared earlier is discarded.
     epoch: u64,
+}
+
+/// One line about a reply for the log: how it was read, its size and why facts were dropped. Never the text.
+fn log_reply(text: &str, output_tokens: Option<u32>, hit_limit: bool, parsed: &crate::live_brief::sheet::SheetParse) {
+    let mut reasons: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
+    for (_, why) in &parsed.dropped {
+        *reasons.entry(format!("{why:?}")).or_insert(0) += 1;
+    }
+    let reasons: Vec<String> = reasons.into_iter().map(|(k, n)| format!("{k}x{n}")).collect();
+    log::info!(
+        "live brief: reply of {} chars ({} output tokens{}) read as {}; {} facts kept, {} dropped [{}]; topic line {}",
+        text.chars().count(),
+        output_tokens.map(|n| n.to_string()).unwrap_or_else(|| "?".into()),
+        if hit_limit { ", at the output limit" } else { "" },
+        parsed.path.as_str(),
+        parsed.kept_facts,
+        parsed.dropped.len(),
+        reasons.join(", "),
+        if parsed.sheet.as_ref().is_some_and(|s| !s.now.is_empty()) { "kept" } else { "none" },
+    );
 }
 
 impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
@@ -281,6 +301,9 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
     pub fn request_refresh(&mut self) -> Result<(), &'static str> {
         if self.lines.is_empty() {
             return Err("live.briefNothingHeard");
+        }
+        if !self.trigger.under_cap() {
+            return Err("live.capReached");
         }
         self.trigger.request_manual();
         Ok(())
@@ -412,33 +435,25 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
                 };
                 let counted = counted_in + out;
                 let sent_total = reply.input_tokens.map(|i| i as u64).unwrap_or((p.user_tokens + estimate_tokens(&p.request.system)) as u64) + out;
-                let parsed = parse_sheet_with(&reply.text, &p.sent, &self.recent_text());
-                match parsed.sheet {
-                    Some(sheet) => {
-                        let shown = sheet.facts.len();
-                        let cap = self.trigger.end_ok(counted);
-                        self.holder.lock().unwrap().set(sheet, now);
-                        self.last_error = None;
-                        self.sink.sheet(&self.view());
-                        if cap {
-                            self.sink.cap_reached();
-                        }
-                        BriefOutcome {
-                            reason: p.reason,
-                            ok: true,
-                            facts_shown: shown,
-                            facts_dropped: parsed.dropped.len(),
-                            counted_tokens: counted,
-                            sent_tokens: sent_total,
-                            error: None,
-                            cap_reached: cap,
-                        }
+                let recent = self.recent_text();
+                // the topic line the panel shows now: a label the model got wrong is replaced by it when it is the same topic
+                let prev_now = self.holder.lock().unwrap().view(now).sheet.map(|s| s.now).unwrap_or_default();
+                let parsed = parse_sheet_in(&reply.text, &p.sent, &recent, &prev_now);
+                let hit_limit = reply.output_tokens.is_some_and(|o| o >= self.cfg.max_output_tokens);
+                log_reply(&reply.text, reply.output_tokens, hit_limit, &parsed);
+                // A reply that is a brief with no usable fact says the workspace has nothing on this topic: that is an
+                // answer, not a failure. Only text that is not a brief at all counts against the run.
+                let sheet = match parsed.sheet.clone() {
+                    Some(sheet) => Some(sheet),
+                    None if parsed.readable => {
+                        let label = crate::live_brief::sheet::topic_label(&recent);
+                        (!label.is_empty()).then(|| Sheet { now: label, ..Default::default() })
                     }
                     None => {
                         self.trigger.end_err(LlmErrorKind::Failed, counted);
                         let msg = crate::user_error::UserError::new("live.answerUnreadableBrief").message;
                         self.last_error = Some(msg.clone());
-                        BriefOutcome {
+                        return self.finish(BriefOutcome {
                             reason: p.reason,
                             ok: false,
                             facts_shown: 0,
@@ -447,8 +462,33 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
                             sent_tokens: sent_total,
                             error: Some(msg),
                             cap_reached: false,
-                        }
+                        });
                     }
+                };
+                let cap = self.trigger.end_ok(counted);
+                let shown = sheet.as_ref().map(|s| s.facts.len()).unwrap_or(0);
+                if let Some(sheet) = sheet {
+                    let mut holder = self.holder.lock().unwrap();
+                    if sheet.facts.is_empty() {
+                        holder.set_nothing_found(sheet, now);
+                    } else {
+                        holder.set(sheet, now);
+                    }
+                }
+                self.last_error = None;
+                self.sink.sheet(&self.view());
+                if cap {
+                    self.sink.cap_reached();
+                }
+                BriefOutcome {
+                    reason: p.reason,
+                    ok: true,
+                    facts_shown: shown,
+                    facts_dropped: parsed.dropped.len(),
+                    counted_tokens: counted,
+                    sent_tokens: sent_total,
+                    error: None,
+                    cap_reached: cap,
                 }
             }
             Err(e) => {
@@ -469,6 +509,11 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
                 }
             }
         };
+        self.finish(outcome)
+    }
+
+    /// What follows every call: its tokens are counted, the state is saved and published.
+    fn finish(&mut self, outcome: BriefOutcome) -> BriefOutcome {
         self.sent_total += outcome.sent_tokens;
         self.save();
         self.emit_status();
@@ -632,7 +677,7 @@ mod tests {
         let t = e.tick().await;
         assert!(t.searched);
         let o = t.call.unwrap();
-        assert!(o.ok && o.facts_shown == 1 && o.facts_dropped == 2, "{o:?}");
+        assert!(o.ok && o.facts_shown == 1 && o.facts_dropped == 1, "{o:?}");
         assert_eq!(e.searches, 1);
         let text = e.sheet_for_answer("ws:a").unwrap();
         assert!(text.contains("Acme pays $1,200") && !text.contains("Globex"));
@@ -698,14 +743,15 @@ mod tests {
         // the search results never changed, so only the topic change can trigger the second call
         let s = second_call_at.expect("call after topic change");
         assert!(s >= h && s - h <= 60_000, "{s} {h}");
-        assert!(e.sheet_for_answer("ws:a").unwrap().contains("Acme travel"));
+        // the reply had no fact: the sheet says nothing matched, and answers get nothing from it
+        assert!(e.view().sheet.is_some_and(|s| s.now == "Acme travel" && s.facts.is_empty()));
+        assert!(e.sheet_for_answer("ws:a").is_none());
         // the first topic is kept for the screen, newest first, and answers never see it
         let v = e.view();
         assert_eq!(v.history.len(), 1);
         assert_eq!(v.history[0].sheet.now, "Acme pricing");
         assert_eq!(v.history[0].sheet.facts.len(), 1);
         assert!(v.sheet.unwrap().topic_id > v.history[0].sheet.topic_id);
-        assert!(!e.sheet_for_answer("ws:a").unwrap().contains("Acme pricing"));
     }
 
     #[tokio::test]
@@ -816,6 +862,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn refresh_over_the_cap_after_stop_says_so_and_queues_nothing() {
+        let (mut e, _c, _r) = engine(vec![], vec![]);
+        speak(&mut e, 0, 10);
+        // "Stop" on the limit prompt: paused by the person, usage over the cap.
+        e.trigger.guard.used = e.trigger.guard.cap;
+        e.pause();
+        assert_eq!(e.request_refresh(), Err("live.capReached"));
+        assert!(!e.tick().await.searched, "nothing was queued, so nothing lingers");
+        // Raising the cap later does not run a request nobody is waiting for any more.
+        e.trigger.guard.cap += 1_000_000;
+        e.resume();
+        assert!(!e.tick().await.searched);
+    }
+
+    #[tokio::test]
     async fn refresh_always_answers_for_the_current_topic() {
         // nothing said yet: refused with the reason, nothing is queued
         let (mut e, _c, _r) = engine(vec![], vec![]);
@@ -889,6 +950,66 @@ mod tests {
         assert!(matches!(e.state(), RunState::Paused(crate::live_common::PauseReason::Failures)));
         assert!(e.status().last_error.is_some());
         assert!(e.view().sheet.is_none());
+    }
+
+    #[tokio::test]
+    async fn a_reply_with_no_usable_fact_is_nothing_found_not_a_failure() {
+        // three briefs with an empty facts list, one with a topic line nobody said, one with nothing usable at all
+        let replies = vec![
+            reply(r#"{"now":"x","takeaway":"","facts":[]}"#),
+            reply(r#"{"now":"Zorblax summit","facts":[{"text":"Zorblax renewed","source":"P1"}]}"#),
+            reply(r#"{"facts":[]}"#),
+        ];
+        let (mut e, c, _r) = engine(replies, vec![pass("a", "Acme renewed at $1,200 per seat")]);
+        for i in 0..3 {
+            speak(&mut e, i * 40_000, 35);
+            c.advance(50_000);
+            // the same passages every time: only Refresh makes a call
+            e.request_refresh().unwrap();
+            let t = e.tick().await;
+            let o = t.call.unwrap();
+            assert!(o.ok && o.error.is_none() && o.facts_shown == 0, "{i}: {o:?}");
+        }
+        assert_eq!(e.state(), RunState::Running);
+        assert_eq!(e.status().failures, 0);
+        assert!(e.status().last_error.is_none());
+        let v = e.view();
+        assert!(v.sheet.is_some_and(|s| s.facts.is_empty() && s.takeaway.is_empty() && !s.now.is_empty() && !s.now.contains(',')));
+        assert!(e.sheet_for_answer("ws:a").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_run_that_works_after_three_failures_is_running_again() {
+        let (mut e, c, _r) = engine(vec![reply("nope"), reply("nope"), reply("nope"), reply(GOOD)], vec![pass("a", "Acme renewed at $1,200 per seat")]);
+        for i in 0..3 {
+            speak(&mut e, i * 40_000, 35);
+            c.advance(50_000);
+            assert!(!e.tick().await.call.unwrap().ok);
+        }
+        assert!(matches!(e.state(), RunState::Paused(crate::live_common::PauseReason::Failures)));
+        assert!(e.status().last_error.is_some());
+        // Refresh works while paused; the good answer ends the error
+        c.advance(50_000);
+        e.request_refresh().unwrap();
+        assert!(e.tick().await.call.unwrap().ok);
+        assert_eq!(e.state(), RunState::Running);
+        assert!(e.status().last_error.is_none() && e.status().failures == 0);
+    }
+
+    #[tokio::test]
+    async fn a_topic_the_model_moves_to_is_kept_when_the_detector_never_saw_it() {
+        let travel = r#"{"now":"Annual plan travel","facts":[{"text":"Acme renewed the annual plan","source":"P1"}]}"#;
+        let (mut e, c, _r) = engine(vec![reply(GOOD), reply(travel), reply(GOOD)], vec![pass("a", "Acme renewed the annual plan at $1,200 per seat")]);
+        speak(&mut e, 0, 35);
+        e.tick().await;
+        let first = e.view().sheet.unwrap().topic_id;
+        c.advance(60_000);
+        e.request_refresh().unwrap();
+        e.tick().await;
+        let v = e.view();
+        assert_eq!(v.history.len(), 1, "the first topic is kept");
+        assert_eq!((v.history[0].sheet.now.as_str(), v.history[0].sheet.topic_id), ("Acme pricing", first));
+        assert!(v.sheet.is_some_and(|s| s.now == "Annual plan travel" && s.topic_id > first));
     }
 
     #[tokio::test]

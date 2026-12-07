@@ -159,6 +159,27 @@ fn a_hand_written_memory_item_fits_without_unsupported() {
     assert_eq!(c.status.as_deref(), Some("saved"));
 }
 
+/// A window that opens mid-meeting is told when the sheet was really made, and gets the earlier topics while the
+/// sheet is hidden by a topic change.
+#[test]
+fn get_meeting_brief_stamps_the_real_time_and_keeps_the_history_without_a_sheet() {
+    use super::brief::view_to_contract;
+    use crate::live_brief::sheet::{PastTopic, Sheet, SheetView};
+    let sheet = |now: &str, id: u64| Sheet { now: now.into(), takeaway: String::new(), facts: vec![], earlier: vec![], topic_id: id };
+    let past = PastTopic { sheet: sheet("Travel", 1), at_ms: 1_000 };
+    let view = |sheet: Option<Sheet>, age_ms: Option<u64>, hidden: bool, history: Vec<PastTopic>| SheetView { sheet, age_ms, hidden, stale: false, rev: 1, history };
+
+    // made 90 s ago: stamped with that time, not with the time of the question
+    let v = view_to_contract(&view(Some(sheet("Pricing", 2)), Some(90_000), false, vec![past.clone()]), 5_000_000);
+    assert_eq!(v["generated_at"], 4_910_000);
+    assert_eq!(v["history"][0]["now"], "Travel");
+    // hidden by a topic change: no sheet, but the earlier topics and the reason there is no sheet
+    let v = view_to_contract(&view(None, Some(10_000), true, vec![past]), 5_000_000);
+    assert_eq!((v["now"].is_null(), v["hidden"].as_bool(), v["history"][0]["now"].as_str()), (true, Some(true), Some("Travel")));
+    // nothing at all
+    assert!(view_to_contract(&view(None, None, false, vec![]), 5_000_000).is_null());
+}
+
 #[test]
 fn getter_documents_and_the_brief_sheet_event() {
     use crate::live_brief::sheet::{Fact, Sheet};

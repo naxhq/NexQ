@@ -21,6 +21,8 @@
     "cycleSpeed": "切换播放速度",
     "download": "下载录音",
     "processing": "正在处理音频…",
+    "cantLoad": "无法加载这条录音。",
+    "tooLarge": "这条录音太大，无法在此播放（{{size}}）。请下载后用其他应用打开。",
     "help": {
       "play": "播放录音。",
       "pause": "暂停录音。",
@@ -319,8 +321,7 @@
     "noMeeting": "没有正在进行的会议，所以没有可更改的内容。",
     "unreadable": "无法读取简报，请重试。",
     "offUnconfirmed": "无法确认简报是否已关闭。使用前请再检查一次。",
-    "mayStillRun": "简报可能仍在运行。请再试着关闭一次。",
-    "notRunning": "简报没有运行。{{reason}}"
+    "mayStillRun": "简报可能仍在运行。请再试着关闭一次。"
   },
   "capture": {
     "reconnecting": {

@@ -23,6 +23,8 @@
     "cycleSpeed": "Changer la vitesse de lecture",
     "download": "Télécharger l'enregistrement",
     "processing": "Traitement de l'audio…",
+    "cantLoad": "Impossible de charger cet enregistrement.",
+    "tooLarge": "Cet enregistrement est trop volumineux pour être lu ici ({{size}}). Téléchargez-le pour l'ouvrir dans une autre application.",
     "help": {
       "play": "Lire l'enregistrement.",
       "pause": "Mettre l'enregistrement en pause.",
@@ -333,8 +335,7 @@
     "noMeeting": "Aucune réunion en cours, il n'y a donc rien à modifier.",
     "unreadable": "Impossible de lire le briefing. Réessayez.",
     "offUnconfirmed": "Impossible de confirmer que le briefing est désactivé. Vérifiez de nouveau avant de vous y fier.",
-    "mayStillRun": "Le briefing est peut-être encore actif. Essayez de le désactiver à nouveau.",
-    "notRunning": "Le briefing n'est pas actif. {{reason}}"
+    "mayStillRun": "Le briefing est peut-être encore actif. Essayez de le désactiver à nouveau."
   },
   "capture": {
     "reconnecting": {

@@ -1,11 +1,12 @@
 // AudioPlayer — Spotify-style sticky bottom bar audio player
 // Uses an invisible <audio> element for playback (streamed through Tauri's
-// asset protocol, so large recordings are range-requested, not loaded into JS)
-// and delegates waveform visualization to WaveformCanvas.
+// asset protocol, so large recordings are range-requested, not loaded into JS;
+// on Linux played from a Blob URL, see recordingSource) and delegates waveform
+// visualization to WaveformCanvas.
 
-import React, { memo, useRef, useEffect, useCallback } from "react";
+import React, { memo, useRef, useEffect, useCallback, useState } from "react";
 import { copyFile } from "@tauri-apps/plugin-fs";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { recordingSource, RecordingTooLargeError, type RecordingSource } from "@/lib/recordingSource";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useAudioPlayerStore } from "@/stores/audioPlayerStore";
 import { WaveformCanvas } from "@/components/WaveformCanvas";
@@ -136,6 +137,8 @@ function AudioPlayerImpl({
   const t = useT("app");
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  /** Why the recording can't be played (shown in the player instead of the waveform), or null. */
+  const [loadError, setLoadError] = useState<{ kind: "failed" } | { kind: "tooLarge"; bytes: number } | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
   const graphRef = useRef<PlaybackGraph | null>(null);
 
@@ -223,7 +226,10 @@ function AudioPlayerImpl({
     };
     const handleSeeked = () => syncTime();
     const handleError = () => {
-      console.error("Failed to load audio file:", audio.error);
+      // A MediaError serialises as {}: log what it says.
+      const e = audio.error;
+      console.error(`Failed to load audio file: code ${e?.code ?? "?"}${e?.message ? ` (${e.message})` : ""}`);
+      setLoadError({ kind: "failed" });
     };
 
     // Resume AudioContext on play (browser requires user gesture)
@@ -245,14 +251,36 @@ function AudioPlayerImpl({
     // the Web Audio GainNode below isn't silenced by a tainted media element.
     liveTimeRef.current = 0;
     updateCurrentTime(0);
+    setLoadError(null);
     audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
-    audio.src = convertFileSrc(recordingPath);
-
-    // Connect GainNode after src is set
-    ensureGainNode(audio);
+    let cancelled = false;
+    let release = () => {};
+    const apply = (source: RecordingSource) => {
+      if (cancelled) {
+        source.release();
+        return;
+      }
+      release = source.release;
+      audio.preload = source.preload;
+      audio.src = source.url;
+      // Connect GainNode after src is set
+      ensureGainNode(audio);
+    };
+    const source = recordingSource(recordingPath, undefined, undefined, recordingSize > 0 ? recordingSize : undefined);
+    if (source instanceof Promise) {
+      // Linux: the file is read first (see recordingSource).
+      source.then(apply).catch((err) => {
+        if (cancelled) return;
+        console.error(`Failed to load audio file: ${err instanceof Error ? err.message : String(err)}`);
+        setLoadError(err instanceof RecordingTooLargeError ? { kind: "tooLarge", bytes: err.bytes } : { kind: "failed" });
+      });
+    } else {
+      apply(source);
+    }
 
     return () => {
+      cancelled = true;
       audio.removeEventListener("playing", handlePlaying);
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("ended", handleEnded);
@@ -262,6 +290,7 @@ function AudioPlayerImpl({
       audio.pause();
       audio.removeAttribute("src");
       audio.load(); // abort any in-flight range requests
+      release();
       setIsPlaying(false);
       setAudioElement(null);
       setGainNode(null);
@@ -352,7 +381,13 @@ function AudioPlayerImpl({
 
       {/* Waveform — takes up all remaining space */}
       <div className="flex-1 h-[36px] min-w-0">
-        {waveformData ? (
+        {loadError ? (
+          <div role="alert" className="w-full h-full flex items-center text-[11px] leading-tight text-destructive">
+            {loadError.kind === "tooLarge"
+              ? t("audioPlayer.tooLarge", { size: formatFileSize(loadError.bytes) })
+              : t("audioPlayer.cantLoad")}
+          </div>
+        ) : waveformData ? (
           <WaveformCanvas
             waveformData={waveformData}
             currentTimeMs={currentTimeMs}

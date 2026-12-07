@@ -129,6 +129,12 @@ windows = { version = "0.101", features = [
 
 # Linux-specific
 [target.'cfg(target_os = "linux")'.dependencies]
+# The XDG GlobalShortcuts portal: global shortcuts on Wayland, where the
+# X11 key grab only sees XWayland windows (src/portal_shortcuts.rs). zbus 5
+# is already in the tree through tauri-plugin-notification.
+ashpd = { version = "0.13", default-features = false, features = ["global_shortcuts", "async-io"] }
+# GtkWindow::set_startup_id: a portal shortcut's activation token raises the window (already in the tree through Tauri).
+gtk = "0.19"
 # PipeWire host (falls back to ALSA when PipeWire isn't running). An input stream
 # on a sink records what plays to it, which is how the "Them" side is captured.
 cpal = { version = "0.18", features = ["pipewire"] }

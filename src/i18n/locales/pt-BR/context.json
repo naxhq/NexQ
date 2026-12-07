@@ -163,7 +163,9 @@
         "plural": "Preferências"
       }
     },
-    "unsupported": "Não encontrado na transcrição",
+    "unsupported": "Não foi possível relacionar isto à transcrição. Confira antes de salvar.",
+    "unsupportedHelp": "Nenhuma parte da transcrição corresponde de perto a esta sugestão.",
+    "unsupportedAbout": "este aviso",
     "forgottenMeanwhile": "Isto foi esquecido nesse meio-tempo, então não foi salvo de novo.",
     "form": {
       "kind": "Tipo",

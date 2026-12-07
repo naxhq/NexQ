@@ -8,7 +8,7 @@
     "startAgain": "Recommencer",
     "startAgainSr": "Recommencer le briefing",
     "turnOn": "Activer le briefing",
-    "keepGoing": "Continuer",
+    "keepGoing": "Continuer (+{{more}})",
     "stop": "Arrêter",
     "changeModel": "Changer de modèle",
     "tryAgain": "Réessayer",
@@ -28,7 +28,7 @@
     "resume": "Reprend le briefing là où il s'était arrêté.",
     "startAgain": "Relance le briefing pour cette réunion.",
     "turnOn": "Active le briefing pour cet espace de travail.",
-    "keepGoing": "Laisse le briefing utiliser plus de jetons et continuer.",
+    "keepGoing": "Ajoute {{more}} jetons et laisse le briefing continuer.",
     "stop": "Met le briefing en pause. Vous pourrez le reprendre plus tard.",
     "changeModel": "Ouvre les réglages du modèle et de la limite du briefing.",
     "tryAgain": "Redemande la fiche au modèle.",
@@ -57,19 +57,13 @@
     "questionPointFacts": "Dites-moi en plus sur ce sujet de la réunion : {{topic}}. Point clé : {{point}} Ce que dit l'espace de travail : {{facts}}"
   },
   "capped": {
-    "title": "Continuer le briefing ?",
-    "body": "Il a utilisé {{used}} jetons, la limite que vous avez fixée. Continuer en ajoute {{more}} de plus."
+    "text": "Limite de jetons atteinte ({{used}}).",
+    "help": "Il a utilisé {{used}} jetons, la limite que vous avez fixée."
   },
   "failed": {
-    "stopped": "Le briefing s'est arrêté",
-    "paused": "Le briefing est en pause",
+    "stopped": "Le briefing s'est arrêté à cause de cela. Réessayez ou changez de modèle.",
+    "paused": "Le briefing a été mis en pause à cause de cela. Réessayez ou changez de modèle.",
     "noAnswer": "Le modèle n'a pas pu répondre."
-  },
-  "notice": {
-    "title": "Pas actualisé"
-  },
-  "error": {
-    "title": "Cela n'a pas fonctionné"
   },
   "intro": {
     "body": "Pendant que vous parlez, NexQ cherche dans cet espace de travail ce que l'on sait du sujet et tient une courte fiche à jour. Les réponses en direct l'utilisent. Il envoie la transcription et les passages correspondants au modèle que vous avez choisi."
@@ -81,7 +75,7 @@
     "findingLate": "Rien trouvé pour l'instant sur le nouveau sujet",
     "findingLateBody": "Cela prend plus de temps que prévu. Cliquez sur Actualiser pour chercher à nouveau.",
     "first": "Le briefing se remplit au fil de la réunion. Chaque sujet a sa propre carte.",
-    "noFacts": "Rien dans l'espace de travail ne correspond à ce sujet.",
+    "nothingYet": "Rien dans votre espace de travail sur ce sujet pour l'instant",
     "facts": "Faits sur ce sujet",
     "stale": "Trop ancienne pour les réponses. Actualisez pour la réutiliser.",
     "fresh": "Les réponses utilisent ce briefing tant qu'il est récent.",

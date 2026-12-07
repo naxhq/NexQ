@@ -23,6 +23,8 @@
     "cycleSpeed": "Alternar velocidade de reprodução",
     "download": "Baixar gravação",
     "processing": "Processando áudio…",
+    "cantLoad": "Não foi possível carregar esta gravação.",
+    "tooLarge": "Esta gravação é grande demais para ser reproduzida aqui ({{size}}). Baixe-a para abri-la em outro aplicativo.",
     "help": {
       "play": "Reproduz a gravação.",
       "pause": "Pausa a gravação.",
@@ -333,8 +335,7 @@
     "noMeeting": "Nenhuma reunião está em andamento, então não há nada para alterar.",
     "unreadable": "Não foi possível ler o briefing. Tente de novo.",
     "offUnconfirmed": "Não foi possível confirmar se o briefing está desativado. Verifique de novo antes de confiar nele.",
-    "mayStillRun": "O briefing pode ainda estar em execução. Tente desativá-lo de novo.",
-    "notRunning": "O briefing não está em execução. {{reason}}"
+    "mayStillRun": "O briefing pode ainda estar em execução. Tente desativá-lo de novo."
   },
   "capture": {
     "reconnecting": {

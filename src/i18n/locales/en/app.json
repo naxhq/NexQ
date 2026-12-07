@@ -22,6 +22,8 @@
     "cycleSpeed": "Cycle playback speed",
     "download": "Download recording",
     "processing": "Processing audio…",
+    "cantLoad": "This recording could not be loaded.",
+    "tooLarge": "This recording is too large to play here ({{size}}). Use Download to open it in another app.",
     "help": {
       "play": "Play the recording.",
       "pause": "Pause the recording.",
@@ -326,8 +328,7 @@
     "noMeeting": "No meeting is running, so there is nothing to change.",
     "unreadable": "The brief couldn't be read. Try again.",
     "offUnconfirmed": "Could not confirm whether the brief is off. Check again before you rely on it.",
-    "mayStillRun": "The brief may still be running. Try turning it off again.",
-    "notRunning": "The brief is not running. {{reason}}"
+    "mayStillRun": "The brief may still be running. Try turning it off again."
   },
   "capture": {
     "reconnecting": {

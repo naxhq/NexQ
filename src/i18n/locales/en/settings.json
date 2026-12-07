@@ -58,6 +58,10 @@
     "cancel": "Cancel",
     "switchAria": "{{action}}: works in every app",
     "locked": "NexQ keeps this key for itself, so it can't be changed.",
+
+    "portalHeld": "Your desktop holds this key: {{keys}}. To change it, use the system settings (GNOME: Settings > Apps > NexQ; KDE Plasma: System Settings > Keyboard > Shortcuts).",
+
+    "portalChange": "On this desktop the key is set in the system settings, not here. GNOME: Settings > Apps > NexQ. KDE Plasma: System Settings > Keyboard > Shortcuts.",
     "lockedAria": "{{action}}: {{keys}}, fixed",
     "link": {
       "change": "Change in Hotkeys",

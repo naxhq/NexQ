@@ -7,6 +7,7 @@ import { useT } from "../i18n";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { osAcceptsKey } from "../lib/globalKeyProbe";
+import { portalIdFor, triggerOf, usePortalShortcuts, type PortalActionId } from "../lib/portalShortcuts";
 import {
   SHORTCUT_DEFS,
   SHORTCUT_GROUPS,
@@ -51,6 +52,10 @@ export function HotkeySettings() {
   const captureSupported = screenCaptureSupported();
   // Hiding from screen share works on Windows and macOS only: elsewhere its shortcut isn't taken.
   const stealthKeySupported = useStealthSupported();
+
+  // Wayland: the desktop holds Start/end and Switch view, and its own settings decide their keys.
+  const portal = usePortalShortcuts();
+  const heldByDesktop = (id: ShortcutId) => portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && !globalShortcutsOff.includes(id);
 
   const [editingId, setEditingId] = useState<ShortcutId | null>(null);
   const [query, setQuery] = useState("");
@@ -225,13 +230,19 @@ export function HotkeySettings() {
                       name={name(d.id)}
                       description={t(`hotkeys.actions.${d.id}.description`)}
                       help={helpFor(d)}
-                      note={d.id === "capture" && !canReadImages ? t("hotkeys.capture.noImages") : undefined}
+                      note={
+                        d.id === "capture" && !canReadImages
+                          ? t("hotkeys.capture.noImages")
+                          : heldByDesktop(d.id)
+                            ? t("hotkeys.portalHeld", { keys: triggerOf(d.id as PortalActionId, portal) || t("hotkeys.notSet") })
+                            : undefined
+                      }
                       scopeLabel={t(`hotkeys.scope.${d.scope}`)}
                       value={value}
                       defaultValue={defaultKeyFor(d.id)}
                       recording={editingId === d.id}
                       on={!(isGlobalAction(d.id) && globalShortcutsOff.includes(d.id))}
-                      onRecord={() => setEditingId(d.id)}
+                      onRecord={() => (heldByDesktop(d.id) ? showToast(t("hotkeys.portalChange"), "info") : setEditingId(d.id))}
                       onCancel={() => setEditingId(null)}
                       onReset={() => resetOne(d.id)}
                       onSwitch={(on) => isGlobalAction(d.id) && setGlobalShortcutOn(d.id, on)}

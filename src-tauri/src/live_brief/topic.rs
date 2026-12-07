@@ -18,6 +18,10 @@ pub struct TopicConfig {
     pub change_at: f32,
     /// After a change, the share must fall below this before another can fire.
     pub rearm_below: f32,
+    /// A detector that fired is armed again after this long even when the share never fell below `rearm_below`
+    /// (a talk that keeps changing never settles). More than `recent_ms + prior_ms`, so the old topic has left the
+    /// window it is compared with.
+    pub rearm_after_ms: u64,
     pub cooldown_ms: u64,
 }
 
@@ -31,6 +35,7 @@ impl Default for TopicConfig {
             min_history_ms: 150_000,
             change_at: 0.45,
             rearm_below: 0.3,
+            rearm_after_ms: 300_000,
             cooldown_ms: 60_000,
         }
     }
@@ -96,6 +101,9 @@ impl TopicDetector {
 
     /// True once per topic change.
     pub fn poll(&mut self, now: u64) -> bool {
+        if !self.armed && self.last_change_ms.is_some_and(|t| now.saturating_sub(t) >= self.cfg.rearm_after_ms) {
+            self.armed = true;
+        }
         let Some(n) = self.novelty(now) else { return false };
         if !self.armed {
             if n < self.cfg.rearm_below {
@@ -212,6 +220,19 @@ mod tests {
             let s = play(lang, 3, script, TopicConfig::default(), 90_000);
             assert_eq!(s.false_triggers, 0, "{lang:?}");
         }
+    }
+
+    #[test]
+    fn a_detector_that_fired_is_armed_again_after_the_time_limit_even_if_the_talk_never_settles() {
+        let cfg = TopicConfig::default();
+        assert!(cfg.rearm_after_ms > cfg.recent_ms + cfg.prior_ms, "the old topic must have left the compared window");
+        let mut d = TopicDetector::new(cfg.clone());
+        d.armed = false;
+        d.last_change_ms = Some(10_000);
+        d.poll(10_000 + cfg.rearm_after_ms - 1);
+        assert!(!d.armed);
+        d.poll(10_000 + cfg.rearm_after_ms);
+        assert!(d.armed);
     }
 
     #[test]

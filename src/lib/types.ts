@@ -1690,6 +1690,37 @@ export interface StealthSupport {
   note_code?: string | null;
 }
 
+/** Mirrors `PortalState` in portal_shortcuts.rs. "off": the X11 plugin holds the global keys;
+ *  "pending": Wayland, not bound yet; "active": the desktop portal holds them. */
+export type PortalState = "off" | "pending" | "active";
+
+/** Mirrors `BoundShortcut` in portal_shortcuts.rs. */
+export interface BoundShortcut {
+  id: string;
+  /** As the desktop describes it ("Ctrl+M" on KDE, "Press <Control>m" on GNOME); empty without a key. */
+  trigger: string;
+}
+
+/** Mirrors `PortalShortcuts` in portal_shortcuts.rs: the `portal_shortcuts_changed` payload. */
+export interface PortalShortcuts {
+  state: PortalState;
+  shortcuts: BoundShortcut[];
+}
+
+/** Mirrors `WantedShortcut` in portal_shortcuts.rs. */
+export interface WantedShortcut {
+  id: string;
+  /** What it does, in the person's language: the desktop's dialog shows it. */
+  description: string;
+  /** The suggested key, in the XDG shortcuts format (`CTRL+m`). */
+  preferred_trigger: string;
+}
+
+/** Mirrors `PortalShortcutPressed` in portal_shortcuts.rs. */
+export interface PortalShortcutPressed {
+  id: string;
+}
+
 export interface RecentMeeting {
   id: string;
   title: string;
@@ -2563,6 +2594,13 @@ export interface BriefSheet {
   history?: BriefSheet[];
 }
 
+/** What `get_meeting_brief` returns while a topic change hides the sheet and the next one is still being looked for: no sheet, only the topics that are over. */
+export interface BriefHistoryOnly {
+  now: null;
+  hidden: boolean;
+  history: BriefSheet[];
+}
+
 export type BriefStatus = NotetakerStatus;
 
 export interface BriefState {
@@ -2631,7 +2669,7 @@ export interface MemoryAutoRun {
 }
 
 export interface MemoryItem {
-  /** A suggestion the transcript does not support: shown as "Not found in the transcript". */
+  /** A suggestion the transcript does not support: shown as "Couldn't match this to the transcript". */
   unsupported?: boolean;
   id: string;
   workspace_id: string;

@@ -22,6 +22,8 @@
     "cycleSpeed": "Wiedergabegeschwindigkeit wechseln",
     "download": "Aufnahme herunterladen",
     "processing": "Audio wird verarbeitet…",
+    "cantLoad": "Diese Aufnahme konnte nicht geladen werden.",
+    "tooLarge": "Diese Aufnahme ist zu groß, um hier abgespielt zu werden ({{size}}). Laden Sie sie herunter, um sie in einer anderen App zu öffnen.",
     "help": {
       "play": "Spielt die Aufnahme ab.",
       "pause": "Hält die Aufnahme an.",
@@ -326,8 +328,7 @@
     "noMeeting": "Es läuft kein Meeting, also gibt es nichts zu ändern.",
     "unreadable": "Das Briefing konnte nicht gelesen werden. Versuchen Sie es erneut.",
     "offUnconfirmed": "Es konnte nicht bestätigt werden, ob das Briefing aus ist. Prüfen Sie es erneut, bevor Sie sich darauf verlassen.",
-    "mayStillRun": "Das Briefing läuft möglicherweise noch. Versuchen Sie, es erneut auszuschalten.",
-    "notRunning": "Das Briefing läuft nicht. {{reason}}"
+    "mayStillRun": "Das Briefing läuft möglicherweise noch. Versuchen Sie, es erneut auszuschalten."
   },
   "capture": {
     "reconnecting": {

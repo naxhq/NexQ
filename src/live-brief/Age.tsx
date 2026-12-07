@@ -14,7 +14,7 @@ export function formatAge(ms: number): string {
  * "12 s ago". Owns its own clock, so the second ticking re-renders only this
  * span, never the sheet around it. Once a minute old it ticks every 15 s.
  */
-export const Age = memo(function Age({ at, now = Date.now }: { at: number; now?: () => number }) {
+export const Age = memo(function Age({ at, now = Date.now, stale = false }: { at: number; now?: () => number; stale?: boolean }) {
   useLanguage();
   const [, tick] = useState(0);
   useEffect(() => {
@@ -29,5 +29,6 @@ export const Age = memo(function Age({ at, now = Date.now }: { at: number; now?:
     next();
     return () => clearTimeout(timer);
   }, [at, now]);
-  return <span className="lb-age">{formatAge(now() - at)}</span>;
+  // Too old for answers: the same words in the warning tone (the reason is in the hover help the panel gives it).
+  return <span className="lb-age" data-stale={stale || undefined}>{formatAge(now() - at)}</span>;
 });

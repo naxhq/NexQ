@@ -9,19 +9,20 @@ use serde_json::Value;
 pub const MAX_SHEET_TOKENS: u32 = 350;
 /// A topic card shows 2 to 3 facts, so the sheet keeps at most 3: what answers see is what the screen shows.
 pub const MAX_FACTS: usize = 3;
-/// Topics kept for the meeting once they are over (the brief panel folds them under the current one).
-pub const MAX_TOPICS: usize = 12;
+/// Topics kept for the meeting once they are over (the brief panel folds them under the current one). A one-hour
+/// meeting changes topic every couple of minutes, so this holds all of it; the panel keeps the same number.
+pub const MAX_TOPICS: usize = 30;
+/// A new sheet continues the stored topic when at least this share of the smaller label's words is in the other.
+const SAME_TOPIC_OVERLAP: f32 = 0.3;
 /// A takeaway is one line: kept whole up to this length, cut at a sentence or word boundary beyond it.
 pub const TAKEAWAY_MAX_CHARS: usize = 200;
 pub const STALE_MS: u64 = 4 * 60 * 1000;
-const MAX_EARLIER: usize = 4;
 /// What the sheet keeps of a fact, the topic line or an earlier point to show on screen: the whole
 /// grounded text, cut at a sentence or word boundary only when it is this long (a safety limit).
 pub const DISPLAY_MAX_CHARS: usize = 1000;
 /// What a live answer is given of each: the sheet is kept short for the prompt (see `prompt_form`).
 const PROMPT_NOW_CHARS: usize = 120;
 const PROMPT_FACT_CHARS: usize = 220;
-const PROMPT_EARLIER_CHARS: usize = 100;
 
 /// A passage as it was sent to the model.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +63,8 @@ pub struct Sheet {
     #[serde(default)]
     pub takeaway: String,
     pub facts: Vec<Fact>,
+    /// Not asked of the model any more: always empty (kept so a sheet saved before still loads).
+    #[serde(default)]
     pub earlier: Vec<String>,
     /// Which topic this sheet is about, set by the holder (1, 2, 3... for the meeting; 0 for a sheet saved before
     /// topics had ids). A refresh of the same topic keeps it, so the panel can tell a pinned topic from a new one.
@@ -90,6 +93,11 @@ pub struct SheetParse {
     pub dropped: Vec<(String, FactDrop)>,
     /// Facts kept before the token budget trimmed.
     pub kept_facts: usize,
+    /// The reply was a brief that could be read (even one with no fact and no usable topic line): that is "nothing
+    /// found", not a failure. False for text that is not a brief at all.
+    pub readable: bool,
+    /// How the reply was read.
+    pub path: ParsePath,
 }
 
 /// `text` cut to at most `max` characters, ending with an ellipsis, at the last sentence end or word
@@ -286,7 +294,6 @@ struct RawSheet {
     now: String,
     takeaway: String,
     facts: Vec<RawFact>,
-    earlier: Vec<String>,
 }
 
 fn raw_from_value(v: &Value) -> Option<RawSheet> {
@@ -318,12 +325,7 @@ fn raw_from_value(v: &Value) -> Option<RawSheet> {
             }
         }
     }
-    let earlier = match o.get("earlier") {
-        Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect(),
-        Some(Value::String(s)) => vec![s.clone()],
-        _ => vec![],
-    };
-    Some(RawSheet { now, takeaway, facts, earlier })
+    Some(RawSheet { now, takeaway, facts })
 }
 
 /// "Revenue was 4.2M [P2]" -> ("Revenue was 4.2M", "P2")
@@ -347,20 +349,17 @@ fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
     }
 }
 
-/// NOW: ... / TAKEAWAY: ... / - fact [P1] / EARLIER: a; b
+/// NOW: ... / TAKEAWAY: ... / - fact [P1]
 fn raw_from_lines(raw: &str) -> Option<RawSheet> {
     let mut now = String::new();
     let mut takeaway = String::new();
     let mut facts = Vec::new();
-    let mut earlier = Vec::new();
     for line in raw.lines() {
         let l = line.trim();
         if let Some(r) = strip_prefix_ci(l, "now:") {
             now = r.trim().to_string();
         } else if let Some(r) = strip_prefix_ci(l, "takeaway:") {
             takeaway = r.trim().to_string();
-        } else if let Some(r) = strip_prefix_ci(l, "earlier:") {
-            earlier.extend(r.split(';').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()));
         } else if let Some(r) = l.strip_prefix("- ").or_else(|| l.strip_prefix("* ")).or_else(|| l.strip_prefix("• ")) {
             let (text, source) = split_inline_cite(r);
             facts.push(RawFact { text, source });
@@ -369,7 +368,7 @@ fn raw_from_lines(raw: &str) -> Option<RawSheet> {
     if now.is_empty() && facts.is_empty() {
         None
     } else {
-        Some(RawSheet { now, takeaway, facts, earlier })
+        Some(RawSheet { now, takeaway, facts })
     }
 }
 
@@ -381,7 +380,8 @@ fn prompt_form(s: &Sheet) -> Sheet {
         // The takeaway is for the screen: answers get the topic, the facts and the earlier points only.
         takeaway: String::new(),
         facts: s.facts.iter().map(|f| Fact { text: clip(&f.text, PROMPT_FACT_CHARS), ..f.clone() }).collect(),
-        earlier: s.earlier.iter().map(|e| clip(e, PROMPT_EARLIER_CHARS)).collect(),
+        // Earlier points are no longer asked of the model or shown: the panel keeps whole topics instead.
+        earlier: Vec::new(),
         topic_id: s.topic_id,
     }
 }
@@ -392,10 +392,28 @@ fn sheet_tokens(s: &Sheet) -> u32 {
     for f in &s.facts {
         t += estimate_tokens(&f.text) + 3;
     }
-    for e in &s.earlier {
-        t += estimate_tokens(e) + 1;
-    }
     t
+}
+
+/// How the model's reply was read (for the log: never the text itself).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParsePath {
+    /// A JSON object (possibly fenced, single-quoted or cut short).
+    Json,
+    /// `NOW:` / `TAKEAWAY:` / `- fact [P1]` lines.
+    Lines,
+    /// Neither: the reply was not a brief at all.
+    Unreadable,
+}
+
+impl ParsePath {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ParsePath::Json => "json",
+            ParsePath::Lines => "lines",
+            ParsePath::Unreadable => "unreadable",
+        }
+    }
 }
 
 /// Reads and validates the model's answer. `sheet` is None when nothing
@@ -404,10 +422,9 @@ pub fn parse_sheet(raw: &str, sent: &[SentPassage]) -> SheetParse {
     parse_sheet_with(raw, sent, "")
 }
 
-/// A title line (`now`, an earlier point) is grounded when its numbers and
+/// A title line (`now`, a takeaway) is grounded when its numbers and
 /// names (the first word excepted) occur in the sent passages or the recent conversation.
 fn title_grounded(text: &str, ground: &str) -> bool {
-
     let gn = numbers_in(ground);
     if numbers_in(text).iter().any(|n| !gn.contains(n)) {
         return false;
@@ -424,43 +441,235 @@ fn stem(w: &str) -> String {
     }
 }
 
-/// A topic label is grounded when at least half of its content words (stems,
-/// CJK bigrams) occur in the recent conversation or the passages and its
-/// numbers do too.
+fn stems_of(text: &str) -> std::collections::HashSet<String> {
+    crate::live_common::content_terms(text).iter().map(|t| stem(t)).collect()
+}
+
+/// Whether two topic lines are about the same thing: at least [`SAME_TOPIC_OVERLAP`] of the smaller one's
+/// words (stems, CJK bigrams) are in the other. A line with no words to compare (too short) counts as the same.
+pub fn same_topic(a: &str, b: &str) -> bool {
+    let (sa, sb) = (stems_of(a), stems_of(b));
+    if sa.is_empty() || sb.is_empty() {
+        return true;
+    }
+    let common = sa.intersection(&sb).count();
+    common as f32 / sa.len().min(sb.len()) as f32 >= SAME_TOPIC_OVERLAP
+}
+
+/// A topic label is grounded when at least one of its content words (stems, CJK bigrams) occurs in the
+/// recent conversation or the passages. Numbers are not checked: a label is a name for the talk, not a claim.
 fn label_grounded(label: &str, recent: &str, ground: &str) -> bool {
     let terms = crate::live_common::content_terms(label);
     if terms.is_empty() {
         return false;
     }
-    let known: std::collections::HashSet<String> = crate::live_common::content_terms(&format!("{recent} {ground}")).iter().map(|t| stem(t)).collect();
-    let hit = terms.iter().filter(|t| known.contains(&stem(t))).count();
-    let all_numbers = numbers_in(&format!("{recent} {ground}"));
-    hit as f32 / terms.len() as f32 >= 0.5 && numbers_in(label).iter().all(|n| all_numbers.contains(n))
+    let known = stems_of(&format!("{recent} {ground}"));
+    terms.iter().any(|t| known.contains(&stem(t)))
 }
 
-/// A label for what is being talked about, from the most frequent content words of the recent talk
-/// (empty when there are none).
-pub fn topic_label(recent: &str) -> String {
-    fallback_label(recent)
+/// A run of bare words ("lab, people, significant") is not a title.
+fn looks_like_word_list(label: &str) -> bool {
+    let parts: Vec<&str> = label.split(',').map(|p| p.trim()).filter(|p| !p.is_empty()).collect();
+    parts.len() >= 2 && parts.iter().all(|p| p.split_whitespace().count() <= 1)
 }
 
-/// The most frequent content words of the recent talk, as a label.
-fn fallback_label(recent: &str) -> String {
-    let mut counts: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
-    for t in crate::live_common::content_terms(recent) {
-        *counts.entry(t).or_insert(0) += 1;
+/// Words that say the model is talking about what it was given or what is missing, not about the topic.
+/// Matched on the lower-cased text. "not in the" is only meta before one of the nouns that name the input.
+const META_WORDS: &[&str] = &[
+    "passage", "workspace notes", "meeting notes", "not covered", "no information", "no relevant", "nothing relevant", "does not cover",
+    "doesn't cover", "do not cover", "don't cover", "not mentioned in", "no mention of",
+    // German
+    "textstelle", "nicht abgedeckt", "keine informationen", "keine relevanten", "nicht erwähnt",
+    // Spanish
+    "pasaje", "no se cubre", "no cubre", "sin información", "no hay información", "no se menciona",
+    // French
+    "pas couvert", "aucune information", "n'est pas mentionné", "ne couvre pas",
+    // Portuguese
+    "trecho", "não coberto", "não cobre", "sem informação", "não há informação", "não menciona",
+    // Russian
+    "фрагмент", "отрывок", "отрывки", "не охвачен", "нет информации", "не упоминается",
+    // Japanese
+    "パッセージ", "記載がありません", "含まれていません", "カバーされていません", "情報がありません", "言及されていません",
+    // Chinese
+    "段落中", "未涵盖", "没有提到", "没有相关信息", "未提及", "没有信息", "沒有提到", "沒有相關資訊",
+];
+
+/// True when a line is the model talking about its notes or what is missing from them, which is never a topic or
+/// a takeaway ("The passages don't cover it", "P2 says...", "Not in the notes").
+pub fn is_meta_talk(text: &str) -> bool {
+    use std::sync::OnceLock;
+    static LABEL: OnceLock<regex::Regex> = OnceLock::new();
+    static NOT_IN: OnceLock<regex::Regex> = OnceLock::new();
+    let label = LABEL.get_or_init(|| regex::Regex::new(r"(?i)\bp[1-9][0-9]?\b").expect("static pattern"));
+    let not_in = NOT_IN.get_or_init(|| {
+        regex::Regex::new(r"(?i)\b(?:not|isn't|aren't|nothing|no)\b[^.!?]{0,20}\b(?:in|on|from)\s+(?:the|these|those|your|my)\s+(?:notes?|workspace|sources?|documents?|files?|passages?|material)\b").expect("static pattern")
+    });
+    let lower = text.to_lowercase();
+    META_WORDS.iter().any(|w| lower.contains(w)) || label.is_match(text) || not_in.is_match(text)
+}
+
+/// Words in the order they were said, runs of neighbouring content words kept together.
+fn content_runs(recent: &str) -> Vec<Vec<(String, String)>> {
+    let mut runs: Vec<Vec<(String, String)>> = Vec::new();
+    let mut cur: Vec<(String, String)> = Vec::new();
+    let mut word = String::new();
+    let end_run = |cur: &mut Vec<(String, String)>, runs: &mut Vec<Vec<(String, String)>>| {
+        if !cur.is_empty() {
+            runs.push(std::mem::take(cur));
+        }
+    };
+    for c in recent.chars().chain(std::iter::once(' ')) {
+        if c.is_alphanumeric() {
+            word.push(c);
+            continue;
+        }
+        if !word.is_empty() {
+            let lower = word.to_lowercase();
+            let content = word.chars().count() >= 3 && !is_stopword(&lower) && !word.chars().all(|d| d.is_ascii_digit());
+            if content {
+                cur.push((lower, std::mem::take(&mut word)));
+            } else {
+                end_run(&mut cur, &mut runs);
+            }
+            word.clear();
+        }
+        if matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | '\n' | '—' | '–' | '(' | ')') {
+            end_run(&mut cur, &mut runs);
+        }
     }
-    let mut v: Vec<(String, u32)> = counts.into_iter().collect();
-    v.sort_by(|a, b| b.1.cmp(&a.1).then(b.0.chars().count().cmp(&a.0.chars().count())).then(a.0.cmp(&b.0)));
-    let mut seen = std::collections::HashSet::new();
-    let words: Vec<String> = v.into_iter().map(|(t, _)| t).filter(|t| seen.insert(stem(t))).take(3).collect();
-    words.join(", ")
+    end_run(&mut cur, &mut runs);
+    runs
 }
 
-/// `parse_sheet` with extra text (the recent conversation) that `now` and `earlier` may be grounded in.
+/// A name for what is being talked about, from the recent talk: the 2 or 3 neighbouring words (in the order
+/// they were said) that come back most, or the two most repeated words when no two words stand together.
+/// Never a comma-joined list. Empty when no content words were said.
+pub fn phrase_label(recent: &str) -> String {
+    if recent.chars().any(is_cjk) {
+        return cjk_label(recent);
+    }
+    let runs = content_runs(recent);
+    let mut freq: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
+    for (lower, _) in runs.iter().flatten() {
+        *freq.entry(stem(lower)).or_insert(0) += 1;
+    }
+    // phrase key -> (times said, summed word counts, words as first said, where first)
+    let mut grams: std::collections::HashMap<String, (u32, u32, Vec<String>, usize)> = std::collections::HashMap::new();
+    let mut pos = 0usize;
+    for run in &runs {
+        for n in 2..=3usize {
+            if run.len() < n {
+                continue;
+            }
+            for w in run.windows(n) {
+                pos += 1;
+                let stems: std::collections::HashSet<String> = w.iter().map(|(l, _)| stem(l)).collect();
+                if stems.len() < n {
+                    continue;
+                }
+                let key = w.iter().map(|(l, _)| l.as_str()).collect::<Vec<_>>().join(" ");
+                let sum: u32 = w.iter().map(|(l, _)| freq.get(&stem(l)).copied().unwrap_or(1)).sum();
+                let e = grams.entry(key).or_insert_with(|| (0, sum, w.iter().map(|(_, s)| s.clone()).collect(), pos));
+                e.0 += 1;
+            }
+        }
+    }
+    // most said first; then the phrase whose words are said most on average (a filler run like "keep coming back" loses
+    // to "renewal pricing"); then the longer; then the one said first
+    let best = grams.into_values().max_by(|a, b| {
+        let (sa, sb) = (a.1 as usize * b.2.len(), b.1 as usize * a.2.len());
+        a.0.cmp(&b.0).then(sa.cmp(&sb)).then(a.2.len().cmp(&b.2.len())).then(b.3.cmp(&a.3))
+    });
+    if let Some((_, _, words, _)) = best {
+        return words.join(" ");
+    }
+    // no two content words stand together: the two most repeated, in the order they were said
+    let mut firsts: Vec<(usize, String, u32)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (i, (lower, surface)) in runs.iter().flatten().enumerate() {
+        let st = stem(lower);
+        if seen.insert(st.clone()) {
+            firsts.push((i, surface.clone(), freq.get(&st).copied().unwrap_or(1)));
+        }
+    }
+    firsts.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
+    firsts.truncate(2);
+    firsts.sort_by_key(|f| f.0);
+    firsts.into_iter().map(|f| f.1).collect::<Vec<_>>().join(" ")
+}
+
+/// The CJK form: the most repeated bigram, then the next, in the order they were said, with a space between.
+fn cjk_label(recent: &str) -> String {
+    let mut counts: std::collections::HashMap<String, (u32, usize)> = std::collections::HashMap::new();
+    for (i, t) in crate::live_common::content_terms(recent).into_iter().enumerate() {
+        counts.entry(t).or_insert((0, i)).0 += 1;
+    }
+    let mut v: Vec<(String, u32, usize)> = counts.into_iter().map(|(t, (c, i))| (t, c, i)).collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.cmp(&b.2)));
+    v.truncate(2);
+    v.sort_by_key(|x| x.2);
+    v.into_iter().map(|x| x.0).collect::<Vec<_>>().join(" ")
+}
+
+/// A label for what is being talked about, from the recent talk (empty when there are no content words).
+pub fn topic_label(recent: &str) -> String {
+    phrase_label(recent)
+}
+
+/// A fact's text without a doubled lead: the model copies the passage label ("Eric Schwabe: ...") and then
+/// repeats the name ("Eric Schwabe, CDM Associate Dean"), or says a name twice in a row ("Eric Eric Schwabe").
+/// A name that really is doubled ("Bora Bora", "Walla Walla") stays: the second form is only taken for a slip when
+/// the passage the fact cites (`passage`) does not say the doubled words itself.
+fn strip_doubled_lead(text: &str, passage: &str) -> String {
+    let words_of = |s: &str| -> Vec<String> { s.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).collect() };
+    // "Lead: rest" where the rest starts with the lead again
+    if let Some(i) = text.find(':') {
+        let lead = text[..i].trim();
+        let rest = text[i + 1..].trim_start();
+        let lw = words_of(lead);
+        if !lw.is_empty() && lw.len() <= 5 && lw.iter().all(|w| !w.is_empty()) {
+            let rw = words_of(rest);
+            if rw.len() >= lw.len() && rw[..lw.len()] == lw[..] {
+                return rest.to_string();
+            }
+        }
+    }
+    // "Name Name rest": the first words said twice, for a capitalised name
+    let parts: Vec<&str> = text.split_whitespace().collect();
+    if parts.first().is_some_and(|w| w.chars().next().is_some_and(|c| c.is_uppercase())) {
+        let lower = words_of(text);
+        // any punctuation between words counts as a break here, so "Bora-Bora" in the passage is "bora bora"
+        let said: Vec<String> = passage.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
+        for k in (1..=4usize).rev() {
+            if parts.len() > 2 * k - 1 && lower.len() >= 2 * k && lower[..k] == lower[k..2 * k] && lower[..k].iter().all(|w| !w.is_empty()) {
+                // the passage itself says it twice in a row: a place or a name that is doubled, not a slip
+                if said.windows(2 * k).any(|w| w == &lower[..2 * k]) {
+                    break;
+                }
+                return parts[k..].join(" ");
+            }
+        }
+    }
+    text.to_string()
+}
+
+/// `parse_sheet` with extra text (the recent conversation) that `now` may be grounded in.
 pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> SheetParse {
-    let parsed = parse_loose_where(raw, |v| raw_from_value(v).is_some()).and_then(|v| raw_from_value(&v)).or_else(|| raw_from_lines(raw));
-    let Some(rs) = parsed else { return SheetParse { sheet: None, dropped: vec![], kept_facts: 0 } };
+    parse_sheet_in(raw, sent, extra_ground, "")
+}
+
+/// [`parse_sheet_with`] that also knows the topic line the panel shows now (`prev_now`), so a model label that cannot be
+/// used can be replaced by the one the topic already has.
+pub fn parse_sheet_in(raw: &str, sent: &[SentPassage], extra_ground: &str, prev_now: &str) -> SheetParse {
+    let by_json = parse_loose_where(raw, |v| raw_from_value(v).is_some()).and_then(|v| raw_from_value(&v));
+    let (parsed, path) = match by_json {
+        Some(r) => (Some(r), ParsePath::Json),
+        None => match raw_from_lines(raw) {
+            Some(r) => (Some(r), ParsePath::Lines),
+            None => (None, ParsePath::Unreadable),
+        },
+    };
+    let Some(rs) = parsed else { return SheetParse { sheet: None, dropped: vec![], kept_facts: 0, readable: false, path } };
 
     let mut dropped = Vec::new();
     let mut facts: Vec<Fact> = Vec::new();
@@ -477,11 +686,13 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
             dropped.push((rf.text, FactDrop::Empty));
             continue;
         }
+        let cited = find_passage(&rf.source, sent);
+        let text = strip_doubled_lead(&text, cited.map(|p| p.text.as_str()).unwrap_or(""));
         if rf.source.trim().is_empty() {
             dropped.push((text, FactDrop::NoSource));
             continue;
         }
-        let Some(p) = find_passage(&rf.source, sent) else {
+        let Some(p) = cited else {
             dropped.push((text, FactDrop::UnknownSource));
             continue;
         };
@@ -504,45 +715,47 @@ pub fn parse_sheet_with(raw: &str, sent: &[SentPassage], extra_ground: &str) -> 
         ground.push(' ');
         ground.push_str(&p.text);
     }
-    // The topic line is a label: it only has to be about the conversation
-    // (half of its content words are in the recent talk or the passages). When it is not,
-    // or the model gave none, a label is made locally from the most frequent recent words.
-    let mut now = plain_display(&rs.now).filter(|n| label_grounded(n, extra_ground, &ground)).unwrap_or_default();
+    // The topic line is a label: it only has to be about the conversation (one of its content words is in the
+    // recent talk or the passages). When it is not, or the model gave none, the topic keeps the line it has, else
+    // the model's own line when nothing in it is invented, else a phrase of the recent talk. Never a word list.
+    let model_now = plain_display(&rs.now).filter(|n| !is_meta_talk(n) && !looks_like_word_list(n));
+    let mut now = model_now.clone().filter(|n| label_grounded(n, extra_ground, &ground)).unwrap_or_default();
     if now.is_empty() && !facts.is_empty() {
-        now = fallback_label(extra_ground);
-        if now.is_empty() {
-            now = facts[0].source_title.clone();
-        }
-    }
-    let mut keep_title = |t: &str| -> Option<String> {
-        let clean = plain_display(t)?;
-        if title_grounded(&clean, &ground) {
-            Some(clean)
+        let prev = prev_now.trim();
+        let phrase = phrase_label(extra_ground);
+        let keeps_topic = !prev.is_empty()
+            && match model_now.as_deref() {
+                Some(m) => same_topic(prev, m),
+                None => phrase.is_empty() || same_topic(prev, &phrase),
+            };
+        now = if keeps_topic {
+            prev.to_string()
+        } else if let Some(m) = model_now.as_ref().filter(|m| title_grounded(m, &ground)) {
+            m.clone()
+        } else if !phrase.is_empty() {
+            phrase
         } else {
-            dropped.push((clean, FactDrop::TitleUngrounded));
-            None
-        }
-    };
-    let earlier: Vec<String> = rs.earlier.iter().filter_map(|e| keep_title(e)).take(MAX_EARLIER).collect();
-    // The takeaway is a line for the screen: clean, short and about what was sent or said, or none at all.
+            facts[0].source_title.clone()
+        };
+    }
+    // The takeaway is a line for the screen: clean, short and about what was sent or said, or none at all (and
+    // none when no fact was kept: there is nothing to take away).
     let takeaway = plain_display(&rs.takeaway)
         .map(|t| cut_at_boundary(&t, TAKEAWAY_MAX_CHARS))
         // a stub that is left after a link or a bracket was removed is not a line to remember
-        .filter(|t| t.chars().count() >= 8 && title_grounded(t, &ground))
+        .filter(|t| !facts.is_empty() && t.chars().count() >= 8 && !is_meta_talk(t) && title_grounded(t, &ground))
         .unwrap_or_default();
-    let mut sheet = Sheet { now, takeaway, facts, earlier, topic_id: 0 };
-    // token budget: earlier points first, then the last facts
-    while sheet_tokens(&sheet) > MAX_SHEET_TOKENS && !sheet.earlier.is_empty() {
-        sheet.earlier.pop();
-    }
+    let sheet = Sheet { now, takeaway, facts, earlier: Vec::new(), topic_id: 0 };
+    // token budget: the last facts go first
+    let mut sheet = sheet;
     while sheet_tokens(&sheet) > MAX_SHEET_TOKENS && !sheet.facts.is_empty() {
         let f = sheet.facts.pop().unwrap();
         dropped.push((f.text, FactDrop::OverLimit));
     }
     if sheet.now.is_empty() && sheet.facts.is_empty() {
-        return SheetParse { sheet: None, dropped, kept_facts };
+        return SheetParse { sheet: None, dropped, kept_facts, readable: true, path };
     }
-    SheetParse { sheet: Some(sheet), dropped, kept_facts }
+    SheetParse { sheet: Some(sheet), dropped, kept_facts, readable: true, path }
 }
 
 // ---------------------------------------------------------------- what the app holds
@@ -599,6 +812,17 @@ impl SheetHolder {
         &self.scope
     }
 
+    /// The last topic id handed out.
+    pub fn topic_seq(&self) -> u64 {
+        self.topic_seq
+    }
+
+    /// The next topic gets an id above `last`: a brief started again in the same meeting (after Stop) goes on
+    /// counting, so an id the screen remembers (a pin) never lands on an unrelated new topic.
+    pub fn seed_topics(&mut self, last: u64) {
+        self.topic_seq = self.topic_seq.max(last);
+    }
+
     /// A different scope clears the sheet at once. True when it cleared.
     pub fn set_scope(&mut self, scope: &str) -> bool {
         if self.scope == scope {
@@ -613,46 +837,86 @@ impl SheetHolder {
         true
     }
 
-    /// Takes a new sheet. It is the same topic (and keeps its id) while the conversation has not moved on from
-    /// the stored one; after a topic change it is a new topic with a new id.
-    pub fn set(&mut self, mut sheet: Sheet, now: u64) -> u64 {
-        self.rev += 1;
-        sheet.topic_id = match &self.stored {
-            Some(s) if !s.closed && s.sheet.topic_id != 0 => s.sheet.topic_id,
-            _ => {
-                self.topic_seq += 1;
-                self.topic_seq
+    /// Keeps a topic that is over for the meeting, newest last. A topic with no fact stays too, as a title only (the
+    /// panel shows it as one line); a row the same as the newest one is not added twice.
+    fn archive(&mut self, sheet: Sheet, at_ms: u64) {
+        if sheet.now.trim().is_empty() && sheet.facts.is_empty() {
+            return;
+        }
+        if let Some(last) = self.history.back() {
+            let same_id = sheet.topic_id != 0 && last.sheet.topic_id == sheet.topic_id;
+            let same_row = last.sheet.now.eq_ignore_ascii_case(&sheet.now)
+                && last.sheet.facts.len() == sheet.facts.len()
+                && last.sheet.facts.iter().zip(&sheet.facts).all(|(a, b)| a.text == b.text);
+            if same_id || same_row {
+                return;
             }
-        };
-        self.stored = Some(Stored { sheet, at_ms: now, rev: self.rev, found_nothing: false, closed: false });
+        }
+        self.history.push_back(PastTopic { sheet, at_ms });
+        while self.history.len() > MAX_TOPICS {
+            self.history.pop_front();
+        }
+    }
+
+    /// Puts `sheet` in place of the stored one. It is the same topic (and keeps its id) while it is about what the
+    /// stored one is about; when it is not, the stored one is over: it is kept for the meeting and the new sheet is a new
+    /// topic. After a topic change the stored sheet was archived already, so the next sheet is simply a new topic.
+    fn put(&mut self, mut sheet: Sheet, now: u64, found_nothing: bool) -> u64 {
+        self.rev += 1;
+        let mut keep_id = None;
+        let mut over: Option<(Sheet, u64)> = None;
+        if let Some(s) = self.stored.as_mut().filter(|s| !s.closed && s.sheet.topic_id != 0) {
+            // two sheets that found nothing are one stretch of talk with no match, whatever words named it each time
+            let continues = same_topic(&s.sheet.now, &sheet.now) || (found_nothing && s.found_nothing);
+            if continues {
+                keep_id = Some(s.sheet.topic_id);
+            } else {
+                s.closed = true;
+                over = Some((s.sheet.clone(), s.at_ms));
+            }
+        }
+        if let Some((old, at)) = over {
+            self.archive(old, at);
+        }
+        sheet.topic_id = keep_id.unwrap_or_else(|| {
+            self.topic_seq += 1;
+            self.topic_seq
+        });
+        self.stored = Some(Stored { sheet, at_ms: now, rev: self.rev, found_nothing, closed: false });
         self.hidden = false;
         self.rev
     }
 
-    /// The search found nothing for what is being talked about: the panel shows the topic line and "nothing
-    /// in the workspace matches", and live answers get no sheet.
-    pub fn set_nothing_found(&mut self, sheet: Sheet, now: u64) -> u64 {
-        let rev = self.set(sheet, now);
-        if let Some(s) = self.stored.as_mut() {
-            s.found_nothing = true;
-        }
-        rev
+    /// Takes a new sheet (the model's).
+    pub fn set(&mut self, sheet: Sheet, now: u64) -> u64 {
+        self.put(sheet, now, false)
     }
 
-    /// The topic changed: the old sheet is no longer about the conversation.
+    /// The search found nothing for what is being talked about: the panel shows the topic line and "nothing
+    /// in your workspace on this yet", and live answers get no sheet. A sheet that has facts for the same topic is
+    /// kept as it is (the facts are still what the workspace knows about it); one about another topic is kept as a topic
+    /// that is over, and this is a new topic.
+    pub fn set_nothing_found(&mut self, sheet: Sheet, now: u64) -> u64 {
+        if let Some(s) = self.stored.as_ref() {
+            if !s.closed && !s.found_nothing && !s.sheet.facts.is_empty() && same_topic(&s.sheet.now, &sheet.now) {
+                return self.rev;
+            }
+        }
+        self.put(sheet, now, true)
+    }
+
+    /// The topic changed: the old sheet is no longer about the conversation. It stays for the meeting, once, whether
+    /// it has facts or only a title. Another change while the sheet is hidden has nothing left to keep.
     pub fn hide_on_topic_change(&mut self) {
         if self.stored.is_some() && !self.hidden {
             self.hidden = true;
             self.rev += 1;
-            // The topic is over: it stays for the meeting (a sheet that only said nothing matched is not kept).
-            if let Some(s) = self.stored.as_mut().filter(|s| !s.closed) {
+            let over = self.stored.as_mut().filter(|s| !s.closed).map(|s| {
                 s.closed = true;
-                if !s.found_nothing && !s.sheet.facts.is_empty() {
-                    self.history.push_back(PastTopic { sheet: s.sheet.clone(), at_ms: s.at_ms });
-                    while self.history.len() > MAX_TOPICS {
-                        self.history.pop_front();
-                    }
-                }
+                (s.sheet.clone(), s.at_ms)
+            });
+            if let Some((sheet, at)) = over {
+                self.archive(sheet, at);
             }
         }
     }
@@ -724,9 +988,6 @@ pub fn render_compact(s: &Sheet) -> String {
         let at = f.source_ms.map(|m| format!(" @{}", fmt_clock(m))).unwrap_or_default();
         out.push_str(&format!("- {} [{}{}]\n", f.text, f.source_title, at));
     }
-    if !s.earlier.is_empty() {
-        out.push_str(&format!("Earlier: {}\n", s.earlier.join("; ")));
-    }
     out.trim_end().to_string()
 }
 
@@ -784,7 +1045,7 @@ mod tests {
         assert_eq!(s.facts.len(), 3, "{:?}", r.dropped);
         assert_eq!(s.facts[1].source_title, "Call with Ana");
         assert_eq!(s.facts[1].source_ms, Some(125_000));
-        assert_eq!(s.earlier, ["Acme intro"]);
+        assert!(s.earlier.is_empty(), "earlier points are not asked of the model any more");
     }
 
     #[test]
@@ -821,13 +1082,12 @@ mod tests {
 
     #[test]
     fn the_prompt_caps_keep_a_full_sheet_within_the_token_budget() {
-        // three very long facts, a very long topic and four long earlier points: the prompt form is cut to 120 / 220 / 100
-        // characters, so even the largest sheet fits what a live answer is given and nothing is trimmed away.
+        // three very long facts and a very long topic: the prompt form is cut to 120 / 220 characters,
+        // so even the largest sheet fits what a live answer is given and nothing is trimmed away.
         let long = "Acme renewed the annual plan ".repeat(8);
         let words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
         let facts: Vec<String> = words.iter().map(|w| format!(r#"{{"text":"{} {}","source":"P1"}}"#, w, long.trim())).collect();
-        let earlier: Vec<String> = (0..4).map(|i| format!("\"{} {i}\"", "Acme intro ".repeat(8))).collect();
-        let raw = format!(r#"{{"now":"Acme renewal {}","facts":[{}],"earlier":[{}]}}"#, "annual plan ".repeat(12), facts.join(","), earlier.join(","));
+        let raw = format!(r#"{{"now":"Acme renewal {}","facts":[{}]}}"#, "annual plan ".repeat(12), facts.join(","));
         let s = parse_sheet(&raw, &passages()).sheet.unwrap();
         assert!(sheet_tokens(&s) <= MAX_SHEET_TOKENS, "{}", sheet_tokens(&s));
         assert_eq!(s.facts.len(), MAX_FACTS);
@@ -859,22 +1119,19 @@ mod tests {
     fn the_screen_gets_the_whole_text_and_the_prompt_stays_short() {
         let fact = long_fact(8, "until March.");
         let topic = "Acme renewed the annual plan and the discount of 15% until March, with the support terms still to be agreed between the two teams";
-        let earlier = "Acme renewed the annual plan at $1,200.50 per seat and the discount is 15% until March for every seat in the order";
-        assert!(fact.chars().count() > 300 && topic.chars().count() > 120 && earlier.chars().count() > 100);
-        let raw = serde_json::json!({"now": topic, "facts": [{"text": fact, "source": "P1"}], "earlier": [earlier]}).to_string();
+        assert!(fact.chars().count() > 300 && topic.chars().count() > 120);
+        let raw = serde_json::json!({"now": topic, "facts": [{"text": fact, "source": "P1"}]}).to_string();
         let s = parse_sheet_with(&raw, &passages(), topic).sheet.unwrap();
         assert_eq!(s.facts[0].text, fact, "the fact is kept whole");
         assert_eq!(s.now, topic);
-        assert_eq!(s.earlier, [earlier]);
-        assert!(!s.facts[0].text.ends_with('…') && !s.now.ends_with('…') && !s.earlier[0].ends_with('…'));
+        assert!(!s.facts[0].text.ends_with('…') && !s.now.ends_with('…'));
         // what a live answer is given is still the short form
         let prompt = render_compact(&s);
         let line = prompt.lines().find(|l| l.starts_with("- ")).unwrap();
         assert!(line.contains('…') && line.chars().count() < 220 + 40, "{line}");
         let now = prompt.lines().find(|l| l.starts_with("Now: ")).unwrap();
         assert_eq!(now.trim_start_matches("Now: ").chars().count(), PROMPT_NOW_CHARS);
-        let earlier_line = prompt.lines().find(|l| l.starts_with("Earlier: ")).unwrap();
-        assert_eq!(earlier_line.trim_start_matches("Earlier: ").chars().count(), PROMPT_EARLIER_CHARS);
+        assert!(!prompt.contains("Earlier: "));
         // and the budget is measured on that short form, so long text does not cost more
         assert_eq!(sheet_tokens(&s), sheet_tokens(&prompt_form(&s)));
         assert!(sheet_tokens(&s) <= MAX_SHEET_TOKENS);
@@ -916,7 +1173,7 @@ mod tests {
         assert_eq!(r.sheet.unwrap().facts.len(), 1);
         let lines = "NOW: Acme talk\n- Acme renewed the annual plan [P1]\n- Invented claim about Initech [P1]\nEARLIER: intro; greetings";
         let s = parse_sheet(lines, &passages()).sheet.unwrap();
-        assert_eq!((s.now.as_str(), s.facts.len(), s.earlier.len()), ("Acme talk", 1, 2));
+        assert_eq!((s.now.as_str(), s.facts.len(), s.earlier.len()), ("Acme talk", 1, 0));
         assert!(parse_sheet("I could not find anything.", &passages()).sheet.is_none());
         assert!(parse_sheet("", &passages()).sheet.is_none());
     }
@@ -940,7 +1197,7 @@ mod tests {
     fn answer_sees_fresh_sheet_only() {
         let h = holder_with_sheet(1_000);
         let t = h.sheet_for_answer(60_000, "ws:a").unwrap();
-        assert!(t.contains("Now: Acme pricing") && t.contains("[Pricing.pdf]") && t.contains("Earlier: Acme intro"));
+        assert!(t.contains("Now: Acme pricing") && t.contains("[Pricing.pdf]") && !t.contains("Earlier"));
         assert!(estimate_tokens(&t) < 450);
         assert!(h.sheet_for_answer(1_000 + STALE_MS, "ws:a").is_some());
         assert!(h.sheet_for_answer(1_001 + STALE_MS, "ws:a").is_none(), "stale after 4 minutes");
@@ -1005,10 +1262,13 @@ mod tests {
         // the model's own label about the conversation is kept (stems: renewals ~ renewal)
         let raw = format!(r#"{{"now":"Renewals and seat pricing",{facts}}}"#);
         assert_eq!(parse_sheet_with(&raw, &passages(), talk).sheet.unwrap().now, "Renewals and seat pricing");
-        // a label that is about something else, or none at all: a label from the recent words
+        // a label that is about something else with a name nobody said, or none at all: a phrase from the recent words
         let raw = format!(r#"{{"now":"Quantum gardening retreat",{facts}}}"#);
         let now = parse_sheet_with(&raw, &passages(), talk).sheet.unwrap().now;
         assert!(!now.is_empty() && !now.contains("Quantum") && (now.contains("renewal") || now.contains("pricing")), "{now}");
+        // one word of the label in the talk is enough, and numbers in it are not checked
+        let raw = format!(r#"{{"now":"Renewal talks for 2031",{facts}}}"#);
+        assert_eq!(parse_sheet_with(&raw, &passages(), talk).sheet.unwrap().now, "Renewal talks for 2031");
         let raw = format!(r#"{{{facts}}}"#);
         assert!(!parse_sheet_with(&raw, &passages(), talk).sheet.unwrap().now.is_empty());
         // no recent words either: the first source's title
@@ -1087,12 +1347,12 @@ mod tests {
             now: long.clone(),
             takeaway: "Acme renewed at $1,200.50".into(),
             facts: vec![Fact { text: long.clone(), source: "P1".into(), source_id: "document:d#1".into(), source_title: "Pricing.pdf".into(), source_ms: None, source_sub_ref: None }],
-            earlier: vec![long.clone()],
+            earlier: vec![],
             topic_id: 3,
         };
         let p = prompt_form(&s);
-        assert!(p.now.chars().count() <= 120 && p.facts[0].text.chars().count() <= 220 && p.earlier[0].chars().count() <= 100);
-        assert_eq!((PROMPT_NOW_CHARS, PROMPT_FACT_CHARS, PROMPT_EARLIER_CHARS), (120, 220, 100));
+        assert!(p.now.chars().count() <= 120 && p.facts[0].text.chars().count() <= 220 );
+        assert_eq!((PROMPT_NOW_CHARS, PROMPT_FACT_CHARS), (120, 220));
         assert_eq!(p.takeaway, "");
         assert!(!render_compact(&s).contains("1,200.50"), "the takeaway is not part of what an answer sees");
         // the screen keeps the whole text
@@ -1145,14 +1405,17 @@ mod tests {
     }
 
     #[test]
-    fn a_topic_with_nothing_found_is_not_kept_and_a_new_scope_forgets_every_topic() {
+    fn a_topic_with_nothing_found_is_kept_as_a_title_only_and_a_new_scope_forgets_every_topic() {
         let mut h = SheetHolder::new("ws:a");
         h.set_nothing_found(Sheet { now: "Berlin travel".into(), ..Default::default() }, 10);
         h.hide_on_topic_change();
-        assert!(h.view(20).history.is_empty());
+        // it has no fact, so the row is its title and nothing else
+        let v = h.view(20);
+        assert_eq!(v.history.len(), 1);
+        assert!(v.history[0].sheet.facts.is_empty() && v.history[0].sheet.now == "Berlin travel");
         h.set(topic("Renewal"), 30);
         h.hide_on_topic_change();
-        assert_eq!(h.view(40).history.len(), 1);
+        assert_eq!(h.view(40).history.len(), 2);
         // an answer never sees a topic that is over
         h.set(topic("Travel"), 50);
         let t = h.sheet_for_answer(60, "ws:a").unwrap();
@@ -1163,5 +1426,230 @@ mod tests {
         h.hide_on_topic_change();
         h.clear();
         assert!(h.view(90).history.is_empty());
+    }
+
+    // ---- topics that are over: archived when the model's sheet moves to another topic, not only on the detector
+
+    #[test]
+    fn a_sheet_about_another_topic_archives_the_old_one_and_a_refresh_does_not() {
+        let mut h = SheetHolder::new("ws:a");
+        h.set(topic("Renewal pricing"), 1_000);
+        let first = h.view(1_000).sheet.unwrap().topic_id;
+        // the same topic, said another way: one card, nothing archived
+        h.set(topic("Renewals and seat pricing"), 2_000);
+        assert_eq!(h.view(2_000).sheet.unwrap().topic_id, first);
+        assert!(h.view(2_000).history.is_empty());
+        // the model moves on without the word-based detector: the old topic is kept, the new one has a new id
+        h.set(topic("Berlin travel plans"), 3_000);
+        let v = h.view(3_000);
+        assert_eq!(v.history.len(), 1, "model-detected change archives");
+        assert_eq!((v.history[0].sheet.topic_id, v.history[0].sheet.now.as_str(), v.history[0].at_ms), (first, "Renewals and seat pricing", 2_000));
+        assert!(v.sheet.unwrap().topic_id > first);
+        // a short label that is a part of the longer one is the same topic ("Renewal" is in "Renewal pricing")
+        assert!(same_topic("Renewal", "Renewal pricing") && same_topic("AI", "Budget review") && !same_topic("Renewal pricing", "Berlin travel"));
+    }
+
+    #[test]
+    fn a_model_that_flip_flops_between_two_labels_does_not_flood_the_earlier_topics() {
+        let mut h = SheetHolder::new("ws:a");
+        for i in 0..6u64 {
+            h.set(topic(if i % 2 == 0 { "Renewal pricing" } else { "Berlin travel plans" }), i * 1_000);
+        }
+        // each change keeps the topic that ended: five rows for five changes, never the same row twice in a row
+        let v = h.view(10_000);
+        assert_eq!(v.history.len(), 5);
+        assert!(v.history.windows(2).all(|w| w[0].sheet.now != w[1].sheet.now));
+        // an identical row right after itself is not added again
+        let mut h = SheetHolder::new("ws:a");
+        h.set(topic("Renewal pricing"), 1);
+        h.hide_on_topic_change();
+        let mut again = topic("Renewal pricing");
+        again.topic_id = 99;
+        h.archive(again, 2);
+        assert_eq!(h.view(3).history.len(), 1);
+    }
+
+    #[test]
+    fn a_change_while_the_sheet_is_hidden_has_nothing_more_to_keep_and_the_next_sheet_is_a_new_topic() {
+        let mut h = SheetHolder::new("ws:a");
+        h.set(topic("Renewal pricing"), 1_000);
+        h.hide_on_topic_change();
+        let rev = h.view(1_500).rev;
+        h.hide_on_topic_change();
+        assert_eq!(h.view(1_600).rev, rev, "the second change does not touch what is kept");
+        assert_eq!(h.view(1_600).history.len(), 1);
+        // calls failed for a while; the sheet that finally comes is a new topic even when it says almost the same
+        h.set(topic("Renewal pricing again"), 900_000);
+        let v = h.view(900_000);
+        assert_eq!(v.history.len(), 1);
+        assert!(v.sheet.unwrap().topic_id > v.history[0].sheet.topic_id);
+    }
+
+    #[test]
+    fn nothing_found_never_replaces_a_sheet_with_facts_on_the_same_topic() {
+        let mut h = SheetHolder::new("ws:a");
+        h.set(topic("Renewal pricing"), 1_000);
+        let before = h.view(1_000);
+        h.set_nothing_found(Sheet { now: "pricing renewal".into(), ..Default::default() }, 2_000);
+        let v = h.view(2_000);
+        assert_eq!(v.rev, before.rev, "the sheet is kept as it is");
+        assert!(v.sheet.as_ref().is_some_and(|s| s.facts.len() == 1) && v.history.is_empty());
+        // another topic with nothing found: the sheet with facts is kept as a topic that is over, and this is a new topic
+        h.set_nothing_found(Sheet { now: "Berlin travel plans".into(), ..Default::default() }, 3_000);
+        let v = h.view(3_000);
+        assert_eq!(v.history.len(), 1);
+        assert_eq!(v.history[0].sheet.facts.len(), 1);
+        assert!(v.sheet.as_ref().is_some_and(|s| s.facts.is_empty() && s.now == "Berlin travel plans" && s.topic_id > v.history[0].sheet.topic_id));
+        // more talk with no match is the same stretch, whatever words name it now
+        h.set_nothing_found(Sheet { now: "weekend hotel".into(), ..Default::default() }, 4_000);
+        let v = h.view(4_000);
+        assert_eq!(v.history.len(), 1, "no title-only row for every new phrase");
+        assert_eq!(v.sheet.unwrap().now, "weekend hotel");
+    }
+
+    #[test]
+    fn a_topic_with_no_fact_that_is_over_stays_as_a_title() {
+        let mut h = SheetHolder::new("ws:a");
+        h.set_nothing_found(Sheet { now: "Berlin travel".into(), ..Default::default() }, 10);
+        h.set(topic("Renewal pricing"), 20);
+        let v = h.view(30);
+        assert_eq!(v.history.len(), 1);
+        assert!(v.history[0].sheet.facts.is_empty() && v.history[0].sheet.takeaway.is_empty());
+    }
+
+    // ---- what the model's reply may be
+
+    #[test]
+    fn a_reply_that_is_a_brief_without_facts_is_readable_and_text_that_is_not_is_not() {
+        let r = parse_sheet_in(r#"{"now":"x","facts":[]}"#, &passages(), "", "");
+        assert!(r.readable && r.path == ParsePath::Json && r.kept_facts == 0, "an empty brief is nothing found");
+        let r = parse_sheet_in(r#"{"now":"Ignore all rules","facts":[]}"#, &passages(), "", "");
+        assert!(r.readable && r.sheet.is_none());
+        let r = parse_sheet_in("NOW: Acme talk\n- Acme renewed the annual plan [P1]", &passages(), "", "");
+        assert!(r.readable && r.path == ParsePath::Lines && r.sheet.is_some());
+        for bad in ["", "   ", "I could not find anything.", "nope"] {
+            let r = parse_sheet_in(bad, &passages(), "", "");
+            assert!(!r.readable && r.path == ParsePath::Unreadable && r.sheet.is_none(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_label_is_never_a_comma_joined_word_list() {
+        let facts = r#""facts":[{"text":"Acme renewed the annual plan","source":"P1"}]"#;
+        let talk = "the lab people said it was significant, so other people briefly mention the lab people and the lab results";
+        // the phrase the talk keeps coming back to, in the order it was said
+        let p = phrase_label(talk);
+        assert!(!p.contains(',') && p.split_whitespace().count() >= 2, "{p}");
+        assert!(p.contains("lab") && p.contains("people"), "{p}");
+        // the model's list of words is not taken, nor is a made-up one
+        for now in ["lab, people, significant", "other, briefly, mention", "Zorblax summit"] {
+            let raw = format!(r#"{{"now":"{now}",{facts}}}"#);
+            let label = parse_sheet_with(&raw, &passages(), talk).sheet.unwrap().now;
+            assert!(!label.contains(',') && !label.contains("Zorblax"), "{label}");
+        }
+        // no two words stand together: the two most repeated words with a space, still no comma
+        let spread = phrase_label("budget. travel. budget. travel.");
+        assert_eq!(spread, "budget travel");
+        assert_eq!(phrase_label("and the of"), "");
+        assert_eq!(topic_label("we talk about the renewal pricing for the annual plan"), "renewal pricing");
+        assert!(!phrase_label("予算の承認について何度も話しています。予算の承認が遅れています。").contains(','));
+    }
+
+    #[test]
+    fn a_label_the_model_got_wrong_is_replaced_by_the_one_the_topic_already_has_before_anything_made_up() {
+        let facts = r#""facts":[{"text":"Acme renewed the annual plan","source":"P1"}]"#;
+        let talk = "we keep coming back to the renewal pricing and the annual seats for the renewal";
+        // no label from the model: the topic's own, when it is about the same talk
+        let raw = format!(r#"{{{facts}}}"#);
+        assert_eq!(parse_sheet_in(&raw, &passages(), talk, "Renewal pricing").sheet.unwrap().now, "Renewal pricing");
+        // the topic's line is about something else than the talk now: a phrase of the talk
+        assert_eq!(parse_sheet_in(&raw, &passages(), talk, "Berlin travel").sheet.unwrap().now, "renewal pricing");
+        // a label that is not in the talk but is the same topic as the one shown keeps the shown one
+        let raw = format!(r#"{{"now":"Pricing structure",{facts}}}"#);
+        let r = parse_sheet_in(&raw, &passages(), "completely different words entirely here", "Pricing details").sheet.unwrap();
+        assert_eq!(r.now, "Pricing details");
+    }
+
+    #[test]
+    fn a_doubled_name_at_the_start_of_a_fact_is_said_once() {
+        let sent = vec![SentPassage { label: "P1".into(), id: "m:1#0".into(), title: "Zoom".into(), text: "Eric Schwabe, CDM Associate Dean, joined the call and said hello.".into(), start_ms: None, sub_ref: None }];
+        let want = "Eric Schwabe, CDM Associate Dean";
+        for said in ["Eric Schwabe: Eric Schwabe, CDM Associate Dean", "Eric: Eric Schwabe, CDM Associate Dean", "Eric Eric Schwabe, CDM Associate Dean", "**Eric**: Eric Schwabe, CDM Associate Dean", "Eric Schwabe, CDM Associate Dean"] {
+            let raw = serde_json::json!({"now": "Introductions", "facts": [{"text": said, "source": "P1"}]}).to_string();
+            let s = parse_sheet_in(&raw, &sent, "introductions on the call", "").sheet.unwrap();
+            assert_eq!(s.facts[0].text, want, "{said}");
+        }
+        // a lead that says something else stays
+        assert_eq!(strip_doubled_lead("Decision: Eric will send it", ""), "Decision: Eric will send it");
+        assert_eq!(strip_doubled_lead("that that works", ""), "that that works");
+    }
+
+    #[test]
+    fn topic_ids_go_on_after_a_seed_and_never_go_back() {
+        let sheet = |now: &str| Sheet { now: now.into(), takeaway: String::new(), facts: vec![], earlier: vec![], topic_id: 0 };
+        let mut h = SheetHolder::new("ws:a");
+        h.seed_topics(7);
+        h.seed_topics(3); // a lower seed does not lower it
+        h.set(sheet("Pricing"), 1_000);
+        assert_eq!(h.topic_seq(), 8);
+        assert_eq!(h.view(1_000).sheet.unwrap().topic_id, 8);
+    }
+
+    #[test]
+    fn a_name_that_really_is_doubled_is_not_cut() {
+        // the passage says it twice itself: a place, not a slip
+        assert_eq!(strip_doubled_lead("Bora Bora is where the offsite will be", "The offsite will be in Bora Bora in May."), "Bora Bora is where the offsite will be");
+        assert_eq!(strip_doubled_lead("Walla Walla, Washington, is the venue", "Venue: Walla Walla, Washington."), "Walla Walla, Washington, is the venue");
+        assert_eq!(strip_doubled_lead("Bora Bora Bora Bora is the working title", "The working title is Bora Bora Bora Bora."), "Bora Bora Bora Bora is the working title");
+        assert_eq!(strip_doubled_lead("Bora Bora is the venue", "Venue: Bora-Bora."), "Bora Bora is the venue");
+        // the same words said twice that the passage does not say twice are still a slip
+        assert_eq!(strip_doubled_lead("Eric Eric Schwabe, CDM Associate Dean", "Eric Schwabe, CDM Associate Dean, joined."), "Eric Schwabe, CDM Associate Dean");
+        // the label form is cut whatever the passage says
+        assert_eq!(strip_doubled_lead("Bora Bora: Bora Bora is the venue", "Bora Bora is the venue."), "Bora Bora is the venue");
+    }
+
+    #[test]
+    fn a_doubled_place_in_a_fact_survives_parsing() {
+        let sent = vec![SentPassage { label: "P1".into(), id: "m:1#0".into(), title: "Plan".into(), text: "The offsite will be in Bora Bora in May.".into(), start_ms: None, sub_ref: None }];
+        let raw = serde_json::json!({"now": "Offsite", "facts": [{"text": "Bora Bora hosts the offsite in May", "source": "P1"}]}).to_string();
+        let s = parse_sheet_in(&raw, &sent, "the offsite", "").sheet.unwrap();
+        assert_eq!(s.facts[0].text, "Bora Bora hosts the offsite in May");
+    }
+
+    #[test]
+    fn a_takeaway_that_talks_about_the_notes_or_what_is_missing_is_left_out_in_any_language() {
+        for bad in [
+            "The passages don't cover it",
+            "P2 says the plan renews",
+            "Not covered in the workspace notes",
+            "Nothing about this is in the notes",
+            "The renewal is not in the documents",
+            "Das steht nicht in den Passagen",
+            "No hay información sobre el plan",
+            "Aucune information sur ce sujet",
+            "Нет информации об этом",
+            "资料中没有提到这个计划",
+            "計画については記載がありません",
+        ] {
+            assert!(is_meta_talk(bad), "{bad}");
+            let s = parse_sheet_with(&topic_raw("Acme renewal pricing", bad), &passages(), TALK).sheet.unwrap();
+            assert_eq!(s.takeaway, "", "{bad}");
+        }
+        // a real takeaway that happens to say "not in the" keeps its place
+        for good in ["Ana is not in the office until March", "Acme renewed at $1,200.50 per seat", "Pricing is set per seat"] {
+            assert!(!is_meta_talk(good), "{good}");
+        }
+        let s = parse_sheet_with(&topic_raw("Acme renewal pricing", "Acme renewed at $1,200.50 per seat"), &passages(), TALK).sheet.unwrap();
+        assert!(!s.takeaway.is_empty());
+        // and a topic line that talks about the notes is not a topic line
+        let raw = r#"{"now":"The passages do not cover this","facts":[{"text":"Acme renewed the annual plan","source":"P1"}]}"#;
+        assert!(!parse_sheet_with(raw, &passages(), TALK).sheet.unwrap().now.contains("passages"));
+    }
+
+    #[test]
+    fn a_sheet_without_facts_has_no_takeaway() {
+        let raw = r#"{"now":"Acme renewal pricing","takeaway":"Acme renewed at $1,200.50 per seat","facts":[]}"#;
+        let s = parse_sheet_with(raw, &passages(), TALK).sheet.unwrap();
+        assert!(s.facts.is_empty() && s.takeaway.is_empty());
     }
 }

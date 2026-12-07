@@ -93,6 +93,17 @@ struct Inner {
     session_tokens: HashMap<String, String>,
     /// Epoch ms that counts as 0 for each live meeting (see `live_common::rel_ms`).
     bases: HashMap<String, Option<i64>>,
+    /// The last brief topic id each meeting's earlier runs handed out: a run started again after Stop goes on from it.
+    topic_floor: HashMap<String, u64>,
+}
+
+impl Inner {
+    /// A brief run is over: its topic ids are not used again in this meeting.
+    fn remember_topics(&mut self, meeting_id: &str, h: &BriefHandle) {
+        let last = h.shared.holder.lock().map(|h| h.topic_seq()).unwrap_or(0);
+        let floor = self.topic_floor.entry(meeting_id.to_string()).or_insert(0);
+        *floor = (*floor).max(last);
+    }
 }
 
 pub struct LiveRuntimes {
@@ -138,6 +149,7 @@ impl LiveRuntimes {
                 briefs: HashMap::new(),
                 session_tokens: HashMap::new(),
                 bases: HashMap::new(),
+                topic_floor: HashMap::new(),
             })),
         })
     }
@@ -294,6 +306,7 @@ impl LiveRuntimes {
         }
         g.session_tokens.retain(|k, _| !k.starts_with(&format!("{meeting_id}|")));
         g.bases.remove(meeting_id);
+        g.topic_floor.remove(meeting_id);
     }
 
     // ---------------------------------------------------------------- notes
@@ -309,7 +322,9 @@ impl LiveRuntimes {
                 g.notes.remove(id);
             }
             if g.briefs.get(id).map(|h| h.finished.load(Ordering::SeqCst)).unwrap_or(false) {
-                g.briefs.remove(id);
+                if let Some(h) = g.briefs.remove(id) {
+                    g.remember_topics(id, &h);
+                }
             }
             if !g.notes.contains_key(id) && !g.briefs.contains_key(id) {
                 drop(g);
@@ -674,6 +689,16 @@ impl LiveRuntimes {
         }
         let on_exit = self.exit_closure();
         let still: Arc<dyn Fn(&LiveScope) -> bool + Send + Sync> = Arc::new(move |s: &LiveScope| s.brief_enabled);
+        let topic_floor = {
+            let mut g = self.inner.lock().unwrap();
+            // a run that ended but is not yet out of the registry still counts
+            if g.briefs.get(meeting_id).is_some_and(|h| h.finished.load(Ordering::SeqCst)) {
+                if let Some(h) = g.briefs.remove(meeting_id) {
+                    g.remember_topics(meeting_id, &h);
+                }
+            }
+            g.topic_floor.get(meeting_id).copied().unwrap_or(0)
+        };
         let handle = brief::spawn(BriefParams {
             meeting_id: meeting_id.to_string(),
             settings,
@@ -688,6 +713,7 @@ impl LiveRuntimes {
             tick: self.deps.tick,
             scope_check: self.deps.scope_check,
             still_enabled: still,
+            topic_floor,
         })?;
         self.inner.lock().unwrap().briefs.insert(meeting_id.to_string(), handle);
         Ok(())

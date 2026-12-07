@@ -12,21 +12,10 @@
 
 /* -- The topic ---------------------------------------------------------------- */
 .lb-now {
-  position: relative;
-  padding: 0.45rem 0.625rem 0.5rem 0.8rem;
+  padding: 0.45rem 0.625rem 0.5rem;
   border: 1px solid hsl(var(--primary) / 0.25);
   border-radius: 0.625rem;
   background: hsl(var(--primary) / 0.08);
-}
-.lb-now::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.45rem;
-  bottom: 0.45rem;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: hsl(var(--primary));
 }
 .lb-now-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; }
 .lb-eyebrow {
@@ -48,6 +37,8 @@
 .lb-age-wrap { border-radius: 0.25rem; outline: none; }
 .lb-age-wrap:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
 .lb-age { font-size: 0.71875rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+/* Too old for answers: the time turns to the warning tone (the hover help says why). */
+.lb-age[data-stale] { color: hsl(var(--warning-text)); font-weight: 600; }
 
 /* -- Section headings ------------------------------------------------------------ */
 .lb-section { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.125rem; }
@@ -80,10 +71,9 @@
   grid-template-columns: 1.5rem minmax(0, 1fr);
   column-gap: 0.55rem;
   padding: 0.5rem 0.625rem 0.5rem 0.55rem;
-  border: 1px solid hsl(var(--border));
-  border-left: 3px solid hsl(var(--tone) / 0.75);
+  border: 1px solid hsl(var(--tone) / 0.3);
   border-radius: 0.5rem;
-  background: hsl(var(--card) / 0.55);
+  background: hsl(var(--tone) / 0.06);
   font-size: 0.8125rem;
   line-height: 1.5;
   animation: lb-reveal 200ms var(--ln-ease) both;
@@ -180,9 +170,8 @@ span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--m
 /* Inside a card the facts have no box of their own: the card is the box. */
 .lb-facts-flat { gap: 0.3rem; }
 .lb-facts-flat .lb-fact {
-  border-color: transparent;
-  border-left-color: hsl(var(--tone) / 0.75);
-  background: hsl(var(--muted) / 0.35);
+  border-color: hsl(var(--tone) / 0.22);
+  background: hsl(var(--tone) / 0.07);
 }
 .lb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding-top: 0.1rem; }
 .lb-ask { border-color: hsl(var(--primary) / 0.5); color: hsl(var(--primary-text)); font-weight: 600; }
@@ -221,6 +210,9 @@ span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--m
 .lb-row-text { min-width: 0; flex: 1 1 auto; }
 .lb-row-open { font-weight: 650; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
 .lb-row-topic { font-weight: 650; color: hsl(var(--foreground)); }
+/* A topic that ended with no fact: its title and nothing to open. */
+.lb-row-static { cursor: default; }
+.lb-row-static:hover { background: transparent; color: hsl(var(--muted-foreground)); }
 .lb-card-open { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.15rem 0.65rem 0.55rem; }
 
 /* Folding and unfolding: the height grows from nothing and the content fades in. */
@@ -238,20 +230,12 @@ span.lb-chip { border-style: dashed; background: transparent; color: hsl(var(--m
 
 /* -- Notes under the list ------------------------------------------------------------ */
 .lb-uses { padding: 0 0.125rem; font-size: 0.71875rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
-.lb-stale {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.375rem 0.75rem;
-  padding: 0.4rem 0.625rem;
-  border: 1px solid hsl(var(--warning) / 0.45);
-  border-radius: 0.5rem;
-  background: hsl(var(--warning) / 0.1);
-  font-size: 0.78125rem;
-  line-height: 1.4;
-}
-.lb-nofacts { padding: 0.25rem 0.125rem; font-size: 0.8125rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+/* The one quiet line under "Now discussing" when the workspace has nothing on the topic: no card. */
+.lb-nofacts { margin-top: -0.25rem; padding: 0 0.25rem; font-size: 0.78125rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+
+/* The panel's own Refresh turns into the primary button when the sheet is too old for answers. */
+.rs-tool[data-primary] { background: hsl(var(--primary-solid)); border-color: transparent; color: #fff; }
+.rs-tool[data-primary]:hover:not(:disabled) { background: hsl(var(--primary-solid-hover)); }
 
 @keyframes lb-reveal {
   from { opacity: 0; transform: translateY(4px); }

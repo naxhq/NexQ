@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());
 const osRefuses = vi.hoisted(() => ({ key: "" }));
+/** What get_portal_shortcuts answers (null: not Linux, so off). */
+const portal = vi.hoisted(() => ({ status: null as unknown }));
 vi.mock("@tauri-apps/plugin-store", () => ({
   load: async () => ({
     get: async (key: string) => saved.get(key),
@@ -10,7 +12,8 @@ vi.mock("@tauri-apps/plugin-store", () => ({
     onKeyChange: async () => () => {},
   }),
 }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => null }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string) => (command === "get_portal_shortcuts" ? portal.status : null) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {}, emit: async () => {} }));
 vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
   register: async (key: string) => {
     if (key === osRefuses.key) throw new Error("already registered");
@@ -46,6 +49,7 @@ async function record(label: string, init: KeyboardEventInit) {
 beforeEach(() => {
   saved.clear();
   osRefuses.key = "";
+  portal.status = null;
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS_UA);
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
@@ -538,4 +542,21 @@ it("an action with no key reads Not set, can be set by clicking it, and has a re
   await record("Switch between overlay and dashboard", { code: "KeyJ", key: "j", ctrlKey: true, shiftKey: true });
   expect(store.getState().appShortcuts.switchView).toBe("CmdOrCtrl+Shift+J");
   expect(maybeRow("Switch between overlay and dashboard")!.textContent).not.toBe("Not set");
+});
+
+it("on Wayland the desktop holds Start / end and Switch view: the row shows its key and sends the person to the system settings", async () => {
+  portal.status = { state: "active", shortcuts: [{ id: "toggle-meeting", trigger: "Ctrl+Alt+M" }, { id: "switch-view", trigger: "" }] };
+  const config = await mount();
+  expect(await screen.findByText(/Your desktop holds this key: Ctrl[+]Alt[+]M/)).toBeTruthy();
+  expect(screen.getByText(/Your desktop holds this key: Not set/)).toBeTruthy();
+  // Clicking the key records nothing: the desktop decides.
+  fireEvent.click(row("Start / end meeting"));
+  expect(config.messages().some((m) => /system settings/.test(m))).toBe(true);
+  expect(screen.queryByText("Press a key…")).toBeNull();
+  expect(config.getState().appShortcuts.startEnd).toBe("CmdOrCtrl+M");
+  // Turned off: the desktop doesn't hold it, so it is a plain row again.
+  act(() => config.getState().setGlobalShortcutOn("startEnd", false));
+  expect(screen.queryByText(/Your desktop holds this key: Ctrl[+]Alt[+]M/)).toBeNull();
+  // The other rows (Settings) are not the desktop's.
+  expect(screen.getAllByText(/Your desktop holds this key/)).toHaveLength(1);
 });

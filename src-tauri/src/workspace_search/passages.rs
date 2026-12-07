@@ -334,7 +334,9 @@ pub fn build_markdown_passages(
         let title = if sec.path.is_empty() {
             stem.clone()
         } else {
-            format!("{} > {}", stem, sec.path.join(" > "))
+            let mut crumbs = vec![stem.clone()];
+            crumbs.extend(sec.path.iter().cloned());
+            dedupe_crumbs(&crumbs).join(" > ")
         };
         for c in chunk_text(&sec.body, MAX_UNITS) {
             out.push(make(
@@ -355,9 +357,77 @@ pub fn build_markdown_passages(
     out
 }
 
+/// What two breadcrumb segments are compared by: letters and numbers only, lower case, without a leading
+/// number or date ("223122-AD Zoom" and "AD Zoom" are the same name).
+fn crumb_key(s: &str) -> String {
+    let k: String = s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
+    k.trim_start_matches(|c: char| c.is_ascii_digit()).to_string()
+}
+
+/// A source title's segments (file name, then the headings above the passage) without a segment that only says again
+/// what its neighbour says: the file name is usually the document's first heading. When two neighbours are the same the
+/// later one (the heading, the more readable) stays; when one holds the other the longer stays. Short segments
+/// ("Q3") are only dropped when they are the same.
+pub fn dedupe_crumbs(parts: &[String]) -> Vec<String> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for p in parts {
+        let key = crumb_key(p);
+        if key.is_empty() {
+            out.push((key, p.clone()));
+            continue;
+        }
+        let Some((prev_key, prev_text)) = out.last_mut() else {
+            out.push((key, p.clone()));
+            continue;
+        };
+        let small = key.chars().count().min(prev_key.chars().count()) < 4;
+        if *prev_key == key || (!small && key.contains(prev_key.as_str())) {
+            *prev_key = key;
+            *prev_text = p.clone();
+        } else if !small && prev_key.contains(key.as_str()) {
+            // the neighbour already says it
+        } else {
+            out.push((key, p.clone()));
+        }
+    }
+    out.into_iter().map(|(_, t)| t).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_title_does_not_say_the_same_name_twice_in_a_row() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // the file name and the document's first heading, with the date written two ways
+        assert_eq!(
+            dedupe_crumbs(&v(&["223122-AD Zoom — Meeting 2026-11-04 1530", "AD Zoom — Meeting 2026-11-04 15:30", "Transcript"])),
+            ["AD Zoom — Meeting 2026-11-04 15:30", "Transcript"]
+        );
+        assert_eq!(
+            dedupe_crumbs(&v(&["2026-11-19 CDM Undergraduate Marketing Transcript", "CDM Undergraduate Marketing Transcript"])),
+            ["CDM Undergraduate Marketing Transcript"]
+        );
+        // one that holds the other: the longer stays, in its place
+        assert_eq!(dedupe_crumbs(&v(&["Budget plan", "Budget plan 2026", "Risks"])), ["Budget plan 2026", "Risks"]);
+        assert_eq!(dedupe_crumbs(&v(&["Budget plan 2026", "Budget plan"])), ["Budget plan 2026"]);
+        // different names and short ones stay
+        assert_eq!(dedupe_crumbs(&v(&["notes", "Q3", "Q3 review", "Q3"])), ["notes", "Q3", "Q3 review", "Q3"]);
+        assert_eq!(dedupe_crumbs(&v(&["Q3", "Q3"])), ["Q3"]);
+        assert_eq!(dedupe_crumbs(&v(&["guide", "Setup", "Install"])), ["guide", "Setup", "Install"]);
+        assert!(dedupe_crumbs(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_markdown_passage_title_has_the_file_name_and_its_headings_once() {
+        let md = "# CDM Undergraduate Marketing Transcript\n\nSome words about the plan for the year.\n\n## Budget\n\nThe budget is set for the year.\n";
+        let p = build_markdown_passages("f1", "docs/2026-11-19 CDM Undergraduate Marketing Transcript.md", md, None);
+        assert!(!p.is_empty());
+        for x in &p {
+            assert_eq!(x.title.matches("CDM Undergraduate Marketing Transcript").count(), 1, "{}", x.title);
+        }
+    }
 
     fn seg(speaker: &str, text: &str, start_ms: i64) -> SegmentInput {
         SegmentInput { speaker: speaker.into(), text: text.into(), start_ms }
@@ -452,8 +522,8 @@ mod tests {
             words(100, "usage")
         );
         let p = build_markdown_passages("f1", "docs/guide.md", &md, None);
-        assert!(p.iter().any(|x| x.title == "guide > Guide > Setup"), "{:?}", p.iter().map(|x| &x.title).collect::<Vec<_>>());
-        assert!(p.iter().any(|x| x.title == "guide > Guide > Usage"));
+        assert!(p.iter().any(|x| x.title == "Guide > Setup"), "{:?}", p.iter().map(|x| &x.title).collect::<Vec<_>>());
+        assert!(p.iter().any(|x| x.title == "Guide > Usage"));
         assert!(p.iter().all(|x| x.sub_ref.as_deref() == Some("docs/guide.md")));
         assert!(p.iter().any(|x| x.text.contains("# not a heading")));
     }

@@ -252,8 +252,9 @@ function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; review
       <div className="mt-0.5 pl-8">
         <TruncatedText as="p" text={displayText(item.text)} lines={2} className="ui-body text-muted-foreground" />
         {item.unsupported && (
-          <p className="ui-meta mt-0.5 font-medium text-warning" role="note">
-            {unsupportedText()}
+          <p className="ui-meta mt-0.5 flex items-center gap-1 font-medium text-warning" role="note">
+            <span>{unsupportedText()}</span>
+            <HelpTip label={t("memory.unsupportedAbout")}>{t("memory.unsupportedHelp")}</HelpTip>
           </p>
         )}
         <Provenance item={item} className="mt-1" />

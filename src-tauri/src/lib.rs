@@ -5,6 +5,8 @@ pub mod app_paths;
 mod appimage;
 #[cfg(target_os = "linux")]
 mod linux_capture;
+#[cfg(target_os = "linux")]
+mod portal_shortcuts;
 pub mod audio;
 pub mod calendar;
 pub mod store_guard;
@@ -33,6 +35,7 @@ pub mod meeting_detect;
 pub mod meeting_title;
 pub mod retention;
 pub mod export_file;
+mod folder_move;
 pub mod idle_unload;
 pub mod login_item;
 pub mod net;
@@ -99,6 +102,7 @@ use commands::model_commands;
 use commands::screen_capture_commands;
 // == MODULE COMMANDS: stealth ==
 use commands::stealth_commands;
+use commands::global_shortcut_commands;
 // == MODULE COMMANDS: keep on top ==
 use commands::keep_on_top_commands;
 // == MODULE COMMANDS: gemini cache ==
@@ -268,6 +272,11 @@ pub fn run() {
     let identifier = context.config().identifier.clone();
     let data_dir = app_paths::data_dir_for(&identifier);
     app_paths::init(data_dir.clone(), &identifier);
+    // On Wayland, global shortcuts go through the desktop portal (bound by the launcher).
+    #[cfg(target_os = "linux")]
+    portal_shortcuts::init();
+    // macOS: read the login shell's PATH (where `claude` is found) off the main thread.
+    llm::cli_agent::shell_path::warm_up();
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -334,6 +343,9 @@ pub fn run() {
                 .expect("Failed to resolve app data directory");
             match db::open_or_problem(app_data_dir.clone()) {
                 Ok(db_mgr) => {
+                    // Recordings and documents an older version kept outside the
+                    // data folder (macOS, Linux) move in, before anything reads one.
+                    folder_move::run_once(db_mgr.connection(), &app_paths::legacy_moves());
                     app_state.readers = Some(Arc::new(db::readers::ReaderPool::new(db_mgr.path().to_path_buf())));
                     app_state.database = Some(Arc::new(Mutex::new(db_mgr)));
                     log::info!("Database initialized successfully");
@@ -991,6 +1003,8 @@ pub fn run() {
             // == COMMANDS: stealth ==
             stealth_commands::set_stealth_mode,
             stealth_commands::get_stealth_support,
+            global_shortcut_commands::get_portal_shortcuts,
+            global_shortcut_commands::bind_portal_shortcuts,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
             log_commands::get_log_info,

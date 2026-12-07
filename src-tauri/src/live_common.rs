@@ -728,6 +728,11 @@ impl RunGuard {
         self.in_flight = false;
         self.failures = 0;
         self.used += counted_tokens;
+        // A manual run that works after three failures puts the run back to work: leaving it "paused by
+        // failures" would keep showing an error for a run that is fine. A pause the person chose stays.
+        if self.state == RunState::Paused(PauseReason::Failures) {
+            self.state = RunState::Running;
+        }
         if self.state == RunState::Running && self.used >= self.cap {
             self.state = RunState::CapReached;
             return true;
@@ -762,7 +767,8 @@ impl RunGuard {
     }
 
     pub fn pause(&mut self) {
-        if self.state == RunState::Running {
+        // "Stop" on the limit prompt pauses too: the run waits as paused, and resuming it over the limit asks again.
+        if matches!(self.state, RunState::Running | RunState::CapReached) {
             self.state = RunState::Paused(PauseReason::User);
         }
     }
@@ -966,6 +972,50 @@ mod tests {
         m.end_ok(150);
         m.resume();
         assert_eq!(m.state, RunState::CapReached);
+    }
+
+    #[test]
+    fn a_run_that_works_after_three_failures_is_running_again_but_a_chosen_pause_stays() {
+        let mut g = RunGuard::new(1_000, 3);
+        for _ in 0..3 {
+            g.begin();
+            g.end_failed(0);
+        }
+        assert_eq!(g.state, RunState::Paused(PauseReason::Failures));
+        // a manual run is allowed while paused; when it works, the error state is over
+        g.begin();
+        assert!(!g.end_ok(100));
+        assert_eq!(g.state, RunState::Running);
+        assert_eq!(g.failures, 0);
+        // over the cap it ends capped, not running
+        let mut c = RunGuard::new(100, 3);
+        for _ in 0..3 {
+            c.begin();
+            c.end_failed(0);
+        }
+        c.begin();
+        assert!(c.end_ok(150));
+        assert_eq!(c.state, RunState::CapReached);
+        // a pause the person chose is not undone by a manual run
+        let mut u = RunGuard::new(1_000, 3);
+        u.pause();
+        u.begin();
+        u.end_ok(10);
+        assert_eq!(u.state, RunState::Paused(PauseReason::User));
+    }
+
+    #[test]
+    fn stop_on_the_limit_prompt_pauses_and_resuming_over_the_limit_asks_again() {
+        let mut g = RunGuard::new(100, 3);
+        g.begin();
+        assert!(g.end_ok(150));
+        assert_eq!(g.state, RunState::CapReached);
+        g.pause();
+        assert_eq!(g.state, RunState::Paused(PauseReason::User));
+        g.resume();
+        assert_eq!(g.state, RunState::CapReached, "still over the limit");
+        g.keep_going();
+        assert_eq!(g.state, RunState::Running);
     }
 
     #[test]

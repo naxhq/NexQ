@@ -178,9 +178,10 @@ fn has_extension(p: &Path, ext: &str) -> bool {
 
 /// Every program `name` on PATH, in order (see [`find_on_path_in`]). Read here
 /// rather than from `where.exe` / `which`: no process to resolve, and
-/// `where.exe` looks in the current directory first.
+/// `where.exe` looks in the current directory first. On macOS the PATH includes
+/// the login shell's folders (see [`super::shell_path`]).
 pub(super) fn find_on_path(name: &str) -> Vec<PathBuf> {
-    std::env::var_os("PATH").map(|path| find_on_path_in(&path, name)).unwrap_or_default()
+    super::shell_path::search_path().map(|path| find_on_path_in(&path, name)).unwrap_or_default()
 }
 
 /// [`find_on_path`] for a given `PATH`. On Windows the `.exe` and the `.cmd` of
@@ -201,10 +202,11 @@ fn find_on_path_in(path: &std::ffi::OsStr, name: &str) -> Vec<PathBuf> {
 
 /// The native installer location (`~/.local/bin/claude`, used by
 /// `curl -fsSL https://claude.ai/install.sh | bash`), then every executable
-/// `claude` on PATH.
+/// `claude` on PATH (on macOS including the login shell's folders, see
+/// [`super::shell_path`]).
 #[cfg(unix)]
 fn claude_candidates() -> impl Iterator<Item = PathBuf> {
-    claude_candidates_in(std::env::var_os("HOME").as_deref(), std::env::var_os("PATH").as_deref()).into_iter()
+    claude_candidates_in(std::env::var_os("HOME").as_deref(), super::shell_path::search_path().as_deref()).into_iter()
 }
 
 /// [`claude_candidates`] for a given `HOME` and `PATH`.

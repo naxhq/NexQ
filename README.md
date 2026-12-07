@@ -107,7 +107,7 @@ Earlier releases:
 2. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it.
 3. Only the AppImage updates itself. A `.deb` or `.rpm` install updates when you install the newer package.
 4. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
-5. Not on Linux yet: capturing the screen into Ask, meeting detection, and listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); [other desktops](docs/user-guide/troubleshooting.md#hide-from-screen-share-on-linux). On Wayland, the meeting window can't keep itself on top, and on GNOME global shortcuts only reach NexQ from X11 apps ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
+5. Not on Linux yet: capturing the screen into Ask, meeting detection, and listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); [other desktops](docs/user-guide/troubleshooting.md#hide-from-screen-share-on-linux). On Wayland, the meeting window can't keep itself on top ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)); Start/End meeting and Switch view go through the desktop's shortcut settings, and on GNOME the other global shortcuts only reach NexQ from X11 apps ([details](docs/user-guide/keyboard-shortcuts.md)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
 
 **Your first meeting**
 
@@ -269,7 +269,7 @@ Details: [The Library](docs/user-guide/library.md) and the [Claude subscription 
 ## Privacy
 
 - **Nothing leaves your machine unless you use a cloud provider.** A new install starts on your PC: Parakeet for both sides, and nothing goes to an online service unless you pick one. A local speech engine on both sides plus a local LLM works offline.
-- **Your data stays on disk you control.** Meetings, transcripts, recordings, models, memory and the search indexes live in the app data folder (`%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS).
+- **Your data stays on disk you control.** Meetings, transcripts, recordings, models, memory and the search indexes live in the app data folder (`%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS, `~/.local/share/com.nexq.app` on Linux).
 - **Workspaces keep material apart.** A meeting or chat reads only its own workspace, plus General or workspaces you chose to also use. **Keep separate** makes a workspace unusable by any other. Other workspaces' meetings and chats are never included.
 - **Searching happens on your PC.** Indexing your files and meetings for the workspace chat and the brief sends nothing anywhere. The one exception is **Write a summary after each meeting**, which sends one meeting's transcript to your model when the meeting ends (never for a meeting you keep out of AI, and you can switch it off).
 - **Live notes, the brief and memory suggestions** use the model you pick for them, so the transcript goes to that provider. With Ollama or LM Studio on your PC it stays there. Live notes and the brief are off until you turn them on.

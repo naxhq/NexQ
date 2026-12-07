@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   register,
   unregister,
@@ -22,6 +22,19 @@ import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
+import {
+  PORTAL_ACTIONS,
+  actionForPortalId,
+  bindPortalShortcuts,
+  onPortalShortcutPressed,
+  pluginRegisters,
+  portalIdFor,
+  triggerIsCtrlLetter,
+  triggerOf,
+  usePortalShortcuts,
+  xdgTrigger,
+  type PortalActionId,
+} from "../lib/portalShortcuts";
 
 /**
  * Ctrl+M: end the running meeting (in every window that holds it) or start one.
@@ -179,6 +192,12 @@ export function useGlobalShortcut() {
   const settingsKey = useConfigStore((s) => s.appShortcuts.settings);
   // A plain string, so the effects below re-run only when the set really changes.
   const off = useConfigStore((s) => s.globalShortcutsOff.join("|")).split("|");
+  // Wayland: the desktop portal holds Start/end and Switch view (see portalShortcuts.ts); the plugin takes
+  // them only where the portal is off, so a key is never grabbed twice.
+  const portal = usePortalShortcuts();
+  const portalRef = useRef(portal);
+  portalRef.current = portal;
+  const configLoaded = useConfigStore((s) => s._loaded);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
   const windowLabel = getCurrentWebviewWindow().label;
@@ -199,10 +218,46 @@ export function useGlobalShortcut() {
 
   // Start / end meeting and Settings: held by the launcher only (two windows registering the same key leave it
   // to whichever registered last); the launcher hands the Settings press to the overlay while that is showing.
-  useSystemKey("startEnd", startEndKey, isLauncher && !off.includes("startEnd"), pressStartEnd);
+  useSystemKey("startEnd", startEndKey, isLauncher && !off.includes("startEnd") && pluginRegisters("startEnd", portal), pressStartEnd);
   useSystemKey("settings", settingsKey, isLauncher && !off.includes("settings"), pressSettings);
   // Switch overlay / dashboard: every window holds it, the last to register answers.
-  useSystemKey("switchView", switchViewKey, !off.includes("switchView"), pressSwitchView);
+  useSystemKey("switchView", switchViewKey, !off.includes("switchView") && pluginRegisters("switchView", portal), pressSwitchView);
+
+  // Wayland: the launcher asks the desktop for the keys the person hasn't turned off, once the saved settings
+  // are in (the desktop never hears of a key that is off). Only the actions are re-bound when they change: the
+  // desktop keeps the key the person chose, and Settings > Hotkeys sends them to the system settings to change it.
+  const portalOn = portal.state !== "off";
+  const portalWanted = (Object.keys(PORTAL_ACTIONS) as PortalActionId[])
+    .filter((id) => !off.includes(id) && !!(id === "startEnd" ? startEndKey : switchViewKey))
+    .join("|");
+  useEffect(() => {
+    if (!isLauncher || !portalOn || !configLoaded) return;
+    const keys = useConfigStore.getState().appShortcuts;
+    const wanted = (portalWanted ? (portalWanted.split("|") as PortalActionId[]) : []).map((id) => ({
+      id: portalIdFor(id)!,
+      description: shortcutName(id),
+      preferred_trigger: xdgTrigger(keys[id]),
+    }));
+    bindPortalShortcuts(wanted).catch(() => {});
+  }, [isLauncher, portalOn, configLoaded, portalWanted]);
+
+  // A press of a key the desktop holds, sent by the backend to the window that answers.
+  useEffect(() => {
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    onPortalShortcutPressed((id) => {
+      const action = actionForPortalId(id);
+      if (action === "startEnd") pressStartEnd();
+      // In a NexQ editor Ctrl+B is bold: when the desktop's key for this is Ctrl+B, the press goes to the editor.
+      else if (action === "switchView") pressSwitchView(triggerIsCtrlLetter(triggerOf("switchView", portalRef.current), "b") ? "CmdOrCtrl+B" : "");
+    })
+      .then((fn) => { if (cancelled) fn(); else stop = fn; })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   // Hide from screen share. Held by the launcher only, as Ctrl+M is: two windows registering one key made
   // one of them fail ("HotKey already registered") on every start, and the launcher lives as long as the app,

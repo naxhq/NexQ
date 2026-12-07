@@ -93,6 +93,8 @@ pub struct BriefParams {
     pub scope_check: Duration,
     /// The brief is still wanted in this scope (workspace has it on, settings on).
     pub still_enabled: Arc<dyn Fn(&LiveScope) -> bool + Send + Sync>,
+    /// The last topic id an earlier run of this meeting handed out (0 for the first run): ids go on from there.
+    pub topic_floor: u64,
 }
 
 struct Sink;
@@ -196,6 +198,23 @@ pub fn sheet_with_history(sheet: &Sheet, history: &[PastTopic], generated_at: i6
     v
 }
 
+/// What `get_meeting_brief` returns for a running brief, from what the engine holds at `now_ms`:
+/// - a sheet: stamped with the time it was really made (`now_ms - age`), not the time of the question, so a
+///   window opened late does not show an old sheet as "just now" (and can tell it is stale);
+/// - no sheet but topics that are over (a topic change hid the sheet and the next is still being looked for):
+///   `now` is null, `hidden` true, and `history` the topics, so a late window shows them while it says it is looking;
+/// - nothing at all: null.
+pub fn view_to_contract(view: &SheetView, now_ms: i64) -> Value {
+    match &view.sheet {
+        Some(sheet) => {
+            let made_at = now_ms.saturating_sub(view.age_ms.unwrap_or(0) as i64);
+            sheet_with_history(sheet, &view.history, made_at)
+        }
+        None if !view.history.is_empty() => json!({ "now": null, "hidden": view.hidden, "history": history_to_contract(&view.history) }),
+        None => Value::Null,
+    }
+}
+
 /// How often the meeting's notes are read again for the brief.
 const NOTES_REFRESH: Duration = Duration::from_secs(5);
 /// Most tokens of the notes outline a brief prompt carries.
@@ -214,6 +233,7 @@ pub fn spawn(p: BriefParams) -> Result<BriefHandle, String> {
     let key0 = scope_key(&p.scope.fingerprint, 0, p.scope.generation);
     let mut engine = BriefEngine::new(swap.clone(), p.clock.clone(), search, &key0, cfg, Arc::new(Sink), store);
     engine.set_memory(&p.scope.memory_text);
+    engine.holder_handle().lock().unwrap().seed_topics(p.topic_floor);
     let shared = Arc::new(BriefShared { holder: engine.holder_handle(), counter: AtomicU64::new(0), nonce: engine.nonce.clone(), swap: swap.clone() });
     let (tx, rx) = mpsc::unbounded_channel();
     let handle = BriefHandle { tx, queued: Arc::new(AtomicUsize::new(0)), finished: Arc::new(AtomicBool::new(false)), shared: shared.clone() };
@@ -423,7 +443,7 @@ impl Actor {
             }
             BriefCmd::Get(reply) => {
                 let view = self.engine.view();
-                let _ = reply.send(json!(view.sheet.as_ref().map(|s| sheet_with_history(s, &view.history, self.p.clock.now_ms() as i64))));
+                let _ = reply.send(view_to_contract(&view, self.p.clock.now_ms() as i64));
             }
         }
     }
@@ -481,7 +501,17 @@ impl Actor {
                 self.refresh_scope();
             }
         } else {
-            self.engine.complete(prep, result);
+            let o = self.engine.complete(prep, result);
+            // What became of the call, for the log: counts and the reason it was made, never the meeting's words.
+            log::info!(
+                "live brief: call ({:?}) {}; {} facts shown, {} dropped, {} tokens counted, {} sent",
+                o.reason,
+                if o.ok { "ok" } else { "failed" },
+                o.facts_shown,
+                o.facts_dropped,
+                o.counted_tokens,
+                o.sent_tokens
+            );
         }
         !self.quitting
     }
