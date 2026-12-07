@@ -46,7 +46,8 @@ export function recognizeStepText(job: JobView): string {
     case "match":
       return String(i18n.t("meeting:recognize.step.match"));
     default:
-      return String(i18n.t("meeting:recognize.working"));
+      // A phase without counts has no step: the backend still names it (in its own catalog).
+      return job.phase ? backendTextNow({ code: job.phase_code ?? "", params: {}, message: job.phase }) : String(i18n.t("meeting:recognize.working"));
   }
 }
 

@@ -29,6 +29,7 @@ vi.mock("../../lib/ipc", async (importOriginal) => ({
 import { RecognizeReviewDialog } from "./RecognizeReviewDialog";
 import { useRecognizeStore } from "../../stores/recognizeStore";
 import { useToastStore } from "../../stores/toastStore";
+import { BackendError } from "../../lib/backendMessage";
 import type { PersonInfo, RecognizeReview, ReviewSpeaker } from "../../lib/types";
 
 const person = (id: string, name: string, over: Partial<PersonInfo> = {}): PersonInfo =>
@@ -264,6 +265,52 @@ describe("saving", () => {
     await waitFor(() => expect(useRecognizeStore.getState().changed?.rev).toBeGreaterThan(rev));
     expect(useRecognizeStore.getState().ready["m1"]).toBe(true);
     expect(useToastStore.getState().toasts.some((t) => t.message === "Undid what Recognize people added.")).toBe(true);
+  });
+
+  it("a second save in a row offers its own Undo: the toast is replaced, not dropped as a duplicate", async () => {
+    ipc.applyRecognizeReview
+      .mockResolvedValueOnce({ undo_id: "u1", renamed: 1, created: 0, learned: 1, merged: 0 })
+      .mockResolvedValueOnce({ undo_id: "u2", renamed: 1, created: 0, learned: 1, merged: 0 });
+    const small: RecognizeReview = { meeting_id: "m1", same_voice: [], speakers: [FULL.speakers[1]] };
+    const first = await open(small);
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(useToastStore.getState().toasts.filter((t) => !t.leaving)).toHaveLength(1));
+    first.unmount();
+    // The review is opened again (Review results) and saved again within a few seconds.
+    useRecognizeStore.setState({ reviewFor: "m1", ready: { m1: true } });
+    await open(small);
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(ipc.applyRecognizeReview).toHaveBeenCalledTimes(2));
+    const live = useToastStore.getState().toasts.filter((t) => !t.leaving);
+    expect(live).toHaveLength(1);
+    await act(async () => {
+      live[0].action!.onClick();
+    });
+    await waitFor(() => expect(ipc.undoRecognizePeople).toHaveBeenCalledWith("m1", "u2"));
+  });
+
+  it("says the backend's reason in a toast when Undo is refused (the meeting changed since the save)", async () => {
+    ipc.undoRecognizePeople.mockRejectedValue(new BackendError({ code: "speakers.undoStale", params: {}, message: "Can't undo: this meeting changed since you saved." }));
+    await open({ meeting_id: "m1", same_voice: [], speakers: [FULL.speakers[1]] });
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    await act(async () => {
+      useToastStore.getState().toasts[0].action!.onClick();
+    });
+    await waitFor(() => expect(useToastStore.getState().toasts.some((t) => t.type === "error" && t.message === "Can't undo: this meeting changed since you saved.")).toBe(true));
+    // Nothing was taken back, so the review is not offered again.
+    expect(useRecognizeStore.getState().ready["m1"]).toBeUndefined();
+  });
+
+  it("uses the general sentence when Undo fails for another reason", async () => {
+    ipc.undoRecognizePeople.mockRejectedValue(new Error("boom"));
+    await open({ meeting_id: "m1", same_voice: [], speakers: [FULL.speakers[1]] });
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    await act(async () => {
+      useToastStore.getState().toasts[0].action!.onClick();
+    });
+    await waitFor(() => expect(useToastStore.getState().toasts.some((t) => t.type === "error" && t.message === "Couldn't undo that.")).toBe(true));
   });
 
   it("says so, and stays open, when saving fails", async () => {

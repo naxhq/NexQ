@@ -12,6 +12,9 @@ import { openPeopleSettings } from "../../settings/peopleSettings";
 import { jobStatusText } from "../import/importForm";
 import { useT } from "../../i18n";
 
+/** The backend's code for "Recognize people I've named" being off. */
+const MEMORY_OFF = "speakers.memoryOff";
+
 interface Props {
   meetingId: string;
   speakers: number;
@@ -25,7 +28,7 @@ interface Props {
  */
 export function RecognizeToolbar({ meetingId, speakers, named }: Props) {
   const t = useT("meeting");
-  const memoryOn = useConfigStore((s) => speakerMemoryWanted(s.speakers));
+  const wanted = useConfigStore((s) => speakerMemoryWanted(s.speakers));
   const jobs = useJobStore((s) => s.jobs);
   const cancelJob = useJobStore((s) => s.cancel);
   const retryJob = useJobStore((s) => s.retry);
@@ -40,13 +43,16 @@ export function RecognizeToolbar({ meetingId, speakers, named }: Props) {
     getRecognizeInfo(meetingId).then(setInfo).catch(() => setInfo(null));
   }, [meetingId]);
 
-  // Whether the button is on depends on the recording and the setting, and changes when a run starts or ends.
+  // Whether the button is on is the backend's answer (the setting, a live meeting, a missing model or recording, a run
+  // that is already going), asked again when the setting changes or a run starts or ends.
   useEffect(() => {
     setInfo(null);
     reload();
-  }, [reload, memoryOn, job?.status]);
+  }, [reload, wanted, job?.status]);
 
-  // With the setting off the row below says so (and links to it); otherwise a disabled button says why on hover.
+  // The setting is off here, or the backend says so (it knows the value it runs with): the row below says it and
+  // links to the setting. Every other reason is said on hover of the disabled button.
+  const memoryOn = wanted && info?.reason_code !== MEMORY_OFF;
   const reason = memoryOn ? speakersReason(info) : null;
   const blocked = !memoryOn || !info || !info.available || starting;
 
