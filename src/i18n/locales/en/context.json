@@ -242,11 +242,10 @@
       "saveFailed": "Couldn't save the model. Try again."
     },
     "suggestFromMeeting": {
-      "button": "Suggest from this meeting",
+      "button": "Suggest memory",
       "reading": "Reading the meeting",
       "fileFirst": "File this meeting in a workspace first.",
-      "model": "Model",
-      "modelFor": "Model for suggestions: {{model}}",
+      "model": "Memory model…",
       "waiting_one": "{{count}} suggestion waiting in this workspace's memory",
       "waiting_other": "{{count}} suggestions waiting in this workspace's memory",
       "nothingNew": "Nothing new to remember was found in this meeting",

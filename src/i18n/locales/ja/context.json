@@ -231,11 +231,10 @@
       "saveFailed": "モデルを保存できませんでした。もう一度お試しください。"
     },
     "suggestFromMeeting": {
-      "button": "この会議から提案",
+      "button": "記憶を提案",
       "reading": "会議を読み取っています",
       "fileFirst": "先にこの会議をワークスペースに入れてください。",
-      "model": "モデル",
-      "modelFor": "提案用のモデル：{{model}}",
+      "model": "記憶用モデル…",
       "waiting_other": "このワークスペースの記憶に、提案が{{count}}件あります",
       "nothingNew": "この会議には、新しく記憶する内容は見つかりませんでした",
       "failed": "提案を取得できませんでした：{{error}}",

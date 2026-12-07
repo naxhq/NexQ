@@ -50,7 +50,11 @@
     "summarize": "生成摘要",
     "suggestMemory": "建议记忆",
     "recognizePeople": "识别人员",
-    "openSettings": "打开设置"
+    "openSettings": "打开设置",
+    "sections": {
+      "meeting": "会议",
+      "ai": "AI"
+    }
   },
   "import": {
     "form": {

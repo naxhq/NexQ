@@ -6,9 +6,8 @@ import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
-import { deleteMeeting, renameMeeting, startRecognizePeople } from "../lib/ipc";
-import { messageOf } from "../lib/plainError";
-import { useJobStore } from "../stores/jobStore";
+import { deleteMeeting, renameMeeting } from "../lib/ipc";
+import { recognizePeopleIn } from "../lib/recognizePeople";
 import { setMeetingAiPrivate } from "../lib/meetingPrivacy";
 import { summarizeMeeting } from "../lib/postMeeting";
 import { deleteAllInWorkspace, deleteMeetingsById, describeDeleteAll } from "./deleteAll";
@@ -156,13 +155,7 @@ export function MeetingList({
   }, []);
 
   // Recognize people: the job shows in the list above and in the meeting, and says who it recognized when it is done.
-  const onRecognizePeople = useCallback(async (id: string) => {
-    try {
-      useJobStore.getState().apply(await startRecognizePeople(id));
-    } catch (e) {
-      showToast(messageOf(e), "error");
-    }
-  }, []);
+  const onRecognizePeople = recognizePeopleIn;
 
   const deleteAll = async () => {
     setDeletingAll(true);

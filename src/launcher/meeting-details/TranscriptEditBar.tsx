@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { History, Undo2 } from "lucide-react";
+import { History, PenLine, Undo2 } from "lucide-react";
 import { Button, ConfirmDialog, Kbd, Switch } from "../../ui";
 import type { TranscriptEditing } from "../../hooks/useTranscriptEditing";
 import type { TranscriptVersion } from "../../lib/types";
@@ -22,7 +22,8 @@ interface Props {
 }
 
 /**
- * The strip above a saved transcript: what has been edited, "Show original", "Restore all edits", Undo,
+ * The transcript editor's own strip (a labelled, tinted group above a saved transcript, apart from the
+ * meeting actions above the tabs): what has been edited, "Show original", "Restore all edits", Undo,
  * and the way to the transcript versions.
  */
 export function TranscriptEditBar({ editing, versions, onOpenVersions }: Props) {
@@ -36,7 +37,16 @@ export function TranscriptEditBar({ editing, versions, onOpenVersions }: Props) 
   if (!canEdit && versions.length === 0) return null;
 
   return (
-    <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1" data-testid="transcript-edit-bar">
+    <div
+      role="group"
+      aria-label={t("editBar.label")}
+      className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border/40 bg-secondary/20 px-2.5 py-1"
+      data-testid="transcript-edit-bar"
+    >
+      <span className="ui-meta inline-flex items-center gap-1.5 font-semibold text-foreground/80">
+        <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+        {t("editBar.label")}
+      </span>
       {total > 0 ? (
         <p role="status" className="ui-meta text-muted-foreground">
           {editSummary(counts)}

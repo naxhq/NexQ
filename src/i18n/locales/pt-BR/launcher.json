@@ -50,7 +50,11 @@
     "summarize": "Resumir",
     "suggestMemory": "Sugerir memória",
     "recognizePeople": "Reconhecer pessoas",
-    "openSettings": "Abrir Configurações"
+    "openSettings": "Abrir Configurações",
+    "sections": {
+      "meeting": "Reunião",
+      "ai": "IA"
+    }
   },
   "import": {
     "form": {

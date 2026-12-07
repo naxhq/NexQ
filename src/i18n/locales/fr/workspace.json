@@ -409,7 +409,9 @@
   "move": {
     "label": "Déplacer vers un espace de travail",
     "moved": "Déplacée vers {{name}}",
-    "failed": "Impossible de la déplacer : {{error}}"
+    "failed": "Impossible de la déplacer : {{error}}",
+    "itemHelp": "Déplace cette réunion vers {{name}}.",
+    "itemHelpHere": "Cette réunion est déjà dans {{name}}."
   },
   "openFile": {
     "title": "Un fichier de votre dossier",

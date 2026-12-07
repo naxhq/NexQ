@@ -8,7 +8,8 @@ vi.mock("./chat/ChatPane", () => ({ ChatPane: () => <div data-testid="chat" /> }
 import { WorkspaceHome } from "./WorkspaceHome";
 import { WorkspaceActionsProvider, useWorkspaceActions } from "./WorkspaceActions";
 import { RecentMeetings } from "../launcher/RecentMeetings";
-import { SuggestFromMeeting } from "../memory/SuggestFromMeeting";
+import { MeetingAiMenu } from "../launcher/meeting-details/MeetingAiMenu";
+import type { Meeting } from "../lib/types";
 import { MemorySection } from "../memory/MemorySection";
 import { isUnfiledHome, unfiledOf } from "./unfiled";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -122,12 +123,17 @@ describe("meetings that are not filed", () => {
     expect(screen.getByText("Not filed")).toBeInTheDocument();
   });
 
-  it("Suggest from this meeting is refused for it, with the reason for a screen reader", () => {
+  it("Suggest memory (in the meeting's AI menu) is refused for it, and says why on hover", async () => {
     backend();
-    render(<SuggestFromMeeting meetingId="u1" workspaceId="unfiled:u1" />);
-    const b = screen.getByRole("button", { name: "Suggest from this meeting" });
-    expect(b).toBeDisabled();
-    expect(b).toHaveAccessibleDescription("File this meeting in a workspace first.");
+    const meeting = { id: "u1", title: "Free", start_time: "2026-11-30T14:05:00Z", transcript: [{ id: "s0", text: "hi", speaker: "Them", timestamp_ms: 1, is_final: true, confidence: 1 }], ai_interactions: [], summary: null } as unknown as Meeting;
+    render(<MeetingAiMenu meeting={meeting} home="unfiled:u1" aiPrivate={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    const item = screen.getByRole("menuitem", { name: "Suggest memory" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    // the reason is the item's description too, for a screen reader (keys skip a disabled item)
+    expect(item).toHaveAccessibleDescription("File this meeting in a workspace first.");
+    await userEvent.hover(item);
+    await waitFor(() => expect(screen.getAllByRole("tooltip").map((x) => x.textContent).join(" ")).toContain("File this meeting in a workspace first."));
   });
 });
 

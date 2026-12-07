@@ -14,7 +14,8 @@
     "restoreTitle": "恢复所有原文行？",
     "restoreBody": "{{summary}}。它们都会恢复为当时所说的内容。此操作无法撤销。",
     "staleText": "此摘要生成后，转录文本已被编辑",
-    "regenerate": "重新生成"
+    "regenerate": "重新生成",
+    "label": "转录编辑"
   },
   "row": {
     "removedCount_other": "已移除 {{count}} 行",

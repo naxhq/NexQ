@@ -14,7 +14,8 @@
     "restoreTitle": "すべての行を元の内容に戻しますか？",
     "restoreBody": "{{summary}}。すべて、話された内容に戻ります。この操作は元に戻せません。",
     "staleText": "この要約の作成後に、文字起こしが編集されました",
-    "regenerate": "再生成"
+    "regenerate": "再生成",
+    "label": "文字起こしの編集"
   },
   "row": {
     "removedCount_other": "{{count}}行を削除済み",

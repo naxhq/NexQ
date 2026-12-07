@@ -18,7 +18,8 @@
     "restoreTitle": "Restaurer toutes les lignes d'origine ?",
     "restoreBody": "{{summary}}. Toutes reviennent à ce qui a été dit. Cette opération est irréversible.",
     "staleText": "Transcription modifiée depuis ce résumé",
-    "regenerate": "Régénérer"
+    "regenerate": "Régénérer",
+    "label": "Éditeur de transcription"
   },
   "row": {
     "removedCount_one": "{{count}} ligne retirée",

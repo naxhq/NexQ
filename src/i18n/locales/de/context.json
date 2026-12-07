@@ -242,11 +242,10 @@
       "saveFailed": "Das Modell konnte nicht gespeichert werden. Versuchen Sie es erneut."
     },
     "suggestFromMeeting": {
-      "button": "Aus diesem Meeting vorschlagen",
+      "button": "Für Gedächtnis vorschlagen",
       "reading": "Das Meeting wird gelesen",
       "fileFirst": "Legen Sie dieses Meeting zuerst in einem Arbeitsbereich ab.",
-      "model": "Modell",
-      "modelFor": "Modell für Vorschläge: {{model}}",
+      "model": "Gedächtnismodell…",
       "waiting_one": "{{count}} Vorschlag wartet im Gedächtnis dieses Arbeitsbereichs",
       "waiting_other": "{{count}} Vorschläge warten im Gedächtnis dieses Arbeitsbereichs",
       "nothingNew": "In diesem Meeting wurde nichts Neues zum Merken gefunden",

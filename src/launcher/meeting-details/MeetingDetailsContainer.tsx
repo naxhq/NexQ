@@ -51,6 +51,7 @@ import { NotesTab } from "./NotesTab";
 import { segmentAt } from "../../live-notes/jump";
 import { AudioPlayer, AudioPlayerSkeleton } from "../../components/AudioPlayer";
 import { Loader2 } from "lucide-react";
+import { recognizePeopleIn } from "../../lib/recognizePeople";
 import { isCliAgent } from "../../lib/cliAgents";
 
 const NO_LINES: TranscriptSegment[] = [];
@@ -644,33 +645,36 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         stats={stats}
         onBack={onBack}
         onTitleChanged={handleTitleChanged}
+        ai={{
+          onGenerateSummary: () => {
+            setActiveTab("summary");
+            if (!summaryGeneration.isGenerating) {
+              guardedSummary.generate();
+            }
+          },
+          onExtractActions: () => {
+            setActiveTab("actions");
+            if (!actionExtraction.isExtracting) {
+              guardedExtraction.extract();
+            }
+          },
+          onSuggestBookmarks: () => {
+            setActiveTab("bookmarks");
+            if (!bookmarkSuggestions.isSuggesting) {
+              void guardedBookmarks.suggest();
+            }
+          },
+          onRecognizePeople: isDemoActive ? undefined : recognizePeopleIn,
+          isSummaryGenerating: summaryGeneration.isGenerating,
+          isActionsExtracting: actionExtraction.isExtracting,
+          isBookmarksSuggesting: bookmarkSuggestions.isSuggesting,
+        }}
       />
 
       <MeetingTabBar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         meeting={meeting}
-        onGenerateSummary={() => {
-          setActiveTab("summary");
-          if (!summaryGeneration.isGenerating) {
-            guardedSummary.generate();
-          }
-        }}
-        onExtractActions={() => {
-          setActiveTab("actions");
-          if (!actionExtraction.isExtracting) {
-            guardedExtraction.extract();
-          }
-        }}
-        onSuggestBookmarks={() => {
-          setActiveTab("bookmarks");
-          if (!bookmarkSuggestions.isSuggesting) {
-            void guardedBookmarks.suggest();
-          }
-        }}
-        isSummaryGenerating={summaryGeneration.isGenerating}
-        isActionsExtracting={actionExtraction.isExtracting}
-        isBookmarksSuggesting={bookmarkSuggestions.isSuggesting}
         showAsk={showAsk}
         aiLogCount={meeting.ai_interactions.length + chatExchanges.length}
       />

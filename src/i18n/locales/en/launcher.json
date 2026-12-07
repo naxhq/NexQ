@@ -50,7 +50,11 @@
     "summarize": "Summarize",
     "suggestMemory": "Suggest memory",
     "recognizePeople": "Recognize people",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "sections": {
+      "meeting": "Meeting",
+      "ai": "AI"
+    }
   },
   "import": {
     "form": {
