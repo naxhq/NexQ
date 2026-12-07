@@ -36,7 +36,7 @@ import {
   isValidWhisperBaseUrl,
 } from "../lib/whisperApi";
 import type { STTProviderType, LocalSTTEngineInfo } from "../lib/types";
-import { STT_GROUPS, sttGroup } from "../lib/sttGroups";
+import { STT_GROUPS, sttEngineOffered, sttGroup } from "../lib/sttGroups";
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
 import {
   CheckCircle,
@@ -824,7 +824,7 @@ export function STTSettings() {
 
       {/* Provider selection, grouped by where the audio goes */}
       <SettingsSection title={t("provider.title")} description={t("provider.description")}>
-        {STT_GROUPS.map((group) => (
+        {STT_GROUPS.filter((group) => PROVIDER_OPTIONS.some((p) => sttGroup(p.value) === group.id && sttEngineOffered(p.value))).map((group) => (
           <SettingRow
             key={group.id}
             layout="stacked"
@@ -833,7 +833,7 @@ export function STTSettings() {
             help={{ term: "onPcVsOnline", title: t(`provider.groups.${group.id}.label`), body: t(`provider.groups.${group.id}.help`) }}
           >
             <div className="grid grid-cols-2 gap-2">
-              {PROVIDER_OPTIONS.filter((p) => sttGroup(p.value) === group.id).map((p) => (
+              {PROVIDER_OPTIONS.filter((p) => sttGroup(p.value) === group.id && sttEngineOffered(p.value)).map((p) => (
                 <ProviderCard
                   key={p.value}
                   provider={p}

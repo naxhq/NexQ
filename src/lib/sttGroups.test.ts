@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { englishText } from "../i18n";
-import { STT_GROUPS, sttGroup } from "./sttGroups";
+import { STT_GROUPS, sttEngineOffered, sttGroup } from "./sttGroups";
 import { BUILT_IN_PRESETS } from "../settings/presets";
 
 describe("speech engine groups", () => {
@@ -29,5 +29,32 @@ describe("speech engine groups", () => {
       const copy = `${englishText("audio", `presets.${p.id}.name`)} ${englishText("audio", `presets.${p.id}.description`)}`;
       expect(copy, p.name).not.toMatch(/private|offline|local/i);
     }
+  });
+});
+
+describe("sttEngineOffered", () => {
+  // (provider, mac, linux, test)
+  it("offers Windows Speech on Windows only", () => {
+    expect(sttEngineOffered("windows_native", false, false, false)).toBe(true);
+    expect(sttEngineOffered("windows_native", true, false, false)).toBe(false);
+    expect(sttEngineOffered("windows_native", false, true, false)).toBe(false);
+  });
+
+  it("offers Web Speech except on Linux, where WebKitGTK has no SpeechRecognition", () => {
+    expect(sttEngineOffered("web_speech", false, false, false)).toBe(true);
+    expect(sttEngineOffered("web_speech", true, false, false)).toBe(true);
+    expect(sttEngineOffered("web_speech", false, true, false)).toBe(false);
+  });
+
+  it("offers every other engine everywhere", () => {
+    for (const provider of ["parakeet_tdt", "whisper_cpp", "deepgram", "groq_whisper", "azure_mai_streaming"] as const) {
+      expect(sttEngineOffered(provider, false, true, false)).toBe(true);
+      expect(sttEngineOffered(provider, true, false, false)).toBe(true);
+    }
+  });
+
+  it("offers everything in tests, which cover every engine", () => {
+    expect(sttEngineOffered("windows_native", false, true, true)).toBe(true);
+    expect(sttEngineOffered("web_speech", false, true, true)).toBe(true);
   });
 });
