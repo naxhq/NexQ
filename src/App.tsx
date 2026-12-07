@@ -39,6 +39,7 @@ import { refreshCliModelsOnStart } from "./stores/agentStore";
 import { useTranslationStore } from "./stores/translationStore";
 import { useWindowPlacement } from "./hooks/useWindowPlacement";
 import { ActiveMeetingProvider } from "./components/ActiveMeetingProvider";
+import { TitleBar } from "./components/TitleBar";
 import { initMeetingSpeakers, resetMeetingScopedStores } from "./stores/resetMeeting";
 import { listen } from "@tauri-apps/api/event";
 import type { AppView, Meeting, AudioMode, AIScenario } from "./lib/types";
@@ -532,8 +533,14 @@ function App() {
     );
   }
 
+  // The launcher window has no native title bar. LauncherView draws the bar with its own controls; the
+  // first-run wizard and Settings get the plain one so the window can still be moved, minimized and closed.
+  const needsTitleBar = windowLabel === "launcher" && (resolvedView === "wizard" || resolvedView === "settings");
+
   return (
-    <div className={`h-screen w-screen overflow-hidden text-foreground ${resolvedView === "overlay" ? "bg-transparent" : "bg-background"}`}>
+    <div className={`h-screen w-screen overflow-hidden text-foreground ${needsTitleBar ? "flex flex-col " : ""}${resolvedView === "overlay" ? "bg-transparent" : "bg-background"}`}>
+      {needsTitleBar && <TitleBar />}
+      <div className={needsTitleBar ? "min-h-0 flex-1" : "h-full"}>
       <ErrorBoundary fallbackMessage={t("app.errorApp")}>
         {resolvedView === "overlay" && isDemoActive && (
           <ErrorBoundary fallbackMessage={t("app.errorOverlay")}>
@@ -569,6 +576,7 @@ function App() {
           </Quiet>
         )}
       </ErrorBoundary>
+      </div>
       <ActiveMeetingProvider isLauncherWindow={isLauncherWindow} />
       <ToastContainer />
       <Quiet>

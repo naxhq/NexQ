@@ -24,6 +24,7 @@ import type { AudioMode, AIScenario } from "../lib/types";
 import { SttSetupBlockedError } from "../lib/sttSetup";
 import { Settings, Radio } from "lucide-react";
 import { LauncherStealthButton } from "./LauncherStealthButton";
+import { TitleBar } from "../components/TitleBar";
 import { ImportRecordingDialog } from "./import/ImportRecordingDialog";
 import { MediaDropLayer } from "./import/MediaDropLayer";
 import { NextMeetingLine } from "./NextMeetingLine";
@@ -156,36 +157,34 @@ export function LauncherView() {
     <WorkspaceActionsProvider>
       <div className="flex h-full flex-col bg-background">
         <SkipLinks />
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <img src="/nexq-icon.png" alt="NexQ" className="h-7 w-7 rounded-lg" />
-            <span className="text-sm font-bold tracking-tight text-foreground">NexQ</span>
-          </div>
-
-          {activeMeeting && (
-            <button
-              onClick={handleReturnToMeeting}
-              className="flex max-w-[24rem] cursor-pointer items-center gap-2 rounded-full border border-success/30 bg-success/10 py-1 pl-3 pr-1.5 outline-none transition-colors hover:bg-success/15 ui-focus ui-focus-pill"
-            >
-              <Radio className="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
-              <TruncatedText text={activeMeeting.title} className="ui-meta font-medium text-foreground" />
-              <span className="ui-meta rounded-full bg-success/20 px-2 py-0.5 font-semibold text-success">{t("view.returnToMeeting")}</span>
-            </button>
-          )}
-
-          <div className="flex items-center gap-1">
-            <LauncherStealthButton />
-            <Tooltip content={<KeyActionTip name={t("view.settingsName")} shortcut={formatShortcut("CmdOrCtrl+,")} effect={t("help.settings")} />}>
+        <TitleBar
+          center={
+            activeMeeting && (
               <button
-                onClick={() => setCurrentView("settings")}
-                className="cursor-pointer rounded-lg p-2 text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground ui-focus ui-r-lg"
-                aria-label={t("view.settings", { shortcut: formatShortcut("CmdOrCtrl+,") })}
+                onClick={handleReturnToMeeting}
+                className="flex min-w-0 max-w-[24rem] cursor-pointer items-center gap-2 rounded-full border border-success/30 bg-success/10 py-1 pl-3 pr-1.5 outline-none transition-colors hover:bg-success/15 ui-focus ui-focus-pill"
               >
-                <Settings className="h-4 w-4" aria-hidden="true" />
+                <Radio className="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
+                <TruncatedText text={activeMeeting.title} className="ui-meta font-medium text-foreground" />
+                <span className="ui-meta shrink-0 rounded-full bg-success/20 px-2 py-0.5 font-semibold text-success">{t("view.returnToMeeting")}</span>
               </button>
-            </Tooltip>
-          </div>
-        </header>
+            )
+          }
+          actions={
+            <>
+              <LauncherStealthButton />
+              <Tooltip content={<KeyActionTip name={t("view.settingsName")} shortcut={formatShortcut("CmdOrCtrl+,")} effect={t("help.settings")} />}>
+                <button
+                  onClick={() => setCurrentView("settings")}
+                  className="cursor-pointer rounded-lg p-2 text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground ui-focus ui-r-lg"
+                  aria-label={t("view.settings", { shortcut: formatShortcut("CmdOrCtrl+,") })}
+                >
+                  <Settings className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </>
+          }
+        />
 
         <NextMeetingLine enabled={!activeMeeting && !database && !selectedMeetingId} />
 
