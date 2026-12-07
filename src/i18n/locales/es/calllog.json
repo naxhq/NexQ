@@ -38,6 +38,11 @@
     "avg": "Media",
     "avgResponse": "Respuesta media",
     "firstWord": "Primera palabra",
+    "firstWordPercentile": "Primera palabra P{{percentile}}",
+    "responsePercentile": "Respuesta P{{percentile}}",
+    "samples": "Muestras: {{samples}}",
+    "p50Help": "Al menos la mitad de las llamadas medidas alcanzaron este punto en el tiempo indicado.",
+    "p95Help": "Al menos el 95 % de las llamadas medidas alcanzaron este punto en el tiempo indicado. Con menos de 20 muestras, se muestra la llamada más lenta.",
     "tokens": "Tokens",
     "errors": "Errores"
   },

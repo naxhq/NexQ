@@ -38,6 +38,11 @@
     "avg": "Moy.",
     "avgResponse": "Réponse moy.",
     "firstWord": "Premier mot",
+    "firstWordPercentile": "Premier mot P{{percentile}}",
+    "responsePercentile": "Réponse P{{percentile}}",
+    "samples": "Mesures : {{samples}}",
+    "p50Help": "Au moins la moitié des appels mesurés ont atteint cette étape dans le temps indiqué.",
+    "p95Help": "Au moins 95 % des appels mesurés ont atteint cette étape dans le temps indiqué. Avec moins de 20 mesures, la valeur est celle de l’appel le plus lent.",
     "tokens": "Jetons",
     "errors": "Erreurs"
   },

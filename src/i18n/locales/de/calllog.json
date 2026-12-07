@@ -38,6 +38,11 @@
     "avg": "Ø",
     "avgResponse": "Ø Antwortzeit",
     "firstWord": "Erstes Wort",
+    "firstWordPercentile": "Erstes Wort P{{percentile}}",
+    "responsePercentile": "Antwort P{{percentile}}",
+    "samples": "Messwerte: {{samples}}",
+    "p50Help": "Mindestens die Hälfte der gemessenen Aufrufe erreichte diesen Punkt innerhalb dieser Zeit.",
+    "p95Help": "Mindestens 95 % der gemessenen Aufrufe erreichten diesen Punkt innerhalb dieser Zeit. Bei weniger als 20 Messwerten wird der langsamste Aufruf angezeigt.",
     "tokens": "Tokens",
     "errors": "Fehler"
   },

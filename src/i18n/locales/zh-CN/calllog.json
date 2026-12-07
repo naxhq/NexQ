@@ -38,6 +38,11 @@
     "avg": "平均",
     "avgResponse": "平均响应",
     "firstWord": "首字",
+    "firstWordPercentile": "首词 P{{percentile}}",
+    "responsePercentile": "完整响应 P{{percentile}}",
+    "samples": "样本数：{{samples}}",
+    "p50Help": "至少一半已测量的调用在这段时间内到达了这一阶段。",
+    "p95Help": "至少95%的已测量调用在这段时间内到达了这一阶段。样本少于20个时，显示的是最慢一次调用的耗时。",
     "tokens": "Token",
     "errors": "错误"
   },
