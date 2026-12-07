@@ -5,6 +5,7 @@ import { useAudioApps, useThemSource } from "../hooks/useThemSource";
 import { listenToOf, nowLine, appLabel, CALL_APP_AUTO, type ListenTo } from "../lib/themSource";
 import { changeListenTo } from "./listenTo";
 import { Cell } from "./PartyCell";
+import { deviceOptions } from "./deviceOptions";
 import { useT } from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -12,27 +13,9 @@ import { Combobox, Segmented, Select, SettingRow, type SelectOption } from "../u
 import type { AudioDeviceList, AudioApp, PartyAudioConfig, ThemAudioSource } from "../lib/types";
 import { TruncatedText } from "../ui/TruncatedText";
 
-const DEFAULT_DEVICE = "default";
 const AUTO_VALUE = "auto";
 const appValue = (exe: string) => `app:${exe}`;
 
-/** The options of a device list, with the saved device kept when it is unplugged. */
-function deviceOptions(
-  list: AudioDeviceList["inputs"],
-  saved: string,
-  defaultLabel: string,
-  notConnected: (name: string) => string,
-  defaultMark: string,
-): SelectOption[] {
-  const options: SelectOption[] = [
-    { value: DEFAULT_DEVICE, label: defaultLabel },
-    ...list.map((d) => ({ value: d.id, label: d.is_default ? `${d.name} (${defaultMark})` : d.name })),
-  ];
-  if (saved !== DEFAULT_DEVICE && !list.some((d) => d.id === saved)) {
-    options.push({ value: saved, label: notConnected(saved) });
-  }
-  return options;
-}
 
 /**
  * Everything about what "Them" hears, in one place: a "Listen to" row (sound from this PC, one app,
@@ -111,7 +94,8 @@ export function ThemListenTo({
     </>
   );
   const segments = [
-    { value: "pc" as const, label: segment(<Monitor className="h-3 w-3" />, t("listen.pc")), tip: t("listen.pcTip"), disabled },
+    // In an in-person meeting the room is one microphone: this PC's sound and apps are for online calls.
+    { value: "pc" as const, label: segment(<Monitor className="h-3 w-3" />, t("listen.pc")), tip: t("listen.pcTip"), disabled: disabled || inPerson },
     {
       value: "app" as const,
       label: segment(<AppWindow className="h-3 w-3" />, t("listen.app")),

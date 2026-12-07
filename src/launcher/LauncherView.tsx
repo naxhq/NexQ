@@ -77,7 +77,7 @@ export function LauncherView() {
       setIsStarting(true);
       setStartError(null);
       try {
-        await startMeetingFlow(undefined, setup.audioMode, setup.scenario, { workspaceId: setup.workspaceId, borrowed: setup.borrowed });
+        await startMeetingFlow(undefined, setup.audioMode, setup.scenario, { workspaceId: setup.workspaceId, borrowed: setup.borrowed, roomMic: setup.roomMic });
         showToast(toast, "success");
       } catch (err) {
         const msg = err instanceof Error ? err.message : t("view.startFailed");
@@ -127,7 +127,7 @@ export function LauncherView() {
       if (!(await endMeetingFromThisWindow())) {
         throw new Error(t("view.saveFailed"));
       }
-      await startMeetingFlow(undefined, setup?.audioMode, setup?.scenario, setup ? { workspaceId: setup.workspaceId, borrowed: setup.borrowed } : undefined);
+      await startMeetingFlow(undefined, setup?.audioMode, setup?.scenario, setup ? { workspaceId: setup.workspaceId, borrowed: setup.borrowed, roomMic: setup.roomMic } : undefined);
       showToast(t("view.newMeetingStarted"), "success");
     } catch (err) {
       if (!(err instanceof SttSetupBlockedError)) setStartError(err instanceof Error ? err.message : t("view.startFailedShort"));

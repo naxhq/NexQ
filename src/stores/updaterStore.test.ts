@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useUpdaterStore } from "./updaterStore";
 
-const update = { version: "2.22.0", body: "Notes", date: null };
+const update = { version: "2.22.0", body: "Notes", date: null, package_install: false };
 
 describe("updaterStore", () => {
   beforeEach(() => {

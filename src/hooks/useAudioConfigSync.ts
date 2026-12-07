@@ -17,10 +17,12 @@ import { skipYouStt } from "../lib/audioMode";
 import { isAutoDetectRefusal, joinSentences, localizedRefusalSentences } from "../lib/captureWarnings";
 import { captureKey, languageOnlyChange, overrideKey, type AppliedAudioConfig } from "../lib/audioConfigKeys";
 import { useCaptureSyncStore } from "../stores/captureSyncStore";
+import { getLiveAudioConfig, useLiveAudioConfig } from "../stores/liveAudioConfig";
 
 export function useAudioConfigSync() {
   const isRecording = useMeetingStore((s) => s.isRecording);
-  const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
+  // The live setup: in person, Them is the meeting's room microphone (a change of it restarts the capture).
+  const meetingAudioConfig = useLiveAudioConfig();
   // The shared language decides which sides are on Auto-detect, so it can call for a restart too.
   const sttLanguage = useConfigStore((s) => s.sttLanguage);
 
@@ -95,7 +97,7 @@ export function useAudioConfigSync() {
       restartingRef.current = true;
 
       // Read the latest config (may have changed during debounce wait)
-      const latestConfig = useConfigStore.getState().meetingAudioConfig;
+      const latestConfig = getLiveAudioConfig();
       if (!latestConfig) {
         restartingRef.current = false;
         return;

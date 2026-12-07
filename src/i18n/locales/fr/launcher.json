@@ -136,6 +136,7 @@
     "stealth": "Garde NexQ hors du partage d'écran et des enregistrements. Cela retire aussi les fenêtres de la barre des tâches : utilisez ce bouton ou le raccourci clavier pour les faire revenir.",
     "keepOnTopOn": "Garde NexQ au-dessus de vos autres applications, pour que vous puissiez le lire pendant que vous travaillez dans celles-ci. Cliquez pour laisser d'autres applications le couvrir.",
     "keepOnTopOff": "Vos autres applications peuvent couvrir NexQ. Cliquez pour le garder au-dessus d'elles.",
+    "stealthLinux": "Exclut NexQ du partage d'écran, des enregistrements et des captures d'écran. Il reste sur votre écran et dans la barre des tâches.",
     "settings": "Ouvre les paramètres de l'application : audio, reconnaissance vocale, modèles d'IA et plus encore."
   },
   "next": {
@@ -206,6 +207,8 @@
     "audioMode": "Mode audio",
     "onlineHint": "Micro + son de ce PC",
     "inPersonHint": "Micro seul, salle partagée",
+    "roomMic": "Microphone de la salle",
+    "roomMicHint": "Enregistre toute la salle pendant cette réunion. Vos réglages pour les réunions en ligne ne changent pas.",
     "recordAudio": "Enregistrer l'audio",
     "recordHint": "Enregistrer dans un fichier pour la relecture",
     "recordAudioLabel": "Enregistrer l'audio",

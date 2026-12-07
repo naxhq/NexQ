@@ -36,6 +36,7 @@
     "keepTooltip": "La limpieza automática nunca lo elimina",
     "trash": {
       "mac": "Papelera",
+      "linux": "Papelera",
       "other": "Papelera de reciclaje"
     },
     "count": {

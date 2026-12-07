@@ -67,7 +67,7 @@
     "title": "Clé d'API",
     "label": "Clé d'API",
     "description": "Stockée de façon sécurisée dans le trousseau de votre système",
-    "help": "La clé est conservée {{store}}, jamais dans un fichier de paramètres, et n'est envoyée qu'à {{provider}}. Elle est enregistrée quand vous quittez le champ.",
+    "help": "La clé est conservée {{store}}, jamais dans un fichier de paramètres, et n'est envoyée qu'à {{provider}}. Elle est enregistrée quand vous quittez le champ. Videz le champ pour la supprimer.",
     "default": "Vide",
     "placeholder": "Saisissez la clé d'API {{provider}}",
     "show": "Afficher la clé d'API",
@@ -134,6 +134,7 @@
   "toast": {
     "customApplyFailed": "Impossible d'appliquer le point de terminaison personnalisé : {{error}}",
     "keySaveFailed": "Échec de l'enregistrement de la clé d'API",
+    "keyRemoveFailed": "Échec de la suppression de la clé d'API",
     "switchFailed": "Impossible de changer de fournisseur d'IA : {{error}}"
   },
   "openrouter": {

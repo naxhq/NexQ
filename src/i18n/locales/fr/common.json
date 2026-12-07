@@ -36,6 +36,7 @@
     "keepTooltip": "Jamais supprimé par le nettoyage automatique",
     "trash": {
       "mac": "Corbeille",
+      "linux": "Corbeille",
       "other": "Corbeille"
     },
     "count": {

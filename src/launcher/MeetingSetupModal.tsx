@@ -12,6 +12,8 @@ import { VoiceprintMark } from "../voiceprint";
 import { Combobox, Tooltip, useFocusTrap } from "../ui";
 import { useT } from "../i18n";
 import { KeyActionTip } from "./KeyActionTip";
+import { RoomMicPicker } from "./RoomMicPicker";
+import { defaultRoomMic } from "../lib/audioMode";
 
 /** Past this many workspaces the picker is a searchable field, not a row of chips. */
 export const MANY_WORKSPACES = 6;
@@ -27,10 +29,11 @@ import {
   Square,
 } from "lucide-react";
 
-/** Where the meeting is filed and what it also uses. */
+/** Where the meeting is filed, what it also uses, and (in person) the microphone that records the room. */
 export interface MeetingSetupChoice {
   workspaceId: string;
   borrowed: string[];
+  roomMic?: string;
 }
 
 interface MeetingSetupModalProps {
@@ -60,6 +63,8 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
   const rememberedSetup = useConfigStore((s) => s.rememberedMeetingSetup);
   const setRememberedMeetingSetup = useConfigStore((s) => s.setRememberedMeetingSetup);
   const recordingEnabled = useConfigStore((s) => s.recordingEnabled);
+  // In person: the microphone that records the room, for this meeting only (default: `defaultRoomMic`).
+  const [roomMic, setRoomMic] = useState<string>(() => roomMicDefault());
   const setRecordingEnabledStore = useConfigStore((s) => s.setRecordingEnabled);
 
   // Local state — initialise from remembered or defaults
@@ -106,6 +111,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
     setRemember(hasRemembered);
     setIsExpanded(!hasRemembered);
     setShowScenarioPicker(false);
+    setRoomMic(roomMicDefault());
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Close on Escape
@@ -132,8 +138,8 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
       // If unchecked, clear any existing remembered setup
       setRememberedMeetingSetup(null);
     }
-    onStart(audioMode, scenario, { workspaceId: homeId, borrowed });
-  }, [audioMode, scenario, remember, setRememberedMeetingSetup, onStart, homeId, borrowed]);
+    onStart(audioMode, scenario, { workspaceId: homeId, borrowed, ...(audioMode === "in_person" ? { roomMic } : {}) });
+  }, [audioMode, scenario, remember, setRememberedMeetingSetup, onStart, homeId, borrowed, roomMic]);
 
   // Another home: its scenario applies unless one was picked here, and what can be borrowed changes.
   const changeHome = useCallback(
@@ -272,6 +278,8 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                 )}
               </div>
             </div>
+
+            {audioMode === "in_person" && <RoomMicPicker value={roomMic} onChange={setRoomMic} />}
 
             {/* Big start button */}
             <Tooltip content={startTip}>
@@ -497,6 +505,11 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                   </div>
                 </button>
               </div>
+              {audioMode === "in_person" && (
+                <div className="mt-3">
+                  <RoomMicPicker value={roomMic} onChange={setRoomMic} />
+                </div>
+              )}
             </div>
 
             {/* ── Recording Toggle ── */}
@@ -576,4 +589,10 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
       </div>
     </div>
   );
+}
+
+/** The room microphone the dialog starts on: Them's microphone if Them is on one, else the "You" microphone. */
+function roomMicDefault(): string {
+  const saved = useConfigStore.getState().meetingAudioConfig;
+  return saved ? defaultRoomMic(saved) : "default";
 }

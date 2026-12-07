@@ -4,7 +4,7 @@
     "label": "Beta",
     "help": "Wird noch getestet. Es funktioniert, aber rechnen Sie mit Ecken und Kanten."
   },
-  "intro": "Verwendet Ihre eigene Anmeldung bei Claude, Antigravity, Codex oder OpenCode auf diesem PC. NexQ sieht Ihre Zugangsdaten nie.",
+  "intro": "Verwendet Ihre eigene Anmeldung bei {{agents}} auf diesem PC. NexQ sieht Ihre Zugangsdaten nie.",
   "tile": {
     "help": "Zeigt unten die Verbindung, Modelle und den Ersatz von {{name}}."
   },

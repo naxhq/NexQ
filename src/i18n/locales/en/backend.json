@@ -682,9 +682,15 @@
     "changeFailedNotRestored": "Couldn't change screen-share visibility ({{window}}: {{reason}}), and these windows couldn't be put back: {{windows}}. Toggle it again or restart NexQ.",
     "changeFailedVisible": "Couldn't change screen-share visibility ({{window}}: {{reason}}). NexQ is still visible in screen share.",
     "notSupported": "Hiding from screen share isn't available on this platform.",
+    "noteGnome": "GNOME doesn't let apps hide a window from screen sharing yet. Share a single window instead of your whole screen.",
+    "noteHyprland": "Hyprland can hide NexQ with a no_screen_share window rule in your config. See the troubleshooting guide.",
+    "noteKde": "On KDE Plasma, KWin keeps NexQ's windows out of screen sharing, recordings and screenshots.",
+    "noteKdeOld": "Needs KDE Plasma 6.6 or later.",
     "noteMac": "Some recorders on macOS 14 and later (ScreenCaptureKit) can still capture windows.",
     "noteOther": "Not available on this platform.",
-    "noteWindows": "Requires Windows 10 version 2004 or later."
+    "noteWayland": "Your desktop doesn't let apps hide a window from screen sharing. Share a single window instead of your whole screen.",
+    "noteWindows": "Requires Windows 10 version 2004 or later.",
+    "noteX11": "Not available on X11, where any app can capture the whole screen. KDE Plasma 6.6 or later on Wayland can hide NexQ."
   },
   "stt": {
     "autoDetect": {
@@ -796,6 +802,7 @@
     "installFailed": "Couldn't install the update: {{reason}}",
     "none": "There is no update available.",
     "nothingDownloaded": "There is no downloaded update to install.",
+    "packageInstall": "This copy of NexQ was installed from a package. Install the new .deb or .rpm to update.",
     "savingRecording": "NexQ is still saving the last recording. Try again in a moment.",
     "setupFailed": "Couldn't start the update check: {{reason}}"
   },

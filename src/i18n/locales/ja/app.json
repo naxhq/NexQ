@@ -322,7 +322,8 @@
   "config": {
     "cliNotApplied": "{{agent}}の設定が適用されませんでした：{{error}}",
     "aiSettingNotApplied": "AIの設定を適用できませんでした：{{error}}",
-    "exportFolderUnusable": "そのフォルダーはエクスポートに使用できません"
+    "exportFolderUnusable": "そのフォルダーはエクスポートに使用できません",
+    "engineMoved": "このシステムで動作しない音声エンジンを、このPC上のParakeetに切り替えました。設定で変更できます。"
   },
   "liveBriefStore": {
     "noMeeting": "実行中の会議がないため、変更するものがありません。",
