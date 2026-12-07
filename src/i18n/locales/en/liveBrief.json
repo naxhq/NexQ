@@ -8,7 +8,7 @@
     "startAgain": "Start again",
     "startAgainSr": "Start the brief again",
     "turnOn": "Turn on the brief",
-    "keepGoing": "Keep going",
+    "keepGoing": "Keep going (+{{more}})",
     "stop": "Stop",
     "changeModel": "Change model",
     "tryAgain": "Try again",
@@ -28,7 +28,7 @@
     "resume": "Continues the brief where it paused.",
     "startAgain": "Starts the brief again for this meeting.",
     "turnOn": "Turns the brief on for this workspace.",
-    "keepGoing": "Lets the brief use more tokens and carry on.",
+    "keepGoing": "Adds {{more}} more tokens and lets the brief carry on.",
     "stop": "Pauses the brief. You can resume it later.",
     "changeModel": "Opens the model and limit settings for the brief.",
     "tryAgain": "Asks the model for the sheet again.",
@@ -57,19 +57,13 @@
     "questionPointFacts": "Tell me more about this topic from the meeting: {{topic}}. Key point: {{point}} What the workspace says: {{facts}}"
   },
   "capped": {
-    "title": "Keep the brief going?",
-    "body": "It used {{used}} tokens, the limit you set. Keep going adds {{more}} more."
+    "text": "Token limit reached ({{used}}).",
+    "help": "It used {{used}} tokens, the limit you set."
   },
   "failed": {
-    "stopped": "The brief stopped",
-    "paused": "The brief paused",
+    "stopped": "The brief stopped because of this. Try again or change the model.",
+    "paused": "The brief paused because of this. Try again or change the model.",
     "noAnswer": "The model could not answer."
-  },
-  "notice": {
-    "title": "Not refreshed"
-  },
-  "error": {
-    "title": "That did not work"
   },
   "intro": {
     "body": "While you talk, NexQ looks through this workspace for what is known about the topic and keeps a short sheet. Live answers use it. It sends the transcript and the matching passages to your chosen model."
@@ -81,7 +75,7 @@
     "findingLate": "Nothing found for the new topic yet",
     "findingLateBody": "This is taking longer than expected. Press Refresh to look again.",
     "first": "The brief fills in as the meeting goes. Each topic gets its own card.",
-    "noFacts": "Nothing in the workspace matches this topic.",
+    "nothingYet": "Nothing in your workspace on this yet",
     "facts": "Facts about this topic",
     "stale": "Too old for answers. Refresh to use it again.",
     "fresh": "Answers use this brief while it is fresh.",

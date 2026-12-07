@@ -112,10 +112,30 @@ describe("BriefPanel", () => {
     expect(container.querySelector(".lb-fact-text")?.textContent).toBe("<img src=x onerror=alert(1)>");
   });
 
-  it("says when the sheet is too old for answers", () => {
+  it("shows a sheet that is too old in its time, and turns stale by itself while it is open", () => {
     seed({ sheet: sheet({ generated_at: Date.now() - 5 * 60_000 }) });
+    const { unmount } = render(<BriefPanel />);
+    expect(document.querySelector(".lb-age")).toHaveAttribute("data-stale");
+    expect(document.querySelector(".lb-stale")).toBeNull();
+    unmount();
+    // a fresh sheet is not stale; four minutes after it was made, one timer turns it stale with no other change
+    vi.useFakeTimers();
+    seed({ sheet: sheet({ generated_at: Date.now() - 12_000 }) });
     render(<BriefPanel />);
-    expect(screen.getByText(/Too old for answers/)).toBeInTheDocument();
+    expect(document.querySelector(".lb-age")).not.toHaveAttribute("data-stale");
+    expect(screen.getByRole("button", { name: "Refresh" })).not.toHaveAttribute("data-primary");
+    act(() => void vi.advanceTimersByTime(4 * 60_000));
+    expect(document.querySelector(".lb-age")).toHaveAttribute("data-stale");
+    expect(screen.getByRole("button", { name: "Refresh" })).toHaveAttribute("data-primary");
+  });
+
+  it("a sheet that found nothing is never stale and says so in one quiet line, not a card", () => {
+    seed({ sheet: sheet({ now: "Travel plans", takeaway: "", facts: [], generated_at: Date.now() - 20 * 60_000 }) });
+    render(<BriefPanel />);
+    expect(document.querySelector(".lb-age")).not.toHaveAttribute("data-stale");
+    expect(screen.getByTestId("brief-nothing-yet")).toHaveTextContent("Nothing in your workspace on this yet");
+    expect(screen.queryByTestId("topic-card")).toBeNull();
+    expect(screen.queryByText(/Nothing in the workspace matches/)).toBeNull();
   });
 
   it("after a topic change hides the old sheet and says it is finding the new one", () => {
@@ -147,11 +167,11 @@ describe("BriefPanel", () => {
     render(<BriefPanel />);
     act(() => void vi.advanceTimersByTime(11_000));
     expect(screen.getByTestId("brief-finding-late")).toBeInTheDocument();
-    act(() => useLiveBriefStore.setState({ sheet: sheet({ now: "Travel plans", facts: [] }), hidden: false, hiddenSince: null }));
+    act(() => useLiveBriefStore.setState({ sheet: sheet({ now: "Travel plans", takeaway: "", facts: [] }), hidden: false, hiddenSince: null }));
     expect(screen.queryByTestId("brief-finding-late")).toBeNull();
     expect(screen.getByRole("heading", { name: "Travel plans" })).toBeInTheDocument();
-    // a sheet with no facts says nothing matches and does not claim answers use it
-    expect(screen.getByText("Nothing in the workspace matches this topic.")).toBeInTheDocument();
+    // a sheet with no facts says so quietly and does not claim answers use it
+    expect(screen.getByTestId("brief-nothing-yet")).toBeInTheDocument();
     expect(screen.queryByText(/Answers use this brief/)).toBeNull();
   });
 
@@ -188,12 +208,40 @@ describe("BriefPanel", () => {
     expect(calls).toEqual(["resume"]);
   });
 
-  it("asks Keep the brief going? at its cap", async () => {
-    seed({ run: bs("capped", undefined, { tokens_used: 60000, cap: 60000 }) });
+  it("says the limit was reached in one short row, with Keep going and Stop right after it", async () => {
+    seed({ run: bs("capped", undefined, { tokens_used: 244000, cap: 243000 }), settings: { ...DEFAULT_BRIEF_SETTINGS, cap: 243000 } });
     render(<BriefPanel />);
-    expect(screen.getByRole("group", { name: "Keep the brief going?" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Keep going" }));
+    const note = screen.getByRole("alert");
+    expect(note).toHaveTextContent("Token limit reached (244k).");
+    // the next allotment is the limit the person set, whatever the cap is now
+    await userEvent.click(within(note).getByRole("button", { name: "Keep going (+243k)" }));
     expect(calls).toEqual(["keep_going"]);
+    expect(within(note).getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    // one primary button in the row
+    expect(note.querySelectorAll("button")).toHaveLength(2);
+  });
+
+  it("shows one status surface at a time: the limit over a failure over a message", () => {
+    // the brief is stopped with a reason and a stale refusal is still in the store: only the banner of the run shows
+    seed({ run: bs("error", ["try_again"], { reason: "The model's answer could not be used as a brief." }), notice: "The brief is not running. Something old", error: null });
+    const { unmount } = render(<BriefPanel />);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("The model's answer could not be used as a brief.");
+    expect(screen.queryByText(/Something old/)).toBeNull();
+    expect(screen.queryByText("Not refreshed")).toBeNull();
+    unmount();
+    // working again: the message of the store goes away with the banner (the store clears it), and only a real message stays
+    seed({ run: bs("waiting"), notice: "Nothing has been said yet." });
+    render(<BriefPanel />);
+    expect(screen.getAllByRole("status").some((n) => n.textContent?.includes("Nothing has been said yet."))).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a notice is a small dismissable row", async () => {
+    seed({ run: bs("waiting"), notice: "Nothing has been said yet." });
+    render(<BriefPanel />);
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(useLiveBriefStore.getState().notice).toBeNull();
   });
 
   it("explains a pause with a way to fix it", () => {

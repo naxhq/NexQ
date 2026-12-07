@@ -194,11 +194,27 @@ describe("liveBriefStore", () => {
     expect(useLiveBriefStore.getState().error).toBe("No model is set up");
   });
 
-  it("Refresh while the brief is stopped says why at once", async () => {
+  it("Refresh while the brief is stopped adds no second message: the stopped banner already says why", async () => {
     await useLiveBriefStore.getState().attach("m1");
-    useLiveBriefStore.setState({ run: bs("error", ["update"], { reason: "Usage limit reached, resets at 5pm" }) });
+    useLiveBriefStore.setState({ run: bs("error", ["update"], { reason: "Usage limit reached, resets at 5pm" }), notice: "an old message" });
     await useLiveBriefStore.getState().refresh();
-    expect(useLiveBriefStore.getState().notice).toBe("The brief is not running. Usage limit reached, resets at 5pm");
+    expect(useLiveBriefStore.getState().notice).toBeNull();
+  });
+
+  it("a message goes when the brief is working again, and with Try again, Resume and Start", async () => {
+    await useLiveBriefStore.getState().attach("m1");
+    useLiveBriefStore.setState({ notice: "Nothing has been said yet." });
+    // a state that is still stuck keeps it, one that is working again clears it ...
+    h.onState?.(bs("paused"));
+    expect(useLiveBriefStore.getState().notice).toBe("Nothing has been said yet.");
+    h.onState?.(bs("waiting"));
+    expect(useLiveBriefStore.getState().notice).toBeNull();
+    // ... and the buttons that start it again clear it
+    for (const act of ["tryAgain", "resume", "start"] as const) {
+      useLiveBriefStore.setState({ notice: "Nothing has been said yet." });
+      await useLiveBriefStore.getState()[act]();
+      expect(useLiveBriefStore.getState().notice, act).toBeNull();
+    }
   });
 
   it("a refusal to refresh is a notice with the reason, not a failure", async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { MoreHorizontal, Play, RefreshCw } from "lucide-react";
-import { Dialog, Menu, Tooltip, type MenuItemSpec, Button } from "../ui";
+import { Dialog, Menu, Notice, Tooltip, type MenuItemSpec, Button } from "../ui";
 import { useT } from "../i18n";
 import { codedField } from "../lib/codedText";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -53,6 +53,26 @@ export function BriefPanel() {
   const [dialog, setDialog] = useState(false);
   const history = store((s) => s.history);
   const pinned = store((s) => s.pinned);
+
+  // A sheet with facts is too old for answers 4 minutes after it was made. One timer flips it, so it shows without anything else
+  // re-rendering the panel; a sheet that found nothing has nothing for answers to use, so it never goes stale.
+  const at = sheet ? sheetTimeMs(sheet) : 0;
+  const hasFacts = (sheet?.facts.length ?? 0) > 0;
+  const [stale, setStale] = useState(() => hasFacts && Date.now() - at > ANSWER_FRESH_MS);
+  useEffect(() => {
+    if (!hasFacts) {
+      setStale(false);
+      return;
+    }
+    const left = at + ANSWER_FRESH_MS - Date.now();
+    if (left <= 0) {
+      setStale(true);
+      return;
+    }
+    setStale(false);
+    const timer = setTimeout(() => setStale(true), left);
+    return () => clearTimeout(timer);
+  }, [at, hasFacts]);
 
   // The old sheet is hidden and no new one has come: after a minute it says so, with Refresh, rather than
   // saying "finding" for as long as nobody speaks.
@@ -107,8 +127,11 @@ export function BriefPanel() {
   const capped = run?.status === "capped" || (can(run, "keep_going") && run?.status !== "off");
   const failed = !capped && (run?.status === "error" || (run?.status === "paused" && !!run.reason));
   const waiting = run?.status === "waiting" || run?.status === "on";
-  const at = sheet ? sheetTimeMs(sheet) : 0;
-  const stale = sheet ? Date.now() - at > ANSWER_FRESH_MS : false;
+  // One status surface at a time, the most important first: the limit, then why the run stopped, then what the panel itself has to say.
+  const surface = capped ? "capped" : failed ? "failed" : error ? "error" : notice ? "notice" : null;
+  // Keep going adds the limit the person set on top of what was used, so that is the number to show, not the cap now.
+  const allotment = settings?.cap || run?.cap || 0;
+  const canRefresh = enabled && (can(run, "update") || busy);
   // While the new topic is being looked up, the topics that are over are still here.
   const cards = history.length > 0 ? (
     <div className="lb-sheet">
@@ -125,9 +148,9 @@ export function BriefPanel() {
   return (
     <div className="rs-root" data-testid="brief-panel">
       <RunStatusHeader title={t("title")} word={briefStatusWords(run?.status, enabled)} note={deadline && waiting && !paused ? <Countdown deadline={deadline} /> : undefined}>
-        {enabled && (can(run, "update") || busy) && (
+        {canRefresh && (
           <Tooltip content={t("help.refresh")}>
-            <button type="button" className="rs-tool rs-tool-solid" disabled={busy} onClick={() => void store.getState().refresh()}>
+            <button type="button" className="rs-tool rs-tool-solid" data-primary={stale || undefined} disabled={busy} onClick={() => void store.getState().refresh()}>
               <RefreshCw className="h-3 w-3" aria-hidden />
               {t("actions.refresh")}
             </button>
@@ -166,59 +189,59 @@ export function BriefPanel() {
 
       <MovedOnlineLine moved={run?.moved_online} what="The brief" onDismiss={() => void store.getState().dismissMoved(meetingId)} />
 
-      {capped && (
-        <div className="rs-notice" role="group" aria-labelledby="lb-cap-title">
-          <div id="lb-cap-title" className="rs-notice-title">{t("capped.title")}</div>
-          <p>{t("capped.body", { used: formatTokens(run?.tokens_used ?? 0), more: formatTokens(run?.cap || settings?.cap || 0) })}</p>
-          <div className="rs-notice-actions">
-            {can(run, "keep_going") && (
-              <Tooltip content={t("help.keepGoing")}>
-                <Button variant="primary" size="sm" onClick={() => void store.getState().keepGoing()}>{t("actions.keepGoing")}</Button>
+      {surface === "capped" && (
+        <Notice
+          tone="warning"
+          text={t("capped.text", { used: formatTokens(run?.tokens_used ?? 0) })}
+          help={t("capped.help", { used: formatTokens(run?.tokens_used ?? 0) })}
+          className="m-2"
+          actions={
+            <>
+              {can(run, "keep_going") && (
+                <Tooltip content={t("help.keepGoing", { more: formatTokens(allotment) })}>
+                  <Button variant="primary" size="sm" onClick={() => void store.getState().keepGoing()}>
+                    {t("actions.keepGoing", { more: formatTokens(allotment) })}
+                  </Button>
+                </Tooltip>
+              )}
+              <Tooltip content={t("help.stop")}>
+                <Button size="sm" onClick={() => void store.getState().pause()}>{t("actions.stop")}</Button>
               </Tooltip>
-            )}
-            <Tooltip content={t("help.stop")}>
-              <Button size="sm" onClick={() => void store.getState().pause()}>{t("actions.stop")}</Button>
-            </Tooltip>
-          </div>
-        </div>
+            </>
+          }
+        />
       )}
-      {failed && !capped && (
-        <div className="rs-notice" role="alert">
-          <div className="rs-notice-title">{run?.status === "error" ? t("failed.stopped") : t("failed.paused")}</div>
-          <p>{codedField(run, "reason") || t("failed.noAnswer")}</p>
-          <div className="rs-notice-actions">
-            <Tooltip content={t("help.changeModel")}>
-              <button type="button" className="rs-tool rs-tool-solid" onClick={() => setDialog(true)}>{t("actions.changeModel")}</button>
-            </Tooltip>
-            {can(run, "try_again") && (
-              <Tooltip content={t("help.tryAgain")}>
-                <button type="button" className="rs-tool" onClick={() => void store.getState().tryAgain()}>{t("actions.tryAgain")}</button>
+      {surface === "failed" && (
+        <Notice
+          tone="warning"
+          text={codedField(run, "reason") || t("failed.noAnswer")}
+          help={run?.status === "error" ? t("failed.stopped") : t("failed.paused")}
+          className="m-2"
+          actions={
+            <>
+              {can(run, "try_again") && (
+                <Tooltip content={t("help.tryAgain")}>
+                  <Button variant="primary" size="sm" onClick={() => void store.getState().tryAgain()}>{t("actions.tryAgain")}</Button>
+                </Tooltip>
+              )}
+              <Tooltip content={t("help.changeModel")}>
+                <Button size="sm" onClick={() => setDialog(true)}>{t("actions.changeModel")}</Button>
               </Tooltip>
-            )}
-          </div>
-        </div>
+            </>
+          }
+        />
       )}
-      {notice && (
-        <div className="rs-notice" role="status">
-          <div className="rs-notice-title">{t("notice.title")}</div>
-          <p>{notice}</p>
-          <div className="rs-notice-actions">
+      {(surface === "error" || surface === "notice") && (
+        <Notice
+          tone={surface === "error" ? "danger" : "info"}
+          text={(surface === "error" ? error : notice) ?? ""}
+          className="m-2"
+          actions={
             <Tooltip content={t("help.dismiss")}>
-              <button type="button" className="rs-tool" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</button>
+              <Button variant="ghost" size="sm" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</Button>
             </Tooltip>
-          </div>
-        </div>
-      )}
-      {error && (
-        <div className="rs-notice" role="alert">
-          <div className="rs-notice-title">{t("error.title")}</div>
-          <p>{error}</p>
-          <div className="rs-notice-actions">
-            <Tooltip content={t("help.dismiss")}>
-              <button type="button" className="rs-tool" onClick={() => store.getState().clearError()}>{t("actions.dismiss")}</button>
-            </Tooltip>
-          </div>
-        </div>
+          }
+        />
       )}
 
       <div className="rs-scroll" role="region" aria-label={t("title")}>
@@ -262,26 +285,14 @@ export function BriefPanel() {
             <section className="lb-now" aria-labelledby="lb-now-title">
               <div className="lb-now-head">
                 <span className="lb-eyebrow">{t("sheet.nowDiscussing")}</span>
-                <Tooltip content={t("help.age")}>
+                <Tooltip content={stale ? t("sheet.stale") : t("help.age")}>
                   <span className="lb-age-wrap" tabIndex={0}>
-                    <Age at={at} />
+                    <Age at={at} stale={stale} />
                   </span>
                 </Tooltip>
               </div>
               {sheet.now && <h3 id="lb-now-title" className="lb-now-text"><CutText text={sheet.now} /></h3>}
             </section>
-            {stale && (
-              <div className="lb-stale" role="status">
-                <span>{t("sheet.stale")}</span>
-                {enabled && (can(run, "update") || busy) && (
-                  <Tooltip content={t("help.refresh")}>
-                    <Button variant="primary" size="sm" disabled={busy} onClick={() => void store.getState().refresh()}>
-                      {t("actions.refresh")}
-                    </Button>
-                  </Tooltip>
-                )}
-              </div>
-            )}
             <TopicCards current={sheet} history={history} pinned={pinned} onPin={(id) => store.getState().togglePin(id)} stealth={stealth} />
             {!stale && sheet.facts.length > 0 && <p className="lb-uses">{t("sheet.fresh")}</p>}
           </div>

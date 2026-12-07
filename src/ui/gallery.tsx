@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   Dialog,
   EmptyState,
+  Notice,
   InlineEdit,
   Kbd,
   Menu,
@@ -224,6 +225,14 @@ export default function UiGallery() {
 
       <Block title="Assistant footer chips (off, then on)">
         <ChipsBlock />
+      </Block>
+
+      <Block title="Notice (warning, info, danger)">
+        <div className="flex max-w-[24rem] flex-col gap-2">
+          <Notice tone="warning" text="Token limit reached (244k)." help="It used 244k tokens, the limit you set." actions={<><Button size="sm" variant="primary">Keep going (+243k)</Button><Button size="sm">Stop</Button></>} />
+          <Notice tone="info" text="Nothing has been said yet, so there is nothing to look for." actions={<Button size="sm" variant="ghost">Dismiss</Button>} />
+          <Notice tone="danger" text="The model could not answer." actions={<Button size="sm">Try again</Button>} />
+        </div>
       </Block>
 
       <Block title="Empty state">

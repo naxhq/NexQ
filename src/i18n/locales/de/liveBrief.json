@@ -8,7 +8,7 @@
     "startAgain": "Neu starten",
     "startAgainSr": "Briefing neu starten",
     "turnOn": "Briefing einschalten",
-    "keepGoing": "Weitermachen",
+    "keepGoing": "Weitermachen (+{{more}})",
     "stop": "Beenden",
     "changeModel": "Modell ändern",
     "tryAgain": "Erneut versuchen",
@@ -28,7 +28,7 @@
     "resume": "Setzt das Briefing dort fort, wo es angehalten wurde.",
     "startAgain": "Startet das Briefing für dieses Meeting neu.",
     "turnOn": "Schaltet das Briefing für diesen Arbeitsbereich ein.",
-    "keepGoing": "Lässt das Briefing mehr Tokens verbrauchen und weiterlaufen.",
+    "keepGoing": "Gibt dem Briefing {{more}} weitere Tokens und lässt es weiterlaufen.",
     "stop": "Hält das Briefing an. Sie können es später fortsetzen.",
     "changeModel": "Öffnet die Einstellungen für Modell und Limit des Briefings.",
     "tryAgain": "Fragt das Modell noch einmal nach dem Blatt.",
@@ -57,19 +57,13 @@
     "questionPointFacts": "Erklären Sie mir mehr zu diesem Thema aus dem Meeting: {{topic}}. Kernaussage: {{point}} Das sagt der Arbeitsbereich: {{facts}}"
   },
   "capped": {
-    "title": "Briefing weiterlaufen lassen?",
-    "body": "Es hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit „Weitermachen“ kommen {{more}} weitere hinzu."
+    "text": "Token-Limit erreicht ({{used}}).",
+    "help": "Das Briefing hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit."
   },
   "failed": {
-    "stopped": "Das Briefing wurde beendet",
-    "paused": "Das Briefing wurde angehalten",
+    "stopped": "Das Briefing wurde deswegen beendet. Versuchen Sie es erneut oder wechseln Sie das Modell.",
+    "paused": "Das Briefing wurde deswegen angehalten. Versuchen Sie es erneut oder wechseln Sie das Modell.",
     "noAnswer": "Das Modell konnte nicht antworten."
-  },
-  "notice": {
-    "title": "Nicht aktualisiert"
-  },
-  "error": {
-    "title": "Das hat nicht geklappt"
   },
   "intro": {
     "body": "Während Sie sprechen, durchsucht NexQ diesen Arbeitsbereich nach dem, was zum Thema bekannt ist, und führt ein kurzes Blatt. Live-Antworten nutzen es. Dabei werden das Transkript und die passenden Textstellen an das von Ihnen gewählte Modell gesendet."
@@ -81,7 +75,7 @@
     "findingLate": "Zum neuen Thema wurde noch nichts gefunden",
     "findingLateBody": "Das dauert länger als erwartet. Klicken Sie auf Aktualisieren, um erneut zu suchen.",
     "first": "Das Briefing füllt sich im Laufe des Meetings. Jedes Thema bekommt eine eigene Karte.",
-    "noFacts": "Im Arbeitsbereich passt nichts zu diesem Thema.",
+    "nothingYet": "Dazu gibt es in Ihrem Arbeitsbereich noch nichts",
     "facts": "Fakten zu diesem Thema",
     "stale": "Zu alt für Antworten. Aktualisieren Sie es, um es wieder zu nutzen.",
     "fresh": "Antworten nutzen dieses Briefing, solange es aktuell ist.",
