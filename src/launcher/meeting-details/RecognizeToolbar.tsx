@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ClipboardCheck, Loader2, RotateCcw, UserCheck } from "lucide-react";
-import { Button, HelpTip, Tooltip } from "../../ui";
+import { Button, HelpTip, Tooltip, TruncatedText } from "../../ui";
 import { getRecognizeInfo } from "../../lib/ipc";
 import { recognizeJobOf, recognizePeopleIn, recognizeStepText, speakersReason } from "../../lib/recognizePeople";
 import { speakerMemoryWanted } from "../../lib/speakers";
@@ -138,8 +138,8 @@ function ProgressControl({ job, onCancel }: { job: JobView; onCancel: () => void
         )}
         <span className="ui-body relative flex min-w-0 items-center gap-2 px-3 text-foreground">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-          <span className="truncate" role="status" aria-live="off">
-            {text}
+          <span role="status" aria-live="off" className="min-w-0">
+            <TruncatedText text={text} />
           </span>
           {running && <span className="shrink-0 tabular-nums text-muted-foreground">{percent}%</span>}
         </span>

@@ -237,7 +237,7 @@ export function RecognizeReviewDialog({ meetingId }: Props) {
           )}
           {main.length > 0 && (
             <>
-              <div className="ui-meta sticky top-0 z-10 hidden grid-cols-[1rem_1.75rem_minmax(0,13rem)_minmax(0,1fr)] gap-x-3 border-b border-border bg-popover px-2 pb-1.5 pt-1 font-medium text-muted-foreground sm:grid" aria-hidden="true">
+              <div className="ui-meta sticky -top-3 z-10 hidden grid-cols-[1rem_1.75rem_minmax(0,13rem)_minmax(0,1fr)] gap-x-3 border-b border-border bg-popover px-2 pb-1.5 pt-4 font-medium text-muted-foreground sm:grid" aria-hidden="true">
                 <span />
                 <span />
                 <span>{t("recognize.review.colSpeaker")}</span>
