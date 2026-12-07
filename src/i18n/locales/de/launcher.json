@@ -206,6 +206,8 @@
     "audioMode": "Audiomodus",
     "onlineHint": "Mikrofon und Systemton",
     "inPersonHint": "Nur Mikrofon, gemeinsamer Raum",
+    "roomMic": "Mikrofon für den Raum",
+    "roomMicHint": "Nimmt in diesem Meeting den ganzen Raum auf. Ihre Einstellungen für Online-Meetings bleiben, wie sie sind.",
     "recordAudio": "Audio aufnehmen",
     "recordHint": "Als Datei zum Abspielen speichern",
     "recordAudioLabel": "Audio aufnehmen",

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useCallback, useState, useRef } from "react";
-import { useMeetingStore } from "./stores/meetingStore";
+import { ROOM_MIC_EVENT, useMeetingStore } from "./stores/meetingStore";
 import { useConfigStore } from "./stores/configStore";
 import { useAIActionsStore, watchSavedActionConfigs } from "./stores/aiActionsStore";
 import { useSourcesStore } from "./stores/sourcesStore";
@@ -285,6 +285,25 @@ function App() {
     };
   }, [windowLabel]);
 
+  // Both windows: the in-person meeting's room microphone, changed in either one. The launcher
+  // restarts the capture on it (useAudioConfigSync); the overlay shows it.
+  useEffect(() => {
+    if (windowLabel !== "launcher" && windowLabel !== "overlay") return;
+    let unlisten: (() => void) | undefined;
+    let gone = false;
+    listen<string>(ROOM_MIC_EVENT, (e) => {
+      if (useMeetingStore.getState().activeMeeting && typeof e.payload === "string") {
+        useMeetingStore.setState({ roomMic: e.payload });
+      }
+    })
+      .then((fn) => (gone ? fn() : (unlisten = fn)))
+      .catch(() => {});
+    return () => {
+      gone = true;
+      unlisten?.();
+    };
+  }, [windowLabel]);
+
   // LAUNCHER window: record that the overlay took the meeting (decides which
   // window persists overlay-edited data when the meeting ends)
   useEffect(() => {
@@ -314,10 +333,10 @@ function App() {
   useEffect(() => {
     if (windowLabel !== "overlay") return;
     let unlisten: (() => void) | undefined;
-    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; workspaceId?: string; borrowed?: string[] }>(
+    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; roomMic?: string | null; workspaceId?: string; borrowed?: string[] }>(
       "nexq:meeting_started",
       async (e) => {
-        const { meeting, audioMode, aiScenario, borrowed } = e.payload;
+        const { meeting, audioMode, aiScenario, roomMic, borrowed } = e.payload;
         const startedAt = Date.now();
         // Reset ALL per-meeting stores in THIS (overlay) window first. Each Tauri
         // webview has its own Zustand instances, so the launcher clearing its
@@ -340,6 +359,7 @@ function App() {
           currentView: "overlay",
           audioMode,
           aiScenario,
+          roomMic: roomMic ?? null,
           isRecording: true,
           meetingStartTime: startedAt,
           elapsedMs: 0,

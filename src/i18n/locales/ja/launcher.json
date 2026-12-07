@@ -205,6 +205,8 @@
     "audioMode": "音声モード",
     "onlineHint": "マイクとこのPCの音声",
     "inPersonHint": "マイクのみ、全員が同じ会場",
+    "roomMic": "会場のマイク",
+    "roomMicHint": "この会議では会場全体を録音します。オンライン会議の設定は変わりません。",
     "recordAudio": "音声を録音",
     "recordHint": "再生用にファイルとして保存",
     "recordAudioLabel": "音声を録音",

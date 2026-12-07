@@ -37,8 +37,8 @@ The audio setup depends on whether the lecture is in-person or virtual.
 
 ### In-Person Lectures
 
-- Set the **"You" channel** (mic) to your laptop microphone or an external microphone
-- The "Them" channel is not needed -- you can leave it muted
+- Start the meeting as **In-Person** and pick the microphone under **Room microphone** (your laptop microphone or an external one). See [In-person meetings](audio-setup.md#in-person-meetings)
+- Your setup for online meetings stays as it is
 - Sit close enough for the microphone to pick up the lecturer clearly
 - An external USB microphone significantly improves capture quality in large rooms
 

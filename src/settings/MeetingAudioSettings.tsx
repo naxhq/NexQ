@@ -4,6 +4,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useLiveAudioConfig } from "../stores/liveAudioConfig";
 import { freshInstallAudioConfig } from "../lib/freshInstall";
 import { skipYouStt } from "../lib/audioMode";
 import {
@@ -241,6 +242,10 @@ export function MeetingAudioSettings() {
   const configLoaded = useConfigStore((s) => s._loaded);
   // Shown until the saved config is read: the same local default a fresh install gets, never persisted by this render.
   const config: MeetingAudioConfig = meetingAudioConfig ?? freshInstallAudioConfig({ micDeviceId, systemDeviceId, recordingEnabled });
+  // What the running meeting records: in person, the Room is its microphone (changes go to it, not the
+  // saved setup). The Them device row and the Levels box show it; everything else edits the saved setup.
+  const live = useLiveAudioConfig();
+  const shown: MeetingAudioConfig = inPerson && live ? live : config;
 
   const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel, ortStreaming: activeOrtStreamingModel };
   // Each side is judged by its own language: its pick, else the shared one.
@@ -489,7 +494,7 @@ export function MeetingAudioSettings() {
           party={config.them}
           level={themLevel({ them: config.them, source: themSource, status: themStatus, devices, apps, levels })}
           peak={themLevel({ them: config.them, source: themSource, status: themStatus, devices, apps, levels: peaks })}
-          deviceRow={<ThemListenTo them={config.them} devices={devices} loadingDevices={loadingDevices} inPerson={inPerson} disabled={controlsDisabled} />}
+          deviceRow={<ThemListenTo them={shown.them} devices={devices} loadingDevices={loadingDevices} inPerson={inPerson} disabled={controlsDisabled} />}
           apiKeyStatus={apiKeyStatus}
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
@@ -541,7 +546,7 @@ export function MeetingAudioSettings() {
         devices={devices}
         loadingDevices={loadingDevices}
         onRefresh={loadDevices}
-        config={config}
+        config={shown}
         source={themSource}
         status={themStatus}
         apps={apps}

@@ -207,6 +207,8 @@
     "audioMode": "Mode audio",
     "onlineHint": "Micro + son de ce PC",
     "inPersonHint": "Micro seul, salle partagée",
+    "roomMic": "Microphone de la salle",
+    "roomMicHint": "Enregistre toute la salle pendant cette réunion. Vos réglages pour les réunions en ligne ne changent pas.",
     "recordAudio": "Enregistrer l'audio",
     "recordHint": "Enregistrer dans un fichier pour la relecture",
     "recordAudioLabel": "Enregistrer l'audio",
