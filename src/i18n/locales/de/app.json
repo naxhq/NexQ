@@ -326,8 +326,7 @@
     "noMeeting": "Es läuft kein Meeting, also gibt es nichts zu ändern.",
     "unreadable": "Das Briefing konnte nicht gelesen werden. Versuchen Sie es erneut.",
     "offUnconfirmed": "Es konnte nicht bestätigt werden, ob das Briefing aus ist. Prüfen Sie es erneut, bevor Sie sich darauf verlassen.",
-    "mayStillRun": "Das Briefing läuft möglicherweise noch. Versuchen Sie, es erneut auszuschalten.",
-    "notRunning": "Das Briefing läuft nicht. {{reason}}"
+    "mayStillRun": "Das Briefing läuft möglicherweise noch. Versuchen Sie, es erneut auszuschalten."
   },
   "capture": {
     "reconnecting": {

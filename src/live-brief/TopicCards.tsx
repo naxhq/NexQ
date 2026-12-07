@@ -89,7 +89,6 @@ function CardActions({ sheet, pinned, onPin }: { sheet: BriefSheet; pinned: bool
 
 /** What a card says about its topic: the line to remember, then the facts with where each comes from. */
 function CardBody({ sheet, stealth }: { sheet: BriefSheet; stealth: boolean }) {
-  const t = useT("liveBrief");
   return (
     <>
       {sheet.takeaway && (
@@ -97,7 +96,7 @@ function CardBody({ sheet, stealth }: { sheet: BriefSheet; stealth: boolean }) {
           <CutText text={sheet.takeaway} />
         </p>
       )}
-      {sheet.facts.length === 0 ? <p className="lb-nofacts">{t("sheet.noFacts")}</p> : <FactList facts={sheet.facts} stealth={stealth} flat />}
+      {sheet.facts.length > 0 && <FactList facts={sheet.facts} stealth={stealth} flat />}
     </>
   );
 }
@@ -119,6 +118,18 @@ function FoldedCard({ sheet, open, pinned, stealth, onToggle, onPin }: { sheet: 
   const t = useT("liveBrief");
   const look = lookOf(sheet.facts[0]?.sources?.[0]);
   const line = sheet.takeaway ? `${sheet.now}: ${sheet.takeaway}` : sheet.now;
+  // A topic with no fact has nothing to open: its title is the whole row (no chevron, no source mark, no click).
+  if (sheet.facts.length === 0 && !sheet.takeaway) {
+    return (
+      <li className="lb-card lb-card-past" data-testid="topic-row" data-plain="true">
+        <div className="lb-row lb-row-static">
+          <TruncatedText className="lb-row-text" text={sheet.now}>
+            <strong className="lb-row-topic">{sheet.now}</strong>
+          </TruncatedText>
+        </div>
+      </li>
+    );
+  }
   // The row is one line: when it is cut, the hover help starts with the whole topic and takeaway.
   const [cut, setCut] = useState(false);
   const tip = (
@@ -182,11 +193,15 @@ export function TopicCards({
   const isPinned = (s: BriefSheet) => (s.topic_id ?? 0) > 0 && pinned.includes(s.topic_id ?? 0);
   const all = [...(current ? [current] : []), ...history];
   const pinnedFirst = all.filter(isPinned).sort((a, b) => (b.topic_id ?? 0) - (a.topic_id ?? 0));
-  const currentOnly = current && !isPinned(current) ? current : null;
+  // A current topic with no fact is not a card: one quiet line says so (under "Now discussing").
+  const hasContent = (s: BriefSheet) => s.facts.length > 0 || !!s.takeaway;
+  const currentOnly = current && !isPinned(current) && hasContent(current) ? current : null;
+  const nothingYet = !!current && !isPinned(current) && !hasContent(current);
   const over = history.filter((s) => !isPinned(s));
   const toggle = (key: string) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]));
   return (
     <div className="lb-topics">
+      {nothingYet && <p className="lb-nofacts" data-testid="brief-nothing-yet">{t("sheet.nothingYet")}</p>}
       {(pinnedFirst.length > 0 || currentOnly) && (
         <ul className="lb-cards" aria-label={t("sheet.topics")}>
           {pinnedFirst.map((s, i) => (

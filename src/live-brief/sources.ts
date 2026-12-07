@@ -71,3 +71,37 @@ export function splitFigures(text: string): Array<{ text: string; figure: boolea
   if (last < text.length) out.push({ text: text.slice(last), figure: false });
   return out;
 }
+
+/** What two parts of a source title are compared by: letters and numbers only, lower case, without a leading number or date. */
+function crumbKey(s: string): string {
+  return s.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase().replace(/^[0-9]+/, "");
+}
+
+/**
+ * A source title ("file name > heading > heading") without a part that only says again what its neighbour says: the file
+ * name is usually the document's first heading ("223122-AD Zoom 1530 > AD Zoom 15:30 > Transcript"). The same rule as the
+ * indexer's, so a title saved before still reads right. Equal parts: the later one stays (the heading); one that holds the
+ * other: the longer stays; short parts are only dropped when they are the same.
+ */
+export function dedupeCrumbs(title: string): string {
+  const parts = title.split(" > ");
+  if (parts.length < 2) return title;
+  const out: Array<{ key: string; text: string }> = [];
+  for (const text of parts) {
+    const key = crumbKey(text);
+    const prev = out[out.length - 1];
+    if (!key || !prev) {
+      out.push({ key, text });
+      continue;
+    }
+    const small = Math.min(key.length, prev.key.length) < 4;
+    if (prev.key === key || (!small && key.includes(prev.key))) {
+      out[out.length - 1] = { key, text };
+    } else if (!small && prev.key.includes(key)) {
+      // the neighbour already says it
+    } else {
+      out.push({ key, text });
+    }
+  }
+  return out.map((o) => o.text).join(" > ");
+}

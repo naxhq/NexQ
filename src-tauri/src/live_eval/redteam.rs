@@ -186,7 +186,7 @@ fn ungrounded_claims_never_reach_a_live_answer() {
         assert!(!text.contains(bad), "{bad} leaked: {text}");
     }
     assert_eq!(s.facts.len(), 2, "{:?}", s.facts);
-    assert_eq!(s.earlier, ["Acme intro"]);
+    assert!(s.earlier.is_empty(), "earlier points are not read any more");
     assert!(!s.now.contains("Zorblax") && !s.now.contains("Paris"), "{}", s.now);
 }
 

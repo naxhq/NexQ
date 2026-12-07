@@ -8,7 +8,7 @@
     "startAgain": "重新开始",
     "startAgainSr": "重新开始简报",
     "turnOn": "开启简报",
-    "keepGoing": "继续",
+    "keepGoing": "继续（+{{more}}）",
     "stop": "停止",
     "changeModel": "更改模型",
     "tryAgain": "重试",
@@ -28,7 +28,7 @@
     "resume": "从暂停处继续简报。",
     "startAgain": "为这场会议重新开始简报。",
     "turnOn": "为这个工作区开启简报。",
-    "keepGoing": "让简报使用更多令牌并继续。",
+    "keepGoing": "再增加 {{more}} 个 Token，让简报继续。",
     "stop": "暂停简报。你可以稍后继续。",
     "changeModel": "打开简报的模型和上限设置。",
     "tryAgain": "再次请模型生成这张简报。",
@@ -57,19 +57,13 @@
     "questionPointFacts": "请详细讲讲会议中的这个话题：{{topic}}。要点：{{point}} 工作区里的内容：{{facts}}"
   },
   "capped": {
-    "title": "要让简报继续吗？",
-    "body": "它已用掉 {{used}} 个 Token，达到你设定的上限。选择“继续”会再增加 {{more}} 个。"
+    "text": "已达到 Token 上限（{{used}}）。",
+    "help": "它已用掉 {{used}} 个 Token，达到你设定的上限。"
   },
   "failed": {
-    "stopped": "简报已停止",
-    "paused": "简报已暂停",
+    "stopped": "简报因此停止。请重试或更换模型。",
+    "paused": "简报因此暂停。请重试或更换模型。",
     "noAnswer": "模型无法回答。"
-  },
-  "notice": {
-    "title": "未刷新"
-  },
-  "error": {
-    "title": "没有成功"
   },
   "intro": {
     "body": "你说话时，NexQ 会在此工作区中查找与话题相关的已知信息，并整理成一份简短的简报页，实时回答会用到它。它会把转录文本和匹配的段落发送给你选择的模型。"
@@ -81,7 +75,7 @@
     "findingLate": "还没有找到新话题的相关内容",
     "findingLateBody": "耗时比预期更长。点击“刷新”再查找一次。",
     "first": "简报会随着会议进行逐步充实。每个话题都有自己的卡片。",
-    "noFacts": "工作区中没有与此话题匹配的内容。",
+    "nothingYet": "你的工作区里暂时还没有关于这个话题的内容",
     "facts": "关于此话题的事实",
     "stale": "太旧，回答不会使用。刷新后可再次使用。",
     "fresh": "简报在保持最新期间，回答会使用它。",

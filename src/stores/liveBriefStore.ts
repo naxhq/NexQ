@@ -18,7 +18,6 @@ import {
 import { onBriefSettingsChanged, onBriefSheet, onBriefState } from "../lib/events";
 import { useMeetingStore } from "./meetingStore";
 import { plainError } from "../lib/plainError";
-import { codedField } from "../lib/codedText";
 import i18n from "../i18n";
 
 export const DEFAULT_BRIEF_SETTINGS: BriefSettings = {
@@ -43,8 +42,8 @@ export function cleanSheet(x: unknown): BriefSheet | null {
   };
 }
 
-/** Most topics that are over the panel keeps (the backend keeps the same number). */
-export const MAX_PAST_TOPICS = 12;
+/** Most topics that are over the panel keeps (the backend keeps the same number: a one-hour meeting fits). */
+export const MAX_PAST_TOPICS = 30;
 
 /** The topics that are over, newest first, each a clean sheet; anything that is not a sheet is left out. */
 export function cleanHistory(x: unknown): BriefSheet[] {
@@ -138,7 +137,9 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
       set({ error: briefUnreadable() });
       return;
     }
-    set({ run: s, deadline: typeof s.next_in_ms === "number" ? Date.now() + s.next_in_ms : null });
+    // A refusal the person was told ("nothing heard yet") is over once the brief is working again.
+    const working = s.status === "running" || s.status === "on" || s.status === "waiting";
+    set({ run: s, deadline: typeof s.next_in_ms === "number" ? Date.now() + s.next_in_ms : null, ...(working ? { notice: null } : {}) });
   };
 
   const rereadWorkspace = async (): Promise<boolean | null> => {
@@ -171,7 +172,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
 
     attach: async (meetingId, workspaceId = null) => {
       if (get().meetingId !== meetingId) {
-        set({ meetingId, sheet: null, history: [], pinned: [], hidden: false, hiddenSince: null, run: null, error: null });
+        set({ meetingId, sheet: null, history: [], pinned: [], hidden: false, hiddenSince: null, run: null, error: null, notice: null });
       }
       set({ workspaceId, workspaceEnabled: null });
       void rereadWorkspace();
@@ -232,7 +233,7 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         set({ error: describeError(e) });
       }
     },
-    reset: () => set({ meetingId: null, sheet: null, history: [], pinned: [], hidden: false, hiddenSince: null, run: null, deadline: null, workspaceId: null, workspaceEnabled: null, error: null }),
+    reset: () => set({ meetingId: null, sheet: null, history: [], pinned: [], hidden: false, hiddenSince: null, run: null, deadline: null, workspaceId: null, workspaceEnabled: null, error: null, notice: null }),
 
     turnOn: async () => {
       const ws = get().workspaceId;
@@ -262,15 +263,15 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
     },
     pause: onLive((id) => briefPause(id)),
     resume: onLive(async (id) => {
-      set({ error: null });
+      set({ error: null, notice: null });
       await briefResume(id);
     }),
     start: onLive(async (id) => {
-      set({ error: null });
+      set({ error: null, notice: null });
       await briefStart(id);
     }),
     tryAgain: onLive(async (id) => {
-      set({ error: null });
+      set({ error: null, notice: null });
       await briefStart(id);
     }),
     refresh: async () => {
@@ -279,10 +280,8 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
         set({ error: i18n.t("app:liveBriefStore.noMeeting") });
         return;
       }
-      // Pressed while it is stopped or paused: say why at once; the backend may say more.
-      const run = get().run;
-      const stuck = run && ["error", "paused", "capped"].includes(run.status);
-      set({ error: null, notice: stuck ? i18n.t("app:liveBriefStore.notRunning", { reason: codedField(run, "reason") }).trim() : null });
+      // A stopped or paused brief says why in its own banner; this only answers what the backend refuses.
+      set({ error: null, notice: null });
       try {
         await briefRefresh(id);
       } catch (e) {

@@ -81,6 +81,34 @@ afterEach(() => {
 const toggle = (row: HTMLElement) => row.querySelector<HTMLButtonElement>("button.lb-row")!;
 const openCards = () => screen.getAllByTestId("topic-card").map((c) => c.querySelector(".lb-take")?.textContent ?? "");
 
+describe("a topic with nothing in the workspace", () => {
+  it("is one quiet line under Now discussing, with no card and no takeaway", () => {
+    seed({ sheet: topic(4, "Berlin trip", "", { facts: [] }) });
+    render(<BriefPanel />);
+    expect(screen.getByRole("heading", { name: "Berlin trip" })).toBeInTheDocument();
+    expect(screen.getByTestId("brief-nothing-yet")).toHaveTextContent("Nothing in your workspace on this yet");
+    expect(screen.queryByTestId("topic-card")).toBeNull();
+    expect(screen.queryByText(/matches this topic/)).toBeNull();
+    // the topics that are over are still below it
+    expect(screen.getAllByTestId("topic-row")).toHaveLength(2);
+  });
+
+  it("a topic that ended with no fact is a plain title row: nothing to open, no source mark", async () => {
+    seed({ history: [topic(2, "Weekend plans", "", { facts: [] }), ...PAST] });
+    render(<BriefPanel />);
+    const rows = screen.getAllByTestId("topic-row");
+    expect(rows[0]).toHaveTextContent("Weekend plans");
+    expect(rows[0].querySelector("button")).toBeNull();
+    expect(rows[0].querySelector("svg")).toBeNull();
+    // a click does nothing (no card appears)
+    await userEvent.click(rows[0]);
+    expect(rows[0].querySelector(".lb-card-open")).toBeNull();
+    // the others still open
+    await userEvent.click(toggle(rows[1]));
+    expect(toggle(rows[1])).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
 describe("the topic cards", () => {
   it("says what is being discussed, then the current card open, then the older topics folded to one line each", () => {
     seed();
@@ -269,7 +297,7 @@ describe("what the panel holds of the topics", () => {
     expect(cleanSheet({ now: "A", facts: [], earlier: [], generated_at: 5 })).toMatchObject({ takeaway: "", topic_id: 0 });
     expect(cleanHistory([{ now: "A", facts: [], earlier: [], generated_at: 1 }, null, { nope: 1 }, { now: "B", facts: [], earlier: [], generated_at: 1 }]).map((s) => s.now)).toEqual(["A", "B"]);
     expect(cleanHistory(undefined)).toEqual([]);
-    expect(cleanHistory(Array.from({ length: 20 }, (_, i) => ({ now: `T${i}`, facts: [], earlier: [], generated_at: 1 })))).toHaveLength(12);
+    expect(cleanHistory(Array.from({ length: 40 }, (_, i) => ({ now: `T${i}`, facts: [], earlier: [], generated_at: 1 })))).toHaveLength(30);
   });
 
   it("toggles a pin and forgets the pins and the topics when another meeting begins", async () => {

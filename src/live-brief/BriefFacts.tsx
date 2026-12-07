@@ -6,7 +6,7 @@ import { displayTitle } from "../workspace/chat/titles";
 import { formatClock } from "../live-notes/page";
 import type { BriefFact, BriefSource } from "../lib/types";
 import { openBriefSource } from "./openSource";
-import { isOpenable, lookOf, opensKey, splitFigures, wasCut } from "./sources";
+import { dedupeCrumbs, isOpenable, lookOf, opensKey, splitFigures, wasCut } from "./sources";
 
 /** The ellipsis a line ends with when it was cut short as the sheet was made, with the reason on hover. */
 export function CutMark() {
@@ -88,7 +88,7 @@ export function SourceChip({ fact, stealth }: { fact: BriefFact; stealth: boolea
   const first = fact.sources?.[0];
   const src = isOpenable(first) ? first : null;
   const look = lookOf(first);
-  const title = displayTitle(first?.title ?? fact.source, first?.ref_id);
+  const title = dedupeCrumbs(displayTitle(first?.title ?? fact.source, first?.ref_id));
   const time = src && src.kind === "transcript" && typeof src.start_ms === "number" ? formatClock(src.start_ms) : "";
   const inner = (
     <>

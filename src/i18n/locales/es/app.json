@@ -333,8 +333,7 @@
     "noMeeting": "No hay ninguna reunión en curso, así que no hay nada que cambiar.",
     "unreadable": "No se pudo leer el briefing. Inténtalo de nuevo.",
     "offUnconfirmed": "No se pudo confirmar si el briefing está desactivado. Compruébalo de nuevo antes de fiarte de él.",
-    "mayStillRun": "Puede que el briefing siga en ejecución. Prueba a desactivarlo de nuevo.",
-    "notRunning": "El briefing no se está ejecutando. {{reason}}"
+    "mayStillRun": "Puede que el briefing siga en ejecución. Prueba a desactivarlo de nuevo."
   },
   "capture": {
     "reconnecting": {

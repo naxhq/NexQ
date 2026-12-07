@@ -326,8 +326,7 @@
     "noMeeting": "No meeting is running, so there is nothing to change.",
     "unreadable": "The brief couldn't be read. Try again.",
     "offUnconfirmed": "Could not confirm whether the brief is off. Check again before you rely on it.",
-    "mayStillRun": "The brief may still be running. Try turning it off again.",
-    "notRunning": "The brief is not running. {{reason}}"
+    "mayStillRun": "The brief may still be running. Try turning it off again."
   },
   "capture": {
     "reconnecting": {
