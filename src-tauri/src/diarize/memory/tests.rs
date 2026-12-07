@@ -95,7 +95,7 @@ fn the_step_adds_the_tables_and_the_columns_and_can_run_twice() {
     }
     migrate(&conn).unwrap();
     migrate(&conn).unwrap();
-    assert_eq!(workspace_migrations::STEPS.last().map(|s| (s.version, s.name)), Some((27, "speaker_memory")));
+    assert_eq!(workspace_migrations::STEPS.last().map(|s| (s.version, s.name)), Some((28, "speaker_review")));
 }
 
 #[test]
@@ -115,9 +115,9 @@ fn an_upgrade_from_v26_keeps_the_speakers_and_makes_the_pre_upgrade_copy() {
     workspace_migrations::run_steps(&conn, Some(&path), workspace_migrations::STEPS).unwrap();
     assert!(table_exists(&conn, "people") && table_exists(&conn, "voiceprints"));
     assert_eq!(row(&conn, "old", "them:S1"), Some(("Erin".into(), None, None)), "the old name stays, no link");
-    assert!(dir.join("nexq-before-v27.db").exists(), "the copy made before the upgrade");
+    assert!(dir.join("nexq-before-v28.db").exists(), "the copy made before the upgrade");
     // The copy is the database as it was: no speaker memory tables in it.
-    let copy = Connection::open(dir.join("nexq-before-v27.db")).unwrap();
+    let copy = Connection::open(dir.join("nexq-before-v28.db")).unwrap();
     assert!(!table_exists(&copy, "people"));
     drop(copy);
     drop(conn);
@@ -797,7 +797,8 @@ fn a_save_of_rows_with_no_links_is_the_old_delete_and_insert() {
 
 #[test]
 fn nothing_that_leaves_the_pc_names_the_voice_tables() {
-    // Voiceprints live in two tables. Only this module (and its tests) may name them in SQL: the MCP
+    // Voiceprints live in two tables (and the undo of "Recognize people" keeps copies of them). Only the speaker memory
+    // modules (this one, the review and the apply that undoes it) may name them in SQL: the MCP
     // tools, the chat tools, the exports, the AI prompts and the meeting commands select their own
     // columns from other tables and never these.
     fn walk(dir: &std::path::Path, hits: &mut Vec<String>) {
@@ -809,7 +810,7 @@ fn nothing_that_leaves_the_pc_names_the_voice_tables() {
                 // Whitespace folded, so a name split over two lines is found too.
                 let text = std::fs::read_to_string(&path).unwrap_or_default().to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
                 // SQL naming the tables: the word "voiceprints" alone also appears in comments and variable names.
-                let names_a_table = ["from voiceprints", "into voiceprints", "join voiceprints", "update voiceprints", "table voiceprints", "exists voiceprints", "meeting_speaker_prints"]
+                let names_a_table = ["from voiceprints", "into voiceprints", "join voiceprints", "update voiceprints", "table voiceprints", "exists voiceprints", "meeting_speaker_prints", "recognize_undo"]
                     .iter()
                     .any(|needle| text.contains(needle));
                 if names_a_table {
@@ -823,7 +824,7 @@ fn nothing_that_leaves_the_pc_names_the_voice_tables() {
     hits.sort();
     assert_eq!(
         hits,
-        vec!["src/diarize/memory.rs", "src/diarize/memory/tests.rs"],
+        vec!["src/diarize/apply.rs", "src/diarize/memory.rs", "src/diarize/memory/tests.rs", "src/diarize/review.rs"],
         "a new file names the voice tables: check it is not an export, a tool or a prompt, then list it here"
     );
 }
@@ -1197,138 +1198,6 @@ fn a_placeholder_name_or_you_cannot_be_remembered() {
     }
 }
 
-// ---------------------------------------------------------------- recognize people: learning the named
-
-fn kinds(report: &LearnReport) -> Vec<(String, LearnKind)> {
-    report.people.iter().map(|p| (p.name.clone(), p.kind)).collect()
-}
-
-#[test]
-fn a_named_speaker_becomes_a_new_person_once() {
-    let conn = db();
-    put_print(&conn, "m1", "them:S1", 0.0);
-    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
-    let first = learn_named_speakers(&conn, "m1").unwrap();
-    assert_eq!(kinds(&first), [("Lucia".into(), LearnKind::New)]);
-    let id = first.people[0].person_id.clone().unwrap();
-    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Lucia".into(), Some(id.clone()), None)), "the speaker is linked");
-    assert_eq!(prints_count(&conn, &id, "positive"), 1);
-    // A second run changes nothing.
-    let again = learn_named_speakers(&conn, "m1").unwrap();
-    assert_eq!(kinds(&again), [("Lucia".into(), LearnKind::Known)]);
-    assert_eq!((count(&conn, "SELECT COUNT(*) FROM people"), prints_count(&conn, &id, "positive")), (1, 1));
-}
-
-#[test]
-fn a_named_speaker_teaches_the_one_person_of_that_name_whose_voice_fits() {
-    let conn = db();
-    let lucia = known_person(&conn, "Lucia", 10.0, "m0");
-    put_print(&conn, "m1", "them:S1", 0.0);
-    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
-    let report = learn_named_speakers(&conn, "m1").unwrap();
-    assert_eq!(kinds(&report), [("Lucia".into(), LearnKind::Updated)]);
-    assert_eq!(prints_count(&conn, &lucia.id, "positive"), 2);
-    assert_eq!(kinds(&learn_named_speakers(&conn, "m1").unwrap()), [("Lucia".into(), LearnKind::Known)]);
-    assert_eq!(prints_count(&conn, &lucia.id, "positive"), 2, "no duplicate print for the same meeting and speaker");
-}
-
-#[test]
-fn a_name_that_is_not_one_person_with_that_voice_is_left_for_the_person_to_choose() {
-    let conn = db();
-    // One Lucia, but her voice is 90 degrees from this speaker's.
-    known_person(&conn, "Lucia", 90.0, "m0");
-    put_print(&conn, "m1", "them:S1", 0.0);
-    // Two Anas.
-    known_person(&conn, "Ana", 0.0, "m0");
-    known_person(&conn, "Ana", 5.0, "m2");
-    put_print(&conn, "m1", "them:S2", 0.0);
-    save_off(&conn, "m1", &[("them:S1", "Lucia"), ("them:S2", "Ana")]);
-    let report = learn_named_speakers(&conn, "m1").unwrap();
-    assert_eq!(kinds(&report), [("Lucia".into(), LearnKind::Ambiguous), ("Ana".into(), LearnKind::Ambiguous)]);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 3, "nobody was made or guessed");
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM voiceprints"), 3);
-    assert_eq!(row(&conn, "m1", "them:S1").unwrap().1, None);
-}
-
-#[test]
-fn a_name_nexq_gave_by_matching_teaches_nothing() {
-    let conn = db();
-    let ana = known_person(&conn, "Ana", 0.0, "m0");
-    put_print(&conn, "m1", "them:S1", 0.0);
-    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
-    reconcile(&conn, "m1", &Options { match_speakers: true, learn_names: false, in_person: false, attendees: Vec::new() }).unwrap();
-    assert_eq!(row(&conn, "m1", "them:S1").unwrap().1, Some(ana.id.clone()), "matched");
-    let report = learn_named_speakers(&conn, "m1").unwrap();
-    assert_eq!(report, LearnReport::default());
-    assert_eq!(prints_count(&conn, &ana.id, "positive"), 1);
-}
-
-#[test]
-fn a_speaker_with_too_little_speech_teaches_nothing_and_is_counted() {
-    let conn = db();
-    store_meeting_prints(&conn, "m1", &BTreeMap::from([("them:S1".to_string(), vp(0.0, 4.0))])).unwrap();
-    save_off(&conn, "m1", &[("them:S1", "Lucia"), ("them:S2", "Mia"), ("them:S3", "Speaker 3")]);
-    let report = learn_named_speakers(&conn, "m1").unwrap();
-    assert_eq!((report.people.len(), report.unheard), (0, 2), "Lucia is too short, Mia has no voice, Speaker 3 is not a name");
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
-}
-
-#[test]
-fn a_speaker_named_you_teaches_the_users_own_voice_once_and_updates_it_in_place() {
-    let conn = db();
-    put_print(&conn, "m1", "them:S2", 0.0);
-    save_off(&conn, "m1", &[("them:S2", "You")]);
-    let first = learn_named_speakers(&conn, "m1").unwrap();
-    assert!(first.self_updated && !first.self_known && first.people.is_empty());
-    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people WHERE name <> 'You'"), 0, "no person called You");
-    let again = learn_named_speakers(&conn, "m1").unwrap();
-    assert!(again.self_known && !again.self_updated);
-    // The recording was read again and the voice came out a little different: replaced, not added.
-    put_print(&conn, "m1", "them:S2", 12.0);
-    let changed = learn_named_speakers(&conn, "m1").unwrap();
-    assert!(changed.self_updated);
-    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 1);
-}
-
-#[test]
-fn what_a_run_added_can_be_taken_back() {
-    let conn = db();
-    let ana = known_person(&conn, "Ana", 0.0, "m0");
-    put_print(&conn, "m1", "them:S1", 0.0);
-    put_print(&conn, "m1", "them:S2", 120.0);
-    save_off(&conn, "m1", &[("them:S1", "Ana"), ("them:S2", "Lucia")]);
-    let (people_before, prints_before) = snapshot(&conn).unwrap();
-    learn_named_speakers(&conn, "m1").unwrap();
-    let (people, prints) = snapshot(&conn).unwrap();
-    let created: Vec<String> = people.difference(&people_before).cloned().collect();
-    let added: Vec<i64> = prints.difference(&prints_before).copied().collect();
-    assert_eq!((created.len(), added.len()), (1, 2), "Lucia is new; Ana and Lucia got a print each");
-    assert!(undo_recognize(&conn, "m1", &created, &added).unwrap());
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "only Ana is left");
-    assert_eq!(prints_count(&conn, &ana.id, "positive"), 1);
-    assert_eq!(row(&conn, "m1", "them:S2"), Some(("Lucia".into(), None, None)), "the name stays, the link goes");
-    assert!(!undo_recognize(&conn, "m1", &created, &added).unwrap(), "nothing left to take back");
-}
-
-#[test]
-fn undo_leaves_a_person_another_meeting_has_taught_since() {
-    let conn = db();
-    put_print(&conn, "m1", "them:S1", 0.0);
-    save_off(&conn, "m1", &[("them:S1", "Lucia")]);
-    let (people_before, prints_before) = snapshot(&conn).unwrap();
-    let report = learn_named_speakers(&conn, "m1").unwrap();
-    let lucia = report.people[0].person_id.clone().unwrap();
-    // Meanwhile, in another meeting, Lucia is taught again.
-    add_positive(&conn, &lucia, Some("m2"), &vp(10.0, 30.0)).unwrap();
-    let (people, prints) = snapshot(&conn).unwrap();
-    assert_eq!(people.difference(&people_before).count(), 1);
-    let added: Vec<i64> = prints.difference(&prints_before).copied().collect();
-    assert!(undo_recognize(&conn, "m1", std::slice::from_ref(&lucia), &added).unwrap());
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 1, "Lucia stays: another meeting has taught her");
-    assert_eq!(prints_count(&conn, &lucia, "positive"), 1, "only the print of the other meeting is left");
-}
-
 // ---------------------------------------------------------------- renaming away and back
 
 /// A meeting `m1` whose speaker `them:S1` is linked to Zira (a person learned in `m0`).
@@ -1410,4 +1279,354 @@ fn renaming_away_without_going_back_keeps_the_reject() {
     let out = rename_and_learn(&conn, true, "m2", "them:S1", "Zira", &Choice::Skip).unwrap();
     assert_eq!(out.person_id, None);
     assert_eq!(prints_count(&conn, &zira.id, "reject"), 1);
+}
+
+// ---------------------------------------------------------------- recognize people: review, apply, undo
+
+use crate::diarize::apply::{self, Action, ReviewDecision};
+use crate::diarize::review::{self, Status};
+
+fn decide(speaker: &str, action: Action) -> ReviewDecision {
+    ReviewDecision { speaker_id: speaker.into(), action }
+}
+
+fn review_of<'a>(r: &'a review::RecognizeReview, key: &str) -> &'a review::ReviewSpeaker {
+    r.speakers.iter().find(|s| s.speaker_id == key).unwrap_or_else(|| panic!("{key} is not in the review"))
+}
+
+#[test]
+fn the_review_gives_each_speaker_a_verdict_with_the_best_two_people() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    known_person(&conn, "Cy", 40.0, "m2");
+    known_person(&conn, "Di", 50.0, "m3");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2"), ("them:S3", "Speaker 3")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 6), ("l3", "S3", 11)]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 160.0);
+    // S3 sits halfway between Cy (40 degrees) and Di (50 degrees).
+    put_print(&conn, "m1", "them:S3", 45.0);
+    let r = review::build(&conn, "m1").unwrap();
+    let s1 = review_of(&r, "them:S1");
+    assert_eq!(s1.status, Status::Clear);
+    assert_eq!((s1.candidates[0].person_id.as_str(), s1.candidates[0].pct), (ana.id.as_str(), 100));
+    assert!(s1.candidates.len() <= 2);
+    let s2 = review_of(&r, "them:S2");
+    assert_eq!((s2.status, s2.candidates.len()), (Status::None, 0), "nobody sounds like this voice");
+    let s3 = review_of(&r, "them:S3");
+    assert_eq!(s3.status, Status::Close, "two people sound about the same");
+    assert_eq!(s3.candidates.len(), 2);
+}
+
+#[test]
+fn the_review_never_compares_a_meeting_with_the_voices_it_taught() {
+    let conn = db();
+    // Ana learned her only voice from this very meeting: it must not make her "100 percent" for it.
+    let ana = known_person(&conn, "Ana", 0.0, "m1");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1)]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    let r = review::build(&conn, "m1").unwrap();
+    assert_eq!(review_of(&r, "them:S1").status, Status::None);
+    assert!(review_of(&r, "them:S1").candidates.is_empty(), "{:?} is not a candidate", ana.id);
+}
+
+#[test]
+fn a_speaker_the_user_named_is_confirmed_and_one_nexq_matched_is_a_proposal() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 6)]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    put_print(&conn, "m1", "them:S2", 5.0);
+    link(&conn, "m1", "them:S1", &ana, true).unwrap();
+    link(&conn, "m1", "them:S2", &ana, true).unwrap();
+    conn.execute("UPDATE meeting_speakers SET match_score = 0.9 WHERE meeting_id = 'm1' AND speaker_id = 'them:S2'", []).unwrap();
+    let r = review::build(&conn, "m1").unwrap();
+    assert_eq!(review_of(&r, "them:S1").status, Status::Confirmed);
+    assert_eq!(review_of(&r, "them:S1").person_id.as_deref(), Some(ana.id.as_str()));
+    assert_eq!(review_of(&r, "them:S2").status, Status::Clear, "NexQ's own match is shown for the user to confirm");
+}
+
+/// Saved lines of an imported meeting: (id, tag, seconds into the meeting).
+fn tagged_lines_in(conn: &Connection, meeting: &str, lines: &[(&str, &str, u64)]) {
+    let version = crate::db::transcript_versions::create_initial(conn, meeting, "import").unwrap().unwrap();
+    let start_time: String = conn.query_row("SELECT start_time FROM meetings WHERE id = ?1", params![meeting], |r| r.get(0)).unwrap();
+    let start = crate::live_common::parse_start_ms(&start_time).unwrap();
+    for (id, tag, at) in lines {
+        conn.execute(
+            "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, speaker_tag, timestamp_ms, is_final, created_at, version_id)
+             VALUES (?1, ?2, 'some words that were said here', 'Them', 'them', ?3, ?4, 1, 't', ?5)",
+            params![id, meeting, tag, start + (*at as i64) * 1000, version],
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn a_speaker_without_a_voice_says_why() {
+    let conn = db();
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 6), ("l3", "S3", 11)]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    review::set_voice_record(&conn, "m1", "them:S2", "sig", Some(&review::Reason::new("speakers.noVoiceTooLittle").with("seconds", 4))).unwrap();
+    let r = review::build(&conn, "m1").unwrap();
+    let s2 = review_of(&r, "them:S2");
+    assert_eq!(s2.status, Status::NoVoice);
+    let reason = s2.reason.as_ref().unwrap();
+    assert_eq!((reason.code.as_str(), reason.params.get("seconds").and_then(|v| v.as_i64())), ("speakers.noVoiceTooLittle", Some(4)));
+    assert_eq!(review_of(&r, "them:S3").reason.as_ref().map(|r| r.code.as_str()), Some("speakers.noVoiceNotRead"), "never read");
+    assert!(review_of(&r, "them:S1").reason.is_none());
+}
+
+#[test]
+fn a_name_that_is_a_first_name_of_a_known_person_is_offered_with_how_much_the_voice_agrees() {
+    let conn = db();
+    let alice = known_person(&conn, "Alice Smith", 0.0, "m0");
+    known_person(&conn, "Alicia", 90.0, "m2");
+    save_off(&conn, "m1", &[("them:S1", "Alice")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1)]);
+    put_print(&conn, "m1", "them:S1", 10.0);
+    let r = review::build(&conn, "m1").unwrap();
+    let matches = &review_of(&r, "them:S1").name_matches;
+    assert_eq!(matches.len(), 1, "Alicia is a different first name: {matches:?}");
+    assert_eq!(matches[0].person_id, alice.id);
+    assert!(matches[0].pct.unwrap() >= 80);
+}
+
+#[test]
+fn two_speakers_that_sound_like_one_voice_are_flagged_and_a_third_is_not() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2"), ("them:S3", "Speaker 3")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 6), ("l3", "S3", 11)]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    put_print(&conn, "m1", "them:S3", 110.0);
+    let r = review::build(&conn, "m1").unwrap();
+    assert_eq!(r.same_voice.len(), 1);
+    assert_eq!((r.same_voice[0].a.as_str(), r.same_voice[0].b.as_str()), ("them:S1", "them:S2"));
+}
+
+/// The state that applying must not change when nothing was decided, and that undo must bring back.
+fn state_of(conn: &Connection) -> (i64, i64, Vec<(String, Option<String>)>, i64) {
+    let rows: Vec<(String, Option<String>)> = {
+        let mut stmt = conn.prepare("SELECT display_name, person_id FROM meeting_speakers ORDER BY meeting_id, speaker_id").unwrap();
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().collect::<Result<_, _>>().unwrap()
+    };
+    (count(conn, "SELECT COUNT(*) FROM people"), count(conn, "SELECT COUNT(*) FROM voiceprints"), rows, count(conn, "SELECT COUNT(*) FROM meeting_speaker_prints"))
+}
+
+#[test]
+fn applying_a_person_names_the_speaker_teaches_the_voice_and_undo_takes_it_back() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 5.0);
+    let before = state_of(&conn);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    assert_eq!((done.renamed, done.created, done.learned, done.merged), (1, 0, 1, 0));
+    assert!(!done.undo_id.is_empty());
+    assert_eq!(row(&conn, "m1", "them:S1"), Some(("Ana".into(), Some(ana.id.clone()), None)));
+    assert_eq!(prints_count(&conn, &ana.id, "positive"), 2);
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(state_of(&conn), before);
+    assert!(!apply::undo(&conn, "m1", &done.undo_id).unwrap(), "an undo id is used once");
+}
+
+#[test]
+fn applying_new_makes_a_person_even_when_the_name_exists_and_undo_removes_it() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 90.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 150.0);
+    let before = state_of(&conn);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::New { name: "Ana".into() }), decide("them:S2", Action::New { name: "Lucia".into() })]).unwrap();
+    assert_eq!((done.renamed, done.created, done.learned), (2, 2, 2));
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people WHERE name = 'Ana'"), 2, "the user said it is another Ana");
+    let new_ana = row(&conn, "m1", "them:S1").unwrap().1.unwrap();
+    assert_ne!(new_ana, ana.id);
+    assert_eq!(prints_count(&conn, &new_ana, "positive"), 1);
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(state_of(&conn), before);
+}
+
+#[test]
+fn skip_changes_nothing_and_stores_no_undo() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    let before = state_of(&conn);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::Skip)]).unwrap();
+    assert_eq!((done.renamed, done.created, done.learned, done.merged), (0, 0, 0, 0));
+    assert!(done.undo_id.is_empty());
+    assert_eq!(state_of(&conn), before);
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo"), 0);
+}
+
+#[test]
+fn merging_a_speaker_moves_its_lines_and_the_voices_become_one_and_undo_splits_them_again() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    segment(&conn, "l1", "m1", "Them", 1_000, "one", Some("S1"));
+    segment(&conn, "l2", "m1", "Them", 2_000, "two", Some("S2"));
+    segment(&conn, "l3", "m1", "User", 3_000, "mine", None);
+    let tags = |conn: &Connection| -> Vec<Option<String>> {
+        let mut stmt = conn.prepare("SELECT speaker_tag FROM transcript_segments WHERE meeting_id = 'm1' ORDER BY timestamp_ms").unwrap();
+        stmt.query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap()
+    };
+    let before = (state_of(&conn), tags(&conn));
+    let done = apply::apply(&conn, "m1", &[decide("them:S2", Action::MergeSpeaker { into_speaker_id: "them:S1".into() })]).unwrap();
+    assert_eq!(done.merged, 1);
+    assert_eq!(tags(&conn), [Some("S1".to_string()), Some("S1".to_string()), None], "the user's own line stays");
+    assert!(row(&conn, "m1", "them:S2").is_none(), "the merged speaker is gone");
+    assert_eq!(meeting_prints(&conn, "m1").unwrap().keys().cloned().collect::<Vec<_>>(), ["them:S1"]);
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!((state_of(&conn), tags(&conn)), before, "the lines, the speaker and its voice are back");
+}
+
+#[test]
+fn a_merge_then_a_name_gives_the_person_the_combined_voice() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::New { name: "Lucia".into() }), decide("them:S2", Action::MergeSpeaker { into_speaker_id: "them:S1".into() })]).unwrap();
+    assert_eq!((done.created, done.merged), (1, 1));
+    let lucia = row(&conn, "m1", "them:S1").unwrap().1.unwrap();
+    assert_eq!(prints_count(&conn, &lucia, "positive"), 1, "one voice, taught once");
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM people"), 0);
+}
+
+#[test]
+fn undo_puts_back_a_voice_that_taught_a_full_person_in_place() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    for (i, angle) in [3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0].iter().enumerate() {
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES (?1, 'Earlier', '2026-01-01T10:00:00Z')", params![format!("x{i}")]).unwrap();
+        add_positive(&conn, &ana.id, Some(&format!("x{i}")), &vp(*angle, 30.0)).unwrap();
+    }
+    assert_eq!(prints_count(&conn, &ana.id, "positive"), 8);
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 8.0);
+    let ids = |conn: &Connection| -> Vec<i64> {
+        let mut stmt = conn.prepare("SELECT id FROM voiceprints WHERE person_id = ?1 ORDER BY id").unwrap();
+        stmt.query_map(params![ana.id], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap()
+    };
+    let before = ids(&conn);
+    let done = apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    assert_eq!(prints_count(&conn, &ana.id, "positive"), 8, "the oldest of the eight made room");
+    assert_ne!(ids(&conn), before);
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(ids(&conn), before, "the evicted voice is back and the new one gone");
+}
+
+#[test]
+fn the_four_decisions_read_from_the_json_the_window_sends() {
+    let json = r#"[
+        {"speaker_id":"them:S1","action":"person","person_id":"p1"},
+        {"speaker_id":"them:S2","action":"new","name":"Lucia"},
+        {"speaker_id":"them:S3","action":"merge_speaker","into_speaker_id":"them:S1"},
+        {"speaker_id":"them:S4","action":"skip"}
+    ]"#;
+    let decisions: Vec<ReviewDecision> = serde_json::from_str(json).unwrap();
+    assert_eq!(decisions[0].action, Action::Person { person_id: "p1".into() });
+    assert_eq!(decisions[1].action, Action::New { name: "Lucia".into() });
+    assert_eq!(decisions[2].action, Action::MergeSpeaker { into_speaker_id: "them:S1".into() });
+    assert_eq!(decisions[3].action, Action::Skip);
+}
+
+#[test]
+fn the_user_is_listed_with_the_meetings_the_voice_came_from_and_the_ones_where_they_spoke() {
+    let conn = db();
+    learn_you(&conn, "m0", &you_clips(0.0, &[0, 5_000, 10_000]), &[]).unwrap();
+    segment(&conn, "u2", "m2", "User", 1_000, "I said this", None);
+    // A hidden line of the user does not count.
+    segment(&conn, "u3", "m3", "User", 1_000, "never mind", None);
+    conn.execute("UPDATE transcript_segments SET hidden = 1 WHERE id = 'u3'", []).unwrap();
+    let you = list_people(&conn).unwrap().into_iter().find(|p| p.id == YOU_ID).unwrap();
+    assert_eq!(you.meetings, 2);
+    assert_eq!(you.last_heard.as_deref(), Some("2026-01-02T10:00:00Z"));
+    let meetings = person_meetings(&conn, YOU_ID).unwrap();
+    assert_eq!(meetings.iter().map(|m| (m.meeting_id.as_str(), m.voice_learned)).collect::<Vec<_>>(), [("m2", false), ("m0", true)]);
+}
+
+#[test]
+fn a_person_shows_the_confidence_and_how_it_is_made_and_a_confirm_raises_it() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    let first = list_people(&conn).unwrap().into_iter().find(|p| p.id == ana.id).unwrap();
+    assert_eq!((first.confidence_parts.samples, first.confidence_parts.agreement), (1, None));
+    assert!(first.created_at.is_some());
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 4.0);
+    apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    let second = list_people(&conn).unwrap().into_iter().find(|p| p.id == ana.id).unwrap();
+    assert_eq!(second.confidence_parts.samples, 2);
+    assert!(second.confidence_parts.agreement.unwrap() > 90.0);
+    assert!(second.confidence > first.confidence, "{} then {}", first.confidence, second.confidence);
+}
+
+#[test]
+fn a_mixed_recording_teaches_the_user_only_a_voice_like_the_one_already_known() {
+    let conn = db();
+    // The first meeting has nothing to compare with: its voice is taken.
+    assert_eq!(learn_you_print(&conn, "m0", &vp(0.0, 30.0), true).unwrap(), YouLearned::Added);
+    // A voice 20 degrees away is the same person.
+    assert_eq!(learn_you_print(&conn, "m2", &vp(20.0, 30.0), true).unwrap(), YouLearned::Added);
+    // One 120 degrees away is somebody else in the user's lines: not learned.
+    assert_eq!(learn_you_print(&conn, "m3", &vp(120.0, 30.0), true).unwrap(), YouLearned::Mismatch);
+    assert_eq!(prints_count(&conn, YOU_ID, "positive"), 2);
+    // The microphone of a split recording is the user alone: no guard.
+    assert_eq!(learn_you_print(&conn, "m3", &vp(120.0, 30.0), false).unwrap(), YouLearned::Added);
+    // The same meeting again adds nothing.
+    assert_eq!(learn_you_print(&conn, "m3", &vp(120.0, 30.0), false).unwrap(), YouLearned::Known);
+}
+
+#[test]
+fn a_database_from_before_the_review_keeps_its_data_and_gets_the_new_tables() {
+    let dir = std::env::temp_dir().join(format!("nexq-review-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("nexq.db");
+    let conn = Connection::open(&path).unwrap();
+    migrations::run(&conn).unwrap();
+    let before: Vec<workspace_migrations::Step> =
+        workspace_migrations::STEPS.iter().filter(|s| s.version <= 27).map(|s| workspace_migrations::Step { version: s.version, name: s.name, run: s.run }).collect();
+    workspace_migrations::run_steps(&conn, Some(&path), &before).unwrap();
+    conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('old', 'Old call', '2026-01-01T10:00:00Z')", []).unwrap();
+    conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'old', 'them:S1', 'Erin', 'remote_tag')", []).unwrap();
+    let erin = create_person(&conn, "Erin", Some("old")).unwrap();
+    add_positive(&conn, &erin.id, Some("old"), &vp(0.0, 30.0)).unwrap();
+    assert!(!table_exists(&conn, "recognize_undo") && !table_exists(&conn, "meeting_speaker_voice"));
+
+    workspace_migrations::run_steps(&conn, Some(&path), workspace_migrations::STEPS).unwrap();
+    assert!(table_exists(&conn, "recognize_undo") && table_exists(&conn, "meeting_speaker_voice"));
+    assert_eq!(row(&conn, "old", "them:S1"), Some(("Erin".into(), None, None)), "the old speaker is untouched");
+    assert_eq!(prints_count(&conn, &erin.id, "positive"), 1, "so is the voice");
+    // The old database reads like any other: the people, their confidence and the review need no new data.
+    let info = list_people(&conn).unwrap().into_iter().find(|p| p.id == erin.id).unwrap();
+    assert_eq!(info.confidence_parts.samples, 1);
+    tagged_lines_in(&conn, "old", &[("l1", "S1", 1)]);
+    assert!(review::build(&conn, "old").is_ok());
+    assert!(dir.join("nexq-before-v28.db").exists(), "the copy made before the upgrade");
+    drop(conn);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn forgetting_a_meeting_a_person_or_everyone_removes_the_review_records_too() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    put_print(&conn, "m1", "them:S1", 4.0);
+    review::set_voice_record(&conn, "m1", "them:S1", "sig", None).unwrap();
+    apply::apply(&conn, "m1", &[decide("them:S1", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo"), 1);
+    forget_person(&conn, &ana.id).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM recognize_undo"), 0, "the undo held copies of the voices");
+    review::set_voice_record(&conn, "m1", "them:S1", "sig", None).unwrap();
+    forget_everyone(&conn).unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM meeting_speaker_voice"), 0);
 }

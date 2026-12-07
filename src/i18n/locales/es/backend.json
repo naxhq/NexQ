@@ -299,7 +299,10 @@
     "unexpected": "NexQ tuvo un problema inesperado mientras trabajaba en esto.",
     "untitledRecording": "Grabación",
     "waitingForMeeting": "Esperando a que termine tu reunión",
-    "phaseRecognizing": "Reconociendo personas"
+    "phaseRecognizing": "Reconociendo personas",
+    "phaseSeparating": "Separando voces",
+    "phaseReadingVoices": "Leyendo voces",
+    "phaseMatching": "Asociando personas"
   },
   "library": {
     "copyFailed": "No se pudo copiar el archivo a la biblioteca: {{reason}}",
@@ -675,7 +678,14 @@
     "nothingToPlace": "No quedan líneas a las que asignar un hablante: son tuyas, las nombraste tú o las cambiaste tú.",
     "recordingGone": "La grabación de esta reunión ya no existe, así que no se pueden encontrar sus hablantes.",
     "recordingUnreadable": "NexQ no pudo leer la grabación: {{reason}}",
-    "memoryOff": "Activa «Reconocer a las personas que he nombrado» en Ajustes para usar esto."
+    "memoryOff": "Activa «Reconocer a las personas que he nombrado» en Ajustes para usar esto.",
+    "noVoiceTooLittle": "Solo {{seconds}} segundos de este interlocutor eran lo bastante claros para aprender su voz.",
+    "noVoiceDisagree": "Las partes claras de este interlocutor no suenan como una sola voz, así que NexQ no la aprendió.",
+    "noVoiceNoRecording": "La grabación ya no existe, así que no se pudo leer la voz de este interlocutor.",
+    "noVoiceNotRead": "La voz de este interlocutor aún no se ha leído. Vuelve a ejecutar Reconocer personas.",
+    "youTooLittle": "Solo {{seconds}} segundos de tu propia voz se oían con claridad en esta reunión, lo que no basta para aprenderla.",
+    "youMismatch": "La voz de tus líneas en esta reunión no coincide con la voz que NexQ conoce como tuya, así que no se aprendió.",
+    "undoUnreadable": "No se pudo leer el registro necesario para deshacer esto: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "No se pudo cambiar la visibilidad al compartir pantalla ({{window}}: {{reason}}). NexQ sigue oculto al compartir pantalla.",

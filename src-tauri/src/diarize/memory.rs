@@ -42,7 +42,7 @@ pub fn is_you_name(name: &str) -> bool {
 }
 
 /// Makes sure the person "You" exists.
-fn ensure_you(conn: &Connection) -> rusqlite::Result<()> {
+pub(super) fn ensure_you(conn: &Connection) -> rusqlite::Result<()> {
     let stamp = now();
     conn.execute(
         "INSERT OR IGNORE INTO people (id, name, color, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)",
@@ -100,10 +100,24 @@ pub fn forget_meeting(conn: &Connection, meeting_id: &str) -> rusqlite::Result<(
     }
     conn.execute("DELETE FROM meeting_speaker_prints WHERE meeting_id = ?1", params![meeting_id])?;
     conn.execute("UPDATE voiceprints SET meeting_id = NULL WHERE meeting_id = ?1", params![meeting_id])?;
+    // How its voices were read, and the undo of its review (which holds voiceprints), go with it.
+    for table in ["meeting_speaker_voice", "recognize_undo"] {
+        if table_exists(conn, table) {
+            conn.execute(&format!("DELETE FROM {table} WHERE meeting_id = ?1"), params![meeting_id])?;
+        }
+    }
     Ok(())
 }
 
-fn table_exists(conn: &Connection, name: &str) -> bool {
+/// Drops the undo records of "Recognize people": they hold copies of voiceprints, which "Forget" must remove too.
+fn forget_undo_records(conn: &Connection) -> rusqlite::Result<()> {
+    if table_exists(conn, "recognize_undo") {
+        conn.execute("DELETE FROM recognize_undo", [])?;
+    }
+    Ok(())
+}
+
+pub(super) fn table_exists(conn: &Connection, name: &str) -> bool {
     conn.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1", params![name], |r| r.get::<_, i64>(0)).map(|n| n > 0).unwrap_or(false)
 }
 
@@ -142,7 +156,7 @@ pub(super) fn default_name_of(key: &str) -> String {
     }
 }
 
-fn tag_number(key: &str) -> usize {
+pub(super) fn tag_number(key: &str) -> usize {
     let digits: String = key.chars().rev().take_while(|c| c.is_ascii_digit()).collect::<Vec<_>>().into_iter().rev().collect();
     let n: usize = digits.parse().unwrap_or(1);
     if key.starts_with("speaker_") {
@@ -152,7 +166,7 @@ fn tag_number(key: &str) -> usize {
     }
 }
 
-fn now() -> String {
+pub(super) fn now() -> String {
     chrono::Utc::now().to_rfc3339()
 }
 
@@ -169,7 +183,7 @@ pub(super) fn person_by_id(conn: &Connection, id: &str) -> rusqlite::Result<Opti
     conn.query_row("SELECT id, name, color FROM people WHERE id = ?1", params![id], |r| Ok(Person { id: r.get(0)?, name: r.get(1)?, color: r.get(2)? })).optional()
 }
 
-fn all_people(conn: &Connection) -> rusqlite::Result<Vec<Person>> {
+pub(super) fn all_people(conn: &Connection) -> rusqlite::Result<Vec<Person>> {
     let mut stmt = conn.prepare("SELECT id, name, color FROM people ORDER BY created_at, id")?;
     let rows = stmt.query_map([], |r| Ok(Person { id: r.get(0)?, name: r.get(1)?, color: r.get(2)? }))?;
     rows.collect()
@@ -222,6 +236,13 @@ pub fn store_meeting_prints(conn: &Connection, meeting_id: &str, prints: &BTreeM
 
 /// Forgets the voice stored for one speaker of a meeting.
 pub fn forget_meeting_print(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<()> {
+    drop_meeting_print(conn, meeting_id, speaker_id)?;
+    super::review::clear_voice_record(conn, meeting_id, speaker_id)?;
+    Ok(())
+}
+
+/// Drops the stored voice of one speaker and keeps how it was read (the reason it has none, when there is one).
+pub fn drop_meeting_print(conn: &Connection, meeting_id: &str, speaker_id: &str) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM meeting_speaker_prints WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, speaker_id])?;
     Ok(())
 }
@@ -239,15 +260,23 @@ pub fn meeting_prints(conn: &Connection, meeting_id: &str) -> rusqlite::Result<B
     Ok(out)
 }
 
-struct PrintRow {
-    id: i64,
-    embedding: Vec<f32>,
+pub(super) struct PrintRow {
+    pub(super) id: i64,
+    pub(super) embedding: Vec<f32>,
     is_anchor: bool,
 }
 
-fn prints_of(conn: &Connection, person_id: &str, kind: &str) -> rusqlite::Result<Vec<PrintRow>> {
-    let mut stmt = conn.prepare("SELECT id, embedding, is_anchor FROM voiceprints WHERE person_id = ?1 AND kind = ?2 ORDER BY id")?;
-    let rows = stmt.query_map(params![person_id, kind], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?, r.get::<_, i64>(2)?)))?;
+pub(super) fn prints_of(conn: &Connection, person_id: &str, kind: &str) -> rusqlite::Result<Vec<PrintRow>> {
+    prints_except(conn, person_id, kind, None)
+}
+
+/// The prints of a person, without the ones learned from `except_meeting` (a meeting's own voices say nothing
+/// about who else was in it).
+pub(super) fn prints_except(conn: &Connection, person_id: &str, kind: &str, except_meeting: Option<&str>) -> rusqlite::Result<Vec<PrintRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, embedding, is_anchor FROM voiceprints WHERE person_id = ?1 AND kind = ?2 AND (?3 IS NULL OR meeting_id IS NULL OR meeting_id <> ?3) ORDER BY id",
+    )?;
+    let rows = stmt.query_map(params![person_id, kind, except_meeting], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?, r.get::<_, i64>(2)?)))?;
     let mut out = Vec::new();
     for row in rows {
         let (id, blob, anchor) = row?;
@@ -307,7 +336,7 @@ pub enum Taught {
 /// Teaches a person (also "You") the voice of one speaker of one meeting, once: a print of the same meeting that
 /// is the same voice is kept (when it differs a little, as after the recording was read again, it is replaced in
 /// place), so running this twice adds nothing.
-fn teach(conn: &Connection, person_id: &str, meeting_id: &str, print: &Voiceprint) -> rusqlite::Result<Taught> {
+pub(super) fn teach(conn: &Connection, person_id: &str, meeting_id: &str, print: &Voiceprint) -> rusqlite::Result<Taught> {
     let from_meeting = {
         let mut stmt = conn.prepare("SELECT id, embedding FROM voiceprints WHERE person_id = ?1 AND kind = 'positive' AND meeting_id = ?2")?;
         let rows = stmt.query_map(params![person_id, meeting_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -348,13 +377,24 @@ pub fn add_reject(conn: &Connection, person_id: &str, meeting_id: Option<&str>, 
 /// The people with at least one positive print, ready for matching. `skip`
 /// people are left out, and "You" unless `include_self` (in person: the remote speakers of an online
 /// meeting are never the user); a person on the attendee list gets the calendar bonus.
-fn gallery(conn: &Connection, skip: &HashSet<String>, attendees: &[String], include_self: bool) -> rusqlite::Result<Vec<(Person, PersonPrints)>> {
+pub(super) fn gallery(conn: &Connection, skip: &HashSet<String>, attendees: &[String], include_self: bool) -> rusqlite::Result<Vec<(Person, PersonPrints)>> {
+    gallery_except(conn, skip, attendees, include_self, None)
+}
+
+/// [`gallery`] with the positive prints that were learned from `except_meeting` left out (the rejects all stay).
+pub(super) fn gallery_except(
+    conn: &Connection,
+    skip: &HashSet<String>,
+    attendees: &[String],
+    include_self: bool,
+    except_meeting: Option<&str>,
+) -> rusqlite::Result<Vec<(Person, PersonPrints)>> {
     let mut out = Vec::new();
     for person in all_people(conn)? {
         if skip.contains(&person.id) || (person.id == YOU_ID && !include_self) {
             continue;
         }
-        let positives: Vec<Vec<f32>> = prints_of(conn, &person.id, "positive")?.into_iter().map(|p| p.embedding).collect();
+        let positives: Vec<Vec<f32>> = prints_except(conn, &person.id, "positive", except_meeting)?.into_iter().map(|p| p.embedding).collect();
         if positives.is_empty() {
             continue;
         }
@@ -378,19 +418,25 @@ pub fn names_match(person: &str, attendee: &str) -> bool {
 // ---------------------------------------------------------------- meeting rows
 
 #[derive(Debug, Clone)]
-struct Row {
-    id: String,
-    display_name: String,
-    person_id: Option<String>,
-    suggested_person_id: Option<String>,
+pub(super) struct Row {
+    pub(super) id: String,
+    pub(super) display_name: String,
+    pub(super) person_id: Option<String>,
+    pub(super) suggested_person_id: Option<String>,
     /// Set when NexQ matched the speaker with the person; a person the user chose has none.
-    match_score: Option<f64>,
+    pub(super) match_score: Option<f64>,
+    pub(super) color: Option<String>,
+    /// How long the speaker talked, as the meeting's screen worked it out (0 when unknown).
+    pub(super) talk_time_ms: i64,
 }
 
-fn rows_of(conn: &Connection, meeting_id: &str) -> rusqlite::Result<HashMap<String, Row>> {
-    let mut stmt = conn.prepare("SELECT id, speaker_id, display_name, person_id, suggested_person_id, match_score FROM meeting_speakers WHERE meeting_id = ?1")?;
+pub(super) fn rows_of(conn: &Connection, meeting_id: &str) -> rusqlite::Result<HashMap<String, Row>> {
+    let mut stmt = conn.prepare("SELECT id, speaker_id, display_name, person_id, suggested_person_id, match_score, color, COALESCE(talk_time_ms, 0) FROM meeting_speakers WHERE meeting_id = ?1")?;
     let rows = stmt.query_map(params![meeting_id], |r| {
-        Ok((r.get::<_, String>(1)?, Row { id: r.get(0)?, display_name: r.get(2)?, person_id: r.get(3)?, suggested_person_id: r.get(4)?, match_score: r.get(5)? }))
+        Ok((
+            r.get::<_, String>(1)?,
+            Row { id: r.get(0)?, display_name: r.get(2)?, person_id: r.get(3)?, suggested_person_id: r.get(4)?, match_score: r.get(5)?, color: r.get(6)?, talk_time_ms: r.get(7)? },
+        ))
     })?;
     rows.collect()
 }
@@ -553,7 +599,7 @@ fn restorable(conn: &Connection, meeting_id: &str, print: &Voiceprint, name: &st
 
 /// Links `speaker_id` to `person` and learns the voice. A speaker that was auto
 /// named as somebody else teaches that person a reject print.
-fn link(conn: &Connection, meeting_id: &str, speaker_id: &str, person: &Person, set_name: bool) -> rusqlite::Result<()> {
+pub(super) fn link(conn: &Connection, meeting_id: &str, speaker_id: &str, person: &Person, set_name: bool) -> rusqlite::Result<Option<Taught>> {
     let print = meeting_prints(conn, meeting_id)?.remove(speaker_id);
     let row = rows_of(conn, meeting_id)?.remove(speaker_id);
     if let (Some(old), Some(print)) = (row.as_ref().and_then(|r| r.person_id.as_deref()), print.as_ref()) {
@@ -568,12 +614,17 @@ fn link(conn: &Connection, meeting_id: &str, speaker_id: &str, person: &Person, 
         "UPDATE meeting_speakers SET person_id = ?3, suggested_person_id = NULL, color = ?4 WHERE meeting_id = ?1 AND speaker_id = ?2",
         params![meeting_id, speaker_id, person.id, person.color],
     )?;
+    let mut taught = None;
     if let Some(print) = print {
         // This voice is this person: a reject of the same voice from this meeting no longer holds.
         clear_rejects_from(conn, &person.id, meeting_id, &print)?;
-        add_positive(conn, &person.id, Some(meeting_id), &print)?;
+        // Once per meeting: a voice of the same meeting that is nearly this one is replaced, not added again.
+        // "You" learns only from the user's own microphone or lines ([`learn_you_print`]), never from a speaker.
+        if person.id != YOU_ID {
+            taught = Some(teach(conn, &person.id, meeting_id, &print)?);
+        }
     }
-    Ok(())
+    Ok(taught)
 }
 
 /// The speaker is no longer the person it was linked to (the user typed another
@@ -784,96 +835,6 @@ pub fn reconcile_skipping(conn: &Connection, meeting_id: &str, options: &Options
     Ok(changed)
 }
 
-// ---------------------------------------------------------------- recognize people: learning the named
-
-/// What "Recognize people" did for one person.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LearnKind {
-    /// A speaker the user named became a new person.
-    New,
-    /// A person that was known learned this meeting's voice.
-    Updated,
-    /// The person already had this meeting's voice (a second run changes nothing).
-    Known,
-    /// A speaker nobody named was matched with the person (named).
-    Matched,
-    /// A speaker nobody named was offered the person ("Alice?").
-    Suggested,
-    /// The name belongs to several people (or one the voice does not fit): the user chooses in the Speakers tab.
-    Ambiguous,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct PersonResult {
-    pub person_id: Option<String>,
-    pub name: String,
-    pub kind: LearnKind,
-}
-
-/// What [`learn_named_speakers`] did.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct LearnReport {
-    pub people: Vec<PersonResult>,
-    /// The user's own voice learned this meeting's voice.
-    pub self_updated: bool,
-    /// The user's own voice already had it.
-    pub self_known: bool,
-    /// Speakers the user named that have no voice with enough speech to learn from.
-    pub unheard: usize,
-}
-
-/// Whether a key of `meeting_speakers` is a speaker told apart by voice (not the fixed "you" and "them").
-fn is_voice_key(key: &str) -> bool {
-    key.starts_with("them:") || key.starts_with("speaker_")
-}
-
-/// "Recognize people": the speakers the user named (typed a name, or accepted "John?") teach the people.
-/// For each, the voice of this meeting goes to the person of that name (made when none exists, the only one
-/// when the voice fits, never guessed among several); a speaker named "You" teaches the user's own voice.
-/// A name NexQ gave by matching is not the user's and teaches nothing (an unconfirmed match would feed itself).
-/// A speaker without a voice of at least [`voiceprint::MIN_SPEAKER_SECONDS`] is counted in `unheard` and
-/// teaches nothing. Idempotent: the voice of a meeting is added once and replaced in place after that.
-pub fn learn_named_speakers(conn: &Connection, meeting_id: &str) -> rusqlite::Result<LearnReport> {
-    let tx = conn.unchecked_transaction()?;
-    let prints = meeting_prints(&tx, meeting_id)?;
-    let mut rows: Vec<(String, Row)> = rows_of(&tx, meeting_id)?.into_iter().filter(|(key, _)| is_voice_key(key)).collect();
-    rows.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut report = LearnReport::default();
-    for (key, row) in rows {
-        let name = row.display_name.trim().to_string();
-        let matched_by_nexq = row.person_id.is_some() && row.match_score.is_some();
-        if is_default_name(&name) || matched_by_nexq {
-            continue;
-        }
-        let Some(print) = prints.get(&key).filter(|p| p.seconds >= voiceprint::MIN_SPEAKER_SECONDS) else {
-            report.unheard += 1;
-            continue;
-        };
-        if is_you_name(&name) {
-            ensure_you(&tx)?;
-            match teach(&tx, YOU_ID, meeting_id, print)? {
-                Taught::Unchanged => report.self_known = true,
-                Taught::Added | Taught::Updated => report.self_updated = true,
-            }
-            continue;
-        }
-        if let Some(person) = row.person_id.as_deref().map(|id| person_by_id(&tx, id)).transpose()?.flatten() {
-            let kind = if teach(&tx, &person.id, meeting_id, print)? == Taught::Unchanged { LearnKind::Known } else { LearnKind::Updated };
-            report.people.push(PersonResult { person_id: Some(person.id), name: person.name, kind });
-            continue;
-        }
-        let outcome = learn(&tx, meeting_id, &key, &name, &Choice::Auto)?;
-        match outcome.person_id {
-            Some(id) => report.people.push(PersonResult { person_id: Some(id), name, kind: if outcome.created { LearnKind::New } else { LearnKind::Updated } }),
-            None if outcome.needs_choice => report.people.push(PersonResult { person_id: None, name, kind: LearnKind::Ambiguous }),
-            None => {}
-        }
-    }
-    tx.commit()?;
-    Ok(report)
-}
-
 /// Whether a person (also "You") has a positive voiceprint learned from this meeting.
 pub fn person_has_print_from(conn: &Connection, person_id: &str, meeting_id: &str) -> rusqlite::Result<bool> {
     let n: i64 = conn.query_row("SELECT COUNT(*) FROM voiceprints WHERE person_id = ?1 AND meeting_id = ?2 AND kind = 'positive'", params![person_id, meeting_id], |r| r.get(0))?;
@@ -885,40 +846,46 @@ pub fn positive_print_count(conn: &Connection, person_id: &str) -> rusqlite::Res
     conn.query_row("SELECT COUNT(*) FROM voiceprints WHERE person_id = ?1 AND kind = 'positive'", params![person_id], |r| r.get(0))
 }
 
-/// The people and the voiceprints that exist now, to tell what a run added (see [`undo_recognize`]).
-pub fn snapshot(conn: &Connection) -> rusqlite::Result<(HashSet<String>, HashSet<i64>)> {
-    let people = all_people(conn)?.into_iter().map(|p| p.id).collect();
-    let mut stmt = conn.prepare("SELECT id FROM voiceprints")?;
-    let prints = stmt.query_map([], |r| r.get::<_, i64>(0))?.collect::<rusqlite::Result<HashSet<i64>>>()?;
-    Ok((people, prints))
+/// Whether a key of `meeting_speakers` is a speaker told apart by voice (not the fixed "you" and "them").
+pub(super) fn is_voice_key(key: &str) -> bool {
+    key.starts_with("them:") || key.starts_with("speaker_")
 }
 
-/// Takes back what a "Recognize people" run added: the voiceprints it added (of this meeting only) and the
-/// people it made. A voice that replaced another in place cannot be restored. Returns whether anything was removed.
-pub fn undo_recognize(conn: &Connection, meeting_id: &str, created_people: &[String], added_prints: &[i64]) -> rusqlite::Result<bool> {
-    let tx = conn.unchecked_transaction()?;
-    let mut removed = 0;
-    for id in added_prints {
-        removed += tx.execute("DELETE FROM voiceprints WHERE id = ?1 AND meeting_id = ?2", params![id, meeting_id])?;
-    }
-    // "You" is one fixed person: only its prints (above) go, never the person.
-    for id in created_people.iter().filter(|id| id.as_str() != YOU_ID) {
-        // A person that has been taught from another meeting since is no longer only this run's.
-        let elsewhere: i64 = tx.query_row(
-            "SELECT COUNT(*) FROM voiceprints WHERE person_id = ?1 AND kind = 'positive' AND (meeting_id IS NULL OR meeting_id <> ?2)",
-            params![id, meeting_id],
-            |r| r.get(0),
-        )?;
-        if elsewhere > 0 {
-            continue;
+/// What learning the user's own voice from a meeting did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum YouLearned {
+    /// A voice of this meeting was added.
+    Added,
+    /// The voice of this meeting was replaced by a newer one of the same sound.
+    Updated,
+    /// You already had this very voice.
+    Known,
+    /// A mixed recording: what was heard under the user's lines does not sound like the voice already known,
+    /// so it was not added (another voice may be in those lines).
+    Mismatch,
+}
+
+/// How like the user's earlier voice (the mean of the best three cosines, see [`voiceprint::similarity`]) a voice read
+/// from the user's lines of a MIXED recording must be: the lines are placed by estimated times, and the other side
+/// may be heard in them. The microphone of a split recording is the user alone and is not checked.
+pub const YOU_MIXED_GUARD: f32 = calibrated::T_SAME;
+
+/// Teaches the user's own voice the voice `print` read from `meeting_id`: once per meeting (a nearly identical
+/// voice of the same meeting is replaced in place). With `guarded` (a mixed recording) and a voice already known
+/// from other meetings, it must be at least [`YOU_MIXED_GUARD`] like it.
+pub fn learn_you_print(conn: &Connection, meeting_id: &str, print: &Voiceprint, guarded: bool) -> rusqlite::Result<YouLearned> {
+    ensure_you(conn)?;
+    if guarded {
+        let earlier: Vec<Vec<f32>> = prints_except(conn, YOU_ID, "positive", Some(meeting_id))?.into_iter().map(|p| p.embedding).collect();
+        if voiceprint::similarity(&print.embedding, &earlier).is_some_and(|s| s < YOU_MIXED_GUARD) {
+            return Ok(YouLearned::Mismatch);
         }
-        removed += tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![id])?;
-        tx.execute("UPDATE meeting_speakers SET person_id = NULL, match_score = NULL, color = NULL WHERE person_id = ?1", params![id])?;
-        tx.execute("UPDATE meeting_speakers SET suggested_person_id = NULL, match_score = NULL WHERE suggested_person_id = ?1", params![id])?;
-        removed += tx.execute("DELETE FROM people WHERE id = ?1", params![id])?;
     }
-    tx.commit()?;
-    Ok(removed > 0)
+    Ok(match teach(conn, YOU_ID, meeting_id, print)? {
+        Taught::Added => YouLearned::Added,
+        Taught::Updated => YouLearned::Updated,
+        Taught::Unchanged => YouLearned::Known,
+    })
 }
 
 // ---------------------------------------------------------------- the pass after a meeting
@@ -993,7 +960,7 @@ pub fn meeting_centroids(history: &[LabelledUtterance], source: &Source, spans: 
     }
 }
 
-fn audio_is_in_person(conn: &Connection, meeting_id: &str) -> bool {
+pub(super) fn audio_is_in_person(conn: &Connection, meeting_id: &str) -> bool {
     conn.query_row("SELECT audio_mode FROM meetings WHERE id = ?1", params![meeting_id], |r| r.get::<_, String>(0)).map(|m| m == "in_person").unwrap_or(false)
 }
 
@@ -1160,7 +1127,7 @@ pub fn kept_rows(conn: &Connection, meeting_id: &str) -> rusqlite::Result<HashMa
     rows.collect()
 }
 
-fn table_has_column(conn: &Connection, table: &str, column: &str) -> bool {
+pub(super) fn table_has_column(conn: &Connection, table: &str, column: &str) -> bool {
     conn.prepare(&format!("PRAGMA table_info({table})")).and_then(|mut s| s.query_map([], |r| r.get::<_, String>(1))?.collect::<rusqlite::Result<Vec<_>>>()).map(|cols| cols.iter().any(|c| c == column)).unwrap_or(false)
 }
 
@@ -1264,6 +1231,17 @@ pub fn meeting_people(conn: &Connection, enabled: bool, meeting_id: &str) -> rus
 
 // ---------------------------------------------------------------- the People page
 
+/// The numbers behind a person's voice confidence (see [`voiceprint::confidence`]).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ConfidenceParts {
+    /// Positive prints.
+    pub samples: usize,
+    /// Seconds of speech that count (each print at most 60 s).
+    pub seconds: f32,
+    /// 0 to 100: how well the prints agree with each other; none under two prints.
+    pub agreement: Option<f32>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PersonInfo {
     pub id: String,
@@ -1274,28 +1252,96 @@ pub struct PersonInfo {
     pub is_self: bool,
     /// 2, 3... for people who share a name with an earlier person; none for the first.
     pub suffix: Option<u32>,
+    /// Meetings the person was in. For "You": the meetings the user's voice was learned from, and the ones where
+    /// the user spoke (lines of "User").
     pub meetings: i64,
     /// Start time of the last meeting the person was in.
     pub last_heard: Option<String>,
     pub positive_prints: i64,
     pub seconds: f64,
+    /// 0 to 100: how well NexQ knows the voice (see [`voiceprint::confidence`]).
+    pub confidence: u8,
+    pub confidence_parts: ConfidenceParts,
+    /// When the person was added.
+    pub created_at: Option<String>,
+}
+
+/// The ids of the meetings the user's own voice belongs to: where a voice of the user was learned, and where the
+/// user spoke (a visible line of "User"). "You" is never written to `meeting_speakers.person_id`.
+fn you_meeting_ids(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT m.id FROM meetings m
+         WHERE m.id IN (SELECT meeting_id FROM voiceprints WHERE person_id = ?1 AND kind = 'positive' AND meeting_id IS NOT NULL)
+            OR m.id IN (SELECT meeting_id FROM transcript_segments WHERE speaker = 'User' AND hidden = 0)
+         ORDER BY m.start_time DESC",
+    )?;
+    let rows = stmt.query_map(params![YOU_ID], |r| r.get::<_, String>(0))?;
+    rows.collect()
+}
+
+/// A person's positive prints with their seconds, for the confidence.
+fn positive_prints_with_seconds(conn: &Connection, person_id: &str) -> rusqlite::Result<Vec<(Vec<f32>, f32)>> {
+    let mut stmt = conn.prepare("SELECT embedding, seconds FROM voiceprints WHERE person_id = ?1 AND kind = 'positive' ORDER BY id")?;
+    let rows = stmt.query_map(params![person_id], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, f64>(1)?)))?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (blob, seconds) = row?;
+        if let Some(embedding) = voiceprint::from_blob(&blob) {
+            out.push((embedding, seconds as f32));
+        }
+    }
+    Ok(out)
+}
+
+/// How well NexQ knows a person's voice.
+pub fn person_confidence(conn: &Connection, person_id: &str) -> rusqlite::Result<voiceprint::Confidence> {
+    let prints = positive_prints_with_seconds(conn, person_id)?;
+    let borrowed: Vec<(&[f32], f32)> = prints.iter().map(|(e, s)| (e.as_slice(), *s)).collect();
+    Ok(voiceprint::confidence(&borrowed))
 }
 
 pub fn list_people(conn: &Connection) -> rusqlite::Result<Vec<PersonInfo>> {
     let mut seen: HashMap<String, u32> = HashMap::new();
     let mut out = Vec::new();
-    let mut people = all_people(conn)?;
-    people.sort_by_key(|p| p.id != YOU_ID); // "You" first (a stable sort keeps the rest in order)
-    for p in people {
+    let mut people: Vec<(Person, Option<String>)> = {
+        let mut stmt = conn.prepare("SELECT id, name, color, created_at FROM people ORDER BY created_at, id")?;
+        let rows = stmt.query_map([], |r| Ok((Person { id: r.get(0)?, name: r.get(1)?, color: r.get(2)? }, r.get::<_, Option<String>>(3)?)))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    people.sort_by_key(|(p, _)| p.id != YOU_ID); // "You" first (a stable sort keeps the rest in order)
+    for (p, created_at) in people {
         let nth = if p.id == YOU_ID { 1 } else { *seen.entry(p.name.trim().to_lowercase()).and_modify(|n| *n += 1).or_insert(1) };
-        let (meetings, last): (i64, Option<String>) = conn.query_row(
-            "SELECT COUNT(DISTINCT s.meeting_id), MAX(m.start_time) FROM meeting_speakers s JOIN meetings m ON m.id = s.meeting_id WHERE s.person_id = ?1",
-            params![p.id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
+        let (meetings, last): (i64, Option<String>) = if p.id == YOU_ID {
+            let ids = you_meeting_ids(conn)?;
+            let last = match ids.first() {
+                Some(id) => conn.query_row("SELECT start_time FROM meetings WHERE id = ?1", params![id], |r| r.get(0)).optional()?,
+                None => None,
+            };
+            (ids.len() as i64, last)
+        } else {
+            conn.query_row(
+                "SELECT COUNT(DISTINCT s.meeting_id), MAX(m.start_time) FROM meeting_speakers s JOIN meetings m ON m.id = s.meeting_id WHERE s.person_id = ?1",
+                params![p.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?
+        };
         let (positive_prints, seconds): (i64, f64) =
             conn.query_row("SELECT COUNT(*), COALESCE(SUM(seconds), 0) FROM voiceprints WHERE person_id = ?1 AND kind = 'positive'", params![p.id], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        out.push(PersonInfo { suffix: (nth > 1).then_some(nth), is_self: p.id == YOU_ID, id: p.id, name: p.name, color: p.color, meetings, last_heard: last, positive_prints, seconds });
+        let confidence = person_confidence(conn, &p.id)?;
+        out.push(PersonInfo {
+            suffix: (nth > 1).then_some(nth),
+            is_self: p.id == YOU_ID,
+            id: p.id,
+            name: p.name,
+            color: p.color,
+            meetings,
+            last_heard: last,
+            positive_prints,
+            seconds,
+            confidence: confidence.percent,
+            confidence_parts: ConfidenceParts { samples: confidence.samples, seconds: confidence.seconds, agreement: confidence.agreement },
+            created_at,
+        });
     }
     Ok(out)
 }
@@ -1305,14 +1351,51 @@ pub struct PersonMeeting {
     pub meeting_id: String,
     pub title: String,
     pub start_time: String,
+    pub duration_ms: Option<i64>,
+    /// The person's name in that meeting ("Speaker 2", "Lucia").
+    pub speaker_label: Option<String>,
+    /// How long the person talked in that meeting.
+    pub talk_ms: Option<i64>,
+    /// A voice of this person was learned from this meeting.
+    pub voice_learned: bool,
 }
 
+/// The meetings of a person. For "You": the meetings the user's voice was learned from, and the ones where the user
+/// spoke.
 pub fn person_meetings(conn: &Connection, person_id: &str) -> rusqlite::Result<Vec<PersonMeeting>> {
+    let learned = |meeting_id: &str| person_has_print_from(conn, person_id, meeting_id);
+    let seconds_to_ms = |s: Option<i64>| s.map(|s| s * 1000);
+    let mut out = Vec::new();
+    if person_id == YOU_ID {
+        for id in you_meeting_ids(conn)? {
+            let (title, start_time, duration): (String, String, Option<i64>) =
+                conn.query_row("SELECT title, start_time, duration_seconds FROM meetings WHERE id = ?1", params![id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            let row: Option<(String, i64)> = conn
+                .query_row("SELECT display_name, COALESCE(talk_time_ms, 0) FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![id, YOU_ID], |r| Ok((r.get(0)?, r.get(1)?)))
+                .optional()?;
+            out.push(PersonMeeting {
+                voice_learned: learned(&id)?,
+                meeting_id: id,
+                title,
+                start_time,
+                duration_ms: seconds_to_ms(duration),
+                speaker_label: Some(row.as_ref().map(|r| r.0.clone()).unwrap_or_else(|| YOU_NAME.to_string())),
+                talk_ms: row.map(|r| r.1).filter(|t| *t > 0),
+            });
+        }
+        return Ok(out);
+    }
     let mut stmt = conn.prepare(
-        "SELECT DISTINCT m.id, m.title, m.start_time FROM meeting_speakers s JOIN meetings m ON m.id = s.meeting_id WHERE s.person_id = ?1 ORDER BY m.start_time DESC",
+        "SELECT m.id, m.title, m.start_time, m.duration_seconds, MIN(s.display_name), MAX(COALESCE(s.talk_time_ms, 0))
+         FROM meeting_speakers s JOIN meetings m ON m.id = s.meeting_id WHERE s.person_id = ?1 GROUP BY m.id ORDER BY m.start_time DESC",
     )?;
-    let rows = stmt.query_map(params![person_id], |r| Ok(PersonMeeting { meeting_id: r.get(0)?, title: r.get(1)?, start_time: r.get(2)? }))?;
-    rows.collect()
+    let rows = stmt
+        .query_map(params![person_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, Option<i64>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, i64>(5)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (id, title, start_time, duration, label, talk) in rows {
+        out.push(PersonMeeting { voice_learned: learned(&id)?, meeting_id: id, title, start_time, duration_ms: seconds_to_ms(duration), speaker_label: label, talk_ms: Some(talk).filter(|t| *t > 0) });
+    }
+    Ok(out)
 }
 
 /// Renames a person, and the meeting speakers linked to them.
@@ -1365,6 +1448,7 @@ pub fn forget_person(conn: &Connection, person_id: &str) -> rusqlite::Result<boo
     tx.execute("DELETE FROM voiceprints WHERE person_id = ?1", params![person_id])?;
     tx.execute("UPDATE meeting_speakers SET person_id = NULL, match_score = NULL, color = NULL WHERE person_id = ?1", params![person_id])?;
     tx.execute("UPDATE meeting_speakers SET suggested_person_id = NULL, match_score = NULL WHERE suggested_person_id = ?1", params![person_id])?;
+    forget_undo_records(&tx)?; // an undo would bring the person's voice back
     let gone = tx.execute("DELETE FROM people WHERE id = ?1", params![person_id])?;
     tx.commit()?;
     Ok(gone > 0)
@@ -1376,6 +1460,10 @@ pub fn forget_everyone(conn: &Connection) -> rusqlite::Result<()> {
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM voiceprints", [])?;
     tx.execute("DELETE FROM meeting_speaker_prints", [])?;
+    if table_exists(&tx, "meeting_speaker_voice") {
+        tx.execute("DELETE FROM meeting_speaker_voice", [])?;
+    }
+    forget_undo_records(&tx)?;
     tx.execute("DELETE FROM people", [])?;
     tx.execute("UPDATE meeting_speakers SET color = NULL WHERE person_id IS NOT NULL", [])?;
     tx.execute("UPDATE meeting_speakers SET person_id = NULL, suggested_person_id = NULL, match_score = NULL WHERE person_id IS NOT NULL OR suggested_person_id IS NOT NULL OR match_score IS NOT NULL", [])?;

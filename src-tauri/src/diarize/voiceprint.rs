@@ -253,6 +253,152 @@ pub fn assign_scored(speakers: usize, people: usize, thresholds: Thresholds, sco
     out
 }
 
+// ---------------------------------------------------------------- the review: ranking, verdicts, confidence
+
+/// How far the best person must lead the second one (in score) for a match to be "clear". Within it, both are
+/// offered ("Alice or Bob?") and nobody is named. A starting value: the calibration run (`eval_memory.rs`) needs
+/// the AMI/VoxConverse audio, which is not shipped, so it is not re-measured here; on the owner's real prints
+/// (45e04b95 S1: Lucia Dettori 0.73, Bamshad 0.73) it separates the ties the thresholds alone get wrong.
+pub const CLOSE_MARGIN: f32 = 0.10;
+
+/// The cut-offs of the percentage a score is shown as: `(score, percent)`, piecewise linear between them and
+/// clamped at both ends. 0.55 and 0.70 are [`calibrated::T_MID`] and [`calibrated::T_HI`].
+pub const PCT_CUTS: [(f32, f32); 4] = [(0.30, 0.0), (calibrated::T_MID, 50.0), (calibrated::T_HI, 80.0), (0.90, 100.0)];
+
+/// A score as a percentage of confidence in the match (0 to 100).
+pub fn pct_of(score: f32) -> u8 {
+    let [first, .., last] = PCT_CUTS;
+    if score <= first.0 {
+        return first.1 as u8;
+    }
+    if score >= last.0 {
+        return last.1 as u8;
+    }
+    for pair in PCT_CUTS.windows(2) {
+        let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
+        if score <= x1 {
+            return (y0 + (y1 - y0) * (score - x0) / (x1 - x0)).round() as u8;
+        }
+    }
+    last.1 as u8
+}
+
+/// What the best two scores of a speaker say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    /// One person leads: the best score is at least [`calibrated::T_MID`] and the second is below it or [`CLOSE_MARGIN`] behind.
+    Clear,
+    /// Two people are within [`CLOSE_MARGIN`] of each other, both at least [`calibrated::T_MID`]: never named by the app.
+    Close,
+    /// Nobody reaches [`calibrated::T_MID`].
+    None,
+}
+
+/// The verdict for the best score `s1` and the second best `s2` (if any; `s1 >= s2`).
+pub fn verdict(s1: Option<f32>, s2: Option<f32>) -> Verdict {
+    let Some(s1) = s1.filter(|s| *s >= calibrated::T_MID) else { return Verdict::None };
+    match s2 {
+        Some(s2) if s2 >= calibrated::T_MID && s1 - s2 < CLOSE_MARGIN => Verdict::Close,
+        _ => Verdict::Clear,
+    }
+}
+
+/// The people a speaker is most like, best first (at most `top`), each person once: the score of [`score_with`]
+/// (so a person the user rejected for this voice is left out). Only people with prints have a score.
+pub fn rank(speaker: &[f32], people: &[PersonPrints], extra_rejects: &[Vec<f32>], top: usize) -> Vec<(usize, f32)> {
+    let mut scored: Vec<(usize, f32)> = people.iter().enumerate().filter_map(|(i, p)| score_with(speaker, p, extra_rejects).map(|s| (i, s))).collect();
+    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    scored.truncate(top);
+    scored
+}
+
+/// A pair of speakers of one meeting that sound like one person.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SamePair {
+    pub a: usize,
+    pub b: usize,
+    pub score: f32,
+}
+
+/// The least cosine of a pair of speakers of the same meeting to be taken for one voice.
+pub const SAME_VOICE_MIN: f32 = 0.80;
+/// How far a pair must be above each speaker's best cosine to any third speaker of the meeting.
+pub const SAME_VOICE_LEAD: f32 = 0.10;
+
+/// Speakers of one meeting that are one voice split in two (relative rule): `cos(a, b) >= 0.80`, and it is at
+/// least 0.10 above the best cosine of `a`, and of `b`, to every other speaker of the meeting. A plain threshold
+/// would flag about half of all pairs in a meeting of people who sound alike; the lead keeps only the pair that
+/// is clearly closer to each other than to anyone else. With only two speakers there is no third to compare.
+pub fn same_voice_pairs(prints: &[Vec<f32>]) -> Vec<SamePair> {
+    let n = prints.len();
+    let cos: Vec<Vec<f32>> = (0..n).map(|i| (0..n).map(|j| if i == j { 1.0 } else { cosine(&prints[i], &prints[j]) }).collect()).collect();
+    let best_other = |i: usize, not: usize| (0..n).filter(|&k| k != i && k != not).map(|k| cos[i][k]).fold(f32::NEG_INFINITY, f32::max);
+    let mut out = Vec::new();
+    for (a, row) in cos.iter().enumerate() {
+        for (b, &s) in row.iter().enumerate().skip(a + 1) {
+            if s >= SAME_VOICE_MIN && s - best_other(a, b) >= SAME_VOICE_LEAD && s - best_other(b, a) >= SAME_VOICE_LEAD {
+                out.push(SamePair { a, b, score: s });
+            }
+        }
+    }
+    out
+}
+
+/// The voiceprint of two speakers that turn out to be one: the seconds-weighted mean of the two, normalised.
+pub fn merge_prints(a: &Voiceprint, b: &Voiceprint) -> Voiceprint {
+    if a.embedding.len() != b.embedding.len() {
+        return if a.seconds >= b.seconds { a.clone() } else { b.clone() };
+    }
+    let sum: Vec<f32> = a.embedding.iter().zip(&b.embedding).map(|(x, y)| x * a.seconds + y * b.seconds).collect();
+    Voiceprint { embedding: normalize(&sum), seconds: a.seconds + b.seconds }
+}
+
+/// Most seconds one meeting counts for in a person's confidence.
+pub const CONFIDENCE_SECONDS_PER_PRINT: f32 = 60.0;
+/// Seconds of speech at which the seconds part of the confidence is full.
+pub const CONFIDENCE_SECONDS_FULL: f32 = 240.0;
+/// The mean cosine between a person's prints at which the agreement part starts, and the one at which it is full
+/// (0.55 is [`calibrated::T_MID`]; 0.85 is about the lower bound of same-person pairs from true segments).
+pub const AGREEMENT_FROM: f32 = 0.55;
+pub const AGREEMENT_FULL: f32 = 0.85;
+
+/// How well NexQ knows a person's voice.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Confidence {
+    /// 0 to 100.
+    pub percent: u8,
+    /// Positive prints (at most [`MAX_POSITIVE`]).
+    pub samples: usize,
+    /// Seconds of speech that count: each print at most [`CONFIDENCE_SECONDS_PER_PRINT`].
+    pub seconds: f32,
+    /// 0 to 100: how much the prints agree with each other (0 at a mean cosine of 0.55, 100 at 0.85). `None` under two prints.
+    pub agreement: Option<f32>,
+}
+
+/// The confidence in a person's voice from their positive prints `(embedding, seconds)`: 50% how many prints
+/// (of 8), 25% how much speech (of 240 s, a meeting counting at most 60 s), 25% how well the prints agree
+/// (needs two). One print can never give more than 31%; each further meeting adds about 6 for the count, up to
+/// 6 for the speech, and the agreement. The percentage is rounded half to even (12.5 is 12).
+pub fn confidence(prints: &[(&[f32], f32)]) -> Confidence {
+    let samples = prints.len().min(MAX_POSITIVE);
+    let seconds: f32 = prints.iter().map(|(_, s)| s.clamp(0.0, CONFIDENCE_SECONDS_PER_PRINT)).sum();
+    let agreement = (prints.len() >= 2).then(|| {
+        let mut sum = 0.0f32;
+        let mut pairs = 0u32;
+        for i in 0..prints.len() {
+            for j in i + 1..prints.len() {
+                sum += cosine(prints[i].0, prints[j].0);
+                pairs += 1;
+            }
+        }
+        ((sum / pairs as f32 - AGREEMENT_FROM) / (AGREEMENT_FULL - AGREEMENT_FROM)).clamp(0.0, 1.0)
+    });
+    let count = samples as f32 / MAX_POSITIVE as f32;
+    let speech = seconds.min(CONFIDENCE_SECONDS_FULL) / CONFIDENCE_SECONDS_FULL;
+    let percent = (100.0 * (0.50 * count + 0.25 * speech + 0.25 * agreement.unwrap_or(0.0))).round_ties_even().clamp(0.0, 100.0) as u8;
+    Confidence { percent, samples, seconds, agreement: agreement.map(|g| (g * 100.0).round_ties_even()) }
+}
+
 /// A stored positive print, as far as eviction needs to know it.
 #[derive(Debug, Clone)]
 pub struct StoredPrint {
@@ -423,6 +569,118 @@ mod tests {
         let m = assign(&speakers, &people, BANDS);
         assert_eq!(m.len(), 1);
         assert_eq!(m[0].person, 1, "A is rejected for this voice, B takes it");
+    }
+
+    #[test]
+    fn the_percentage_follows_the_cuts_and_is_clamped() {
+        assert_eq!(pct_of(0.10), 0);
+        assert_eq!(pct_of(0.30), 0);
+        assert_eq!(pct_of(0.425), 25, "halfway between 0.30 and 0.55");
+        assert_eq!(pct_of(0.55), 50);
+        assert_eq!(pct_of(0.625), 65);
+        assert_eq!(pct_of(0.70), 80);
+        assert_eq!(pct_of(0.80), 90);
+        assert_eq!(pct_of(0.90), 100);
+        assert_eq!(pct_of(1.0), 100);
+        let mut last = 0;
+        for i in 0..=100 {
+            let p = pct_of(i as f32 / 100.0);
+            assert!(p >= last, "the percentage never goes down as the score goes up");
+            last = p;
+        }
+    }
+
+    #[test]
+    fn the_verdict_is_clear_close_or_none_by_the_margin() {
+        assert_eq!(verdict(None, None), Verdict::None);
+        assert_eq!(verdict(Some(0.54), Some(0.40)), Verdict::None, "below T_MID");
+        assert_eq!(verdict(Some(0.80), None), Verdict::Clear);
+        assert_eq!(verdict(Some(0.80), Some(0.50)), Verdict::Clear, "the second is below T_MID");
+        assert_eq!(verdict(Some(0.80), Some(0.69)), Verdict::Clear, "11 points ahead");
+        assert_eq!(verdict(Some(0.80), Some(0.71)), Verdict::Close, "9 points ahead");
+        assert_eq!(verdict(Some(0.73), Some(0.73)), Verdict::Close, "an exact tie is never clear");
+        assert_eq!(verdict(Some(0.56), Some(0.55)), Verdict::Close);
+    }
+
+    #[test]
+    fn ranking_gives_each_person_once_best_first_and_honours_rejects() {
+        let people = vec![person("far", &[80.0], &[]), person("near", &[5.0], &[]), person("mid", &[30.0, 31.0], &[]), person("rejected", &[2.0], &[1.0])];
+        let top = rank(&at(0.0), &people, &[], 2);
+        assert_eq!(top.iter().map(|(i, _)| people[*i].id.as_str()).collect::<Vec<_>>(), ["near", "mid"], "the rejected person is skipped");
+        assert!(top[0].1 > top[1].1);
+        assert_eq!(rank(&at(0.0), &people, &[], 10).len(), 3);
+        // A reject given during the meeting counts like a stored one.
+        let top = rank(&at(0.0), &people, &[at(25.0)], 5);
+        assert_eq!(top.iter().map(|(i, _)| people[*i].id.as_str()).collect::<Vec<_>>(), ["near"], "the reject is closer to the speaker than to the rest");
+    }
+
+    #[test]
+    fn two_speakers_much_closer_to_each_other_than_to_anyone_are_one_voice() {
+        // 0 and 10 degrees (cos 0.985) with a third far away.
+        let prints = vec![at(0.0), at(10.0), at(70.0)];
+        let pairs = same_voice_pairs(&prints);
+        assert_eq!(pairs.len(), 1);
+        assert_eq!((pairs[0].a, pairs[0].b), (0, 1));
+        // Only two speakers: no third to compare with.
+        assert_eq!(same_voice_pairs(&prints[..2]).len(), 1);
+        // Everyone alike (the owner's d108e747): a pair is above 0.80 but not clearly above the others.
+        let alike = vec![at(0.0), at(8.0), at(14.0), at(20.0)];
+        assert!(same_voice_pairs(&alike).is_empty(), "{:?}", same_voice_pairs(&alike));
+        // Not alike enough.
+        assert!(same_voice_pairs(&[at(0.0), at(50.0)]).is_empty());
+    }
+
+    #[test]
+    fn merged_prints_are_the_seconds_weighted_normalised_mean() {
+        let merged = merge_prints(&Voiceprint { embedding: at(0.0), seconds: 30.0 }, &Voiceprint { embedding: at(90.0), seconds: 10.0 });
+        assert!((merged.seconds - 40.0).abs() < 1e-4);
+        let angle = merged.embedding[1].atan2(merged.embedding[0]).to_degrees();
+        assert!((angle - 18.43).abs() < 0.1, "{angle}");
+        let norm: f32 = merged.embedding.iter().map(|x| x * x).sum::<f32>().sqrt();
+        assert!((norm - 1.0).abs() < 1e-5);
+    }
+
+    fn conf(angles_seconds: &[(f32, f32)]) -> Confidence {
+        let owned: Vec<(Vec<f32>, f32)> = angles_seconds.iter().map(|(a, s)| (at(*a), *s)).collect();
+        let borrowed: Vec<(&[f32], f32)> = owned.iter().map(|(e, s)| (e.as_slice(), *s)).collect();
+        confidence(&borrowed)
+    }
+
+    #[test]
+    fn one_print_never_gives_more_than_31_percent_and_a_minute_gives_12() {
+        let c = conf(&[(0.0, 60.0)]);
+        assert_eq!(c.percent, 12, "12.5 rounds half to even");
+        assert_eq!((c.samples, c.seconds, c.agreement), (1, 60.0, None));
+        let c = conf(&[(0.0, 600.0)]);
+        assert_eq!(c.seconds, 60.0, "one meeting counts for at most 60 s");
+        assert_eq!(c.percent, 12);
+        assert_eq!(conf(&[(0.0, 30.0)]).percent, 9, "9.4");
+        assert_eq!(conf(&[]).percent, 0);
+    }
+
+    #[test]
+    fn confidence_grows_with_prints_seconds_and_agreement() {
+        // The owner's You: three prints, 159 s, agreeing at about 0.80: 56%.
+        let a = 36.87f32; // cos 0.80 between the ends at this spacing
+        let three = conf(&[(0.0, 60.0), (a, 60.0), (a / 2.0, 39.0)]);
+        assert_eq!(three.samples, 3);
+        assert!((three.seconds - 159.0).abs() < 1e-3);
+        assert!((50..=62).contains(&three.percent), "{}", three.percent);
+        assert!(three.agreement.unwrap() > 60.0);
+        // The same prints when they disagree (orthogonal): less.
+        let apart = conf(&[(0.0, 60.0), (90.0, 60.0), (180.0, 39.0)]);
+        assert!(apart.percent < three.percent);
+        assert_eq!(apart.agreement, Some(0.0));
+        // Eight agreeing prints of a minute: full marks.
+        let full = conf(&(0..8).map(|i| (i as f32 * 0.5, 60.0)).collect::<Vec<_>>());
+        assert_eq!(full.percent, 100);
+        // More prints never lower it.
+        let mut last = 0;
+        for n in 1..=8 {
+            let c = conf(&(0..n).map(|i| (i as f32, 40.0)).collect::<Vec<_>>());
+            assert!(c.percent >= last);
+            last = c.percent;
+        }
     }
 
     fn stored(id: i64, angle: f32, anchor: bool) -> StoredPrint {
