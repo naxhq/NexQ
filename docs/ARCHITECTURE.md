@@ -143,7 +143,7 @@ Styling is Tailwind CSS with shadcn/ui and CSS custom properties for theming.
 | Old database files put aside by a recovery, and when the last damage check ran | `nexq.db.damaged-<number>`, `db-integrity.json` (kept outside the database it checks) |
 | API keys | OS credential store |
 
-The app data directory is `%APPDATA%\com.nexq.app` on Windows and `~/Library/Application Support/com.nexq.app` on macOS.
+The app data directory is `%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS and `~/.local/share/com.nexq.app` on Linux. Recordings (`recordings/`) and copied context documents (`context/`) are kept in it on every OS; up to 3.6, macOS and Linux kept them in `~/.config/com.nexq.app/recordings` and `~/.nexq/context`, and `folder_move.rs` moves them in once at start (`app_paths::legacy_moves` names the old folders).
 
 ## Adding things
 

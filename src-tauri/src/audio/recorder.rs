@@ -1,6 +1,6 @@
 // Sub-PRD 3: Audio recording to WAV file
 // Writes PCM data to file in a background thread
-// Saves to %APPDATA%/com.nexq.app/recordings/{meeting_id}.wav
+// Saves to <app data folder>/recordings/{meeting_id}.wav
 //
 // The WAV is 16 kHz, 16-bit, 2 channels: channel 0 "You" (mic after echo
 // cancellation), channel 1 "Them" (system audio). Samples are written as
@@ -109,7 +109,7 @@ fn get_recordings_dir() -> Result<PathBuf, String> {
 
 /// Start recording audio to a WAV file.
 ///
-/// Creates a new WAV file at `%APPDATA%/com.nexq.app/recordings/{meeting_id}.wav`
+/// Creates a new WAV file at `<app data folder>/recordings/{meeting_id}.wav`
 /// and spawns a background thread to write samples.
 ///
 /// Returns a RecorderHandle for writing samples and stopping.

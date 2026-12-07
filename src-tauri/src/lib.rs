@@ -33,6 +33,7 @@ pub mod meeting_detect;
 pub mod meeting_title;
 pub mod retention;
 pub mod export_file;
+mod folder_move;
 pub mod idle_unload;
 pub mod login_item;
 pub mod net;
@@ -334,6 +335,9 @@ pub fn run() {
                 .expect("Failed to resolve app data directory");
             match db::open_or_problem(app_data_dir.clone()) {
                 Ok(db_mgr) => {
+                    // Recordings and documents an older version kept outside the
+                    // data folder (macOS, Linux) move in, before anything reads one.
+                    folder_move::run_once(db_mgr.connection(), &app_paths::legacy_moves());
                     app_state.readers = Some(Arc::new(db::readers::ReaderPool::new(db_mgr.path().to_path_buf())));
                     app_state.database = Some(Arc::new(Mutex::new(db_mgr)));
                     log::info!("Database initialized successfully");
