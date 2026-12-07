@@ -276,7 +276,9 @@
       "hiddenName": "画面共有で非表示",
       "visibleName": "画面共有で表示",
       "hiddenAria": "画面共有で非表示中。クリックで表示（{{shortcut}}）",
-      "visibleAria": "画面共有で表示中。クリックで非表示（{{shortcut}}）"
+      "hiddenAriaNoKey": "画面共有で非表示中。クリックで表示",
+      "visibleAria": "画面共有で表示中。クリックで非表示（{{shortcut}}）",
+      "visibleAriaNoKey": "画面共有で表示中。クリックで非表示"
     },
     "keepOnTop": {
       "onName": "最前面に固定中",

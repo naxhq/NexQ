@@ -215,7 +215,9 @@
   "stealth": {
     "name": "共享屏幕时隐藏",
     "hidden": "已对屏幕共享隐藏。点击以显示（{{shortcut}}）",
-    "visible": "屏幕共享中可见。点击以隐藏（{{shortcut}}）"
+    "hiddenNoKey": "已对屏幕共享隐藏。点击以显示",
+    "visible": "屏幕共享中可见。点击以隐藏（{{shortcut}}）",
+    "visibleNoKey": "屏幕共享中可见。点击以隐藏"
   },
   "keepOnTop": {
     "on": "保持置顶",

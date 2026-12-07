@@ -108,7 +108,7 @@ export function ReadyStep({ onStartMeeting, onGoToLauncher, onOpenContext, onFix
           <div className="max-h-52 overflow-y-auto p-1.5">
             <table className="w-full">
               <tbody>
-                {SHORTCUTS.map((s) => (
+                {SHORTCUTS.filter((s) => s.keys).map((s) => (
                   <tr key={s.id} className="group border-b border-border/20 last:border-0">
                     <td className="px-3 py-1.5">
                       <kbd className="inline-flex items-center rounded border border-border/50 bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">{s.keys}</kbd>

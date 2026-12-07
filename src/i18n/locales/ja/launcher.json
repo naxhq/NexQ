@@ -215,7 +215,9 @@
   "stealth": {
     "name": "画面共有で非表示",
     "hidden": "画面共有で非表示中。クリックで表示（{{shortcut}}）",
-    "visible": "画面共有で表示中。クリックで非表示（{{shortcut}}）"
+    "hiddenNoKey": "画面共有で非表示中。クリックで表示",
+    "visible": "画面共有で表示中。クリックで非表示（{{shortcut}}）",
+    "visibleNoKey": "画面共有で表示中。クリックで非表示"
   },
   "keepOnTop": {
     "on": "最前面に固定中",

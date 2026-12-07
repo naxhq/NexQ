@@ -34,7 +34,11 @@ export function LauncherStealthButton() {
             ? "bg-primary/10 text-primary hover:bg-primary/20"
             : "text-muted-foreground/50 hover:bg-secondary hover:text-foreground"
         }`}
-        aria-label={t(stealthMode ? "stealth.hidden" : "stealth.visible", { shortcut })}
+        aria-label={
+          shortcut
+            ? t(stealthMode ? "stealth.hidden" : "stealth.visible", { shortcut })
+            : t(stealthMode ? "stealth.hiddenNoKey" : "stealth.visibleNoKey")
+        }
         aria-pressed={stealthMode}
       >
         {stealthMode

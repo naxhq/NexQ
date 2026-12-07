@@ -282,7 +282,9 @@
       "hiddenName": "Oculto al compartir pantalla",
       "visibleName": "Visible al compartir pantalla",
       "hiddenAria": "Oculto al compartir pantalla. Haz clic para mostrar ({{shortcut}})",
-      "visibleAria": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
+      "hiddenAriaNoKey": "Oculto al compartir pantalla. Haz clic para mostrar",
+      "visibleAria": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})",
+      "visibleAriaNoKey": "Visible al compartir pantalla. Haz clic para ocultar"
     },
     "keepOnTop": {
       "onName": "Se mantiene encima",

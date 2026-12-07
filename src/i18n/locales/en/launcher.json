@@ -216,7 +216,9 @@
   "stealth": {
     "name": "Hide from screen share",
     "hidden": "Hidden from screen share. Click to show ({{shortcut}})",
-    "visible": "Visible in screen share. Click to hide ({{shortcut}})"
+    "hiddenNoKey": "Hidden from screen share. Click to show",
+    "visible": "Visible in screen share. Click to hide ({{shortcut}})",
+    "visibleNoKey": "Visible in screen share. Click to hide"
   },
   "keepOnTop": {
     "on": "Stays on top",

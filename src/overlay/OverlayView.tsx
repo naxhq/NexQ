@@ -365,16 +365,21 @@ export function OverlayView() {
   const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const stealthKeys = formatShortcut(stealthShortcut);
   const stealthAvailable = useStealthSupported();
-  const stealthLabel = stealthMode
-    ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
-    : t("header.stealth.visibleAria", { shortcut: stealthKeys });
+  // Without a key (it lost a clash in Settings > Hotkeys) the labels say nothing about one.
+  const stealthLabel = stealthKeys
+    ? stealthMode
+      ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
+      : t("header.stealth.visibleAria", { shortcut: stealthKeys })
+    : stealthMode
+      ? t("header.stealth.hiddenAriaNoKey")
+      : t("header.stealth.visibleAriaNoKey");
   const backKeys = useShortcutLabel("switchView");
   const minimizeName = stealthHide
     ? isMacPlatform()
       ? t("header.minimize.menuBar")
       : t("header.minimize.tray")
     : t("header.minimize.dashboard");
-  const minimizeLabel = t("header.minimize.aria", { name: minimizeName, shortcut: backKeys });
+  const minimizeLabel = backKeys ? t("header.minimize.aria", { name: minimizeName, shortcut: backKeys }) : minimizeName;
 
   // Each panel keeps its identity (a stable element at a stable place), so none of
   // them remounts when the layout changes.

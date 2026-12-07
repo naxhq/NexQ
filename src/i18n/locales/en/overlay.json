@@ -279,7 +279,9 @@
       "hiddenName": "Hidden from screen share",
       "visibleName": "Visible in screen share",
       "hiddenAria": "Hidden from screen share. Click to show ({{shortcut}})",
-      "visibleAria": "Visible in screen share. Click to hide ({{shortcut}})"
+      "hiddenAriaNoKey": "Hidden from screen share. Click to show",
+      "visibleAria": "Visible in screen share. Click to hide ({{shortcut}})",
+      "visibleAriaNoKey": "Visible in screen share. Click to hide"
     },
     "keepOnTop": {
       "onName": "Kept on top",

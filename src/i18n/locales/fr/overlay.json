@@ -282,7 +282,9 @@
       "hiddenName": "Masqué lors du partage d'écran",
       "visibleName": "Visible dans le partage d'écran",
       "hiddenAria": "Masqué lors du partage d'écran. Cliquez pour afficher ({{shortcut}})",
-      "visibleAria": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})"
+      "hiddenAriaNoKey": "Masqué lors du partage d'écran. Cliquez pour afficher",
+      "visibleAria": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})",
+      "visibleAriaNoKey": "Visible dans le partage d'écran. Cliquez pour masquer"
     },
     "keepOnTop": {
       "onName": "Maintenue au premier plan",

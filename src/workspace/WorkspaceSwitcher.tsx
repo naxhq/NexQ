@@ -112,13 +112,15 @@ export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: (
         ))}
         {shown.length === 0 && <li className="ui-body px-2.5 py-3 text-muted-foreground">{t("switcher.noMatch")}</li>}
       </ul>
-      <p className={`${hintClass} mt-2`}>
-        <Trans
-          i18nKey="workspace:switcher.shortcutHint"
-          values={{ shortcut: switcherKey }}
-          components={{ k: <Kbd>{null}</Kbd> }}
-        />
-      </p>
+      {switcherKey && (
+        <p className={`${hintClass} mt-2`}>
+          <Trans
+            i18nKey="workspace:switcher.shortcutHint"
+            values={{ shortcut: switcherKey }}
+            components={{ k: <Kbd>{null}</Kbd> }}
+          />
+        </p>
+      )}
     </Dialog>
   );
 }

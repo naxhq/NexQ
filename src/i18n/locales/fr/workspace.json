@@ -83,7 +83,8 @@
     "filterMeetings": "Filtrer les réunions : toutes, favorites, avec résumé, en ligne ou en présentiel. Supprimer toutes les réunions se trouve aussi dans ce menu.",
     "chip": "Indique dans quel espace de travail cette réunion est classée. Ouvrez-le pour déplacer la réunion ou laisser les réponses utiliser aussi d'autres espaces de travail.",
     "moveMeeting": "Déplacer vers un espace de travail : classe cette réunion dans un autre espace de travail, pour que ses réponses utilisent les fichiers et les instructions de cet espace.",
-    "startMeeting": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois. Raccourci : {{shortcut}}."
+    "startMeeting": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois. Raccourci : {{shortcut}}.",
+    "startMeetingNoKey": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois."
   },
   "dbProblem": {
     "kind": {
@@ -513,6 +514,7 @@
     "breadcrumb": "Fil d'Ariane",
     "workspaces": "Espaces de travail",
     "switch": "{{name}}, changer d'espace de travail ({{shortcut}})",
+    "switchNoKey": "{{name}}, changer d'espace de travail",
     "live": "En direct",
     "edit": "Modifier l'espace de travail",
     "library": "Bibliothèque",

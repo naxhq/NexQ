@@ -83,7 +83,8 @@
     "filterMeetings": "Filtrar reuniones: muestra todas, destacadas, con resumen, en línea o presenciales. Eliminar todas las reuniones también está en este menú.",
     "chip": "Muestra en qué espacio de trabajo está clasificada esta reunión. Ábrelo para mover la reunión o para que las respuestas también usen otros espacios de trabajo.",
     "moveMeeting": "Mover a un espacio de trabajo: clasifica esta reunión en otro espacio de trabajo, para que sus respuestas usen los archivos y las instrucciones de ese espacio.",
-    "startMeeting": "Iniciar reunión: abre una reunión en este espacio de trabajo con el modo de audio y el escenario que usaste la última vez. Atajo: {{shortcut}}."
+    "startMeeting": "Iniciar reunión: abre una reunión en este espacio de trabajo con el modo de audio y el escenario que usaste la última vez. Atajo: {{shortcut}}.",
+    "startMeetingNoKey": "Iniciar reunión: abre una reunión en este espacio de trabajo con el modo de audio y el escenario que usaste la última vez."
   },
   "dbProblem": {
     "kind": {
@@ -513,6 +514,7 @@
     "breadcrumb": "Ruta de navegación",
     "workspaces": "Espacios de trabajo",
     "switch": "{{name}}, cambiar de espacio de trabajo ({{shortcut}})",
+    "switchNoKey": "{{name}}, cambiar de espacio de trabajo",
     "live": "En vivo",
     "edit": "Editar espacio de trabajo",
     "library": "Biblioteca",

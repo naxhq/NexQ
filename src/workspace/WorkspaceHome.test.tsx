@@ -143,6 +143,22 @@ describe("the home, wide", () => {
     }
   });
 
+  it("with no key set for the switcher, the button names none and no key opens it", async () => {
+    backend();
+    const keys = useConfigStore.getState().appShortcuts;
+    useConfigStore.setState({ appShortcuts: { ...keys, workspaceSwitcher: "" } });
+    try {
+      mount();
+      const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "");
+      expect(names.some((n) => /switch workspace$/.test(n))).toBe(true);
+      expect(names.some((n) => n.includes("()"))).toBe(false);
+      fireEvent.keyDown(window, { key: "O", code: "KeyO", ctrlKey: true, shiftKey: true });
+      expect(screen.queryByRole("combobox", { name: "Find a workspace" })).toBeNull();
+    } finally {
+      useConfigStore.setState({ appShortcuts: keys });
+    }
+  });
+
   it("goes to All workspaces from the breadcrumb and back by choosing one", async () => {
     backend();
     mount();

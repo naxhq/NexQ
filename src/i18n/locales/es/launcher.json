@@ -217,7 +217,9 @@
   "stealth": {
     "name": "Ocultar al compartir pantalla",
     "hidden": "Oculto al compartir pantalla. Haz clic para mostrar ({{shortcut}})",
-    "visible": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
+    "hiddenNoKey": "Oculto al compartir pantalla. Haz clic para mostrar",
+    "visible": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})",
+    "visibleNoKey": "Visible al compartir pantalla. Haz clic para ocultar"
   },
   "keepOnTop": {
     "on": "Se mantiene encima",
