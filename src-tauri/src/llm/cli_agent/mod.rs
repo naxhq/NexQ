@@ -23,6 +23,7 @@ pub mod provider;
 pub mod routing;
 pub mod session;
 pub mod settings;
+pub mod shell_path;
 pub mod sources_convert;
 pub mod spawner;
 pub mod status;

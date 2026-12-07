@@ -179,7 +179,8 @@ pub fn sandbox_dir() -> PathBuf {
     crate::app_paths::local_root().join("agent-sandbox")
 }
 
-/// Apply cwd (created if missing), stripped env and CREATE_NO_WINDOW.
+/// Apply cwd (created if missing), stripped env, the search PATH (macOS) and
+/// CREATE_NO_WINDOW.
 pub fn configure_command(cmd: &mut std::process::Command, sandbox: &Path) {
     configure_command_with(cmd, sandbox, true);
 }
@@ -191,6 +192,14 @@ pub fn configure_command_with(cmd: &mut std::process::Command, sandbox: &Path, s
         log::warn!("cli_agent: cannot create sandbox dir {}: {e}", sandbox.display());
     }
     cmd.current_dir(sandbox);
+    // macOS: a script `claude` (an npm shim needs `node`) or a wrapper that runs
+    // the real one from PATH must see the same folders it was found in.
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(path) = super::shell_path::search_path() {
+            cmd.env("PATH", path);
+        }
+    }
     if strip_provider_env {
         for key in STRIPPED_ENV {
             cmd.env_remove(key);
