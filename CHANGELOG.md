@@ -1,3 +1,21 @@
+# [3.7.0](https://github.com/naxhq/NexQ/compare/v3.6.0...v3.7.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **meeting:** hover help on workspace items, reasons for disabled menu items, and plain groups ([8efa32c](https://github.com/naxhq/NexQ/commit/8efa32c8284239bf58104fc1afc10f6f0ad1331c))
+* **meeting:** the meeting actions sit beside the title and drop below it only when the header runs out of room ([8f7f619](https://github.com/naxhq/NexQ/commit/8f7f6196baecc42e002a07da0ef3f7665bcac1a1))
+* **speakers:** the Speakers tab follows a finished or undone Recognize run, renaming a speaker back to its person relinks it, and the Transcript tab offers Find this voice ([3a8cf3e](https://github.com/naxhq/NexQ/commit/3a8cf3eace256cf321c3b02984b8baa88737ff69))
+* **speakers:** Undo only takes back this run's own people, and a stop while listening to the microphone writes nothing ([a82ee29](https://github.com/naxhq/NexQ/commit/a82ee29644711c3f0f211986a042b16f998118c5))
+* **ui:** menus open upward when the room below is short, Keep out of AI reads as a toggle, and the speaker model message names Speakers & People ([cc45c90](https://github.com/naxhq/NexQ/commit/cc45c9033259eb9268cca9f47ac254fc941658e1))
+
+
+### Features
+
+* **meeting:** grouped action row for a past meeting, and icons and sections in menus ([13064e7](https://github.com/naxhq/NexQ/commit/13064e7881bb04e93f969baf1e2b9d9a6705405b))
+* **speakers:** Recognize people learns the speakers you named, and your own voice ([1f287e0](https://github.com/naxhq/NexQ/commit/1f287e0f72138ba79b7bf7f03071b69b8aa0313c))
+* **ui:** the launcher draws its own title bar on every OS ([1bc4615](https://github.com/naxhq/NexQ/commit/1bc461589a0dc053e7b42af3e0bbff8395345dba))
+* **window:** a pin keeps NexQ on top of other apps, next to Hide from screen share ([054b294](https://github.com/naxhq/NexQ/commit/054b294c8279b0bfac39bb3814dc956cbb0a8516))
 # [3.6.0](https://github.com/naxhq/NexQ/compare/v3.5.0...v3.6.0) (2026-12-05)
 
 
