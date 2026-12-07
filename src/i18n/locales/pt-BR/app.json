@@ -294,22 +294,12 @@
     "imported": "Reunião adicionada: \"{{title}}\"",
     "speakersFound": "Falantes encontrados em \"{{title}}\". A transcrição anterior fica em Versões.",
     "speakersFoundKept": "Falantes encontrados em \"{{title}}\". A nova transcrição está em Versões, dentro da reunião.",
-    "recognizedResult": "\"{{title}}\": {{result}}",
-    "recognizedNew": "Aprendido: {{names}} (novo).",
-    "recognizedUpdated": "Atualizado: {{names}}.",
-    "recognizedKnown": "Já atualizado: {{names}}.",
-    "recognizedMatched": "Reconhecido: {{names}}.",
-    "recognizedSuggested": "Possível correspondência: {{names}}. Veja a aba Falantes.",
-    "recognizedAmbiguous": "Não está claro a quem {{names}} se refere. Escolha na aba Falantes.",
-    "recognizedFewWords": "Alguns falantes que você nomeou têm fala insuficiente para aprender com eles.",
-    "recognizedNoSpeech": "Nada aprendido em \"{{title}}\": os falantes que você nomeou têm fala insuficiente para aprender com eles.",
-    "recognizedNothing": "Nada aprendido em \"{{title}}\": nenhum falante tem nome ainda e nenhuma voz correspondeu a alguém que você conhece.",
-    "yourVoice": "sua voz",
-    "undo": "Desfazer",
     "recognizedUndone": "O que Reconhecer pessoas adicionou foi desfeito.",
     "recognizedNothingToUndo": "Não há mais nada para desfazer.",
     "recognizedUndoFailed": "Não foi possível desfazer.",
-    "viewPeople": "Ver pessoas"
+    "recognizeReady": "Reconhecer pessoas terminou em “{{title}}”. Confira quem falou.",
+    "recognizeNothing": "Nada para conferir em “{{title}}”.",
+    "review": "Revisar"
   },
   "callLog": {
     "stalled": "Ainda sem resposta"

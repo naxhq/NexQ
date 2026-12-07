@@ -6,7 +6,7 @@ import { messageOf } from "../../lib/plainError";
 import type { PersonCandidate } from "../../lib/types";
 import { useJobStore } from "../../stores/jobStore";
 import { showToast } from "../../stores/toastStore";
-import { speakersReason } from "./FindSpeakers";
+import { speakersReason } from "../../lib/recognizePeople";
 import type { LearnPrompt } from "./LearnVoicePrompt";
 
 /** "Remember Jill's voice?" or "Update Jill's voice with this meeting?": the questions a rename can ask. */

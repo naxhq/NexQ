@@ -97,10 +97,10 @@ export function ModalLayer({
 }
 
 export interface DialogProps extends LayerProps {
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
-const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl" } as const;
+const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl", xl: "max-w-4xl" } as const;
 
 /** A modal dialog: focus moves in and is trapped, Escape closes, focus returns to what opened it. */
 export function Dialog({ size = "md", ...rest }: DialogProps) {

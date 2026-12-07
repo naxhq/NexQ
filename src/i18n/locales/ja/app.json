@@ -282,22 +282,12 @@
     "imported": "「{{title}}」を会議として追加しました",
     "speakersFound": "「{{title}}」で話者が見つかりました。以前の文字起こしは「バージョン」に残ります。",
     "speakersFoundKept": "「{{title}}」で話者が見つかりました。新しい文字起こしは会議の「バージョン」にあります。",
-    "recognizedResult": "「{{title}}」: {{result}}",
-    "recognizedNew": "{{names}}を新しく学習しました。",
-    "recognizedUpdated": "{{names}}を更新しました。",
-    "recognizedKnown": "{{names}}はすでに最新です。",
-    "recognizedMatched": "{{names}}を認識しました。",
-    "recognizedSuggested": "一致の可能性: {{names}}。「話者」タブで確認してください。",
-    "recognizedAmbiguous": "{{names}}がどの人か判断できません。「話者」タブで選んでください。",
-    "recognizedFewWords": "名前を付けた話者の一部は、学習するには発話が短すぎます。",
-    "recognizedNoSpeech": "「{{title}}」では何も学習しませんでした。名前を付けた話者の発話が短すぎます。",
-    "recognizedNothing": "「{{title}}」では何も学習しませんでした。名前の付いた話者がまだおらず、知っている人に一致する声もありませんでした。",
-    "yourVoice": "あなたの声",
-    "undo": "元に戻す",
     "recognizedUndone": "「人を認識」が追加した内容を元に戻しました。",
     "recognizedNothingToUndo": "元に戻す内容はもうありません。",
     "recognizedUndoFailed": "元に戻せませんでした。",
-    "viewPeople": "人を表示"
+    "recognizeReady": "「{{title}}」の「人を認識」が完了しました。誰が話したか確認してください。",
+    "recognizeNothing": "「{{title}}」に確認する項目はありません。",
+    "review": "確認"
   },
   "callLog": {
     "stalled": "まだ応答がありません"

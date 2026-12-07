@@ -42,7 +42,7 @@
       "addFavorite": "Merkt dieses Meeting als Favorit vor, damit Sie es schnell wiederfinden.",
       "removeFavorite": "Entfernt dieses Meeting aus Ihren Favoriten. Das Meeting selbst bleibt erhalten.",
       "keepOutOfAiLive": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist.",
-      "recognizePeople": "Ermittelt auf diesem PC die Stimme jedes Sprechers und ordnet sie den Personen zu, die Sie benannt haben. Von Ihnen benannte Sprecher behalten ihre Namen.",
+      "recognizePeople": "Vergleicht jede Stimme in diesem Meeting mit den Personen, die Sie benannt haben. Es läuft mit einem lokalen Stimmmodell auf diesem PC, nichts wird irgendwohin gesendet. Hat das Meeting noch keine Sprecher, unterscheidet NexQ die Stimmen zuerst. Sie prüfen, wer wer ist, bevor etwas gespeichert wird.",
       "recognizePeopleOff": "Schalten Sie zuerst in den Einstellungen „Von mir benannte Personen erkennen“ ein. Nutzen Sie dafür „Einstellungen öffnen“ in diesem Menü.",
       "recognizePeopleLive": "Verfügbar, wenn das Meeting beendet ist.",
       "openSettings": "Öffnet die Einstellungen, in denen Sie „Von mir benannte Personen erkennen“ einschalten können."
