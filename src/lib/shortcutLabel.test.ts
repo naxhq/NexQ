@@ -23,6 +23,8 @@ describe("acceleratorFromEvent", () => {
     expect(acceleratorFromEvent(press({ ctrlKey: true, shiftKey: true, key: "H" }), false)).toBe("CmdOrCtrl+Shift+H");
     expect(acceleratorFromEvent(press({ metaKey: true }), false)).toBe("Super+H");
     expect(acceleratorFromEvent(press({ ctrlKey: true, code: "Digit7", key: "7" }), false)).toBe("CmdOrCtrl+7");
+    // The Settings key is Ctrl+, : it can be recorded again.
+    expect(acceleratorFromEvent(press({ ctrlKey: true, code: "Comma", key: "," }), false)).toBe("CmdOrCtrl+,");
     expect(acceleratorFromEvent(press({ ctrlKey: true, shiftKey: true, code: "Space", key: " " }), false)).toBe("CmdOrCtrl+Shift+Space");
   });
 
@@ -42,12 +44,15 @@ describe("acceleratorFromEvent", () => {
 describe("reserved shortcuts", () => {
   it("matches equivalent spellings on each platform", () => {
     expect(normalizeAccelerator("shift+ctrl+h", false)).toBe("CmdOrCtrl+Shift+H");
-    expect(reservedShortcutAction("Ctrl+M", false)).toBe("Start / end meeting");
-    expect(reservedShortcutAction("CommandOrControl+B", true)).toBe("Switch between overlay and dashboard");
-    expect(reservedShortcutAction("Cmd+M", true)).toBe("Start / end meeting");
-    // Control+M on a Mac is not Command+M.
-    expect(reservedShortcutAction("Ctrl+M", true)).toBeNull();
+    expect(reservedShortcutAction("CommandOrControl+Shift+D", true)).toBe("Demo mode");
+    // Control+Shift+D on a Mac is not Command+Shift+D.
+    expect(reservedShortcutAction("Ctrl+Shift+D", true)).toBeNull();
+    // The keys a person can change are no longer built in: Ctrl+M is checked against their bindings (shortcuts.test.ts).
+    expect(reservedShortcutAction("Ctrl+M", false)).toBeNull();
     expect(reservedShortcutAction("CmdOrCtrl+Shift+H", false)).toBeNull();
+    // The workspace keys and the dev log can be changed now, so they are bindings too.
+    expect(reservedShortcutAction("Ctrl+Shift+O", false)).toBeNull();
+    expect(reservedShortcutAction("Ctrl+Shift+L", false)).toBeNull();
   });
 });
 

@@ -1,6 +1,22 @@
 import { create } from "zustand";
 import { load, Store } from "@tauri-apps/plugin-store";
 import { DEFAULT_HOTKEYS, migrateSavedHotkeys, sanitizeHotkeys } from "../lib/hotkeys";
+import {
+  DEFAULT_APP_SHORTCUTS,
+  DEFAULT_ASSIST_SHORTCUT,
+  DEFAULT_CAPTURE_SHORTCUT,
+  DEFAULT_STEALTH_SHORTCUT,
+  defaultBindings,
+  normalizeAppShortcuts,
+  normalizeGlobalKey,
+  normalizeGlobalOff,
+  reconcileBindings,
+  withBinding,
+  type AppShortcuts,
+  type GlobalActionId,
+  type ShortcutBindings,
+  type ShortcutId,
+} from "../lib/shortcuts";
 import { DEFAULT_MEETING_DETECTION, normalizeMeetingDetection } from "../lib/meetingApps";
 import type {
   ThemeMode,
@@ -314,12 +330,13 @@ async function pushProxy(config: ProxyConfig): Promise<string | null> {
   }
 }
 
-/** Default global shortcut for stealth mode (Cmd on macOS, Ctrl elsewhere). */
-export const DEFAULT_STEALTH_SHORTCUT = "CmdOrCtrl+Shift+H";
-/** Assist from any app during a meeting (Space only works in the overlay). */
-export const DEFAULT_ASSIST_SHORTCUT = "CmdOrCtrl+Shift+Space";
-/** Capture the screen under the mouse into the Ask box (Claude subscription, during a meeting). */
-export const DEFAULT_CAPTURE_SHORTCUT = "CmdOrCtrl+Shift+S";
+// The defaults live with the rest of the shortcut table (lib/shortcuts.ts).
+export { DEFAULT_STEALTH_SHORTCUT, DEFAULT_ASSIST_SHORTCUT, DEFAULT_CAPTURE_SHORTCUT };
+
+/** The shortcut settings of a config state, as one set of bindings. */
+export function shortcutBindingsOf(s: Pick<ConfigState, "hotkeys" | "appShortcuts" | "stealthShortcut" | "assistShortcut" | "captureShortcut">): ShortcutBindings {
+  return { hotkeys: s.hotkeys, app: s.appShortcuts, stealth: s.stealthShortcut, assist: s.assistShortcut, capture: s.captureShortcut };
+}
 
 export async function persistValue(key: string, value: unknown): Promise<void> {
   try {
@@ -595,8 +612,13 @@ interface ConfigState {
    * See lib/keepOnTop.ts.
    */
   keepOnTop?: boolean;
-  /** Fixed system-wide shortcuts (Ctrl+M, Ctrl+B, Ctrl+,) the person turned off, as accelerators. */
-  globalShortcutsOff: string[];
+  /** System-wide shortcuts the person turned off (their key goes back to other apps), by action id. */
+  globalShortcutsOff: GlobalActionId[];
+  /**
+   * Start/end meeting, switch overlay/dashboard, open settings and the overlay's single keys. Saved with
+   * every entry; a config from before they could be changed has none and gets the original keys.
+   */
+  appShortcuts: AppShortcuts;
   assistShortcut: string;
   /** Global shortcut that captures the screen under the pointer into Ask. */
   captureShortcut: string;
@@ -746,8 +768,12 @@ interface ConfigState {
   setStealthShortcut: (shortcut: string) => void;
   /** Turn "Keep NexQ on top" on or off: saved, then applied to the windows. */
   setKeepOnTop: (enabled: boolean) => void;
-  /** Turn one fixed system-wide shortcut on or off (persisted, every window follows). */
-  setGlobalShortcutOn: (shortcut: string, on: boolean) => void;
+  /** Turn one system-wide shortcut on or off (persisted, every window follows). */
+  setGlobalShortcutOn: (id: GlobalActionId, on: boolean) => void;
+  /** Give one action a new key (any kind; the caller has checked it for clashes). */
+  setShortcut: (id: ShortcutId, key: string) => void;
+  /** Every shortcut back to its original key (the on/off switches stay as they are). */
+  resetShortcuts: () => void;
   setAssistShortcut: (shortcut: string) => void;
   setCaptureShortcut: (shortcut: string) => void;
   /** Replace the meeting detection settings (persisted + pushed to the backend). */
@@ -860,6 +886,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   stealthMode: false,
   stealthShortcut: DEFAULT_STEALTH_SHORTCUT,
   globalShortcutsOff: [],
+  appShortcuts: { ...DEFAULT_APP_SHORTCUTS },
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
@@ -1466,11 +1493,31 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     persistValue("keepOnTop", enabled);
     pushKeepOnTop(enabled);
   },
-  setGlobalShortcutOn: (shortcut, on) => {
-    const off = get().globalShortcutsOff.filter((k) => k !== shortcut);
-    if (!on) off.push(shortcut);
+  setGlobalShortcutOn: (id, on) => {
+    const off = get().globalShortcutsOff.filter((k) => k !== id);
+    if (!on) off.push(id);
     set({ globalShortcutsOff: off });
     persistValue("globalShortcutsOff", off);
+  },
+  setShortcut: (id, key) => {
+    const before = shortcutBindingsOf(get());
+    const next = withBinding(before, id, key);
+    if (next.stealth !== before.stealth) get().setStealthShortcut(next.stealth);
+    else if (next.assist !== before.assist) get().setAssistShortcut(next.assist);
+    else if (next.capture !== before.capture) get().setCaptureShortcut(next.capture);
+    else if (next.app !== before.app) {
+      set({ appShortcuts: next.app });
+      persistValue("appShortcuts", next.app);
+    } else if (next.hotkeys !== before.hotkeys) get().setHotkeys(next.hotkeys);
+  },
+  resetShortcuts: () => {
+    const defaults = defaultBindings();
+    get().setStealthShortcut(defaults.stealth);
+    get().setAssistShortcut(defaults.assist);
+    get().setCaptureShortcut(defaults.capture);
+    set({ appShortcuts: defaults.app });
+    persistValue("appShortcuts", defaults.app);
+    get().setHotkeys(defaults.hotkeys);
   },
   setAssistShortcut: (shortcut) => {
     set({ assistShortcut: shortcut });
@@ -1547,9 +1594,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const savedHotkeys = await store.get<unknown>("hotkeys");
       // Older versions saved bindings nothing read (Ctrl+1..5 after a Reset): fix them here.
       const hotkeys = migrateSavedHotkeys(savedHotkeys);
-      if (savedHotkeys != null && JSON.stringify(savedHotkeys) !== JSON.stringify(hotkeys)) {
-        persistValue("hotkeys", hotkeys);
-      }
       const activeWhisperModel = await store.get<string | null>("activeWhisperModel");
       const whisperDualPass = await store.get<WhisperDualPassConfig>("whisperDualPass");
       const contextStrategy = await store.get<ContextStrategy>("contextStrategy");
@@ -1599,9 +1643,30 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const trayAutoDetectMeeting = await store.get<boolean>("trayAutoDetectMeeting");
       const trayStealthEnabled = await store.get<boolean>("trayStealthEnabled");
       const stealthShortcut = await store.get<string>("stealthShortcut");
-      const globalShortcutsOff = await store.get<string[]>("globalShortcutsOff");
+      const savedGlobalShortcutsOff = await store.get<unknown>("globalShortcutsOff");
+      const savedAppShortcuts = await store.get<unknown>("appShortcuts");
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
+      // Every shortcut together: an old config has no appShortcuts (it gets today's keys), and keys that
+      // clash with each other are settled once here (the first to claim a key keeps it).
+      const loadedBindings = reconcileBindings({
+        hotkeys,
+        app: normalizeAppShortcuts(savedAppShortcuts),
+        stealth: normalizeGlobalKey(stealthShortcut, DEFAULT_STEALTH_SHORTCUT),
+        assist: normalizeGlobalKey(assistShortcut, DEFAULT_ASSIST_SHORTCUT),
+        capture: normalizeGlobalKey(captureShortcut, DEFAULT_CAPTURE_SHORTCUT),
+      });
+      const globalShortcutsOff = normalizeGlobalOff(savedGlobalShortcutsOff);
+      const saveIfChanged = (key: string, saved: unknown, value: unknown) => {
+        if (saved != null && JSON.stringify(saved) !== JSON.stringify(value)) persistValue(key, value);
+      };
+      saveIfChanged("hotkeys", savedHotkeys, loadedBindings.hotkeys);
+      saveIfChanged("appShortcuts", savedAppShortcuts, loadedBindings.app);
+      saveIfChanged("stealthShortcut", stealthShortcut, loadedBindings.stealth);
+      saveIfChanged("assistShortcut", assistShortcut, loadedBindings.assist);
+      saveIfChanged("captureShortcut", captureShortcut, loadedBindings.capture);
+      // Turned-off keys used to be saved by accelerator ("CmdOrCtrl+B"): saved by action id now.
+      saveIfChanged("globalShortcutsOff", savedGlobalShortcutsOff, globalShortcutsOff);
       const stealthMode = await store.get<boolean>("stealthMode");
       // A config saved before "Keep NexQ on top" has no key: that keeps today's behaviour (meeting window only).
       const keepOnTop = await store.get<boolean>("keepOnTop");
@@ -1790,7 +1855,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(startOnLogin != null && { startOnLogin }),
         ...(dataDirectory != null && { dataDirectory }),
         ...(firstRunCompleted != null && { firstRunCompleted }),
-        hotkeys,
+        hotkeys: loadedBindings.hotkeys,
+        appShortcuts: loadedBindings.app,
+        stealthShortcut: loadedBindings.stealth,
+        assistShortcut: loadedBindings.assist,
+        captureShortcut: loadedBindings.capture,
+        globalShortcutsOff,
         ...(activeWhisperModel !== undefined && { activeWhisperModel }),
         ...(activeModelPerEngine != null && { activeModelPerEngine }),
         ...(whisperDualPass != null && { whisperDualPass }),
@@ -1842,10 +1912,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(trayStartMinimized != null && { trayStartMinimized }),
         ...(trayAutoDetectMeeting != null && { trayAutoDetectMeeting }),
         ...(trayStealthEnabled != null && { trayStealthEnabled }),
-        ...(stealthShortcut != null && { stealthShortcut }),
-        ...(Array.isArray(globalShortcutsOff) && { globalShortcutsOff }),
-        ...(assistShortcut != null && { assistShortcut }),
-        ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
         ...(typeof keepOnTop === "boolean" && { keepOnTop }),
         meetingDetection,
@@ -1998,19 +2064,22 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (val != null) set({ stealthMode: val });
       });
       store.onKeyChange<string>("stealthShortcut", (val) => {
-        if (val != null) set({ stealthShortcut: val });
+        if (val != null) set({ stealthShortcut: normalizeGlobalKey(val, DEFAULT_STEALTH_SHORTCUT) });
       });
       store.onKeyChange<boolean>("keepOnTop", (val) => {
         if (typeof val === "boolean") set({ keepOnTop: val });
       });
-      store.onKeyChange<string[]>("globalShortcutsOff", (val) => {
-        if (Array.isArray(val)) set({ globalShortcutsOff: val });
+      store.onKeyChange<unknown>("globalShortcutsOff", (val) => {
+        if (Array.isArray(val)) set({ globalShortcutsOff: normalizeGlobalOff(val) });
+      });
+      store.onKeyChange<unknown>("appShortcuts", (val) => {
+        if (val != null) set({ appShortcuts: normalizeAppShortcuts(val) });
       });
       store.onKeyChange<string>("assistShortcut", (val) => {
-        if (val != null) set({ assistShortcut: val });
+        if (val != null) set({ assistShortcut: normalizeGlobalKey(val, DEFAULT_ASSIST_SHORTCUT) });
       });
       store.onKeyChange<string>("captureShortcut", (val) => {
-        if (val != null) set({ captureShortcut: val });
+        if (val != null) set({ captureShortcut: normalizeGlobalKey(val, DEFAULT_CAPTURE_SHORTCUT) });
       });
       store.onKeyChange<MeetingDetectionConfig>("meetingDetection", (val) => {
         if (val != null) set({ meetingDetection: normalizeMeetingDetection(val) });

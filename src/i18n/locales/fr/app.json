@@ -238,7 +238,7 @@
     "stealthOn": "Masqué lors du partage d'écran",
     "stealthOff": "Visible dans le partage d'écran",
     "stealthFailed": "Impossible de changer la visibilité dans le partage d'écran : {{error}}",
-    "captureKeyTaken": "{{key}} est utilisé par une autre application, donc Capturer l'écran dans Demander est désactivé. Choisissez une autre touche dans Paramètres > Général."
+    "keyTaken": "{{key}} est utilisé par une autre application, donc « {{action}} » est désactivé. Choisissez une autre touche dans Paramètres > Raccourcis clavier."
   },
   "modelDownload": {
     "unknownError": "Erreur inconnue",
@@ -429,10 +429,6 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "Démarrer / terminer la réunion",
-    "switchView": "Basculer entre l'overlay et le tableau de bord",
-    "openSettings": "Ouvrir les paramètres",
-    "devLog": "Journal de développement",
     "demoMode": "Mode démo"
   },
   "requestJson": {
@@ -441,7 +437,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "Cette touche ne peut pas être utilisée",
-    "keyOf": "Touche pour {{action}}",
     "names": {
       "mode_assist": "Aider",
       "mode_say": "Dire",
@@ -449,20 +444,22 @@
       "mode_followup": "Suivi",
       "mode_recap": "Récapitulatif",
       "mode_ask": "Demander",
+      "startEnd": "Démarrer / terminer la réunion",
+      "switchView": "Basculer entre l'overlay et le tableau de bord",
+      "settings": "Ouvrir les paramètres",
+      "assistAnyApp": "Aider depuis n'importe quelle application",
+      "capture": "Capturer l'écran dans Demander",
+      "stealth": "Masquer lors du partage d'écran",
       "bookmark": "Ajouter un signet",
       "stats": "Statistiques des intervenants",
       "bookmarks": "Panneau des signets",
       "mute": "Couper le son",
       "notes": "Mettre à jour les notes maintenant",
-      "closePanels": "Fermer les panneaux ouverts"
-    },
-    "where": {
-      "bookmark": "overlay, en réunion",
-      "stats": "overlay, en réunion",
-      "bookmarks": "overlay, en réunion",
-      "mute": "overlay, en réunion",
-      "notes": "fenêtre de réunion",
-      "closePanels": "overlay"
+      "closePanels": "Fermer les panneaux ouverts",
+      "workspaceSwitcher": "Changer d'espace de travail",
+      "workspaceCreate": "Nouvel espace de travail",
+      "workspaceLibrary": "Afficher la Bibliothèque",
+      "devLog": "Journal de développement"
     },
     "editing": {
       "copy": "Copier",

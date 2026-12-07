@@ -233,7 +233,7 @@
     "stealthOn": "Hidden from screen share",
     "stealthOff": "Visible in screen share",
     "stealthFailed": "Couldn't change screen-share visibility: {{error}}",
-    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General."
+    "keyTaken": "{{key}} is in use by another app, so \"{{action}}\" is off. Choose another key in Settings > Hotkeys."
   },
   "modelDownload": {
     "unknownError": "Unknown error",
@@ -419,10 +419,6 @@
     }
   },
   "reservedShortcuts": {
-    "startEnd": "Start / end meeting",
-    "switchView": "Switch between overlay and dashboard",
-    "openSettings": "Open settings",
-    "devLog": "Dev log",
     "demoMode": "Demo mode"
   },
   "requestJson": {
@@ -431,7 +427,6 @@
   },
   "hotkeys": {
     "keyCantBeUsed": "That key can't be used",
-    "keyOf": "{{action}} key",
     "names": {
       "mode_assist": "Assist",
       "mode_say": "What to Say",
@@ -439,20 +434,22 @@
       "mode_followup": "Follow-Up",
       "mode_recap": "Recap",
       "mode_ask": "Ask Question",
+      "startEnd": "Start / end meeting",
+      "switchView": "Switch between overlay and dashboard",
+      "settings": "Open settings",
+      "assistAnyApp": "Assist from any app",
+      "capture": "Capture screen into Ask",
+      "stealth": "Hide from screen share",
       "bookmark": "Add bookmark",
       "stats": "Speaker stats",
       "bookmarks": "Bookmarks panel",
       "mute": "Mute",
       "notes": "Update notes now",
-      "closePanels": "Close open panels"
-    },
-    "where": {
-      "bookmark": "overlay, in a meeting",
-      "stats": "overlay, in a meeting",
-      "bookmarks": "overlay, in a meeting",
-      "mute": "overlay, in a meeting",
-      "notes": "meeting window",
-      "closePanels": "overlay"
+      "closePanels": "Close open panels",
+      "workspaceSwitcher": "Switch workspace",
+      "workspaceCreate": "New workspace",
+      "workspaceLibrary": "Show the Library",
+      "devLog": "Dev log"
     },
     "editing": {
       "copy": "Copy",

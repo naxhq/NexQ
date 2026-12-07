@@ -1,56 +1,97 @@
 {
-  "shortcut": {
-    "reset": "Redefinir",
-    "pressKeys": "Pressione as teclas…",
-    "recordingLabel": "Pressione o novo atalho ou Esc para cancelar",
-    "changeLabel": "Alterar atalho, atualmente {{keys}}",
-    "alreadyUsed": "{{keys}} já é usado por \"{{action}}\"",
-    "set": "Atalho definido como {{keys}}"
-  },
   "hotkeys": {
-    "title": "Atalhos de teclado",
-    "description": "Estas teclas executam as ações de IA durante uma reunião enquanto uma janela do NexQ está em foco. Clique em uma tecla e pressione a nova. Esc cancela.",
+    "search": {
+      "placeholder": "Buscar por ação ou tecla",
+      "aria": "Buscar atalhos",
+      "help": "Digite parte do nome de uma ação ou de uma tecla, como \"marcador\" ou \"ctrl+m\", para filtrar a lista."
+    },
+    "empty": {
+      "title": "Nenhum atalho corresponde a \"{{query}}\"",
+      "body": "Tente o nome de uma ação, como marcador, ou uma tecla, como Ctrl+M.",
+      "clear": "Limpar a busca"
+    },
     "reset": {
-      "label": "Redefinir para os padrões",
-      "aria": "Redefinir todos os atalhos para os padrões",
-      "help": "Devolve as seis teclas de ação às teclas originais. Os atalhos em Geral não são alterados."
+      "all": "Redefinir tudo",
+      "allAria": "Redefinir todos os atalhos para os padrões",
+      "allHelp": "Devolve cada atalho à sua tecla original. As chaves que devolvem uma tecla a outros aplicativos permanecem como estão.",
+      "row": "Redefinir {{action}} para {{keys}}"
+    },
+    "groups": {
+      "meetings": {
+        "title": "Reuniões",
+        "description": "Iniciar, encerrar e marcar uma reunião."
+      },
+      "windows": {
+        "title": "Janelas e visualização",
+        "description": "Alternar entre as janelas do NexQ e as configurações."
+      },
+      "ai": {
+        "title": "IA e Perguntar",
+        "description": "Executar uma ação de IA, a partir do NexQ ou de qualquer aplicativo."
+      },
+      "privacy": {
+        "title": "Privacidade",
+        "description": "Manter o NexQ fora do compartilhamento de tela."
+      },
+      "panels": {
+        "title": "Painéis da sobreposição",
+        "description": "Abrir e fechar painéis na sobreposição da reunião."
+      }
+    },
+    "scope": {
+      "anyApp": "Qualquer app",
+      "overlay": "Sobreposição",
+      "meetingWindow": "Janela da reunião",
+      "inApp": "No NexQ"
     },
     "badKey": "Essa tecla não pode ser usada. Tente uma letra, um número, Space, uma tecla F ou uma seta.",
+    "needsModifier": "Uma tecla para todos os aplicativos precisa de Ctrl, Alt, Cmd ou Win junto. Tente Ctrl+Shift e uma letra.",
+    "overlayKey": "Esta tecla age sozinha, então use uma letra ou um número, sem Ctrl, Alt ou Shift.",
     "alreadyUsed": "{{keys}} já é usado por \"{{action}}\"",
+    "osRefused": "{{keys}} já é usado por outro aplicativo. Tente outra tecla.",
     "nowIs": "{{action}} agora é {{keys}}",
     "resetDone": "Atalhos redefinidos para os padrões",
     "pressFor": "Pressione uma tecla para {{action}}. Esc cancela.",
     "pressKey": "Pressione uma tecla…",
     "changeFor": "Alterar o atalho de {{action}}, atualmente {{keys}}",
     "cancel": "Cancelar",
-    "footer": "As alterações são salvas automaticamente. As teclas de ação não disparam enquanto você digita em uma caixa de texto. Uma tecla marcada como \"qualquer aplicativo\" é tirada dos outros aplicativos enquanto o NexQ está em execução. Desative-a para devolvê-la.",
-    "names": {
-      "mode_assist": "Ajudar",
-      "mode_say": "Dizer",
-      "mode_shorten": "Encurtar",
-      "mode_followup": "Acompanhamento",
-      "mode_recap": "Recapitulação",
-      "mode_ask": "Perguntar",
-      "assistAnyApp": "Ajuda de qualquer aplicativo",
-      "capture": "Capturar a tela para Perguntar",
-      "stealth": "Ocultar no compartilhamento de tela",
-      "settings": "Abrir configurações",
-      "bookmark": "Adicionar marcador",
-      "stats": "Estatísticas de falantes",
-      "bookmarks": "Painel de marcadores",
-      "mute": "Silenciar",
-      "notes": "Atualizar notas agora",
-      "closePanels": "Fechar painéis abertos"
+    "switchAria": "{{action}}: funciona em todos os aplicativos",
+    "locked": "O NexQ reserva esta tecla, por isso ela não pode ser alterada.",
+    "lockedAria": "{{action}}: {{keys}}, fixa",
+    "link": {
+      "change": "Alterar em Atalhos",
+      "aria": "Alterar {{action}} em Atalhos, atualmente {{keys}}",
+      "stealthLabel": "Atalho para ocultar no compartilhamento de tela"
     },
-    "where": {
-      "bookmark": "sobreposição, em uma reunião",
-      "stats": "sobreposição, em uma reunião",
-      "bookmarks": "sobreposição, em uma reunião",
-      "mute": "sobreposição, em uma reunião",
-      "notes": "janela da reunião",
-      "closePanels": "sobreposição"
+    "capture": {
+      "noImages": "Desativado: esta IA não consegue ler imagens. Use o Claude (assinatura) ou o OpenCode."
     },
+    "footer": "As alterações são salvas na hora. As teclas do NexQ e da sobreposição não agem enquanto você digita em uma caixa de texto. Uma tecla marcada como \"Qualquer app\" é tomada de todos os outros aplicativos enquanto o NexQ está aberto: desative a chave dela para devolvê-la. Se outro aplicativo já usa uma tecla, o NexQ avisa.",
     "actions": {
+      "startEnd": {
+        "description": "Iniciar uma reunião ou encerrar a que está em andamento.",
+        "help": "Inicia uma reunião, ou encerra a que está em andamento, de qualquer aplicativo. Se você desativar, {{keys}} volta para os outros aplicativos."
+      },
+      "bookmark": {
+        "description": "Marcar este momento da reunião.",
+        "help": "Marca este momento da reunião para você encontrá-lo depois."
+      },
+      "mute": {
+        "description": "Silenciar ou reativar seu microfone.",
+        "help": "Silencia ou reativa o seu microfone para o NexQ. As outras pessoas da chamada não são afetadas."
+      },
+      "notes": {
+        "description": "Atualizar as notas ao vivo agora.",
+        "help": "Pede às notas ao vivo que se atualizem agora em vez de esperar."
+      },
+      "switchView": {
+        "description": "Alternar entre a sobreposição e o painel.",
+        "help": "Alterna entre a pequena sobreposição da reunião e a janela completa. Se você desativar, {{keys}} volta para os outros aplicativos, como o Word, onde deixa o texto em negrito."
+      },
+      "settings": {
+        "description": "Abrir ou fechar as configurações.",
+        "help": "Abre esta tela de Configurações de qualquer lugar do NexQ. Se você desativar, {{keys}} volta para os outros aplicativos."
+      },
       "mode_assist": {
         "description": "Responder ao que acabou de ser dito.",
         "help": "Pede à IA a resposta que combina com a conversa neste momento. Funciona enquanto uma janela do NexQ está em foco."
@@ -74,33 +115,48 @@
       "mode_ask": {
         "description": "Digitar a sua própria pergunta.",
         "help": "Abre a caixa Perguntar para você digitar uma pergunta para a IA. Enter envia."
+      },
+      "assistAnyApp": {
+        "description": "Durante uma reunião, pede uma resposta sem mudar para o NexQ. Space só funciona na sobreposição.",
+        "help": "Pede uma resposta à IA enquanto outro aplicativo está na frente, para você nunca trocar de janela no meio da chamada."
+      },
+      "capture": {
+        "description": "Durante uma reunião, anexa à caixa Perguntar a tela em que o seu mouse está. Quem envia é você.",
+        "help": "Tira uma foto da tela em que o seu mouse está e a coloca na caixa Perguntar. Nada é enviado até você clicar em enviar."
+      },
+      "stealth": {
+        "description": "Mostrar ou ocultar o NexQ no compartilhamento de tela e nas gravações.",
+        "help": "A tecla que ativa e desativa Ocultar no compartilhamento de tela de qualquer aplicativo. Escolha uma que nenhum outro programa use."
+      },
+      "stats": {
+        "description": "Mostrar quem falou quanto.",
+        "help": "Mostra quem falou quanto até agora."
+      },
+      "bookmarks": {
+        "description": "Abrir sua lista de momentos marcados.",
+        "help": "Abre a lista dos momentos que você marcou."
+      },
+      "closePanels": {
+        "description": "Fechar todos os painéis abertos."
+      },
+      "workspaceSwitcher": {
+        "description": "Buscar entre os espaços de trabalho e abrir um.",
+        "help": "Abre uma caixa para encontrar um espaço de trabalho pelo nome e abri-lo, de qualquer lugar do launcher."
+      },
+      "workspaceCreate": {
+        "description": "Criar um novo espaço de trabalho.",
+        "help": "Cria um novo espaço de trabalho de qualquer lugar do launcher."
+      },
+      "workspaceLibrary": {
+        "description": "Mostrar ou ocultar a Biblioteca quando a janela é estreita demais para exibi-la ao lado do chat.",
+        "help": "Mostra ou oculta a Biblioteca quando a janela é estreita demais para mantê-la ao lado do chat."
+      },
+      "devLog": {
+        "description": "Mostrar ou ocultar o painel do log de desenvolvimento.",
+        "help": "Mostra ou oculta o painel do log de desenvolvimento em uma janela de reunião."
       }
     },
-    "other": {
-      "title": "Outros atalhos",
-      "description": "Estas teclas são definidas em outro lugar ou são fixas, então estão listadas só para consulta.",
-      "fixedHelp": "Uma tecla fixa que não pode ser alterada aqui.",
-      "assistAnyApp": "Ajuda de qualquer aplicativo (altere em Geral)",
-      "assistAnyAppHelp": "Pede uma resposta sem mudar para o NexQ. Altere em Geral, em Ocultar no compartilhamento de tela.",
-      "capture": "Capturar a tela para Perguntar (altere em Geral)",
-      "captureHelp": "Anexa à caixa Perguntar a tela em que o seu mouse está. Altere em Geral.",
-      "stealth": "Ocultar no compartilhamento de tela (altere em Geral)",
-      "stealthHelp": "Mostra ou oculta o NexQ no compartilhamento de tela e nas gravações, de qualquer aplicativo. Altere em Geral.",
-      "startEnd": "Iniciar / encerrar reunião (qualquer aplicativo)",
-      "startEndHelp": "Inicia uma reunião, ou encerra a que está em andamento, de qualquer aplicativo. Se você desativar, {{keys}} volta para os outros aplicativos.",
-      "switchView": "Alternar entre sobreposição e painel (qualquer aplicativo)",
-      "switchViewHelp": "Alterna entre a pequena sobreposição da reunião e a janela completa. Se você desativar, {{keys}} volta para os outros aplicativos, como o Word, onde deixa o texto em negrito.",
-      "settings": "Abrir configurações (qualquer aplicativo)",
-      "switchAria": "{{keys}} em todos os aplicativos",
-      "where": "{{action}} ({{where}})",
-      "bookmarkHelp": "Marca este momento da reunião para você encontrá-lo depois.",
-      "statsHelp": "Mostra quem falou quanto até agora.",
-      "bookmarksHelp": "Abre a lista dos momentos que você marcou.",
-      "muteHelp": "Silencia ou reativa o seu microfone para o NexQ. As outras pessoas da chamada não são afetadas.",
-      "notesHelp": "Pede às notas ao vivo que se atualizem agora em vez de esperar.",
-      "closePanelsHelp": "Fecha qualquer painel aberto e volta para a transcrição.",
-      "settingsHelp": "Abre esta tela de Configurações de qualquer lugar do NexQ. Se você desativar, {{keys}} volta para os outros aplicativos."
-    }
+    "chordModifier": "Esta tecla precisa de Ctrl, Alt ou Cmd pressionada junto, para não atrapalhar a digitação. Tente Ctrl+Shift e uma letra."
   },
   "retention": {
     "title": "Guardar gravações e transcrições",
@@ -141,11 +197,6 @@
     }
   },
   "stealth": {
-    "names": {
-      "assist": "Ajudar",
-      "capture": "Capturar a tela para Perguntar",
-      "stealth": "Ocultar no compartilhamento de tela"
-    },
     "toggleFailed": "Não foi possível alterar a visibilidade no compartilhamento de tela: {{error}}",
     "hide": {
       "label": "Ocultar no compartilhamento de tela",
@@ -157,22 +208,6 @@
       "label": "Manter o NexQ por cima",
       "description": "O NexQ fica acima dos seus outros apps, para você olhar outro app sem perder a janela da reunião. Desativado, outros apps podem cobrir o NexQ.",
       "help": "De fábrica, só a janela da reunião em andamento fica por cima. Se você desativar, nenhuma janela do NexQ fica; se ativar de novo, o painel também fica por cima."
-    },
-    "shortcut": {
-      "label": "Atalho",
-      "description": "Funciona em qualquer aplicativo. Também no menu da bandeja e na sobreposição da reunião.",
-      "help": "A tecla que ativa e desativa Ocultar no compartilhamento de tela de qualquer aplicativo. Escolha uma que nenhum outro programa use."
-    },
-    "assist": {
-      "label": "Ajuda de qualquer aplicativo",
-      "description": "Durante uma reunião, pede uma resposta sem mudar para o NexQ. Space só funciona na sobreposição.",
-      "help": "Pede uma resposta à IA enquanto outro aplicativo está na frente, para você nunca trocar de janela no meio da chamada."
-    },
-    "capture": {
-      "label": "Capturar a tela para Perguntar",
-      "description": "Durante uma reunião, anexa à caixa Perguntar a tela em que o seu mouse está. Quem envia é você.",
-      "noImages": "Desativado: esta IA não consegue ler imagens. Use o Claude (assinatura) ou o OpenCode.",
-      "help": "Tira uma foto da tela em que o seu mouse está e a coloca na caixa Perguntar. Nada é enviado até você clicar em enviar."
     }
   },
   "network": {
@@ -730,7 +765,7 @@
       "scenarios": "Escolha o tipo de reunião e edite as instruções dele.",
       "noise_presets": "Ajuste o NexQ à sala em que você está.",
       "confidence": "Marque as palavras de que a transcrição não tem certeza.",
-      "hotkeys": "Teclas que executam ações de IA durante uma reunião.",
+      "hotkeys": "Todos os atalhos de teclado em um só lugar: altere uma tecla, devolva uma tecla global ou busque.",
       "general": "Aparência, privacidade, armazenamento e comportamento do dia a dia.",
       "about": "Versão, atualizações e ajuda."
     }

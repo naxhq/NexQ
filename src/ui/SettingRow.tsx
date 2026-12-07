@@ -59,12 +59,12 @@ export function SettingRow({ label, description, help, disabledReason, disabled,
           <HelpTip label={label} {...help} className="ml-0.5" />
         </div>
         {description && (
-          <p id={`${id}-d`} className="ui-meta text-muted-foreground">
+          <p id={`${id}-d`} className="ui-meta max-w-[70ch] text-muted-foreground">
             {description}
           </p>
         )}
         {disabledReason && (
-          <p id={`${id}-r`} className="ui-meta mt-0.5 text-muted-foreground">
+          <p id={`${id}-r`} className="ui-meta mt-0.5 max-w-[70ch] text-muted-foreground">
             {disabledReason}
           </p>
         )}

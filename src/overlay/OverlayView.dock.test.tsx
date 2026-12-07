@@ -125,7 +125,7 @@ describe("the meeting window's dock", () => {
     expect(shown("stats")).toBe(false);
     key("k");
     expect(shown("bookmarks")).toBe(true);
-    key("L", { ctrlKey: true, shiftKey: true });
+    key("L", { ctrlKey: true, shiftKey: true, code: "KeyL" });
     expect(shown("devlog")).toBe(true);
     headerBtn("AI Call Log");
     expect(shown("calllog")).toBe(true);

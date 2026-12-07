@@ -1,6 +1,7 @@
 import { Mic, Keyboard, Rocket, ArrowRight, FileText, CheckCircle, Volume2 } from "lucide-react";
 import { useConfigStore } from "../../stores/configStore";
-import { RESERVED_SHORTCUTS, formatShortcut } from "../../lib/shortcutLabel";
+import { shortcutName } from "../../lib/shortcuts";
+import { useShortcutLabel } from "../../hooks/useShortcutLabel";
 import { STT_LABELS } from "../ServiceStatusBar";
 import { useSttSetupIssues } from "../../hooks/useSttSetupIssues";
 import { MODEL_ENGINES } from "../../lib/sttSetup";
@@ -20,20 +21,23 @@ interface ReadyStepProps {
 
 function useShortcuts(t: ReturnType<typeof useT>) {
   const hotkeys = useConfigStore((s) => s.hotkeys);
-  const assistShortcut = useConfigStore((s) => s.assistShortcut);
+  const assistKeys = useShortcutLabel("assistAnyApp");
+  const startEndKeys = useShortcutLabel("startEnd");
+  const switchViewKeys = useShortcutLabel("switchView");
+  const settingsKeys = useShortcutLabel("settings");
   const during = t("ready.shortcutList.during");
   const everywhere = t("ready.shortcutList.global");
   return [
     { id: "assist", keys: hotkeys.mode_assist, action: t("ready.shortcutList.assist"), context: during },
-    { id: "assistAnywhere", keys: formatShortcut(assistShortcut), action: t("ready.shortcutList.assistAnywhere"), context: during },
-    { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("ready.shortcutList.startEnd"), context: everywhere },
-    { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: RESERVED_SHORTCUTS["CmdOrCtrl+B"], context: everywhere },
+    { id: "assistAnywhere", keys: assistKeys, action: t("ready.shortcutList.assistAnywhere"), context: during },
+    { id: "startEnd", keys: startEndKeys, action: t("ready.shortcutList.startEnd"), context: everywhere },
+    { id: "switchView", keys: switchViewKeys, action: shortcutName("switchView"), context: everywhere },
     { id: "say", keys: hotkeys.mode_say, action: t("ready.shortcutList.say"), context: during },
     { id: "shorten", keys: hotkeys.mode_shorten, action: t("ready.shortcutList.shorten"), context: during },
     { id: "followUp", keys: hotkeys.mode_followup, action: t("ready.shortcutList.followUp"), context: during },
     { id: "recap", keys: hotkeys.mode_recap, action: t("ready.shortcutList.recap"), context: during },
     { id: "ask", keys: hotkeys.mode_ask, action: t("ready.shortcutList.ask"), context: during },
-    { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: t("ready.shortcutList.settings"), context: everywhere },
+    { id: "settings", keys: settingsKeys, action: t("ready.shortcutList.settings"), context: everywhere },
   ];
 }
 

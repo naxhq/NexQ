@@ -74,6 +74,7 @@ import { Kbd, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
+import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
@@ -151,7 +152,7 @@ export function OverlayView() {
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
-  // Panels opened on the fly (S, K, Ctrl+Shift+L, the header): Escape closes the last one.
+  // Panels opened on the fly (S, K, the dev log key, the header): Escape closes the last one.
   const openedRef = useRef<PanelId[]>(startup.opened);
   const rememberOpened = useCallback(() => {
     if (writable) useConfigStore.getState().setOverlayDockTransient([...openedRef.current]);
@@ -340,28 +341,32 @@ export function OverlayView() {
   const [headerRef, headerSize] = useElementSize<HTMLDivElement>();
   const compactHeader = headerSize.w > 0 && headerSize.w < COMPACT_HEADER_PX;
   const opacityPercent = Math.round(overlayOpacity * 100);
+  const statsKey = useShortcutLabel("stats");
+  const bookmarksKey = useShortcutLabel("bookmarks");
+  const devLogKey = useShortcutLabel("devLog");
   const moreItems: MenuItemSpec[] = [
     { id: "focus", label: focusTooltip(mode), onSelect: cycleLayout },
-    { id: "stats", label: t("header.menu.stats"), hint: <Kbd>S</Kbd>, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
-    { id: "bookmarks", label: t("header.menu.bookmarks"), hint: <Kbd>K</Kbd>, checked: bookmarksOpen, onSelect: () => togglePanel("bookmarks") },
+    { id: "stats", label: t("header.menu.stats"), hint: <Kbd>{statsKey}</Kbd>, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
+    { id: "bookmarks", label: t("header.menu.bookmarks"), hint: <Kbd>{bookmarksKey}</Kbd>, checked: bookmarksOpen, onSelect: () => togglePanel("bookmarks") },
     { id: "calllog", label: t("header.menu.callLog"), checked: logOpen, onSelect: () => togglePanel("calllog") },
-    { id: "devlog", label: t("header.menu.devLog"), hint: <Kbd>Ctrl+Shift+L</Kbd>, checked: devLogOpen, onSelect: () => togglePanel("devlog") },
+    { id: "devlog", label: t("header.menu.devLog"), hint: <Kbd>{devLogKey}</Kbd>, checked: devLogOpen, onSelect: () => togglePanel("devlog") },
     { id: "opacity", label: t("header.menu.transparency", { percent: opacityPercent }), separatorBefore: true, onSelect: cycleOpacity },
   ];
 
   // The header's names (they are also the buttons' accessible names) and their help.
   const muteYouLabel = mutedYou ? t("header.unmuteYou") : t("header.muteYou");
   const muteThemLabel = mutedThem ? t("header.unmuteThem") : t("header.muteThem");
-  const statsLabel = t("header.withKey", { name: t("header.stats"), key: "S" });
-  const bookmarksLabel = t("header.withKey", { name: t("header.bookmarks"), key: "K" });
-  const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: "Ctrl+Shift+L" });
+  const muteKey = useShortcutLabel("mute");
+  const statsLabel = t("header.withKey", { name: t("header.stats"), key: statsKey });
+  const bookmarksLabel = t("header.withKey", { name: t("header.bookmarks"), key: bookmarksKey });
+  const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: devLogKey });
   const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const stealthKeys = formatShortcut(stealthShortcut);
   const stealthAvailable = useStealthSupported();
   const stealthLabel = stealthMode
     ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
     : t("header.stealth.visibleAria", { shortcut: stealthKeys });
-  const backKeys = formatShortcut("CmdOrCtrl+B");
+  const backKeys = useShortcutLabel("switchView");
   const minimizeName = stealthHide
     ? isMacPlatform()
       ? t("header.minimize.menuBar")
@@ -472,7 +477,7 @@ export function OverlayView() {
 
         <div className="flex flex-wrap items-center justify-end gap-1">
           {/* Mute controls */}
-          <Tooltip content={<ActionTip name={muteYouLabel} shortcut="M" help={mutedYou ? t("header.help.unmuteYou") : t("header.help.muteYou")} />}>
+          <Tooltip content={<ActionTip name={muteYouLabel} shortcut={muteKey} help={mutedYou ? t("header.help.unmuteYou") : t("header.help.muteYou")} />}>
           <button
             onClick={toggleMuteYou}
             className={`rounded-lg p-2 transition-all duration-150 cursor-pointer ${
@@ -528,10 +533,10 @@ export function OverlayView() {
               )}
             />
           ) : (<>
-          <HeaderBtn icon={<BarChart3 className="h-3.5 w-3.5" />} active={statsOpen} onClick={() => togglePanel("stats")} label={statsLabel} tip={<ActionTip name={t("header.stats")} shortcut="S" help={t("header.help.stats")} />} />
-          <HeaderBtn icon={<Bookmark className="h-3.5 w-3.5" />} active={bookmarksOpen} onClick={() => togglePanel("bookmarks")} label={bookmarksLabel} tip={<ActionTip name={t("header.bookmarks")} shortcut="K" help={t("header.help.bookmarks")} />} />
+          <HeaderBtn icon={<BarChart3 className="h-3.5 w-3.5" />} active={statsOpen} onClick={() => togglePanel("stats")} label={statsLabel} tip={<ActionTip name={t("header.stats")} shortcut={statsKey} help={t("header.help.stats")} />} />
+          <HeaderBtn icon={<Bookmark className="h-3.5 w-3.5" />} active={bookmarksOpen} onClick={() => togglePanel("bookmarks")} label={bookmarksLabel} tip={<ActionTip name={t("header.bookmarks")} shortcut={bookmarksKey} help={t("header.help.bookmarks")} />} />
           <HeaderBtn icon={<Activity className="h-3.5 w-3.5" />} active={logOpen} onClick={() => togglePanel("calllog")} label={t("header.callLog")} tip={<ActionTip name={t("header.callLog")} help={t("header.help.callLog")} />} />
-          <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} label={devLogLabel} tip={<ActionTip name={t("header.devLog")} shortcut="Ctrl+Shift+L" help={t("header.help.devLog")} />} />
+          <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} label={devLogLabel} tip={<ActionTip name={t("header.devLog")} shortcut={devLogKey} help={t("header.help.devLog")} />} />
           </>)}
           {stealthAvailable && <HeaderBtn
             icon={stealthMode ? <ScreenShareOff className="h-3.5 w-3.5" /> : <ScreenShare className="h-3.5 w-3.5" />}

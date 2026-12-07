@@ -2,11 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_HOTKEYS,
   HOTKEY_ACTIONS,
-  OVERLAY_SINGLE_KEYS,
   canonicalHotkey,
-  hotkeyConflict,
   hotkeyFromEvent,
-  hotkeysAsTaken,
   isLegacyHotkeyConfig,
   matchesHotkey,
   migrateSavedHotkeys,
@@ -73,19 +70,6 @@ describe("hotkeys: recording and matching", () => {
   });
 });
 
-describe("hotkeys: conflicts", () => {
-  it("refuses another action's key, built-in shortcuts, overlay single keys and the General shortcuts", () => {
-    expect(hotkeyConflict("2", "mode_say", DEFAULT_HOTKEYS)).toBe("Shorten");
-    expect(hotkeyConflict("Ctrl+M", "mode_say", DEFAULT_HOTKEYS)).toBe("Start / end meeting");
-    expect(hotkeyConflict("B", "mode_say", DEFAULT_HOTKEYS)).toBe("Add bookmark");
-    expect(
-      hotkeyConflict("Ctrl+Shift+H", "mode_say", DEFAULT_HOTKEYS, { "CmdOrCtrl+Shift+H": "Hide from screen share" }),
-    ).toBe("Hide from screen share");
-    expect(hotkeyConflict("1", "mode_say", DEFAULT_HOTKEYS)).toBeNull();
-    expect(hotkeyConflict("Q", "mode_say", DEFAULT_HOTKEYS)).toBeNull();
-  });
-});
-
 describe("hotkeys: loading an old saved config", () => {
   it("nothing saved gives the defaults", () => {
     expect(sanitizeHotkeys(undefined)).toEqual(DEFAULT_HOTKEYS);
@@ -120,8 +104,7 @@ describe("hotkeys: loading an old saved config", () => {
 
   it("unreadable, reserved or clashing values fall back to the defaults", () => {
     expect(sanitizeHotkeys({ mode_say: 42 }).mode_say).toBe("1");
-    expect(sanitizeHotkeys({ mode_say: "Ctrl+M" }).mode_say).toBe("1");
-    expect(sanitizeHotkeys({ mode_say: "B" }).mode_say).toBe("1");
+    expect(sanitizeHotkeys({ mode_say: "Ctrl+Shift+D" }).mode_say).toBe("1");
     // Two actions on one key, and a default that would clash: start over.
     expect(sanitizeHotkeys({ mode_say: "2" })).toEqual(DEFAULT_HOTKEYS);
     expect(sanitizeHotkeys({ mode_say: "Q", mode_shorten: "Q" })).toEqual({ ...DEFAULT_HOTKEYS, mode_say: "Q" });
@@ -137,64 +120,15 @@ describe("hotkeys: loading an old saved config", () => {
     expect(canonicalHotkey("Tab")).toBeNull();
   });
 
-  it("the editing keys and the overlay single keys are never action keys", () => {
+  it("the editing keys are never action keys", () => {
     for (const k of ["Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+A", "Ctrl+Z", "Ctrl+Y"]) {
-      expect(hotkeyConflict(k, "mode_say", DEFAULT_HOTKEYS)).not.toBeNull();
       expect(sanitizeHotkeys({ mode_say: k }).mode_say).toBe("1");
     }
-    for (const k of OVERLAY_SINGLE_KEYS) {
-      expect(sanitizeHotkeys({ mode_say: k.key }).mode_say).toBe("1");
-    }
-    expect(hotkeyConflict("K", "mode_say", DEFAULT_HOTKEYS)).toBe("Bookmarks panel");
-  });
-});
-
-describe("hotkeys: the action keys as taken entries", () => {
-  it("names each binding so a global shortcut can't take it", () => {
-    expect(hotkeysAsTaken({ ...DEFAULT_HOTKEYS, mode_assist: "Alt+K" })).toMatchObject({
-      "Alt+K": "Assist key",
-      "1": "What to Say key",
-    });
-  });
-});
-
-describe("hotkeys: conflicts on a Mac", () => {
-  // Recording Command+M gives "Ctrl+M" (the hotkey's Ctrl is Ctrl or Cmd), while
-  // the built-in and General shortcuts are CmdOrCtrl accelerators.
-  it("Ctrl/Cmd+M clashes with the CmdOrCtrl built-ins", () => {
-    expect(hotkeyConflict("Ctrl+M", "mode_say", DEFAULT_HOTKEYS, {}, true)).toBe("Start / end meeting");
-    expect(hotkeyConflict("Ctrl+Shift+D", "mode_say", DEFAULT_HOTKEYS, {}, true)).toBe("Demo mode");
-  });
-
-  it("clashes with a General shortcut stored as CmdOrCtrl, as Cmd, or as Control", () => {
-    for (const accel of ["CmdOrCtrl+Shift+H", "Cmd+Shift+H", "Super+Shift+H", "Ctrl+Shift+H"]) {
-      expect(hotkeyConflict("Ctrl+Shift+H", "mode_say", DEFAULT_HOTKEYS, { [accel]: "Hide" }, true)).toBe("Hide");
-    }
-    // Cmd and Control held together is a different shortcut
-    expect(hotkeyConflict("Ctrl+Shift+H", "mode_say", DEFAULT_HOTKEYS, { "CmdOrCtrl+Ctrl+Shift+H": "Hide" }, true)).toBeNull();
-  });
-
-  it("on Windows the Win key is still not Ctrl", () => {
-    expect(hotkeyConflict("Ctrl+Shift+H", "mode_say", DEFAULT_HOTKEYS, { "Super+Shift+H": "Hide" }, false)).toBeNull();
-    expect(hotkeyConflict("Ctrl+Shift+H", "mode_say", DEFAULT_HOTKEYS, { "CmdOrCtrl+Shift+H": "Hide" }, false)).toBe("Hide");
-  });
-
-  it("a saved Ctrl+M is replaced by the default on a Mac too", () => {
-    expect(sanitizeHotkeys({ mode_say: "Ctrl+M" }, true).mode_say).toBe("1");
-    expect(sanitizeHotkeys({ mode_say: "Ctrl+B" }, true).mode_say).toBe("1");
-    expect(sanitizeHotkeys({ mode_say: "Ctrl+K" }, true).mode_say).toBe("Ctrl+K");
-  });
-
-  it("the taken entries also carry the CmdOrCtrl spelling the shortcut pickers record", () => {
-    const hk = { ...DEFAULT_HOTKEYS, mode_assist: "Ctrl+K" };
-    expect(hotkeysAsTaken(hk, true)).toMatchObject({ "Ctrl+K": "Assist key", "CmdOrCtrl+K": "Assist key" });
-    expect(hotkeysAsTaken(hk, false)).not.toHaveProperty("CmdOrCtrl+K");
   });
 });
 
 describe("hotkeys: a deliberate Ctrl+1..5", () => {
   it("is a free choice, not a conflict", () => {
-    expect(hotkeyConflict("Ctrl+1", "mode_say", DEFAULT_HOTKEYS, {}, false)).toBeNull();
     for (const n of [1, 2, 3, 4, 5]) {
       const id = HOTKEY_ACTIONS[n].id;
       expect(sanitizeHotkeys({ ...DEFAULT_HOTKEYS, [id]: `Ctrl+${n}` })[id]).toBe(`Ctrl+${n}`);

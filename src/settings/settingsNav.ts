@@ -8,6 +8,11 @@ const EVENT = "nexq:settings-tab";
 export const SPEAKERS_CARD_ID = "settings-speakers-card";
 export const PEOPLE_SECTION_ID = "settings-people-section";
 
+/** The id of an action's row on the Hotkeys page: openSettingsTab("hotkeys", hotkeyRowId("stealth")) scrolls to it and flashes it. */
+export function hotkeyRowId(actionId: string): string {
+  return `settings-hotkey-${actionId}`;
+}
+
 interface TabRequest {
   tab: string;
   anchor?: string;

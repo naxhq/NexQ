@@ -8,6 +8,7 @@ import { WorkspaceHome } from "./WorkspaceHome";
 import { WorkspaceActionsProvider } from "./WorkspaceActions";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useConfigStore } from "../stores/configStore";
 import { detailOf, meeting, mockBackend, seedWorkspaces, ws } from "./testUtils";
 
 const GENERAL = ws({ id: "general", name: "General", is_default: true, meeting_count: 2, item_count: 1 });
@@ -118,13 +119,28 @@ describe("the home, wide", () => {
   it("opens the switcher with Ctrl+Shift+O, filters by typing, and opens on Enter", async () => {
     backend();
     mount();
-    fireEvent.keyDown(window, { key: "O", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: "O", code: "KeyO", ctrlKey: true, shiftKey: true });
     const input = await screen.findByRole("combobox", { name: "Find a workspace" });
     await userEvent.type(input, "gen");
     expect(screen.getAllByRole("option")).toHaveLength(1);
     await userEvent.keyboard("{Enter}");
     expect(useWorkspaceStore.getState().openId).toBe("general");
     expect(screen.queryByRole("combobox", { name: "Find a workspace" })).toBeNull();
+  });
+
+  it("opens the switcher with the key chosen in Settings > Hotkeys, not the old one", async () => {
+    backend();
+    const keys = useConfigStore.getState().appShortcuts;
+    useConfigStore.setState({ appShortcuts: { ...keys, workspaceSwitcher: "Ctrl+Alt+J" } });
+    try {
+      mount();
+      fireEvent.keyDown(window, { key: "O", code: "KeyO", ctrlKey: true, shiftKey: true });
+      expect(screen.queryByRole("combobox", { name: "Find a workspace" })).toBeNull();
+      fireEvent.keyDown(window, { key: "j", code: "KeyJ", ctrlKey: true, altKey: true });
+      expect(await screen.findByRole("combobox", { name: "Find a workspace" })).toBeInTheDocument();
+    } finally {
+      useConfigStore.setState({ appShortcuts: keys });
+    }
   });
 
   it("goes to All workspaces from the breadcrumb and back by choosing one", async () => {
