@@ -1,0 +1,6 @@
+{
+  "identifier": "launcher-titlebar",
+  "description": "The launcher draws its own title bar: its minimize button. Maximize, restore, close, dragging and the maximized check come from the default capability.",
+  "windows": ["launcher"],
+  "permissions": ["core:window:allow-minimize"]
+}

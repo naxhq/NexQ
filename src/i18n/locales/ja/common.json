@@ -7,6 +7,13 @@
   },
   "on": "オン",
   "off": "オフ",
+  "titleBar": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "元に戻す",
+    "close": "閉じる",
+    "closeEffect": "NexQをシステムトレイに隠します。進行中の会議は続きます。"
+  },
   "actionNames": {
     "Assist": "アシスト",
     "WhatToSay": "発言案",
