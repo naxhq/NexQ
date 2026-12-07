@@ -80,21 +80,38 @@ fn with_service<T>(
     result.map_err(|e| describe(action, provider, e))
 }
 
+/// gnome-keyring's "session" collection is kept in memory only: a key put there is gone at logout,
+/// without a word. It is never where NexQ keeps a key.
+fn in_memory_only(path: &str) -> bool {
+    path.trim_end_matches('/').rsplit('/').next() == Some("session")
+}
+
 /// The collection that keeps NexQ's keys: the one with the "default" alias. A keyring that
 /// has no default alias (it was never set, as on some KWallet and KeePassXC setups) falls
-/// back to the collection labeled "login", then to the first collection there is.
+/// back to the collection labeled "login", then to the first other collection that lasts.
+///
+/// With none at all (a new account whose login never created a keyring), the Secret Service is
+/// asked for a default one: gnome-keyring then asks the person to choose a password for it. If
+/// they decline, saving fails with "no keyring" rather than putting the key in memory (#221).
 fn key_collection(ss: &SecretService) -> Result<Collection<'_>, Error> {
     match ss.get_default_collection() {
         Err(Error::NoResult) => {
-            let mut all = ss.get_all_collections()?;
-            if all.is_empty() {
-                return Err(Error::NoResult);
+            let mut lasting: Vec<Collection<'_>> = ss
+                .get_all_collections()?
+                .into_iter()
+                .filter(|c| !in_memory_only(&c.path))
+                .collect();
+            if lasting.is_empty() {
+                return ss.create_collection("Login", "default").map_err(|e| match e {
+                    Error::Prompt => Error::NoResult,
+                    e => e,
+                });
             }
-            let at = all
+            let at = lasting
                 .iter()
                 .position(|c| c.get_label().is_ok_and(|label| label.eq_ignore_ascii_case("login")))
                 .unwrap_or(0);
-            Ok(all.swap_remove(at))
+            Ok(lasting.swap_remove(at))
         }
         other => other,
     }
@@ -178,6 +195,15 @@ mod tests {
         let attrs = attributes(&service, "openai");
         assert_eq!(attrs["service"], "NexQ:openai");
         assert_eq!(attrs["account"], "openai");
+    }
+
+    #[test]
+    fn the_in_memory_session_collection_is_never_used_for_keys() {
+        assert!(in_memory_only("/org/freedesktop/secrets/collection/session"));
+        assert!(in_memory_only("/org/freedesktop/secrets/collection/session/"));
+        assert!(!in_memory_only("/org/freedesktop/secrets/collection/login"));
+        assert!(!in_memory_only("/org/freedesktop/secrets/collection/kdewallet"));
+        assert!(!in_memory_only("/org/freedesktop/secrets/collection/sessions"));
     }
 
     #[test]
