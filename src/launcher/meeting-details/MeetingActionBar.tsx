@@ -106,6 +106,7 @@ export function MeetingActionBar({ meeting, ai }: { meeting: Meeting; ai?: Meeti
             size="sm"
             variant="ghost"
             role="switch"
+            data-chip=""
             aria-checked={aiPrivate}
             aria-disabled={waitsForEnd || undefined}
             aria-label={t("header.aiPrivate")}

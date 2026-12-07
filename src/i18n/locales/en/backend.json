@@ -668,7 +668,7 @@
     "lastTryInterrupted": "The last try was interrupted when NexQ closed. Retry or remove it first.",
     "meetingLive": "This meeting is still being recorded. Find speakers when it has ended.",
     "modelFailed": "The speaker model could not start: {{reason}}",
-    "noModel": "The speaker model is not on this PC. Download it in Settings, under Audio and devices.",
+    "noModel": "The speaker model is not on this PC. Download it in Settings, under Speakers & People.",
     "noRecording": "This meeting has no recording, so its speakers can not be found.",
     "noSpeech": "The recording has no speech to tell apart.",
     "noTranscript": "This meeting has no transcript.",
