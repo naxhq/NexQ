@@ -14,8 +14,7 @@
       "all": "Redefinir tudo",
       "allAria": "Redefinir todos os atalhos para os padrões",
       "allHelp": "Devolve cada atalho à sua tecla original. As chaves que devolvem uma tecla a outros aplicativos permanecem como estão.",
-      "row": "Redefinir {{action}} para {{keys}}",
-      "rowTip": "Voltar para {{keys}}"
+      "row": "Redefinir {{action}} para {{keys}}"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "Alterar o atalho de {{action}}, atualmente {{keys}}",
     "cancel": "Cancelar",
     "switchAria": "{{action}}: funciona em todos os aplicativos",
-    "locked": "Escape sempre fecha os painéis abertos. Esta tecla não pode ser alterada.",
+    "locked": "O NexQ reserva esta tecla, por isso ela não pode ser alterada.",
     "lockedAria": "{{action}}: {{keys}}, fixa",
     "link": {
       "change": "Alterar em Atalhos",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "Fechar todos os painéis abertos."
+      },
+      "workspaceSwitcher": {
+        "description": "Buscar entre os espaços de trabalho e abrir um."
+      },
+      "workspaceCreate": {
+        "description": "Criar um novo espaço de trabalho."
+      },
+      "workspaceLibrary": {
+        "description": "Mostrar ou ocultar a Biblioteca quando a janela é estreita demais para exibi-la ao lado do chat."
+      },
+      "devLog": {
+        "description": "Mostrar ou ocultar o painel do log de desenvolvimento."
       }
     }
   },

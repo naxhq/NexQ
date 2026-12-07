@@ -438,11 +438,7 @@
     }
   },
   "reservedShortcuts": {
-    "devLog": "Журнал разработчика",
-    "demoMode": "Демо-режим",
-    "workspaceSwitcher": "Переключить рабочую область",
-    "workspaceCreate": "Новая рабочая область",
-    "workspaceLibrary": "Показать библиотеку"
+    "demoMode": "Демо-режим"
   },
   "requestJson": {
     "notValid": "Некорректный JSON: {{reason}}",
@@ -468,7 +464,11 @@
       "bookmarks": "Панель закладок",
       "mute": "Отключить звук",
       "notes": "Обновить заметки сейчас",
-      "closePanels": "Закрыть открытые панели"
+      "closePanels": "Закрыть открытые панели",
+      "workspaceSwitcher": "Переключить рабочую область",
+      "workspaceCreate": "Новая рабочая область",
+      "workspaceLibrary": "Показать библиотеку",
+      "devLog": "Журнал разработчика"
     },
     "editing": {
       "copy": "Копировать",

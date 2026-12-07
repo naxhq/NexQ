@@ -14,8 +14,7 @@
       "all": "Reset all",
       "allAria": "Reset all shortcuts to their defaults",
       "allHelp": "Puts every shortcut back to its original key. The switches that give a key back to other apps stay as they are.",
-      "row": "Reset {{action}} to {{keys}}",
-      "rowTip": "Back to {{keys}}"
+      "row": "Reset {{action}} to {{keys}}"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "Change hotkey for {{action}}, currently {{keys}}",
     "cancel": "Cancel",
     "switchAria": "{{action}}: works in every app",
-    "locked": "Escape always closes the open panels. This key can't be changed.",
+    "locked": "NexQ keeps this key for itself, so it can't be changed.",
     "lockedAria": "{{action}}: {{keys}}, fixed",
     "link": {
       "change": "Change in Hotkeys",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "Close every open panel."
+      },
+      "workspaceSwitcher": {
+        "description": "Search your workspaces and open one."
+      },
+      "workspaceCreate": {
+        "description": "Start a new workspace."
+      },
+      "workspaceLibrary": {
+        "description": "Show or hide the Library when the window is too narrow to show it beside the chat."
+      },
+      "devLog": {
+        "description": "Show or hide the developer log panel."
       }
     }
   },

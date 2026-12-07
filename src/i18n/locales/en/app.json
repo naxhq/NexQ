@@ -418,11 +418,7 @@
     }
   },
   "reservedShortcuts": {
-    "devLog": "Dev log",
-    "demoMode": "Demo mode",
-    "workspaceSwitcher": "Switch workspace",
-    "workspaceCreate": "New workspace",
-    "workspaceLibrary": "Show the Library"
+    "demoMode": "Demo mode"
   },
   "requestJson": {
     "notValid": "Not valid JSON: {{reason}}",
@@ -448,7 +444,11 @@
       "bookmarks": "Bookmarks panel",
       "mute": "Mute",
       "notes": "Update notes now",
-      "closePanels": "Close open panels"
+      "closePanels": "Close open panels",
+      "workspaceSwitcher": "Switch workspace",
+      "workspaceCreate": "New workspace",
+      "workspaceLibrary": "Show the Library",
+      "devLog": "Dev log"
     },
     "editing": {
       "copy": "Copy",

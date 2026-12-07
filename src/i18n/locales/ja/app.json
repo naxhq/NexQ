@@ -408,11 +408,7 @@
     }
   },
   "reservedShortcuts": {
-    "devLog": "開発ログ",
-    "demoMode": "デモモード",
-    "workspaceSwitcher": "ワークスペースの切り替え",
-    "workspaceCreate": "新しいワークスペース",
-    "workspaceLibrary": "ライブラリを表示"
+    "demoMode": "デモモード"
   },
   "requestJson": {
     "notValid": "有効なJSONではありません：{{reason}}",
@@ -438,7 +434,11 @@
       "bookmarks": "ブックマークのパネル",
       "mute": "ミュート",
       "notes": "ノートを今すぐ更新",
-      "closePanels": "開いているパネルを閉じる"
+      "closePanels": "開いているパネルを閉じる",
+      "workspaceSwitcher": "ワークスペースの切り替え",
+      "workspaceCreate": "新しいワークスペース",
+      "workspaceLibrary": "ライブラリを表示",
+      "devLog": "開発ログ"
     },
     "editing": {
       "copy": "コピー",

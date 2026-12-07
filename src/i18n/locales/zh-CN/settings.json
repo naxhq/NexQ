@@ -14,8 +14,7 @@
       "all": "全部重置",
       "allAria": "把所有快捷键重置为默认值",
       "allHelp": "把每个快捷键恢复为原来的按键。把按键还给其他应用的开关保持不变。",
-      "row": "把{{action}}重置为 {{keys}}",
-      "rowTip": "恢复为 {{keys}}"
+      "row": "把{{action}}重置为 {{keys}}"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "更改“{{action}}”的快捷键，当前为 {{keys}}",
     "cancel": "取消",
     "switchAria": "{{action}}：在所有应用中有效",
-    "locked": "Escape 始终关闭已打开的面板。此按键无法更改。",
+    "locked": "此按键由 NexQ 自用，无法更改。",
     "lockedAria": "{{action}}：{{keys}}，固定",
     "link": {
       "change": "在快捷键中更改",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "关闭所有已打开的面板。"
+      },
+      "workspaceSwitcher": {
+        "description": "搜索工作区并打开其中一个。"
+      },
+      "workspaceCreate": {
+        "description": "新建一个工作区。"
+      },
+      "workspaceLibrary": {
+        "description": "窗口太窄、无法在聊天旁显示资料库时，显示或隐藏资料库。"
+      },
+      "devLog": {
+        "description": "显示或隐藏开发日志面板。"
       }
     }
   },

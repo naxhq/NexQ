@@ -86,16 +86,36 @@ it("shows each action with the key it really has and where it works", async () =
   expect(screen.queryByText("Ctrl+1")).toBeNull();
   // Every row says where its key works.
   expect(screen.getAllByText("Any app").length).toBeGreaterThanOrEqual(6);
-  expect(screen.getAllByText("In NexQ")).toHaveLength(6);
+  expect(screen.getAllByText("In NexQ")).toHaveLength(10); // six actions, three workspace keys and the dev log
   expect(screen.getAllByText("Overlay").length).toBeGreaterThanOrEqual(4);
   expect(screen.getByText("Meeting window")).toBeTruthy();
 });
 
-it("Escape is shown as a locked key, with no editor", async () => {
+it("the keys NexQ keeps for itself are listed with a lock and no editor: Escape, the workspace keys and the dev log", async () => {
   await mount();
-  expect(screen.getByText("Close open panels")).toBeTruthy();
-  expect(maybeRow("Close open panels")).toBeNull();
-  expect(screen.getByLabelText(/Close open panels: .*Esc.*fixed/)).toBeTruthy();
+  const locked: Array<[string, RegExp]> = [
+    ["Close open panels", /Esc.*fixed/],
+    ["Switch workspace", /Ctrl\+Shift\+O, fixed/],
+    ["New workspace", /Ctrl\+Shift\+N, fixed/],
+    ["Show the Library", /Ctrl\+Shift\+Y, fixed/],
+    ["Dev log", /Ctrl\+Shift\+L, fixed/],
+  ];
+  for (const [name, keys] of locked) {
+    expect(screen.getByText(name), name).toBeTruthy();
+    expect(maybeRow(name), name).toBeNull();
+    expect(screen.getByLabelText(new RegExp(`^${name}: .*${keys.source}`)), name).toBeTruthy();
+  }
+  // They count as rows in a group, and a search finds them by key.
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search shortcuts" }), { target: { value: "ctrl+shift+o" } });
+  expect(screen.getByText("Switch workspace")).toBeTruthy();
+  expect(screen.queryByText("New workspace")).toBeNull();
+});
+
+it("a key NexQ keeps for a workspace can't be taken by an action", async () => {
+  const store = await mount();
+  await record("Hide from screen share", { code: "KeyO", key: "O", ctrlKey: true, shiftKey: true });
+  expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+H");
+  expect(store.messages().some((m) => m.includes('"Switch workspace"'))).toBe(true);
 });
 
 it("search finds an action by name or by its key, and says when nothing matches", async () => {

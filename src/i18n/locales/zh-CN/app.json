@@ -408,11 +408,7 @@
     }
   },
   "reservedShortcuts": {
-    "devLog": "开发日志",
-    "demoMode": "演示模式",
-    "workspaceSwitcher": "切换工作区",
-    "workspaceCreate": "新建工作区",
-    "workspaceLibrary": "显示资料库"
+    "demoMode": "演示模式"
   },
   "requestJson": {
     "notValid": "不是有效的 JSON：{{reason}}",
@@ -438,7 +434,11 @@
       "bookmarks": "书签面板",
       "mute": "静音",
       "notes": "立即更新笔记",
-      "closePanels": "关闭已打开的面板"
+      "closePanels": "关闭已打开的面板",
+      "workspaceSwitcher": "切换工作区",
+      "workspaceCreate": "新建工作区",
+      "workspaceLibrary": "显示资料库",
+      "devLog": "开发日志"
     },
     "editing": {
       "copy": "复制",

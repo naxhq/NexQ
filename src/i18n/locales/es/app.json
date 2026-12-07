@@ -428,11 +428,7 @@
     }
   },
   "reservedShortcuts": {
-    "devLog": "Registro de desarrollo",
-    "demoMode": "Modo de demostración",
-    "workspaceSwitcher": "Cambiar de espacio de trabajo",
-    "workspaceCreate": "Nuevo espacio de trabajo",
-    "workspaceLibrary": "Mostrar la Biblioteca"
+    "demoMode": "Modo de demostración"
   },
   "requestJson": {
     "notValid": "JSON no válido: {{reason}}",
@@ -458,7 +454,11 @@
       "bookmarks": "Panel de marcadores",
       "mute": "Silenciar",
       "notes": "Actualizar notas ahora",
-      "closePanels": "Cerrar los paneles abiertos"
+      "closePanels": "Cerrar los paneles abiertos",
+      "workspaceSwitcher": "Cambiar de espacio de trabajo",
+      "workspaceCreate": "Nuevo espacio de trabajo",
+      "workspaceLibrary": "Mostrar la Biblioteca",
+      "devLog": "Registro de desarrollo"
     },
     "editing": {
       "copy": "Copiar",

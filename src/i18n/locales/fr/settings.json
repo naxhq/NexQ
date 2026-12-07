@@ -14,8 +14,7 @@
       "all": "Tout réinitialiser",
       "allAria": "Réinitialiser tous les raccourcis à leurs valeurs par défaut",
       "allHelp": "Remet chaque raccourci sur sa touche d'origine. Les interrupteurs qui rendent une touche aux autres applications ne changent pas.",
-      "row": "Réinitialiser {{action}} sur {{keys}}",
-      "rowTip": "Revenir à {{keys}}"
+      "row": "Réinitialiser {{action}} sur {{keys}}"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "Changer le raccourci clavier de {{action}}, actuellement {{keys}}",
     "cancel": "Annuler",
     "switchAria": "{{action}} : fonctionne dans toutes les applications",
-    "locked": "Échap ferme toujours les panneaux ouverts. Cette touche ne peut pas être modifiée.",
+    "locked": "NexQ se réserve cette touche, elle ne peut donc pas être modifiée.",
     "lockedAria": "{{action}} : {{keys}}, fixe",
     "link": {
       "change": "Modifier dans Raccourcis clavier",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "Fermer tous les panneaux ouverts."
+      },
+      "workspaceSwitcher": {
+        "description": "Chercher parmi les espaces de travail et en ouvrir un."
+      },
+      "workspaceCreate": {
+        "description": "Créer un nouvel espace de travail."
+      },
+      "workspaceLibrary": {
+        "description": "Afficher ou masquer la Bibliothèque quand la fenêtre est trop étroite pour l'afficher à côté du chat."
+      },
+      "devLog": {
+        "description": "Afficher ou masquer le panneau du journal de développement."
       }
     }
   },

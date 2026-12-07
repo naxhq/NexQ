@@ -38,7 +38,9 @@ export const DEFAULT_CAPTURE_SHORTCUT = "CmdOrCtrl+Shift+S";
 
 export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture";
 export type OverlayActionId = "bookmark" | "stats" | "bookmarks" | "mute" | "notes";
-export type ShortcutId = keyof HotkeyConfig | GlobalActionId | OverlayActionId | "closePanels";
+/** Keys NexQ keeps for itself: shown on the Hotkeys page with a lock, never changed. */
+export type FixedActionId = "closePanels" | "workspaceSwitcher" | "workspaceCreate" | "workspaceLibrary" | "devLog";
+export type ShortcutId = keyof HotkeyConfig | GlobalActionId | OverlayActionId | FixedActionId;
 export type ShortcutKind = "global" | "mode" | "overlay" | "fixed";
 /** Where a key works: shown as the chip on each row. */
 export type ShortcutScope = "anyApp" | "overlay" | "meetingWindow" | "inApp";
@@ -91,6 +93,9 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "notes", kind: "overlay", group: "meetings", scope: "meetingWindow" },
   { id: "switchView", kind: "global", group: "windows", scope: "anyApp" },
   { id: "settings", kind: "global", group: "windows", scope: "anyApp" },
+  { id: "workspaceSwitcher", kind: "fixed", group: "windows", scope: "inApp" },
+  { id: "workspaceCreate", kind: "fixed", group: "windows", scope: "inApp" },
+  { id: "workspaceLibrary", kind: "fixed", group: "windows", scope: "inApp" },
   { id: "mode_assist", kind: "mode", group: "ai", scope: "inApp" },
   { id: "mode_say", kind: "mode", group: "ai", scope: "inApp" },
   { id: "mode_shorten", kind: "mode", group: "ai", scope: "inApp" },
@@ -103,12 +108,22 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "stats", kind: "overlay", group: "panels", scope: "overlay" },
   { id: "bookmarks", kind: "overlay", group: "panels", scope: "overlay" },
   { id: "closePanels", kind: "fixed", group: "panels", scope: "overlay" },
+  { id: "devLog", kind: "fixed", group: "panels", scope: "inApp" },
 ];
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroupId[] = ["meetings", "windows", "ai", "privacy", "panels"];
 
 /** The key Escape stands for in the overlay; it closes every panel and cannot be changed. */
 export const CLOSE_PANELS_KEY = "Escape";
+
+/** The key of each fixed action (the workspace keys and the dev log are the ones RESERVED_SHORTCUTS keeps). */
+const FIXED_KEYS: Record<FixedActionId, string> = {
+  closePanels: CLOSE_PANELS_KEY,
+  workspaceSwitcher: "CmdOrCtrl+Shift+O",
+  workspaceCreate: "CmdOrCtrl+Shift+N",
+  workspaceLibrary: "CmdOrCtrl+Shift+Y",
+  devLog: "CmdOrCtrl+Shift+L",
+};
 
 export const GLOBAL_ACTION_IDS: readonly GlobalActionId[] = ["startEnd", "switchView", "settings", "stealth", "assistAnyApp", "capture"];
 
@@ -154,7 +169,11 @@ export function bindingFor(id: ShortcutId, b: ShortcutBindings): string {
     case "capture":
       return b.capture;
     case "closePanels":
-      return CLOSE_PANELS_KEY;
+    case "workspaceSwitcher":
+    case "workspaceCreate":
+    case "workspaceLibrary":
+    case "devLog":
+      return FIXED_KEYS[id];
     case "startEnd":
     case "switchView":
     case "settings":
@@ -174,7 +193,7 @@ export function defaultKeyFor(id: ShortcutId): string {
   return bindingFor(id, defaultBindings());
 }
 
-/** These bindings with `key` for `id` (a new object; `closePanels` cannot change). */
+/** These bindings with `key` for `id` (a new object; a fixed action cannot change). */
 export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): ShortcutBindings {
   switch (id) {
     case "stealth":
@@ -184,6 +203,10 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
     case "capture":
       return { ...b, capture: key };
     case "closePanels":
+    case "workspaceSwitcher":
+    case "workspaceCreate":
+    case "workspaceLibrary":
+    case "devLog":
       return b;
     case "startEnd":
     case "switchView":
@@ -236,7 +259,8 @@ const MAC_HOTKEY_SYMBOLS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥", Sh
 
 /** A key as the chips of its cap: ["Ctrl", "Shift", "H"], or ["⌘", "⇧", "H"] on a Mac. */
 export function shortcutParts(kind: ShortcutKind, key: string, mac = isMacPlatform()): string[] {
-  if (kind === "global") {
+  // A fixed key is Escape, or an accelerator such as CmdOrCtrl+Shift+O.
+  if (kind === "global" || (kind === "fixed" && key.includes("CmdOrCtrl"))) {
     const text = formatShortcut(key, mac);
     return mac ? [...text] : text.split("+");
   }

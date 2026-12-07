@@ -14,8 +14,7 @@
       "all": "すべてリセット",
       "allAria": "すべてのショートカットを初期設定に戻す",
       "allHelp": "すべてのショートカットを元のキーに戻します。キーを他のアプリに返すスイッチはそのままです。",
-      "row": "{{action}}を{{keys}}に戻す",
-      "rowTip": "{{keys}}に戻す"
+      "row": "{{action}}を{{keys}}に戻す"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "{{action}}のホットキーを変更（現在：{{keys}}）",
     "cancel": "キャンセル",
     "switchAria": "{{action}}：すべてのアプリで有効",
-    "locked": "Escapeは常に開いているパネルを閉じます。このキーは変更できません。",
+    "locked": "このキーはNexQが使用するため、変更できません。",
     "lockedAria": "{{action}}：{{keys}}、固定",
     "link": {
       "change": "ホットキーで変更",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "開いているパネルをすべて閉じます。"
+      },
+      "workspaceSwitcher": {
+        "description": "ワークスペースを検索して開きます。"
+      },
+      "workspaceCreate": {
+        "description": "新しいワークスペースを作成します。"
+      },
+      "workspaceLibrary": {
+        "description": "ウィンドウが狭くてチャットの横に表示できないとき、ライブラリを表示または非表示にします。"
+      },
+      "devLog": {
+        "description": "開発ログのパネルを表示または非表示にします。"
       }
     }
   },

@@ -418,11 +418,7 @@
     }
   },
   "reservedShortcuts": {
-    "devLog": "Dev-Protokoll",
-    "demoMode": "Demomodus",
-    "workspaceSwitcher": "Arbeitsbereich wechseln",
-    "workspaceCreate": "Neuer Arbeitsbereich",
-    "workspaceLibrary": "Bibliothek anzeigen"
+    "demoMode": "Demomodus"
   },
   "requestJson": {
     "notValid": "Kein gültiges JSON: {{reason}}",
@@ -448,7 +444,11 @@
       "bookmarks": "Lesezeichenbereich",
       "mute": "Stummschalten",
       "notes": "Notizen jetzt aktualisieren",
-      "closePanels": "Geöffnete Bereiche schließen"
+      "closePanels": "Geöffnete Bereiche schließen",
+      "workspaceSwitcher": "Arbeitsbereich wechseln",
+      "workspaceCreate": "Neuer Arbeitsbereich",
+      "workspaceLibrary": "Bibliothek anzeigen",
+      "devLog": "Dev-Protokoll"
     },
     "editing": {
       "copy": "Kopieren",

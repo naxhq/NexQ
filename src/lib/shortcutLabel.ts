@@ -115,19 +115,19 @@ export function normalizeAccelerator(accelerator: string, mac = isMacPlatform())
  */
 export const RESERVED_SHORTCUTS: Record<string, string> = {
   get "CmdOrCtrl+Shift+L"() {
-    return i18n.t("app:reservedShortcuts.devLog");
+    return i18n.t("app:hotkeys.names.devLog");
   },
   get "CmdOrCtrl+Shift+D"() {
     return i18n.t("app:reservedShortcuts.demoMode");
   },
   get "CmdOrCtrl+Shift+O"() {
-    return i18n.t("app:reservedShortcuts.workspaceSwitcher");
+    return i18n.t("app:hotkeys.names.workspaceSwitcher");
   },
   get "CmdOrCtrl+Shift+N"() {
-    return i18n.t("app:reservedShortcuts.workspaceCreate");
+    return i18n.t("app:hotkeys.names.workspaceCreate");
   },
   get "CmdOrCtrl+Shift+Y"() {
-    return i18n.t("app:reservedShortcuts.workspaceLibrary");
+    return i18n.t("app:hotkeys.names.workspaceLibrary");
   },
 };
 

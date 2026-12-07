@@ -42,8 +42,8 @@ describe("the shortcut table", () => {
     // Every in-app action key, every system-wide key and every overlay key is a row.
     for (const a of HOTKEY_ACTIONS) expect(ids).toContain(a.id);
     for (const id of GLOBAL_ACTION_IDS) expect(ids).toContain(id);
-    for (const id of ["bookmark", "stats", "bookmarks", "mute", "notes", "closePanels"] as const) expect(ids).toContain(id);
-    expect(ids).toHaveLength(HOTKEY_ACTIONS.length + GLOBAL_ACTION_IDS.length + 6);
+    for (const id of ["bookmark", "stats", "bookmarks", "mute", "notes", "closePanels", "workspaceSwitcher", "workspaceCreate", "workspaceLibrary", "devLog"] as const) expect(ids).toContain(id);
+    expect(ids).toHaveLength(HOTKEY_ACTIONS.length + GLOBAL_ACTION_IDS.length + 10);
   });
 
   it("has no empty group", () => {

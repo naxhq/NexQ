@@ -14,8 +14,7 @@
       "all": "Restablecer todo",
       "allAria": "Restablecer todos los atajos a sus valores predeterminados",
       "allHelp": "Devuelve cada atajo a su tecla original. Los interruptores que devuelven una tecla a otras aplicaciones no cambian.",
-      "row": "Restablecer {{action}} a {{keys}}",
-      "rowTip": "Volver a {{keys}}"
+      "row": "Restablecer {{action}} a {{keys}}"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "Cambiar el atajo de {{action}}, actualmente {{keys}}",
     "cancel": "Cancelar",
     "switchAria": "{{action}}: funciona en todas las aplicaciones",
-    "locked": "Escape siempre cierra los paneles abiertos. Esta tecla no se puede cambiar.",
+    "locked": "NexQ se reserva esta tecla, por lo que no se puede cambiar.",
     "lockedAria": "{{action}}: {{keys}}, fija",
     "link": {
       "change": "Cambiar en Atajos",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "Cerrar todos los paneles abiertos."
+      },
+      "workspaceSwitcher": {
+        "description": "Buscar entre los espacios de trabajo y abrir uno."
+      },
+      "workspaceCreate": {
+        "description": "Crear un espacio de trabajo nuevo."
+      },
+      "workspaceLibrary": {
+        "description": "Mostrar u ocultar la Biblioteca cuando la ventana es demasiado estrecha para verla junto al chat."
+      },
+      "devLog": {
+        "description": "Mostrar u ocultar el panel del registro de desarrollo."
       }
     }
   },

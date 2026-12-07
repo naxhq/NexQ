@@ -3,7 +3,7 @@
     "search": {
       "placeholder": "Nach Aktion oder Taste suchen",
       "aria": "Tastenkombinationen durchsuchen",
-      "help": "Geben Sie einen Teil eines Aktionsnamens oder einer Taste ein, etwa \"Lesezeichen\" oder \"Strg+M\", um die Liste einzugrenzen."
+      "help": "Geben Sie einen Teil eines Aktionsnamens oder einer Taste ein, etwa \"Lesezeichen\" oder \"Ctrl+M\", um die Liste einzugrenzen."
     },
     "empty": {
       "title": "Keine Tastenkombination passt zu „{{query}}“",
@@ -14,8 +14,7 @@
       "all": "Alle zurücksetzen",
       "allAria": "Alle Tastenkombinationen auf die Standardwerte zurücksetzen",
       "allHelp": "Setzt jede Tastenkombination auf ihre ursprüngliche Taste zurück. Die Schalter, mit denen Sie eine Taste an andere Apps zurückgeben, bleiben unverändert.",
-      "row": "{{action}} auf {{keys}} zurücksetzen",
-      "rowTip": "Zurück auf {{keys}}"
+      "row": "{{action}} auf {{keys}} zurücksetzen"
     },
     "groups": {
       "meetings": {
@@ -57,7 +56,7 @@
     "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
     "cancel": "Abbrechen",
     "switchAria": "{{action}}: gilt in jeder App",
-    "locked": "Escape schließt immer die geöffneten Bereiche. Diese Taste lässt sich nicht ändern.",
+    "locked": "NexQ belegt diese Taste selbst. Sie lässt sich nicht ändern.",
     "lockedAria": "{{action}}: {{keys}}, fest",
     "link": {
       "change": "In Hotkeys ändern",
@@ -139,6 +138,18 @@
       },
       "closePanels": {
         "description": "Alle geöffneten Bereiche schließen."
+      },
+      "workspaceSwitcher": {
+        "description": "Arbeitsbereiche durchsuchen und einen öffnen."
+      },
+      "workspaceCreate": {
+        "description": "Einen neuen Arbeitsbereich anlegen."
+      },
+      "workspaceLibrary": {
+        "description": "Die Bibliothek ein- oder ausblenden, wenn das Fenster zu schmal ist, um sie neben dem Chat zu zeigen."
+      },
+      "devLog": {
+        "description": "Den Bereich mit dem Dev-Protokoll ein- oder ausblenden."
       }
     }
   },
