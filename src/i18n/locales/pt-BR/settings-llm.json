@@ -67,7 +67,7 @@
     "title": "Chave de API",
     "label": "Chave de API",
     "description": "Guardada com segurança no chaveiro do seu sistema",
-    "help": "A chave fica {{store}}, nunca em um arquivo de configurações, e é enviada só a {{provider}}. Ela é salva quando você sai do campo.",
+    "help": "A chave fica {{store}}, nunca em um arquivo de configurações, e é enviada só a {{provider}}. Ela é salva quando você sai do campo. Esvazie o campo para removê-la.",
     "default": "Vazio",
     "placeholder": "Digite a chave de API de {{provider}}",
     "show": "Mostrar chave de API",
@@ -134,6 +134,7 @@
   "toast": {
     "customApplyFailed": "Não foi possível aplicar o endpoint personalizado: {{error}}",
     "keySaveFailed": "Falha ao salvar a chave de API",
+    "keyRemoveFailed": "Falha ao remover a chave de API",
     "switchFailed": "Não foi possível trocar o provedor de IA: {{error}}"
   },
   "openrouter": {
