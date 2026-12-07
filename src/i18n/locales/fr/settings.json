@@ -393,14 +393,12 @@
     "tagline": "Assistant IA pour réunions et copilote d'entretien en temps réel",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "Date de build",
       "developer": "Développeur",
       "architecture": "Architecture",
-      "architectureValue": "x86_64",
       "license": "Licence",
       "licenseValue": "MIT"
     },

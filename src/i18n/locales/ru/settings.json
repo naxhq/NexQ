@@ -393,14 +393,12 @@
     "tagline": "ИИ-помощник для встреч и собеседований в реальном времени",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "Дата сборки",
       "developer": "Разработчик",
       "architecture": "Архитектура",
-      "architectureValue": "x86_64",
       "license": "Лицензия",
       "licenseValue": "MIT"
     },

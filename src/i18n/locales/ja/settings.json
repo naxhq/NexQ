@@ -393,14 +393,12 @@
     "tagline": "AI会議アシスタント & リアルタイム面接コパイロット",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "ビルド日",
       "developer": "開発者",
       "architecture": "アーキテクチャ",
-      "architectureValue": "x86_64",
       "license": "ライセンス",
       "licenseValue": "MIT"
     },

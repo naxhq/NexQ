@@ -393,14 +393,12 @@
     "tagline": "KI-Meeting-Assistent und Echtzeit-Copilot für Interviews",
     "chips": {
       "tauri": "Tauri 2",
-      "stack": "React + Rust",
-      "platform": "Windows x64"
+      "stack": "React + Rust"
     },
     "facts": {
       "buildDate": "Build-Datum",
       "developer": "Entwickler",
       "architecture": "Architektur",
-      "architectureValue": "x86_64",
       "license": "Lizenz",
       "licenseValue": "MIT"
     },
