@@ -303,6 +303,8 @@
       "newPerson": "新的人",
       "newPersonHelp": "这是另一个 {{name}}。将添加一个新的人。",
       "which": "是哪位 {{name}}？",
+      "chooseInTab": "有多位名为 {{name}} 的人。请在“发言人”标签页中选择。",
+      "openSpeakers": "打开发言人",
       "dismiss": "取消重命名",
       "remember": "记住 {{name}} 的声音吗？",
       "rememberHelp": "在此电脑上保存 {{name}} 的简短声纹，让其他会议能认出此人。声纹不会发送到任何地方。",

@@ -2974,6 +2974,30 @@ export interface SpeakersFound {
   recognized?: number;
   /** Recognize people: speakers a person was suggested for ("Alice?"). */
   suggested?: number;
+  /** Recognize people: who was learned (new, updated, known), matched, suggested, or needs a choice. */
+  people?: RecognizedPerson[];
+  /** Recognize people: the user's own voice learned from this meeting. */
+  self_updated?: boolean;
+  /** Recognize people: the user's own voice already had this meeting's voice. */
+  self_known?: boolean;
+  /** Recognize people: speakers the person named with too little speech (or no voice) to learn from. */
+  unheard?: number;
+  /** Recognize people: what the run added, to take it back (none when it added nothing). */
+  undo?: RecognizeUndo | null;
+}
+
+/** What "Recognize people" did for one person (`PersonResult` in src-tauri/src/diarize/memory.rs). */
+export interface RecognizedPerson {
+  person_id: string | null;
+  name: string;
+  /** new: made from a name; updated: learned this meeting's voice; known: already had it; matched / suggested: an unnamed speaker; ambiguous: the person must choose. */
+  kind: "new" | "updated" | "known" | "matched" | "suggested" | "ambiguous";
+}
+
+/** The people and voice signatures a "Recognize people" run added (`Undo` in src-tauri/src/diarize/past.rs). */
+export interface RecognizeUndo {
+  created_people: string[];
+  added_prints: number[];
 }
 
 /** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */

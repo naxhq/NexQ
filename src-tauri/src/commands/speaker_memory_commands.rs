@@ -107,6 +107,17 @@ pub async fn forget_person(person_id: String, app: AppHandle, state: State<'_, A
     Ok(done)
 }
 
+/// Takes back what a "Recognize people" run of `meeting_id` added (the Undo of its result): the people it made
+/// and the voiceprints it added. Returns whether anything was removed.
+#[command]
+pub async fn undo_recognize_people(meeting_id: String, created_people: Vec<String>, added_prints: Vec<i64>, app: AppHandle, state: State<'_, AppState>) -> Result<bool, UserError> {
+    let done = with_db(&state, |c| memory::undo_recognize(c, &meeting_id, &created_people, &added_prints))?;
+    if done {
+        speakers_changed(&app, &meeting_id);
+    }
+    Ok(done)
+}
+
 #[command]
 pub async fn forget_everyone(app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
     with_db(&state, memory::forget_everyone)?;

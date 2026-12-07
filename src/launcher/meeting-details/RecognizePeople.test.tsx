@@ -57,7 +57,7 @@ function job(over: Partial<JobView> = {}): JobView {
 }
 
 const found = (over: Partial<SpeakersFound>): SpeakersFound => ({
-  meeting_id: "m1", title: "Planning", kind: "voices", speakers: 2, lines: 0, version_id: null, active: false, recognize: true, recognized: 2, suggested: 0, ...over,
+  meeting_id: "m1", title: "Planning", kind: "voices", speakers: 2, lines: 0, version_id: null, active: false, recognize: true, recognized: 2, suggested: 0, people: [{ person_id: "p1", name: "Ana", kind: "matched" }, { person_id: "p2", name: "Bo", kind: "matched" }], ...over,
 });
 
 const setMemory = (on: boolean) => useConfigStore.setState({ speakers: { ...DEFAULT_SPEAKERS, enabled: on, recognizePeople: on } });
@@ -137,8 +137,8 @@ describe("RecognizePeople", () => {
     act(() => h.found?.(found({ recognize: false })));
     expect(screen.queryByTestId("recognize-people-result")).toBeNull();
     act(() => h.found?.(found({})));
-    expect(await screen.findByTestId("recognize-people-result")).toHaveTextContent('Recognized 2 people in "Planning"');
-    act(() => h.found?.(found({ recognized: 0, suggested: 0 })));
-    expect(await screen.findByTestId("recognize-people-result")).toHaveTextContent("No one you've named was recognized");
+    expect(await screen.findByTestId("recognize-people-result")).toHaveTextContent('"Planning": Recognized Ana and Bo.');
+    act(() => h.found?.(found({ recognized: 0, suggested: 0, people: [], unheard: 1 })));
+    expect(await screen.findByTestId("recognize-people-result")).toHaveTextContent('Nothing learned in "Planning": the speakers you named have too little speech');
   });
 });

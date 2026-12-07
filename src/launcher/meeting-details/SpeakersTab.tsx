@@ -12,7 +12,6 @@ import {
   confirmSpeakerSuggestion,
   getMeetingPeople,
   rejectSpeakerSuggestion,
-  renameSpeaker,
   renameSpeakerAs,
   resolvePersonForName,
   startRecognizePeople,
@@ -20,6 +19,7 @@ import {
 import { onSpeakersFound } from "../../lib/events";
 import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import { LearnVoicePrompt, type LearnPrompt } from "./LearnVoicePrompt";
+import { planRename, saveRename } from "./speakerRename";
 import type { JobView, PersonCandidate, SpeakerPeople } from "../../lib/types";
 import { showToast } from "../../stores/toastStore";
 import { messageOf } from "../../lib/plainError";
@@ -441,29 +441,16 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
     saving.current.add(key);
     const save = async () => {
       if (!persist) return finishRename(id, newName);
-      // With speaker memory on, a name other people share is asked about before it is saved.
-      let resolution = null;
-      try {
-        resolution = await resolvePersonForName(meetingId, id, newName);
-      } catch {
-        // not available (speaker memory is off or this is not the app): a plain rename
-      }
-      if (resolution?.enabled && resolution.has_print && !resolution.auto_link && resolution.candidates.length > 0) {
-        setPrompts((prev) => ({ ...prev, [id]: { name: newName, candidates: resolution.candidates, fresh: true } }));
+      // With speaker memory on, a name other people share is asked about before it is saved (the same plan as in the Transcript tab).
+      const plan = await planRename(meetingId, id, newName, people[id]?.person?.name);
+      if (plan.kind === "choose") {
+        setPrompts((prev) => ({ ...prev, [id]: { name: newName, candidates: plan.candidates, fresh: true } }));
         return;
       }
-      // A speaker already linked to a person of this name has nothing new to ask.
-      const alreadyThem = people[id]?.person?.name.trim().toLowerCase() === newName.trim().toLowerCase();
-      if (resolution?.enabled && resolution.has_print && !alreadyThem) {
-        // The name is saved now; the voice is learned only when the person says so.
-        await renameSpeakerAs(meetingId, id, newName, { kind: "skip" });
-        finishRename(id, newName);
-        setLearnFor(id, resolution.auto_link ? { kind: "update", name: newName, personId: resolution.auto_link } : { kind: "remember", name: newName });
-        return;
-      }
-      await renameSpeaker(meetingId, id, newName);
+      // For a known voice the name is saved now; the voice is learned only when the person says so.
+      await saveRename(meetingId, id, newName, plan);
       finishRename(id, newName);
-      setLearnFor(id, resolution?.enabled && resolution.can_learn && !resolution.has_print && !alreadyThem ? { kind: "find", name: newName, waiting: false, missed: false } : null);
+      setLearnFor(id, plan.kind === "learn" ? plan.learn : plan.find);
     };
     save()
       .catch((err) => {
@@ -571,6 +558,19 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
       if (outcome.meeting_id !== meetingId || !outcome.recognize) return;
       const waiting = Object.entries(learnRef.current).filter(([, p]) => p.kind === "find" && p.waiting);
       for (const [id, prompt] of waiting) {
+        // Recognize people also learns the speakers the person named: when it did this one, there is nothing left to ask.
+        let linked = false;
+        try {
+          linked = (await getMeetingPeople(meetingId)).find((p) => p.speaker_id === id)?.person?.name.trim().toLowerCase() === prompt.name.trim().toLowerCase();
+        } catch {
+          /* ask below */
+        }
+        if (cancelled) return;
+        if (linked) {
+          setLearnFor(id, null);
+          loadPeople();
+          continue;
+        }
         let resolution = null;
         try {
           resolution = await resolvePersonForName(meetingId, id, prompt.name);
@@ -588,7 +588,7 @@ export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist
       .then((fn) => { if (cancelled) fn(); else stop = fn; })
       .catch(() => {});
     return () => { cancelled = true; stop?.(); };
-  }, [meetingId, persist, setLearnFor]);
+  }, [meetingId, persist, setLearnFor, loadPeople]);
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(

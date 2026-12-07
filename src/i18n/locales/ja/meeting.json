@@ -303,6 +303,8 @@
       "newPerson": "新しい人",
       "newPersonHelp": "別の{{name}}です。新しい人として追加します。",
       "which": "どの{{name}}ですか？",
+      "chooseInTab": "{{name}}という名前の人が複数います。「話者」タブでどの人か選んでください。",
+      "openSpeakers": "話者を開く",
       "dismiss": "名前の変更を取り消す",
       "remember": "{{name}}さんの声を覚えますか?",
       "rememberHelp": "{{name}}さんの短い声の特徴をこの PC に保存し、ほかの会議で名前を付けられるようにします。どこにも送信されません。",

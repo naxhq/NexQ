@@ -315,6 +315,8 @@
       "newPerson": "Nouvelle personne",
       "newPersonHelp": "C'est un autre {{name}}. Une nouvelle personne est ajoutée.",
       "which": "Quel {{name}} ?",
+      "chooseInTab": "Plusieurs personnes s'appellent {{name}}. Choisis laquelle dans l'onglet Intervenants.",
+      "openSpeakers": "Ouvrir Intervenants",
       "dismiss": "Annuler le changement de nom",
       "remember": "Retenir la voix de {{name}} ?",
       "rememberHelp": "Enregistre sur ce PC une courte signature vocale de {{name}}, pour que d'autres réunions la nomment. Elle n'est envoyée nulle part.",

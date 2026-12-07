@@ -29,6 +29,12 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   forgetEveryone: () => ipc.forgetEveryone(),
 }));
 
+const nav = vi.hoisted(() => ({ openMeeting: vi.fn() }));
+vi.mock("./peopleSettings", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  openMeetingFromSettings: (id: string) => nav.openMeeting(id),
+}));
+
 import { PeopleSection, matchLevel, selfLevel } from "./PeopleSection";
 import { useConfigStore } from "../stores/configStore";
 
@@ -158,6 +164,43 @@ describe("People: the list of people NexQ remembers", () => {
     expect(await within(await screen.findByTestId("person-meetings")).findByText("Weekly sync")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show meetings with Erin" }));
     expect(screen.queryByTestId("person-meetings")).toBeNull();
+  });
+
+  it("shows the numbers behind the bar on hover, from the thresholds that set it", async () => {
+    ipc.people = [person({ name: "Erin", positive_prints: 2, seconds: 47.6 }), person({ id: "p2", name: "Mia", positive_prints: 1, seconds: 12 }), person({ id: "p3", name: "Cy", positive_prints: 3, seconds: 90 })];
+    const user = userEvent.setup();
+    render(<PeopleSection />);
+    const bars = await screen.findAllByTestId("person-quality");
+    await user.hover(bars[0]);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Good: 2 voice samples, 48 s of speech. Strong needs 3 voice samples and 60 s of speech.");
+    await user.unhover(bars[0]);
+    await user.hover(bars[1]);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Learning: 1 voice sample, 12 s of speech. Good needs 2 voice samples or 30 s of speech."));
+    await user.unhover(bars[1]);
+    await user.hover(bars[2]);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Strong: 3 voice samples, 90 s of speech."));
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("needs");
+  });
+
+  it("gives your own voice a bar that counts samples only", async () => {
+    ipc.people = [person({ id: "you", name: "You", is_self: true, positive_prints: 1, seconds: 20 })];
+    const user = userEvent.setup();
+    render(<PeopleSection />);
+    await user.hover(await screen.findByTestId("person-quality"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Good needs 2 voice samples.");
+  });
+
+  it("opens a meeting from the list of the person's meetings, with help on the row", async () => {
+    ipc.people = [person({})];
+    ipc.meetings = [{ meeting_id: "m1", title: "Weekly sync", start_time: "2026-03-04T10:00:00Z" }];
+    const user = userEvent.setup();
+    render(<PeopleSection />);
+    await user.click(await screen.findByRole("button", { name: "Show meetings with Erin" }));
+    const open = await screen.findByRole("button", { name: /Weekly sync/ });
+    await user.hover(open);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent('Open the meeting "Weekly sync"'));
+    await user.click(open);
+    expect(nav.openMeeting).toHaveBeenCalledWith("m1");
   });
 
   it("forgets a person only after asking", async () => {

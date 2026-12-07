@@ -272,6 +272,23 @@ describe("SpeakersTab speaker memory", () => {
     expect(await screen.findByTestId("learn-prompt-remember")).toBeInTheDocument();
   });
 
+  it("asks nothing more when Recognize people already learned the speaker it was looking for", async () => {
+    ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });
+    ipc.renameSpeaker.mockResolvedValue(undefined);
+    render(<SpeakersTab meeting={meeting} />);
+    await renameTo("Erin");
+    await userEvent.click(within(await screen.findByTestId("learn-prompt-find")).getByRole("button", { name: "Find this voice" }));
+    await screen.findByTestId("learn-prompt-progress");
+    // The run made Erin a person and linked this speaker to her: "Update Erin's voice?" would be asked about what was just learned.
+    ipc.getMeetingPeople.mockResolvedValue([{ speaker_id: "0", person: { id: "p9", name: "Erin", color: "#fff", is_self: false }, suggested: null, match_score: null, pending: [] }]);
+    ipc.resolvePersonForName.mockResolvedValue({ enabled: true, has_print: true, can_learn: true, candidates: [], auto_link: "p9" });
+    await waitFor(() => expect(ipc.found).toBeDefined());
+    await act(async () => ipc.found?.({ meeting_id: "past-1", recognize: true, kind: "voices", recognized: 0, suggested: 0 }));
+    await waitFor(() => expect(screen.queryByTestId("learn-prompt-find")).toBeNull());
+    expect(screen.queryByTestId("learn-prompt-update")).toBeNull();
+    expect(screen.queryByTestId("learn-prompt-remember")).toBeNull();
+  });
+
   it("says so when the voice still cannot be found, and the button is off when Recognize people cannot run", async () => {
     ipc.getRecognizeInfo.mockResolvedValue({ available: false, reason: "This meeting has no recording, so its speakers can not be found.", reason_code: "speakers.noRecording", mode: "recognize", running_job: null });
     ipc.resolvePersonForName.mockResolvedValueOnce({ enabled: true, has_print: false, can_learn: true, candidates: [], auto_link: null });

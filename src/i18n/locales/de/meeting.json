@@ -309,6 +309,8 @@
       "newPerson": "Neue Person",
       "newPersonHelp": "Das ist eine andere Person namens {{name}}. Eine neue Person wird angelegt.",
       "which": "Welche Person heißt {{name}}?",
+      "chooseInTab": "Mehrere Personen heißen {{name}}. Wählen Sie im Tab „Sprecher“ die richtige aus.",
+      "openSpeakers": "Sprecher öffnen",
       "dismiss": "Umbenennen abbrechen",
       "remember": "Stimme von {{name}} merken?",
       "rememberHelp": "Speichert auf diesem PC eine kurze Stimmsignatur für {{name}}, damit andere Meetings die Person benennen können. Sie wird nirgendwohin gesendet.",

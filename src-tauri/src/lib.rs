@@ -836,6 +836,7 @@ pub fn run() {
             speaker_memory_commands::rename_person,
             speaker_memory_commands::merge_people,
             speaker_memory_commands::forget_person,
+            speaker_memory_commands::undo_recognize_people,
             speaker_memory_commands::forget_everyone,
             speaker_memory_commands::get_meeting_people,
             speaker_memory_commands::resolve_person_for_name,
