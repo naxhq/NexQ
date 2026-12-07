@@ -115,6 +115,15 @@ pub fn set_excluded(hide: bool) -> Result<(), String> {
     }
 }
 
+/// Where the KWin script is written: the person's own runtime directory (private to them), not the
+/// shared /tmp, where another user could plant a link at the script's name before it is written.
+fn script_dir_in(runtime_dir: Option<std::ffi::OsString>, fallback: std::path::PathBuf) -> std::path::PathBuf {
+    match runtime_dir {
+        Some(dir) if std::path::Path::new(&dir).is_dir() => dir.into(),
+        _ => fallback,
+    }
+}
+
 /// KWin over the session bus.
 mod kwin {
     use super::*;
@@ -138,7 +147,8 @@ mod kwin {
 
     /// Load `source` as NexQ's KWin script, replacing the one loaded before, and run it.
     pub fn run_script(source: &str) -> Result<(), String> {
-        let path = std::env::temp_dir().join(format!("{SCRIPT_NAME}-{}.js", std::process::id()));
+        let dir = script_dir_in(std::env::var_os("XDG_RUNTIME_DIR"), std::env::temp_dir());
+        let path = dir.join(format!("{SCRIPT_NAME}-{}.js", std::process::id()));
         std::fs::write(&path, source).map_err(|e| format!("couldn't write the KWin script: {e}"))?;
         let conn = connect()?;
         let scripting = conn.with_proxy("org.kde.KWin", "/Scripting", TIMEOUT);
@@ -219,5 +229,14 @@ mod tests {
         let off = kwin_script(4242, false);
         assert!(off.contains("window.excludeFromCapture = false"));
         assert!(!off.contains("windowAdded"));
+    }
+
+    #[test]
+    fn the_script_goes_in_the_runtime_directory_when_there_is_one() {
+        let tmp = std::env::temp_dir();
+        let fallback = std::path::PathBuf::from("/fallback");
+        assert_eq!(script_dir_in(Some(tmp.clone().into_os_string()), fallback.clone()), tmp);
+        assert_eq!(script_dir_in(Some("/no/such/runtime/dir".into()), fallback.clone()), fallback);
+        assert_eq!(script_dir_in(None, fallback.clone()), fallback);
     }
 }
