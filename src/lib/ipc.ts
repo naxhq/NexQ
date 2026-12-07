@@ -1926,7 +1926,7 @@ export async function listMemory(workspaceId: string): Promise<MemoryItem[]> {
 /** A new item under a new id; `status` is "saved" when absent (the person typed it). */
 export interface MemoryCreate {
   workspace_id: string;
-  /** The check against the transcript did not find it ("Not found in the transcript"). */
+  /** Nothing in the transcript matched it ("Couldn't match this to the transcript"). */
   unsupported?: boolean;
   kind: MemoryItem["kind"];
   title: string;

@@ -37,7 +37,7 @@ Memory suggestions come from a meeting's transcript. They are proposals only.
 3. NexQ reads the transcript in pieces of about 10,000 tokens, one AI call for each, at most 4 calls. A longer meeting keeps its start and its end and drops the middle. In all it proposes up to 8 items, each with the moment in the meeting it came from.
 4. The suggestions wait in the workspace's Memory. For each one you can **Dismiss** it, **Edit** it or **Save** it. Tick **Reviewed** on the ones you have read and use **Save all reviewed** to keep them in one go.
 
-A suggestion that the transcript doesn't back up is marked **Not found in the transcript**, so you can tell it apart from one that is.
+A suggestion that the transcript doesn't back up says **Couldn't match this to the transcript. Check it before saving.**, so you can tell it apart from one that does. NexQ looks for it in the whole transcript, not just near the time the AI named, and a suggestion that does match shows the time of the line it came from.
 
 To get suggestions after every meeting without clicking, turn on **Suggest after meetings** in the Memory section. It is off by default. The run starts 30 seconds after the meeting ends, so you have time to keep the meeting out of AI first. It carries on after a restart of NexQ.
 
