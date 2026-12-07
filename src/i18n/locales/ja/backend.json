@@ -299,7 +299,10 @@
     "unexpected": "NexQで、この処理中に予期しない問題が発生しました。",
     "untitledRecording": "録音",
     "waitingForMeeting": "会議の終了を待っています",
-    "phaseRecognizing": "人を認識中"
+    "phaseRecognizing": "人を認識中",
+    "phaseSeparating": "声を分離中",
+    "phaseReadingVoices": "声を読み取り中",
+    "phaseMatching": "人物と照合中"
   },
   "library": {
     "copyFailed": "ファイルをライブラリにコピーできませんでした。{{reason}}",
@@ -675,7 +678,14 @@
     "nothingToPlace": "話者を割り当てられる行が残っていません。あなたの発言、あなたが名前を付けた話者、またはあなたが変更した行です。",
     "recordingGone": "この会議の録音がなくなっているため、話者を検出できません。",
     "recordingUnreadable": "NexQ は録音を読み込めませんでした: {{reason}}",
-    "memoryOff": "これを使うには、設定で「名前を付けた人を認識」をオンにしてください。"
+    "memoryOff": "これを使うには、設定で「名前を付けた人を認識」をオンにしてください。",
+    "noVoiceTooLittle": "この話者の声を学習できるほど明瞭だったのは {{seconds}} 秒だけでした。",
+    "noVoiceDisagree": "この話者の明瞭な部分が1人の声に聞こえないため、NexQ は学習しませんでした。",
+    "noVoiceNoRecording": "録音がないため、この話者の声を読み取れませんでした。",
+    "noVoiceNotRead": "この話者の声はまだ読み取られていません。「人を認識」をもう一度実行してください。",
+    "youTooLittle": "この会議であなた自身の声が明瞭だったのは {{seconds}} 秒だけで、学習には足りません。",
+    "youMismatch": "この会議のあなたの発言の声が、NexQ が知っているあなたの声と一致しないため、学習しませんでした。",
+    "undoUnreadable": "元に戻すために必要な記録を読み取れませんでした: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "画面共有での表示を変更できませんでした（{{window}}：{{reason}}）。NexQは引き続き画面共有から隠れています。",

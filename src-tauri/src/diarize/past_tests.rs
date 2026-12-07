@@ -2,7 +2,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use super::*;
-use crate::diarize::cluster::RefineConfig;
 use crate::diarize::pipeline::test_support::{silence, tone, LevelVad, ToneEmbedder};
 use crate::jobs::store::{self, JobKind};
 
@@ -52,11 +51,14 @@ impl SpeakersHost for FakeHost {
         *self.decoded.lock().unwrap() += 1;
         Ok(self.pcm.clone())
     }
-    fn analyze(&self, audio: &[f32], cancelled: &dyn Fn() -> bool, progress: &dyn Fn(f32)) -> Result<Analysis, UserError> {
+    fn embedder(&self) -> Result<Box<dyn Embed>, UserError> {
         if let Some(flag) = &self.cancel_during {
             flag.store(true, Ordering::SeqCst);
         }
-        Ok(crate::diarize::offline::analyze(audio, Box::new(LevelVad), &mut ToneEmbedder, RefineConfig::default(), cancelled, progress))
+        Ok(Box::new(ToneEmbedder))
+    }
+    fn vad(&self) -> Box<dyn Vad> {
+        Box::new(LevelVad)
     }
     fn memory_on(&self) -> bool {
         self.memory
@@ -540,17 +542,42 @@ fn old_job_settings_without_the_recognize_flag_still_read() {
     assert!(!old.recognize);
 }
 
+/// Enough words for a line to last until the next one starts (the window is about 13 s).
+const TALK: &str = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon";
+
+/// The two voices take turns, every line long enough to cover its whole turn.
+fn talky_lines() -> Vec<L> {
+    vec![L("a1", TALK, "Them", Some("S1"), A1), L("b1", TALK, "Them", Some("S2"), B1), L("a2", TALK, "Them", Some("S1"), A2), L("b2", TALK, "Them", Some("S2"), B2)]
+}
+
+fn people_count(host: &FakeHost) -> i64 {
+    host.db.lock().unwrap().query_row("SELECT COUNT(*) FROM people", [], |r| r.get(0)).unwrap()
+}
+
+fn print_count(host: &FakeHost) -> i64 {
+    let conn = host.db.lock().unwrap();
+    let ids: Vec<String> = conn.prepare("SELECT id FROM people").unwrap().query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap();
+    ids.iter().map(|id| memory::positive_print_count(&conn, id).unwrap()).sum()
+}
+
+/// The reason a speaker has no voice, as the job recorded it.
+fn no_voice_reason(host: &FakeHost, key: &str) -> Option<String> {
+    review::voice_records(&host.db.lock().unwrap(), "m1").unwrap().get(key).and_then(|r| r.reason.as_ref().map(|r| r.code.clone()))
+}
+
 #[test]
-fn recognize_works_out_the_voices_of_an_import_and_names_a_remembered_person() {
+fn recognize_works_out_the_voices_of_an_import_and_only_proposes() {
     let host = FakeHost::new(mixed(two_voice_audio()), true);
     meeting(&host, "rec-import", "import", "online", &four_lines(Some("S1")));
-    let ana = person_at(&host, "Ana", 80.0);
+    let _ana = person_at(&host, "Ana", 80.0);
+    let before = (people_count(&host), print_count(&host));
     recognize(&host).unwrap();
     assert_eq!(prints(&host), ["them:S1", "them:S2"]);
-    assert_eq!(linked(&host, "them:S1").0, Some(ana.id));
+    assert_eq!(linked(&host, "them:S1"), (None, None), "the job proposes: nobody is linked or suggested");
+    assert_eq!((people_count(&host), print_count(&host)), before, "no person was made and nobody was taught");
     let out = last_outcome(&host);
-    assert!(out.recognize);
-    assert_eq!((out.kind, out.recognized, out.suggested), (Kind::NewVersion, 1, 0));
+    assert!(out.recognize && out.review_ready);
+    assert_eq!(out.kind, Kind::NewVersion);
     assert_eq!(versions(&host).len(), 2, "the speakers were found, as Find speakers does");
 }
 
@@ -568,79 +595,45 @@ fn recognize_with_the_switch_off_stores_nothing_and_reads_nothing() {
 }
 
 #[test]
-fn recognize_never_renames_a_named_speaker_but_learns_it_as_a_person() {
+fn recognize_never_names_links_or_teaches_anybody_and_a_second_run_reads_nothing() {
     let host = FakeHost::new(mixed(two_voice_audio()), true);
-    meeting(&host, "rec-named", "import", "online", &tagged_lines());
+    meeting(&host, "rec-named", "import", "online", &talky_lines());
     row(&host, "them:S1", "Alice");
     row(&host, "them:S2", "Speaker 2");
-    let _ana = person_at(&host, "Ana", 80.0);
-    let bo = person_at(&host, "Bo", 200.0);
+    person_at(&host, "Ana", 80.0);
+    person_at(&host, "Bo", 200.0);
+    let before = (people_count(&host), print_count(&host));
     recognize(&host).unwrap();
     assert_eq!(prints(&host), ["them:S1", "them:S2"], "Alice's voice is stored too");
-    assert_eq!(names(&host), [("them:S1".into(), "Alice".into()), ("them:S2".into(), "Bo".into())], "Alice stays Alice although Ana sounds like her");
-    let out = last_outcome(&host);
-    let alice = out.learned.people.iter().find(|p| p.name == "Alice").expect("Alice was learned");
-    assert_eq!(alice.kind, memory::LearnKind::New);
-    assert_eq!(linked(&host, "them:S1"), (alice.person_id.clone(), None), "Alice is her own person, not Ana");
-    assert_eq!(linked(&host, "them:S2").0, Some(bo.id));
-    assert_eq!(out.recognized, 1);
+    assert_eq!(names(&host), [("them:S1".into(), "Alice".into()), ("them:S2".into(), "Speaker 2".into())], "no speaker was renamed");
+    assert_eq!((linked(&host, "them:S1"), linked(&host, "them:S2")), ((None, None), (None, None)));
+    assert_eq!((people_count(&host), print_count(&host)), before, "Alice is not a person yet; Ana and Bo learned nothing");
     assert_eq!(versions(&host).len(), 1, "the lines keep their speakers");
+    assert_eq!(no_voice_reason(&host, "them:S1"), None, "a voice was read: no reason");
+
+    // Again: every voice is stored and recorded, so the recording is not read again.
+    let decoded = *host.decoded.lock().unwrap();
+    recognize(&host).unwrap();
+    assert_eq!(*host.decoded.lock().unwrap(), decoded);
+    assert_eq!((people_count(&host), print_count(&host)), before);
 }
 
 #[test]
-fn recognize_learns_the_named_speakers_and_a_second_run_adds_nothing() {
-    let host = FakeHost::new(mixed(two_voice_audio()), true);
-    meeting(&host, "rec-learn", "import", "online", &tagged_lines());
-    row(&host, "them:S1", "Lucia");
-    row(&host, "them:S2", "You");
+fn a_speaker_with_too_little_clean_speech_gets_no_voice_and_a_reason() {
+    // B talks for 2 s only, each time.
+    let parts = [silence(0.5), tone(200.0, 7.0), silence(1.5), tone(500.0, 2.0), silence(1.5), tone(200.0, 7.0), silence(1.5), tone(500.0, 2.0), silence(1.0)];
+    let audio: Vec<i16> = parts.concat().iter().map(|x| (x * 32767.0) as i16).collect();
+    let host = FakeHost::new(mixed(audio), true);
+    let lines = vec![L("a1", TALK, "Them", Some("S1"), 500), L("b1", "B", "Them", Some("S2"), 9_000), L("a2", TALK, "Them", Some("S1"), 12_500), L("b2", "B", "Them", Some("S2"), 21_000)];
+    meeting(&host, "rec-short", "import", "online", &lines);
     recognize(&host).unwrap();
-    let out = last_outcome(&host);
-    assert_eq!(out.learned.people.iter().map(|p| (p.name.as_str(), p.kind)).collect::<Vec<_>>(), [("Lucia", memory::LearnKind::New)]);
-    assert!(out.learned.self_updated, "the speaker named You is the user's own voice");
-    let undo = out.learned.undo.clone().expect("it made a person");
-    assert_eq!((undo.created_people.len(), undo.added_prints.len()), (1, 2));
-    let voices = |host: &FakeHost| -> (usize, i64) {
-        let conn = host.db.lock().unwrap();
-        let you = memory::positive_print_count(&conn, memory::YOU_ID).unwrap();
-        (memory::snapshot(&conn).unwrap().1.len() - you as usize, you)
-    };
-    assert_eq!(voices(&host), (1, 1));
-
-    // Again: every voice is stored now (no recording is read for them) and nothing is added.
+    assert_eq!(prints(&host), ["them:S1"]);
+    assert_eq!(no_voice_reason(&host, "them:S2").as_deref(), Some("speakers.noVoiceTooLittle"));
+    assert_eq!(last_outcome(&host).learned.no_voice, 1);
+    // The reason is kept: the next run does not read the recording for it again.
+    let decoded = *host.decoded.lock().unwrap();
     recognize(&host).unwrap();
-    let again = last_outcome(&host);
-    assert_eq!(again.learned.people.iter().map(|p| p.kind).collect::<Vec<_>>(), [memory::LearnKind::Known]);
-    assert!(!again.learned.self_updated && again.learned.self_known);
-    assert_eq!(again.learned.undo, None, "nothing was added, nothing to take back");
-    assert_eq!(voices(&host), (1, 1));
-}
-
-#[test]
-fn recognize_says_when_the_named_speakers_have_too_little_speech() {
-    let host = FakeHost::new(mixed(two_voice_audio()), true);
-    meeting(&host, "rec-short", "import", "online", &tagged_lines());
-    memory::store_meeting_prints(&host.db.lock().unwrap(), "m1", &BTreeMap::from([("them:S1".to_string(), Voiceprint { embedding: vec![1.0, 0.0, 0.0, 0.0], seconds: 3.0 })])).unwrap();
-    row(&host, "them:S1", "Lucia");
-    recognize(&host).unwrap();
-    let out = last_outcome(&host);
-    assert_eq!((out.learned.people.len(), out.learned.unheard), (0, 1));
-    assert_eq!(host.db.lock().unwrap().query_row("SELECT COUNT(*) FROM people", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
-}
-
-#[test]
-fn recognize_reports_a_name_several_people_share_instead_of_guessing() {
-    let host = FakeHost::new(mixed(two_voice_audio()), true);
-    meeting(&host, "rec-shared", "import", "online", &tagged_lines());
-    put_print(&host, "them:S1", 80.0);
-    put_print(&host, "them:S2", 200.0);
-    row(&host, "them:S1", "Ana");
-    row(&host, "them:S2", "Speaker 2");
-    person_at(&host, "Ana", 80.0);
-    person_at(&host, "Ana", 70.0);
-    recognize(&host).unwrap();
-    let out = last_outcome(&host);
-    assert_eq!(out.learned.people.iter().map(|p| (p.name.as_str(), p.kind)).collect::<Vec<_>>(), [("Ana", memory::LearnKind::Ambiguous)]);
-    assert_eq!(linked(&host, "them:S1"), (None, None));
+    assert_eq!(*host.decoded.lock().unwrap(), decoded);
 }
 
 /// An online meeting recorded in two channels: the other side on the right (the voices A and B), the user on the left
@@ -657,95 +650,77 @@ fn split_recording(mic_seconds: f32) -> RecordingPcm {
     RecordingPcm { sample_rate: 16_000, layout: RecordingLayout::Split, channels: vec![mic, them] }
 }
 
+/// The meeting was recorded in two channels (the microphone and the other side).
+fn mark_split(host: &FakeHost) {
+    host.db.lock().unwrap().execute("UPDATE meetings SET recording_layout = 'split'", []).unwrap();
+}
+
 fn you_prints(host: &FakeHost) -> i64 {
     memory::positive_print_count(&host.db.lock().unwrap(), memory::YOU_ID).unwrap()
 }
 
 #[test]
 fn recognize_learns_the_users_own_voice_from_the_microphone_of_an_online_meeting_once() {
-    let host = FakeHost::new(split_recording(14.0), true);
-    let mut lines = tagged_lines();
-    lines.push(L("u1", "Mine", "User", None, 37_000));
+    let host = FakeHost::new(split_recording(20.0), true);
+    let mut lines = talky_lines();
+    lines.push(L("u1", TALK, "User", None, 47_000));
     meeting(&host, "rec-mic", "live", "online", &lines);
+    mark_split(&host);
     put_print(&host, "them:S1", 80.0);
     put_print(&host, "them:S2", 200.0);
     recognize(&host).unwrap();
     let out = last_outcome(&host);
-    assert!(out.learned.self_updated);
+    assert!(out.learned.self_updated, "{:?}", out.learned);
     assert_eq!(you_prints(&host), 1);
-    assert!(out.learned.undo.is_some());
     // The second run finds the voice already learned from this meeting and does not read the recording again.
     let decoded = *host.decoded.lock().unwrap();
     recognize(&host).unwrap();
-    let again = last_outcome(&host);
-    assert!(!again.learned.self_updated && again.learned.self_known);
     assert_eq!((you_prints(&host), *host.decoded.lock().unwrap()), (1, decoded));
 }
 
 #[test]
-fn recognize_skips_the_microphone_of_a_meeting_without_one_or_with_too_little_speech() {
-    // Mixed recording: no microphone channel.
-    let host = FakeHost::new(mixed(two_voice_audio()), true);
-    let mut lines = tagged_lines();
-    lines.push(L("u1", "Mine", "User", None, 37_000));
-    meeting(&host, "rec-nomic", "live", "online", &lines);
-    put_print(&host, "them:S1", 80.0);
-    put_print(&host, "them:S2", 200.0);
-    recognize(&host).unwrap();
-    assert!(!last_outcome(&host).learned.self_updated);
-    assert_eq!(you_prints(&host), 0);
-
-    // Two channels but only 4 s of the user: under the bar.
+fn recognize_says_why_the_users_own_voice_was_not_learned() {
+    // Two channels but only 4 s of the user, and those are inside the other side's last turn: too little.
     let short = FakeHost::new(split_recording(4.0), true);
-    let mut lines = tagged_lines();
-    lines.push(L("u1", "Mine", "User", None, 37_000));
+    let mut lines = talky_lines();
+    lines.push(L("u1", TALK, "User", None, 47_000));
     meeting(&short, "rec-shortmic", "live", "online", &lines);
+    mark_split(&short);
     put_print(&short, "them:S1", 80.0);
     put_print(&short, "them:S2", 200.0);
     recognize(&short).unwrap();
-    assert!(!last_outcome(&short).learned.self_updated);
+    let out = last_outcome(&short);
+    assert!(!out.learned.self_updated);
+    assert_eq!(out.learned.self_skipped.as_deref(), Some("speakers.youTooLittle"));
     assert_eq!(you_prints(&short), 0);
 }
 
 #[test]
-fn recognize_stores_the_voice_of_a_lone_speaker_the_person_named() {
-    let host = FakeHost::new(mixed(two_voice_audio()), true);
-    // An import whose lines all say S1, and the person has already named that speaker.
-    meeting(&host, "rec-lone", "import", "online", &four_lines(Some("S1")));
-    row(&host, "them:S1", "Alice");
+fn recognize_learns_the_users_voice_from_the_user_lines_of_a_mixed_recording() {
+    // One channel: the user's lines are where the 300 Hz voice talks, after the other side stopped.
+    let mut samples = two_voice_audio();
+    samples.extend(tone(300.0, 20.0).iter().map(|x| (x * 32767.0) as i16));
+    let host = FakeHost::new(mixed(samples), true);
+    let mut lines = talky_lines();
+    lines.push(L("u1", TALK, "User", None, 47_000));
+    meeting(&host, "rec-mixed-you", "live", "online", &lines);
+    put_print(&host, "them:S1", 80.0);
+    put_print(&host, "them:S2", 200.0);
     recognize(&host).unwrap();
-    assert_eq!(prints(&host), ["them:S1"]);
-    assert_eq!(versions(&host).len(), 1);
-    assert_eq!(names(&host), [("them:S1".into(), "Alice".into())]);
-    assert_eq!(last_outcome(&host).kind, Kind::Voices);
+    assert!(last_outcome(&host).learned.self_updated, "{:?}", last_outcome(&host).learned);
+    assert_eq!(you_prints(&host), 1);
 }
 
 #[test]
-fn recognize_with_every_voice_stored_only_matches_and_needs_no_recording() {
+fn recognize_with_every_voice_stored_only_needs_no_recording() {
     let host = FakeHost::new(mixed(two_voice_audio()), true);
     meeting(&host, "rec-stored", "import", "online", &tagged_lines());
     put_print(&host, "them:S1", 80.0);
     put_print(&host, "them:S2", 200.0);
-    let ana = person_at(&host, "Ana", 80.0);
     host.db.lock().unwrap().execute("UPDATE meetings SET recording_path = NULL", []).unwrap();
     recognize(&host).unwrap();
     assert_eq!(*host.decoded.lock().unwrap(), 0, "the recording is not read");
-    assert_eq!(linked(&host, "them:S1").0, Some(ana.id));
-    assert_eq!(last_outcome(&host).recognized, 1);
-}
-
-#[test]
-fn recognize_counts_a_suggestion_apart_from_a_name() {
-    let host = FakeHost::new(mixed(two_voice_audio()), true);
-    meeting(&host, "rec-mid", "import", "online", &tagged_lines());
-    put_print(&host, "them:S1", 0.0);
-    put_print(&host, "them:S2", 120.0);
-    // 50 degrees from the first voice: a fair match, offered as "Mia?".
-    let mia = person_at(&host, "Mia", 50.0);
-    recognize(&host).unwrap();
-    assert_eq!(linked(&host, "them:S1"), (None, Some(mia.id)));
-    let out = last_outcome(&host);
-    assert_eq!((out.recognized, out.suggested), (0, 1));
+    assert!(last_outcome(&host).review_ready);
 }
 
 #[test]
@@ -760,6 +735,16 @@ fn recognize_without_stored_voices_and_without_a_recording_says_why() {
 }
 
 #[test]
+fn a_speaker_whose_voice_is_missing_when_the_recording_is_gone_says_so() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-half", "import", "online", &tagged_lines());
+    put_print(&host, "them:S1", 80.0);
+    host.db.lock().unwrap().execute("UPDATE meetings SET recording_path = NULL", []).unwrap();
+    recognize(&host).unwrap();
+    assert_eq!(no_voice_reason(&host, "them:S2").as_deref(), Some("speakers.noVoiceNoRecording"));
+}
+
+#[test]
 fn a_cancelled_recognize_makes_nothing() {
     let cancel = Arc::new(AtomicBool::new(false));
     let mut host = FakeHost::new(mixed(two_voice_audio()), true);
@@ -768,23 +753,39 @@ fn a_cancelled_recognize_makes_nothing() {
     assert_eq!(run_speakers(&host, &recognize_ctx(&host, cancel)), Err(JobError::Cancelled));
     assert_eq!(versions(&host).len(), 1);
     assert!(prints(&host).is_empty());
+    assert!(review::voice_records(&host.db.lock().unwrap(), "m1").unwrap().is_empty());
 }
 
 #[test]
 fn a_recognize_stopped_while_listening_to_the_microphone_writes_nothing_and_reports_nothing() {
     let cancel = Arc::new(AtomicBool::new(false));
-    let mut host = FakeHost::new(split_recording(14.0), true);
+    let mut host = FakeHost::new(split_recording(20.0), true);
     host.cancel_during = Some(cancel.clone());
-    let mut lines = tagged_lines();
-    lines.push(L("u1", "Mine", "User", None, 37_000));
+    let mut lines = talky_lines();
+    lines.push(L("u1", TALK, "User", None, 47_000));
     meeting(&host, "rec-stop-mic", "live", "online", &lines);
-    // Every voice is stored and Lucia is named: the only listening this run does is to the microphone.
+    mark_split(&host);
+    // Every voice is stored: the only listening this run does is to the microphone.
     put_print(&host, "them:S1", 80.0);
     put_print(&host, "them:S2", 200.0);
-    row(&host, "them:S1", "Lucia");
-    let before = memory::snapshot(&host.db.lock().unwrap()).unwrap();
+    let before = (people_count(&host), print_count(&host));
     assert_eq!(run_speakers(&host, &recognize_ctx(&host, cancel)), Err(JobError::Cancelled));
-    assert_eq!(memory::snapshot(&host.db.lock().unwrap()).unwrap(), before, "no person and no voice was added");
-    assert_eq!(linked(&host, "them:S1"), (None, None));
+    assert_eq!((people_count(&host), print_count(&host)), before, "no person and no voice was added");
+    assert_eq!(you_prints(&host), 0);
     assert!(host.finished.lock().unwrap().is_empty());
+}
+
+#[test]
+fn the_phases_of_a_recognize_run_name_the_step_and_count_the_voices() {
+    let host = FakeHost::new(mixed(two_voice_audio()), true);
+    meeting(&host, "rec-phases", "import", "online", &talky_lines());
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let params = serde_json::to_value(SpeakersParams { meeting_id: "m1".into(), title: "Planning".into(), base_version_id: None, recognize: true }).unwrap();
+    let job = store::enqueue(&host.db.lock().unwrap(), JobKind::Speakers, Some(PROVIDER), &params).unwrap();
+    let ctx = JobCtx::for_test(job, Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), reports.clone());
+    run_speakers(&host, &ctx).unwrap();
+    let phases: Vec<String> = reports.lock().unwrap().iter().map(|(_, p)| p.clone()).collect();
+    assert!(phases.iter().any(|p| p == &format!("{}|0|2", phase::READING_VOICES)), "{phases:?}");
+    assert!(phases.iter().any(|p| p == &format!("{}|2|2", phase::READING_VOICES)), "{phases:?}");
+    assert!(phases.iter().any(|p| p.starts_with(phase::MATCHING)), "{phases:?}");
 }

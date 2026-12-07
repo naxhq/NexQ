@@ -299,7 +299,10 @@
     "unexpected": "NexQ ist dabei auf ein unerwartetes Problem gestoßen.",
     "untitledRecording": "Aufnahme",
     "waitingForMeeting": "Wartet auf das Ende Ihres Meetings",
-    "phaseRecognizing": "Personen erkennen"
+    "phaseRecognizing": "Personen erkennen",
+    "phaseSeparating": "Stimmen trennen",
+    "phaseReadingVoices": "Stimmen lesen",
+    "phaseMatching": "Personen zuordnen"
   },
   "library": {
     "copyFailed": "Die Datei konnte nicht in die Bibliothek kopiert werden: {{reason}}",
@@ -675,7 +678,14 @@
     "nothingToPlace": "Es gibt keine Zeilen mehr, denen ein Sprecher zugewiesen werden kann: Sie gehören Ihnen, wurden von Ihnen benannt oder von Ihnen geändert.",
     "recordingGone": "Die Aufnahme dieses Meetings ist nicht mehr vorhanden, daher können seine Sprecher nicht gefunden werden.",
     "recordingUnreadable": "NexQ konnte die Aufnahme nicht lesen: {{reason}}",
-    "memoryOff": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen."
+    "memoryOff": "Schalten Sie in den Einstellungen „Von mir benannte Personen erkennen“ ein, um dies zu nutzen.",
+    "noVoiceTooLittle": "Nur {{seconds}} Sekunden dieser Sprecherin oder dieses Sprechers waren klar genug, um die Stimme zu lernen.",
+    "noVoiceDisagree": "Die klaren Abschnitte dieses Sprechers klingen nicht nach einer einzigen Stimme, deshalb hat NexQ sie nicht gelernt.",
+    "noVoiceNoRecording": "Die Aufnahme existiert nicht mehr, deshalb konnte die Stimme dieses Sprechers nicht gelesen werden.",
+    "noVoiceNotRead": "Die Stimme dieses Sprechers wurde noch nicht gelesen. Führen Sie „Personen erkennen“ erneut aus.",
+    "youTooLittle": "In diesem Meeting waren nur {{seconds}} Sekunden Ihrer eigenen Stimme klar zu hören. Das reicht nicht, um sie zu lernen.",
+    "youMismatch": "Die Stimme auf Ihren Zeilen in diesem Meeting passt nicht zu der Stimme, die NexQ als Ihre kennt, deshalb wurde sie nicht gelernt.",
+    "undoUnreadable": "Der Eintrag, der zum Rückgängigmachen nötig ist, konnte nicht gelesen werden: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden ({{window}}: {{reason}}). NexQ bleibt bei Bildschirmfreigabe ausgeblendet.",

@@ -82,11 +82,11 @@ fn recognize_problem(state: &AppState, meeting_id: &str) -> (Option<UserError>, 
             Some(db) => match past::load_facts(db.connection(), meeting_id, None) {
                 Err(e) => Some(e),
                 Ok(facts) => {
-                    let prints = crate::diarize::memory::meeting_prints(db.connection(), meeting_id).unwrap_or_default();
-                    match past::recognize_blocked(&facts, &prints, memory_on) {
+                    let (prints, plan) = past::recognize_plan(db.connection(), &facts, meeting_id, "").unwrap_or_default();
+                    match past::recognize_blocked(&facts, &prints, &plan, memory_on) {
                         Some(code) => Some(UserError::new(code)),
-                        // The voices are not stored yet: the speaker model is needed to work them out.
-                        None if past::needs_analysis(&facts, &prints) && crate::diarize::session::model_path(state).is_none() => Some(UserError::new("speakers.noModel")),
+                        // Voices have to be read: the speaker model is needed to work them out.
+                        None if !plan.is_empty() && crate::diarize::session::model_path(state).is_none() => Some(UserError::new("speakers.noModel")),
                         None => None,
                     }
                 }

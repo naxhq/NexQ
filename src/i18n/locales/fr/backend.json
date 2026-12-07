@@ -299,7 +299,10 @@
     "unexpected": "NexQ a rencontré un problème inattendu pendant ce travail.",
     "untitledRecording": "Enregistrement",
     "waitingForMeeting": "En attente de la fin de votre réunion",
-    "phaseRecognizing": "Reconnaissance des personnes"
+    "phaseRecognizing": "Reconnaissance des personnes",
+    "phaseSeparating": "Séparation des voix",
+    "phaseReadingVoices": "Lecture des voix",
+    "phaseMatching": "Association des personnes"
   },
   "library": {
     "copyFailed": "Impossible de copier le fichier dans la bibliothèque : {{reason}}",
@@ -675,7 +678,14 @@
     "nothingToPlace": "Il ne reste aucune ligne à attribuer à un intervenant : elles sont à toi, nommées par toi ou modifiées par toi.",
     "recordingGone": "L'enregistrement de cette réunion n'existe plus, donc ses intervenants ne peuvent pas être trouvés.",
     "recordingUnreadable": "NexQ n'a pas pu lire l'enregistrement : {{reason}}",
-    "memoryOff": "Active « Reconnaître les personnes que j'ai nommées » dans Réglages pour l'utiliser."
+    "memoryOff": "Active « Reconnaître les personnes que j'ai nommées » dans Réglages pour l'utiliser.",
+    "noVoiceTooLittle": "Seulement {{seconds}} secondes de cet interlocuteur étaient assez claires pour apprendre sa voix.",
+    "noVoiceDisagree": "Les passages clairs de cet interlocuteur ne ressemblent pas à une seule voix, NexQ ne l'a donc pas apprise.",
+    "noVoiceNoRecording": "L'enregistrement n'existe plus, la voix de cet interlocuteur n'a donc pas pu être lue.",
+    "noVoiceNotRead": "La voix de cet interlocuteur n'a pas encore été lue. Relancez Reconnaître les personnes.",
+    "youTooLittle": "Seulement {{seconds}} secondes de votre propre voix étaient claires dans cette réunion, ce qui ne suffit pas pour l'apprendre.",
+    "youMismatch": "La voix de vos lignes dans cette réunion ne correspond pas à la voix que NexQ connaît comme la vôtre, elle n'a donc pas été apprise.",
+    "undoUnreadable": "L'enregistrement nécessaire pour annuler cette action n'a pas pu être lu : {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "Impossible de modifier la visibilité lors du partage d'écran ({{window}} : {{reason}}). NexQ reste masqué lors du partage d'écran.",

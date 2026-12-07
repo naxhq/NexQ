@@ -8,7 +8,9 @@ use std::sync::atomic::Ordering;
 
 use tauri::{command, AppHandle, Emitter, State};
 
+use crate::diarize::apply::{self, Applied, ReviewDecision};
 use crate::diarize::memory::{self, Choice, PersonInfo, PersonMeeting, RenameOutcome, Resolution, SpeakerPeople};
+use crate::diarize::review::{self, RecognizeReview};
 use crate::state::AppState;
 use crate::user_error::UserError;
 
@@ -107,13 +109,73 @@ pub async fn forget_person(person_id: String, app: AppHandle, state: State<'_, A
     Ok(done)
 }
 
-/// Takes back what a "Recognize people" run of `meeting_id` added (the Undo of its result): the people it made
-/// and the voiceprints it added. Returns whether anything was removed.
+/// A speakers job (find, match or recognize) is queued or running for the meeting: its result is not final yet.
+fn speakers_job_open(meeting_id: &str) -> bool {
+    crate::jobs::runner::global()
+        .map(|r| r.engine().open_jobs().into_iter().any(|j| j.kind == crate::jobs::JobKind::Speakers && j.meeting_id.as_deref() == Some(meeting_id)))
+        .unwrap_or(false)
+}
+
+/// The review of a meeting's speakers after "Recognize people": one entry per speaker with the verdict, the best
+/// matches, the names that look alike, a clip to listen to, and the pairs that sound like the same voice. Reads the
+/// database only (fast, no audio).
 #[command]
-pub async fn undo_recognize_people(meeting_id: String, created_people: Vec<String>, added_prints: Vec<i64>, app: AppHandle, state: State<'_, AppState>) -> Result<bool, UserError> {
-    let done = with_db(&state, |c| memory::undo_recognize(c, &meeting_id, &created_people, &added_prints))?;
+pub async fn get_recognize_review(meeting_id: String, state: State<'_, AppState>) -> Result<RecognizeReview, UserError> {
+    let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let db = db.lock().map_err(|_| UserError::busy())?;
+    review::build(db.connection(), &meeting_id)
+}
+
+/// Applies the decisions of the review in one go (`{ speaker_id, action: "person" | "new" | "merge_speaker" | "skip", ... }`)
+/// and returns what changed plus an `undo_id` for `undo_recognize_people`.
+#[command]
+pub async fn apply_recognize_review(
+    meeting_id: String,
+    decisions: Vec<ReviewDecision>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Applied, UserError> {
+    if !state.speaker_memory.load(Ordering::Relaxed) {
+        return Err(UserError::new("speakers.memoryOff"));
+    }
+    if speakers_job_open(&meeting_id) {
+        return Err(UserError::new("speakers.alreadyRunning"));
+    }
+    let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let db = db.lock().map_err(|_| UserError::busy())?;
+    let applied = apply::apply(db.connection(), &meeting_id, &decisions)?;
+    drop(db);
+    announce_review_change(&app, &state, &meeting_id, applied.merged > 0);
+    Ok(applied)
+}
+
+/// Tells the windows and the search index that a review was applied or undone.
+fn announce_review_change(app: &AppHandle, state: &State<'_, AppState>, meeting_id: &str, lines_changed: bool) {
+    speakers_changed(app, meeting_id);
+    if lines_changed {
+        // Lines changed speaker in every version.
+        let _ = app.emit("transcript_versions_changed", serde_json::json!({ "meeting_id": meeting_id }));
+    }
+    // The search index writes the meeting's passages with the speakers' names: read the meeting again.
+    crate::commands::transcript_commands::reindex(state, meeting_id);
+}
+
+/// Takes back what `apply_recognize_review` did for `meeting_id`: the people it made, the voices it added, the
+/// renames and the merges. `undo_id` is the one it returned (without one nothing is undone). Returns whether
+/// anything was undone.
+#[command]
+pub async fn undo_recognize_people(meeting_id: String, undo_id: Option<String>, app: AppHandle, state: State<'_, AppState>) -> Result<bool, UserError> {
+    let Some(undo_id) = undo_id else { return Ok(false) };
+    if speakers_job_open(&meeting_id) {
+        return Err(UserError::new("speakers.alreadyRunning"));
+    }
+    let db = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let db = db.lock().map_err(|_| UserError::busy())?;
+    let done = apply::undo(db.connection(), &meeting_id, &undo_id)?;
+    drop(db);
     if done {
-        speakers_changed(&app, &meeting_id);
+        // Merged lines may be back: tell everything that reads them.
+        announce_review_change(&app, &state, &meeting_id, true);
     }
     Ok(done)
 }

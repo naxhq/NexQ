@@ -299,7 +299,10 @@
     "unexpected": "NexQ hit an unexpected problem while working on this.",
     "untitledRecording": "Recording",
     "waitingForMeeting": "Waiting for your meeting to end",
-    "phaseRecognizing": "Recognizing people"
+    "phaseRecognizing": "Recognizing people",
+    "phaseSeparating": "Separating voices",
+    "phaseReadingVoices": "Reading voices",
+    "phaseMatching": "Matching people"
   },
   "library": {
     "copyFailed": "Couldn't copy the file into the library: {{reason}}",
@@ -675,7 +678,14 @@
     "nothingToPlace": "There are no lines left to give a speaker: they are yours, named by you or changed by you.",
     "recordingGone": "The recording of this meeting is gone, so its speakers can not be found.",
     "recordingUnreadable": "NexQ could not read the recording: {{reason}}",
-    "memoryOff": "Turn on \"Recognize people I've named\" in Settings to use this."
+    "memoryOff": "Turn on \"Recognize people I've named\" in Settings to use this.",
+    "noVoiceTooLittle": "Only {{seconds}} seconds of this speaker were clear enough to learn the voice from.",
+    "noVoiceDisagree": "The clear parts of this speaker do not sound like one voice, so NexQ did not learn it.",
+    "noVoiceNoRecording": "The recording is gone, so this speaker's voice could not be read.",
+    "noVoiceNotRead": "This speaker's voice has not been read yet. Run Recognize people again.",
+    "youTooLittle": "Only {{seconds}} seconds of your own voice were clear in this meeting, which is not enough to learn it.",
+    "youMismatch": "The voice on your lines in this meeting does not match the voice NexQ knows as yours, so it was not learned.",
+    "undoUnreadable": "The record needed to undo this could not be read: {{reason}}"
   },
   "stealth": {
     "changeFailedHidden": "Couldn't change screen-share visibility ({{window}}: {{reason}}). NexQ is still hidden from screen share.",
