@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::tray::catalog::{text, Msg};
 
@@ -260,6 +260,8 @@ pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             let _ = window.set_position(pos);
         }
     }
+    #[cfg(target_os = "linux")]
+    tell_when_the_pointer_leaves(app, &window);
     show_without_focus(&window)?;
     // Until the page says where the pill is, only its middle takes clicks.
     set_hit_area(app, HitArea { x: PILL_W / 2.0 - 20.0, y: PILL_H - 52.0, width: 40.0, height: 40.0 });
@@ -340,6 +342,39 @@ pub fn set_hit_area(app: &AppHandle, area: HitArea) {
     let _ = app;
 }
 
+/// The pointer left the part of the pill that takes clicks (the page shrinks the pill back).
+pub const POINTER_LEFT_EVENT: &str = "voice_pill_pointer_left";
+
+/// The page can't always tell the pointer left: a quick move takes it off the input shape in one
+/// step, and on Wayland the leave carries no position, so the web view's last one (on the pill)
+/// stands. GTK's own leave event says it.
+#[cfg(target_os = "linux")]
+fn tell_when_the_pointer_leaves(app: &AppHandle, window: &WebviewWindow) {
+    use gtk::prelude::*;
+    fn watch(widget: &gtk::Widget, app: &AppHandle) {
+        widget.add_events(gtk::gdk::EventMask::LEAVE_NOTIFY_MASK);
+        let to = app.clone();
+        widget.connect_leave_notify_event(move |_, event| {
+            // Into a child of the same window is no leave.
+            if event.detail() != gtk::gdk::NotifyType::Inferior {
+                let _ = to.emit_to(PILL, POINTER_LEFT_EVENT, ());
+            }
+            gtk::glib::Propagation::Proceed
+        });
+        if let Some(container) = widget.downcast_ref::<gtk::Container>() {
+            for child in container.children() {
+                watch(&child, app);
+            }
+        }
+    }
+    let (app, window) = (app.clone(), window.clone());
+    let _ = app.clone().run_on_main_thread(move || {
+        if let Ok(gtk_window) = window.gtk_window() {
+            watch(gtk_window.upcast_ref::<gtk::Widget>(), &app);
+        }
+    });
+}
+
 /// Windows and macOS have no input shape for a webview window: the pill lets clicks through
 /// while the pointer is outside the drawn pill, checked 30 times a second while it exists.
 #[cfg(not(target_os = "linux"))]
@@ -355,6 +390,10 @@ fn follow_pointer(app: AppHandle) {
             let inside = HIT.lock().ok().and_then(|h| *h).is_some_and(|h| h.contains(x, y));
             if ignoring != Some(!inside) {
                 if window.set_ignore_cursor_events(!inside).is_ok() {
+                    // Ignored, the page hears no more of the pointer: it is told it left.
+                    if ignoring == Some(false) {
+                        let _ = app.emit_to(PILL, POINTER_LEFT_EVENT, ());
+                    }
                     ignoring = Some(!inside);
                 }
             }

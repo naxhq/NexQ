@@ -3238,6 +3238,8 @@ export interface VoiceAskOptions {
   workspace_id: string;
   length: VoiceAnswerLength;
   instructions: string;
+  /** A question may start with a workspace's name ("In Acme, …") to search its documents. */
+  name_first: boolean;
 }
 
 /** Where the dictation pill sits on the screen (mirrors `PillPosition` in src-tauri/src/voice/windows.rs). */
@@ -3301,6 +3303,8 @@ export interface VoiceTurn {
   answer: string;
   sources: VoiceSourceRef[];
   searched: boolean;
+  /** The workspace whose documents were searched, by name. */
+  workspace?: string | null;
   status: VoiceTurnStatus;
   error: VoiceError | null;
   model: string;

@@ -14,6 +14,8 @@ use crate::llm::provider::{CancelToken, LLMMessage, TokenSink};
 use crate::state::AppState;
 use crate::user_error::UserError;
 
+use super::named;
+
 pub const WINDOW: &str = "voice-ask";
 /// One answer's text as it grows: `{ request_id, delta }`.
 pub const TOKEN_EVENT: &str = "voice_ask_token";
@@ -21,6 +23,8 @@ pub const TOKEN_EVENT: &str = "voice_ask_token";
 pub const TURN_EVENT: &str = "voice_ask_turn";
 /// The conversation was cleared.
 pub const RESET_EVENT: &str = "voice_ask_reset";
+/// A question named the workspace to search: `{ workspace_id }` (the window keeps it as the choice).
+pub const WORKSPACE_EVENT: &str = "voice_ask_workspace";
 
 /// Earlier turns sent with a new question (each is a question and its answer).
 const HISTORY_TURNS: usize = 6;
@@ -48,11 +52,19 @@ pub struct AskSettings {
     /// The person's own words for how to answer (may be empty).
     #[serde(default)]
     pub instructions: String,
+    /// A question may start with a workspace's name ("In Acme, …"): that workspace's documents
+    /// are searched, and it stays the choice.
+    #[serde(default = "yes")]
+    pub name_first: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for AskSettings {
     fn default() -> Self {
-        Self { use_documents: true, workspace_id: String::new(), length: AnswerLength::Brief, instructions: String::new() }
+        Self { use_documents: true, workspace_id: String::new(), length: AnswerLength::Brief, instructions: String::new(), name_first: true }
     }
 }
 
@@ -87,6 +99,9 @@ pub struct Turn {
     pub sources: Vec<SourceRef>,
     /// The documents were searched (so "no excerpt matched" can be said).
     pub searched: bool,
+    /// The workspace whose documents were searched, by name.
+    #[serde(default)]
+    pub workspace: Option<String>,
     pub status: TurnStatus,
     pub error: Option<UserError>,
     /// The provider and model that answered, for the line under the answer.
@@ -244,15 +259,47 @@ async fn excerpts(state: &AppState, question: &str, settings: &AskSettings) -> O
     }
 }
 
+/// The workspaces a question may name, as (id, name): every one not archived.
+pub fn workspace_names(conn: &rusqlite::Connection) -> Vec<(String, String)> {
+    crate::workspace::store::list_summaries(conn)
+        .map(|list| list.into_iter().filter(|w| !w.archived).map(|w| (w.id, w.name)).collect())
+        .unwrap_or_default()
+}
+
+/// The workspace the question searches, by name: the one it starts with when it names one (the
+/// question then goes on without the name), else the chosen one, else the default.
+fn workspace_for(app: &AppHandle, state: &AppState, question: &mut String, settings: &mut AskSettings) -> Option<String> {
+    let db = state.database.as_ref()?;
+    let (names, home) = {
+        let guard = db.lock().ok()?;
+        (workspace_names(guard.connection()), crate::workspace::store::default_workspace_id(guard.connection()))
+    };
+    if settings.name_first {
+        if let Some((id, rest)) = named::split(question, &names) {
+            log::info!("Voice question: it names a workspace; its documents are searched");
+            settings.use_documents = true;
+            settings.workspace_id = id.to_string();
+            *question = rest;
+            let _ = app.emit_to(WINDOW, WORKSPACE_EVENT, serde_json::json!({ "workspace_id": id }));
+        }
+    }
+    let id = match settings.workspace_id.trim() {
+        "" => home.as_str(),
+        id => id,
+    };
+    names.into_iter().find(|(w, _)| w == id).map(|(_, name)| name)
+}
+
 /// Asks `question` (a new turn) and streams the answer into the window. Returns the turn's request id.
-pub fn ask(app: &AppHandle, question: &str, spoken: bool, settings: AskSettings) -> Result<String, UserError> {
-    let question = question.trim().to_string();
+pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSettings) -> Result<String, UserError> {
+    let mut question = question.trim().to_string();
     if question.is_empty() {
         return Err(UserError::new("voice.emptyQuestion"));
     }
     let state = app.state::<AppState>();
     let ai = state.ai_runs.clone().ok_or_else(UserError::not_ready)?;
     let selection = selection(&state).ok_or_else(|| UserError::new("voice.noModel"))?;
+    let workspace = workspace_for(app, &state, &mut question, &mut settings).filter(|_| settings.use_documents);
     cancel();
     let request_id = uuid::Uuid::new_v4().to_string();
     let token = Arc::new(CancelToken::new());
@@ -267,6 +314,7 @@ pub fn ask(app: &AppHandle, question: &str, spoken: bool, settings: AskSettings)
             answer: String::new(),
             sources: Vec::new(),
             searched: settings.use_documents,
+            workspace: workspace.clone(),
             status: if settings.use_documents { TurnStatus::Searching } else { TurnStatus::Answering },
             error: None,
             model: model.clone(),
@@ -339,7 +387,7 @@ mod tests {
     use super::*;
 
     fn done(q: &str, a: &str) -> Turn {
-        Turn { request_id: q.into(), question: q.into(), spoken: true, answer: a.into(), sources: vec![], searched: false, status: TurnStatus::Done, error: None, model: String::new() }
+        Turn { request_id: q.into(), question: q.into(), spoken: true, answer: a.into(), sources: vec![], searched: false, workspace: None, status: TurnStatus::Done, error: None, model: String::new() }
     }
 
     #[test]

@@ -11,7 +11,12 @@ const ipc = vi.hoisted(() => ({
 vi.mock("../lib/ipc", () => ipc);
 
 let pushStatus: (s: VoiceStatus) => void = () => {};
+let pointerLeft: () => void = () => {};
 vi.mock("../lib/events", () => ({
+  onVoicePillPointerLeft: vi.fn(async (handler: () => void) => {
+    pointerLeft = handler;
+    return () => {};
+  }),
   onVoiceStatus: vi.fn(async (handler: (s: VoiceStatus) => void) => {
     pushStatus = handler;
     return () => {};
@@ -83,6 +88,17 @@ describe("the dictation pill", () => {
     expect(pill.style.bottom).toBe("");
     expect(screen.getByRole("button", { name: "Cancel dictation" }).className).toContain("right-full");
     useVoiceStore.setState({ settings: { sounds: false, pill_position: "bottom_center" } } as never);
+  });
+
+  it("shrinks back when the window says the pointer left, though the page saw no leave", async () => {
+    await show();
+    const button = screen.getByRole("button", { name: "Start dictation (Ctrl+Alt+D)" });
+    fireEvent.mouseEnter(button.parentElement!);
+    expect(screen.getByText("Dictate")).toBeInTheDocument();
+    act(() => pointerLeft());
+    expect(screen.queryByText("Dictate")).not.toBeInTheDocument();
+    fireEvent.mouseMove(button);
+    expect(screen.getByText("Dictate")).toBeInTheDocument();
   });
 
   it("tells the backend which part of its window it covers", async () => {

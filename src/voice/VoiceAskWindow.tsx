@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowUp, BookOpen, Check, ChevronDown, Copy, CornerDownLeft, Mic, Square, SquarePen, TriangleAlert, X } from "lucide-react";
+import { ArrowUp, BookOpen, Check, ChevronDown, Copy, CornerDownLeft, Mic, NotebookPen, Square, SquarePen, TriangleAlert, X } from "lucide-react";
 import {
+  addWorkspaceText,
   getVoiceStatus,
   listWorkspaces,
   voiceAskClose,
@@ -14,7 +15,7 @@ import {
   voiceInsertText,
   voiceToggle,
 } from "../lib/ipc";
-import { onVoiceAskReset, onVoiceAskToken, onVoiceAskTurn, onVoiceStatus } from "../lib/events";
+import { onVoiceAskReset, onVoiceAskToken, onVoiceAskTurn, onVoiceAskWorkspace, onVoiceStatus } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { noRemoteImages } from "../lib/answerMarkdown";
 import { cn } from "../lib/utils";
@@ -81,7 +82,80 @@ function IconAction({ label, onClick, children, done }: { label: string; onClick
   );
 }
 
-function TurnView({ turn, last }: { turn: VoiceTurn; last: boolean }) {
+/** A note's title from the question it answers. */
+function noteTitle(question: string): string {
+  const flat = question.replace(/\s+/g, " ").trim();
+  return flat.length > 80 ? `${flat.slice(0, 79).trimEnd()}…` : flat;
+}
+
+/**
+ * Insert: pastes the answer into the app the person was in. Beside it, a menu to save it as a note
+ * of a workspace instead (the one the answer searched first).
+ */
+function InsertActions({ turn, workspaces }: { turn: VoiceTurn; workspaces: WorkspaceSummary[] }) {
+  const t = useT("voice");
+  const [note, setNote] = useState<{ ok: boolean; name: string } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const say = (ok: boolean, name: string) => {
+    window.clearTimeout(timer.current);
+    setNote({ ok, name });
+    timer.current = window.setTimeout(() => setNote(null), ok ? 2200 : 4000);
+  };
+  const save = (w: WorkspaceSummary) => {
+    addWorkspaceText(w.id, noteTitle(turn.question), turn.answer)
+      .then(() => say(true, w.name))
+      .catch(() => say(false, w.name));
+  };
+  const ordered = [...workspaces].sort((a, b) => Number(b.name === turn.workspace) - Number(a.name === turn.workspace));
+  const items: MenuItemSpec[] = [
+    { id: "app", label: t("ask.insertApp"), section: t("ask.insertInto"), icon: CornerDownLeft, onSelect: () => voiceInsertText(turn.answer).catch(() => {}) },
+    ...ordered.map((w, i) => ({
+      id: w.id,
+      label: w.name,
+      section: i === 0 ? t("ask.saveTo") : undefined,
+      icon: NotebookPen,
+      onSelect: () => save(w),
+    })),
+  ];
+  return (
+    <>
+      <div className="flex items-center">
+        <IconAction label={t("ask.insertHelp")} onClick={() => voiceInsertText(turn.answer).catch(() => {})}>
+          <CornerDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("ask.insert")}</span>
+        </IconAction>
+        <Menu
+          items={items}
+          label={t("ask.insertMenu")}
+          renderTrigger={(props, { open }) => (
+            <Tooltip content={t("ask.insertMenu")}>
+              <button
+                {...props}
+                type="button"
+                aria-label={t("ask.insertMenu")}
+                className={cn(
+                  "-ml-1 flex h-7 w-5 items-center justify-center rounded-md outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60",
+                  open ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
+                )}
+              >
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </Tooltip>
+          )}
+        />
+      </div>
+      {note && (
+        <span role="status" className="voice-fade-in flex min-w-0 items-center gap-1 pl-1 text-[12px] text-muted-foreground">
+          {note.ok ? <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" /> : <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />}
+          <TruncatedText text={note.ok ? t("ask.saved", { name: note.name }) : t("ask.saveFailed", { name: note.name })} bare className="min-w-0" />
+        </span>
+      )}
+    </>
+  );
+}
+
+function TurnView({ turn, last, workspaces }: { turn: VoiceTurn; last: boolean; workspaces: WorkspaceSummary[] }) {
   const t = useT("voice");
   const [copied, setCopied] = useState(false);
   const working = turn.status === "searching" || turn.status === "answering";
@@ -118,6 +192,7 @@ function TurnView({ turn, last }: { turn: VoiceTurn; last: boolean }) {
         {!working && (turn.sources.length > 0 || turn.searched) && (
           <div className="flex flex-wrap items-center gap-1.5">
             <BookOpen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            {turn.workspace && <span className="mr-0.5 text-[12px] font-medium text-muted-foreground">{turn.workspace}</span>}
             {turn.sources.length === 0 ? (
               <span className="text-[12px] text-muted-foreground">{t("ask.noExcerpts")}</span>
             ) : (
@@ -145,10 +220,7 @@ function TurnView({ turn, last }: { turn: VoiceTurn; last: boolean }) {
             <IconAction label={t("ask.copy")} onClick={copy} done={copied}>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             </IconAction>
-            <IconAction label={t("ask.insertHelp")} onClick={() => voiceInsertText(turn.answer).catch(() => {})}>
-              <CornerDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t("ask.insert")}</span>
-            </IconAction>
+            <InsertActions turn={turn} workspaces={workspaces} />
             {turn.model && <TruncatedText text={turn.model} className="ml-auto min-w-0 pl-2 text-[11px] text-muted-foreground/70" />}
           </div>
         )}
@@ -164,15 +236,9 @@ function uniqueSources(turn: VoiceTurn) {
 }
 
 /** The documents the next question searches: a menu to pick a workspace's, or none. */
-function DocumentsMenu() {
+function DocumentsMenu({ workspaces }: { workspaces: WorkspaceSummary[] }) {
   const t = useT("voice");
   const options = useVoiceStore((s) => s.settings.ask_options);
-  const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
-  useEffect(() => {
-    listWorkspaces()
-      .then((list) => setWorkspaces(list.filter((w) => !w.archived)))
-      .catch(() => {});
-  }, []);
   const defaultWs = workspaces.find((w) => w.is_default);
   const current = workspaces.find((w) => w.id === options.workspace_id) ?? defaultWs;
   const label = options.use_documents ? (current?.name ?? t("ask.docs.default")) : t("ask.docs.off");
@@ -183,7 +249,8 @@ function DocumentsMenu() {
       label: w.name,
       section: i === 0 ? t("ask.docs.section") : undefined,
       checked: options.use_documents && (current?.id === w.id),
-      onSelect: () => set({ use_documents: true, workspace_id: w.is_default ? "" : w.id }),
+      // By its id, the default one too: the next question searches the same, whatever becomes the default.
+      onSelect: () => set({ use_documents: true, workspace_id: w.id }),
     })),
     { id: "off", label: t("ask.docs.offItem"), separatorBefore: workspaces.length > 0, checked: !options.use_documents, onSelect: () => set({ use_documents: false }) },
   ];
@@ -225,6 +292,19 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
   const levels = demo ? demoLevels : undefined;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
+
+  // The workspaces, read again each time the window comes forward (one may have been added).
+  useEffect(() => {
+    if (demo) return;
+    const read = () =>
+      listWorkspaces()
+        .then((list) => setWorkspaces(list.filter((w) => !w.archived)))
+        .catch(() => {});
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
+  }, []);
 
   useEffect(() => {
     if (demo) return;
@@ -238,6 +318,8 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
     keep(onVoiceAskTurn(({ index, turn }) => setTurns((list) => applyTurn(list, index, turn))));
     keep(onVoiceAskToken(({ request_id, delta }) => setTurns((list) => applyToken(list, request_id, delta))));
     keep(onVoiceAskReset(() => setTurns([])));
+    // A question named its workspace: the next ones search it too.
+    keep(onVoiceAskWorkspace((id) => useVoiceStore.getState().update({ ask_options: { use_documents: true, workspace_id: id } })));
     return () => {
       gone = true;
       offs.forEach((fn) => fn());
@@ -327,7 +409,7 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
           <h1 data-tauri-drag-region className="mr-1 text-[13px] font-semibold tracking-[-0.005em]">
             {t("ask.title")}
           </h1>
-          <DocumentsMenu />
+          <DocumentsMenu workspaces={workspaces} />
           <div data-tauri-drag-region className="h-full flex-1" />
           {!empty && (
             <Tooltip content={t("ask.newConversation")}>
@@ -373,7 +455,7 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
           ) : (
             <div className="flex flex-col gap-5">
               {turns.map((turn, i) => (
-                <TurnView key={turn.request_id} turn={turn} last={i === turns.length - 1} />
+                <TurnView key={turn.request_id} turn={turn} last={i === turns.length - 1} workspaces={workspaces} />
               ))}
             </div>
           )}

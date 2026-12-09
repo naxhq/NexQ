@@ -18,6 +18,7 @@ export const DEFAULT_ASK_OPTIONS: VoiceAskOptions = {
   workspace_id: "",
   length: "brief",
   instructions: "",
+  name_first: true,
 };
 
 /** Off until the person turns them on: each takes a key from every other app. */
@@ -77,6 +78,7 @@ export function normalizeVoiceSettings(raw: unknown): VoiceSettings {
       workspace_id: str(a.workspace_id),
       length,
       instructions: str(a.instructions).slice(0, MAX_INSTRUCTIONS),
+      name_first: bool(a.name_first, DEFAULT_ASK_OPTIONS.name_first),
     },
   };
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ClipboardCheck, Mic, MicOff, TriangleAlert, X } from "lucide-react";
 import { getVoiceStatus, setVoicePillHitArea, voiceCancel, voiceToggle } from "../lib/ipc";
-import { onVoiceStatus } from "../lib/events";
+import { onVoicePillPointerLeft, onVoiceStatus } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { isMacPlatform } from "../lib/shortcutLabel";
 import { cn } from "../lib/utils";
@@ -52,9 +52,15 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
     onVoiceStatus((s) => setStatus(dictationOnly(s)))
       .then((fn) => (gone ? fn() : (stop = fn)))
       .catch(() => {});
+    // A quick move off the pill can leave the page believing the pointer is still on it.
+    let stopLeft: (() => void) | undefined;
+    onVoicePillPointerLeft(() => setHover(false))
+      .then((fn) => (gone ? fn() : (stopLeft = fn)))
+      .catch(() => {});
     return () => {
       gone = true;
       stop?.();
+      stopLeft?.();
     };
   }, []);
 
@@ -196,6 +202,8 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
           ...(horizontal === "left" ? { left: PILL_EDGE } : horizontal === "right" ? { right: PILL_EDGE } : {}),
         }}
         onMouseEnter={() => setHover(true)}
+        // Back on the pill after a leave the page didn't see: no enter comes, but moves do.
+        onMouseMove={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
       >
         <button

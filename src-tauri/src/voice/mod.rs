@@ -16,6 +16,7 @@ pub mod capture;
 pub mod insert;
 pub mod keys;
 pub mod levels;
+pub mod named;
 pub mod windows;
 
 use std::sync::Mutex;
@@ -270,7 +271,7 @@ fn start(app: &AppHandle, mode: Mode) {
                 c.generation
             });
             set_status(app, VoiceStatus::Listening { mode });
-            get_ready(app, generation);
+            get_ready(app, mode, generation);
             if mode == Mode::Dictate && with(|c| c.settings.paste) {
                 tauri::async_runtime::spawn(insert::warm_up());
             }
@@ -296,7 +297,7 @@ fn start(app: &AppHandle, mode: Mode) {
 /// takes audio as it comes gets the take live (its model loads while the person speaks); a
 /// whisper.cpp model starts loading; a service gets its connection opened. Whatever it holds is
 /// let go when the take ends or is dropped.
-fn get_ready(app: &AppHandle, generation: u64) {
+fn get_ready(app: &AppHandle, mode: Mode, generation: u64) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let current = || with(|c| c.generation == generation && c.take.is_some());
@@ -305,7 +306,7 @@ fn get_ready(app: &AppHandle, generation: u64) {
         }
         let settings = settings();
         let Ok((inventory, choice)) = provider_choice(&app, &settings) else { return };
-        let vocabulary = vocabulary(&app);
+        let vocabulary = vocabulary(&app, mode);
         let Ok(provider) = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary) else { return };
         if let FileProvider::Onnx { model_dir } = &provider {
             match crate::stt::ort_streaming::LiveClip::start(model_dir, &settings.language) {
@@ -355,7 +356,7 @@ fn stop(app: &AppHandle) {
                 log::info!("Voice: the live model gave the text {} ms after the take ended", started.elapsed().as_millis());
                 return Ok(Some(text));
             }
-            transcribe(&worker, &recorded.samples, &settings, generation, ready).map(Some)
+            transcribe(&worker, mode, &recorded.samples, &settings, generation, ready).map(Some)
         })
         .await
         .unwrap_or_else(|e| Err(UserError::internal(e)));
@@ -464,24 +465,33 @@ fn provider_choice(app: &AppHandle, settings: &VoiceSettings) -> Result<(crate::
     }
 }
 
-/// The names and terms of the default workspace (and the global list), so names come out right.
-fn vocabulary(app: &AppHandle) -> Vec<String> {
+/// The names and terms of the default workspace (and the global list), so names come out right;
+/// for a question that may start with a workspace's name, the workspaces' names too.
+fn vocabulary(app: &AppHandle, mode: Mode) -> Vec<String> {
     let state = app.state::<AppState>();
     let Some(db) = state.database.as_ref() else { return Vec::new() };
     let Ok(guard) = db.lock() else { return Vec::new() };
     let conn = guard.connection();
     let home = crate::workspace::store::default_workspace_id(conn);
-    crate::vocabulary::merged_for_home(conn, Some(&home))
+    let mut terms = crate::vocabulary::merged_for_home(conn, Some(&home));
+    if mode == Mode::Ask && settings().ask_options.name_first {
+        for name in ask::workspace_names(conn).into_iter().map(|(_, name)| name) {
+            if !terms.contains(&name) {
+                terms.push(name);
+            }
+        }
+    }
+    terms
 }
 
 /// Speech-to-text of a take (blocking: call from a blocking thread), with the engine got ready
 /// during the take when there is one.
-fn transcribe(app: &AppHandle, samples: &[i16], settings: &VoiceSettings, generation: u64, ready: Option<Ready>) -> Result<String, UserError> {
+fn transcribe(app: &AppHandle, mode: Mode, samples: &[i16], settings: &VoiceSettings, generation: u64, ready: Option<Ready>) -> Result<String, UserError> {
     let (provider, warm, vocabulary) = match ready {
         Some(r) => (r.provider, r.warm, r.vocabulary),
         None => {
             let (inventory, choice) = provider_choice(app, settings)?;
-            let vocabulary = vocabulary(app);
+            let vocabulary = vocabulary(app, mode);
             let provider = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary)?;
             (provider, Warm::Nothing, vocabulary)
         }

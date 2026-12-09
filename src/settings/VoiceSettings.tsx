@@ -315,6 +315,9 @@ export function VoiceSettings() {
             className="w-56"
           />
         </SettingRow>
+        <SettingRow label={t("settings.ask.nameFirst")} description={t("settings.ask.nameFirstNote")} help={{ body: t("settings.ask.nameFirstHelp"), defaultValue: on }} disabled={!s.ask}>
+          <Switch checked={s.ask_options.name_first} onChange={(v) => update({ ask_options: { name_first: v } })} aria-label={t("settings.ask.nameFirst")} disabled={!s.ask} />
+        </SettingRow>
         <SettingRow label={t("settings.ask.length")} help={{ body: t("settings.ask.lengthHelp"), defaultValue: t("settings.ask.brief") }} disabled={!s.ask}>
           <Segmented
             label={t("settings.ask.length")}

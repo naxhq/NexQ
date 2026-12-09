@@ -694,3 +694,13 @@ export function onVoiceAskTurn(handler: (event: { index: number; turn: VoiceTurn
 export function onVoiceAskReset(handler: () => void): Promise<UnlistenFn> {
   return listen<void>("voice_ask_reset", () => handler());
 }
+
+/** A question started with a workspace's name: its documents were searched. */
+export function onVoiceAskWorkspace(handler: (workspaceId: string) => void): Promise<UnlistenFn> {
+  return listen<{ workspace_id: string }>("voice_ask_workspace", (e) => handler(e.payload.workspace_id));
+}
+
+/** The pointer left the dictation pill (said by the window, where the page can miss it). */
+export function onVoicePillPointerLeft(handler: () => void): Promise<UnlistenFn> {
+  return listen<void>("voice_pill_pointer_left", () => handler());
+}

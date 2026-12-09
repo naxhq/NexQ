@@ -13,6 +13,7 @@ export function askPreview(): { turns: VoiceTurn[]; status: VoiceStatus } | unde
     {
       ...base,
       request_id: "1",
+      workspace: "Northwind",
       question: "What did we agree with Northwind about the renewal discount?",
       answer:
         "You offered **12% off** a two-year renewal, on two conditions (Source 1):\n\n- they sign before **March 31**\n- they move all three regions to the annual plan\n\nThe draft also caps price increases at 4% a year after that (Source 2).",
