@@ -748,6 +748,7 @@
       "live_notes": "Notas en vivo y briefing",
       "other_apps": "Conectar aplicaciones de IA",
       "scenarios": "Escenarios de IA",
+      "candidate_profile": "Perfiles de candidato",
       "noise_presets": "Ajustes de ruido",
       "confidence": "Confianza",
       "hotkeys": "Atajos",
@@ -768,6 +769,7 @@
       "live_notes": "Notas y un briefing que se actualizan mientras hablas.",
       "other_apps": "Deja que Claude, Cursor, Codex y otros lean tus reuniones.",
       "scenarios": "Elige el tipo de reunión y edita sus instrucciones.",
+      "candidate_profile": "Guarda perfiles reutilizables y elige la etapa de la entrevista.",
       "noise_presets": "Adapta NexQ a la sala en la que estás.",
       "confidence": "Marca las palabras de las que la transcripción no está segura.",
       "hotkeys": "Todos los atajos de teclado en un solo lugar: cambia una tecla, devuelve una tecla global o busca.",
@@ -791,5 +793,35 @@
       "half": "50 %",
       "always": "100 % (siempre)"
     }
+  },
+  "candidateProfile": {
+    "title": "Perfiles de candidato",
+    "hint": "NexQ comparte estos datos con el proveedor de IA seleccionado como contexto de cada solicitud de entrevista.",
+    "clear": "Borrar",
+    "name": "Nombre del perfil",
+    "save": "Guardar perfil",
+    "remove": "Eliminar {{name}}",
+    "role": "Puesto objetivo",
+    "seniority": "Nivel",
+    "responseLanguage": "Idioma de respuesta",
+    "technologies": "Tecnologías",
+    "resume": "Datos del currículum",
+    "vacancy": "Vacante o tema de la entrevista",
+    "interviewStage": "Etapa de la entrevista",
+    "stages": {
+      "general": "General",
+      "hr_screening": "Selección de RR. HH.",
+      "coding": "Programación",
+      "concurrency": "Concurrencia",
+      "algorithms": "Algoritmos",
+      "architecture": "Diseño de sistemas",
+      "experience": "Experiencia",
+      "final_team": "Final / equipo",
+      "offer": "Oferta"
+    },
+    "details": "Datos del perfil",
+    "stageHelp": "Define el enfoque de la entrevista.",
+    "presetHelp": "Guarda estos datos con un nombre para reutilizarlos en otras entrevistas.",
+    "detailsHelp": "Incluye solo la información que quieras compartir."
   }
 }

@@ -748,6 +748,7 @@
       "live_notes": "Live-Notizen und Briefing",
       "other_apps": "KI-Apps verbinden",
       "scenarios": "KI-Szenarien",
+      "candidate_profile": "Bewerberprofile",
       "noise_presets": "Geräusch-Voreinstellungen",
       "confidence": "Sicherheit",
       "hotkeys": "Hotkeys",
@@ -768,6 +769,7 @@
       "live_notes": "Notizen und ein Briefing, die sich aktualisieren, während Sie sprechen.",
       "other_apps": "Lassen Sie Claude, Cursor, Codex und andere Ihre Meetings lesen.",
       "scenarios": "Wählen Sie die Art des Meetings und bearbeiten Sie seine Anweisungen.",
+      "candidate_profile": "Speichern Sie wiederverwendbare Profile und wählen Sie die Interviewphase.",
       "noise_presets": "Passen Sie NexQ an den Raum an, in dem Sie sind.",
       "confidence": "Markieren Sie Wörter, bei denen sich das Transkript unsicher ist.",
       "hotkeys": "Alle Tastenkombinationen an einem Ort: Taste ändern, eine App-übergreifende Taste zurückgeben oder suchen.",
@@ -791,5 +793,35 @@
       "half": "50 %",
       "always": "100 % (immer)"
     }
+  },
+  "candidateProfile": {
+    "title": "Bewerberprofile",
+    "hint": "NexQ teilt die Profildaten bei jeder Interviewanfrage mit dem ausgewählten KI-Anbieter.",
+    "clear": "Leeren",
+    "name": "Profilname",
+    "save": "Profil speichern",
+    "remove": "{{name}} löschen",
+    "role": "Zielposition",
+    "seniority": "Karrierestufe",
+    "responseLanguage": "Antwortsprache",
+    "technologies": "Technologien",
+    "resume": "Lebenslauf",
+    "vacancy": "Stelle oder Gesprächsthema",
+    "interviewStage": "Phase des Vorstellungsgesprächs",
+    "stages": {
+      "general": "Allgemein",
+      "hr_screening": "HR-Vorgespräch",
+      "coding": "Programmieren",
+      "concurrency": "Nebenläufigkeit",
+      "algorithms": "Algorithmen",
+      "architecture": "Systementwurf",
+      "experience": "Erfahrung",
+      "final_team": "Abschluss / Team",
+      "offer": "Angebot"
+    },
+    "details": "Profildaten",
+    "stageHelp": "Legt den Schwerpunkt für das Interview fest.",
+    "presetHelp": "Speichert einen benannten Satz von Profildaten für spätere Interviews.",
+    "detailsHelp": "Tragen Sie nur Informationen ein, die Sie teilen möchten."
   }
 }

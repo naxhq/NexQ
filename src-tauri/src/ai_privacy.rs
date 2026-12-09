@@ -198,7 +198,9 @@ mod tests {
     fn a_meeting_cannot_be_marked_private_while_it_is_live_but_can_be_afterwards() {
         let state = test_state_with_meetings();
         assert!(!state_refuses_private_while_live(&state, "open", true), "nothing is live");
-        *state.live_meeting.lock().unwrap() = Some(crate::state::LiveMeeting { id: "open".into(), start_ms: 0 });
+        *state.live_meeting.lock().unwrap() = Some(crate::state::LiveMeeting {
+            id: "open".into(), start_ms: 0, candidate_context: None,
+        });
         assert!(state_refuses_private_while_live(&state, "open", true), "the live meeting");
         assert!(!state_refuses_private_while_live(&state, "open", false), "turning it off is always allowed");
         assert!(!state_refuses_private_while_live(&state, "secret", true), "another meeting, not live");

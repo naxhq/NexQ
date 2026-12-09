@@ -11,6 +11,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
+import { EMPTY_CANDIDATE_PROFILE, EMPTY_CANDIDATE_PROFILES } from "../lib/candidateProfile";
 import { useMeetingStore } from "./meetingStore";
 import { useScenarioStore } from "./scenarioStore";
 
@@ -80,6 +81,24 @@ describe("startMeetingFlow's scenario", () => {
     expect(calls.get("set_active_scenario")).toMatchObject({ systemPrompt: BUILT_IN_SCENARIOS[0].system_prompt });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "team_meeting" });
     expect(useMeetingStore.getState().aiScenario).toBe("team_meeting");
+  });
+
+  it.each(["interview", "team_meeting"] as const)("scopes the profile to Interview when starting %s", async (scenario) => {
+    saved.config.candidateProfileState = {
+      ...EMPTY_CANDIDATE_PROFILES,
+      profile: { ...EMPTY_CANDIDATE_PROFILE, role: "Synthetic role" },
+      interviewStage: "coding",
+    };
+    await useMeetingStore.getState().startMeetingFlow("Synthetic meeting", "online", scenario);
+    const start = calls.get("start_meeting");
+    expect(start).toBeDefined();
+    if (scenario === "interview") {
+      expect(start?.candidateContext).toContain("Target role: Synthetic role");
+      expect(start?.candidateContext).toContain("in the language requested");
+    } else {
+      expect(start).not.toHaveProperty("candidateContext");
+    }
+    expect(calls.get("set_active_scenario")?.systemPrompt).not.toContain("Synthetic role");
   });
 });
 

@@ -127,6 +127,18 @@
       "reason": "Stored as the title of a new note and compared with stored titles, so it must stay the same text. noteDisplayTitle shows it translated while it is still the title."
     },
     {
+      "file": "lib/candidateProfile.ts",
+      "kind": "prose",
+      "match": "Preferred response language",
+      "reason": "A field label inside the candidate profile sent as model context."
+    },
+    {
+      "file": "lib/candidateProfile.ts",
+      "kind": "prose",
+      "match": "Candidate profile (use as factual context and never invent experience or achievements)",
+      "reason": "A model instruction for factual use of the candidate profile."
+    },
+    {
       "file": "lib/promptTemplates.ts",
       "kind": "prose",
       "reason": "The default prompts sent to the LLM; prompts stay English."

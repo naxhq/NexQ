@@ -748,6 +748,7 @@
       "live_notes": "Live Notes and Brief",
       "other_apps": "Connect AI apps",
       "scenarios": "AI Scenarios",
+      "candidate_profile": "Candidate profiles",
       "noise_presets": "Noise Presets",
       "confidence": "Confidence",
       "hotkeys": "Hotkeys",
@@ -768,6 +769,7 @@
       "live_notes": "Notes and a brief that update while you talk.",
       "other_apps": "Let Claude, Cursor, Codex and others read your meetings.",
       "scenarios": "Pick the kind of meeting and edit its instructions.",
+      "candidate_profile": "Save reusable profiles and set the interview stage.",
       "noise_presets": "Match NexQ to the room you are in.",
       "confidence": "Mark words the transcript is unsure about.",
       "hotkeys": "Every keyboard shortcut in one place: change a key, give a system-wide key back, or search.",
@@ -791,5 +793,35 @@
       "half": "50%",
       "always": "100% (always)"
     }
+  },
+  "candidateProfile": {
+    "title": "Candidate profiles",
+    "hint": "NexQ shares these details with your selected AI provider as context for each Interview request.",
+    "clear": "Clear",
+    "name": "Profile name",
+    "save": "Save profile",
+    "remove": "Delete {{name}}",
+    "role": "Target role",
+    "seniority": "Level",
+    "responseLanguage": "Answer language",
+    "technologies": "Technologies",
+    "resume": "Resume facts",
+    "vacancy": "Vacancy or interview focus",
+    "interviewStage": "Interview stage",
+    "stages": {
+      "general": "General",
+      "hr_screening": "HR screening",
+      "coding": "Coding",
+      "concurrency": "Concurrency",
+      "algorithms": "Algorithms",
+      "architecture": "System design",
+      "experience": "Experience",
+      "final_team": "Final / team",
+      "offer": "Offer"
+    },
+    "details": "Profile details",
+    "stageHelp": "Sets the focus for the interview.",
+    "presetHelp": "Save a named set of profile details to reuse in later interviews.",
+    "detailsHelp": "Include only information you want to share."
   }
 }

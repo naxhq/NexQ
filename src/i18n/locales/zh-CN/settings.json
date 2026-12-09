@@ -748,6 +748,7 @@
       "live_notes": "实时笔记和简报",
       "other_apps": "连接 AI 应用",
       "scenarios": "AI 场景",
+      "candidate_profile": "候选人档案",
       "noise_presets": "噪声预设",
       "confidence": "置信度",
       "hotkeys": "快捷键",
@@ -768,6 +769,7 @@
       "live_notes": "在你说话时同步更新的笔记和简报。",
       "other_apps": "让 Claude、Cursor、Codex 等应用读取你的会议。",
       "scenarios": "选择会议类型并编辑它的指令。",
+      "candidate_profile": "保存可重复使用的候选人档案，并选择面试阶段。",
       "noise_presets": "让 NexQ 适应你所在的房间。",
       "confidence": "标出转录文本不确定的词。",
       "hotkeys": "所有键盘快捷键集中在一处：更改按键、归还全局按键，或搜索。",
@@ -791,5 +793,35 @@
       "half": "50%",
       "always": "100%（始终）"
     }
+  },
+  "candidateProfile": {
+    "title": "候选人档案",
+    "hint": "NexQ 会在每次面试请求中将这些信息作为上下文分享给所选的 AI 提供商。",
+    "clear": "清空",
+    "name": "档案名称",
+    "save": "保存档案",
+    "remove": "删除 {{name}}",
+    "role": "目标职位",
+    "seniority": "级别",
+    "responseLanguage": "回答语言",
+    "technologies": "技术",
+    "resume": "简历信息",
+    "vacancy": "职位描述或面试主题",
+    "interviewStage": "面试阶段",
+    "stages": {
+      "general": "通用",
+      "hr_screening": "人事初筛",
+      "coding": "编程",
+      "concurrency": "并发",
+      "algorithms": "算法",
+      "architecture": "系统设计",
+      "experience": "工作经验",
+      "final_team": "终面／团队",
+      "offer": "录用沟通"
+    },
+    "details": "档案详情",
+    "stageHelp": "设置面试重点。",
+    "presetHelp": "为档案命名并保存，以便在之后的面试中使用。",
+    "detailsHelp": "请只填写愿意分享的信息。"
   }
 }

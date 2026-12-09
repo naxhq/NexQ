@@ -748,6 +748,7 @@
       "live_notes": "Notes en direct et briefing",
       "other_apps": "Connecter des applications d'IA",
       "scenarios": "Scénarios IA",
+      "candidate_profile": "Profils de candidature",
       "noise_presets": "Préréglages de bruit",
       "confidence": "Confiance",
       "hotkeys": "Raccourcis clavier",
@@ -768,6 +769,7 @@
       "live_notes": "Des notes et un briefing qui se mettent à jour pendant que vous parlez.",
       "other_apps": "Laissez Claude, Cursor, Codex et d'autres lire vos réunions.",
       "scenarios": "Choisissez le type de réunion et modifiez ses instructions.",
+      "candidate_profile": "Enregistrez des profils réutilisables et choisissez l’étape de l’entretien.",
       "noise_presets": "Adaptez NexQ à la pièce où vous êtes.",
       "confidence": "Marquez les mots dont la transcription n'est pas sûre.",
       "hotkeys": "Tous les raccourcis clavier au même endroit : changez une touche, rendez une touche globale ou recherchez.",
@@ -791,5 +793,35 @@
       "half": "50 %",
       "always": "100 % (toujours)"
     }
+  },
+  "candidateProfile": {
+    "title": "Profils de candidature",
+    "hint": "NexQ transmet ces détails au fournisseur d’IA sélectionné comme contexte de chaque demande en entretien.",
+    "clear": "Effacer",
+    "name": "Nom du profil",
+    "save": "Enregistrer le profil",
+    "remove": "Supprimer {{name}}",
+    "role": "Poste visé",
+    "seniority": "Niveau",
+    "responseLanguage": "Langue de réponse",
+    "technologies": "Technologies",
+    "resume": "Informations du CV",
+    "vacancy": "Offre ou sujet de l’entretien",
+    "interviewStage": "Étape de l’entretien",
+    "stages": {
+      "general": "Général",
+      "hr_screening": "Présélection RH",
+      "coding": "Programmation",
+      "concurrency": "Concurrence",
+      "algorithms": "Algorithmes",
+      "architecture": "Conception de systèmes",
+      "experience": "Expérience",
+      "final_team": "Final / équipe",
+      "offer": "Offre"
+    },
+    "details": "Détails du profil",
+    "stageHelp": "Définit le sujet principal de l’entretien.",
+    "presetHelp": "Enregistrez les détails sous un nom pour les réutiliser lors d’un autre entretien.",
+    "detailsHelp": "Indiquez uniquement les informations que vous souhaitez partager."
   }
 }

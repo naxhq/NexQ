@@ -202,11 +202,24 @@ pub struct AppState {
 }
 
 /// The meeting between `start_meeting` and `end_meeting`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct LiveMeeting {
     pub id: String,
     /// Start time, Unix epoch milliseconds (transcript times are relative to it).
     pub start_ms: i64,
+    /// Optional Interview context lives with this meeting and is never persisted.
+    pub(crate) candidate_context: Option<String>,
+}
+
+impl LiveMeeting {
+    pub(crate) fn append_candidate_context(&self, prompt: &mut String) {
+        if let Some(context) = self.candidate_context.as_deref() {
+            if !prompt.is_empty() {
+                prompt.push_str("\n\n");
+            }
+            prompt.push_str(context);
+        }
+    }
 }
 
 impl Default for AppState {

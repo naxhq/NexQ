@@ -36,6 +36,8 @@ Open Settings > LLM and configure one of these:
 
 In NexQ Settings, select the **Interview** scenario. This configures the AI prompts to focus on interview-specific assistance: follow-up suggestions, answer framing, and conversational guidance.
 
+Open Settings > **Candidate profiles** to choose an interview stage and enter optional details about your experience or target role. Save a named profile to reuse it later. The profile and stage selected at the start of the interview are used as context for each Interview request sent to your selected AI provider. Only enter details you want that provider to receive.
+
 ### 4. Load Your Resume and Job Description
 
 Use Context Intelligence (RAG) to give the AI background about you and the role:

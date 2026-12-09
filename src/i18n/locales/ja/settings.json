@@ -748,6 +748,7 @@
       "live_notes": "ライブノートとブリーフィング",
       "other_apps": "AIアプリを接続",
       "scenarios": "AIシナリオ",
+      "candidate_profile": "候補者プロフィール",
       "noise_presets": "ノイズプリセット",
       "confidence": "信頼度",
       "hotkeys": "ホットキー",
@@ -768,6 +769,7 @@
       "live_notes": "話している間に更新される、ノートとブリーフィングです。",
       "other_apps": "Claude、Cursor、Codexなどに、会議を読ませます。",
       "scenarios": "会議の種類を選び、その指示を編集します。",
+      "candidate_profile": "再利用できるプロフィールを保存し、面接の段階を選びます。",
       "noise_presets": "NexQを、今いる部屋に合わせます。",
       "confidence": "文字起こしで確信が持てない単語に印を付けます。",
       "hotkeys": "すべてのキーボードショートカットを1か所に。キーの変更、システム全体のキーの返却、検索ができます。",
@@ -791,5 +793,35 @@
       "half": "50%",
       "always": "100%（すべて）"
     }
+  },
+  "candidateProfile": {
+    "title": "候補者プロフィール",
+    "hint": "NexQは面接リクエストごとに、この情報を文脈として選択したAIプロバイダーに共有します。",
+    "clear": "消去",
+    "name": "プロフィール名",
+    "save": "プロフィールを保存",
+    "remove": "{{name}} を削除",
+    "role": "希望職種",
+    "seniority": "経験レベル",
+    "responseLanguage": "回答言語",
+    "technologies": "技術",
+    "resume": "履歴書の内容",
+    "vacancy": "募集要項または面接のテーマ",
+    "interviewStage": "面接の段階",
+    "stages": {
+      "general": "一般",
+      "hr_screening": "人事面接",
+      "coding": "コーディング",
+      "concurrency": "並行処理",
+      "algorithms": "アルゴリズム",
+      "architecture": "システム設計",
+      "experience": "実務経験",
+      "final_team": "最終・チーム",
+      "offer": "オファー"
+    },
+    "details": "プロフィールの詳細",
+    "stageHelp": "面接で重視する内容を設定します。",
+    "presetHelp": "名前を付けてプロフィールを保存し、別の面接で再利用できます。",
+    "detailsHelp": "共有してよい情報だけを入力してください。"
   }
 }

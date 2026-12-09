@@ -748,6 +748,7 @@
       "live_notes": "Notas ao vivo e briefing",
       "other_apps": "Conectar aplicativos de IA",
       "scenarios": "Cenários de IA",
+      "candidate_profile": "Perfis de candidatos",
       "noise_presets": "Predefinições de ruído",
       "confidence": "Confiança",
       "hotkeys": "Atalhos",
@@ -768,6 +769,7 @@
       "live_notes": "Notas e um briefing que se atualizam enquanto você fala.",
       "other_apps": "Deixe o Claude, o Cursor, o Codex e outros lerem suas reuniões.",
       "scenarios": "Escolha o tipo de reunião e edite as instruções dele.",
+      "candidate_profile": "Salve perfis reutilizáveis e escolha a etapa da entrevista.",
       "noise_presets": "Ajuste o NexQ à sala em que você está.",
       "confidence": "Marque as palavras de que a transcrição não tem certeza.",
       "hotkeys": "Todos os atalhos de teclado em um só lugar: altere uma tecla, devolva uma tecla global ou busque.",
@@ -791,5 +793,35 @@
       "half": "50%",
       "always": "100% (sempre)"
     }
+  },
+  "candidateProfile": {
+    "title": "Perfis de candidatos",
+    "hint": "O NexQ compartilha esses dados com o provedor de IA selecionado como contexto de cada solicitação de entrevista.",
+    "clear": "Limpar",
+    "name": "Nome do perfil",
+    "save": "Salvar perfil",
+    "remove": "Excluir {{name}}",
+    "role": "Cargo desejado",
+    "seniority": "Nível",
+    "responseLanguage": "Idioma da resposta",
+    "technologies": "Tecnologias",
+    "resume": "Dados do currículo",
+    "vacancy": "Vaga ou tema da entrevista",
+    "interviewStage": "Etapa da entrevista",
+    "stages": {
+      "general": "Geral",
+      "hr_screening": "Triagem de RH",
+      "coding": "Programação",
+      "concurrency": "Concorrência",
+      "algorithms": "Algoritmos",
+      "architecture": "Projeto de sistemas",
+      "experience": "Experiência",
+      "final_team": "Final / equipe",
+      "offer": "Oferta"
+    },
+    "details": "Detalhes do perfil",
+    "stageHelp": "Define o foco da entrevista.",
+    "presetHelp": "Salve os dados com um nome para reutilizá-los em outras entrevistas.",
+    "detailsHelp": "Inclua apenas informações que você queira compartilhar."
   }
 }

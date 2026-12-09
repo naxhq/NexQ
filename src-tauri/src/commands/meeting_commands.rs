@@ -112,7 +112,8 @@ pub(crate) fn live_session_record_flags(
 ) -> Result<SessionRecord, String> {
     // Stamp first: the generation and sources epoch this record is built under.
     // If the scope restarts while it is built, the record is refused at insert.
-    let live_id = state.live_meeting.lock().ok().and_then(|m| m.as_ref().map(|m| m.id.clone()));
+    let live = state.live_meeting.lock().ok().and_then(|m| m.clone());
+    let live_id = live.as_ref().map(|m| m.id.clone());
     let key = SessionKey {
         scope: SessionScope::Live(live_id.clone().unwrap_or_default()),
         tier,
@@ -121,11 +122,14 @@ pub(crate) fn live_session_record_flags(
         no_tools,
     };
     let stamp = live_id.as_ref().map(|_| record_stamp(state, &key)).unwrap_or_default();
-    let (scenario_prompt, speaker_context) = state
+    let (mut scenario_prompt, speaker_context) = state
         .active_scenario
         .read()
         .map(|s| (s.system_prompt.clone(), s.speaker_context.clone()))
         .unwrap_or_default();
+    if let Some(live) = live {
+        live.append_candidate_context(&mut scenario_prompt);
+    }
     // The running meeting's own scope: its workspace, what it borrows, and
     // General when its workspace includes it.
     let scoped = match live_id.as_deref() {
@@ -719,6 +723,7 @@ pub async fn save_meeting_ai_interactions(
 pub async fn start_meeting(
     title: Option<String>,
     workspace_id: Option<String>,
+    candidate_context: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<String, UserError> {
@@ -780,6 +785,9 @@ pub async fn start_meeting(
         *live = Some(LiveMeeting {
             id: meeting.id.clone(),
             start_ms,
+            candidate_context: candidate_context
+                .map(|text| text.trim().chars().take(6_400).collect::<String>())
+                .filter(|text| !text.is_empty()),
         });
     }
     // Notes and brief start by themselves where the user turned them on for every meeting.

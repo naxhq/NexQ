@@ -252,6 +252,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         // 0. Set active scenario in scenarioStore + push prompts to Rust backend.
         // Before start_meeting: a Claude CLI live session starts there with the
         // scenario prompt as its system prompt.
+        let candidateContext: string | undefined;
         try {
           const { useScenarioStore } = await import("./scenarioStore");
           const scenarios = useScenarioStore.getState();
@@ -261,7 +262,10 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           scenarios.setActiveScenario(resolvedScenario);
 
           // Push scenario prompts to Rust backend for scenario-aware intelligence
-          const template = useScenarioStore.getState().getActiveTemplate();
+          const currentScenarios = useScenarioStore.getState();
+          const template = currentScenarios.getActiveTemplate();
+          const { candidateProfileContext } = await import("../lib/candidateProfile");
+          candidateContext = candidateProfileContext(resolvedScenario, currentScenarios.candidateProfiles);
           const { setActiveScenario } = await import("../lib/ipc");
           await setActiveScenario(
             template.system_prompt,
@@ -280,7 +284,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         }
 
         // 1. Create meeting record in SQLite
-        const meeting = await ipcStartMeeting(title, options?.workspaceId);
+        const meeting = await ipcStartMeeting(title, options?.workspaceId, candidateContext);
 
         // 1-. A request the backend could not honour: the meeting runs filed nowhere, and the person is told how to file it.
         if (options?.workspaceId && meeting.workspace_notice) {

@@ -551,8 +551,13 @@ export async function hasApiKey(provider: string): Promise<boolean> {
 export async function startMeeting(
   title?: string,
   workspaceId?: string,
+  candidateContext?: string,
 ): Promise<Meeting> {
-  const result = await invoke<string>("start_meeting", { title, ...(workspaceId ? { workspaceId } : {}) });
+  const result = await invoke<string>("start_meeting", {
+    title,
+    ...(workspaceId ? { workspaceId } : {}),
+    ...(candidateContext ? { candidateContext } : {}),
+  });
   return JSON.parse(result);
 }
 

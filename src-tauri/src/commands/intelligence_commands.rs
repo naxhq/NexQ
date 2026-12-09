@@ -1449,7 +1449,7 @@ pub async fn generate_assist(
 
     // Resolve base system prompt: per-action config > active scenario > hardcoded template.
     // Active scenario is set by the frontend at meeting start based on the selected AI scenario.
-    let base_system_prompt = action_cfg
+    let mut base_system_prompt = action_cfg
         .as_ref()
         .map(|c| c.system_prompt.clone())
         .unwrap_or_else(|| {
@@ -1461,6 +1461,14 @@ pub async fn generate_assist(
                 crate::intelligence::prompt_templates::get_system_prompt(&mode).to_string()
             })
         });
+
+    if let SessionScope::Live(id) = &scope {
+        if let Ok(live) = state.live_meeting.lock() {
+            if let Some(meeting) = live.as_ref().filter(|meeting| &meeting.id == id) {
+                meeting.append_candidate_context(&mut base_system_prompt);
+            }
+        }
+    }
 
     // Append composed instructions (tone + format + length + custom text) to system prompt.
     // These are behavioral directives that belong in the system context, not as reference materials.

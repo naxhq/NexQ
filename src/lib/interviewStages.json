@@ -1,0 +1,11 @@
+{
+  "general": "",
+  "hr_screening": "Focus on motivation, role fit, relevant experience, expectations and concise self-presentation.",
+  "coding": "Focus on readable code in the language requested, clear interfaces, edge cases and tests.",
+  "concurrency": "Focus on correctness with concurrent work, including ordering, synchronization, cancellation and shared state where relevant.",
+  "algorithms": "Focus on data structures, an explanation of correctness, edge cases and time and space complexity.",
+  "architecture": "Focus on requirements, scale, APIs, storage, data flow, reliability and operational trade-offs.",
+  "experience": "Use the STAR structure for relevant experience. Describe the candidate's actual role, decisions, trade-offs and results. Do not invent experience.",
+  "final_team": "Focus on the team's ownership, roadmap, engineering process, on-call, quality standards and growth.",
+  "offer": "Focus on comparing role conditions and clarifying expectations, risks, compensation and growth."
+}
