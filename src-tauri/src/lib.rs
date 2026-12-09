@@ -1000,6 +1000,7 @@ pub fn run() {
             login_item::launched_hidden,
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
+            screen_capture_commands::read_screen_text,
             // == COMMANDS: stealth ==
             stealth_commands::set_stealth_mode,
             stealth_commands::get_stealth_support,

@@ -589,7 +589,9 @@
     "captureFailed": "NexQは画面をキャプチャできませんでした。",
     "meetingOnly": "画面のキャプチャは、会議中のみ利用できます。",
     "overlayOnly": "画面のキャプチャは、会議のオーバーレイからのみ利用できます。",
-    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。"
+    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。",
+    "ocrFailed": "NexQ は画面のテキストを読み取れませんでした：{{reason}}",
+    "noText": "画面に読み取れるテキストが見つかりませんでした。"
   },
   "settings": {
     "storeOpenFailed": "設定のファイルを開けませんでした。{{reason}}"

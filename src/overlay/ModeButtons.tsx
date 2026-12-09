@@ -1,4 +1,5 @@
 import { Tooltip } from "../ui/Tooltip";
+import { IconButton } from "../ui";
 import { useT } from "../i18n";
 import { actionDisplayName } from "../lib/actionNames";
 import { ActionTip } from "./ActionTip";
@@ -7,7 +8,9 @@ import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { cancelGeneration } from "../lib/ipc";
+import { cancelGeneration, readScreenText } from "../lib/ipc";
+import { backendTextNow } from "../lib/backendMessage";
+import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
@@ -31,8 +34,11 @@ import {
   HelpCircle,
   Wand2,
   Send,
+  ScanText,
   X,
 } from "lucide-react";
+
+const MAX_ASK_LENGTH = 2000;
 
 // Icon mapping for built-in modes
 export const MODE_ICONS: Record<string, typeof Sparkles> = {
@@ -155,7 +161,7 @@ export function ModeButtons() {
   // The capture shortcut: open the Ask box with the screenshot attached, the
   // same way a paste would, and put the cursor in it (also when it was already
   // open). Also takes one that arrived before this mounted.
-  const askInputRef = useRef<HTMLInputElement>(null);
+  const askInputRef = useRef<HTMLTextAreaElement>(null);
   const [focusAsk, setFocusAsk] = useState(0);
   const wantsFocus = useRef(false);
   // The user's own answer is running: the Ask box stays hidden until it ends.
@@ -185,6 +191,36 @@ export function ModeButtons() {
       wantsFocus.current = false;
     }
   }, [focusAsk, locked, askInputVisible]);
+
+  const screenRead = useRef<symbol | null>(null);
+  const [readingScreen, setReadingScreen] = useState(false);
+  useEffect(() => {
+    screenRead.current = null;
+    setReadingScreen(false);
+  }, [askInputVisible, locked, meetingId]);
+
+  const addScreenText = async () => {
+    if (screenRead.current || !meetingId) return;
+    const request = Symbol();
+    screenRead.current = request;
+    setReadingScreen(true);
+    const stillCurrent = () =>
+      screenRead.current === request && useMeetingStore.getState().activeMeeting?.id === meetingId;
+    try {
+      const text = await readScreenText();
+      if (stillCurrent()) {
+        setAskInputText((draft) => [draft, text].filter(Boolean).join("\n\n").slice(0, MAX_ASK_LENGTH));
+        askInputRef.current?.focus();
+      }
+    } catch (error) {
+      if (stillCurrent()) showToast(backendTextNow(error, t("modeButtons.screenTextFailed")), "error");
+    } finally {
+      if (stillCurrent()) {
+        screenRead.current = null;
+        setReadingScreen(false);
+      }
+    }
+  };
 
   const handleAskSubmit = useCallback(() => {
     if (locked) return;
@@ -266,23 +302,36 @@ export function ModeButtons() {
         >
           <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} note={askImageNote} />
           <div className="flex items-center gap-1.5">
-          <input
+          <textarea
             ref={askInputRef}
-            type="text"
             value={askInputText}
             onChange={(e) => setAskInputText(e.target.value)}
             onPaste={onAskPaste}
             onKeyDown={(e) => {
               e.stopPropagation();
-              if (e.key === "Enter") { e.preventDefault(); handleAskSubmit(); }
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleAskSubmit(); }
               if (e.key === "Escape") { e.preventDefault(); setAskInputVisible(false); }
             }}
             placeholder={askPlaceholder(canAttachImage)}
             aria-label={t("modeButtons.ask")}
             autoFocus
-            maxLength={2000}
-            className="flex-1 min-w-0 bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
+            rows={askInputText.includes("\n") ? 3 : 1}
+            maxLength={MAX_ASK_LENGTH}
+            className="flex-1 min-w-0 resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
+          {meetingId && screenCaptureSupported() && (
+            <Tooltip content={t("modeButtons.readScreenTextHelp")}>
+              <IconButton
+                onClick={() => void addScreenText()}
+                disabled={readingScreen || askInputText.length >= MAX_ASK_LENGTH}
+                aria-label={t("modeButtons.readScreenText")}
+              >
+                {readingScreen
+                  ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  : <ScanText className="h-4 w-4" aria-hidden="true" />}
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip content={<ActionTip name={t("modeButtons.send")} shortcut="Enter" help={t("modeButtons.help.send")} />}>
             <button
               onClick={handleAskSubmit}

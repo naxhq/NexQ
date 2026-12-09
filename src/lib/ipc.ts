@@ -1257,6 +1257,10 @@ export async function captureScreenUnderCursor(): Promise<ArrayBuffer> {
   return invoke<ArrayBuffer>("capture_screen_under_cursor");
 }
 
+export async function readScreenText(): Promise<string> {
+  return invoke("read_screen_text");
+}
+
 export async function getStealthSupport(): Promise<StealthSupport> {
   return invoke<StealthSupport>("get_stealth_support");
 }

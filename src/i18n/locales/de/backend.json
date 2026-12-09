@@ -589,7 +589,9 @@
     "captureFailed": "NexQ konnte den Bildschirm nicht aufnehmen.",
     "meetingOnly": "Die Bildschirmaufnahme ist nur während eines Meetings verfügbar.",
     "overlayOnly": "Die Bildschirmaufnahme ist nur im Meeting-Overlay verfügbar.",
-    "windowsOnly": "Die Bildschirmaufnahme ist vorerst nur unter Windows verfügbar."
+    "windowsOnly": "Die Bildschirmaufnahme ist vorerst nur unter Windows verfügbar.",
+    "ocrFailed": "NexQ konnte den Bildschirmtext nicht lesen: {{reason}}",
+    "noText": "Auf dem Bildschirm wurde kein lesbarer Text gefunden."
   },
   "settings": {
     "storeOpenFailed": "Die Einstellungsdatei konnte nicht geöffnet werden: {{reason}}"

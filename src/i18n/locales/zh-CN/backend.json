@@ -589,7 +589,9 @@
     "captureFailed": "NexQ 无法截取屏幕。",
     "meetingOnly": "只有在会议期间才能截取屏幕。",
     "overlayOnly": "只有从会议悬浮窗才能截取屏幕。",
-    "windowsOnly": "目前只有在 Windows 上才能截取屏幕。"
+    "windowsOnly": "目前只有在 Windows 上才能截取屏幕。",
+    "ocrFailed": "NexQ 无法读取屏幕上的文字：{{reason}}",
+    "noText": "未在屏幕上找到可读文字。"
   },
   "settings": {
     "storeOpenFailed": "无法打开设置文件：{{reason}}"

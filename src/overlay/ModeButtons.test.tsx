@@ -8,10 +8,16 @@ vi.mock("../lib/userAction", () => ({
 vi.mock("../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/ipc")>()),
   cancelGeneration: vi.fn(() => Promise.resolve()),
+  readScreenText: vi.fn(),
+}));
+vi.mock("../lib/shortcutLabel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/shortcutLabel")>()),
+  screenCaptureSupported: vi.fn(() => true),
 }));
 
 import { ModeButtons } from "./ModeButtons";
-import { cancelGeneration } from "../lib/ipc";
+import { cancelGeneration, readScreenText } from "../lib/ipc";
+import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runUserAction } from "../lib/userAction";
 import { useQuestionStore } from "../stores/questionStore";
 import { useStreamStore } from "../stores/streamStore";
@@ -43,7 +49,7 @@ afterEach(() => {
 });
 
 describe("ModeButtons Ask box with a pasted image", () => {
-  const input = () => screen.getByLabelText("Ask a question") as HTMLInputElement;
+  const input = () => screen.getByLabelText("Ask a question") as HTMLTextAreaElement;
   const openAsk = () => fireEvent.click(button(/^Ask/));
   const chips = () => screen.queryByRole("group", { name: "Attached images" });
 
@@ -255,6 +261,51 @@ describe("ModeButtons Ask box with a pasted image", () => {
     render(<ModeButtons />);
     openAsk();
     expect(input().placeholder).toBe("Ask about the meeting…");
+  });
+});
+
+describe("ModeButtons screen text", () => {
+  const openAsk = () => fireEvent.click(button(/^Ask/));
+
+  beforeEach(() => {
+    useMeetingStore.setState({ activeMeeting: { id: "ocr-meeting" } as never });
+    useToastStore.setState({ toasts: [] });
+    vi.mocked(readScreenText).mockReset();
+    vi.mocked(screenCaptureSupported).mockReturnValue(true);
+  });
+
+  afterEach(() => useMeetingStore.setState({ activeMeeting: null }));
+
+  it("appends recognized lines once to an editable draft without sending", async () => {
+    vi.mocked(readScreenText).mockResolvedValue("first line\nsecond line");
+    render(<ModeButtons />);
+    openAsk();
+    const input = screen.getByLabelText("Ask a question");
+    fireEvent.change(input, { target: { value: "Please review" } });
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(input).toHaveValue("Please review\n\nfirst line\nsecond line"));
+    expect(readScreenText).toHaveBeenCalledTimes(1);
+    expect(runUserAction).not.toHaveBeenCalled();
+  });
+
+  it("drops a pending capture if the draft closes before OCR completes", async () => {
+    let finish!: (text: string) => void;
+    vi.mocked(readScreenText).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.click(button(/^Read screen text$/));
+    fireEvent.keyDown(screen.getByLabelText("Ask a question"), { key: "Escape" });
+    openAsk();
+    await act(async () => finish("discard me"));
+    expect(screen.getByLabelText("Ask a question")).toHaveValue("");
+    expect(runUserAction).not.toHaveBeenCalled();
+  });
+
+  it("does not offer OCR on platforms without screen capture", () => {
+    vi.mocked(screenCaptureSupported).mockReturnValue(false);
+    render(<ModeButtons />);
+    openAsk();
+    expect(screen.queryByRole("button", { name: "Read screen text" })).not.toBeInTheDocument();
   });
 });
 
