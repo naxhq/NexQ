@@ -198,6 +198,10 @@
     }
   },
   "aiLog": {
+    "speakAnswer": "回答を読み上げる",
+    "stopSpeaking": "読み上げを停止",
+    "speechUnavailable": "使用できるローカル音声がありません。",
+    "readAfterMeeting": "読み上げ音声が録音に入らないよう、会議の終了後に回答を読み上げられます。",
     "none": "AIとのやり取りはありません",
     "askThisMeeting": "この会議に質問"
   },

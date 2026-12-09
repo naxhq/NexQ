@@ -6,6 +6,7 @@ import { useAIActionsStore } from "../../stores/aiActionsStore";
 import { useT } from "../../i18n";
 import { MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 import { TruncatedText } from "../../ui/TruncatedText";
+import { SpeakAnswerButton } from "./SpeakAnswerButton";
 
 interface AIInteractionLogProps {
   interactions: AIInteraction[];
@@ -116,6 +117,7 @@ function LogRow({
               </>
             )}
             <span>{time}</span>
+            <SpeakAnswerButton content={body} />
           </div>
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{body}</p>
         </div>

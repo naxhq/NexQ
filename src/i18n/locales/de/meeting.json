@@ -199,6 +199,10 @@
     }
   },
   "aiLog": {
+    "speakAnswer": "Antwort vorlesen",
+    "stopSpeaking": "Vorlesen beenden",
+    "speechUnavailable": "Keine lokale Stimme verfügbar.",
+    "readAfterMeeting": "Antworten können nach dem Meeting vorgelesen werden, damit die Wiedergabe nicht aufgezeichnet wird.",
     "none": "Keine KI-Interaktionen",
     "askThisMeeting": "Dieses Meeting fragen"
   },

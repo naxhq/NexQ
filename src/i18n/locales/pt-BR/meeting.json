@@ -200,6 +200,10 @@
     }
   },
   "aiLog": {
+    "speakAnswer": "Ler resposta em voz alta",
+    "stopSpeaking": "Parar leitura",
+    "speechUnavailable": "Não há uma voz local disponível.",
+    "readAfterMeeting": "Leia as respostas depois da reunião para manter a reprodução fora da gravação.",
     "none": "Nenhuma interação com a IA",
     "askThisMeeting": "Perguntar sobre esta reunião"
   },

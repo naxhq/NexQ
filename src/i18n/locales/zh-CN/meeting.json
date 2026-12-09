@@ -198,6 +198,10 @@
     }
   },
   "aiLog": {
+    "speakAnswer": "朗读答案",
+    "stopSpeaking": "停止朗读",
+    "speechUnavailable": "没有可用的本地语音。",
+    "readAfterMeeting": "会议结束后再朗读回答，以免播放的声音被录入会议。",
     "none": "没有 AI 交互",
     "askThisMeeting": "询问这场会议"
   },

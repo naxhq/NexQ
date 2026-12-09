@@ -199,6 +199,10 @@
     }
   },
   "aiLog": {
+    "speakAnswer": "Speak answer",
+    "stopSpeaking": "Stop speaking",
+    "speechUnavailable": "No local voice is available for this answer.",
+    "readAfterMeeting": "Read answers after the meeting so playback is kept out of the recording.",
     "none": "No AI interactions",
     "askThisMeeting": "Ask this meeting"
   },

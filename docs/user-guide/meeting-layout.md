@@ -130,6 +130,10 @@ The meeting window is see-through, and what is behind it is unknown (a white pag
 - **Found a layout you like?** Save it and lock it.
 - **Panel gone?** Open **Layout > Panels**. A hidden panel is never lost.
 
+## Listen to a saved answer
+
+After the meeting, open a saved answer in the meeting's **AI Log** and select **Speak answer**. NexQ tries to identify the answer's language and uses an installed local voice for it. Playback is unavailable while a meeting is starting or running so it cannot be recorded as the other side.
+
 ## Next Steps
 
 - [Talking points](talking-points.md): the notes you read in the Talking points panel
