@@ -13,6 +13,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
 import { useMeetingStore } from "./meetingStore";
 import { useScenarioStore } from "./scenarioStore";
+import { useConfigStore } from "./configStore";
 
 const boardReview = {
   id: "custom_1",
@@ -26,12 +27,19 @@ const boardReview = {
 
 const calls = new Map<string, Record<string, unknown>>();
 let stopError: unknown;
+let readinessProbe: (() => Promise<void>) | undefined;
+let readinessCalls = 0;
 
 beforeAll(() => {
   mockWindows("launcher");
   mockIPC((cmd, args) => {
     calls.set(cmd, args as Record<string, unknown>);
     if (cmd === "stop_capture" && stopError) throw stopError;
+    if (cmd === "test_audio_device") return true;
+    if (cmd === "check_meeting_ai") {
+      readinessCalls += 1;
+      return readinessProbe?.();
+    }
     return cmd === "start_meeting" ? JSON.stringify({ id: "meeting-1", title: "Standup" }) : [];
   });
 });
@@ -40,6 +48,8 @@ beforeEach(() => {
   calls.clear();
   saved.config = {};
   stopError = undefined;
+  readinessProbe = undefined;
+  readinessCalls = 0;
 });
 
 it("keeps the meeting open if the MAI transcript is still draining", async () => {
@@ -56,6 +66,43 @@ afterEach(() => {
   meetings.stopTimer();
   useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false, aiScenario: "team_meeting" });
   useScenarioStore.setState({ activeScenarioId: "team_meeting", customScenarios: [], scenarioOverrides: {} });
+  useConfigStore.setState({ meetingReadinessCheck: false });
+});
+
+describe("optional meeting readiness check", () => {
+  it("defaults to off and creates a meeting without probing the model", async () => {
+    expect(useConfigStore.getState().meetingReadinessCheck).toBe(false);
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    expect(calls.has("check_meeting_ai")).toBe(false);
+    expect(calls.has("start_meeting")).toBe(true);
+  });
+
+  it("keeps overlapping starts behind one probe and creates the meeting after success", async () => {
+    let finish!: () => void;
+    readinessProbe = () => new Promise((resolve) => { finish = resolve; });
+    useConfigStore.setState({ meetingReadinessCheck: true, meetingAudioConfig: null, sttProvider: "parakeet_tdt" });
+    const meetings = useMeetingStore.getState();
+    const first = meetings.startMeetingFlow("First start", "online", "team_meeting");
+    await vi.waitFor(() => expect(readinessCalls).toBe(1));
+    await meetings.startMeetingFlow("Second start", "online", "team_meeting");
+    expect(readinessCalls).toBe(1);
+    expect(calls.get("test_audio_device")).toMatchObject({ isInput: false });
+    expect(calls.has("start_meeting")).toBe(false);
+    expect(useMeetingStore.getState().meetingStarting).toBe(true);
+    finish();
+    await first;
+    expect(calls.get("start_meeting")).toMatchObject({ title: "First start" });
+    expect(useMeetingStore.getState().meetingStarting).toBe(false);
+  });
+
+  it("leaves no meeting record when the selected provider fails the probe", async () => {
+    readinessProbe = async () => { throw new Error("provider unreachable"); };
+    useConfigStore.setState({ meetingReadinessCheck: true, meetingAudioConfig: null, sttProvider: "parakeet_tdt" });
+    await expect(useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting"))
+      .rejects.toThrow("provider unreachable");
+    expect(calls.has("start_meeting")).toBe(false);
+    expect(useMeetingStore.getState().meetingStarting).toBe(false);
+  });
 });
 
 describe("startMeetingFlow's scenario", () => {

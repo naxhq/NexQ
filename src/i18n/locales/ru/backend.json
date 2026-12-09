@@ -1,5 +1,7 @@
 {
   "ai": {
+    "meetingCheckEmpty": "Проверка ИИ не получила ответа.",
+    "meetingCheckTimeout": "Проверка ИИ заняла слишком много времени.",
     "actionConfigsInvalid": "Не удалось прочитать настройки действий ИИ: {{reason}}",
     "anthropicKeyMissing": "Сначала введите ключ API Anthropic.",
     "authFailed": "Поставщик ИИ отклонил вход: {{reason}}",

@@ -301,6 +301,9 @@
     "stalled": "Noch keine Antwort"
   },
   "meeting": {
+    "inputNotReady": "Der gewählte Audioeingang ist nicht verfügbar.",
+    "outputNotReady": "Der gewählte Audioausgang ist nicht verfügbar.",
+    "sttNotReady": "Ein gewählter Transkriptionsdienst ist nicht verfügbar.",
     "extraWorkspacesFailed": "Ohne die zusätzlichen Arbeitsbereiche gestartet: {{error}}",
     "openSttSettings": "STT-Einstellungen öffnen",
     "captureFailed": "Audioaufnahme fehlgeschlagen: {{error}}",

@@ -343,6 +343,10 @@
     }
   },
   "general": {
+    "meetingReadinessCheck": {
+      "label": "Comprobar el audio y la IA antes de empezar",
+      "help": "Comprueba los dispositivos de audio y la transcripción en línea y envía una solicitud corta de prueba al proveedor de IA antes de la reunión. Para los proveedores CLI comprueba la conexión."
+    },
     "language": {
       "label": "Idioma",
       "description": "El idioma de las propias pantallas de NexQ. El predeterminado es el inglés.",

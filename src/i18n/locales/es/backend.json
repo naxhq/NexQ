@@ -1,5 +1,7 @@
 {
   "ai": {
+    "meetingCheckEmpty": "La comprobación de IA no recibió respuesta.",
+    "meetingCheckTimeout": "La comprobación de IA tardó demasiado.",
     "actionConfigsInvalid": "No se pudo leer la configuración de las acciones de IA: {{reason}}",
     "anthropicKeyMissing": "Primero introduce tu clave de API de Anthropic.",
     "authFailed": "El proveedor de IA rechazó el inicio de sesión: {{reason}}",

@@ -295,6 +295,9 @@
     "stalled": "尚无响应"
   },
   "meeting": {
+    "inputNotReady": "所选的音频输入不可用。",
+    "outputNotReady": "所选的音频输出不可用。",
+    "sttNotReady": "某个所选的转录提供方不可用。",
     "extraWorkspacesFailed": "已在没有额外工作区的情况下开始：{{error}}",
     "openSttSettings": "打开 STT 设置",
     "captureFailed": "音频采集失败：{{error}}",

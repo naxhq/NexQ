@@ -295,6 +295,9 @@
     "stalled": "まだ応答がありません"
   },
   "meeting": {
+    "inputNotReady": "選択した音声入力は利用できません。",
+    "outputNotReady": "選択した音声出力は利用できません。",
+    "sttNotReady": "選択した文字起こしプロバイダーを利用できません。",
     "extraWorkspacesFailed": "追加のワークスペースなしで開始しました：{{error}}",
     "openSttSettings": "STT設定を開く",
     "captureFailed": "音声のキャプチャに失敗しました：{{error}}",

@@ -710,7 +710,10 @@ pub async fn stop_audio_test(app: AppHandle) -> Result<bool, UserError> {
 
 /// Test whether a specific audio device can be opened (legacy quick check).
 #[command]
-pub async fn test_audio_device(device_id: String) -> Result<bool, UserError> {
+pub async fn test_audio_device(device_id: String, is_input: Option<bool>) -> Result<bool, UserError> {
+    if let Some(is_input) = is_input {
+        return Ok(device_manager::test_device_direction(&device_id, is_input));
+    }
     device_manager::test_device(&device_id).map_err(|e| UserError::because("audio.devicesFailed", e))
 }
 

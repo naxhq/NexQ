@@ -502,6 +502,7 @@ interface ConfigState {
   // Intelligence
   autoTrigger: boolean;
   autoSummary: boolean;
+  meetingReadinessCheck: boolean;
   /** Short AI titles for meetings (default on). */
   aiTitles: boolean;
   /**
@@ -701,6 +702,7 @@ interface ConfigState {
   setPauseThresholdMs: (ms: number) => void;
   setAutoTrigger: (enabled: boolean) => void;
   setAutoSummary: (enabled: boolean) => void;
+  setMeetingReadinessCheck: (enabled: boolean) => void;
   setAiTitles: (enabled: boolean) => void;
   /** The upgrade notice about Auto-Summary and AI titles has been shown: never show it again. */
   markPostMeetingNoticeShown: () => void;
@@ -833,6 +835,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   pauseThresholdMs: 3000,
   autoTrigger: true,
   autoSummary: true,
+  meetingReadinessCheck: false,
   aiTitles: true,
   postMeetingNoticePending: false,
   autoExport: DEFAULT_AUTO_EXPORT,
@@ -1205,6 +1208,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   setAutoSummary: (enabled) => {
     set({ autoSummary: enabled });
     persistValue("autoSummary", enabled);
+  },
+  setMeetingReadinessCheck: (meetingReadinessCheck) => {
+    set({ meetingReadinessCheck });
+    persistValue("meetingReadinessCheck", meetingReadinessCheck);
   },
   setAiTitles: (enabled) => {
     set({ aiTitles: enabled });
@@ -1583,6 +1590,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const customPresets = await store.get<MeetingAudioConfig[]>("customPresets");
       const autoTrigger = await store.get<boolean>("autoTrigger");
       const autoSummary = await store.get<boolean>("autoSummary");
+      const meetingReadinessCheck = await store.get<boolean>("meetingReadinessCheck");
       const aiTitles = await store.get<boolean>("aiTitles");
       const autoExport = await store.get<unknown>("autoExport");
       const retention = await store.get<unknown>("retention");
@@ -1847,6 +1855,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(resolvedCustomPresets != null && { customPresets: resolvedCustomPresets }),
         ...(autoTrigger != null && { autoTrigger }),
         ...(autoSummary != null && { autoSummary }),
+        meetingReadinessCheck: meetingReadinessCheck === true,
         ...(aiTitles != null && { aiTitles }),
         ...(postMeetingNoticePending && { postMeetingNoticePending: true }),
         ...(autoExport != null && { autoExport: { ...normalizeAutoExport(autoExport), folder: state.autoExport.folder } }),
@@ -2012,6 +2021,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // settings the overlay window saves.
       store.onKeyChange<boolean>("autoSummary", (val) => {
         if (val != null) set({ autoSummary: val });
+      });
+      store.onKeyChange<boolean>("meetingReadinessCheck", (val) => {
+        set({ meetingReadinessCheck: val === true });
       });
       store.onKeyChange<boolean>("aiTitles", (val) => {
         if (val != null) set({ aiTitles: val });

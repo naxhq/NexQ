@@ -1,5 +1,7 @@
 {
   "ai": {
+    "meetingCheckEmpty": "AIの確認で応答がありませんでした。",
+    "meetingCheckTimeout": "AIの確認がタイムアウトしました。",
     "actionConfigsInvalid": "AIアクションの設定を読み取れませんでした。{{reason}}",
     "anthropicKeyMissing": "先にAnthropicのAPIキーを入力してください。",
     "authFailed": "AIプロバイダーにログインを拒否されました。{{reason}}",
