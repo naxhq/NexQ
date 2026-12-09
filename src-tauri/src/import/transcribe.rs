@@ -55,6 +55,47 @@ fn spans_of(samples: &[i16], check: Check<'_>) -> Result<Vec<super::chunking::Sp
     Ok(speech_spans(samples, &flags))
 }
 
+/// What dictation gets ready while the person is still speaking, so the text comes sooner.
+pub enum Warm {
+    Nothing,
+    /// An HTTP client whose connection to the service is already open.
+    Client(reqwest::Client),
+    /// The whisper.cpp model, loading on its own thread.
+    WhisperCpp(std::thread::JoinHandle<Result<whisper_rs::WhisperContext, JobError>>),
+}
+
+impl Warm {
+    /// Starts getting `provider` ready: a whisper.cpp model starts loading, a service gets a connection.
+    pub fn start(handle: &Handle, provider: &FileProvider) -> Warm {
+        match provider {
+            FileProvider::WhisperCpp { model_path } => {
+                let path = model_path.clone();
+                match std::thread::Builder::new().name("whisper-warm".into()).spawn(move || local::whisper_cpp_load(&path)) {
+                    Ok(thread) => Warm::WhisperCpp(thread),
+                    Err(_) => Warm::Nothing,
+                }
+            }
+            FileProvider::Deepgram(DeepgramRequest { base_url, .. }) | FileProvider::Whisper(WhisperRequest { base_url, .. }) => {
+                let client = crate::net::client();
+                // Any answer will do: the TLS handshake is what takes time, and the connection stays in the client's pool.
+                let (warm, url) = (client.clone(), base_url.clone());
+                handle.spawn(async move {
+                    let _ = warm.head(url).timeout(std::time::Duration::from_secs(5)).send().await;
+                });
+                Warm::Client(client)
+            }
+            _ => Warm::Nothing,
+        }
+    }
+
+    fn client(self) -> reqwest::Client {
+        match self {
+            Warm::Client(client) => client,
+            _ => crate::net::client(),
+        }
+    }
+}
+
 /// Transcribes `samples` (16 kHz mono). Blocking: it waits on `handle`'s runtime for the
 /// network and the engines, so call it from a blocking thread.
 pub fn transcribe(
@@ -66,10 +107,30 @@ pub fn transcribe(
     check: Check<'_>,
     progress: &(dyn Fn(f64) + Sync),
 ) -> Result<Transcribed, JobError> {
+    transcribe_warm(handle, provider, Warm::Nothing, samples, language, vocabulary, check, progress)
+}
+
+/// `transcribe`, with what was got ready while the person spoke.
+#[allow(clippy::too_many_arguments)]
+pub fn transcribe_warm(
+    handle: &Handle,
+    provider: &FileProvider,
+    warm: Warm,
+    samples: &[i16],
+    language: &str,
+    vocabulary: &[String],
+    check: Check<'_>,
+    progress: &(dyn Fn(f64) + Sync),
+) -> Result<Transcribed, JobError> {
     match provider {
         FileProvider::WhisperCpp { model_path } => {
             let prompt = crate::vocabulary::whisper_prompt("", vocabulary);
-            let lines = local::whisper_cpp(model_path, samples, language, &prompt, check, progress)?;
+            check()?;
+            let ctx = match warm {
+                Warm::WhisperCpp(thread) => thread.join().map_err(|_| JobError::Failed(UserError::because("import.whisperLoadFailed", "the model crashed while loading")))??,
+                _ => local::whisper_cpp_load(model_path)?,
+            };
+            let lines = local::whisper_cpp_with(&ctx, samples, language, &prompt, check, progress)?;
             Ok(Transcribed { lines, diarized: false })
         }
         FileProvider::Onnx { model_dir } => {
@@ -85,14 +146,14 @@ pub fn transcribe(
             Ok(Transcribed { lines, diarized: false })
         }
         FileProvider::Deepgram(request) => {
-            let client = crate::net::client();
+            let client = warm.client();
             // Ogg Opus, not a WAV: the upload is a tenth of the size and no second copy of the audio is held.
             let opus = crate::audio::encoder::encode_mono_samples_to_opus(samples).map_err(|e| JobError::Failed(UserError::because("import.uploadPrepareFailed", e)))?;
             let lines = handle.block_on(cloud::deepgram(&client, request, opus, check, progress))?;
             Ok(Transcribed { lines, diarized: true })
         }
         FileProvider::Whisper(request) => {
-            let client = crate::net::client();
+            let client = warm.client();
             let lines = handle.block_on(cloud::whisper(&client, request, samples, cloud::UPLOAD_LIMIT_BYTES, check, progress))?;
             Ok(Transcribed { lines, diarized: false })
         }

@@ -65,16 +65,28 @@ pub fn copy(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies `text`, then pastes it into the focused app when `paste` is on.
-pub async fn deliver(text: &str, paste: bool) -> Result<(Delivered, Option<PasteBlock>), String> {
+/// Copies `text`, then pastes it into the focused app when `paste` is on. `since`: when the key
+/// that asked for it was pressed (the wait for it to be let go counts from there).
+pub async fn deliver(text: &str, paste: bool, since: std::time::Instant) -> Result<(Delivered, Option<PasteBlock>), String> {
     copy(text)?;
     if !paste {
         return Ok((Delivered::Copied, None));
     }
-    tokio::time::sleep(BEFORE_PASTE).await;
+    tokio::time::sleep(BEFORE_PASTE.saturating_sub(since.elapsed())).await;
     match press_paste().await {
         Ok(()) => Ok((Delivered::Typed, None)),
         Err(block) => Ok((Delivered::Copied, Some(block))),
+    }
+}
+
+/// Gets pasting ready while the person speaks: on Wayland, the desktop's session for pressing
+/// keys is opened when the desktop already said yes (it would otherwise open at the first paste).
+pub async fn warm_up() {
+    #[cfg(target_os = "linux")]
+    if crate::linux_capture::desktop() != crate::linux_capture::Desktop::X11 && wayland::has_grant() {
+        if let Err(e) = wayland::connect_session().await {
+            log::debug!("Voice: the paste session didn't open ahead ({e})");
+        }
     }
 }
 

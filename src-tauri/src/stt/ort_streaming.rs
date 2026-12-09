@@ -328,29 +328,135 @@ pub fn transcribe_clip(
     samples: &[i16],
 ) -> Result<super::local_engines::validate::ClipRun, String> {
     let run = transcribe_clip_results(model_dir, language, samples)?;
-    let mut finals: Vec<String> = Vec::new();
-    let mut last_interim = String::new();
+    let mut text = ClipText::default();
     for result in &run.results {
-        if result.is_interim_clear() {
-            last_interim.clear();
-        } else if result.is_final {
-            if !result.text.trim().is_empty() {
-                finals.push(result.text.trim().to_string());
-            }
-            last_interim.clear();
-        } else if !result.text.trim().is_empty() {
-            last_interim = result.text.trim().to_string();
-        }
-    }
-    if !last_interim.is_empty() {
-        finals.push(last_interim);
+        text.take(result);
     }
     Ok(super::local_engines::validate::ClipRun {
-        text: finals.join(" "),
+        text: text.finish(),
         load_secs: run.load_secs,
         decode_secs: run.decode_secs,
         audio_secs: run.audio_secs,
     })
+}
+
+/// The text of a clip, put together from the engine's results as they come: each final line,
+/// and the interim line that was still open when the clip ended.
+#[derive(Default)]
+struct ClipText {
+    finals: Vec<String>,
+    last_interim: String,
+}
+
+impl ClipText {
+    fn take(&mut self, result: &TranscriptResult) {
+        if result.is_interim_clear() {
+            self.last_interim.clear();
+        } else if result.is_final {
+            if !result.text.trim().is_empty() {
+                self.finals.push(result.text.trim().to_string());
+            }
+            self.last_interim.clear();
+        } else if !result.text.trim().is_empty() {
+            self.last_interim = result.text.trim().to_string();
+        }
+    }
+
+    fn finish(mut self) -> String {
+        if !self.last_interim.is_empty() {
+            self.finals.push(std::mem::take(&mut self.last_interim));
+        }
+        self.finals.join(" ")
+    }
+}
+
+/// A clip transcribed while it is still being recorded (dictation): the model loads while the
+/// person starts speaking, the audio is decoded as it comes, and when the clip ends only its
+/// last moment is left to decode. The model is in memory only for the clip's life: it goes
+/// when the clip finishes or is dropped.
+pub struct LiveClip {
+    audio_tx: Option<std::sync::mpsc::Sender<AudioMessage>>,
+    result_rx: mpsc::Receiver<TranscriptResult>,
+    stop_flag: Arc<AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+    probe: Arc<ModelProbe>,
+    text: ClipText,
+    _session: crate::stt::local_threads::LocalSession,
+}
+
+impl LiveClip {
+    /// Starts loading the model in `model_dir` on its own thread; audio pushed meanwhile waits for it.
+    pub fn start(model_dir: &std::path::Path, language: &str) -> Result<LiveClip, String> {
+        let discovered = discover(model_dir).map_err(|e| format!("Model discovery failed in {}: {}", model_dir.display(), e))?;
+        let (audio_tx, audio_rx) = std::sync::mpsc::channel::<AudioMessage>();
+        let (result_tx, result_rx) = mpsc::channel::<TranscriptResult>(1_024);
+        let stop_flag = Arc::new(AtomicBool::new(false));
+        let probe = Arc::new(ModelProbe::default());
+        let session = crate::stt::local_threads::LocalSession::register();
+        let threads = crate::stt::local_threads::session_threads();
+        let short = language.split('-').next().unwrap_or(language).to_string();
+        let prompt_language = language.to_string();
+        let (thread_stop, thread_probe) = (Arc::clone(&stop_flag), Arc::clone(&probe));
+        let thread = std::thread::Builder::new()
+            .name("ort-live-clip".to_string())
+            .spawn(move || {
+                inference_thread_main(discovered, short, prompt_language, thread_stop, audio_rx, result_tx, 0, None, threads, thread_probe);
+            })
+            .map_err(|e| format!("couldn't start the model: {e}"))?;
+        Ok(LiveClip { audio_tx: Some(audio_tx), result_rx, stop_flag, thread: Some(thread), probe, text: ClipText::default(), _session: session })
+    }
+
+    /// More of the clip (16 kHz mono). Also takes in what the engine has written so far.
+    pub fn push(&mut self, samples: &[i16]) {
+        if samples.is_empty() {
+            return;
+        }
+        if let Some(tx) = &self.audio_tx {
+            let _ = tx.send(AudioMessage::Samples(samples.to_vec()));
+        }
+        self.drain();
+    }
+
+    fn drain(&mut self) {
+        while let Ok(result) = self.result_rx.try_recv() {
+            self.text.take(&result);
+        }
+    }
+
+    /// The clip is over: decodes what is left and gives the text (blocking). The model is freed.
+    pub fn finish(mut self) -> Result<String, String> {
+        if let Some(tx) = self.audio_tx.take() {
+            let _ = tx.send(AudioMessage::Stop);
+        }
+        let Some(thread) = self.thread.take() else { return Err("the model already stopped".into()) };
+        // The engine waits when its results aren't read: keep reading until it is done.
+        while !thread.is_finished() {
+            self.drain();
+            std::thread::sleep(std::time::Duration::from_millis(4));
+        }
+        let _ = thread.join();
+        self.drain();
+        if self.probe.loaded_at().is_none() {
+            return Err(self.probe.error().unwrap_or_else(|| "The model could not be loaded".to_string()));
+        }
+        if let Some(error) = self.probe.error() {
+            return Err(error);
+        }
+        Ok(std::mem::take(&mut self.text).finish())
+    }
+}
+
+impl Drop for LiveClip {
+    /// Dropped without `finish` (the take was cancelled): the thread drops what is queued and
+    /// ends on its own, and the model goes with it.
+    fn drop(&mut self) {
+        if self.thread.is_some() {
+            self.stop_flag.store(true, AtomicOrdering::SeqCst);
+            if let Some(tx) = self.audio_tx.take() {
+                let _ = tx.send(AudioMessage::Stop);
+            }
+        }
+    }
 }
 
 /// What the segmenter did with each segment of the last clip (test builds only).
@@ -1781,6 +1887,44 @@ mod residency_tests {
         std::fs::create_dir_all(&empty).unwrap();
         assert!(transcribe_clip(&empty, "en", &[0i16; 160]).unwrap_err().contains("discovery failed"));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_live_clip_whose_model_cannot_run_fails_with_a_message() {
+        let root = temp_dir("live-fail");
+        single_dir(&root.join("m"), &["audio_signal", "length"]);
+        let mut clip = LiveClip::start(&root.join("m"), "en").unwrap();
+        for chunk in vec![0i16; 16_000].chunks(480) {
+            clip.push(chunk);
+        }
+        let error = clip.finish().unwrap_err();
+        assert!(!error.trim().is_empty(), "{error}");
+        assert!(LiveClip::start(&root.join("missing"), "en").is_err());
+        // Dropped without finishing (a cancelled dictation): nothing waits on it.
+        let clip = LiveClip::start(&root.join("m"), "en").unwrap();
+        drop(clip);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// With a real model: audio pushed as it is recorded gives the same text as the whole clip.
+    /// `NEXQ_NEMOTRON_DIR=<model folder> cargo test --lib live_clip -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs a downloaded model and the ONNX Runtime DLL"]
+    fn a_real_model_gives_the_same_text_live_as_for_the_whole_clip() {
+        use crate::stt::local_engines::validate;
+        let dir = PathBuf::from(std::env::var("NEXQ_NEMOTRON_DIR").expect("set NEXQ_NEMOTRON_DIR"));
+        let samples = validate::validation_clip();
+        let whole = transcribe_clip(&dir, "en", &samples).unwrap().text;
+        let mut clip = LiveClip::start(&dir, "en").unwrap();
+        // At the pace a microphone gives it: 30 ms at a time.
+        for chunk in samples.chunks(480) {
+            clip.push(chunk);
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        }
+        let ended = std::time::Instant::now();
+        let live = clip.finish().unwrap();
+        println!("whole: {whole}\nlive: {live}\nlive text {} ms after the end", ended.elapsed().as_millis());
+        assert_eq!(live, whole);
     }
 
     /// With a real model: it is in memory while the stream runs and gone when it stops.

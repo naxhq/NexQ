@@ -1,25 +1,73 @@
-//! One take of the microphone for dictation or a voice question: 16 kHz mono, kept in memory
-//! (never written to disk), with its loudness reported as it comes.
+//! One take of the microphone for dictation or a voice question: 16 kHz mono, with its loudness
+//! reported as it comes. Never written to disk.
+//!
+//! Where the take goes depends on the engine:
+//! - An engine on this PC that takes audio as it comes (Parakeet and the other ONNX models) gets
+//!   it live, through a [`LiveClip`] attached to the take: the model loads while the person
+//!   starts speaking and decodes as they go. The take then keeps nothing of the audio.
+//! - Any other engine gets the whole take at the end: the samples are kept until then.
 //!
 //! The take has its own input stream, apart from a meeting's capture: the two can run at once
 //! (asking a question during a call), and a meeting's mute or device change doesn't touch it.
 
 use std::sync::mpsc as std_mpsc;
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use tokio::sync::mpsc;
 
-use super::levels::LevelMeter;
+use super::levels::{LevelMeter, SpeechCheck};
 use crate::audio::{AudioChunk, AudioSource};
+use crate::stt::ort_streaming::LiveClip;
 
 /// Longest take: past this the samples are no longer kept (the controller stops the take).
 pub const MAX_TAKE_SECS: u64 = 5 * 60;
 const MAX_SAMPLES: usize = MAX_TAKE_SECS as usize * 16_000;
 
+/// How often the recording thread looks for audio: the strip moves at 30 levels a second.
+const POLL: Duration = Duration::from_millis(15);
+
 pub struct Take {
     stop: std_mpsc::Sender<()>,
-    thread: Option<JoinHandle<Vec<i16>>>,
+    thread: Option<JoinHandle<Recorded>>,
+    live: Arc<Mutex<Option<LiveClip>>>,
+}
+
+/// What a finished take gives.
+pub struct Recorded {
+    /// The audio, when no live clip took it.
+    pub samples: Vec<i16>,
+    /// The live clip that took the audio, ready to give its text.
+    pub live: Option<LiveClip>,
+    /// The take holds speech (not a tap of the key or silence).
+    pub speech: bool,
+}
+
+/// Where the audio of the take goes: to the live clip when one is attached, else into `samples`.
+struct Destination {
+    samples: Vec<i16>,
+    /// Samples the take had when it was capped (what comes after is dropped).
+    total: usize,
+}
+
+impl Destination {
+    fn put(&mut self, live: &Mutex<Option<LiveClip>>, pcm: &[i16]) {
+        let room = MAX_SAMPLES.saturating_sub(self.total);
+        let pcm = &pcm[..pcm.len().min(room)];
+        self.total += pcm.len();
+        let mut live = live.lock().unwrap_or_else(|e| e.into_inner());
+        match live.as_mut() {
+            Some(clip) => {
+                // What came before the clip was attached goes first, then the kept samples are freed.
+                if !self.samples.is_empty() {
+                    clip.push(&std::mem::take(&mut self.samples));
+                }
+                clip.push(pcm);
+            }
+            None => self.samples.extend_from_slice(pcm),
+        }
+    }
 }
 
 impl Take {
@@ -29,6 +77,8 @@ impl Take {
         let device = if device.trim().is_empty() { "default".to_string() } else { device.to_string() };
         let (stop_tx, stop_rx) = std_mpsc::channel::<()>();
         let (opened_tx, opened_rx) = std_mpsc::channel::<Result<(), String>>();
+        let live: Arc<Mutex<Option<LiveClip>>> = Arc::new(Mutex::new(None));
+        let thread_live = Arc::clone(&live);
         let thread = std::thread::Builder::new()
             .name("nexq-voice-take".into())
             .spawn(move || {
@@ -41,23 +91,22 @@ impl Take {
                     }
                     Err(e) => {
                         let _ = opened_tx.send(Err(e));
-                        return Vec::new();
+                        return Recorded { samples: Vec::new(), live: None, speech: false };
                     }
                 };
-                let mut samples: Vec<i16> = Vec::with_capacity(16_000 * 30);
+                let mut out = Destination { samples: Vec::new(), total: 0 };
                 let mut meter = LevelMeter::default();
-                let keep = |samples: &mut Vec<i16>, pcm: &[i16]| {
-                    let room = MAX_SAMPLES.saturating_sub(samples.len());
-                    samples.extend_from_slice(&pcm[..pcm.len().min(room)]);
-                };
+                let mut speech = SpeechCheck::default();
                 loop {
                     while let Ok(chunk) = rx.try_recv() {
-                        for level in meter.push(&chunk.pcm_data) {
+                        let levels = meter.push(&chunk.pcm_data);
+                        for &level in &levels {
                             on_level(level);
                         }
-                        keep(&mut samples, &chunk.pcm_data);
+                        speech.add(chunk.pcm_data.len(), &levels);
+                        out.put(&thread_live, &chunk.pcm_data);
                     }
-                    match stop_rx.recv_timeout(Duration::from_millis(15)) {
+                    match stop_rx.recv_timeout(POLL) {
                         Err(std_mpsc::RecvTimeoutError::Timeout) => continue,
                         // Stopped (or the take was dropped).
                         Ok(()) | Err(std_mpsc::RecvTimeoutError::Disconnected) => break,
@@ -66,13 +115,17 @@ impl Take {
                 drop(stream);
                 // The last words: what the callback sent before the stream closed.
                 while let Ok(chunk) = rx.try_recv() {
-                    keep(&mut samples, &chunk.pcm_data);
+                    speech.add(chunk.pcm_data.len(), &meter.push(&chunk.pcm_data));
+                    out.put(&thread_live, &chunk.pcm_data);
                 }
-                samples
+                // A clip attached after the last chunk hasn't had the take yet.
+                out.put(&thread_live, &[]);
+                let live = thread_live.lock().unwrap_or_else(|e| e.into_inner()).take();
+                Recorded { samples: out.samples, live, speech: speech.worth_transcribing() }
             })
             .map_err(|e| format!("couldn't start the recording thread: {e}"))?;
         match opened_rx.recv_timeout(Duration::from_secs(5)) {
-            Ok(Ok(())) => Ok(Take { stop: stop_tx, thread: Some(thread) }),
+            Ok(Ok(())) => Ok(Take { stop: stop_tx, thread: Some(thread), live }),
             Ok(Err(e)) => {
                 let _ = thread.join();
                 Err(e)
@@ -84,15 +137,21 @@ impl Take {
         }
     }
 
+    /// From now on the audio goes to `clip` as it comes (what was recorded so far, first).
+    pub fn attach(&self, clip: LiveClip) {
+        *self.live.lock().unwrap_or_else(|e| e.into_inner()) = Some(clip);
+    }
+
     /// Stops recording and gives the take (blocking: call from a blocking thread).
-    pub fn finish(mut self) -> Vec<i16> {
+    pub fn finish(mut self) -> Recorded {
         let _ = self.stop.send(());
-        self.thread.take().and_then(|t| t.join().ok()).unwrap_or_default()
+        self.thread.take().and_then(|t| t.join().ok()).unwrap_or(Recorded { samples: Vec::new(), live: None, speech: false })
     }
 }
 
 impl Drop for Take {
-    /// A take dropped without `finish` (cancelled) stops its stream; the samples go with it.
+    /// A take dropped without `finish` (cancelled) stops its stream; the audio and the live clip
+    /// (with its model) go with it.
     fn drop(&mut self) {
         let _ = self.stop.send(());
     }

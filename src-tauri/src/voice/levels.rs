@@ -45,10 +45,24 @@ pub const SILENT_RMS: f32 = 0.0035;
 /// A take shorter than this (ms) is a slip of the key, not speech.
 pub const MIN_SPEECH_MS: u64 = 300;
 
-/// Whether a take holds speech worth transcribing: long enough, and some slice louder than silence.
-pub fn worth_transcribing(samples: &[i16]) -> bool {
-    let ms = samples.len() as u64 * 1000 / 16_000;
-    ms >= MIN_SPEECH_MS && samples.chunks(SLICE_SAMPLES).any(|slice| rms(slice) > SILENT_RMS)
+/// Whether a take holds speech worth transcribing (long enough, and some slice louder than
+/// silence), told as the take comes in: the take itself needn't be kept to know.
+#[derive(Debug, Default)]
+pub struct SpeechCheck {
+    samples: usize,
+    loud: bool,
+}
+
+impl SpeechCheck {
+    /// `samples` more samples came in, and the meter gave these `levels` for them.
+    pub fn add(&mut self, samples: usize, levels: &[f32]) {
+        self.samples += samples;
+        self.loud |= levels.iter().any(|&l| l > SILENT_RMS);
+    }
+
+    pub fn worth_transcribing(&self) -> bool {
+        self.samples as u64 * 1000 / 16_000 >= MIN_SPEECH_MS && self.loud
+    }
 }
 
 #[cfg(test)]
@@ -77,10 +91,19 @@ mod tests {
         assert_eq!(m.push(&vec![1000; SLICE_SAMPLES * 3]).len(), 3);
     }
 
+    fn worth(samples: &[i16]) -> bool {
+        let (mut meter, mut check) = (LevelMeter::default(), SpeechCheck::default());
+        // In chunks of the size the microphone gives.
+        for chunk in samples.chunks(480) {
+            check.add(chunk.len(), &meter.push(chunk));
+        }
+        check.worth_transcribing()
+    }
+
     #[test]
     fn a_short_or_silent_take_is_not_transcribed() {
-        assert!(!worth_transcribing(&tone(16_000 * 2, 5.0)), "silence");
-        assert!(!worth_transcribing(&tone(16_000 / 10, 8000.0)), "a tap of the key");
-        assert!(worth_transcribing(&tone(16_000, 8000.0)));
+        assert!(!worth(&tone(16_000 * 2, 5.0)), "silence");
+        assert!(!worth(&tone(16_000 / 10, 8000.0)), "a tap of the key");
+        assert!(worth(&tone(16_000, 8000.0)));
     }
 }

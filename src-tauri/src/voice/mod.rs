@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::import::transcribe::{FileProvider, Warm};
 use crate::import::ProviderChoice;
 use crate::state::AppState;
 use crate::user_error::UserError;
@@ -128,6 +129,16 @@ struct Controller {
     /// Bumped by every start and cancel: a result for an older one is dropped.
     generation: u64,
     status: VoiceStatus,
+    /// The engine, got ready while the take is recorded.
+    ready: Option<Ready>,
+}
+
+/// An engine got ready during a take: resolved, and loading or connecting.
+struct Ready {
+    generation: u64,
+    provider: FileProvider,
+    warm: Warm,
+    vocabulary: Vec<String>,
 }
 
 static CONTROLLER: Mutex<Option<Controller>> = Mutex::new(None);
@@ -141,6 +152,7 @@ fn with<T>(f: impl FnOnce(&mut Controller) -> T) -> T {
         busy: None,
         generation: 0,
         status: VoiceStatus::Idle,
+        ready: None,
     });
     f(c)
 }
@@ -231,6 +243,12 @@ fn level_window(mode: Mode) -> &'static str {
 
 fn start(app: &AppHandle, mode: Mode) {
     let microphone = with(|c| c.settings.microphone.clone());
+    // The microphone first: the first words count, and the window can take a moment to appear.
+    let target = level_window(mode);
+    let level_app = app.clone();
+    let take = Take::start(&microphone, move |level| {
+        let _ = level_app.emit_to(target, LEVEL_EVENT, level);
+    });
     let shown = match mode {
         Mode::Dictate => windows::show_pill(app).map(|_| ()),
         Mode::Ask => windows::show_ask(app).map(|_| ()),
@@ -238,19 +256,19 @@ fn start(app: &AppHandle, mode: Mode) {
     if let Err(e) = shown {
         log::warn!("Voice: couldn't show the {mode:?} window: {e}");
     }
-    let target = level_window(mode);
-    let level_app = app.clone();
-    let take = Take::start(&microphone, move |level| {
-        let _ = level_app.emit_to(target, LEVEL_EVENT, level);
-    });
     match take {
         Ok(take) => {
             let generation = with(|c| {
                 c.generation += 1;
                 c.take = Some((mode, take));
+                c.ready = None;
                 c.generation
             });
             set_status(app, VoiceStatus::Listening { mode });
+            get_ready(app, generation);
+            if mode == Mode::Dictate && with(|c| c.settings.paste) {
+                tauri::async_runtime::spawn(insert::warm_up());
+            }
             // The longest take: past it the take stops by itself.
             let cap_app = app.clone();
             tauri::async_runtime::spawn(async move {
@@ -269,13 +287,50 @@ fn start(app: &AppHandle, mode: Mode) {
     }
 }
 
+/// While the take is recorded: the engine is resolved and made ready. An engine on this PC that
+/// takes audio as it comes gets the take live (its model loads while the person speaks); a
+/// whisper.cpp model starts loading; a service gets its connection opened. Whatever it holds is
+/// let go when the take ends or is dropped.
+fn get_ready(app: &AppHandle, generation: u64) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let current = || with(|c| c.generation == generation && c.take.is_some());
+        if !current() {
+            return;
+        }
+        let settings = settings();
+        let Ok((inventory, choice)) = provider_choice(&app, &settings) else { return };
+        let vocabulary = vocabulary(&app);
+        let Ok(provider) = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary) else { return };
+        if let FileProvider::Onnx { model_dir } = &provider {
+            match crate::stt::ort_streaming::LiveClip::start(model_dir, &settings.language) {
+                Ok(clip) => with(|c| match &c.take {
+                    // Dropped with the take when it is gone.
+                    Some((_, take)) if c.generation == generation => take.attach(clip),
+                    _ => {}
+                }),
+                Err(e) => log::info!("Voice: the model couldn't take the audio live ({e}); it gets the whole take at the end"),
+            }
+            return;
+        }
+        let warm = Warm::start(&tokio::runtime::Handle::current(), &provider);
+        with(|c| {
+            if c.generation == generation && c.take.is_some() {
+                c.ready = Some(Ready { generation, provider, warm, vocabulary });
+            }
+        });
+    });
+}
+
 /// Stops the take and turns it into text (dictation) or a question (ask).
 fn stop(app: &AppHandle) {
-    let Some((mode, take, generation)) = with(|c| {
+    let stopped_at = Instant::now();
+    let Some((mode, take, generation, ready)) = with(|c| {
         let (mode, take) = c.take.take()?;
         c.busy = Some(mode);
         c.gate.reset();
-        Some((mode, take, c.generation))
+        let ready = c.ready.take().filter(|r| r.generation == c.generation);
+        Some((mode, take, c.generation, ready))
     }) else {
         return;
     };
@@ -285,11 +340,17 @@ fn stop(app: &AppHandle) {
         let settings = settings();
         let worker = app.clone();
         let heard = tauri::async_runtime::spawn_blocking(move || {
-            let samples = take.finish();
-            if !levels::worth_transcribing(&samples) {
+            let recorded = take.finish();
+            if !recorded.speech {
                 return Ok(None);
             }
-            transcribe(&worker, &samples, &settings, generation).map(Some)
+            if let Some(clip) = recorded.live {
+                let started = Instant::now();
+                let text = clip.finish().map_err(|e| UserError::because("import.modelStartFailed", e))?;
+                log::info!("Voice: the live model gave the text {} ms after the take ended", started.elapsed().as_millis());
+                return Ok(Some(text));
+            }
+            transcribe(&worker, &recorded.samples, &settings, generation, ready).map(Some)
         })
         .await
         .unwrap_or_else(|e| Err(UserError::internal(e)));
@@ -299,7 +360,7 @@ fn stop(app: &AppHandle) {
         let settings = self::settings();
         match heard {
             Ok(Some(text)) if !text.trim().is_empty() => match mode {
-                Mode::Dictate => deliver(&app, &text, settings.paste).await,
+                Mode::Dictate => deliver(&app, &text, settings.paste, stopped_at).await,
                 Mode::Ask => match ask::ask(&app, &text, true, settings.ask_options.clone()) {
                     Ok(_) => finish_with(&app, VoiceStatus::Idle, Duration::ZERO),
                     Err(error) => finish_with(&app, VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR),
@@ -314,9 +375,9 @@ fn stop(app: &AppHandle) {
     });
 }
 
-async fn deliver(app: &AppHandle, text: &str, paste: bool) {
+async fn deliver(app: &AppHandle, text: &str, paste: bool, stopped_at: Instant) {
     let words = text.split_whitespace().count();
-    match insert::deliver(text, paste).await {
+    match insert::deliver(text, paste, stopped_at).await {
         Ok((delivered, block)) => {
             if let Some(b) = block {
                 log::info!("Voice: the text is on the clipboard; pasting it didn't work ({b:?})");
@@ -355,11 +416,11 @@ fn finish_with(app: &AppHandle, status: VoiceStatus, hold: Duration) {
     });
 }
 
-/// Idle again: a pill that only shows while it works goes.
+/// Idle again: a pill that only shows while it works goes (hidden for a while, then freed).
 fn settle(app: &AppHandle) {
     let s = settings();
     if !(s.dictation && s.pill_always) {
-        windows::close_pill(app);
+        windows::hide_pill(app);
     }
 }
 
@@ -368,6 +429,7 @@ pub fn cancel(app: &AppHandle) {
     let was = with(|c| {
         let was = c.take.as_ref().map(|(m, _)| *m).or(c.busy);
         c.take = None; // dropping the take stops its stream
+        c.ready = None;
         c.busy = None;
         c.generation += 1;
         c.gate.reset();
@@ -407,11 +469,19 @@ fn vocabulary(app: &AppHandle) -> Vec<String> {
     crate::vocabulary::merged_for_home(conn, Some(&home))
 }
 
-/// Speech-to-text of a take (blocking: call from a blocking thread).
-fn transcribe(app: &AppHandle, samples: &[i16], settings: &VoiceSettings, generation: u64) -> Result<String, UserError> {
-    let (inventory, choice) = provider_choice(app, settings)?;
-    let vocabulary = vocabulary(app);
-    let provider = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary)?;
+/// Speech-to-text of a take (blocking: call from a blocking thread), with the engine got ready
+/// during the take when there is one.
+fn transcribe(app: &AppHandle, samples: &[i16], settings: &VoiceSettings, generation: u64, ready: Option<Ready>) -> Result<String, UserError> {
+    let (provider, warm, vocabulary) = match ready {
+        Some(r) => (r.provider, r.warm, r.vocabulary),
+        None => {
+            let (inventory, choice) = provider_choice(app, settings)?;
+            let vocabulary = vocabulary(app);
+            let provider = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary)?;
+            (provider, Warm::Nothing, vocabulary)
+        }
+    };
+    let started = Instant::now();
     let handle = tokio::runtime::Handle::current();
     let check = || -> Result<(), crate::jobs::engine::JobError> {
         if with(|c| c.generation != generation) {
@@ -420,10 +490,11 @@ fn transcribe(app: &AppHandle, samples: &[i16], settings: &VoiceSettings, genera
             Ok(())
         }
     };
-    let out = crate::import::transcribe::transcribe(&handle, &provider, samples, &settings.language, &vocabulary, &check, &|_| {}).map_err(|e| match e {
+    let out = crate::import::transcribe::transcribe_warm(&handle, &provider, warm, samples, &settings.language, &vocabulary, &check, &|_| {}).map_err(|e| match e {
         crate::jobs::engine::JobError::Failed(error) => error,
         _ => UserError::new("voice.cancelled"),
     })?;
+    log::info!("Voice: {} s of audio transcribed in {} ms", samples.len() / 16_000, started.elapsed().as_millis());
     Ok(join_lines(out.lines.iter().map(|l| l.text.as_str())))
 }
 

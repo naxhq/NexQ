@@ -56,11 +56,23 @@ unsafe extern "C" fn stop_requested(user_data: *mut std::ffi::c_void) -> bool {
 
 /// whisper.cpp over the whole recording.
 pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &str, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
-    use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
+    check()?;
+    let ctx = whisper_cpp_load(model_path)?;
+    whisper_cpp_with(&ctx, samples, language, prompt, check, progress)
+}
+
+/// Loads a whisper.cpp model (the slow part: dictation does it while the person speaks).
+pub fn whisper_cpp_load(model_path: &Path) -> Result<whisper_rs::WhisperContext, JobError> {
+    use whisper_rs::{WhisperContext, WhisperContextParameters};
+    let model = model_path.to_string_lossy().to_string();
+    WhisperContext::new_with_params(&model, WhisperContextParameters::default()).map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))
+}
+
+/// `whisper_cpp` with a model already loaded.
+pub fn whisper_cpp_with(ctx: &whisper_rs::WhisperContext, samples: &[i16], language: &str, prompt: &str, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
+    use whisper_rs::{FullParams, SamplingStrategy};
 
     check()?;
-    let model = model_path.to_string_lossy().to_string();
-    let ctx = WhisperContext::new_with_params(&model, WhisperContextParameters::default()).map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
     let mut state = ctx.create_state().map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
     let audio: Vec<f32> = samples.iter().map(|&s| s as f32 / 32768.0).collect();
 

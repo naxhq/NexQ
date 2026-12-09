@@ -81,7 +81,7 @@ pub async fn voice_insert_text(text: String, app: AppHandle) -> Result<insert::D
     windows::close_ask(&app);
     // The focus goes back to the previous window first.
     tokio::time::sleep(std::time::Duration::from_millis(220)).await;
-    insert::deliver(&text, true).await.map(|(d, _)| d).map_err(|e| UserError::because("voice.clipboardFailed", e))
+    insert::deliver(&text, true, std::time::Instant::now()).await.map(|(d, _)| d).map_err(|e| UserError::because("voice.clipboardFailed", e))
 }
 
 /// Whether NexQ can press the paste keys on this desktop, and how.

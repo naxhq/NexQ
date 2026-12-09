@@ -12,6 +12,7 @@ const ATTACK_S = 0.015;
 const GAIN = 0.16;
 
 let context: AudioContext | null = null;
+let rest: number | undefined;
 
 export type Cue = keyof typeof NOTES;
 
@@ -19,12 +20,13 @@ export function playCue(cue: Cue): void {
   try {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
-    const fresh = !context;
+    // A new or sleeping context needs a moment before its first sound (a Bluetooth headset switches its route).
+    const waking = !context || context.state !== "running";
     context ??= new Ctor();
     const ctx = context;
+    window.clearTimeout(rest);
     void ctx.resume?.();
-    // A new context needs a moment before its first sound (a Bluetooth headset switches its route).
-    let at = ctx.currentTime + (fresh ? 0.06 : 0.01);
+    let at = ctx.currentTime + (waking ? 0.06 : 0.01);
     for (const freq of NOTES[cue]) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -38,6 +40,8 @@ export function playCue(cue: Cue): void {
       osc.stop(at + NOTE_S + 0.02);
       at += NOTE_S + GAP_S;
     }
+    // Once the notes are over the context sleeps: no open audio stream, no wake-ups between takes.
+    rest = window.setTimeout(() => void ctx.suspend?.().catch(() => {}), (at - ctx.currentTime) * 1000 + 250);
   } catch {
     // No sound is not worth a message.
   }

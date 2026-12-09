@@ -37,30 +37,41 @@ interface Props {
 
 /**
  * The moving sound strip. Each frame writes the bars' heights and the strip's offset straight to the DOM
- * (no React render per frame); the strip slides with a GPU transform.
+ * (no React render per frame, and only what changed); the strip slides with a GPU transform. The bars
+ * ease in JavaScript, not with a CSS transition: no transition events, nothing for the page to track.
  */
 export function SoundStrip({ live, working = false, className, source = onVoiceLevel }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const bars = useRef<Array<HTMLSpanElement | null>>([]);
 
   useEffect(() => {
-    const paint = (levels: readonly number[], dim = false) => {
-      levels.forEach((level, i) => {
-        const bar = bars.current[i];
-        if (!bar) return;
-        bar.style.height = `${barHeight(level)}px`;
-        bar.style.opacity = String(dim ? 0.32 : barOpacity(level));
-      });
+    // What each bar shows (px and opacity): written to the DOM only when it changes.
+    const shownHeight: number[] = [];
+    const shownOpacity: string[] = [];
+    const write = (i: number, height: number, opacity: string) => {
+      const bar = bars.current[i];
+      if (!bar) return;
+      const px = Math.round(height * 4) / 4;
+      if (shownHeight[i] !== px) {
+        shownHeight[i] = px;
+        bar.style.height = `${px}px`;
+      }
+      if (shownOpacity[i] !== opacity) {
+        shownOpacity[i] = opacity;
+        bar.style.opacity = opacity;
+      }
     };
     if (!live) {
-      paint([...RESTING, 0], true);
+      [...RESTING, 0].forEach((level, i) => write(i, barHeight(level), "0.32"));
       if (trackRef.current) trackRef.current.style.transform = "translate3d(0,0,0)";
       return;
     }
     const still = reducedMotion();
     const tracker = createLevelTracker();
-    // Index 0 is the leftmost bar; the last one waits off the right edge.
+    // Index 0 is the leftmost bar; the last one waits off the right edge. `heights` eases toward
+    // `levels` (a new bar rises in, the others keep their height as the tape moves).
     const levels: number[] = Array(BAR_COUNT + 1).fill(0);
+    const heights: number[] = levels.map((l) => barHeight(l));
     let pending = 0;
     let lastLevel = performance.now();
     let lastFrame = performance.now();
@@ -68,6 +79,7 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
     let frame = 0;
     let gone = false;
     let stop: (() => void) | undefined;
+    let lastTransform = "";
     source((rms) => {
       const now = performance.now();
       pending = Math.max(pending, tracker.next(rms, (now - lastLevel) / 1000));
@@ -76,19 +88,32 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
       .then((fn) => (gone ? fn() : (stop = fn)))
       .catch(() => {});
     const tick = (now: number) => {
-      offset += ((now - lastFrame) * BAR_PITCH) / BAR_MS;
+      // A hidden window gets no frames: after a long gap the tape starts again from where it is.
+      const dt = Math.min(Math.max(now - lastFrame, 0), 100);
       lastFrame = now;
+      offset += (dt * BAR_PITCH) / BAR_MS;
       while (offset >= BAR_PITCH) {
         offset -= BAR_PITCH;
         levels.shift();
         levels.push(pending);
+        heights.shift();
+        heights.push(barHeight(0));
         pending = 0;
       }
-      paint(levels);
-      if (trackRef.current) trackRef.current.style.transform = `translate3d(${still ? 0 : -offset.toFixed(2)}px,0,0)`;
+      // The newest bars rise to their level in about 60 ms.
+      const ease = still ? 1 : 1 - Math.exp(-dt / 30);
+      for (let i = 0; i < levels.length; i++) {
+        const target = barHeight(levels[i]);
+        heights[i] += (target - heights[i]) * ease;
+        write(i, heights[i], String(barOpacity(levels[i])));
+      }
+      const transform = `translate3d(${still ? 0 : -offset.toFixed(2)}px,0,0)`;
+      if (transform !== lastTransform && trackRef.current) {
+        lastTransform = transform;
+        trackRef.current.style.transform = transform;
+      }
       frame = requestAnimationFrame(tick);
     };
-    paint(levels);
     frame = requestAnimationFrame(tick);
     return () => {
       gone = true;
@@ -101,7 +126,8 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
     <div
       aria-hidden="true"
       className={cn("relative h-[22px] shrink-0 overflow-hidden", working && "voice-strip-working", className)}
-      style={{ width: STRIP_WIDTH, maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
+      // Its own layout and paint: a bar's new height doesn't make the page around it lay out again.
+      style={{ width: STRIP_WIDTH, maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE, contain: "strict" }}
     >
       <div ref={trackRef} className="absolute inset-y-0 left-0 flex items-center" style={{ gap: BAR_PITCH - BAR_WIDTH }}>
         {Array.from({ length: BAR_COUNT + 1 }, (_, i) => (
@@ -110,7 +136,7 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
             ref={(el) => {
               bars.current[i] = el;
             }}
-            className="block shrink-0 rounded-full bg-current transition-[height] duration-75 ease-out motion-reduce:transition-none"
+            className="block shrink-0 rounded-full bg-current"
             style={{ width: BAR_WIDTH, height: barHeight(RESTING[i] ?? 0) }}
           />
         ))}

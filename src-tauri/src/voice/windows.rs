@@ -139,7 +139,11 @@ fn ensure_kwin_script() {
 
 /// The pill, made (and shown, without the focus) when it isn't there.
 pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    PILL_HIDDEN_AT.store(0, Ordering::SeqCst);
     if let Some(w) = app.get_webview_window(PILL) {
+        if !w.is_visible().unwrap_or(true) {
+            show_without_focus(&w)?;
+        }
         return Ok(w);
     }
     ensure_kwin_script();
@@ -171,9 +175,34 @@ pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 pub fn close_pill(app: &AppHandle) {
+    PILL_HIDDEN_AT.store(0, Ordering::SeqCst);
     if let Some(w) = app.get_webview_window(PILL) {
         let _ = w.destroy();
     }
+}
+
+/// A hidden pill is kept this long, so the next dictation shows it at once; then it is freed.
+const PILL_KEEP: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// When the pill was last hidden (a count of hides; 0: shown or gone). A newer hide or a show
+/// makes the pending free of an older hide do nothing.
+static PILL_HIDDEN_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PILL_HIDES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Hides the pill (a pill that only shows while it works, between takes) and frees it if it
+/// isn't wanted again within [`PILL_KEEP`].
+pub fn hide_pill(app: &AppHandle) {
+    let Some(w) = app.get_webview_window(PILL) else { return };
+    let _ = w.hide();
+    let hide = PILL_HIDES.fetch_add(1, Ordering::SeqCst) + 1;
+    PILL_HIDDEN_AT.store(hide, Ordering::SeqCst);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(PILL_KEEP).await;
+        if PILL_HIDDEN_AT.load(Ordering::SeqCst) == hide {
+            close_pill(&app);
+        }
+    });
 }
 
 fn show_without_focus(window: &WebviewWindow) -> tauri::Result<()> {
