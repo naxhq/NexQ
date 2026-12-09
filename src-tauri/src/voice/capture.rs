@@ -28,6 +28,20 @@ const MAX_SAMPLES: usize = MAX_TAKE_SECS as usize * 16_000;
 /// How often the recording thread looks for audio: the strip moves at 30 levels a second.
 const POLL: Duration = Duration::from_millis(15);
 
+/// Recording threads running: one at most (a new take waits for the last one to close its stream).
+static TAKE_THREADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// Longest wait for the last take's thread (it ends within a poll of being stopped).
+const ONE_TAKE_WAIT: Duration = Duration::from_millis(500);
+
+/// Ends with the recording thread, however it ends.
+struct TakeThread;
+
+impl Drop for TakeThread {
+    fn drop(&mut self) {
+        TAKE_THREADS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 pub struct Take {
     stop: std_mpsc::Sender<()>,
     thread: Option<JoinHandle<Recorded>>,
@@ -79,9 +93,17 @@ impl Take {
         let (opened_tx, opened_rx) = std_mpsc::channel::<Result<(), String>>();
         let live: Arc<Mutex<Option<LiveClip>>> = Arc::new(Mutex::new(None));
         let thread_live = Arc::clone(&live);
+        // The last take's thread closes its microphone stream first.
+        let waited = std::time::Instant::now();
+        while TAKE_THREADS.load(std::sync::atomic::Ordering::SeqCst) > 0 && waited.elapsed() < ONE_TAKE_WAIT {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        TAKE_THREADS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let counted = TakeThread;
         let thread = std::thread::Builder::new()
             .name("nexq-voice-take".into())
             .spawn(move || {
+                let _counted = counted;
                 let (tx, mut rx) = mpsc::channel::<AudioChunk>(256);
                 // The stream lives on this thread (a cpal stream is not Send on every platform).
                 let stream = match crate::audio::mic_capture::start_mic_capture(&device, tx, AudioSource::Mic) {

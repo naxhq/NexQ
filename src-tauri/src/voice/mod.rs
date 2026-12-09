@@ -13,6 +13,7 @@
 
 pub mod ask;
 pub mod capture;
+mod escape;
 pub mod insert;
 pub mod keys;
 pub mod levels;
@@ -172,6 +173,7 @@ pub fn settings() -> VoiceSettings {
 
 fn set_status(app: &AppHandle, status: VoiceStatus) {
     with(|c| c.status = status.clone());
+    escape::want(app, matches!(status, VoiceStatus::Listening { .. } | VoiceStatus::Transcribing { .. }));
     let _ = app.emit(STATUS_EVENT, &status);
 }
 
@@ -293,6 +295,9 @@ fn start(app: &AppHandle, mode: Mode) {
     }
 }
 
+/// Longest wait for an earlier take's model thread to end before this take's starts.
+const ONE_MODEL_WAIT: Duration = Duration::from_secs(5);
+
 /// While the take is recorded: the engine is resolved and made ready. An engine on this PC that
 /// takes audio as it comes gets the take live (its model loads while the person speaks); a
 /// whisper.cpp model starts loading; a service gets its connection opened. Whatever it holds is
@@ -309,6 +314,22 @@ fn get_ready(app: &AppHandle, mode: Mode, generation: u64) {
         let vocabulary = vocabulary(&app, mode);
         let Ok(provider) = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary) else { return };
         if let FileProvider::Onnx { model_dir } = &provider {
+            // One model thread at a time: an earlier take's (dropped while its model loaded) ends
+            // first. Meanwhile the take keeps its audio, and the clip gets it all when it starts.
+            let waited = Instant::now();
+            while crate::stt::ort_streaming::LiveClip::running() > 0 {
+                if !current() {
+                    return;
+                }
+                if waited.elapsed() > ONE_MODEL_WAIT {
+                    log::info!("Voice: an earlier take's model is still running; this one is transcribed at the end");
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            if !current() {
+                return;
+            }
             match crate::stt::ort_streaming::LiveClip::start(model_dir, &settings.language) {
                 Ok(clip) => with(|c| match &c.take {
                     // Dropped with the take when it is gone.

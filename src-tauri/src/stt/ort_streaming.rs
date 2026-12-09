@@ -374,6 +374,18 @@ impl ClipText {
 /// person starts speaking, the audio is decoded as it comes, and when the clip ends only its
 /// last moment is left to decode. The model is in memory only for the clip's life: it goes
 /// when the clip finishes or is dropped.
+/// Live clips whose thread hasn't ended (loading, decoding, or winding down after a drop).
+static LIVE_THREADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Ends with the live clip's thread, however it ends.
+struct LiveThread;
+
+impl Drop for LiveThread {
+    fn drop(&mut self) {
+        LIVE_THREADS.fetch_sub(1, AtomicOrdering::SeqCst);
+    }
+}
+
 pub struct LiveClip {
     audio_tx: Option<std::sync::mpsc::Sender<AudioMessage>>,
     result_rx: mpsc::Receiver<TranscriptResult>,
@@ -385,6 +397,11 @@ pub struct LiveClip {
 }
 
 impl LiveClip {
+    /// Live clips whose model thread is still running.
+    pub fn running() -> usize {
+        LIVE_THREADS.load(AtomicOrdering::SeqCst)
+    }
+
     /// Starts loading the model in `model_dir` on its own thread; audio pushed meanwhile waits for it.
     pub fn start(model_dir: &std::path::Path, language: &str) -> Result<LiveClip, String> {
         let discovered = discover(model_dir).map_err(|e| format!("Model discovery failed in {}: {}", model_dir.display(), e))?;
@@ -397,9 +414,12 @@ impl LiveClip {
         let short = language.split('-').next().unwrap_or(language).to_string();
         let prompt_language = language.to_string();
         let (thread_stop, thread_probe) = (Arc::clone(&stop_flag), Arc::clone(&probe));
+        LIVE_THREADS.fetch_add(1, AtomicOrdering::SeqCst);
+        let counted = LiveThread;
         let thread = std::thread::Builder::new()
             .name("ort-live-clip".to_string())
             .spawn(move || {
+                let _counted = counted;
                 inference_thread_main(discovered, short, prompt_language, thread_stop, audio_rx, result_tx, 0, None, threads, thread_probe);
             })
             .map_err(|e| format!("couldn't start the model: {e}"))?;
@@ -952,6 +972,12 @@ fn inference_thread_main(
             return;
         }
     };
+
+    // Stopped before the model is loaded (a take dropped at once): nothing to load.
+    if stop_flag.load(AtomicOrdering::SeqCst) {
+        debug("info", "Stopped before the models were loaded");
+        return;
+    }
 
     // Load ORT sessions (mut required for session.run())
     let threads = intra_threads_for(encoder_path, session_threads);

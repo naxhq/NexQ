@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   register,
   unregister,
@@ -8,9 +8,8 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useDemoStore } from "../demo/demoStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
-import { isQuitPending, voiceCancel, voiceKey } from "../lib/ipc";
+import { isQuitPending, voiceKey } from "../lib/ipc";
 import { useVoiceStore } from "../stores/voiceStore";
-import { onVoiceStatus } from "../lib/events";
 import type { VoiceMode } from "../lib/types";
 import { runYourAction } from "../lib/autoAnswer";
 import { TOGGLE_SETTINGS_EVENT, isOverlayVisible, isWindowShown, meetingShortcutAction, showLauncherWindow, showMeetingOverlay, switchShortcutTarget } from "../lib/windows";
@@ -162,16 +161,12 @@ function voiceKeyHandlers(mode: VoiceMode): { press: PressHandler; release: Pres
 const DICTATE_KEY = voiceKeyHandlers("dictate");
 const VOICE_ASK_KEY = voiceKeyHandlers("ask");
 
-function pressCancelVoice(): void {
-  voiceCancel().catch(() => {});
-}
-
 /**
  * Holds one system-wide key while `active`. A changed key is registered at once and the old one given
  * back (unregister, then register). If the OS refuses the new key (another app has it) the person is told
  * once, with the name of the action, and the key stays free. Survives a restart because the key is saved.
  */
-function useSystemKey(id: GlobalActionId | "voiceCancel", key: string, active: boolean, onPress: PressHandler, onRelease?: PressHandler): void {
+function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler, onRelease?: PressHandler): void {
   useEffect(() => {
     if (!active || !key) return;
     let registered = false;
@@ -190,7 +185,7 @@ function useSystemKey(id: GlobalActionId | "voiceCancel", key: string, active: b
         if (cancelled) unregister(key).catch(() => {});
       } catch (err) {
         console.warn(`Failed to register shortcut ${key} (${id}):`, err);
-        if (!cancelled && id !== "voiceCancel") announceKeyTaken(id, key);
+        if (!cancelled) announceKeyTaken(id, key);
       }
     })();
     return () => {
@@ -304,23 +299,7 @@ export function useGlobalShortcut() {
   useSystemKey("dictate", dictateKey, isLauncher && dictationOn && !off.includes("dictate") && dictateFree && pluginRegisters("dictate", portal), DICTATE_KEY.press, DICTATE_KEY.release);
   useSystemKey("voiceAsk", voiceAskKey, isLauncher && voiceAskOn && !off.includes("voiceAsk") && voiceAskFree && pluginRegisters("voiceAsk", portal), VOICE_ASK_KEY.press, VOICE_ASK_KEY.release);
 
-  // Escape drops a take while it is recorded or transcribed, in whatever app has the focus. Taken from the other
-  // apps only for that time. Not where the portal holds the keys (the desktop doesn't lend Escape): the pill's
-  // cancel button and the question window's Escape do it there.
-  const [voiceBusy, setVoiceBusy] = useState(false);
-  useEffect(() => {
-    if (!isLauncher) return;
-    let cancelled = false;
-    let stop: (() => void) | undefined;
-    onVoiceStatus((status) => setVoiceBusy(status.phase === "listening" || status.phase === "transcribing"))
-      .then((fn) => { if (cancelled) fn(); else stop = fn; })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
-  }, [isLauncher]);
-  useSystemKey("voiceCancel", "Escape", isLauncher && voiceBusy && portal.state === "off", pressCancelVoice);
+  // Escape, to drop a take from any app, is held by the backend (src-tauri/src/voice/escape.rs).
 
   // Assist from any app (Space only works while the overlay has focus). Held only during a meeting, by the
   // overlay window, so the key combination stays free for other apps the rest of the time.
