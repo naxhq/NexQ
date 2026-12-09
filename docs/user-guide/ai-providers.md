@@ -185,6 +185,8 @@ Ollama is the easiest way to run a local LLM. NexQ auto-detects it on startup.
 4. Launch NexQ -- it auto-detects Ollama at `http://localhost:11434`
 5. Open Settings > LLM to verify the connection and select your model
 
+The first reply can take longer while Ollama loads the model or thinks. The chat can keep running while the server sends data. If a chat stream completes successfully without text or thinking, NexQ tries the same request once without streaming. Connection and read errors stay visible.
+
 ### Recommended Ollama Models
 
 | Model | Size | Quality | Speed | Use Case |
