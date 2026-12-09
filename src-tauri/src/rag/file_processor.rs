@@ -11,10 +11,21 @@ pub fn extract_text(file_path: &str, file_type: &str) -> Result<String, UserErro
     match file_type.to_lowercase().as_str() {
         // the PDF parser is contained, so a file it chokes on is an error and not a crash
         "pdf" => crate::context::extract_text("pdf", file_path),
+        "xlsx" => crate::context::extract_text("xlsx", file_path),
         "txt" | "md" | "note" => file_loader::load_text_file(file_path),
         "docx" => extract_docx_text(file_path),
         other => Err(UserError::new("library.unsupportedType").with("extension", other)),
     }
+}
+
+pub fn extract_xlsx_text(file_path: &str) -> Result<String, UserError> {
+    let file = std::fs::File::open(file_path)
+        .map_err(|e| UserError::because("library.readFailed", e))?;
+    super::xlsx::extract(file)
+}
+
+pub fn extract_xlsx_text_bytes(bytes: &[u8]) -> Result<String, UserError> {
+    super::xlsx::extract(std::io::Cursor::new(bytes))
 }
 
 /// Extract text from a DOCX (Office Open XML) file.

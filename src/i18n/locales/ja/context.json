@@ -24,11 +24,11 @@
     "upload": {
       "choose": "ファイルを選択",
       "adding": "ファイルを追加しています",
-      "hint": "PDF、テキスト、Markdown、Wordに対応しています。このウィンドウにドロップすることもできます。",
+      "hint": "PDF、テキスト、Markdown、Word、Excelに対応しています。このウィンドウにドロップすることもできます。",
       "aboutAdding": "ファイルの追加",
       "filterName": "コンテキストのファイル",
       "failed_other": "{{count}}件を読み取れませんでした",
-      "skipped_other": "{{count}}件は、PDF、テキスト、Markdown、Wordのファイルではありません",
+      "skipped_other": "{{count}}件は、PDF、テキスト、Markdown、Word、Excelのファイルではありません",
       "pair": "{{first}}、{{second}}",
       "sentence": "{{text}}。",
       "nothingAdded": "何も追加されませんでした。",

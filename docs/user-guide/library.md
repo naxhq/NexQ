@@ -25,7 +25,7 @@ Open a workspace. The **Library** is the first part of the panel on the right. I
 ## Add documents and notes
 
 1. Click **Add** at the top of the Library, or **Choose files** under the list. You can also drop files on the window.
-2. NexQ reads PDF, text, Markdown and Word files.
+2. NexQ reads PDF, text, Markdown, Word and Excel (`.xlsx`) files.
 3. To save something you typed, choose **Paste text**. It is saved as a Markdown document, shown as a **Note**.
 
 A file you add here belongs to this workspace. The file on your disk is never changed.
@@ -35,7 +35,7 @@ A file you add here belongs to this workspace. The file on your disk is never ch
 1. Choose **Add > Folder** and pick a folder, for example a notes vault.
 2. NexQ reads it and keeps it up to date by itself. It never changes your files.
 
-NexQ reads `.md`, `.txt`, `.pdf` and `.docx` files. It skips hidden and system folders, `node_modules`, links, files over 2 MB, anything past 5,000 files in one folder, and files that look like secrets (names starting with `.env` or `id_`, ending in `.pem` or `.key`, or containing `credential`, `secret`, `token` or `password`). A folder with skipped files shows **N files skipped**. Click it to see each file and the reason.
+NexQ reads `.md`, `.txt`, `.pdf`, `.docx` and `.xlsx` files. It skips hidden and system folders, `node_modules`, links, files over 2 MB, anything past 5,000 files in one folder, and files that look like secrets (names starting with `.env` or `id_`, ending in `.pem` or `.key`, or containing `credential`, `secret`, `token` or `password`). A folder with skipped files shows **N files skipped**. Click it to see each file and the reason.
 
 A file you add, edit, rename or delete is read again a couple of seconds after it stops changing. Every 30 minutes NexQ also checks the whole folder once, in case it missed a change. If something looks wrong, open the row's **...** menu and choose **Re-index now**. Indexing waits while a meeting is running.
 
