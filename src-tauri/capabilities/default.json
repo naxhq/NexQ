@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "Default capability set for NexQ",
-  "windows": ["launcher", "overlay", "devlog", "meeting-prompt"],
+  "windows": ["launcher", "overlay", "devlog", "meeting-prompt", "voice-pill", "voice-ask"],
   "permissions": [
     "core:default",
     "core:window:default",

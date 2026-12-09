@@ -32,7 +32,8 @@ import {
 import { ContextStrategySettings } from "./ContextStrategySettings";
 import { AIActionsSettings } from "./AIActionsSettings";
 import { TranslationSettings } from "./TranslationSettings";
-import { Sparkles, BookOpen, NotebookText, Plug } from "lucide-react";
+import { Sparkles, BookOpen, NotebookText, Plug, AudioLines } from "lucide-react";
+import { VoiceSettings } from "./VoiceSettings";
 import { LiveNotesSettings } from "./LiveNotesSettings";
 import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
 import { VocabularySettings } from "./VocabularySettings";
@@ -46,7 +47,7 @@ import { PEOPLE_SETTINGS_FALLBACK_TAB, PEOPLE_SETTINGS_TAB } from "./peopleSetti
 import { TruncatedText } from "../ui/TruncatedText";
 import { cn } from "../lib/utils";
 
-type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "speakers" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
+type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "speakers" | "llm" | "stt" | "translation" | "ai_actions" | "voice" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
 // ── Tab groups for sidebar (contextually organized, importance-ordered) ──
 interface TabItem {
@@ -81,6 +82,7 @@ const TAB_GROUPS: TabGroup[] = [
     id: "intelligence",
     items: [
       { id: "ai_actions", icon: <Sparkles className="h-4 w-4" /> },
+      { id: "voice", icon: <AudioLines className="h-4 w-4" /> },
       { id: "context_strategy", icon: <Database className="h-4 w-4" /> },
       { id: "personal_sources", icon: <BookOpen className="h-4 w-4" /> },
       { id: "live_notes", icon: <NotebookText className="h-4 w-4" /> },
@@ -227,6 +229,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
         return <SpeakersPeopleSettings />;
       case "llm":
         return <LLMSettings />;
+      case "voice":
+        return <VoiceSettings />;
       case "ai_actions":
         return <AIActionsSettings />;
       case "context_strategy":

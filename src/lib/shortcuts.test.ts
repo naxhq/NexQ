@@ -66,6 +66,8 @@ describe("the shortcut table", () => {
       workspaceCreate: "Ctrl+Shift+N",
       workspaceLibrary: "Ctrl+Shift+Y",
       devLog: "Ctrl+Shift+L",
+      dictate: "CmdOrCtrl+Alt+D",
+      voiceAsk: "CmdOrCtrl+Alt+A",
     });
     const b = defaultBindings();
     for (const d of SHORTCUT_DEFS) {

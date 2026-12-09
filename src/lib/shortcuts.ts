@@ -38,14 +38,14 @@ export const DEFAULT_ASSIST_SHORTCUT = "CmdOrCtrl+Shift+Space";
 /** Capture the screen under the mouse into the Ask box (Claude subscription, during a meeting). */
 export const DEFAULT_CAPTURE_SHORTCUT = "CmdOrCtrl+Shift+S";
 
-export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture";
+export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture" | "dictate" | "voiceAsk";
 export type OverlayActionId = "bookmark" | "stats" | "bookmarks" | "mute" | "notes";
 export type ChordActionId = "workspaceSwitcher" | "workspaceCreate" | "workspaceLibrary" | "devLog";
 export type ShortcutId = keyof HotkeyConfig | GlobalActionId | OverlayActionId | ChordActionId | "closePanels";
 export type ShortcutKind = "global" | "mode" | "overlay" | "chord" | "fixed";
 /** Where a key works: shown as the chip on each row. */
 export type ShortcutScope = "anyApp" | "overlay" | "meetingWindow" | "inApp";
-export type ShortcutGroupId = "meetings" | "windows" | "ai" | "privacy" | "panels";
+export type ShortcutGroupId = "meetings" | "windows" | "ai" | "voice" | "privacy" | "panels";
 
 /** The keys saved under `appShortcuts` (the others have their own settings: hotkeys, stealthShortcut ...). */
 export interface AppShortcuts {
@@ -61,6 +61,10 @@ export interface AppShortcuts {
   workspaceCreate: string;
   workspaceLibrary: string;
   devLog: string;
+  /** Dictation into any app (Settings > Voice). */
+  dictate: string;
+  /** A spoken question to the AI (Settings > Voice). */
+  voiceAsk: string;
 }
 
 export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
@@ -76,6 +80,8 @@ export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
   workspaceCreate: "Ctrl+Shift+N",
   workspaceLibrary: "Ctrl+Shift+Y",
   devLog: "Ctrl+Shift+L",
+  dictate: "CmdOrCtrl+Alt+D",
+  voiceAsk: "CmdOrCtrl+Alt+A",
 };
 
 /** Every key the person can set, as the settings hold them. */
@@ -113,6 +119,8 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "mode_ask", kind: "mode", group: "ai", scope: "inApp" },
   { id: "assistAnyApp", kind: "global", group: "ai", scope: "anyApp" },
   { id: "capture", kind: "global", group: "ai", scope: "anyApp" },
+  { id: "dictate", kind: "global", group: "voice", scope: "anyApp" },
+  { id: "voiceAsk", kind: "global", group: "voice", scope: "anyApp" },
   { id: "stealth", kind: "global", group: "privacy", scope: "anyApp" },
   { id: "stats", kind: "overlay", group: "panels", scope: "overlay" },
   { id: "bookmarks", kind: "overlay", group: "panels", scope: "overlay" },
@@ -120,13 +128,13 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "devLog", kind: "chord", group: "panels", scope: "inApp" },
 ];
 
-export const SHORTCUT_GROUPS: readonly ShortcutGroupId[] = ["meetings", "windows", "ai", "privacy", "panels"];
+export const SHORTCUT_GROUPS: readonly ShortcutGroupId[] = ["meetings", "windows", "ai", "voice", "privacy", "panels"];
 
 /** The key Escape stands for in the overlay; it closes every panel and cannot be changed. */
 export const CLOSE_PANELS_KEY = "Escape";
 
 
-export const GLOBAL_ACTION_IDS: readonly GlobalActionId[] = ["startEnd", "switchView", "settings", "stealth", "assistAnyApp", "capture"];
+export const GLOBAL_ACTION_IDS: readonly GlobalActionId[] = ["startEnd", "switchView", "settings", "stealth", "assistAnyApp", "capture", "dictate", "voiceAsk"];
 
 const DEF_BY_ID = new Map<ShortcutId, ShortcutDef>(SHORTCUT_DEFS.map((d) => [d.id, d]));
 
@@ -188,6 +196,8 @@ export function bindingFor(id: ShortcutId, b: ShortcutBindings): string {
     case "workspaceCreate":
     case "workspaceLibrary":
     case "devLog":
+    case "dictate":
+    case "voiceAsk":
       return b.app[id];
     default:
       return b.hotkeys[id];
@@ -222,6 +232,8 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
     case "workspaceCreate":
     case "workspaceLibrary":
     case "devLog":
+    case "dictate":
+    case "voiceAsk":
       return { ...b, app: { ...b.app, [id]: key } };
     default:
       return { ...b, hotkeys: { ...b.hotkeys, [id]: key } };
@@ -394,6 +406,8 @@ const CLAIM_ORDER: readonly ShortcutId[] = [
   "stealth",
   "assistAnyApp",
   "capture",
+  "dictate",
+  "voiceAsk",
   "bookmark",
   "stats",
   "bookmarks",

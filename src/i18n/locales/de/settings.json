@@ -29,6 +29,10 @@
         "title": "KI und Fragen",
         "description": "Eine KI-Aktion ausführen, in NexQ oder aus jeder App."
       },
+      "voice": {
+        "title": "Spracheingabe",
+        "description": "In jede App diktieren oder die KI laut fragen."
+      },
       "privacy": {
         "title": "Datenschutz",
         "description": "NexQ aus der Bildschirmfreigabe heraushalten."
@@ -73,6 +77,14 @@
     },
     "footer": "Änderungen werden sofort gespeichert. Tasten in NexQ und im Overlay greifen nicht, während Sie in ein Textfeld tippen. Eine Taste mit „Jede App“ wird allen anderen Apps entzogen, solange NexQ läuft: Schalten Sie sie aus, um sie zurückzugeben. Belegt bereits eine andere App eine Taste, meldet NexQ das.",
     "actions": {
+      "dictate": {
+        "description": "In jede App sprechen; NexQ fügt den Text ein.",
+        "help": "Startet und beendet das Diktat aus jeder App (Einstellungen > Spracheingabe). Schalten Sie es aus, um {{keys}} anderen Apps zurückzugeben."
+      },
+      "voiceAsk": {
+        "description": "Die KI aus jeder App laut fragen.",
+        "help": "Öffnet das Fragefenster und hört zu; erneut drücken zum Senden. Schalten Sie es aus, um {{keys}} anderen Apps zurückzugeben."
+      },
       "startEnd": {
         "description": "Ein Meeting starten oder das laufende beenden.",
         "help": "Startet ein Meeting oder beendet das laufende, aus jeder App. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
@@ -743,6 +755,7 @@
       "stt": "STT-Anbieter",
       "translation": "Übersetzung",
       "ai_actions": "KI-Aktionen",
+      "voice": "Spracheingabe",
       "context_strategy": "Kontextstrategie",
       "personal_sources": "Persönliche Quellen",
       "live_notes": "Live-Notizen und Briefing",
@@ -763,6 +776,7 @@
       "stt": "Wählen Sie die Spracherkennungs-Engines, die Audio in Wörter umwandeln.",
       "translation": "Übersetzen Sie das Transkript, während gesprochen wird.",
       "ai_actions": "Legen Sie fest, wie die KI ihre Antworten schreibt und welche Aktionen sie anbietet.",
+      "voice": "In jede App diktieren und die KI laut fragen.",
       "context_strategy": "Legen Sie fest, wie Ihre Dokumente zur KI gelangen.",
       "personal_sources": "Lassen Sie die KI Ihre Notizordner und verbundenen Werkzeuge lesen.",
       "live_notes": "Notizen und ein Briefing, die sich aktualisieren, während Sie sprechen.",

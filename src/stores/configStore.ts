@@ -168,7 +168,8 @@ function cleanAgentModels(saved: unknown): Partial<Record<CliAgentKind, ClaudeMo
 // Singleton store instance, lazily initialized
 let storeInstance: Store | null = null;
 
-async function getStore(): Promise<Store> {
+/** The settings file (config.json), shared with the stores that keep their own keys in it (voiceStore). */
+export async function getStore(): Promise<Store> {
   if (!storeInstance) {
     storeInstance = await load(STORE_FILE, { autoSave: true, defaults: {} });
   }
@@ -1661,7 +1662,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (saved != null && JSON.stringify(saved) !== JSON.stringify(value)) persistValue(key, value);
       };
       saveIfChanged("hotkeys", savedHotkeys, loadedBindings.hotkeys);
-      saveIfChanged("appShortcuts", savedAppShortcuts, loadedBindings.app);
+      // A set saved before an action existed has no entry for it: that action's default is not a change.
+      const savedApp = savedAppShortcuts && typeof savedAppShortcuts === "object" ? { ...DEFAULT_APP_SHORTCUTS, ...(savedAppShortcuts as object) } : savedAppShortcuts;
+      saveIfChanged("appShortcuts", savedApp, loadedBindings.app);
       saveIfChanged("stealthShortcut", stealthShortcut, loadedBindings.stealth);
       saveIfChanged("assistShortcut", assistShortcut, loadedBindings.assist);
       saveIfChanged("captureShortcut", captureShortcut, loadedBindings.capture);

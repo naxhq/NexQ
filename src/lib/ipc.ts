@@ -13,6 +13,7 @@ import type {
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest, SpeakersInfo,
   StatsReport, StatsLine, StatsPeriod,
+  VoiceSettings, VoiceMode, VoiceStatus, VoiceHitArea, VoiceTurn, VoiceDelivered, VoicePasteSupport,
 } from "./types";
 import type {
   McpAppId, McpChange, McpStatus,
@@ -2066,4 +2067,70 @@ export async function getStatsLine(scope: string): Promise<StatsLine> {
 /** Tell the Rust side the UI language (tray menu and tooltip text). Returns the code now in effect. */
 export async function setUiLanguage(language: string): Promise<string> {
   return invoke<string>("set_ui_language", { language });
+}
+
+// ── Voice: dictation and voice questions (src-tauri/src/commands/voice_commands.rs) ──
+
+/** Settings > Voice, resolved (language and microphone), for the backend. */
+export async function setVoiceSettings(settings: VoiceSettings): Promise<void> {
+  return invoke<void>("set_voice_settings", { settings });
+}
+
+/** A voice key went down (`pressed`) or up. */
+export async function voiceKey(mode: VoiceMode, pressed: boolean): Promise<void> {
+  return invoke<void>("voice_key", { mode, pressed });
+}
+
+/** Start or stop listening (the pill, the question window's mic button). */
+export async function voiceToggle(mode: VoiceMode): Promise<void> {
+  return invoke<void>("voice_toggle", { mode });
+}
+
+/** Drop the take being recorded or transcribed. */
+export async function voiceCancel(): Promise<void> {
+  return invoke<void>("voice_cancel");
+}
+
+export async function getVoiceStatus(): Promise<VoiceStatus> {
+  return invoke<VoiceStatus>("get_voice_status");
+}
+
+/** The drawn part of the pill window (the rest lets clicks through). */
+export async function setVoicePillHitArea(area: VoiceHitArea): Promise<void> {
+  return invoke<void>("voice_pill_hit_area", { area });
+}
+
+/** A typed question or follow-up. Resolves to its request id. */
+export async function voiceAskSend(text: string): Promise<string> {
+  return invoke<string>("voice_ask_send", { text });
+}
+
+export async function voiceAskConversation(): Promise<VoiceTurn[]> {
+  return invoke<VoiceTurn[]>("voice_ask_conversation");
+}
+
+export async function voiceAskStop(): Promise<void> {
+  return invoke<void>("voice_ask_stop");
+}
+
+export async function voiceAskReset(): Promise<void> {
+  return invoke<void>("voice_ask_reset");
+}
+
+export async function voiceAskClose(): Promise<void> {
+  return invoke<void>("voice_ask_close");
+}
+
+/** Close the question window and paste `text` into the app that gets the focus back. */
+export async function voiceInsertText(text: string): Promise<VoiceDelivered> {
+  return invoke<VoiceDelivered>("voice_insert_text", { text });
+}
+
+export async function getVoicePasteSupport(): Promise<VoicePasteSupport> {
+  return invoke<VoicePasteSupport>("voice_paste_support");
+}
+
+/** Ask the desktop for the paste permission now (Wayland). */
+export async function prepareVoicePaste(): Promise<boolean> {
+  return invoke<boolean>("voice_prepare_paste");
 }

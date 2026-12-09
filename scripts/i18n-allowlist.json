@@ -92,6 +92,10 @@
     {
       "path": "demo/",
       "reason": "Demo mode (Ctrl+Shift+D) plays scripted English sample meetings for presentations and screenshots. Its picker, badge and sample text stay English on purpose (owner decision for 3.4.0)."
+    },
+    {
+      "path": "voice/preview.ts",
+      "reason": "Dev-only sample conversation for previewing the voice question window in a browser (?view=voice-ask&demo=...); release builds never load it."
     }
   ],
   "logic": [

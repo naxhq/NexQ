@@ -430,7 +430,9 @@
       "workspaceSwitcher": "切换工作区",
       "workspaceCreate": "新建工作区",
       "workspaceLibrary": "显示资料库",
-      "devLog": "开发日志"
+      "devLog": "开发日志",
+      "dictate": "在任何应用中语音输入",
+      "voiceAsk": "语音提问"
     },
     "editing": {
       "copy": "复制",

@@ -868,5 +868,14 @@
     "thisMeetingRunning": "This meeting is running. End it first.",
     "unavailable": "Workspaces are unavailable in this run.",
     "unavailableBecause": "Workspaces are unavailable: {{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "Say or type a question first.",
+    "noModel": "Choose an AI model under LLM Providers first.",
+    "micFailed": "The microphone didn't start: {{reason}}",
+    "clipboardFailed": "Couldn't put the text on the clipboard: {{reason}}",
+    "noProvider": "No speech recognition is set up. Choose an engine in Settings > Voice.",
+    "cancelled": "Cancelled.",
+    "pastePermission": "The desktop didn't allow pasting: {{reason}}"
   }
 }

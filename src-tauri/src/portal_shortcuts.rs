@@ -84,6 +84,19 @@ pub struct PortalShortcutPressed {
 /// The ids NexQ binds, and which window handles each.
 pub const TOGGLE_MEETING: &str = "toggle-meeting";
 pub const SWITCH_VIEW: &str = "switch-view";
+/// The voice keys: handled here, by the voice controller, without a window in between (a
+/// window that answered would take the focus from the app the text is for).
+pub const VOICE_DICTATE: &str = "voice-dictate";
+pub const VOICE_ASK: &str = "voice-ask";
+
+/// The voice mode a portal id stands for.
+pub fn voice_mode(id: &str) -> Option<crate::voice::Mode> {
+    match id {
+        VOICE_DICTATE => Some(crate::voice::Mode::Dictate),
+        VOICE_ASK => Some(crate::voice::Mode::Ask),
+        _ => None,
+    }
+}
 
 static STATUS: Mutex<PortalShortcuts> = Mutex::new(PortalShortcuts { state: PortalState::Off, shortcuts: Vec::new() });
 
@@ -190,8 +203,16 @@ async fn connect() -> Result<ashpd::zbus::Connection, String> {
     if portal.version() == 0 {
         return Err("no GlobalShortcuts portal".into());
     }
-    if register(&connection, PACKAGE_APP_ID).await.is_ok() {
-        return Ok(connection);
+    register_app(&connection).await?;
+    Ok(connection)
+}
+
+/// Register `connection` with the portal under NexQ's app id: the installed package's, else
+/// (an AppImage that isn't installed) a hidden desktop file of its own. Every portal NexQ
+/// uses (here, and the RemoteDesktop session of voice dictation) needs it first.
+pub(crate) async fn register_app(connection: &ashpd::zbus::Connection) -> Result<(), String> {
+    if register(connection, PACKAGE_APP_ID).await.is_ok() {
+        return Ok(());
     }
     // An AppImage that isn't installed has no desktop file: it gets a hidden one of its own.
     let Some(appimage) = std::env::var_os("APPIMAGE") else {
@@ -199,8 +220,7 @@ async fn connect() -> Result<ashpd::zbus::Connection, String> {
     };
     let file = applications_dir().ok_or("no applications folder")?.join(format!("{APPIMAGE_APP_ID}.desktop"));
     write_if_changed(&file, &appimage_desktop_entry(&appimage.to_string_lossy())).map_err(|e| format!("{}: {e}", file.display()))?;
-    register(&connection, APPIMAGE_APP_ID).await?;
-    Ok(connection)
+    register(connection, APPIMAGE_APP_ID).await
 }
 
 /// `org.freedesktop.host.portal.Registry.Register` on `connection`.
@@ -268,6 +288,8 @@ async fn open(
         .collect();
     // Listen before binding, so no press after the dialog is missed.
     let activated = portal.receive_activated().await.map_err(failed)?;
+    // Releases: the voice keys' hold-to-talk.
+    let deactivated = portal.receive_deactivated().await.map_err(failed)?;
     let changed = portal.receive_shortcuts_changed().await.map_err(failed)?;
     // The desktop's dialog opens over NexQ (GNOME otherwise puts it behind the window).
     let parent = parent_window(app).await;
@@ -290,9 +312,19 @@ async fn open(
     let app = app.clone();
     let listener = tauri::async_runtime::spawn(async move {
         let mut activated = activated.fuse();
+        let mut deactivated = deactivated.fuse();
         let mut changed = changed.fuse();
         loop {
             futures::select! {
+                d = deactivated.next() => match d {
+                    Some(d) if d.session_handle().as_str() == path => {
+                        if let Some(mode) = voice_mode(d.shortcut_id()) {
+                            crate::voice::key(&app, mode, crate::voice::keys::KeyEvent::Release);
+                        }
+                    }
+                    Some(_) => {}
+                    None => break,
+                },
                 a = activated.next() => match a {
                     Some(a) if a.session_handle().as_str() == path => {
                         let token = a.options().get("activation_token").and_then(|v| String::try_from(v.try_clone().ok()?).ok());
@@ -390,6 +422,10 @@ pub fn target_window(id: &str, focused: Option<&str>) -> &'static str {
 }
 
 fn pressed(app: &AppHandle, id: &str, token: Option<String>) {
+    if let Some(mode) = voice_mode(id) {
+        crate::voice::key(app, mode, crate::voice::keys::KeyEvent::Press);
+        return;
+    }
     let focused = app.webview_windows().into_iter().find(|(_, w)| w.is_focused().unwrap_or(false)).map(|(label, _)| label);
     let target = target_window(id, focused.as_deref());
     // The desktop's activation token lets the window that answers come to the

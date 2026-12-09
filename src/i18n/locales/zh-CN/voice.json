@@ -1,0 +1,142 @@
+{
+  "pill": {
+    "start": "开始语音输入（{{keys}}）",
+    "dictate": "语音输入",
+    "listening": "正在聆听。按 {{keys}} 或点击停止。",
+    "listeningClick": "正在聆听。点击停止。",
+    "transcribing": "正在转录",
+    "cancel": "取消语音输入",
+    "pasted": "已粘贴",
+    "copied": "已复制",
+    "pressToPaste": "已复制。按 {{keys}} 粘贴",
+    "setUpPasting": "已复制。请在设置中开启粘贴",
+    "allowAccessibility": "已复制。请在辅助功能中允许 NexQ",
+    "nothing": "没有听清"
+  },
+  "ask": {
+    "title": "提问",
+    "close": "关闭",
+    "newConversation": "新对话",
+    "docs": {
+      "menu": "要搜索的文档",
+      "section": "搜索以下工作区的文档",
+      "default": "你的文档",
+      "off": "不使用文档",
+      "offItem": "不搜索我的文档"
+    },
+    "emptyTitle": "随便问",
+    "emptyBody": "按 {{keys}} 开始说话，或在下方输入。",
+    "emptyBodyNoKey": "点击麦克风开始说话，或在下方输入。",
+    "listening": "正在聆听",
+    "listeningHint": "正在聆听。按 {{keys}} 发送。",
+    "transcribing": "正在转录",
+    "nothing": "没有听清，请再试一次。",
+    "searching": "正在搜索你的文档…",
+    "thinking": "正在思考…",
+    "stopped": "已停止。",
+    "noExcerpts": "你的文档中没有匹配的内容。",
+    "spoken": "语音提问",
+    "copy": "复制",
+    "insert": "插入",
+    "insertHelp": "把这个回答粘贴到之前的应用中",
+    "placeholder": "输入问题",
+    "placeholderFollowUp": "继续追问",
+    "inputLabel": "你的问题",
+    "speak": "说话",
+    "speakWithKey": "说话（{{keys}}）",
+    "send": "发送",
+    "stop": "停止",
+    "cancelTake": "取消",
+    "chooseModel": "选择模型"
+  },
+  "settings": {
+    "on": "开",
+    "off": "关",
+    "sameAsMeetings": "与会议相同",
+    "shortcut": "快捷键",
+    "dictation": {
+      "title": "语音输入",
+      "description": "在任何应用中说话即可输入。NexQ 会输入你说的话，并保留在剪贴板中。",
+      "enable": "在任何应用中语音输入",
+      "enableHelp": "显示语音输入按钮，并从其他应用占用它的快捷键。按下快捷键，说话，再按一次：文字会粘贴到光标处。"
+    },
+    "trigger": {
+      "label": "开始和停止",
+      "toggle": "单击",
+      "hold": "按住",
+      "help": "单击：按一次开始，再按一次停止。按住：按住快捷键时说话；快速按一下则持续聆听，直到再次按下。适用于语音输入和语音提问。"
+    },
+    "delivery": {
+      "label": "停止后",
+      "paste": "粘贴到应用",
+      "copy": "仅复制",
+      "pasteNote": "文字会进入光标处，并保留在剪贴板中。",
+      "copyNote": "文字会放到剪贴板中。按 {{keys}} 粘贴。",
+      "help": "“粘贴到应用”会在复制后替你按下粘贴键。“仅复制”则由你自己粘贴。"
+    },
+    "pill": {
+      "label": "始终显示按钮",
+      "description": "屏幕底部的小按钮。点击即可语音输入。",
+      "help": "开：两次语音输入之间按钮保持显示。关：只在语音输入时显示。"
+    },
+    "paste": {
+      "portalAsk": "在 NexQ 替你按下粘贴键之前，桌面会询问一次。",
+      "allow": "允许粘贴",
+      "portalReady": "桌面已允许 NexQ 粘贴。你可以在系统设置中撤销。",
+      "noWay": "此桌面不允许 NexQ 替你粘贴。文字会保留在剪贴板中。",
+      "noWayHelp": "安装 ydotool（并运行其服务）或 wtype，然后再试一次语音输入。",
+      "accessibility": "要替你粘贴，NexQ 需要辅助功能权限：系统设置 > 隐私与安全性 > 辅助功能。在此之前，文字会保留在剪贴板中。"
+    },
+    "speech": {
+      "title": "语音识别",
+      "description": "用于语音输入和语音提问。你说的话只保存在内存中，从不写入磁盘。"
+    },
+    "engine": {
+      "label": "引擎",
+      "description": "为会议和录音设置的引擎。",
+      "best": "最佳可用（{{name}}）",
+      "bestNone": "最佳可用",
+      "bestShort": "最佳可用",
+      "none": "尚未设置引擎。请在 STT 提供商中下载模型或添加云服务。",
+      "setUp": "设置引擎",
+      "help": "使用本机模型时，你的声音不会离开这台电脑。云服务通常更快，但会收到音频。"
+    },
+    "language": {
+      "label": "语言",
+      "help": "你说的语言。“与会议相同”跟随会议的转录语言。"
+    },
+    "microphone": {
+      "label": "麦克风",
+      "help": "用于聆听的麦克风。“与会议相同”使用在音频与设备中选择的麦克风。"
+    },
+    "sounds": {
+      "label": "开始和停止提示音",
+      "help": "NexQ 开始和停止聆听时播放一声短提示音。"
+    },
+    "ask": {
+      "title": "语音提问",
+      "description": "在任何应用中大声向 AI 提问。回答会在一个小窗口中打开，并附上你的文档内容。",
+      "enable": "语音提问",
+      "enableHelp": "从其他应用占用快捷键。按下、提问、再按一次：提问窗口会回答。",
+      "model": "AI 模型",
+      "modelIs": "回答来自 {{model}}。",
+      "modelNone": "尚未选择 AI 模型。",
+      "modelHelp": "语音提问使用在 LLM 提供商中选择的模型。",
+      "changeModel": "更改",
+      "documents": "根据我的文档回答",
+      "documentsNote": "为搜索建立索引的文档。其中的片段会随问题一起发送给 AI。",
+      "documentsHelp": "回答前，NexQ 会在你的文档中查找与问题匹配的段落并交给 AI。",
+      "workspace": "文档范围",
+      "workspaceHelp": "只按此工作区的共享规则搜索它的文档。",
+      "defaultWorkspace": "{{name}}（默认）",
+      "length": "回答长度",
+      "brief": "简短",
+      "detailed": "详细",
+      "lengthHelp": "简短的回答适合小窗口。详细的回答更深入，也更耗时。",
+      "instructions": "指令",
+      "instructionsNote": "你喜欢的回答方式。每次提问都会发送。",
+      "instructionsHelp": "例如你的角色、语气或要省略的内容。请保持简短：每个字每次都会发送。",
+      "instructionsPlaceholder": "我是产品经理。请直接回答，不要附加说明。"
+    }
+  }
+}

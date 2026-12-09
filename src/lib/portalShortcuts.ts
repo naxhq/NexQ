@@ -27,6 +27,9 @@ export type { BoundShortcut, PortalShortcuts, PortalState, WantedShortcut } from
 export const PORTAL_ACTIONS = {
   startEnd: "toggle-meeting",
   switchView: "switch-view",
+  // The voice keys: the backend handles their presses and releases itself (src-tauri/src/portal_shortcuts.rs).
+  dictate: "voice-dictate",
+  voiceAsk: "voice-ask",
 } as const;
 
 export type PortalActionId = keyof typeof PORTAL_ACTIONS;

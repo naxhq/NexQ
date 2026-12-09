@@ -868,5 +868,14 @@
     "thisMeetingRunning": "Cette réunion est en cours. Terminez-la d'abord.",
     "unavailable": "Les espaces de travail ne sont pas disponibles pour cette session.",
     "unavailableBecause": "Les espaces de travail ne sont pas disponibles : {{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "Dites ou écrivez d'abord une question.",
+    "noModel": "Choisissez d'abord un modèle d'IA dans Fournisseurs LLM.",
+    "micFailed": "Le microphone n'a pas démarré : {{reason}}",
+    "clipboardFailed": "Impossible de mettre le texte dans le Presse-papiers : {{reason}}",
+    "noProvider": "Aucune reconnaissance vocale n'est configurée. Choisissez un moteur dans Paramètres > Voix.",
+    "cancelled": "Annulé.",
+    "pastePermission": "Le bureau n'a pas autorisé le collage : {{reason}}"
   }
 }

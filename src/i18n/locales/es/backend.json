@@ -868,5 +868,14 @@
     "thisMeetingRunning": "Esta reunión está en curso. Termínala primero.",
     "unavailable": "Los espacios de trabajo no están disponibles en esta sesión.",
     "unavailableBecause": "Los espacios de trabajo no están disponibles: {{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "Primero diga o escriba una pregunta.",
+    "noModel": "Primero elija un modelo de IA en Proveedores LLM.",
+    "micFailed": "El micrófono no se ha iniciado: {{reason}}",
+    "clipboardFailed": "No se pudo poner el texto en el portapapeles: {{reason}}",
+    "noProvider": "No hay reconocimiento de voz configurado. Elija un motor en Configuración > Voz.",
+    "cancelled": "Cancelado.",
+    "pastePermission": "El escritorio no ha permitido pegar: {{reason}}"
   }
 }

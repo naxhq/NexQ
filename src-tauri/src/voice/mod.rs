@@ -1,0 +1,474 @@
+//! Voice: dictation into any app, and spoken questions to the AI.
+//!
+//! - **Dictation.** A system-wide key (or a click on the floating pill) starts listening; the pill
+//!   turns into a moving sound strip. The key again (or letting go of it, in hold mode) stops: the
+//!   take is transcribed, put on the clipboard and pasted into the app that has the focus.
+//! - **Voice question.** Its own key opens the question window and listens; the key again sends
+//!   what was said to the AI, with excerpts of the person's documents when they want them
+//!   (`ask.rs`). Follow-ups can be typed or spoken.
+//!
+//! One microphone take at a time: while one feature listens or works, the other's key waits.
+//! The settings live in the webview (Settings > Voice) and are pushed here whenever they change.
+//! The take is kept in memory only; nothing of it is saved.
+
+pub mod ask;
+pub mod capture;
+pub mod insert;
+pub mod keys;
+pub mod levels;
+pub mod windows;
+
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::import::ProviderChoice;
+use crate::state::AppState;
+use crate::user_error::UserError;
+use ask::AskSettings;
+use capture::Take;
+use insert::{Delivered, PasteBlock};
+use keys::{Activity, Decision, KeyEvent, KeyGate, Trigger};
+
+/// `VoiceStatus`, to every window.
+pub const STATUS_EVENT: &str = "voice_status";
+/// The loudness while listening (a number 0..1, about 30 a second), to the window that listens.
+pub const LEVEL_EVENT: &str = "voice_level";
+
+/// How long "Pasted" / "Copied" / "Didn't catch that" stays on the pill.
+const NOTICE_FOR: Duration = Duration::from_millis(1600);
+/// A notice that asks the person to do something stays longer.
+const ACTION_NOTICE_FOR: Duration = Duration::from_millis(4500);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Dictate,
+    Ask,
+}
+
+/// Settings > Voice, as the webview saves them.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct VoiceSettings {
+    /// Dictation is on (its key is held, the pill can show).
+    pub dictation: bool,
+    /// Voice questions are on.
+    pub ask: bool,
+    #[serde(default)]
+    pub trigger: Trigger,
+    /// The pill stays on screen between takes (else it shows only while it works).
+    #[serde(default = "yes")]
+    pub pill_always: bool,
+    /// Paste the text into the app (else it only goes on the clipboard).
+    #[serde(default = "yes")]
+    pub paste: bool,
+    /// The speech-to-text provider; `None`: the best one set up (the one Add a recording picks).
+    #[serde(default)]
+    pub provider: Option<ProviderChoice>,
+    /// "en-US", "fr-FR"... or "auto".
+    #[serde(default = "auto")]
+    pub language: String,
+    /// The input device; empty: the system's default.
+    #[serde(default)]
+    pub microphone: String,
+    /// A short sound when listening starts and stops.
+    #[serde(default = "yes")]
+    pub sounds: bool,
+    #[serde(default)]
+    pub ask_options: AskSettings,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn auto() -> String {
+    "auto".to_string()
+}
+
+impl Default for VoiceSettings {
+    fn default() -> Self {
+        Self {
+            dictation: false,
+            ask: false,
+            trigger: Trigger::Toggle,
+            pill_always: true,
+            paste: true,
+            provider: None,
+            language: auto(),
+            microphone: String::new(),
+            sounds: true,
+            ask_options: AskSettings::default(),
+        }
+    }
+}
+
+/// What the voice windows show.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(tag = "phase", rename_all = "lowercase")]
+pub enum VoiceStatus {
+    Idle,
+    Listening { mode: Mode },
+    Transcribing { mode: Mode },
+    /// Dictation finished: the text went to the clipboard, and was pasted unless `block` says why not.
+    Done { mode: Mode, delivered: Delivered, block: Option<PasteBlock>, words: usize },
+    /// The take was empty or silent.
+    Nothing { mode: Mode },
+    Error { mode: Mode, error: UserError },
+}
+
+struct Controller {
+    settings: VoiceSettings,
+    gate: KeyGate,
+    take: Option<(Mode, Take)>,
+    /// Transcribing (or delivering) for this mode.
+    busy: Option<Mode>,
+    /// Bumped by every start and cancel: a result for an older one is dropped.
+    generation: u64,
+    status: VoiceStatus,
+}
+
+static CONTROLLER: Mutex<Option<Controller>> = Mutex::new(None);
+
+fn with<T>(f: impl FnOnce(&mut Controller) -> T) -> T {
+    let mut guard = CONTROLLER.lock().unwrap_or_else(|e| e.into_inner());
+    let c = guard.get_or_insert_with(|| Controller {
+        settings: VoiceSettings::default(),
+        gate: KeyGate::default(),
+        take: None,
+        busy: None,
+        generation: 0,
+        status: VoiceStatus::Idle,
+    });
+    f(c)
+}
+
+pub fn status() -> VoiceStatus {
+    with(|c| c.status.clone())
+}
+
+pub fn settings() -> VoiceSettings {
+    with(|c| c.settings.clone())
+}
+
+fn set_status(app: &AppHandle, status: VoiceStatus) {
+    with(|c| c.status = status.clone());
+    let _ = app.emit(STATUS_EVENT, &status);
+}
+
+fn enabled(settings: &VoiceSettings, mode: Mode) -> bool {
+    match mode {
+        Mode::Dictate => settings.dictation,
+        Mode::Ask => settings.ask,
+    }
+}
+
+/// New settings from the webview: the pill appears or goes to match them.
+pub fn apply_settings(app: &AppHandle, settings: VoiceSettings) {
+    let (idle, pill_wanted) = with(|c| {
+        c.settings = settings.clone();
+        (c.take.is_none() && c.busy.is_none(), settings.dictation && settings.pill_always)
+    });
+    if pill_wanted {
+        if let Err(e) = windows::show_pill(app) {
+            log::warn!("Voice: couldn't show the dictation pill: {e}");
+        }
+    } else if idle {
+        windows::close_pill(app);
+    }
+    if !settings.ask && idle {
+        windows::close_ask(app);
+    }
+}
+
+/// A press or release of a voice key (the global shortcut, or the pill).
+pub fn key(app: &AppHandle, mode: Mode, event: KeyEvent) {
+    let decision = with(|c| {
+        if !enabled(&c.settings, mode) {
+            return Decision::Ignore;
+        }
+        let activity = match (&c.take, c.busy) {
+            (Some((m, _)), _) if *m == mode => Activity::Listening,
+            (Some(_), _) | (_, Some(_)) => Activity::Busy,
+            (None, None) => Activity::Idle,
+        };
+        c.gate.decide(c.settings.trigger, event, activity, Instant::now())
+    });
+    match decision {
+        Decision::Start => start(app, mode),
+        Decision::Stop => stop(app),
+        Decision::Ignore => {
+            // The question key while the question window is closed and nothing listens: bring it back.
+            if mode == Mode::Ask && event == KeyEvent::Press && ask::is_running() {
+                let _ = windows::show_ask(app);
+            }
+        }
+    }
+}
+
+/// The pill was clicked: like a press and release of the dictation key in tap mode.
+pub fn toggle(app: &AppHandle, mode: Mode) {
+    let listening = with(|c| c.take.as_ref().is_some_and(|(m, _)| *m == mode));
+    if listening {
+        stop(app);
+    } else {
+        let free = with(|c| c.take.is_none() && c.busy.is_none() && enabled(&c.settings, mode));
+        if free {
+            with(|c| c.gate.reset());
+            start(app, mode);
+        }
+    }
+}
+
+fn level_window(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Dictate => windows::PILL,
+        Mode::Ask => windows::ASK,
+    }
+}
+
+fn start(app: &AppHandle, mode: Mode) {
+    let microphone = with(|c| c.settings.microphone.clone());
+    let shown = match mode {
+        Mode::Dictate => windows::show_pill(app).map(|_| ()),
+        Mode::Ask => windows::show_ask(app).map(|_| ()),
+    };
+    if let Err(e) = shown {
+        log::warn!("Voice: couldn't show the {mode:?} window: {e}");
+    }
+    let target = level_window(mode);
+    let level_app = app.clone();
+    let take = Take::start(&microphone, move |level| {
+        let _ = level_app.emit_to(target, LEVEL_EVENT, level);
+    });
+    match take {
+        Ok(take) => {
+            let generation = with(|c| {
+                c.generation += 1;
+                c.take = Some((mode, take));
+                c.generation
+            });
+            set_status(app, VoiceStatus::Listening { mode });
+            // The longest take: past it the take stops by itself.
+            let cap_app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(capture::MAX_TAKE_SECS)).await;
+                if with(|c| c.generation == generation && c.take.is_some()) {
+                    log::info!("Voice: the take reached {} minutes and stops", capture::MAX_TAKE_SECS / 60);
+                    stop(&cap_app);
+                }
+            });
+        }
+        Err(e) => {
+            log::warn!("Voice: the microphone didn't open: {e}");
+            with(|c| c.gate.reset());
+            finish_with(app, VoiceStatus::Error { mode, error: UserError::because("voice.micFailed", e) }, ACTION_NOTICE_FOR);
+        }
+    }
+}
+
+/// Stops the take and turns it into text (dictation) or a question (ask).
+fn stop(app: &AppHandle) {
+    let Some((mode, take, generation)) = with(|c| {
+        let (mode, take) = c.take.take()?;
+        c.busy = Some(mode);
+        c.gate.reset();
+        Some((mode, take, c.generation))
+    }) else {
+        return;
+    };
+    set_status(app, VoiceStatus::Transcribing { mode });
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let settings = settings();
+        let worker = app.clone();
+        let heard = tauri::async_runtime::spawn_blocking(move || {
+            let samples = take.finish();
+            if !levels::worth_transcribing(&samples) {
+                return Ok(None);
+            }
+            transcribe(&worker, &samples, &settings, generation).map(Some)
+        })
+        .await
+        .unwrap_or_else(|e| Err(UserError::internal(e)));
+        if with(|c| c.generation != generation) {
+            return; // cancelled meanwhile
+        }
+        let settings = self::settings();
+        match heard {
+            Ok(Some(text)) if !text.trim().is_empty() => match mode {
+                Mode::Dictate => deliver(&app, &text, settings.paste).await,
+                Mode::Ask => match ask::ask(&app, &text, true, settings.ask_options.clone()) {
+                    Ok(_) => finish_with(&app, VoiceStatus::Idle, Duration::ZERO),
+                    Err(error) => finish_with(&app, VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR),
+                },
+            },
+            Ok(_) => finish_with(&app, VoiceStatus::Nothing { mode }, NOTICE_FOR),
+            Err(error) => {
+                log::warn!("Voice: transcription failed: {}", error.message);
+                finish_with(&app, VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR);
+            }
+        }
+    });
+}
+
+async fn deliver(app: &AppHandle, text: &str, paste: bool) {
+    let words = text.split_whitespace().count();
+    match insert::deliver(text, paste).await {
+        Ok((delivered, block)) => {
+            if let Some(b) = block {
+                log::info!("Voice: the text is on the clipboard; pasting it didn't work ({b:?})");
+            }
+            let hold = if block.is_some() { ACTION_NOTICE_FOR } else { NOTICE_FOR };
+            finish_with(app, VoiceStatus::Done { mode: Mode::Dictate, delivered, block, words }, hold);
+        }
+        Err(e) => {
+            log::warn!("Voice: the clipboard refused the text: {e}");
+            finish_with(app, VoiceStatus::Error { mode: Mode::Dictate, error: UserError::because("voice.clipboardFailed", e) }, ACTION_NOTICE_FOR);
+        }
+    }
+}
+
+/// Shows `status` (a notice) for `hold`, then goes back to idle (and away, for a pill that
+/// only shows while it works), unless something else started meanwhile.
+fn finish_with(app: &AppHandle, status: VoiceStatus, hold: Duration) {
+    let generation = with(|c| {
+        c.busy = None;
+        c.generation
+    });
+    let is_idle = status == VoiceStatus::Idle;
+    set_status(app, status);
+    if is_idle {
+        settle(app);
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(hold).await;
+        let unchanged = with(|c| c.generation == generation && c.take.is_none() && c.busy.is_none());
+        if unchanged {
+            set_status(&app, VoiceStatus::Idle);
+            settle(&app);
+        }
+    });
+}
+
+/// Idle again: a pill that only shows while it works goes.
+fn settle(app: &AppHandle) {
+    let s = settings();
+    if !(s.dictation && s.pill_always) {
+        windows::close_pill(app);
+    }
+}
+
+/// Drops the take being recorded (or the one being transcribed): nothing is typed or asked.
+pub fn cancel(app: &AppHandle) {
+    let was = with(|c| {
+        let was = c.take.as_ref().map(|(m, _)| *m).or(c.busy);
+        c.take = None; // dropping the take stops its stream
+        c.busy = None;
+        c.generation += 1;
+        c.gate.reset();
+        was
+    });
+    if was.is_some() {
+        set_status(app, VoiceStatus::Idle);
+        settle(app);
+    }
+}
+
+/// The provider for a take: the chosen one, else the best one set up.
+fn provider_choice(app: &AppHandle, settings: &VoiceSettings) -> Result<(crate::import::providers::Inventory, ProviderChoice), UserError> {
+    let state = app.state::<AppState>();
+    let inventory = crate::import::providers::inventory(&state);
+    if let Some(choice) = settings.provider.clone().filter(|c| !c.id.is_empty()) {
+        return Ok((inventory, choice));
+    }
+    let listed = crate::import::providers::listing(&inventory, &settings.language, None);
+    let best = listed.iter().find(|l| l.option.is_default && l.option.available).or_else(|| listed.iter().find(|l| l.option.available));
+    match best {
+        Some(l) => {
+            let choice = ProviderChoice { id: l.option.id.clone(), model: l.option.model.clone() };
+            Ok((inventory, choice))
+        }
+        None => Err(UserError::new("voice.noProvider")),
+    }
+}
+
+/// The names and terms of the default workspace (and the global list), so names come out right.
+fn vocabulary(app: &AppHandle) -> Vec<String> {
+    let state = app.state::<AppState>();
+    let Some(db) = state.database.as_ref() else { return Vec::new() };
+    let Ok(guard) = db.lock() else { return Vec::new() };
+    let conn = guard.connection();
+    let home = crate::workspace::store::default_workspace_id(conn);
+    crate::vocabulary::merged_for_home(conn, Some(&home))
+}
+
+/// Speech-to-text of a take (blocking: call from a blocking thread).
+fn transcribe(app: &AppHandle, samples: &[i16], settings: &VoiceSettings, generation: u64) -> Result<String, UserError> {
+    let (inventory, choice) = provider_choice(app, settings)?;
+    let vocabulary = vocabulary(app);
+    let provider = crate::import::providers::resolve(&inventory, &choice, &settings.language, &vocabulary)?;
+    let handle = tokio::runtime::Handle::current();
+    let check = || -> Result<(), crate::jobs::engine::JobError> {
+        if with(|c| c.generation != generation) {
+            Err(crate::jobs::engine::JobError::Cancelled)
+        } else {
+            Ok(())
+        }
+    };
+    let out = crate::import::transcribe::transcribe(&handle, &provider, samples, &settings.language, &vocabulary, &check, &|_| {}).map_err(|e| match e {
+        crate::jobs::engine::JobError::Failed(error) => error,
+        _ => UserError::new("voice.cancelled"),
+    })?;
+    Ok(join_lines(out.lines.iter().map(|l| l.text.as_str())))
+}
+
+/// The lines of a take as one text: single spaces, no space before punctuation a line starts with.
+pub fn join_lines<'a>(lines: impl Iterator<Item = &'a str>) -> String {
+    let mut out = String::new();
+    for line in lines {
+        let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        if line.is_empty() {
+            continue;
+        }
+        let glued = line.starts_with([',', '.', '!', '?', ';', ':', '。', '，', '、', '！', '？']);
+        if !out.is_empty() && !glued {
+            out.push(' ');
+        }
+        out.push_str(&line);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lines_join_with_single_spaces() {
+        assert_eq!(join_lines(["  Hello   there", "", "how are you?"].into_iter()), "Hello there how are you?");
+        assert_eq!(join_lines(["Wait", ", what?"].into_iter()), "Wait, what?");
+        assert_eq!(join_lines(std::iter::empty()), "");
+    }
+
+    #[test]
+    fn settings_saved_by_an_older_version_get_defaults() {
+        let s: VoiceSettings = serde_json::from_str(r#"{"dictation":true,"ask":false}"#).unwrap();
+        assert!(s.dictation && s.pill_always && s.paste && s.sounds);
+        assert_eq!(s.trigger, Trigger::Toggle);
+        assert_eq!(s.language, "auto");
+        assert!(s.ask_options.use_documents);
+    }
+
+    #[test]
+    fn the_status_names_its_phase_for_the_webview() {
+        let v = serde_json::to_value(VoiceStatus::Listening { mode: Mode::Ask }).unwrap();
+        assert_eq!(v, serde_json::json!({ "phase": "listening", "mode": "ask" }));
+        let v = serde_json::to_value(VoiceStatus::Done { mode: Mode::Dictate, delivered: Delivered::Copied, block: Some(PasteBlock::WaylandDenied), words: 3 }).unwrap();
+        assert_eq!(v, serde_json::json!({ "phase": "done", "mode": "dictate", "delivered": "copied", "block": "waylandDenied", "words": 3 }));
+    }
+}

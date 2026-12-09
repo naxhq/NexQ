@@ -440,7 +440,9 @@
       "workspaceSwitcher": "Arbeitsbereich wechseln",
       "workspaceCreate": "Neuer Arbeitsbereich",
       "workspaceLibrary": "Bibliothek anzeigen",
-      "devLog": "Dev-Protokoll"
+      "devLog": "Dev-Protokoll",
+      "dictate": "In jede App diktieren",
+      "voiceAsk": "Per Sprache fragen"
     },
     "editing": {
       "copy": "Kopieren",

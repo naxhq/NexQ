@@ -440,7 +440,9 @@
       "workspaceSwitcher": "Switch workspace",
       "workspaceCreate": "New workspace",
       "workspaceLibrary": "Show the Library",
-      "devLog": "Dev log"
+      "devLog": "Dev log",
+      "dictate": "Dictate into any app",
+      "voiceAsk": "Ask by voice"
     },
     "editing": {
       "copy": "Copy",

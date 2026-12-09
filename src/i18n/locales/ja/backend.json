@@ -868,5 +868,14 @@
     "thisMeetingRunning": "この会議は進行中です。先に終了してください。",
     "unavailable": "ワークスペースは、今回の起動では利用できません。",
     "unavailableBecause": "ワークスペースを利用できません。{{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "先に質問を話すか入力してください。",
+    "noModel": "先にLLMプロバイダーでAIモデルを選んでください。",
+    "micFailed": "マイクを開始できませんでした: {{reason}}",
+    "clipboardFailed": "テキストをクリップボードに入れられませんでした: {{reason}}",
+    "noProvider": "音声認識が設定されていません。設定 > 音声 でエンジンを選んでください。",
+    "cancelled": "キャンセルしました。",
+    "pastePermission": "デスクトップが貼り付けを許可しませんでした: {{reason}}"
   }
 }

@@ -450,7 +450,9 @@
       "workspaceSwitcher": "Cambiar de espacio de trabajo",
       "workspaceCreate": "Nuevo espacio de trabajo",
       "workspaceLibrary": "Mostrar la Biblioteca",
-      "devLog": "Registro de desarrollo"
+      "devLog": "Registro de desarrollo",
+      "dictate": "Dictar en cualquier app",
+      "voiceAsk": "Preguntar por voz"
     },
     "editing": {
       "copy": "Copiar",

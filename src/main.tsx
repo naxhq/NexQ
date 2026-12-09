@@ -40,6 +40,24 @@ if (import.meta.env.DEV && view === "ui-gallery") {
       </React.StrictMode>
     );
   });
+} else if (view === "voice-pill") {
+  // The dictation pill: its own tiny root, like the meeting prompt (no app hooks, no global keys).
+  loadScreen("voicePill", import("./voice/VoicePill")).then(({ VoicePillWindow }) => {
+    ReactDOM.createRoot(document.getElementById("root")!).render(
+      <React.StrictMode>
+        <VoicePillWindow />
+      </React.StrictMode>
+    );
+  });
+} else if (view === "voice-ask") {
+  // The voice question window.
+  loadScreen("voiceAsk", import("./voice/VoiceAskWindow")).then(({ VoiceAskWindow }) => {
+    ReactDOM.createRoot(document.getElementById("root")!).render(
+      <React.StrictMode>
+        <VoiceAskWindow />
+      </React.StrictMode>
+    );
+  });
 } else if (view === "devlog") {
   // Render only the DevLog in this window — it subscribes to Tauri events
   // independently and reads from the shared devLogStore.

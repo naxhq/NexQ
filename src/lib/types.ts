@@ -3221,3 +3221,97 @@ export interface StatsLine {
   /** The last 12 weeks, oldest first, for the sparkline of the home card. */
   weeks: StatsWeek[];
 }
+
+// == VOICE (dictation and voice questions) ==
+
+/** Mirrors `Trigger` in src-tauri/src/voice/keys.rs. */
+export type VoiceTrigger = "toggle" | "hold";
+/** Mirrors `Mode` in src-tauri/src/voice/mod.rs. */
+export type VoiceMode = "dictate" | "ask";
+/** Mirrors `AnswerLength` in src-tauri/src/voice/ask.rs. */
+export type VoiceAnswerLength = "brief" | "detailed";
+
+/** Mirrors `AskSettings` in src-tauri/src/voice/ask.rs. */
+export interface VoiceAskOptions {
+  use_documents: boolean;
+  /** Empty: the default workspace. */
+  workspace_id: string;
+  length: VoiceAnswerLength;
+  instructions: string;
+}
+
+/** Mirrors `VoiceSettings` in src-tauri/src/voice/mod.rs (what the backend gets: language and microphone resolved). */
+export interface VoiceSettings {
+  dictation: boolean;
+  ask: boolean;
+  trigger: VoiceTrigger;
+  pill_always: boolean;
+  paste: boolean;
+  /** Null: the best provider set up. */
+  provider: ImportProviderChoice | null;
+  /** "en-US"... or "auto". In the saved settings "" means "the meetings' language". */
+  language: string;
+  /** The input device; "" means the meetings' microphone in the saved settings, the system default in the backend. */
+  microphone: string;
+  sounds: boolean;
+  ask_options: VoiceAskOptions;
+}
+
+/** A coded message from the backend (`UserError`): show it with `backendText` (lib/backendMessage.ts). */
+export interface VoiceError {
+  code: string;
+  params: Record<string, unknown>;
+  message: string;
+}
+
+/** Mirrors `Delivered` in src-tauri/src/voice/insert.rs. */
+export type VoiceDelivered = "typed" | "copied";
+/** Mirrors `PasteBlock` in src-tauri/src/voice/insert.rs. */
+export type VoicePasteBlock = "accessibility" | "waylandDenied" | "waylandNoWay" | "failed";
+
+/** Mirrors `VoiceStatus` in src-tauri/src/voice/mod.rs. */
+export type VoiceStatus =
+  | { phase: "idle" }
+  | { phase: "listening"; mode: VoiceMode }
+  | { phase: "transcribing"; mode: VoiceMode }
+  | { phase: "done"; mode: VoiceMode; delivered: VoiceDelivered; block: VoicePasteBlock | null; words: number }
+  | { phase: "nothing"; mode: VoiceMode }
+  | { phase: "error"; mode: VoiceMode; error: VoiceError };
+
+/** Mirrors `SourceRef` in src-tauri/src/voice/ask.rs. */
+export interface VoiceSourceRef {
+  name: string;
+  score: number;
+  preview: string;
+}
+
+/** Mirrors `TurnStatus` in src-tauri/src/voice/ask.rs. */
+export type VoiceTurnStatus = "searching" | "answering" | "done" | "stopped" | "failed";
+
+/** Mirrors `Turn` in src-tauri/src/voice/ask.rs. */
+export interface VoiceTurn {
+  request_id: string;
+  question: string;
+  spoken: boolean;
+  answer: string;
+  sources: VoiceSourceRef[];
+  searched: boolean;
+  status: VoiceTurnStatus;
+  error: VoiceError | null;
+  model: string;
+}
+
+/** Mirrors `PasteSupport` in src-tauri/src/voice/insert.rs. */
+export interface VoicePasteSupport {
+  method: "native" | "portal" | "tool" | "none";
+  granted: boolean;
+  needs_accessibility: boolean;
+}
+
+/** Mirrors `HitArea` in src-tauri/src/voice/windows.rs (logical px from the window's top left). */
+export interface VoiceHitArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}

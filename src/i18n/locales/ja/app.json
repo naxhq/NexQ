@@ -430,7 +430,9 @@
       "workspaceSwitcher": "ワークスペースの切り替え",
       "workspaceCreate": "新しいワークスペース",
       "workspaceLibrary": "ライブラリを表示",
-      "devLog": "開発ログ"
+      "devLog": "開発ログ",
+      "dictate": "どのアプリでも音声入力",
+      "voiceAsk": "声で質問"
     },
     "editing": {
       "copy": "コピー",

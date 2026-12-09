@@ -25,5 +25,7 @@
   "dialogAddMeeting": "Meeting aus einer Aufnahme hinzufügen",
   "dialogMediaFilter": "Audio und Video",
   "dialogExportFolder": "Ordner für exportierte Meetings auswählen",
-  "windowMeetingDetected": "NexQ: Meeting erkannt"
+  "windowMeetingDetected": "NexQ: Meeting erkannt",
+  "windowVoicePill": "NexQ: Diktat",
+  "windowVoiceAsk": "NexQ: Sprachfrage"
 }

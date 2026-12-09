@@ -36,6 +36,8 @@ impl ScopedContext {
 enum Who<'a> {
     Meeting(&'a str),
     DefaultWorkspace,
+    /// A workspace the person picked (a voice question's documents).
+    Workspace(&'a str),
 }
 
 /// What to do for a request, from whether workspaces are available and what is
@@ -94,7 +96,7 @@ fn fail_closed(state: &AppState, meeting: Option<&str>, why: &str) -> ScopedCont
 fn resolve(state: &AppState, who: Who<'_>) -> ScopedContext {
     let meeting = match &who {
         Who::Meeting(id) => Some(*id),
-        Who::DefaultWorkspace => None,
+        Who::DefaultWorkspace | Who::Workspace(_) => None,
     };
     match policy(super::available(), crate::db::workspace_migrations::tables_state()) {
         Policy::Unrestricted => return ScopedContext::unrestricted(),
@@ -112,6 +114,7 @@ fn resolve(state: &AppState, who: Who<'_>) -> ScopedContext {
     let scope = match who {
         Who::Meeting(id) => scope_for(conn, ScopeOwner::Meeting(id)),
         Who::DefaultWorkspace => scope_for_home(conn, &store::default_workspace_id(conn), &[]),
+        Who::Workspace(id) => scope_for_home(conn, id, &[]),
     };
     match scope.and_then(|scope| context_texts(conn, meeting, &scope).map(|points| ScopedContext { scope, points })) {
         Ok(ctx) => ctx,
@@ -130,6 +133,19 @@ pub fn for_default(state: &AppState) -> ScopedContext {
 }
 
 /// The scope of the running meeting, else the default workspace's.
+/// The material of workspace `workspace_id`, under its sharing rules; the default workspace for an
+/// empty id. A workspace that no longer exists (deleted since it was picked) gives the default one.
+pub fn for_workspace(state: &AppState, workspace_id: &str) -> ScopedContext {
+    if workspace_id.is_empty() {
+        return for_default(state);
+    }
+    let exists = state.database.as_ref().and_then(|db| db.lock().ok()).is_some_and(|g| matches!(store::find_workspace(g.connection(), workspace_id), Ok(Some(w)) if !w.archived));
+    if !exists {
+        return for_default(state);
+    }
+    resolve(state, Who::Workspace(workspace_id))
+}
+
 pub fn for_live_or_default(state: &AppState) -> ScopedContext {
     let live = state.live_meeting.lock().ok().and_then(|m| m.as_ref().map(|m| m.id.clone()));
     match live {

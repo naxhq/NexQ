@@ -868,5 +868,14 @@
     "thisMeetingRunning": "Dieses Meeting läuft gerade. Beenden Sie es zuerst.",
     "unavailable": "Arbeitsbereiche sind in dieser Sitzung nicht verfügbar.",
     "unavailableBecause": "Arbeitsbereiche sind nicht verfügbar: {{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "Sprechen oder schreiben Sie zuerst eine Frage.",
+    "noModel": "Wählen Sie zuerst unter LLM-Anbieter ein KI-Modell.",
+    "micFailed": "Das Mikrofon ist nicht gestartet: {{reason}}",
+    "clipboardFailed": "Der Text konnte nicht in die Zwischenablage: {{reason}}",
+    "noProvider": "Keine Spracherkennung eingerichtet. Wählen Sie unter Einstellungen > Spracheingabe eine Engine.",
+    "cancelled": "Abgebrochen.",
+    "pastePermission": "Der Desktop hat das Einfügen nicht erlaubt: {{reason}}"
   }
 }

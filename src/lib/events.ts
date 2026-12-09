@@ -13,6 +13,7 @@ import type {
   DbIntegrityFinding,
   RetentionTotals,
   SpeakerPersonMatchedEvent,
+  VoiceStatus, VoiceTurn,
 } from "./types";
 import type {
   PortalShortcuts,
@@ -665,4 +666,31 @@ export { NOTES_UPDATE_EVENT };
 export function onNotesUpdateRequested(handler: () => void): () => void {
   window.addEventListener(NOTES_UPDATE_EVENT, handler);
   return () => window.removeEventListener(NOTES_UPDATE_EVENT, handler);
+}
+
+// ── Voice (src-tauri/src/voice) ──
+
+/** What the voice windows show (every window). */
+export function onVoiceStatus(handler: (status: VoiceStatus) => void): Promise<UnlistenFn> {
+  return listen<VoiceStatus>("voice_status", (e) => handler(e.payload));
+}
+
+/** The loudness while this window's take is recorded (0..1, about 30 a second). */
+export function onVoiceLevel(handler: (level: number) => void): Promise<UnlistenFn> {
+  return listen<number>("voice_level", (e) => handler(e.payload));
+}
+
+/** A piece of the answer being written in the question window. */
+export function onVoiceAskToken(handler: (event: { request_id: string; delta: string }) => void): Promise<UnlistenFn> {
+  return listen<{ request_id: string; delta: string }>("voice_ask_token", (e) => handler(e.payload));
+}
+
+/** A turn of the voice conversation changed. */
+export function onVoiceAskTurn(handler: (event: { index: number; turn: VoiceTurn }) => void): Promise<UnlistenFn> {
+  return listen<{ index: number; turn: VoiceTurn }>("voice_ask_turn", (e) => handler(e.payload));
+}
+
+/** The voice conversation was cleared. */
+export function onVoiceAskReset(handler: () => void): Promise<UnlistenFn> {
+  return listen<void>("voice_ask_reset", () => handler());
 }

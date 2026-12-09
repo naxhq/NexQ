@@ -8,6 +8,7 @@ import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { osAcceptsKey } from "../lib/globalKeyProbe";
 import { portalIdFor, triggerOf, usePortalShortcuts, type PortalActionId } from "../lib/portalShortcuts";
+import { useVoiceStore } from "../stores/voiceStore";
 import {
   SHORTCUT_DEFS,
   SHORTCUT_GROUPS,
@@ -55,7 +56,13 @@ export function HotkeySettings() {
 
   // Wayland: the desktop holds Start/end and Switch view, and its own settings decide their keys.
   const portal = usePortalShortcuts();
-  const heldByDesktop = (id: ShortcutId) => portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && !globalShortcutsOff.includes(id);
+  // The voice keys only while their feature is on (Settings > Voice): off, the desktop holds nothing, and the key
+  // shown here is the one the desktop is offered when it is turned on.
+  const dictationOn = useVoiceStore((s) => s.settings.dictation);
+  const voiceAskOn = useVoiceStore((s) => s.settings.ask);
+  const featureOn = (id: ShortcutId) => (id === "dictate" ? dictationOn : id === "voiceAsk" ? voiceAskOn : true);
+  const heldByDesktop = (id: ShortcutId) =>
+    portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && !globalShortcutsOff.includes(id) && featureOn(id);
 
   const [editingId, setEditingId] = useState<ShortcutId | null>(null);
   const [query, setQuery] = useState("");

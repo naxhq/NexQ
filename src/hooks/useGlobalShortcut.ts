@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   register,
   unregister,
@@ -8,7 +8,10 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useDemoStore } from "../demo/demoStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
-import { isQuitPending } from "../lib/ipc";
+import { isQuitPending, voiceCancel, voiceKey } from "../lib/ipc";
+import { useVoiceStore } from "../stores/voiceStore";
+import { onVoiceStatus } from "../lib/events";
+import type { VoiceMode } from "../lib/types";
 import { runYourAction } from "../lib/autoAnswer";
 import { TOGGLE_SETTINGS_EVENT, isOverlayVisible, isWindowShown, meetingShortcutAction, showLauncherWindow, showMeetingOverlay, switchShortcutTarget } from "../lib/windows";
 import { endMeetingFromThisWindow } from "./useUpdater";
@@ -115,7 +118,7 @@ function sameAccelerator(a: string, b: string): boolean {
   return !!a && !!b && normalizeAccelerator(a) === normalizeAccelerator(b);
 }
 
-/** The key presses of a system-wide shortcut (a held key repeats Pressed, the release is ignored). */
+/** The key presses of a system-wide shortcut (a held key repeats Pressed). */
 type PressHandler = (key: string) => void;
 
 function pressStartEnd(): void {
@@ -149,12 +152,26 @@ function pressCapture(): void {
   captureScreenIntoAsk().catch(() => {});
 }
 
+/** The voice keys go to the backend, press and release (hold-to-talk); it decides what they mean. */
+function voiceKeyHandlers(mode: VoiceMode): { press: PressHandler; release: PressHandler } {
+  return {
+    press: () => voiceKey(mode, true).catch(() => {}),
+    release: () => voiceKey(mode, false).catch(() => {}),
+  };
+}
+const DICTATE_KEY = voiceKeyHandlers("dictate");
+const VOICE_ASK_KEY = voiceKeyHandlers("ask");
+
+function pressCancelVoice(): void {
+  voiceCancel().catch(() => {});
+}
+
 /**
  * Holds one system-wide key while `active`. A changed key is registered at once and the old one given
  * back (unregister, then register). If the OS refuses the new key (another app has it) the person is told
  * once, with the name of the action, and the key stays free. Survives a restart because the key is saved.
  */
-function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler): void {
+function useSystemKey(id: GlobalActionId | "voiceCancel", key: string, active: boolean, onPress: PressHandler, onRelease?: PressHandler): void {
   useEffect(() => {
     if (!active || !key) return;
     let registered = false;
@@ -166,20 +183,21 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
         if (cancelled) return;
         await register(key, (event) => {
           if (event.state === "Pressed") onPress(key);
+          else if (event.state === "Released") onRelease?.(key);
         });
         registered = true;
         // The meeting ended or the key changed while registering.
         if (cancelled) unregister(key).catch(() => {});
       } catch (err) {
         console.warn(`Failed to register shortcut ${key} (${id}):`, err);
-        if (!cancelled) announceKeyTaken(id, key);
+        if (!cancelled && id !== "voiceCancel") announceKeyTaken(id, key);
       }
     })();
     return () => {
       cancelled = true;
       if (registered) unregister(key).catch(() => {});
     };
-  }, [id, key, active, onPress]);
+  }, [id, key, active, onPress, onRelease]);
 }
 
 export function useGlobalShortcut() {
@@ -190,6 +208,10 @@ export function useGlobalShortcut() {
   const startEndKey = useConfigStore((s) => s.appShortcuts.startEnd);
   const switchViewKey = useConfigStore((s) => s.appShortcuts.switchView);
   const settingsKey = useConfigStore((s) => s.appShortcuts.settings);
+  const dictateKey = useConfigStore((s) => s.appShortcuts.dictate);
+  const voiceAskKey = useConfigStore((s) => s.appShortcuts.voiceAsk);
+  const dictationOn = useVoiceStore((s) => s.settings.dictation);
+  const voiceAskOn = useVoiceStore((s) => s.settings.ask);
   // A plain string, so the effects below re-run only when the set really changes.
   const off = useConfigStore((s) => s.globalShortcutsOff.join("|")).split("|");
   // Wayland: the desktop portal holds Start/end and Switch view (see portalShortcuts.ts); the plugin takes
@@ -211,7 +233,16 @@ export function useGlobalShortcut() {
   const assistFree = !yieldsToBuiltin(assistShortcut) && !sameAccelerator(assistShortcut, stealthShortcut);
   const captureFree =
     !yieldsToBuiltin(captureShortcut) && !sameAccelerator(captureShortcut, stealthShortcut) && !sameAccelerator(captureShortcut, assistShortcut);
-  const clashes = [stealthFree ? "" : "stealth", assistFree ? "" : "assistAnyApp", captureFree ? "" : "capture"].filter(Boolean).join(",");
+  const takenBefore = (key: string, earlier: string[]) => yieldsToBuiltin(key) || earlier.some((k) => sameAccelerator(k, key));
+  const dictateFree = !takenBefore(dictateKey, [stealthShortcut, assistShortcut, captureShortcut]);
+  const voiceAskFree = !takenBefore(voiceAskKey, [stealthShortcut, assistShortcut, captureShortcut, dictateKey]);
+  const clashes = [
+    stealthFree ? "" : "stealth",
+    assistFree ? "" : "assistAnyApp",
+    captureFree ? "" : "capture",
+    dictateFree ? "" : "dictate",
+    voiceAskFree ? "" : "voiceAsk",
+  ].filter(Boolean).join(",");
   useEffect(() => {
     if (clashes) console.warn(`[useGlobalShortcut] a shortcut collides with another one and is not registered: ${clashes}`);
   }, [clashes]);
@@ -227,8 +258,10 @@ export function useGlobalShortcut() {
   // are in (the desktop never hears of a key that is off). Only the actions are re-bound when they change: the
   // desktop keeps the key the person chose, and Settings > Hotkeys sends them to the system settings to change it.
   const portalOn = portal.state !== "off";
+  const portalKeyOf: Record<PortalActionId, string> = { startEnd: startEndKey, switchView: switchViewKey, dictate: dictateKey, voiceAsk: voiceAskKey };
+  const portalFeatureOn: Record<PortalActionId, boolean> = { startEnd: true, switchView: true, dictate: dictationOn, voiceAsk: voiceAskOn };
   const portalWanted = (Object.keys(PORTAL_ACTIONS) as PortalActionId[])
-    .filter((id) => !off.includes(id) && !!(id === "startEnd" ? startEndKey : switchViewKey))
+    .filter((id) => !off.includes(id) && !!portalKeyOf[id] && portalFeatureOn[id])
     .join("|");
   useEffect(() => {
     if (!isLauncher || !portalOn || !configLoaded) return;
@@ -265,6 +298,29 @@ export function useGlobalShortcut() {
   // never over a built-in key (e.g. a binding saved before it was bound): registering it would unregister
   // that action's handler. It follows the key chosen in Settings > Hotkeys.
   useSystemKey("stealth", stealthShortcut, isLauncher && stealthKeySupported && !off.includes("stealth") && stealthFree, pressStealth);
+
+  // Voice: dictation and voice questions from any app. Held by the launcher (it lives as long as the app) while
+  // the feature is on in Settings > Voice; on Wayland the desktop portal holds them and the backend gets the presses.
+  useSystemKey("dictate", dictateKey, isLauncher && dictationOn && !off.includes("dictate") && dictateFree && pluginRegisters("dictate", portal), DICTATE_KEY.press, DICTATE_KEY.release);
+  useSystemKey("voiceAsk", voiceAskKey, isLauncher && voiceAskOn && !off.includes("voiceAsk") && voiceAskFree && pluginRegisters("voiceAsk", portal), VOICE_ASK_KEY.press, VOICE_ASK_KEY.release);
+
+  // Escape drops a take while it is recorded or transcribed, in whatever app has the focus. Taken from the other
+  // apps only for that time. Not where the portal holds the keys (the desktop doesn't lend Escape): the pill's
+  // cancel button and the question window's Escape do it there.
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  useEffect(() => {
+    if (!isLauncher) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    onVoiceStatus((status) => setVoiceBusy(status.phase === "listening" || status.phase === "transcribing"))
+      .then((fn) => { if (cancelled) fn(); else stop = fn; })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [isLauncher]);
+  useSystemKey("voiceCancel", "Escape", isLauncher && voiceBusy && portal.state === "off", pressCancelVoice);
 
   // Assist from any app (Space only works while the overlay has focus). Held only during a meeting, by the
   // overlay window, so the key combination stays free for other apps the rest of the time.

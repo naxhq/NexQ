@@ -29,6 +29,10 @@
         "title": "AI 和提问",
         "description": "在 NexQ 或任意应用中运行 AI 操作。"
       },
+      "voice": {
+        "title": "语音",
+        "description": "在任何应用中语音输入，或大声向 AI 提问。"
+      },
       "privacy": {
         "title": "隐私",
         "description": "让 NexQ 不出现在屏幕共享中。"
@@ -73,6 +77,14 @@
     },
     "footer": "更改会立即保存。在文本框中输入时，NexQ 内和悬浮窗的按键不会触发。标有“任意应用”的按键在 NexQ 运行期间会从其他所有应用中取走：关闭它的开关即可归还。如果其他应用已占用某个按键，NexQ 会告诉你。",
     "actions": {
+      "dictate": {
+        "description": "在任何应用中说话，NexQ 会粘贴文字。",
+        "help": "在任何应用中开始和停止语音输入（设置 > 语音）。关闭后会把 {{keys}} 还给其他应用。"
+      },
+      "voiceAsk": {
+        "description": "在任何应用中大声向 AI 提问。",
+        "help": "打开提问窗口并聆听；再按一次发送。关闭后会把 {{keys}} 还给其他应用。"
+      },
       "startEnd": {
         "description": "开始一场会议，或结束正在进行的会议。",
         "help": "在任意应用中开始会议，或结束正在进行的会议。关闭后，{{keys}} 会还给其他应用。"
@@ -743,6 +755,7 @@
       "stt": "STT 提供商",
       "translation": "翻译",
       "ai_actions": "AI 操作",
+      "voice": "语音",
       "context_strategy": "上下文策略",
       "personal_sources": "个人来源",
       "live_notes": "实时笔记和简报",
@@ -763,6 +776,7 @@
       "stt": "选择把音频变成文字的语音转文字引擎。",
       "translation": "在人们说话时翻译转录文本。",
       "ai_actions": "设置 AI 如何撰写回答，以及它提供哪些操作。",
+      "voice": "在任何应用中语音输入，并大声向 AI 提问。",
       "context_strategy": "决定你的文档如何提供给 AI。",
       "personal_sources": "让 AI 读取你的笔记文件夹和已连接的工具。",
       "live_notes": "在你说话时同步更新的笔记和简报。",

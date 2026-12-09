@@ -63,7 +63,7 @@ afterEach(() => {
 
 it("is one list in groups, every action in exactly one", async () => {
   await mount();
-  for (const title of ["Meetings", "Windows and view", "AI and Ask", "Privacy", "Overlay panels"]) {
+  for (const title of ["Meetings", "Windows and view", "AI and Ask", "Voice", "Privacy", "Overlay panels"]) {
     expect(screen.getByText(title)).toBeTruthy();
   }
   // No second box of "other" keys: one key button per action (Escape is locked, so it has none).
@@ -71,6 +71,7 @@ it("is one list in groups, every action in exactly one", async () => {
     "Start / end meeting", "Add bookmark", "Mute", "Update notes now",
     "Switch between overlay and dashboard", "Open settings",
     "Assist", "What to Say", "Shorten", "Follow-Up", "Recap", "Ask Question", "Assist from any app", "Capture screen into Ask",
+    "Dictate into any app", "Ask by voice",
     "Hide from screen share",
     "Speaker stats", "Bookmarks panel", "Switch workspace", "New workspace", "Show the Library", "Dev log",
   ];
@@ -390,6 +391,7 @@ it("Reset all puts every key back, and is off while nothing is changed", async (
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
     bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N",
     workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
+    dictate: "CmdOrCtrl+Alt+D", voiceAsk: "CmdOrCtrl+Alt+A",
   });
   expect(store.getState().captureShortcut).toBe("CmdOrCtrl+Shift+S");
   expect((all as HTMLButtonElement).disabled).toBe(true);
@@ -401,7 +403,7 @@ it("Reset all puts every key back, and is off while nothing is changed", async (
 
 it("every system-wide key has a switch that is saved for every window; the other keys have none", async () => {
   const store = await mount();
-  expect(screen.getAllByRole("switch")).toHaveLength(6);
+  expect(screen.getAllByRole("switch")).toHaveLength(8);
   const sw = () => screen.getByRole("switch", { name: "Switch between overlay and dashboard: works in every app" });
   expect(sw().getAttribute("aria-checked")).toBe("true");
   fireEvent.click(sw());
@@ -465,6 +467,7 @@ it("a config saved before these keys could be changed gives today's keys, and ke
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
     bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N",
     workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
+    dictate: "CmdOrCtrl+Alt+D", voiceAsk: "CmdOrCtrl+Alt+A",
   });
   expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+H");
   expect(store.getState().assistShortcut).toBe("CmdOrCtrl+Shift+Space");

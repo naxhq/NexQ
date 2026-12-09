@@ -30,6 +30,7 @@ import { DatabaseDamageNotice } from "./components/DatabaseDamageNotice";
 import { RetentionNotice } from "./components/RetentionNotice";
 import { useTheme } from "./hooks/useTheme";
 import { useGlobalShortcut } from "./hooks/useGlobalShortcut";
+import { useVoiceBackendSync } from "./hooks/useVoiceBackendSync";
 import { useTranslation } from "./hooks/useTranslation";
 import { useTraySync } from "./hooks/useTraySync";
 import { useStealthCursor } from "./hooks/useStealthCursor";
@@ -87,6 +88,7 @@ function App() {
   // Wire up theme and global shortcuts
   useTheme();
   useGlobalShortcut();
+  useVoiceBackendSync();
 
   // Demo mode keyboard shortcut (Ctrl+Shift+D)
   useDemoShortcut();

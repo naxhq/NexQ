@@ -1,0 +1,142 @@
+{
+  "pill": {
+    "start": "Iniciar dictado ({{keys}})",
+    "dictate": "Dictar",
+    "listening": "Escuchando. Pulse {{keys}} o haga clic para parar.",
+    "listeningClick": "Escuchando. Haga clic para parar.",
+    "transcribing": "Transcribiendo",
+    "cancel": "Cancelar dictado",
+    "pasted": "Pegado",
+    "copied": "Copiado",
+    "pressToPaste": "Copiado. Pulse {{keys}} para pegar",
+    "setUpPasting": "Copiado. Configure el pegado en Configuración",
+    "allowAccessibility": "Copiado. Permita NexQ en Accesibilidad",
+    "nothing": "No he entendido nada"
+  },
+  "ask": {
+    "title": "Preguntar",
+    "close": "Cerrar",
+    "newConversation": "Nueva conversación",
+    "docs": {
+      "menu": "Documentos en los que buscar",
+      "section": "Buscar en los documentos de",
+      "default": "Sus documentos",
+      "off": "Sin documentos",
+      "offItem": "No buscar en mis documentos"
+    },
+    "emptyTitle": "Pregunte lo que quiera",
+    "emptyBody": "Pulse {{keys}} y hable, o escriba abajo.",
+    "emptyBodyNoKey": "Haga clic en el micrófono y hable, o escriba abajo.",
+    "listening": "Escuchando",
+    "listeningHint": "Escuchando. Pulse {{keys}} para enviar.",
+    "transcribing": "Transcribiendo",
+    "nothing": "No he entendido nada. Inténtelo de nuevo.",
+    "searching": "Buscando en sus documentos…",
+    "thinking": "Pensando…",
+    "stopped": "Detenido.",
+    "noExcerpts": "Nada de sus documentos coincide.",
+    "spoken": "Preguntado en voz alta",
+    "copy": "Copiar",
+    "insert": "Insertar",
+    "insertHelp": "Pegar esta respuesta en la app en la que estaba",
+    "placeholder": "Haga una pregunta",
+    "placeholderFollowUp": "Haga una pregunta de seguimiento",
+    "inputLabel": "Su pregunta",
+    "speak": "Hablar",
+    "speakWithKey": "Hablar ({{keys}})",
+    "send": "Enviar",
+    "stop": "Detener",
+    "cancelTake": "Cancelar",
+    "chooseModel": "Elegir un modelo"
+  },
+  "settings": {
+    "on": "Activado",
+    "off": "Desactivado",
+    "sameAsMeetings": "Igual que en reuniones",
+    "shortcut": "Atajo de teclado",
+    "dictation": {
+      "title": "Dictado",
+      "description": "Hable en cualquier app. NexQ escribe lo que ha dicho y lo deja en el portapapeles.",
+      "enable": "Dictar en cualquier app",
+      "enableHelp": "Muestra el botón de dictado y toma su atajo de las demás apps. Pulse el atajo, hable y púlselo otra vez: el texto se pega donde está el cursor."
+    },
+    "trigger": {
+      "label": "Iniciar y parar",
+      "toggle": "Pulsar",
+      "hold": "Mantener",
+      "help": "Pulsar: una pulsación inicia y la siguiente para. Mantener: hable mientras mantiene el atajo; un toque breve sigue escuchando hasta que vuelva a pulsar. Vale para el dictado y las preguntas por voz."
+    },
+    "delivery": {
+      "label": "Al parar",
+      "paste": "Pegar en la app",
+      "copy": "Solo copiar",
+      "pasteNote": "El texto va donde está el cursor y queda en el portapapeles.",
+      "copyNote": "El texto va al portapapeles. Pulse {{keys}} para pegarlo.",
+      "help": "Pegar en la app pulsa por usted las teclas de pegar después de copiar. Solo copiar le deja pegar a usted."
+    },
+    "pill": {
+      "label": "Mantener el botón en pantalla",
+      "description": "Un botón pequeño en la parte inferior de la pantalla. Haga clic para dictar.",
+      "help": "Activado: el botón se queda entre dictados. Desactivado: solo aparece mientras dicta."
+    },
+    "paste": {
+      "portalAsk": "Su escritorio pregunta una vez antes de que NexQ pueda pulsar las teclas de pegar por usted.",
+      "allow": "Permitir pegar",
+      "portalReady": "Su escritorio permite que NexQ pegue. Puede retirarlo en la configuración del sistema.",
+      "noWay": "Este escritorio no deja que NexQ pegue por usted. El texto queda en el portapapeles.",
+      "noWayHelp": "Instale ydotool (con su servicio en marcha) o wtype y vuelva a dictar.",
+      "accessibility": "Para pegar por usted, NexQ necesita Accesibilidad: Ajustes del Sistema > Privacidad y seguridad > Accesibilidad. Hasta entonces el texto queda en el portapapeles."
+    },
+    "speech": {
+      "title": "Reconocimiento de voz",
+      "description": "Lo usan el dictado y las preguntas por voz. Lo que dice solo se guarda en memoria, nunca en disco."
+    },
+    "engine": {
+      "label": "Motor",
+      "description": "Los motores configurados para reuniones y grabaciones.",
+      "best": "Mejor disponible ({{name}})",
+      "bestNone": "Mejor disponible",
+      "bestShort": "Mejor disponible",
+      "none": "Aún no hay ningún motor configurado. Descargue un modelo o añada un servicio en la nube en Proveedores STT.",
+      "setUp": "Configurar un motor",
+      "help": "Un modelo en este PC mantiene su voz aquí. Un servicio en la nube suele ser más rápido, pero recibe el audio."
+    },
+    "language": {
+      "label": "Idioma",
+      "help": "El idioma en el que habla. Igual que en reuniones sigue el idioma de transcripción de sus reuniones."
+    },
+    "microphone": {
+      "label": "Micrófono",
+      "help": "El micrófono que escucha. Igual que en reuniones usa el elegido en Audio y dispositivos."
+    },
+    "sounds": {
+      "label": "Sonidos al iniciar y parar",
+      "help": "Un sonido breve cuando NexQ empieza y deja de escuchar."
+    },
+    "ask": {
+      "title": "Preguntas por voz",
+      "description": "Pregunte a la IA en voz alta desde cualquier app. La respuesta se abre en una ventana pequeña, con lo que dicen sus documentos.",
+      "enable": "Preguntar por voz",
+      "enableHelp": "Toma el atajo de las demás apps. Púlselo, pregunte y púlselo otra vez: la ventana de preguntas responde.",
+      "model": "Modelo de IA",
+      "modelIs": "Las respuestas vienen de {{model}}.",
+      "modelNone": "Aún no ha elegido un modelo de IA.",
+      "modelHelp": "Las preguntas por voz usan el modelo elegido en Proveedores LLM.",
+      "changeModel": "Cambiar",
+      "documents": "Responder con mis documentos",
+      "documentsNote": "Los documentos indexados para la búsqueda. Sus fragmentos van a la IA con la pregunta.",
+      "documentsHelp": "Antes de responder, NexQ busca los pasajes de sus documentos que encajan con la pregunta y se los da a la IA.",
+      "workspace": "Documentos de",
+      "workspaceHelp": "Solo se buscan los documentos de este espacio de trabajo, según sus reglas para compartir.",
+      "defaultWorkspace": "{{name}} (predeterminado)",
+      "length": "Longitud de la respuesta",
+      "brief": "Breve",
+      "detailed": "Detallada",
+      "lengthHelp": "Las respuestas breves caben en la ventana pequeña. Las detalladas profundizan más y tardan más.",
+      "instructions": "Instrucciones",
+      "instructionsNote": "Cómo le gustan sus respuestas. Se envían con cada pregunta.",
+      "instructionsHelp": "Por ejemplo su función, el tono o qué omitir. Sea breve: cada palabra se envía cada vez.",
+      "instructionsPlaceholder": "Soy jefe de producto. Responda de forma sencilla y sin advertencias."
+    }
+  }
+}

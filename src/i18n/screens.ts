@@ -58,6 +58,7 @@ export const SCREENS = {
       "calendar",
       "connect",
       "vocabulary",
+      "voice",
     ],
   },
   wizard: { entry: "components/wizard/FirstRunWizard.tsx", namespaces: ["wizard", "audio", "overlay", "settings-cli"] },
@@ -69,6 +70,10 @@ export const SCREENS = {
   demoBadge: { entry: "demo/DemoBadge.tsx", namespaces: [] },
   /** The meeting prompt window (main.tsx loads it on its own). */
   meetingPrompt: { entry: "meeting-prompt/MeetingPrompt.tsx", namespaces: ["launcher", "context"] },
+  /** The dictation pill and the voice question window (main.tsx loads them on their own). */
+  voicePill: { entry: "voice/VoicePill.tsx", namespaces: ["voice"] },
+  // settings-sources: the confirm before an answer's link opens (lib/answerMarkdown.tsx).
+  voiceAsk: { entry: "voice/VoiceAskWindow.tsx", namespaces: ["voice", "settings-sources"] },
 } as const satisfies Record<string, ScreenNamespaces>;
 
 export type ScreenName = keyof typeof SCREENS;

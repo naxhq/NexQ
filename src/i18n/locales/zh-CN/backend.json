@@ -868,5 +868,14 @@
     "thisMeetingRunning": "这场会议正在进行。请先结束它。",
     "unavailable": "本次运行中工作区不可用。",
     "unavailableBecause": "工作区不可用：{{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "请先说出或输入一个问题。",
+    "noModel": "请先在 LLM 提供商中选择 AI 模型。",
+    "micFailed": "麦克风未能启动：{{reason}}",
+    "clipboardFailed": "无法把文字放到剪贴板：{{reason}}",
+    "noProvider": "尚未设置语音识别。请在 设置 > 语音 中选择引擎。",
+    "cancelled": "已取消。",
+    "pastePermission": "桌面不允许粘贴：{{reason}}"
   }
 }

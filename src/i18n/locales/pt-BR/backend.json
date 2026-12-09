@@ -868,5 +868,14 @@
     "thisMeetingRunning": "Esta reunião está em andamento. Encerre-a primeiro.",
     "unavailable": "Os espaços de trabalho não estão disponíveis nesta execução.",
     "unavailableBecause": "Os espaços de trabalho não estão disponíveis: {{reason}}"
+  },
+  "voice": {
+    "emptyQuestion": "Fale ou digite uma pergunta primeiro.",
+    "noModel": "Escolha primeiro um modelo de IA em Provedores de LLM.",
+    "micFailed": "O microfone não iniciou: {{reason}}",
+    "clipboardFailed": "Não foi possível colocar o texto na área de transferência: {{reason}}",
+    "noProvider": "Nenhum reconhecimento de fala configurado. Escolha um mecanismo em Configurações > Voz.",
+    "cancelled": "Cancelado.",
+    "pastePermission": "O desktop não permitiu colar: {{reason}}"
   }
 }

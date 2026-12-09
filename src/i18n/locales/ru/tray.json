@@ -25,5 +25,7 @@
   "dialogAddMeeting": "Добавить встречу из записи",
   "dialogMediaFilter": "Аудио и видео",
   "dialogExportFolder": "Выберите папку для экспорта встреч",
-  "windowMeetingDetected": "NexQ: обнаружена встреча"
+  "windowMeetingDetected": "NexQ: обнаружена встреча",
+  "windowVoicePill": "NexQ: диктовка",
+  "windowVoiceAsk": "NexQ: голосовой вопрос"
 }

@@ -1,0 +1,142 @@
+{
+  "pill": {
+    "start": "Diktat starten ({{keys}})",
+    "dictate": "Diktieren",
+    "listening": "Hört zu. {{keys}} drücken oder klicken zum Beenden.",
+    "listeningClick": "Hört zu. Zum Beenden klicken.",
+    "transcribing": "Wird transkribiert",
+    "cancel": "Diktat abbrechen",
+    "pasted": "Eingefügt",
+    "copied": "Kopiert",
+    "pressToPaste": "Kopiert. Zum Einfügen {{keys}} drücken",
+    "setUpPasting": "Kopiert. Einfügen in den Einstellungen einrichten",
+    "allowAccessibility": "Kopiert. NexQ unter Bedienungshilfen erlauben",
+    "nothing": "Nichts verstanden"
+  },
+  "ask": {
+    "title": "Fragen",
+    "close": "Schließen",
+    "newConversation": "Neue Unterhaltung",
+    "docs": {
+      "menu": "Zu durchsuchende Dokumente",
+      "section": "Dokumente durchsuchen von",
+      "default": "Ihre Dokumente",
+      "off": "Keine Dokumente",
+      "offItem": "Meine Dokumente nicht durchsuchen"
+    },
+    "emptyTitle": "Fragen Sie etwas",
+    "emptyBody": "Drücken Sie {{keys}} und sprechen Sie, oder schreiben Sie unten.",
+    "emptyBodyNoKey": "Klicken Sie auf das Mikrofon und sprechen Sie, oder schreiben Sie unten.",
+    "listening": "Hört zu",
+    "listeningHint": "Hört zu. Zum Senden {{keys}} drücken.",
+    "transcribing": "Wird transkribiert",
+    "nothing": "Nichts verstanden. Bitte erneut versuchen.",
+    "searching": "Ihre Dokumente werden durchsucht…",
+    "thinking": "Denkt nach…",
+    "stopped": "Angehalten.",
+    "noExcerpts": "In Ihren Dokumenten passte nichts.",
+    "spoken": "Gesprochen gefragt",
+    "copy": "Kopieren",
+    "insert": "Einfügen",
+    "insertHelp": "Diese Antwort in die vorherige App einfügen",
+    "placeholder": "Eine Frage stellen",
+    "placeholderFollowUp": "Eine Folgefrage stellen",
+    "inputLabel": "Ihre Frage",
+    "speak": "Sprechen",
+    "speakWithKey": "Sprechen ({{keys}})",
+    "send": "Senden",
+    "stop": "Anhalten",
+    "cancelTake": "Abbrechen",
+    "chooseModel": "Modell wählen"
+  },
+  "settings": {
+    "on": "Ein",
+    "off": "Aus",
+    "sameAsMeetings": "Wie in Meetings",
+    "shortcut": "Tastenkombination",
+    "dictation": {
+      "title": "Diktat",
+      "description": "Sprechen Sie in jede App. NexQ schreibt, was Sie gesagt haben, und legt es in die Zwischenablage.",
+      "enable": "In jede App diktieren",
+      "enableHelp": "Zeigt die Diktat-Schaltfläche und nimmt ihre Tastenkombination anderen Apps weg. Tastenkombination drücken, sprechen, erneut drücken: Der Text wird an der Cursorposition eingefügt."
+    },
+    "trigger": {
+      "label": "Starten und beenden",
+      "toggle": "Tippen",
+      "hold": "Halten",
+      "help": "Tippen: Ein Druck startet, der nächste beendet. Halten: Sprechen Sie, solange Sie die Tasten halten; kurzes Tippen hört weiter zu, bis Sie erneut drücken. Gilt für Diktat und Sprachfragen."
+    },
+    "delivery": {
+      "label": "Beim Beenden",
+      "paste": "In die App einfügen",
+      "copy": "Nur kopieren",
+      "pasteNote": "Der Text kommt an die Cursorposition und bleibt in der Zwischenablage.",
+      "copyNote": "Der Text kommt in die Zwischenablage. Mit {{keys}} fügen Sie ihn ein.",
+      "help": "In die App einfügen drückt nach dem Kopieren die Einfügetasten für Sie. Nur kopieren überlässt das Einfügen Ihnen."
+    },
+    "pill": {
+      "label": "Schaltfläche immer zeigen",
+      "description": "Eine kleine Schaltfläche unten am Bildschirm. Klicken Sie darauf, um zu diktieren.",
+      "help": "Ein: Die Schaltfläche bleibt zwischen Diktaten sichtbar. Aus: Sie erscheint nur beim Diktieren."
+    },
+    "paste": {
+      "portalAsk": "Ihr Desktop fragt einmal, bevor NexQ die Einfügetasten für Sie drücken darf.",
+      "allow": "Einfügen erlauben",
+      "portalReady": "Ihr Desktop erlaubt NexQ das Einfügen. Sie können es in den Systemeinstellungen widerrufen.",
+      "noWay": "Dieser Desktop lässt NexQ nicht für Sie einfügen. Der Text bleibt in der Zwischenablage.",
+      "noWayHelp": "Installieren Sie ydotool (mit laufendem Dienst) oder wtype und diktieren Sie erneut.",
+      "accessibility": "Zum Einfügen braucht NexQ die Bedienungshilfen: Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen. Bis dahin bleibt der Text in der Zwischenablage."
+    },
+    "speech": {
+      "title": "Spracherkennung",
+      "description": "Für Diktat und Sprachfragen. Was Sie sagen, bleibt nur im Arbeitsspeicher und wird nie gespeichert."
+    },
+    "engine": {
+      "label": "Engine",
+      "description": "Die für Meetings und Aufnahmen eingerichteten Engines.",
+      "best": "Beste verfügbare ({{name}})",
+      "bestNone": "Beste verfügbare",
+      "bestShort": "Beste verfügbare",
+      "none": "Noch keine Engine eingerichtet. Laden Sie unter STT-Anbieter ein Modell herunter oder fügen Sie einen Clouddienst hinzu.",
+      "setUp": "Engine einrichten",
+      "help": "Ein Modell auf diesem PC behält Ihre Stimme hier. Ein Clouddienst ist oft schneller, erhält aber die Audiodaten."
+    },
+    "language": {
+      "label": "Sprache",
+      "help": "Die Sprache, die Sie sprechen. „Wie in Meetings“ folgt der Transkriptionssprache Ihrer Meetings."
+    },
+    "microphone": {
+      "label": "Mikrofon",
+      "help": "Das Mikrofon, das zuhört. „Wie in Meetings“ nimmt das unter Audio & Geräte gewählte."
+    },
+    "sounds": {
+      "label": "Töne bei Start und Ende",
+      "help": "Ein kurzer Ton, wenn NexQ zuzuhören beginnt und wenn es aufhört."
+    },
+    "ask": {
+      "title": "Sprachfragen",
+      "description": "Fragen Sie die KI aus jeder App laut. Die Antwort öffnet sich in einem kleinen Fenster, mit dem, was Ihre Dokumente sagen.",
+      "enable": "Per Sprache fragen",
+      "enableHelp": "Nimmt die Tastenkombination anderen Apps weg. Drücken, fragen, erneut drücken: Das Fragefenster antwortet.",
+      "model": "KI-Modell",
+      "modelIs": "Antworten kommen von {{model}}.",
+      "modelNone": "Noch kein KI-Modell gewählt.",
+      "modelHelp": "Sprachfragen nutzen das unter LLM-Anbieter gewählte Modell.",
+      "changeModel": "Ändern",
+      "documents": "Aus meinen Dokumenten antworten",
+      "documentsNote": "Die für die Suche indexierten Dokumente. Ihre Auszüge gehen mit der Frage an die KI.",
+      "documentsHelp": "Vor der Antwort sucht NexQ die Stellen Ihrer Dokumente, die zur Frage passen, und gibt sie der KI.",
+      "workspace": "Dokumente von",
+      "workspaceHelp": "Nur die Dokumente dieses Arbeitsbereichs werden durchsucht, nach seinen Freigaberegeln.",
+      "defaultWorkspace": "{{name}} (Standard)",
+      "length": "Antwortlänge",
+      "brief": "Kurz",
+      "detailed": "Ausführlich",
+      "lengthHelp": "Kurze Antworten passen in das kleine Fenster. Ausführliche gehen tiefer und dauern länger.",
+      "instructions": "Anweisungen",
+      "instructionsNote": "Wie Sie Ihre Antworten mögen. Wird mit jeder Frage gesendet.",
+      "instructionsHelp": "Zum Beispiel Ihre Rolle, der Ton oder was wegfallen soll. Halten Sie es kurz: Jedes Wort wird jedes Mal gesendet.",
+      "instructionsPlaceholder": "Ich bin Produktmanager. Antworten Sie klar und ohne Vorbehalte."
+    }
+  }
+}

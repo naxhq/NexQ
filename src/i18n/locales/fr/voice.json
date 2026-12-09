@@ -1,0 +1,142 @@
+{
+  "pill": {
+    "start": "Démarrer la dictée ({{keys}})",
+    "dictate": "Dicter",
+    "listening": "À l'écoute. Appuyez sur {{keys}} ou cliquez pour arrêter.",
+    "listeningClick": "À l'écoute. Cliquez pour arrêter.",
+    "transcribing": "Transcription",
+    "cancel": "Annuler la dictée",
+    "pasted": "Collé",
+    "copied": "Copié",
+    "pressToPaste": "Copié. Appuyez sur {{keys}} pour coller",
+    "setUpPasting": "Copié. Configurez le collage dans les Paramètres",
+    "allowAccessibility": "Copié. Autorisez NexQ dans Accessibilité",
+    "nothing": "Je n'ai rien entendu"
+  },
+  "ask": {
+    "title": "Demander",
+    "close": "Fermer",
+    "newConversation": "Nouvelle conversation",
+    "docs": {
+      "menu": "Documents à consulter",
+      "section": "Consulter les documents de",
+      "default": "Vos documents",
+      "off": "Aucun document",
+      "offItem": "Ne pas consulter mes documents"
+    },
+    "emptyTitle": "Posez votre question",
+    "emptyBody": "Appuyez sur {{keys}} et parlez, ou écrivez ci-dessous.",
+    "emptyBodyNoKey": "Cliquez sur le micro et parlez, ou écrivez ci-dessous.",
+    "listening": "À l'écoute",
+    "listeningHint": "À l'écoute. Appuyez sur {{keys}} pour envoyer.",
+    "transcribing": "Transcription",
+    "nothing": "Je n'ai rien entendu. Réessayez.",
+    "searching": "Recherche dans vos documents…",
+    "thinking": "Réflexion…",
+    "stopped": "Arrêté.",
+    "noExcerpts": "Rien dans vos documents ne correspond.",
+    "spoken": "Posée à voix haute",
+    "copy": "Copier",
+    "insert": "Insérer",
+    "insertHelp": "Coller cette réponse dans l'app précédente",
+    "placeholder": "Posez une question",
+    "placeholderFollowUp": "Posez une question de suivi",
+    "inputLabel": "Votre question",
+    "speak": "Parler",
+    "speakWithKey": "Parler ({{keys}})",
+    "send": "Envoyer",
+    "stop": "Arrêter",
+    "cancelTake": "Annuler",
+    "chooseModel": "Choisir un modèle"
+  },
+  "settings": {
+    "on": "Activé",
+    "off": "Désactivé",
+    "sameAsMeetings": "Comme en réunion",
+    "shortcut": "Raccourci clavier",
+    "dictation": {
+      "title": "Dictée",
+      "description": "Parlez dans n'importe quelle app. NexQ tape ce que vous avez dit et le garde dans le Presse-papiers.",
+      "enable": "Dicter dans toutes les apps",
+      "enableHelp": "Affiche le bouton de dictée et prend son raccourci aux autres apps. Appuyez sur le raccourci, parlez, puis appuyez de nouveau : le texte est collé à l'emplacement du curseur."
+    },
+    "trigger": {
+      "label": "Démarrer et arrêter",
+      "toggle": "Appuyer",
+      "hold": "Maintenir",
+      "help": "Appuyer : un appui démarre, le suivant arrête. Maintenir : parlez tant que vous maintenez le raccourci ; un appui bref continue d'écouter jusqu'au prochain appui. Vaut pour la dictée et les questions vocales."
+    },
+    "delivery": {
+      "label": "À l'arrêt",
+      "paste": "Coller dans l'app",
+      "copy": "Copier seulement",
+      "pasteNote": "Le texte va à l'emplacement du curseur et reste dans le Presse-papiers.",
+      "copyNote": "Le texte va dans le Presse-papiers. Appuyez sur {{keys}} pour le coller.",
+      "help": "Coller dans l'app appuie pour vous sur les touches de collage après la copie. Copier seulement vous laisse coller."
+    },
+    "pill": {
+      "label": "Garder le bouton à l'écran",
+      "description": "Un petit bouton en bas de l'écran. Cliquez dessus pour dicter.",
+      "help": "Activé : le bouton reste entre les dictées. Désactivé : il n'apparaît que pendant la dictée."
+    },
+    "paste": {
+      "portalAsk": "Votre bureau demande une fois avant que NexQ puisse appuyer sur les touches de collage pour vous.",
+      "allow": "Autoriser le collage",
+      "portalReady": "Votre bureau autorise NexQ à coller. Vous pouvez le retirer dans les paramètres système.",
+      "noWay": "Ce bureau ne laisse pas NexQ coller pour vous. Le texte reste dans le Presse-papiers.",
+      "noWayHelp": "Installez ydotool (avec son service actif) ou wtype, puis dictez de nouveau.",
+      "accessibility": "Pour coller à votre place, NexQ a besoin de l'Accessibilité : Réglages Système > Confidentialité et sécurité > Accessibilité. D'ici là, le texte reste dans le Presse-papiers."
+    },
+    "speech": {
+      "title": "Reconnaissance vocale",
+      "description": "Utilisée par la dictée et les questions vocales. Ce que vous dites reste en mémoire, jamais enregistré."
+    },
+    "engine": {
+      "label": "Moteur",
+      "description": "Les moteurs configurés pour les réunions et les enregistrements.",
+      "best": "Meilleur disponible ({{name}})",
+      "bestNone": "Meilleur disponible",
+      "bestShort": "Meilleur disponible",
+      "none": "Aucun moteur n'est encore configuré. Téléchargez un modèle ou ajoutez un service cloud dans Fournisseurs STT.",
+      "setUp": "Configurer un moteur",
+      "help": "Un modèle sur ce PC garde votre voix ici. Un service cloud est souvent plus rapide mais reçoit l'audio."
+    },
+    "language": {
+      "label": "Langue",
+      "help": "La langue que vous parlez. Comme en réunion suit la langue de transcription de vos réunions."
+    },
+    "microphone": {
+      "label": "Microphone",
+      "help": "Le microphone à écouter. Comme en réunion utilise celui choisi dans Audio et appareils."
+    },
+    "sounds": {
+      "label": "Sons de début et de fin",
+      "help": "Un son bref quand NexQ commence et arrête d'écouter."
+    },
+    "ask": {
+      "title": "Questions vocales",
+      "description": "Posez votre question à l'IA à voix haute depuis n'importe quelle app. La réponse s'ouvre dans une petite fenêtre, avec ce que disent vos documents.",
+      "enable": "Demander à voix haute",
+      "enableHelp": "Prend le raccourci aux autres apps. Appuyez, posez votre question, puis appuyez de nouveau : la fenêtre de question répond.",
+      "model": "Modèle d'IA",
+      "modelIs": "Les réponses viennent de {{model}}.",
+      "modelNone": "Aucun modèle d'IA n'est choisi.",
+      "modelHelp": "Les questions vocales utilisent le modèle choisi dans Fournisseurs LLM.",
+      "changeModel": "Modifier",
+      "documents": "Répondre à partir de mes documents",
+      "documentsNote": "Les documents indexés pour la recherche. Leurs extraits partent vers l'IA avec la question.",
+      "documentsHelp": "Avant de répondre, NexQ cherche les passages de vos documents liés à la question et les donne à l'IA.",
+      "workspace": "Documents de",
+      "workspaceHelp": "Seuls les documents de cet espace de travail sont consultés, selon ses règles de partage.",
+      "defaultWorkspace": "{{name}} (par défaut)",
+      "length": "Longueur des réponses",
+      "brief": "Brève",
+      "detailed": "Détaillée",
+      "lengthHelp": "Les réponses brèves tiennent dans la petite fenêtre. Les détaillées vont plus loin et prennent plus de temps.",
+      "instructions": "Instructions",
+      "instructionsNote": "Comment vous aimez vos réponses. Envoyées avec chaque question.",
+      "instructionsHelp": "Par exemple votre rôle, le ton ou ce qu'il faut omettre. Restez bref : chaque mot est envoyé à chaque fois.",
+      "instructionsPlaceholder": "Je suis chef de produit. Répondez simplement, sans précautions."
+    }
+  }
+}

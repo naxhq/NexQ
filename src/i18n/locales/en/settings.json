@@ -29,6 +29,10 @@
         "title": "AI and Ask",
         "description": "Run an AI action, from NexQ or from any app."
       },
+      "voice": {
+        "title": "Voice",
+        "description": "Dictate into any app, or ask the AI out loud."
+      },
       "privacy": {
         "title": "Privacy",
         "description": "Keep NexQ out of screen sharing."
@@ -73,6 +77,14 @@
     },
     "footer": "Changes are saved at once. In-NexQ and overlay keys don't fire while you type in a text box. A key marked \"Any app\" is taken from all other apps while NexQ runs: turn its switch off to give it back. If another app already holds a key, NexQ tells you.",
     "actions": {
+      "dictate": {
+        "description": "Speak into any app; NexQ pastes the text.",
+        "help": "Starts and stops dictation from any app (Settings > Voice). Turn it off to give {{keys}} back to other apps."
+      },
+      "voiceAsk": {
+        "description": "Ask the AI out loud, from any app.",
+        "help": "Opens the question window and listens; press it again to send. Turn it off to give {{keys}} back to other apps."
+      },
       "startEnd": {
         "description": "Start a meeting, or end the running one.",
         "help": "Starts a meeting, or ends the running one, from any app. Turn it off to give {{keys}} back to other apps."
@@ -743,6 +755,7 @@
       "stt": "STT Providers",
       "translation": "Translation",
       "ai_actions": "AI Actions",
+      "voice": "Voice",
       "context_strategy": "Context Strategy",
       "personal_sources": "Personal Sources",
       "live_notes": "Live Notes and Brief",
@@ -763,6 +776,7 @@
       "stt": "Choose the speech-to-text engines that turn audio into words.",
       "translation": "Translate the transcript as people speak.",
       "ai_actions": "Set how the AI writes its answers and which actions it offers.",
+      "voice": "Dictate into any app and ask the AI out loud.",
       "context_strategy": "Decide how your documents reach the AI.",
       "personal_sources": "Let the AI read your notes folders and connected tools.",
       "live_notes": "Notes and a brief that update while you talk.",

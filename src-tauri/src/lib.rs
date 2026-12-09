@@ -52,6 +52,7 @@ pub mod stt;
 pub mod translation;
 pub mod user_error;
 pub mod vocabulary;
+pub mod voice;
 pub mod tray;
 pub mod workspace;
 pub mod workspace_chat;
@@ -69,6 +70,7 @@ use tauri::{
 use commands::audio_commands;
 // == MODULE COMMANDS: stt ==
 use commands::stt_commands;
+use commands::voice_commands;
 use commands::them_source_commands;
 use commands::vocabulary_commands;
 use commands::import_commands;
@@ -1005,6 +1007,20 @@ pub fn run() {
             stealth_commands::get_stealth_support,
             global_shortcut_commands::get_portal_shortcuts,
             global_shortcut_commands::bind_portal_shortcuts,
+            voice_commands::set_voice_settings,
+            voice_commands::voice_key,
+            voice_commands::voice_toggle,
+            voice_commands::voice_cancel,
+            voice_commands::get_voice_status,
+            voice_commands::voice_pill_hit_area,
+            voice_commands::voice_ask_send,
+            voice_commands::voice_ask_conversation,
+            voice_commands::voice_ask_stop,
+            voice_commands::voice_ask_reset,
+            voice_commands::voice_ask_close,
+            voice_commands::voice_insert_text,
+            voice_commands::voice_paste_support,
+            voice_commands::voice_prepare_paste,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
             log_commands::get_log_info,

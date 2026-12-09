@@ -1,0 +1,142 @@
+{
+  "pill": {
+    "start": "Start dictation ({{keys}})",
+    "dictate": "Dictate",
+    "listening": "Listening. Press {{keys}} or click to stop.",
+    "listeningClick": "Listening. Click to stop.",
+    "transcribing": "Transcribing",
+    "cancel": "Cancel dictation",
+    "pasted": "Pasted",
+    "copied": "Copied",
+    "pressToPaste": "Copied. Press {{keys}} to paste",
+    "setUpPasting": "Copied. Set up pasting in Settings",
+    "allowAccessibility": "Copied. Allow NexQ in Accessibility",
+    "nothing": "Didn't catch that"
+  },
+  "ask": {
+    "title": "Ask",
+    "close": "Close",
+    "newConversation": "New conversation",
+    "docs": {
+      "menu": "Documents to search",
+      "section": "Search the documents of",
+      "default": "Your documents",
+      "off": "No documents",
+      "offItem": "Don't search my documents"
+    },
+    "emptyTitle": "Ask anything",
+    "emptyBody": "Press {{keys}} and speak, or type below.",
+    "emptyBodyNoKey": "Click the mic and speak, or type below.",
+    "listening": "Listening",
+    "listeningHint": "Listening. Press {{keys}} to send.",
+    "transcribing": "Transcribing",
+    "nothing": "Didn't catch that. Try again.",
+    "searching": "Looking through your documents…",
+    "thinking": "Thinking…",
+    "stopped": "Stopped.",
+    "noExcerpts": "Nothing in your documents matched.",
+    "spoken": "Asked out loud",
+    "copy": "Copy",
+    "insert": "Insert",
+    "insertHelp": "Paste this answer into the app you were in",
+    "placeholder": "Ask a question",
+    "placeholderFollowUp": "Ask a follow-up",
+    "inputLabel": "Your question",
+    "speak": "Speak",
+    "speakWithKey": "Speak ({{keys}})",
+    "send": "Send",
+    "stop": "Stop",
+    "cancelTake": "Cancel",
+    "chooseModel": "Choose a model"
+  },
+  "settings": {
+    "on": "On",
+    "off": "Off",
+    "sameAsMeetings": "Same as in meetings",
+    "shortcut": "Shortcut",
+    "dictation": {
+      "title": "Dictation",
+      "description": "Speak into any app. NexQ types what you said and keeps it on the clipboard.",
+      "enable": "Dictate into any app",
+      "enableHelp": "Shows the dictation button and takes its shortcut from other apps. Press the shortcut, speak, then press it again: the text is pasted where your cursor is."
+    },
+    "trigger": {
+      "label": "Start and stop",
+      "toggle": "Tap",
+      "hold": "Hold",
+      "help": "Tap: one press starts, the next one stops. Hold: speak while you hold the shortcut; a quick tap keeps listening until you press again. Applies to dictation and voice questions."
+    },
+    "delivery": {
+      "label": "When you stop",
+      "paste": "Paste into the app",
+      "copy": "Copy only",
+      "pasteNote": "The text goes where your cursor is and stays on the clipboard.",
+      "copyNote": "The text goes on the clipboard. Press {{keys}} to paste it.",
+      "help": "Paste into the app presses the paste keys for you after copying. Copy only leaves the pasting to you."
+    },
+    "pill": {
+      "label": "Keep the button on screen",
+      "description": "A small button at the bottom of the screen. Click it to dictate.",
+      "help": "On: the button stays between dictations. Off: it appears only while you dictate."
+    },
+    "paste": {
+      "portalAsk": "Your desktop asks once before NexQ may press the paste keys for you.",
+      "allow": "Allow pasting",
+      "portalReady": "Your desktop lets NexQ paste. You can take it back in the system settings.",
+      "noWay": "This desktop doesn't let NexQ paste for you. The text stays on the clipboard.",
+      "noWayHelp": "Install ydotool (with its service running) or wtype, then dictate again.",
+      "accessibility": "To paste for you, NexQ needs Accessibility: System Settings > Privacy & Security > Accessibility. Until then the text stays on the clipboard."
+    },
+    "speech": {
+      "title": "Speech recognition",
+      "description": "Used by dictation and voice questions. What you say is kept in memory only, never saved."
+    },
+    "engine": {
+      "label": "Engine",
+      "description": "The engines set up for meetings and recordings.",
+      "best": "Best available ({{name}})",
+      "bestNone": "Best available",
+      "bestShort": "Best available",
+      "none": "No engine is set up yet. Download a model or add a cloud service under STT Providers.",
+      "setUp": "Set up an engine",
+      "help": "A model on this PC keeps your voice here. A cloud service is often faster but sends the audio to it."
+    },
+    "language": {
+      "label": "Language",
+      "help": "The language you speak. Same as in meetings follows the transcription language of your meetings."
+    },
+    "microphone": {
+      "label": "Microphone",
+      "help": "The microphone to listen to. Same as in meetings uses the one chosen under Audio & Devices."
+    },
+    "sounds": {
+      "label": "Start and stop sounds",
+      "help": "A short sound when NexQ starts listening and when it stops."
+    },
+    "ask": {
+      "title": "Voice questions",
+      "description": "Ask the AI out loud from any app. The answer opens in a small window, with what your documents say.",
+      "enable": "Ask by voice",
+      "enableHelp": "Takes the shortcut from other apps. Press it, ask, and press it again: the question window answers.",
+      "model": "AI model",
+      "modelIs": "Answers come from {{model}}.",
+      "modelNone": "No AI model is chosen yet.",
+      "modelHelp": "Voice questions use the model chosen under LLM Providers.",
+      "changeModel": "Change",
+      "documents": "Answer from my documents",
+      "documentsNote": "The documents you indexed for search. Their excerpts go to the AI with the question.",
+      "documentsHelp": "Before answering, NexQ looks for the passages of your documents that match the question and gives them to the AI.",
+      "workspace": "Documents of",
+      "workspaceHelp": "Only this workspace's documents are searched, under its sharing rules.",
+      "defaultWorkspace": "{{name}} (default)",
+      "length": "Answer length",
+      "brief": "Brief",
+      "detailed": "Detailed",
+      "lengthHelp": "Brief answers fit the small window. Detailed ones go deeper and take longer.",
+      "instructions": "Instructions",
+      "instructionsNote": "How you like your answers. Sent with every question.",
+      "instructionsHelp": "For example your role, the tone, or what to leave out. Keep it short: every word is sent each time.",
+      "instructionsPlaceholder": "I'm a product manager. Answer plainly and skip the caveats."
+    }
+  }
+}

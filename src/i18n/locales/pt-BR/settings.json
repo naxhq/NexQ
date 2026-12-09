@@ -29,6 +29,10 @@
         "title": "IA e Perguntar",
         "description": "Executar uma ação de IA, a partir do NexQ ou de qualquer aplicativo."
       },
+      "voice": {
+        "title": "Voz",
+        "description": "Dite em qualquer app ou pergunte à IA em voz alta."
+      },
       "privacy": {
         "title": "Privacidade",
         "description": "Manter o NexQ fora do compartilhamento de tela."
@@ -73,6 +77,14 @@
     },
     "footer": "As alterações são salvas na hora. As teclas do NexQ e da sobreposição não agem enquanto você digita em uma caixa de texto. Uma tecla marcada como \"Qualquer app\" é tomada de todos os outros aplicativos enquanto o NexQ está aberto: desative a chave dela para devolvê-la. Se outro aplicativo já usa uma tecla, o NexQ avisa.",
     "actions": {
+      "dictate": {
+        "description": "Fale em qualquer app; o NexQ cola o texto.",
+        "help": "Inicia e para o ditado em qualquer app (Configurações > Voz). Desative para devolver {{keys}} aos outros apps."
+      },
+      "voiceAsk": {
+        "description": "Pergunte à IA em voz alta, em qualquer app.",
+        "help": "Abre a janela de perguntas e ouve; pressione de novo para enviar. Desative para devolver {{keys}} aos outros apps."
+      },
       "startEnd": {
         "description": "Iniciar uma reunião ou encerrar a que está em andamento.",
         "help": "Inicia uma reunião, ou encerra a que está em andamento, de qualquer aplicativo. Se você desativar, {{keys}} volta para os outros aplicativos."
@@ -743,6 +755,7 @@
       "stt": "Provedores de STT",
       "translation": "Tradução",
       "ai_actions": "Ações de IA",
+      "voice": "Voz",
       "context_strategy": "Estratégia de contexto",
       "personal_sources": "Fontes pessoais",
       "live_notes": "Notas ao vivo e briefing",
@@ -763,6 +776,7 @@
       "stt": "Escolha os mecanismos de reconhecimento de fala que transformam áudio em palavras.",
       "translation": "Traduza a transcrição enquanto as pessoas falam.",
       "ai_actions": "Defina como a IA escreve as respostas e quais ações ela oferece.",
+      "voice": "Dite em qualquer app e pergunte à IA em voz alta.",
       "context_strategy": "Decida como seus documentos chegam à IA.",
       "personal_sources": "Deixe a IA ler suas pastas de notas e ferramentas conectadas.",
       "live_notes": "Notas e um briefing que se atualizam enquanto você fala.",

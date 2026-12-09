@@ -102,7 +102,7 @@ pub fn set_excluded(hide: bool) -> Result<(), String> {
     }
     match desktop() {
         d if d.supported() => {
-            kwin::run_script(&kwin_script(std::process::id(), hide))?;
+            kwin::run_script(SCRIPT_NAME, &kwin_script(std::process::id(), hide))?;
             *applied = Some(hide);
             Ok(())
         }
@@ -122,6 +122,12 @@ fn script_dir_in(runtime_dir: Option<std::ffi::OsString>, fallback: std::path::P
         Some(dir) if std::path::Path::new(&dir).is_dir() => dir.into(),
         _ => fallback,
     }
+}
+
+/// Run `source` as the KWin script `name` (KDE Plasma only): the voice windows use it to sit
+/// where NexQ puts them and keep the focus off the dictation pill (src/voice/windows.rs).
+pub fn run_kwin_script(name: &str, source: &str) -> Result<(), String> {
+    kwin::run_script(name, source)
 }
 
 /// KWin over the session bus.
@@ -145,17 +151,17 @@ mod kwin {
         Ok(parse_kwin_version(&info))
     }
 
-    /// Load `source` as NexQ's KWin script, replacing the one loaded before, and run it.
-    pub fn run_script(source: &str) -> Result<(), String> {
+    /// Load `source` as NexQ's KWin script `name`, replacing the one loaded under that name before, and run it.
+    pub fn run_script(name: &str, source: &str) -> Result<(), String> {
         let dir = script_dir_in(std::env::var_os("XDG_RUNTIME_DIR"), std::env::temp_dir());
-        let path = dir.join(format!("{SCRIPT_NAME}-{}.js", std::process::id()));
+        let path = dir.join(format!("{name}-{}.js", std::process::id()));
         std::fs::write(&path, source).map_err(|e| format!("couldn't write the KWin script: {e}"))?;
         let conn = connect()?;
         let scripting = conn.with_proxy("org.kde.KWin", "/Scripting", TIMEOUT);
         let call = |e: dbus::Error| format!("KWin scripting failed: {e}");
-        let _: (bool,) = scripting.method_call("org.kde.kwin.Scripting", "unloadScript", (SCRIPT_NAME,)).map_err(call)?;
+        let _: (bool,) = scripting.method_call("org.kde.kwin.Scripting", "unloadScript", (name,)).map_err(call)?;
         let (id,): (i32,) = scripting
-            .method_call("org.kde.kwin.Scripting", "loadScript", (path.to_string_lossy().as_ref(), SCRIPT_NAME))
+            .method_call("org.kde.kwin.Scripting", "loadScript", (path.to_string_lossy().as_ref(), name))
             .map_err(call)?;
         if id < 0 {
             return Err("KWin refused the script".to_string());
