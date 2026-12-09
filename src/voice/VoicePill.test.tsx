@@ -23,11 +23,12 @@ vi.mock("./cues", () => ({ playCue: vi.fn() }));
 vi.mock("./openSettings", () => ({ openSettingsInLauncher: vi.fn(async () => {}) }));
 vi.mock("../stores/voiceStore", async () => {
   const { create } = await import("zustand");
-  const useVoiceStore = create(() => ({ settings: { sounds: false }, load: async () => {} }));
+  const useVoiceStore = create(() => ({ settings: { sounds: false, pill_position: "bottom_center" }, load: async () => {} }));
   return { useVoiceStore };
 });
 
 import { VoicePill } from "./VoicePill";
+import { useVoiceStore } from "../stores/voiceStore";
 import { openSettingsInLauncher } from "./openSettings";
 
 beforeEach(() => {
@@ -71,6 +72,17 @@ describe("the dictation pill", () => {
   it("ignores a voice question (it has its own window)", async () => {
     await show({ phase: "listening", mode: "ask" });
     expect(screen.getByRole("button", { name: "Start dictation (Ctrl+Alt+D)" })).toBeInTheDocument();
+  });
+
+  it("sits against the edges of the chosen position, its cancel button on the inner side", async () => {
+    useVoiceStore.setState({ settings: { sounds: false, pill_position: "top_right" } } as never);
+    await show({ phase: "listening", mode: "dictate" });
+    const pill = screen.getByRole("button", { name: /Listening/ }).parentElement!;
+    expect(pill.style.top).toBe("12px");
+    expect(pill.style.right).toBe("12px");
+    expect(pill.style.bottom).toBe("");
+    expect(screen.getByRole("button", { name: "Cancel dictation" }).className).toContain("right-full");
+    useVoiceStore.setState({ settings: { sounds: false, pill_position: "bottom_center" } } as never);
   });
 
   it("tells the backend which part of its window it covers", async () => {

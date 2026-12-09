@@ -3240,12 +3240,17 @@ export interface VoiceAskOptions {
   instructions: string;
 }
 
+/** Where the dictation pill sits on the screen (mirrors `PillPosition` in src-tauri/src/voice/windows.rs). */
+export type VoicePillPosition = "top_left" | "top_center" | "top_right" | "bottom_left" | "bottom_center" | "bottom_right";
+
 /** Mirrors `VoiceSettings` in src-tauri/src/voice/mod.rs (what the backend gets: language and microphone resolved). */
 export interface VoiceSettings {
   dictation: boolean;
   ask: boolean;
   trigger: VoiceTrigger;
   pill_always: boolean;
+  /** Where the pill sits; a voice question opens on the same side. */
+  pill_position: VoicePillPosition;
   paste: boolean;
   /** Null: the best provider set up. */
   provider: ImportProviderChoice | null;

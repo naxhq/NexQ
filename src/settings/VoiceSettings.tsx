@@ -3,11 +3,12 @@ import { getVoicePasteSupport, listAudioDevices, listImportProviders, listWorksp
 import { backendTextNow } from "../lib/backendMessage";
 import { sttLanguageOptions } from "../lib/sttLanguages";
 import { isMacPlatform } from "../lib/shortcutLabel";
-import type { AudioDeviceList, ImportProviderOption, VoicePasteSupport, WorkspaceSummary } from "../lib/types";
+import type { AudioDeviceList, ImportProviderOption, VoicePasteSupport, VoicePillPosition, WorkspaceSummary } from "../lib/types";
 import { intlLocale, useLanguage, useT } from "../i18n";
-import { Button, Notice, Segmented, Select, SettingRow, Switch, type SelectOption } from "../ui";
+import { Button, Notice, Segmented, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
+import { cn } from "../lib/utils";
 import { useConfigStore } from "../stores/configStore";
-import { MAX_INSTRUCTIONS, useVoiceStore } from "../stores/voiceStore";
+import { MAX_INSTRUCTIONS, PILL_POSITIONS, useVoiceStore } from "../stores/voiceStore";
 import { optionKey, providerDetail } from "../launcher/import/importForm";
 import { SettingsSection } from "./SettingsSection";
 import { ShortcutLinkRow } from "./ShortcutLinkRow";
@@ -15,6 +16,73 @@ import { openSettingsTab } from "./settingsNav";
 
 /** "" in a select: follow the meetings' choice (language, microphone) or pick the best (engine). */
 const SAME = "";
+
+/**
+ * Where the pill sits: a small screen with the six places it can go, the chosen one showing the pill.
+ * A radio group: the arrow keys move the choice, like the screen's own directions.
+ */
+function PositionPicker({ value, onChange, disabled }: { value: VoicePillPosition; onChange: (v: VoicePillPosition) => void; disabled?: boolean }) {
+  const t = useT("voice");
+  const move = (from: VoicePillPosition, key: string): VoicePillPosition | null => {
+    const i = PILL_POSITIONS.indexOf(from);
+    const [row, col] = [Math.floor(i / 3), i % 3];
+    const next =
+      key === "ArrowLeft" ? [row, Math.max(0, col - 1)] : key === "ArrowRight" ? [row, Math.min(2, col + 1)] : key === "ArrowUp" ? [0, col] : key === "ArrowDown" ? [1, col] : null;
+    return next ? PILL_POSITIONS[next[0] * 3 + next[1]] : null;
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t("settings.position.group")}
+      aria-disabled={disabled || undefined}
+      className={cn(
+        "relative h-[68px] w-[108px] shrink-0 rounded-lg border border-border bg-muted/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]",
+        disabled && "opacity-50",
+      )}
+    >
+      {PILL_POSITIONS.map((p) => {
+        const [vertical, horizontal] = p.split("_");
+        const chosen = p === value;
+        const name = t(`settings.position.${p}`);
+        return (
+          <Tooltip key={p} content={name} disabled={disabled}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={chosen}
+              aria-label={name}
+              tabIndex={chosen ? 0 : -1}
+              disabled={disabled}
+              onClick={() => onChange(p)}
+              onKeyDown={(e) => {
+                const next = move(p, e.key);
+                if (!next) return;
+                e.preventDefault();
+                onChange(next);
+                (e.currentTarget.parentElement?.querySelector(`[data-spot="${next}"]`) as HTMLElement | null)?.focus();
+              }}
+              data-spot={p}
+              className={cn(
+                "group absolute flex h-6 w-8 items-center justify-center rounded-md outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60",
+                vertical === "top" ? "top-1" : "bottom-1",
+                horizontal === "left" ? "left-1" : horizontal === "right" ? "right-1" : "left-1/2 -translate-x-1/2",
+                !disabled && !chosen && "hover:bg-foreground/[0.06]",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "block rounded-full transition-all duration-150",
+                  chosen ? "h-2 w-5 bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.18)]" : "h-1 w-1 bg-muted-foreground/50 group-hover:bg-foreground/70",
+                )}
+              />
+            </button>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Pasting needs a step from the person (a desktop that asks, a macOS permission). */
 function PasteSetup() {
@@ -163,6 +231,14 @@ export function VoiceSettings() {
           </SettingRow>
           <SettingRow label={t("settings.pill.label")} description={t("settings.pill.description")} help={{ body: t("settings.pill.help"), defaultValue: on }} disabled={!s.dictation}>
             <Switch checked={s.pill_always} onChange={(v) => update({ pill_always: v })} aria-label={t("settings.pill.label")} disabled={!s.dictation} />
+          </SettingRow>
+          <SettingRow
+            label={t("settings.position.label")}
+            description={t("settings.position.description")}
+            help={{ body: t("settings.position.help"), defaultValue: t("settings.position.bottom_center") }}
+            disabled={!s.dictation}
+          >
+            <PositionPicker value={s.pill_position} onChange={(v) => update({ pill_position: v })} disabled={!s.dictation} />
           </SettingRow>
           {s.dictation && s.paste && (
             <div className="py-3">

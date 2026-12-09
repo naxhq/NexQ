@@ -62,6 +62,9 @@ pub struct VoiceSettings {
     /// The pill stays on screen between takes (else it shows only while it works).
     #[serde(default = "yes")]
     pub pill_always: bool,
+    /// Where the pill sits; the question window opens on the same side.
+    #[serde(default)]
+    pub pill_position: windows::PillPosition,
     /// Paste the text into the app (else it only goes on the clipboard).
     #[serde(default = "yes")]
     pub paste: bool,
@@ -96,6 +99,7 @@ impl Default for VoiceSettings {
             ask: false,
             trigger: Trigger::Toggle,
             pill_always: true,
+            pill_position: windows::PillPosition::default(),
             paste: true,
             provider: None,
             language: auto(),
@@ -179,6 +183,7 @@ fn enabled(settings: &VoiceSettings, mode: Mode) -> bool {
 
 /// New settings from the webview: the pill appears or goes to match them.
 pub fn apply_settings(app: &AppHandle, settings: VoiceSettings) {
+    windows::set_position(app, settings.pill_position);
     let (idle, pill_wanted) = with(|c| {
         c.settings = settings.clone();
         (c.take.is_none() && c.busy.is_none(), settings.dictation && settings.pill_always)

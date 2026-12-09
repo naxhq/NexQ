@@ -76,8 +76,20 @@
     },
     "pill": {
       "label": "始终显示按钮",
-      "description": "屏幕底部的小按钮。点击即可语音输入。",
+      "description": "屏幕上的一个小按钮。点击它即可听写。",
       "help": "开：两次语音输入之间按钮保持显示。关：只在语音输入时显示。"
+    },
+    "position": {
+      "label": "位置",
+      "description": "按钮所在的位置。语音提问会在同一侧打开。",
+      "help": "在小屏幕上的六个位置中选择一个。按钮会立即移到那里，显示在你正在使用的屏幕上。",
+      "group": "按钮位置",
+      "top_left": "左上",
+      "top_center": "顶部居中",
+      "top_right": "右上",
+      "bottom_left": "左下",
+      "bottom_center": "底部居中",
+      "bottom_right": "右下"
     },
     "paste": {
       "portalAsk": "在 NexQ 替你按下粘贴键之前，桌面会询问一次。",

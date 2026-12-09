@@ -13,7 +13,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::tray::catalog::{text, Msg};
@@ -34,6 +34,61 @@ const ASK_MIN_W: f64 = 360.0;
 const ASK_MIN_H: f64 = 280.0;
 /// The question window's bottom edge sits this far above the work area's bottom (over the pill).
 const ASK_BOTTOM: f64 = 96.0;
+
+/// Where the pill sits on the screen. The question window opens on the same side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PillPosition {
+    TopLeft,
+    TopCenter,
+    TopRight,
+    BottomLeft,
+    #[default]
+    BottomCenter,
+    BottomRight,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Left,
+    Center,
+    Right,
+}
+
+impl PillPosition {
+    fn top(self) -> bool {
+        matches!(self, PillPosition::TopLeft | PillPosition::TopCenter | PillPosition::TopRight)
+    }
+
+    fn side(self) -> Side {
+        match self {
+            PillPosition::TopLeft | PillPosition::BottomLeft => Side::Left,
+            PillPosition::TopCenter | PillPosition::BottomCenter => Side::Center,
+            PillPosition::TopRight | PillPosition::BottomRight => Side::Right,
+        }
+    }
+}
+
+/// From the work area's side edges to a voice window at the left or the right.
+const SIDE_GAP: f64 = 16.0;
+
+static POSITION: Mutex<PillPosition> = Mutex::new(PillPosition::BottomCenter);
+
+fn position() -> PillPosition {
+    *POSITION.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Top left of a `w`×`h` box at `pos` in the work area (`origin`, `size`), `lift` from the top or
+/// bottom edge it sits against.
+fn spot(origin: (f64, f64), size: (f64, f64), w: f64, h: f64, pos: PillPosition, lift: f64) -> (f64, f64) {
+    let x = match pos.side() {
+        Side::Left => origin.0 + SIDE_GAP,
+        Side::Center => origin.0 + (size.0 - w) / 2.0,
+        Side::Right => origin.0 + size.0 - w - SIDE_GAP,
+    };
+    let y = if pos.top() { origin.1 + lift } else { origin.1 + size.1 - h - lift };
+    (x.max(origin.0), y.max(origin.1))
+}
 
 /// The part of the pill's box that takes clicks, in logical px from its top left.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -63,9 +118,9 @@ fn kde_wayland() -> bool {
     }
 }
 
-/// Bottom centre of the monitor the pointer is on (else the primary one), for a box `w`×`h`
-/// whose bottom edge is `lift` above the work area's bottom.
-fn bottom_centre(app: &AppHandle, window: &WebviewWindow, w: f64, h: f64, lift: f64) -> Option<LogicalPosition<f64>> {
+/// Where a `w`×`h` voice window goes on the monitor the pointer is on (else the primary one):
+/// at the chosen position, `lift` from the top or bottom of the work area.
+fn placed(app: &AppHandle, window: &WebviewWindow, w: f64, h: f64, lift: f64) -> Option<LogicalPosition<f64>> {
     let monitor = app
         .cursor_position()
         .ok()
@@ -76,36 +131,44 @@ fn bottom_centre(app: &AppHandle, window: &WebviewWindow, w: f64, h: f64, lift: 
     let area = monitor.work_area();
     let origin = area.position.to_logical::<f64>(scale);
     let size = area.size.to_logical::<f64>(scale);
-    let x = origin.x + (size.width - w) / 2.0;
-    let y = (origin.y + size.height - h - lift).max(origin.y);
+    let (x, y) = spot((origin.x, origin.y), (size.width, size.height), w, h, position(), lift);
     Some(LogicalPosition::new(x, y))
 }
 
-/// The KWin script for both windows, loaded once: it keeps them above other windows, off the
-/// taskbar and the window switcher, places them as they appear, and gives the focus back to the
-/// previous window when the pill gets it.
-fn kwin_script(pid: u32, pill: &str, ask: &str) -> String {
+/// The KWin script for both windows, loaded again when the position changes: it keeps them
+/// above other windows, off the taskbar and the window switcher, places them (as they appear, and
+/// the ones already there when it loads), and gives the focus back to the previous window when
+/// the pill gets it.
+fn kwin_script(pid: u32, pill: &str, ask: &str, pos: PillPosition) -> String {
     let quote = |s: &str| serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into());
+    let side = match pos.side() {
+        Side::Left => "left",
+        Side::Center => "center",
+        Side::Right => "right",
+    };
     format!(
         r#"(function () {{
-  var pid = {pid}, PILL = {pill}, ASK = {ask};
+  var pid = {pid}, PILL = {pill}, ASK = {ask}, SIDE = "{side}", TOP = {top};
   var last = workspace.activeWindow;
   function area() {{ return workspace.clientArea(KWin.MaximizeArea, workspace.activeScreen, workspace.currentDesktop); }}
-  function bottom(w, lift) {{
+  function place(w, lift) {{
     var a = area(), g = w.frameGeometry;
-    w.frameGeometry = {{ x: Math.round(a.x + (a.width - g.width) / 2), y: Math.round(Math.max(a.y, a.y + a.height - g.height - lift)), width: g.width, height: g.height }};
+    var x = SIDE === "left" ? a.x + {side_gap} : SIDE === "right" ? a.x + a.width - g.width - {side_gap} : a.x + (a.width - g.width) / 2;
+    var y = TOP ? a.y + lift : a.y + a.height - g.height - lift;
+    w.frameGeometry = {{ x: Math.round(Math.max(a.x, x)), y: Math.round(Math.max(a.y, y)), width: g.width, height: g.height }};
   }}
   function setup(w) {{
     if (!w || w.pid !== pid) return;
     if (w.caption === PILL) {{
       w.keepAbove = true; w.skipTaskbar = true; w.skipPager = true; w.skipSwitcher = true; w.onAllDesktops = true;
-      bottom(w, {pill_bottom});
+      place(w, {pill_lift});
     }} else if (w.caption === ASK) {{
       w.keepAbove = true; w.skipTaskbar = true; w.skipPager = true;
-      bottom(w, {ask_bottom});
+      place(w, {ask_lift});
     }}
   }}
   workspace.windowAdded.connect(setup);
+  (workspace.windowList ? workspace.windowList() : workspace.clientList()).forEach(setup);
   workspace.windowActivated.connect(function (w) {{
     if (!w) return;
     if (w.pid === pid && w.caption === PILL) {{ if (last && last !== w) workspace.activeWindow = last; }}
@@ -115,8 +178,10 @@ fn kwin_script(pid: u32, pill: &str, ask: &str) -> String {
 "#,
         pill = quote(pill),
         ask = quote(ask),
-        pill_bottom = PILL_BOTTOM,
-        ask_bottom = ASK_BOTTOM,
+        top = pos.top(),
+        side_gap = SIDE_GAP,
+        pill_lift = PILL_BOTTOM,
+        ask_lift = ASK_BOTTOM,
     )
 }
 
@@ -127,12 +192,41 @@ fn ensure_kwin_script() {
     if !kde_wayland() || KWIN_LOADED.swap(true, Ordering::SeqCst) {
         return;
     }
+    load_kwin_script();
+}
+
+fn load_kwin_script() {
     #[cfg(target_os = "linux")]
     {
-        let script = kwin_script(std::process::id(), &text(Msg::WindowVoicePill), &text(Msg::WindowVoiceAsk));
+        let script = kwin_script(std::process::id(), &text(Msg::WindowVoicePill), &text(Msg::WindowVoiceAsk), position());
         if let Err(e) = crate::linux_capture::run_kwin_script("nexq-voice-windows", &script) {
             log::warn!("Voice: couldn't ask KWin to place the voice windows: {e}");
             KWIN_LOADED.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+/// The person chose where the pill sits: the voice windows that are open move there.
+pub fn set_position(app: &AppHandle, pos: PillPosition) {
+    {
+        let mut current = POSITION.lock().unwrap_or_else(|e| e.into_inner());
+        if *current == pos {
+            return;
+        }
+        *current = pos;
+    }
+    if kde_wayland() {
+        // KWin places the windows: its script is loaded again with the new place (it moves the open ones).
+        if KWIN_LOADED.load(Ordering::SeqCst) {
+            tauri::async_runtime::spawn_blocking(load_kwin_script);
+        }
+        return;
+    }
+    for (label, w, h, lift) in [(PILL, PILL_W, PILL_H, PILL_BOTTOM), (ASK, ASK_W, ASK_H, ASK_BOTTOM)] {
+        if let Some(window) = app.get_webview_window(label) {
+            if let Some(at) = placed(app, &window, w, h, lift) {
+                let _ = window.set_position(at);
+            }
         }
     }
 }
@@ -162,7 +256,7 @@ pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .visible(false)
         .build()?;
     if !kde_wayland() {
-        if let Some(pos) = bottom_centre(app, &window, PILL_W, PILL_H, PILL_BOTTOM) {
+        if let Some(pos) = placed(app, &window, PILL_W, PILL_H, PILL_BOTTOM) {
             let _ = window.set_position(pos);
         }
     }
@@ -290,7 +384,7 @@ pub fn show_ask(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .visible(false)
         .build()?;
     if !kde_wayland() {
-        if let Some(pos) = bottom_centre(app, &window, ASK_W, ASK_H, ASK_BOTTOM) {
+        if let Some(pos) = placed(app, &window, ASK_W, ASK_H, ASK_BOTTOM) {
             let _ = window.set_position(pos);
         }
     }
@@ -319,10 +413,37 @@ mod tests {
 
     #[test]
     fn the_kwin_script_quotes_the_titles_and_only_touches_nexqs_windows() {
-        let s = kwin_script(42, "NexQ: \"dictation\"", "NexQ · question");
+        let s = kwin_script(42, "NexQ: \"dictation\"", "NexQ · question", PillPosition::BottomCenter);
         assert!(s.contains(r#"PILL = "NexQ: \"dictation\"""#));
         assert!(s.contains("ASK = \"NexQ · question\""));
         assert!(s.contains("var pid = 42"));
         assert!(s.contains("w.pid !== pid) return"));
+        assert!(s.contains(r#"SIDE = "center", TOP = false"#));
+        // The windows already open are placed again when the script is loaded with a new position.
+        assert!(s.contains(".forEach(setup)"));
+        let top_right = kwin_script(42, "p", "a", PillPosition::TopRight);
+        assert!(top_right.contains(r#"SIDE = "right", TOP = true"#));
+    }
+
+    #[test]
+    fn a_voice_window_sits_at_the_chosen_side_and_edge_of_the_work_area() {
+        // A 1920×1040 work area that starts 40 px down (a panel on top).
+        let (origin, size) = ((0.0, 40.0), (1920.0, 1040.0));
+        assert_eq!(spot(origin, size, 380.0, 76.0, PillPosition::BottomCenter, 16.0), (770.0, 40.0 + 1040.0 - 76.0 - 16.0));
+        assert_eq!(spot(origin, size, 380.0, 76.0, PillPosition::TopLeft, 16.0), (SIDE_GAP, 56.0));
+        assert_eq!(spot(origin, size, 380.0, 76.0, PillPosition::TopRight, 16.0), (1920.0 - 380.0 - SIDE_GAP, 56.0));
+        // The question window keeps clear of the pill on the same side.
+        let (_, ask_top) = spot(origin, size, 460.0, 580.0, PillPosition::TopCenter, ASK_BOTTOM);
+        assert!(ask_top >= 56.0 + PILL_H);
+        let (_, ask_bottom) = spot(origin, size, 460.0, 580.0, PillPosition::BottomLeft, ASK_BOTTOM);
+        assert!(ask_bottom + 580.0 <= 40.0 + 1040.0 - 16.0 - PILL_H);
+        // A work area smaller than the window: the window starts at its top left.
+        assert_eq!(spot(origin, (300.0, 50.0), 380.0, 76.0, PillPosition::BottomRight, 16.0), (0.0, 40.0));
+    }
+
+    #[test]
+    fn the_position_is_saved_in_snake_case_and_defaults_to_the_bottom_center() {
+        assert_eq!(serde_json::to_string(&PillPosition::TopRight).unwrap(), "\"top_right\"");
+        assert_eq!(PillPosition::default(), PillPosition::BottomCenter);
     }
 }

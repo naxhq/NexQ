@@ -24,6 +24,12 @@ describe("voice settings", () => {
     expect(s.ask_options.instructions).toHaveLength(MAX_INSTRUCTIONS);
   });
 
+  it("keep a known pill position and fall back to the bottom center for anything else", () => {
+    expect(normalizeVoiceSettings({ pill_position: "top_right" }).pill_position).toBe("top_right");
+    expect(normalizeVoiceSettings({ pill_position: "middle" }).pill_position).toBe("bottom_center");
+    expect(normalizeVoiceSettings({}).pill_position).toBe("bottom_center");
+  });
+
   it("drop a provider without an id", () => {
     expect(normalizeVoiceSettings({ provider: { model: "x" } }).provider).toBeNull();
     expect(normalizeVoiceSettings({ provider: "deepgram" }).provider).toBeNull();

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getStore, useConfigStore } from "./configStore";
 import { setVoiceSettings } from "../lib/ipc";
-import type { ImportProviderChoice, VoiceAnswerLength, VoiceAskOptions, VoiceSettings, VoiceTrigger } from "../lib/types";
+import type { ImportProviderChoice, VoiceAnswerLength, VoiceAskOptions, VoicePillPosition, VoiceSettings, VoiceTrigger } from "../lib/types";
 
 /**
  * Settings > Voice: dictation into any app and spoken questions to the AI.
@@ -26,6 +26,7 @@ export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
   ask: false,
   trigger: "toggle",
   pill_always: true,
+  pill_position: "bottom_center",
   paste: true,
   provider: null,
   language: "",
@@ -47,6 +48,12 @@ function provider(v: unknown): ImportProviderChoice | null {
   return { id: p.id, model: typeof p.model === "string" && p.model ? p.model : null };
 }
 
+export const PILL_POSITIONS: readonly VoicePillPosition[] = ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"];
+
+function pillPosition(v: unknown): VoicePillPosition {
+  return PILL_POSITIONS.includes(v as VoicePillPosition) ? (v as VoicePillPosition) : DEFAULT_VOICE_SETTINGS.pill_position;
+}
+
 /** What was saved (any shape: an older version, a hand edit) as full settings. */
 export function normalizeVoiceSettings(raw: unknown): VoiceSettings {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -59,6 +66,7 @@ export function normalizeVoiceSettings(raw: unknown): VoiceSettings {
     ask: bool(r.ask, d.ask),
     trigger,
     pill_always: bool(r.pill_always, d.pill_always),
+    pill_position: pillPosition(r.pill_position),
     paste: bool(r.paste, d.paste),
     provider: provider(r.provider),
     language: str(r.language),

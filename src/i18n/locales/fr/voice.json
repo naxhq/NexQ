@@ -76,8 +76,20 @@
     },
     "pill": {
       "label": "Garder le bouton à l'écran",
-      "description": "Un petit bouton en bas de l'écran. Cliquez dessus pour dicter.",
+      "description": "Un petit bouton à l'écran. Cliquez dessus pour dicter.",
       "help": "Activé : le bouton reste entre les dictées. Désactivé : il n'apparaît que pendant la dictée."
+    },
+    "position": {
+      "label": "Position",
+      "description": "L'endroit où se trouve le bouton. Une question vocale s'ouvre du même côté.",
+      "help": "Choisissez l'un des six emplacements sur le petit écran. Le bouton s'y déplace aussitôt, sur l'écran où vous travaillez.",
+      "group": "Position du bouton",
+      "top_left": "En haut à gauche",
+      "top_center": "En haut au centre",
+      "top_right": "En haut à droite",
+      "bottom_left": "En bas à gauche",
+      "bottom_center": "En bas au centre",
+      "bottom_right": "En bas à droite"
     },
     "paste": {
       "portalAsk": "Votre bureau demande une fois avant que NexQ puisse appuyer sur les touches de collage pour vous.",

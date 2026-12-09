@@ -76,8 +76,20 @@
     },
     "pill": {
       "label": "Mantener el botón en pantalla",
-      "description": "Un botón pequeño en la parte inferior de la pantalla. Haga clic para dictar.",
+      "description": "Un pequeño botón en la pantalla. Haga clic en él para dictar.",
       "help": "Activado: el botón se queda entre dictados. Desactivado: solo aparece mientras dicta."
+    },
+    "position": {
+      "label": "Posición",
+      "description": "Dónde se sitúa el botón. Una pregunta por voz se abre en el mismo lado.",
+      "help": "Elija uno de los seis lugares de la pequeña pantalla. El botón se mueve allí al instante, en la pantalla en la que trabaja.",
+      "group": "Posición del botón",
+      "top_left": "Arriba a la izquierda",
+      "top_center": "Arriba en el centro",
+      "top_right": "Arriba a la derecha",
+      "bottom_left": "Abajo a la izquierda",
+      "bottom_center": "Abajo en el centro",
+      "bottom_right": "Abajo a la derecha"
     },
     "paste": {
       "portalAsk": "Su escritorio pregunta una vez antes de que NexQ pueda pulsar las teclas de pegar por usted.",

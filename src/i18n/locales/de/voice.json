@@ -76,8 +76,20 @@
     },
     "pill": {
       "label": "Schaltfläche immer zeigen",
-      "description": "Eine kleine Schaltfläche unten am Bildschirm. Klicken Sie darauf, um zu diktieren.",
+      "description": "Eine kleine Schaltfläche auf dem Bildschirm. Klicken Sie darauf, um zu diktieren.",
       "help": "Ein: Die Schaltfläche bleibt zwischen Diktaten sichtbar. Aus: Sie erscheint nur beim Diktieren."
+    },
+    "position": {
+      "label": "Position",
+      "description": "Wo die Schaltfläche sitzt. Eine Sprachfrage öffnet sich auf derselben Seite.",
+      "help": "Wählen Sie einen der sechs Plätze auf dem kleinen Bildschirm. Die Schaltfläche wechselt sofort dorthin, auf dem Bildschirm, auf dem Sie arbeiten.",
+      "group": "Position der Schaltfläche",
+      "top_left": "Oben links",
+      "top_center": "Oben mittig",
+      "top_right": "Oben rechts",
+      "bottom_left": "Unten links",
+      "bottom_center": "Unten mittig",
+      "bottom_right": "Unten rechts"
     },
     "paste": {
       "portalAsk": "Ihr Desktop fragt einmal, bevor NexQ die Einfügetasten für Sie drücken darf.",

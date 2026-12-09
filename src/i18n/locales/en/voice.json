@@ -76,8 +76,20 @@
     },
     "pill": {
       "label": "Keep the button on screen",
-      "description": "A small button at the bottom of the screen. Click it to dictate.",
+      "description": "A small button on your screen. Click it to dictate.",
       "help": "On: the button stays between dictations. Off: it appears only while you dictate."
+    },
+    "position": {
+      "label": "Position",
+      "description": "Where the button sits. A voice question opens on the same side.",
+      "help": "Pick one of the six places on the small screen. The button moves there right away, on the screen you are working on.",
+      "group": "Button position",
+      "top_left": "Top left",
+      "top_center": "Top center",
+      "top_right": "Top right",
+      "bottom_left": "Bottom left",
+      "bottom_center": "Bottom center",
+      "bottom_right": "Bottom right"
     },
     "paste": {
       "portalAsk": "Your desktop asks once before NexQ may press the paste keys for you.",

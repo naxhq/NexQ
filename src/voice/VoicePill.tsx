@@ -14,9 +14,9 @@ import { playCue } from "./cues";
 import { openSettingsInLauncher } from "./openSettings";
 import { useVoiceKeyLabel } from "./useVoiceKeyLabel";
 
-/** The pill's height, and its gap to the bottom of its window (the room above is for the shadow). */
+/** The pill's height, and its gap to the edges of its window it sits against (the room is for the shadow). */
 const PILL_H = 40;
-const PILL_BOTTOM = 12;
+const PILL_EDGE = 12;
 /** Extra room around the drawn pill that still takes clicks (the shadow's edge, a hand that is a pixel off). */
 const HIT_SLACK = 3;
 
@@ -37,6 +37,9 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
   const sounds = useVoiceStore((s) => s.settings.sounds) && !demo;
   const savedKey = useVoiceKeyLabel("dictate");
   const keyLabel = demo ? "Ctrl+Alt+D" : savedKey;
+  // The window sits where the person chose (the backend places it); the pill sits against the same edges in it.
+  const position = useVoiceStore((s) => s.settings.pill_position) ?? "bottom_center";
+  const [vertical, horizontal] = position.split("_") as ["top" | "bottom", "left" | "center" | "right"];
 
   useEffect(() => {
     if (demo) return;
@@ -186,8 +189,12 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
       </div>
       <div
         ref={pillRef}
-        className="pointer-events-auto absolute left-1/2 flex -translate-x-1/2 items-center"
-        style={{ bottom: PILL_BOTTOM, height: PILL_H }}
+        className={cn("pointer-events-auto absolute flex items-center", horizontal === "center" && "left-1/2 -translate-x-1/2")}
+        style={{
+          height: PILL_H,
+          [vertical]: PILL_EDGE,
+          ...(horizontal === "left" ? { left: PILL_EDGE } : horizontal === "right" ? { right: PILL_EDGE } : {}),
+        }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
       >
@@ -217,7 +224,9 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
             aria-label={t("pill.cancel")}
             onClick={() => voiceCancel().catch(() => {})}
             className={cn(
-              "voice-fade-in absolute left-full top-1/2 ml-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.94)] text-muted-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] outline-none backdrop-blur-xl transition-colors duration-150",
+              // Beside the pill, on the side away from the screen's edge.
+              horizontal === "right" ? "right-full mr-1.5" : "left-full ml-1.5",
+              "voice-fade-in absolute top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.94)] text-muted-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] outline-none backdrop-blur-xl transition-colors duration-150",
               "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
             )}
           >

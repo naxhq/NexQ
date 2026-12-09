@@ -76,8 +76,20 @@
     },
     "pill": {
       "label": "Manter o botão na tela",
-      "description": "Um botão pequeno na parte de baixo da tela. Clique para ditar.",
+      "description": "Um pequeno botão na tela. Clique nele para ditar.",
       "help": "Ativado: o botão fica entre os ditados. Desativado: ele só aparece enquanto você dita."
+    },
+    "position": {
+      "label": "Posição",
+      "description": "Onde o botão fica. Uma pergunta por voz abre do mesmo lado.",
+      "help": "Escolha um dos seis lugares na pequena tela. O botão vai para lá na hora, na tela em que você está trabalhando.",
+      "group": "Posição do botão",
+      "top_left": "Em cima à esquerda",
+      "top_center": "Em cima no centro",
+      "top_right": "Em cima à direita",
+      "bottom_left": "Embaixo à esquerda",
+      "bottom_center": "Embaixo no centro",
+      "bottom_right": "Embaixo à direita"
     },
     "paste": {
       "portalAsk": "Seu desktop pergunta uma vez antes de o NexQ poder pressionar as teclas de colar por você.",
