@@ -187,15 +187,20 @@ pub fn build_prompt(question: &str, history: &[Turn], excerpts: &str, nonce: &st
         system.push_str(&crate::prompt_data::rules(nonce));
         excerpts.to_string()
     });
-    let mut messages = Vec::new();
-    let earlier = history.iter().filter(|t| t.status == TurnStatus::Done && !t.answer.trim().is_empty());
-    let earlier: Vec<&Turn> = earlier.collect();
-    for turn in earlier.iter().skip(earlier.len().saturating_sub(HISTORY_TURNS)) {
+    let mut messages = Vec::with_capacity(history.len() * 2 + 1);
+    for turn in recent_answers(history) {
         messages.push(LLMMessage { role: "user".into(), content: turn.question.clone() });
         messages.push(LLMMessage { role: "assistant".into(), content: turn.answer.clone() });
     }
     messages.push(LLMMessage { role: "user".into(), content: question.to_string() });
     (system, stable, messages)
+}
+
+/// The last [`HISTORY_TURNS`] answered turns, oldest first: what goes with a new question.
+fn recent_answers(turns: &[Turn]) -> Vec<&Turn> {
+    let mut recent: Vec<&Turn> = turns.iter().rev().filter(|t| t.status == TurnStatus::Done && !t.answer.trim().is_empty()).take(HISTORY_TURNS).collect();
+    recent.reverse();
+    recent
 }
 
 /// The file name of a source path ("C:\docs\plan.pdf" → "plan.pdf").
@@ -304,9 +309,10 @@ pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSetti
     let request_id = uuid::Uuid::new_v4().to_string();
     let token = Arc::new(CancelToken::new());
     let model = if selection.model.is_empty() { selection.provider.clone() } else { selection.model.clone() };
-    let (index, history) = with(|c| {
+    let (index, turn, history) = with(|c| {
         c.running = Some((request_id.clone(), token.clone()));
-        let history = c.turns.clone();
+        // Only the turns that go with the question are copied, however long the conversation.
+        let history: Vec<Turn> = recent_answers(&c.turns).into_iter().cloned().collect();
         c.turns.push(Turn {
             request_id: request_id.clone(),
             question: question.clone(),
@@ -319,9 +325,10 @@ pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSetti
             error: None,
             model: model.clone(),
         });
-        (c.turns.len() - 1, history)
+        let index = c.turns.len() - 1;
+        (index, c.turns[index].clone(), history)
     });
-    emit_turn(app, index, &snapshot()[index]);
+    emit_turn(app, index, &turn);
 
     let app = app.clone();
     let id = request_id.clone();
@@ -350,7 +357,7 @@ pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSetti
         let sink_id = id.clone();
         let sink: TokenSink = Arc::new(move |delta: &str| {
             with(|c| {
-                if let Some(t) = c.turns.iter_mut().find(|t| t.request_id == sink_id) {
+                if let Some(t) = c.turns.iter_mut().rev().find(|t| t.request_id == sink_id) {
                     t.answer.push_str(delta);
                 }
             });

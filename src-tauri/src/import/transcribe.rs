@@ -55,6 +55,9 @@ fn spans_of(samples: &[i16], check: Check<'_>) -> Result<Vec<super::chunking::Sp
     Ok(speech_spans(samples, &flags))
 }
 
+/// A whisper.cpp model is loading ahead of a dictation.
+static WHISPER_WARMING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// What dictation gets ready while the person is still speaking, so the text comes sooner.
 pub enum Warm {
     Nothing,
@@ -69,10 +72,23 @@ impl Warm {
     pub fn start(handle: &Handle, provider: &FileProvider) -> Warm {
         match provider {
             FileProvider::WhisperCpp { model_path } => {
+                // One load at a time: a load whose take was dropped runs to its end (whisper.cpp can't
+                // stop one), and several at once would each hold the whole model.
+                if WHISPER_WARMING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    return Warm::Nothing;
+                }
                 let path = model_path.clone();
-                match std::thread::Builder::new().name("whisper-warm".into()).spawn(move || local::whisper_cpp_load(&path)) {
+                let load = move || {
+                    let ctx = local::whisper_cpp_load(&path);
+                    WHISPER_WARMING.store(false, std::sync::atomic::Ordering::SeqCst);
+                    ctx
+                };
+                match std::thread::Builder::new().name("whisper-warm".into()).spawn(load) {
                     Ok(thread) => Warm::WhisperCpp(thread),
-                    Err(_) => Warm::Nothing,
+                    Err(_) => {
+                        WHISPER_WARMING.store(false, std::sync::atomic::Ordering::SeqCst);
+                        Warm::Nothing
+                    }
                 }
             }
             FileProvider::Deepgram(DeepgramRequest { base_url, .. }) | FileProvider::Whisper(WhisperRequest { base_url, .. }) => {

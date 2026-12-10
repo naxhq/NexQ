@@ -315,9 +315,29 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
     voiceAskConversation().then((list) => !gone && setTurns(list)).catch(() => {});
     getVoiceStatus().then((s) => !gone && setStatus(s)).catch(() => {});
     keep(onVoiceStatus(setStatus));
-    keep(onVoiceAskTurn(({ index, turn }) => setTurns((list) => applyTurn(list, index, turn))));
-    keep(onVoiceAskToken(({ request_id, delta }) => setTurns((list) => applyToken(list, request_id, delta))));
-    keep(onVoiceAskReset(() => setTurns([])));
+    // The answer's pieces come many a second: they are put together and drawn once a frame (each draw
+    // lays the whole answer out again). A turn event carries the whole turn, pieces included.
+    const pending = new Map<string, string>();
+    let frame = 0;
+    const flush = () => {
+      frame = 0;
+      const pieces = [...pending];
+      pending.clear();
+      if (pieces.length) setTurns((list) => pieces.reduce((l, [id, delta]) => applyToken(l, id, delta), list));
+    };
+    keep(onVoiceAskTurn(({ index, turn }) => {
+      pending.delete(turn.request_id);
+      setTurns((list) => applyTurn(list, index, turn));
+    }));
+    keep(onVoiceAskToken(({ request_id, delta }) => {
+      pending.set(request_id, (pending.get(request_id) ?? "") + delta);
+      frame ||= requestAnimationFrame(flush);
+    }));
+    keep(onVoiceAskReset(() => {
+      pending.clear();
+      setTurns([]);
+    }));
+    offs.push(() => cancelAnimationFrame(frame));
     // A question named its workspace: the next ones search it too.
     keep(onVoiceAskWorkspace((id) => useVoiceStore.getState().update({ ask_options: { use_documents: true, workspace_id: id } })));
     return () => {

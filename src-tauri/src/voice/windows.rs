@@ -103,6 +103,13 @@ impl HitArea {
     pub fn contains(&self, x: f64, y: f64) -> bool {
         x >= self.x && y >= self.y && x < self.x + self.width && y < self.y + self.height
     }
+
+    /// How far (x, y) is from the area (0 inside).
+    pub fn distance(&self, x: f64, y: f64) -> f64 {
+        let dx = (self.x - x).max(x - (self.x + self.width)).max(0.0);
+        let dy = (self.y - y).max(y - (self.y + self.height)).max(0.0);
+        dx.hypot(dy)
+    }
 }
 
 static HIT: Mutex<Option<HitArea>> = Mutex::new(None);
@@ -139,6 +146,7 @@ fn placed(app: &AppHandle, window: &WebviewWindow, w: f64, h: f64, lift: f64) ->
 /// above other windows, off the taskbar and the window switcher, places them (as they appear, and
 /// the ones already there when it loads), and gives the focus back to the previous window when
 /// the pill gets it.
+#[cfg(any(target_os = "linux", test))]
 fn kwin_script(pid: u32, pill: &str, ask: &str, pos: PillPosition) -> String {
     let quote = |s: &str| serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into());
     let side = match pos.side() {
@@ -229,6 +237,8 @@ pub fn set_position(app: &AppHandle, pos: PillPosition) {
             }
         }
     }
+    #[cfg(not(target_os = "linux"))]
+    PILL_MOVES.fetch_add(1, Ordering::SeqCst);
 }
 
 /// The pill, made (and shown, without the focus) when it isn't there.
@@ -375,30 +385,62 @@ fn tell_when_the_pointer_leaves(app: &AppHandle, window: &WebviewWindow) {
     });
 }
 
+/// Bumped when the pill window moves: the pointer watcher reads its place again.
+#[cfg(not(target_os = "linux"))]
+static PILL_MOVES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The pointer watcher that runs: a newer one (for a pill made again) makes an older one end.
+#[cfg(not(target_os = "linux"))]
+static WATCHER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Windows and macOS have no input shape for a webview window: the pill lets clicks through
-/// while the pointer is outside the drawn pill, checked 30 times a second while it exists.
+/// while the pointer is outside the drawn pill. The pointer is looked at 30 times a second near
+/// the pill and 10 times far from it, not at all while the pill is hidden; the window's place is
+/// read once, and again when it moves (each read is a trip to the main thread).
 #[cfg(not(target_os = "linux"))]
 fn follow_pointer(app: AppHandle) {
-    std::thread::spawn(move || {
+    use std::time::Duration;
+    /// Farther than this (logical px) from the drawn pill, the pointer can't reach it before the next look.
+    const NEAR: f64 = 120.0;
+    let me = WATCHER.fetch_add(1, Ordering::SeqCst) + 1;
+    let spawned = std::thread::Builder::new().name("nexq-voice-pointer".into()).spawn(move || {
         let mut ignoring: Option<bool> = None;
-        loop {
-            std::thread::sleep(std::time::Duration::from_millis(33));
+        // The window's top left (physical px), its scale, and the move it was read at.
+        let mut frame: Option<(f64, f64, f64, u64)> = None;
+        while WATCHER.load(Ordering::SeqCst) == me {
             let Some(window) = app.get_webview_window(PILL) else { return };
-            let (Ok(cursor), Ok(origin), Ok(scale)) = (app.cursor_position(), window.outer_position(), window.scale_factor()) else { continue };
-            let x = (cursor.x - origin.x as f64) / scale;
-            let y = (cursor.y - origin.y as f64) / scale;
-            let inside = HIT.lock().ok().and_then(|h| *h).is_some_and(|h| h.contains(x, y));
-            if ignoring != Some(!inside) {
-                if window.set_ignore_cursor_events(!inside).is_ok() {
-                    // Ignored, the page hears no more of the pointer: it is told it left.
-                    if ignoring == Some(false) {
-                        let _ = app.emit_to(PILL, POINTER_LEFT_EVENT, ());
-                    }
-                    ignoring = Some(!inside);
-                }
+            if PILL_HIDDEN_AT.load(Ordering::SeqCst) != 0 {
+                std::thread::sleep(Duration::from_millis(250));
+                continue;
             }
+            let moves = PILL_MOVES.load(Ordering::SeqCst);
+            if frame.is_none_or(|f| f.3 != moves) {
+                frame = match (window.outer_position(), window.scale_factor()) {
+                    (Ok(origin), Ok(scale)) => Some((origin.x as f64, origin.y as f64, scale, moves)),
+                    _ => None,
+                };
+            }
+            let (Some((left, top, scale, _)), Ok(cursor)) = (frame, app.cursor_position()) else {
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            };
+            let (x, y) = ((cursor.x - left) / scale, (cursor.y - top) / scale);
+            let hit = *HIT.lock().unwrap_or_else(|e| e.into_inner());
+            let inside = hit.is_some_and(|h| h.contains(x, y));
+            if ignoring != Some(!inside) && window.set_ignore_cursor_events(!inside).is_ok() {
+                // Ignored, the page hears no more of the pointer: it is told it left.
+                if ignoring == Some(false) {
+                    let _ = app.emit_to(PILL, POINTER_LEFT_EVENT, ());
+                }
+                ignoring = Some(!inside);
+            }
+            let near = hit.is_some_and(|h| h.distance(x, y) < NEAR);
+            std::thread::sleep(Duration::from_millis(if near { 33 } else { 100 }));
         }
     });
+    if let Err(e) = spawned {
+        log::warn!("Voice: the pill can't let clicks through ({e})");
+    }
 }
 
 /// The question window, made when it isn't there, shown and focused (the person may type).
@@ -448,6 +490,9 @@ mod tests {
         let a = HitArea { x: 10.0, y: 20.0, width: 40.0, height: 40.0 };
         assert!(a.contains(10.0, 20.0) && a.contains(49.9, 59.9));
         assert!(!a.contains(50.0, 30.0) && !a.contains(9.9, 30.0) && !a.contains(30.0, 60.0));
+        assert_eq!(a.distance(30.0, 40.0), 0.0);
+        assert_eq!(a.distance(53.0, 64.0), 5.0);
+        assert_eq!(a.distance(0.0, 30.0), 10.0);
     }
 
     #[test]

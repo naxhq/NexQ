@@ -1,7 +1,6 @@
 import "./dev/sweepInstall";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
 import "./index.css";
 import { installFrontendLogging } from "./lib/logger";
 import { registerAzureMaiSdk } from "./lib/azureMaiBridge";
@@ -79,9 +78,12 @@ if (import.meta.env.DEV && view === "ui-gallery") {
 } else {
   // Allow Rust to reach the launcher SDK before the user can start a meeting.
   void registerAzureMaiSdk().catch(() => console.warn("Azure MAI Streaming SDK registration failed"));
-  ReactDOM.createRoot(document.getElementById("root")!).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>
-  );
+  // Loaded only here: the small windows above (the dictation pill stays open all day) never load the app.
+  import("./App").then(({ default: App }) => {
+    ReactDOM.createRoot(document.getElementById("root")!).render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>
+    );
+  });
 }
