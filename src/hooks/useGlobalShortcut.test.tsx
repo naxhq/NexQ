@@ -13,12 +13,13 @@ const windowState = vi.hoisted(() => ({ overlayVisible: false }));
 const portal = vi.hoisted(() => ({ status: null as unknown }));
 /** Listeners on one window (`getCurrentWebviewWindow().listen`), by "label:event". */
 const windowHandlers = vi.hoisted(() => new Map<string, (event: { payload: unknown }) => void>());
-vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
-  register: async (key: string, handler: (event: { state: string }) => void) => {
+vi.mock("../lib/globalKeys", () => ({
+  holdGlobalKey: async (_id: string, key: string, onKey?: (state: string) => void) => {
     if (key === registerFailure.key) throw new Error("already registered");
+    const handler = (event: { state: string }) => onKey?.(event.state);
     shortcuts.set(key, handler);
+    return { release: () => { if (shortcuts.get(key) === handler) shortcuts.delete(key); } };
   },
-  unregister: async (key: string) => { shortcuts.delete(key); },
 }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async (event: string, handler: () => void) => {

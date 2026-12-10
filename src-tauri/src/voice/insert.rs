@@ -1,8 +1,11 @@
 //! Puts dictated text where the person is: on the clipboard (always: it stays there, so it can
 //! be pasted again), then into the app that has the focus, by pressing the paste keys for them.
 //!
-//! The paste keys:
-//! - Windows: Ctrl+V. macOS: ⌘V (needs the Accessibility permission).
+//! The paste keys, pressed once the keys that stopped the take are let go (Ctrl+Alt still down
+//! would turn Ctrl+V into Ctrl+Alt+V, AltGr+V on Windows):
+//! - Windows: Ctrl+V (the V virtual key, which the layout maps). macOS: ⌘ with the key in V's
+//!   place (what macOS itself falls back to for ⌘ shortcuts on a Cyrillic or Greek layout);
+//!   needs the Accessibility permission.
 //! - Linux: Shift+Insert, with the text on both the clipboard and the primary selection. It
 //!   pastes in terminals (where Ctrl+V doesn't), Qt, GTK, Electron and the browsers alike.
 //!   X11 presses it through XTest. Wayland lets no app press keys for another, so it goes
@@ -40,8 +43,10 @@ pub enum PasteBlock {
     Failed,
 }
 
-/// Time for the key that stopped the take to be let go, and for the target to have the focus back.
-const BEFORE_PASTE: Duration = Duration::from_millis(120);
+/// Longest wait for the keys that stopped the take to be let go (a release the desktop never sent).
+const KEYS_UP_WAIT: Duration = Duration::from_millis(600);
+/// Once they are up: time for the target app to have the focus back.
+const SETTLE: Duration = Duration::from_millis(40);
 
 /// The clipboard is kept for the life of the app: on Linux its owner serves the text to the
 /// apps that paste it, and dropping it would empty the clipboard.
@@ -65,14 +70,22 @@ pub fn copy(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies `text`, then pastes it into the focused app when `paste` is on. `since`: when the key
-/// that asked for it was pressed (the wait for it to be let go counts from there).
-pub async fn deliver(text: &str, paste: bool, since: std::time::Instant) -> Result<(Delivered, Option<PasteBlock>), String> {
+/// Copies `text`, then pastes it into the focused app when `paste` is on, once `key_down` (the
+/// shortcut that stopped the take) and every modifier key are let go, unless `wanted` says the
+/// text is no longer wanted by then (the take was cancelled while it waited).
+pub async fn deliver(text: &str, paste: bool, key_down: impl Fn() -> bool, wanted: impl Fn() -> bool) -> Result<(Delivered, Option<PasteBlock>), String> {
     copy(text)?;
     if !paste {
         return Ok((Delivered::Copied, None));
     }
-    tokio::time::sleep(BEFORE_PASTE.saturating_sub(since.elapsed())).await;
+    let waited = std::time::Instant::now();
+    while (key_down() || modifiers_down()) && waited.elapsed() < KEYS_UP_WAIT {
+        tokio::time::sleep(Duration::from_millis(8)).await;
+    }
+    tokio::time::sleep(SETTLE).await;
+    if !wanted() {
+        return Ok((Delivered::Copied, None));
+    }
     match press_paste().await {
         Ok(()) => Ok((Delivered::Typed, None)),
         Err(block) => Ok((Delivered::Copied, Some(block))),
@@ -88,6 +101,33 @@ pub async fn warm_up() {
             log::debug!("Voice: the paste session didn't open ahead ({e})");
         }
     }
+}
+
+/// Whether a modifier key (Shift, Ctrl, Alt, the Windows or ⌘ key) is down. Linux has no way to tell
+/// on Wayland: there the shortcut's own release is waited for.
+fn modifiers_down() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn GetAsyncKeyState(key: i32) -> i16;
+        }
+        // VK_SHIFT, VK_CONTROL, VK_MENU (Alt), VK_LWIN, VK_RWIN: the high bit says down.
+        return [0x10, 0x11, 0x12, 0x5B, 0x5C].into_iter().any(|vk| unsafe { GetAsyncKeyState(vk) } < 0);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        #[link(name = "CoreGraphics", kind = "framework")]
+        extern "C" {
+            fn CGEventSourceFlagsState(state: i32) -> u64;
+        }
+        const HID_SYSTEM_STATE: i32 = 1;
+        // Shift, Control, Option, Command.
+        const MODIFIERS: u64 = 0x0002_0000 | 0x0004_0000 | 0x0008_0000 | 0x0010_0000;
+        return unsafe { CGEventSourceFlagsState(HID_SYSTEM_STATE) } & MODIFIERS != 0;
+    }
+    #[allow(unreachable_code)]
+    false
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -107,9 +147,10 @@ fn enigo_paste() -> Result<(), PasteBlock> {
         PasteBlock::Failed
     })?;
     #[cfg(target_os = "windows")]
-    let (modifier, key) = (Key::Control, Key::Unicode('v'));
+    let (modifier, key) = (Key::Control, Key::V);
+    // kVK_ANSI_V. (A letter would be looked up in the layout, and a layout without it gave the key of A.)
     #[cfg(target_os = "macos")]
-    let (modifier, key) = (Key::Meta, Key::Unicode('v'));
+    let (modifier, key) = (Key::Meta, Key::Other(9));
     #[cfg(target_os = "linux")]
     let (modifier, key) = (Key::Shift, Key::Insert);
     let press = |enigo: &mut Enigo| -> enigo::InputResult<()> {
@@ -245,8 +286,30 @@ mod wayland {
         session: Session<RemoteDesktop>,
     }
 
-    /// The session, kept open while NexQ runs: one question from the desktop, then every paste is instant.
+    /// The session, kept open between dictations close together: every paste is then instant. The
+    /// desktop asks only once (the grant is kept), so reopening it later costs a moment, not a question.
     static LIVE: tokio::sync::Mutex<Option<Live>> = tokio::sync::Mutex::const_new(None);
+
+    /// An unused session is closed after this: GNOME shows a "being controlled" mark while one is open.
+    const KEEP_OPEN: Duration = Duration::from_secs(90);
+
+    /// Counts the uses of the session: a close planned before a newer use does nothing.
+    static USES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    /// The session was just used (or opened): it closes after [`KEEP_OPEN`] unless used again.
+    fn close_when_idle() {
+        let me = USES.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(KEEP_OPEN).await;
+            if USES.load(std::sync::atomic::Ordering::SeqCst) != me {
+                return;
+            }
+            if let Some(live) = LIVE.lock().await.take() {
+                let _ = live.session.close().await;
+                log::debug!("Voice: the paste session closed (unused)");
+            }
+        });
+    }
 
     /// The grant the desktop gave, so the next start of NexQ doesn't ask again.
     fn token_path() -> PathBuf {
@@ -267,10 +330,10 @@ mod wayland {
     /// Opens the session (asking the desktop the first time) unless one is open.
     pub async fn connect_session() -> Result<(), PortalError> {
         let mut live = LIVE.lock().await;
-        if live.is_some() {
-            return Ok(());
+        if live.is_none() {
+            *live = Some(open().await?);
         }
-        *live = Some(open().await?);
+        close_when_idle();
         Ok(())
     }
 
@@ -338,6 +401,7 @@ mod wayland {
             *live = Some(open().await?);
             press(live.as_ref().expect("opened above")).await.map_err(|e| PortalError::Failed(e.to_string()))?;
         }
+        close_when_idle();
         Ok(())
     }
 

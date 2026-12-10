@@ -315,20 +315,22 @@ async fn open(
         let mut deactivated = deactivated.fuse();
         let mut changed = changed.fuse();
         loop {
-            futures::select! {
-                d = deactivated.next() => match d {
-                    Some(d) if d.session_handle().as_str() == path => {
-                        if let Some(mode) = voice_mode(d.shortcut_id()) {
-                            crate::voice::key(&app, mode, crate::voice::keys::KeyEvent::Release);
-                        }
-                    }
-                    Some(_) => {}
-                    None => break,
-                },
+            // Presses first: both signals come over one connection in order, so when a release is
+            // ready its press already is, and hold-to-talk needs the press handled first.
+            futures::select_biased! {
                 a = activated.next() => match a {
                     Some(a) if a.session_handle().as_str() == path => {
                         let token = a.options().get("activation_token").and_then(|v| String::try_from(v.try_clone().ok()?).ok());
                         pressed(&app, a.shortcut_id(), token);
+                    }
+                    Some(_) => {}
+                    None => break,
+                },
+                d = deactivated.next() => match d {
+                    Some(d) if d.session_handle().as_str() == path => {
+                        if let Some(mode) = voice_mode(d.shortcut_id()) {
+                            crate::voice::input(&app, crate::voice::Input::Key(mode, crate::voice::keys::KeyEvent::Release));
+                        }
                     }
                     Some(_) => {}
                     None => break,
@@ -423,7 +425,7 @@ pub fn target_window(id: &str, focused: Option<&str>) -> &'static str {
 
 fn pressed(app: &AppHandle, id: &str, token: Option<String>) {
     if let Some(mode) = voice_mode(id) {
-        crate::voice::key(app, mode, crate::voice::keys::KeyEvent::Press);
+        crate::voice::input(app, crate::voice::Input::Key(mode, crate::voice::keys::KeyEvent::Press));
         return;
     }
     let focused = app.webview_windows().into_iter().find(|(_, w)| w.is_focused().unwrap_or(false)).map(|(label, _)| label);

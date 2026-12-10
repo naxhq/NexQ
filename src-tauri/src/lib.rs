@@ -9,6 +9,7 @@ mod linux_capture;
 mod portal_shortcuts;
 pub mod audio;
 pub mod calendar;
+mod global_keys;
 pub mod store_guard;
 pub mod commands;
 #[cfg(test)]
@@ -315,6 +316,9 @@ pub fn run() {
         .setup(move |app| {
             let setup_started = std::time::Instant::now();
             log_commands::start(app.handle());
+            // The threads that hold the system-wide keys and handle the voice keys' presses.
+            global_keys::init(app.handle());
+            voice::init(app.handle());
             // The proxy setting, before any connection is made.
             network_commands::init(app.handle());
             // The saved UI language, so the tray and Rust-made window titles and dialogs start in it.
@@ -1007,8 +1011,10 @@ pub fn run() {
             stealth_commands::get_stealth_support,
             global_shortcut_commands::get_portal_shortcuts,
             global_shortcut_commands::bind_portal_shortcuts,
+            global_shortcut_commands::hold_global_key,
+            global_shortcut_commands::release_global_key,
+            global_shortcut_commands::probe_global_key,
             voice_commands::set_voice_settings,
-            voice_commands::voice_key,
             voice_commands::voice_toggle,
             voice_commands::voice_cancel,
             voice_commands::get_voice_status,

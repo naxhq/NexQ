@@ -13,14 +13,15 @@
 
 pub mod ask;
 pub mod capture;
-mod escape;
 pub mod insert;
 pub mod keys;
 pub mod levels;
 pub mod named;
 pub mod windows;
 
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -128,7 +129,8 @@ pub enum VoiceStatus {
 
 struct Controller {
     settings: VoiceSettings,
-    gate: KeyGate,
+    /// Each key's own gate (dictation, question): a press of one is never the other's repeat.
+    gates: [KeyGate; 2],
     take: Option<(Mode, Take)>,
     /// Transcribing (or delivering) for this mode.
     busy: Option<Mode>,
@@ -137,6 +139,14 @@ struct Controller {
     status: VoiceStatus,
     /// The engine, got ready while the take is recorded.
     ready: Option<Ready>,
+    /// Stops the live model of the take being recorded or transcribed (a cancel mustn't wait for it).
+    live_stop: Option<Arc<AtomicBool>>,
+}
+
+impl Controller {
+    fn gate(&mut self, mode: Mode) -> &mut KeyGate {
+        &mut self.gates[mode as usize]
+    }
 }
 
 /// An engine got ready during a take: resolved, and loading or connecting.
@@ -153,12 +163,13 @@ fn with<T>(f: impl FnOnce(&mut Controller) -> T) -> T {
     let mut guard = CONTROLLER.lock().unwrap_or_else(|e| e.into_inner());
     let c = guard.get_or_insert_with(|| Controller {
         settings: VoiceSettings::default(),
-        gate: KeyGate::default(),
+        gates: Default::default(),
         take: None,
         busy: None,
         generation: 0,
         status: VoiceStatus::Idle,
         ready: None,
+        live_stop: None,
     });
     f(c)
 }
@@ -173,8 +184,104 @@ pub fn settings() -> VoiceSettings {
 
 fn set_status(app: &AppHandle, status: VoiceStatus) {
     with(|c| c.status = status.clone());
-    escape::want(app, matches!(status, VoiceStatus::Listening { .. } | VoiceStatus::Transcribing { .. }));
+    hold_escape(matches!(status, VoiceStatus::Listening { .. } | VoiceStatus::Transcribing { .. }));
     let _ = app.emit(STATUS_EVENT, &status);
+}
+
+/// Escape drops a take from whatever app has the focus: the key is taken from the other apps only
+/// while a take is recorded or transcribed. Where the desktop portal holds NexQ's keys (Wayland) it
+/// doesn't lend Escape; the pill's cancel button and the question window's own Escape do it there.
+fn hold_escape(held: bool) {
+    #[cfg(target_os = "linux")]
+    let held = held && crate::portal_shortcuts::status().state == crate::portal_shortcuts::PortalState::Off;
+    let escape = held.then(|| tauri_plugin_global_shortcut::Shortcut::new(None, tauri_plugin_global_shortcut::Code::Escape));
+    crate::global_keys::want(crate::global_keys::VOICE_CANCEL, escape);
+}
+
+/// What the person did to the voice features: a key, a click on the pill or the question
+/// window's mic, a cancel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Input {
+    /// A voice key went down or up (the global shortcut, or the desktop portal's).
+    Key(Mode, KeyEvent),
+    /// Start or stop listening (the pill, the question window's mic button).
+    Toggle(Mode),
+    /// Drop the take (Escape, the pill's cancel button, the question window).
+    Cancel,
+}
+
+/// What the controller's thread does: the person's inputs, and the controller's own steps that
+/// come back from elsewhere (a take's result, a notice's end, the time cap). It is the only
+/// place the voice state changes, so the status, the pill and Escape can't disagree.
+enum Job {
+    Input(Input, Instant),
+    /// The take of `generation` was turned into text and delivered (or failed): show `status`.
+    Finished { generation: u64, status: VoiceStatus, hold: Duration },
+    /// The notice shown after the take of `generation` has been up long enough.
+    NoticeOver(u64),
+    /// The take of `generation` reached the longest a take may last.
+    TooLong(u64),
+}
+
+static JOBS: OnceLock<Sender<Job>> = OnceLock::new();
+
+/// Starts the controller's thread. Once, at setup.
+pub fn init(app: &AppHandle) {
+    let (tx, rx) = channel::<Job>();
+    if JOBS.set(tx).is_err() {
+        return;
+    }
+    let app = app.clone();
+    let spawned = std::thread::Builder::new().name("nexq-voice".into()).spawn(move || {
+        while let Ok(job) = rx.recv() {
+            run(&app, job);
+        }
+    });
+    if let Err(e) = spawned {
+        log::error!("Voice: the controller's thread didn't start ({e})");
+    }
+}
+
+fn send(app: &AppHandle, job: Job) {
+    let unsent = match JOBS.get() {
+        Some(jobs) => jobs.send(job).err().map(|e| e.0),
+        None => Some(job),
+    };
+    // No thread (tests, or it couldn't start): done here.
+    if let Some(job) = unsent {
+        run(app, job);
+    }
+}
+
+/// Hands `input` to the controller's thread, in the order inputs come. Returns at once (the
+/// thread that hands over key presses must never wait: starting a take opens the microphone).
+pub fn input(app: &AppHandle, input: Input) {
+    send(app, Job::Input(input, Instant::now()));
+}
+
+fn run(app: &AppHandle, job: Job) {
+    match job {
+        Job::Input(Input::Key(mode, event), at) => key(app, mode, event, at),
+        Job::Input(Input::Toggle(mode), _) => toggle(app, mode),
+        Job::Input(Input::Cancel, _) => cancel(app),
+        Job::Finished { generation, status, hold } => {
+            if with(|c| c.generation == generation) {
+                finish_with(app, status, hold);
+            }
+        }
+        Job::NoticeOver(generation) => {
+            if with(|c| c.generation == generation && c.take.is_none() && c.busy.is_none()) {
+                set_status(app, VoiceStatus::Idle);
+                settle(app);
+            }
+        }
+        Job::TooLong(generation) => {
+            if with(|c| c.generation == generation && c.take.is_some()) {
+                log::info!("Voice: the take reached {} minutes and stops", capture::MAX_TAKE_SECS / 60);
+                stop(app);
+            }
+        }
+    }
 }
 
 fn enabled(settings: &VoiceSettings, mode: Mode) -> bool {
@@ -203,8 +310,8 @@ pub fn apply_settings(app: &AppHandle, settings: VoiceSettings) {
     }
 }
 
-/// A press or release of a voice key (the global shortcut, or the pill).
-pub fn key(app: &AppHandle, mode: Mode, event: KeyEvent) {
+/// A press or release of a voice key, `at` the time it happened.
+fn key(app: &AppHandle, mode: Mode, event: KeyEvent, at: Instant) {
     let decision = with(|c| {
         if !enabled(&c.settings, mode) {
             return Decision::Ignore;
@@ -214,7 +321,8 @@ pub fn key(app: &AppHandle, mode: Mode, event: KeyEvent) {
             (Some(_), _) | (_, Some(_)) => Activity::Busy,
             (None, None) => Activity::Idle,
         };
-        c.gate.decide(c.settings.trigger, event, activity, Instant::now())
+        let trigger = c.settings.trigger;
+        c.gate(mode).decide(trigger, event, activity, at)
     });
     match decision {
         Decision::Start => start(app, mode),
@@ -229,14 +337,14 @@ pub fn key(app: &AppHandle, mode: Mode, event: KeyEvent) {
 }
 
 /// The pill was clicked: like a press and release of the dictation key in tap mode.
-pub fn toggle(app: &AppHandle, mode: Mode) {
+fn toggle(app: &AppHandle, mode: Mode) {
     let listening = with(|c| c.take.as_ref().is_some_and(|(m, _)| *m == mode));
     if listening {
         stop(app);
     } else {
         let free = with(|c| c.take.is_none() && c.busy.is_none() && enabled(&c.settings, mode));
         if free {
-            with(|c| c.gate.reset());
+            with(|c| c.gate(mode).reset());
             start(app, mode);
         }
     }
@@ -278,18 +386,15 @@ fn start(app: &AppHandle, mode: Mode) {
                 tauri::async_runtime::spawn(insert::warm_up());
             }
             // The longest take: past it the take stops by itself.
-            let cap_app = app.clone();
+            let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(Duration::from_secs(capture::MAX_TAKE_SECS)).await;
-                if with(|c| c.generation == generation && c.take.is_some()) {
-                    log::info!("Voice: the take reached {} minutes and stops", capture::MAX_TAKE_SECS / 60);
-                    stop(&cap_app);
-                }
+                send(&app, Job::TooLong(generation));
             });
         }
         Err(e) => {
             log::warn!("Voice: the microphone didn't open: {e}");
-            with(|c| c.gate.reset());
+            with(|c| c.gate(mode).reset());
             finish_with(app, VoiceStatus::Error { mode, error: UserError::because("voice.micFailed", e) }, ACTION_NOTICE_FOR);
         }
     }
@@ -333,7 +438,10 @@ fn get_ready(app: &AppHandle, mode: Mode, generation: u64) {
             match crate::stt::ort_streaming::LiveClip::start(model_dir, &settings.language) {
                 Ok(clip) => with(|c| match &c.take {
                     // Dropped with the take when it is gone.
-                    Some((_, take)) if c.generation == generation => take.attach(clip),
+                    Some((_, take)) if c.generation == generation => {
+                        c.live_stop = Some(clip.stopper());
+                        take.attach(clip);
+                    }
                     _ => {}
                 }),
                 Err(e) => log::info!("Voice: the model couldn't take the audio live ({e}); it gets the whole take at the end"),
@@ -351,11 +459,10 @@ fn get_ready(app: &AppHandle, mode: Mode, generation: u64) {
 
 /// Stops the take and turns it into text (dictation) or a question (ask).
 fn stop(app: &AppHandle) {
-    let stopped_at = Instant::now();
     let Some((mode, take, generation, ready)) = with(|c| {
         let (mode, take) = c.take.take()?;
         c.busy = Some(mode);
-        c.gate.reset();
+        c.gate(mode).reset();
         let ready = c.ready.take().filter(|r| r.generation == c.generation);
         Some((mode, take, c.generation, ready))
     }) else {
@@ -381,40 +488,46 @@ fn stop(app: &AppHandle) {
         })
         .await
         .unwrap_or_else(|e| Err(UserError::internal(e)));
-        if with(|c| c.generation != generation) {
-            return; // cancelled meanwhile
+        // Cancelled meanwhile (a later take, if any, has a newer generation).
+        let current = || with(|c| c.generation == generation);
+        if !current() {
+            return;
         }
         let settings = self::settings();
-        match heard {
+        let (status, hold) = match heard {
             Ok(Some(text)) if !text.trim().is_empty() => match mode {
-                Mode::Dictate => deliver(&app, &text, settings.paste, stopped_at).await,
+                Mode::Dictate => deliver(&text, settings.paste, current).await,
                 Mode::Ask => match ask::ask(&app, &text, true, settings.ask_options.clone()) {
-                    Ok(_) => finish_with(&app, VoiceStatus::Idle, Duration::ZERO),
-                    Err(error) => finish_with(&app, VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR),
+                    Ok(_) => (VoiceStatus::Idle, Duration::ZERO),
+                    Err(error) => (VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR),
                 },
             },
-            Ok(_) => finish_with(&app, VoiceStatus::Nothing { mode }, NOTICE_FOR),
+            Ok(_) => (VoiceStatus::Nothing { mode }, NOTICE_FOR),
             Err(error) => {
                 log::warn!("Voice: transcription failed: {}", error.message);
-                finish_with(&app, VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR);
+                (VoiceStatus::Error { mode, error }, ACTION_NOTICE_FOR)
             }
-        }
+        };
+        send(&app, Job::Finished { generation, status, hold });
     });
 }
 
-async fn deliver(app: &AppHandle, text: &str, paste: bool, stopped_at: Instant) {
+/// Copies the dictated text and pastes it (once the dictation key is let go, and only if the take
+/// is still `current`: a cancel while it waited stops it). What the pill says next, and for how long.
+async fn deliver(text: &str, paste: bool, current: impl Fn() -> bool) -> (VoiceStatus, Duration) {
     let words = text.split_whitespace().count();
-    match insert::deliver(text, paste, stopped_at).await {
+    let key_down = || with(|c| c.gate(Mode::Dictate).is_down());
+    match insert::deliver(text, paste, key_down, current).await {
         Ok((delivered, block)) => {
             if let Some(b) = block {
                 log::info!("Voice: the text is on the clipboard; pasting it didn't work ({b:?})");
             }
             let hold = if block.is_some() { ACTION_NOTICE_FOR } else { NOTICE_FOR };
-            finish_with(app, VoiceStatus::Done { mode: Mode::Dictate, delivered, block, words }, hold);
+            (VoiceStatus::Done { mode: Mode::Dictate, delivered, block, words }, hold)
         }
         Err(e) => {
             log::warn!("Voice: the clipboard refused the text: {e}");
-            finish_with(app, VoiceStatus::Error { mode: Mode::Dictate, error: UserError::because("voice.clipboardFailed", e) }, ACTION_NOTICE_FOR);
+            (VoiceStatus::Error { mode: Mode::Dictate, error: UserError::because("voice.clipboardFailed", e) }, ACTION_NOTICE_FOR)
         }
     }
 }
@@ -424,6 +537,7 @@ async fn deliver(app: &AppHandle, text: &str, paste: bool, stopped_at: Instant) 
 fn finish_with(app: &AppHandle, status: VoiceStatus, hold: Duration) {
     let generation = with(|c| {
         c.busy = None;
+        c.live_stop = None;
         c.generation
     });
     let is_idle = status == VoiceStatus::Idle;
@@ -435,11 +549,7 @@ fn finish_with(app: &AppHandle, status: VoiceStatus, hold: Duration) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(hold).await;
-        let unchanged = with(|c| c.generation == generation && c.take.is_none() && c.busy.is_none());
-        if unchanged {
-            set_status(&app, VoiceStatus::Idle);
-            settle(&app);
-        }
+        send(&app, Job::NoticeOver(generation));
     });
 }
 
@@ -452,14 +562,18 @@ fn settle(app: &AppHandle) {
 }
 
 /// Drops the take being recorded (or the one being transcribed): nothing is typed or asked.
-pub fn cancel(app: &AppHandle) {
+fn cancel(app: &AppHandle) {
     let was = with(|c| {
         let was = c.take.as_ref().map(|(m, _)| *m).or(c.busy);
         c.take = None; // dropping the take stops its stream
         c.ready = None;
         c.busy = None;
         c.generation += 1;
-        c.gate.reset();
+        c.gates.iter_mut().for_each(KeyGate::reset);
+        // A live model still loading or decoding the take ends now, not when it is done.
+        if let Some(stop) = c.live_stop.take() {
+            stop.store(true, Ordering::SeqCst);
+        }
         was
     });
     if was.is_some() {

@@ -6,7 +6,7 @@
 use tauri::{command, AppHandle};
 
 use crate::user_error::UserError;
-use crate::voice::{self, ask, insert, keys::KeyEvent, windows, Mode, VoiceSettings, VoiceStatus};
+use crate::voice::{self, ask, insert, windows, Mode, VoiceSettings, VoiceStatus};
 
 /// Settings > Voice changed (and once at start, from the launcher).
 #[command]
@@ -14,22 +14,16 @@ pub async fn set_voice_settings(settings: VoiceSettings, app: AppHandle) {
     voice::apply_settings(&app, settings);
 }
 
-/// A voice key went down (`pressed`) or up: from the global-shortcut plugin in the launcher.
-#[command]
-pub async fn voice_key(mode: Mode, pressed: bool, app: AppHandle) {
-    voice::key(&app, mode, if pressed { KeyEvent::Press } else { KeyEvent::Release });
-}
-
 /// Start or stop listening (a click on the pill, the mic button of the question window).
 #[command]
 pub async fn voice_toggle(mode: Mode, app: AppHandle) {
-    voice::toggle(&app, mode);
+    voice::input(&app, voice::Input::Toggle(mode));
 }
 
 /// Drop the take being recorded or transcribed.
 #[command]
 pub async fn voice_cancel(app: AppHandle) {
-    voice::cancel(&app);
+    voice::input(&app, voice::Input::Cancel);
 }
 
 #[command]
@@ -45,7 +39,7 @@ pub async fn voice_pill_hit_area(area: windows::HitArea, app: AppHandle) {
 
 /// A typed question (or follow-up) from the question window. Returns its request id.
 #[command]
-pub fn voice_ask_send(text: String, app: AppHandle) -> Result<String, UserError> {
+pub async fn voice_ask_send(text: String, app: AppHandle) -> Result<String, UserError> {
     ask::ask(&app, &text, false, voice::settings().ask_options)
 }
 
@@ -70,7 +64,7 @@ pub async fn voice_ask_reset(app: AppHandle) {
 #[command]
 pub async fn voice_ask_close(app: AppHandle) {
     if matches!(voice::status(), VoiceStatus::Listening { mode: Mode::Ask } | VoiceStatus::Transcribing { mode: Mode::Ask }) {
-        voice::cancel(&app);
+        voice::input(&app, voice::Input::Cancel);
     }
     windows::close_ask(&app);
 }
@@ -81,7 +75,7 @@ pub async fn voice_insert_text(text: String, app: AppHandle) -> Result<insert::D
     windows::close_ask(&app);
     // The focus goes back to the previous window first.
     tokio::time::sleep(std::time::Duration::from_millis(220)).await;
-    insert::deliver(&text, true, std::time::Instant::now()).await.map(|(d, _)| d).map_err(|e| UserError::because("voice.clipboardFailed", e))
+    insert::deliver(&text, true, || false, || true).await.map(|(d, _)| d).map_err(|e| UserError::because("voice.clipboardFailed", e))
 }
 
 /// Whether NexQ can press the paste keys on this desktop, and how.

@@ -2076,11 +2076,6 @@ export async function setVoiceSettings(settings: VoiceSettings): Promise<void> {
   return invoke<void>("set_voice_settings", { settings });
 }
 
-/** A voice key went down (`pressed`) or up. */
-export async function voiceKey(mode: VoiceMode, pressed: boolean): Promise<void> {
-  return invoke<void>("voice_key", { mode, pressed });
-}
-
 /** Start or stop listening (the pill, the question window's mic button). */
 export async function voiceToggle(mode: VoiceMode): Promise<void> {
   return invoke<void>("voice_toggle", { mode });

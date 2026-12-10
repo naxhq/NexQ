@@ -41,9 +41,6 @@
       ]
     },
     "dialog:allow-save",
-    "global-shortcut:default",
-    "global-shortcut:allow-register",
-    "global-shortcut:allow-unregister",
     "notification:default",
     "os:default",
     "process:default",

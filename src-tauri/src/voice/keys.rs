@@ -100,6 +100,11 @@ impl KeyGate {
         }
     }
 
+    /// The key is down (pressed, its release not come yet).
+    pub fn is_down(&self) -> bool {
+        self.down
+    }
+
     /// The take ended another way (cancelled, the window closed, the time cap).
     pub fn reset(&mut self) {
         self.started_at = None;

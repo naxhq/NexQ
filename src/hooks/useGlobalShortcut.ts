@@ -1,16 +1,12 @@
 import { useEffect, useRef } from "react";
-import {
-  register,
-  unregister,
-} from "@tauri-apps/plugin-global-shortcut";
+import { holdGlobalKey, type HeldKey } from "../lib/globalKeys";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useDemoStore } from "../demo/demoStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
-import { isQuitPending, voiceKey } from "../lib/ipc";
+import { isQuitPending } from "../lib/ipc";
 import { useVoiceStore } from "../stores/voiceStore";
-import type { VoiceMode } from "../lib/types";
 import { runYourAction } from "../lib/autoAnswer";
 import { TOGGLE_SETTINGS_EVENT, isOverlayVisible, isWindowShown, meetingShortcutAction, showLauncherWindow, showMeetingOverlay, switchShortcutTarget } from "../lib/windows";
 import { endMeetingFromThisWindow } from "./useUpdater";
@@ -117,7 +113,7 @@ function sameAccelerator(a: string, b: string): boolean {
   return !!a && !!b && normalizeAccelerator(a) === normalizeAccelerator(b);
 }
 
-/** The key presses of a system-wide shortcut (a held key repeats Pressed). */
+/** A press of a system-wide shortcut (a held key repeats it). */
 type PressHandler = (key: string) => void;
 
 function pressStartEnd(): void {
@@ -151,48 +147,33 @@ function pressCapture(): void {
   captureScreenIntoAsk().catch(() => {});
 }
 
-/** The voice keys go to the backend, press and release (hold-to-talk); it decides what they mean. */
-function voiceKeyHandlers(mode: VoiceMode): { press: PressHandler; release: PressHandler } {
-  return {
-    press: () => voiceKey(mode, true).catch(() => {}),
-    release: () => voiceKey(mode, false).catch(() => {}),
-  };
-}
-const DICTATE_KEY = voiceKeyHandlers("dictate");
-const VOICE_ASK_KEY = voiceKeyHandlers("ask");
-
 /**
- * Holds one system-wide key while `active`. A changed key is registered at once and the old one given
- * back (unregister, then register). If the OS refuses the new key (another app has it) the person is told
- * once, with the name of the action, and the key stays free. Survives a restart because the key is saved.
+ * Holds one system-wide key while `active` (through the backend, src/lib/globalKeys.ts). A changed key
+ * replaces the old one. If the OS refuses the key (another app has it) the person is told once, with the
+ * name of the action, and the key stays free. Survives a restart because the key is saved. Without
+ * `onPress` the backend handles the presses itself (the voice keys: press and release, for hold-to-talk).
  */
-function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler, onRelease?: PressHandler): void {
+function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress?: PressHandler): void {
   useEffect(() => {
     if (!active || !key) return;
-    let registered = false;
+    let held: HeldKey | null = null;
     let cancelled = false;
-    (async () => {
-      try {
-        // A stale registration (hot reload, a second window) goes first.
-        await unregister(key).catch(() => {});
-        if (cancelled) return;
-        await register(key, (event) => {
-          if (event.state === "Pressed") onPress(key);
-          else if (event.state === "Released") onRelease?.(key);
-        });
-        registered = true;
-        // The meeting ended or the key changed while registering.
-        if (cancelled) unregister(key).catch(() => {});
-      } catch (err) {
+    const onKey = onPress && ((state: string) => state === "Pressed" && onPress(key));
+    holdGlobalKey(id, key, onKey)
+      .then((h) => {
+        held = h;
+        // The meeting ended or the key changed while it was being taken.
+        if (cancelled) h.release();
+      })
+      .catch((err) => {
         console.warn(`Failed to register shortcut ${key} (${id}):`, err);
         if (!cancelled) announceKeyTaken(id, key);
-      }
-    })();
+      });
     return () => {
       cancelled = true;
-      if (registered) unregister(key).catch(() => {});
+      held?.release();
     };
-  }, [id, key, active, onPress, onRelease]);
+  }, [id, key, active, onPress]);
 }
 
 export function useGlobalShortcut() {
@@ -294,12 +275,11 @@ export function useGlobalShortcut() {
   // that action's handler. It follows the key chosen in Settings > Hotkeys.
   useSystemKey("stealth", stealthShortcut, isLauncher && stealthKeySupported && !off.includes("stealth") && stealthFree, pressStealth);
 
-  // Voice: dictation and voice questions from any app. Held by the launcher (it lives as long as the app) while
-  // the feature is on in Settings > Voice; on Wayland the desktop portal holds them and the backend gets the presses.
-  useSystemKey("dictate", dictateKey, isLauncher && dictationOn && !off.includes("dictate") && dictateFree && pluginRegisters("dictate", portal), DICTATE_KEY.press, DICTATE_KEY.release);
-  useSystemKey("voiceAsk", voiceAskKey, isLauncher && voiceAskOn && !off.includes("voiceAsk") && voiceAskFree && pluginRegisters("voiceAsk", portal), VOICE_ASK_KEY.press, VOICE_ASK_KEY.release);
-
-  // Escape, to drop a take from any app, is held by the backend (src-tauri/src/voice/escape.rs).
+  // Voice: dictation and voice questions from any app, while the feature is on in Settings > Voice. Asked for by
+  // the launcher (it lives as long as the app); the backend gets the presses and releases (hold-to-talk) itself,
+  // as it does from the desktop portal on Wayland. It also holds Escape while a take runs, to drop it.
+  useSystemKey("dictate", dictateKey, isLauncher && dictationOn && !off.includes("dictate") && dictateFree && pluginRegisters("dictate", portal));
+  useSystemKey("voiceAsk", voiceAskKey, isLauncher && voiceAskOn && !off.includes("voiceAsk") && voiceAskFree && pluginRegisters("voiceAsk", portal));
 
   // Assist from any app (Space only works while the overlay has focus). Held only during a meeting, by the
   // overlay window, so the key combination stays free for other apps the rest of the time.

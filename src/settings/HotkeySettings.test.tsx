@@ -14,11 +14,8 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string) => (command === "get_portal_shortcuts" ? portal.status : null) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {}, emit: async () => {} }));
-vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
-  register: async (key: string) => {
-    if (key === osRefuses.key) throw new Error("already registered");
-  },
-  unregister: async () => {},
+vi.mock("../lib/globalKeys", () => ({
+  osAcceptsKey: async (key: string) => key !== osRefuses.key,
 }));
 
 const WINDOWS_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";

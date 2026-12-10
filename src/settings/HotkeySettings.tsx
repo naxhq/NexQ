@@ -6,7 +6,7 @@ import { providerReadsImages } from "../lib/imageAttachments";
 import { useT } from "../i18n";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
-import { osAcceptsKey } from "../lib/globalKeyProbe";
+import { osAcceptsKey } from "../lib/globalKeys";
 import { portalIdFor, triggerOf, usePortalShortcuts, type PortalActionId } from "../lib/portalShortcuts";
 import { useVoiceStore } from "../stores/voiceStore";
 import {

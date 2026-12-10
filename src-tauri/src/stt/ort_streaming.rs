@@ -370,10 +370,6 @@ impl ClipText {
     }
 }
 
-/// A clip transcribed while it is still being recorded (dictation): the model loads while the
-/// person starts speaking, the audio is decoded as it comes, and when the clip ends only its
-/// last moment is left to decode. The model is in memory only for the clip's life: it goes
-/// when the clip finishes or is dropped.
 /// Live clips whose thread hasn't ended (loading, decoding, or winding down after a drop).
 static LIVE_THREADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -386,6 +382,10 @@ impl Drop for LiveThread {
     }
 }
 
+/// A clip transcribed while it is still being recorded (dictation): the model loads while the
+/// person starts speaking, the audio is decoded as it comes, and when the clip ends only its
+/// last moment is left to decode. The model is in memory only for the clip's life: it goes
+/// when the clip finishes or is dropped.
 pub struct LiveClip {
     audio_tx: Option<std::sync::mpsc::Sender<AudioMessage>>,
     result_rx: mpsc::Receiver<TranscriptResult>,
@@ -426,6 +426,11 @@ impl LiveClip {
         Ok(LiveClip { audio_tx: Some(audio_tx), result_rx, stop_flag, thread: Some(thread), probe, text: ClipText::default(), _session: session })
     }
 
+    /// Setting it makes the model's thread end as soon as it can (even while the clip finishes).
+    pub fn stopper(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.stop_flag)
+    }
+
     /// More of the clip (16 kHz mono). Also takes in what the engine has written so far.
     pub fn push(&mut self, samples: &[i16]) {
         if samples.is_empty() {
@@ -443,19 +448,19 @@ impl LiveClip {
         }
     }
 
-    /// The clip is over: decodes what is left and gives the text (blocking). The model is freed.
+    /// The clip is over: decodes what is left and gives the text (blocking: not on an async
+    /// runtime's thread). The model is freed.
     pub fn finish(mut self) -> Result<String, String> {
         if let Some(tx) = self.audio_tx.take() {
             let _ = tx.send(AudioMessage::Stop);
         }
         let Some(thread) = self.thread.take() else { return Err("the model already stopped".into()) };
-        // The engine waits when its results aren't read: keep reading until it is done.
-        while !thread.is_finished() {
-            self.drain();
-            std::thread::sleep(std::time::Duration::from_millis(4));
+        // Every result, as it comes, until the thread ends and closes the channel (the engine waits
+        // when its results aren't read).
+        while let Some(result) = self.result_rx.blocking_recv() {
+            self.text.take(&result);
         }
         let _ = thread.join();
-        self.drain();
         if self.probe.loaded_at().is_none() {
             return Err(self.probe.error().unwrap_or_else(|| "The model could not be loaded".to_string()));
         }
