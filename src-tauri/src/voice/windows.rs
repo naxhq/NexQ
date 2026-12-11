@@ -317,9 +317,7 @@ fn is_window_visible(window: &WebviewWindow) -> bool {
     {
         use windows::Win32::Foundation::HWND;
         use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
-        return window
-            .hwnd()
-            .is_ok_and(|h| unsafe { IsWindowVisible(HWND(h.0 as *mut _)) }.as_bool());
+        window.hwnd().is_ok_and(|h| unsafe { IsWindowVisible(HWND(h.0 as *mut _)) }.as_bool())
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -448,7 +446,6 @@ fn hide_without_focus(window: &WebviewWindow) {
                 let _ = ShowWindow(HWND(hwnd.0 as *mut _), SW_HIDE);
             }
         }
-        return;
     }
     #[cfg(not(target_os = "windows"))]
     {
