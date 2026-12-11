@@ -12,9 +12,14 @@ vi.mock("../lib/ipc", () => ipc);
 
 let pushStatus: (s: VoiceStatus) => void = () => {};
 let pointerLeft: () => void = () => {};
+let pointerEntered: () => void = () => {};
 vi.mock("../lib/events", () => ({
   onVoicePillPointerLeft: vi.fn(async (handler: () => void) => {
     pointerLeft = handler;
+    return () => {};
+  }),
+  onVoicePillPointerEntered: vi.fn(async (handler: () => void) => {
+    pointerEntered = handler;
     return () => {};
   }),
   onVoiceStatus: vi.fn(async (handler: (s: VoiceStatus) => void) => {
@@ -110,6 +115,15 @@ describe("the dictation pill", () => {
     expect(screen.queryByText("Dictate")).not.toBeInTheDocument();
     fireEvent.mouseMove(button);
     expect(screen.getByText("Dictate")).toBeInTheDocument();
+  });
+
+  it("opens when the window says the pointer came on, though the page saw no move (macOS)", async () => {
+    await show();
+    expect(screen.queryByText("Dictate")).not.toBeInTheDocument();
+    act(() => pointerEntered());
+    expect(screen.getByText("Dictate")).toBeInTheDocument();
+    act(() => pointerLeft());
+    expect(screen.queryByText("Dictate")).not.toBeInTheDocument();
   });
 
   it("ignores a queued duplicate mousemove at the same point right after pointer-left", async () => {

@@ -275,6 +275,8 @@ fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .always_on_top(true)
         .skip_taskbar(true)
         .focused(false)
+        // macOS: the first click on the card goes to its buttons, rather than only to the window.
+        .accept_first_mouse(true)
         .visible(false)
         .build()
 }
@@ -312,7 +314,7 @@ fn show_prompt(app: &AppHandle) -> tauri::Result<()> {
             crate::voice::windows::HitArea { x: 0.0, y: 0.0, width: PROMPT_WIDTH, height: PROMPT_HEIGHT },
         );
         #[cfg(not(target_os = "linux"))]
-        crate::voice::windows::watch_window_hit_area(app.clone(), PROMPT_WINDOW, None);
+        crate::voice::windows::watch_window_hit_area(app.clone(), PROMPT_WINDOW, Default::default());
     }
     Ok(())
 }

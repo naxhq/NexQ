@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ClipboardCheck, Mic, MicOff, TriangleAlert, X } from "lucide-react";
 import { getVoiceStatus, setVoicePillHitArea, voiceCancel, voiceToggle } from "../lib/ipc";
-import { onVoicePillPointerLeft, onVoiceStatus } from "../lib/events";
+import { onVoicePillPointerEntered, onVoicePillPointerLeft, onVoiceStatus } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { isLinuxPlatform, isMacPlatform } from "../lib/shortcutLabel";
 import { cn } from "../lib/utils";
@@ -63,12 +63,22 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
     onVoicePillPointerLeft(clearHover)
       .then((fn) => (gone ? fn() : (stopLeft = fn)))
       .catch(() => {});
+    // On macOS the pill never takes the focus, so its page gets no pointer moves: the window says
+    // when the pointer comes on.
+    let stopEntered: (() => void) | undefined;
+    onVoicePillPointerEntered(() => {
+      lastMoveRef.current = null;
+      setHover(true);
+    })
+      .then((fn) => (gone ? fn() : (stopEntered = fn)))
+      .catch(() => {});
     window.addEventListener("blur", clearHover);
     document.addEventListener("mouseleave", clearHover);
     return () => {
       gone = true;
       stop?.();
       stopLeft?.();
+      stopEntered?.();
       window.removeEventListener("blur", clearHover);
       document.removeEventListener("mouseleave", clearHover);
     };

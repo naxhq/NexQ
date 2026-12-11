@@ -704,3 +704,8 @@ export function onVoiceAskWorkspace(handler: (workspaceId: string) => void): Pro
 export function onVoicePillPointerLeft(handler: () => void): Promise<UnlistenFn> {
   return listen<void>("voice_pill_pointer_left", () => handler());
 }
+
+/** The pointer came onto the dictation pill (said by the window: on macOS the page gets no pointer moves). */
+export function onVoicePillPointerEntered(handler: () => void): Promise<UnlistenFn> {
+  return listen<void>("voice_pill_pointer_entered", () => handler());
+}

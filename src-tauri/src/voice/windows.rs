@@ -351,6 +351,9 @@ pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .skip_taskbar(true)
         .focused(false)
         .focusable(false)
+        // macOS: the first click on a window that never takes the focus goes to the page, rather
+        // than only bringing the pointer to it (the pill otherwise needed two clicks).
+        .accept_first_mouse(true)
         .visible(false)
         .build()?;
     #[cfg(target_os = "macos")]
@@ -374,7 +377,7 @@ pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     // Until the page says where the pill is, only its middle takes clicks.
     set_hit_area(app, HitArea { x: PILL_W / 2.0 - 20.0, y: PILL_H - 52.0, width: 40.0, height: 40.0 });
     #[cfg(not(target_os = "linux"))]
-    watch_window_hit_area(app.clone(), PILL, Some(POINTER_LEFT_EVENT));
+    watch_window_hit_area(app.clone(), PILL, PointerEvents { entered: Some(POINTER_ENTERED_EVENT), left: Some(POINTER_LEFT_EVENT) });
     Ok(window)
 }
 
@@ -500,6 +503,18 @@ pub(crate) fn clear_window_hit_area(label: &'static str) {
 
 /// The pointer left the part of the pill that takes clicks (the page shrinks the pill back).
 pub const POINTER_LEFT_EVENT: &str = "voice_pill_pointer_left";
+/// The pointer came onto the pill's interactive region, told to the page: a window that never
+/// takes the focus gets no pointer moves in its webview on macOS, so the page can't see it come.
+#[cfg(not(target_os = "linux"))]
+pub const POINTER_ENTERED_EVENT: &str = "voice_pill_pointer_entered";
+
+/// What a pointer watcher tells its window when the pointer comes onto or leaves its region.
+#[cfg(not(target_os = "linux"))]
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PointerEvents {
+    pub entered: Option<&'static str>,
+    pub left: Option<&'static str>,
+}
 
 /// The page can't always tell the pointer left: a quick move takes it off the input shape in one
 /// step, and on Wayland the leave carries no position, so the web view's last one (on the pill)
@@ -564,13 +579,13 @@ fn watcher_active(label: &'static str, id: u64) -> bool {
 #[cfg(target_os = "macos")]
 enum PollResult {
     Hidden,
-    State { ignoring: bool, near: bool, left: bool },
+    State { ignoring: bool, near: bool, left: bool, entered: bool },
 }
 
 /// Windows and macOS have no input shape for a webview window: a floating window lets clicks through
 /// while the pointer is outside its interactive region.
 #[cfg(target_os = "windows")]
-pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, leave_event: Option<&'static str>) {
+pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, events: PointerEvents) {
     use std::time::Duration;
     use windows::Win32::Foundation::{HWND, POINT, RECT};
     use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -641,10 +656,9 @@ pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, leave_e
             let want_ignore = !inside;
             if ignoring != Some(want_ignore) {
                 set_click_through(hwnd, want_ignore);
-                if ignoring == Some(false) && want_ignore {
-                    if let Some(ev) = leave_event {
-                        let _ = app.emit_to(label, ev, ());
-                    }
+                let event = if want_ignore { events.left.filter(|_| ignoring == Some(false)) } else { events.entered };
+                if let Some(ev) = event {
+                    let _ = app.emit_to(label, ev, ());
                 }
                 ignoring = Some(want_ignore);
             }
@@ -660,7 +674,7 @@ pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, leave_e
 /// macOS pointer watcher using native Cocoa logical coordinates (`[NSEvent mouseLocation]` and
 /// `[nsWindow frame]`), avoiding `tao`'s mixed-DPI coordinate mismatch and stale frame cache.
 #[cfg(target_os = "macos")]
-pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, leave_event: Option<&'static str>) {
+pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, events: PointerEvents) {
     use std::sync::mpsc;
     use std::time::Duration;
     use objc2::encode::{Encode, Encoding, RefEncode};
@@ -749,7 +763,12 @@ pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, leave_e
                             if prev != Some(want_ignore) {
                                 let _: () = unsafe { msg_send![ns_window, setIgnoresMouseEvents: Bool::new(want_ignore)] };
                             }
-                            Some(PollResult::State { ignoring: want_ignore, near: hit.distance(x, y) < NEAR, left: prev == Some(false) && want_ignore })
+                            Some(PollResult::State {
+                                ignoring: want_ignore,
+                                near: hit.distance(x, y) < NEAR,
+                                left: prev == Some(false) && want_ignore,
+                                entered: prev != Some(false) && !want_ignore,
+                            })
                         })();
                         let _ = tx.send(res);
                     });
@@ -767,12 +786,11 @@ pub(crate) fn watch_window_hit_area(app: AppHandle, label: &'static str, leave_e
                     ignoring = None;
                     std::thread::sleep(Duration::from_millis(250));
                 }
-                PollResult::State { ignoring: next, near, left } => {
+                PollResult::State { ignoring: next, near, left, entered } => {
                     ignoring = Some(next);
-                    if left {
-                        if let Some(ev) = leave_event {
-                            let _ = app.emit_to(label, ev, ());
-                        }
+                    let event = if left { events.left } else if entered { events.entered } else { None };
+                    if let Some(ev) = event {
+                        let _ = app.emit_to(label, ev, ());
                     }
                     std::thread::sleep(Duration::from_millis(if near { 33 } else { 100 }));
                 }
