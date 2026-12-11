@@ -148,9 +148,11 @@ fn enigo_paste() -> Result<(), PasteBlock> {
     })?;
     #[cfg(target_os = "windows")]
     let (modifier, key) = (Key::Control, Key::V);
-    // kVK_ANSI_V. (A letter would be looked up in the layout, and a layout without it gave the key of A.)
+    // The key that types "v" with ⌘ on this layout, by its code: a letter would be looked up by
+    // enigo, and a layout without it gave the key of A. Where V is on a US keyboard is not enough:
+    // on Dvorak that key types "." and ⌘. cancels.
     #[cfg(target_os = "macos")]
-    let (modifier, key) = (Key::Meta, Key::Other(9));
+    let (modifier, key) = (Key::Meta, Key::Other(u32::from(crate::keyboard_layout::paste_key_code())));
     #[cfg(target_os = "linux")]
     let (modifier, key) = (Key::Shift, Key::Insert);
     let press = |enigo: &mut Enigo| -> enigo::InputResult<()> {

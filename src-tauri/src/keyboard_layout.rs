@@ -82,8 +82,44 @@ mod mac {
         ) -> i32;
     }
 
+    #[allow(non_upper_case_globals)]
+    extern "C" {
+        static _dispatch_main_q: c_void;
+        fn dispatch_sync_f(queue: *const c_void, context: *mut c_void, work: extern "C" fn(*mut c_void));
+        fn pthread_main_np() -> i32;
+    }
+
     const K_UC_KEY_ACTION_DISPLAY: u16 = 3;
     const K_UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK: u32 = 1;
+    /// cmdKey >> 8: the Command key held, as UCKeyTranslate takes modifiers.
+    const COMMAND_HELD: u32 = 1;
+    /// kVK_ANSI_V: where V is on a US keyboard.
+    const ANSI_V: u16 = 0x09;
+
+    /// Runs `f` on the main thread and waits for it (macOS asks for the layout there). From a
+    /// thread the main thread never waits on, such as a blocking worker.
+    pub fn on_main<F: FnOnce() -> T + Send, T: Send>(f: F) -> T {
+        // SAFETY: pthread_main_np only reads the current thread.
+        if unsafe { pthread_main_np() } != 0 {
+            return f();
+        }
+        struct Job<F, T> {
+            f: Option<F>,
+            out: Option<T>,
+        }
+        extern "C" fn run<F: FnOnce() -> T, T>(context: *mut c_void) {
+            // SAFETY: `context` is the Job below, alive until dispatch_sync_f returns.
+            let job = unsafe { &mut *(context as *mut Job<F, T>) };
+            if let Some(f) = job.f.take() {
+                job.out = Some(f());
+            }
+        }
+        let mut job: Job<F, T> = Job { f: Some(f), out: None };
+        // SAFETY: dispatch_sync_f returns only once `run` has finished with `job`.
+        unsafe { dispatch_sync_f(&_dispatch_main_q, &mut job as *mut Job<F, T> as *mut c_void, run::<F, T>) };
+        job.out.expect("the main queue ran the job")
+    }
+
     /// The layout data of the current layout, or of the last Latin one when the current input
     /// source has none (an input method such as Pinyin: its keys are then those of that layout).
     fn layout_data() -> Option<CFData> {
@@ -143,6 +179,18 @@ mod mac {
         Some(c.to_uppercase().collect())
     }
 
+    /// The key that pastes with Command on this layout: the one that types "v" while Command is
+    /// held (a "Dvorak - QWERTY ⌘" layout turns to QWERTY then), else where V is on a US keyboard.
+    /// On the main thread.
+    pub fn paste_key() -> u16 {
+        let Some(layout) = layout_data() else { return ANSI_V };
+        let types_v = |code: u16| typed(&layout, code, COMMAND_HELD).is_some_and(|t| t.eq_ignore_ascii_case("v"));
+        if types_v(ANSI_V) {
+            return ANSI_V;
+        }
+        (0..128).find(|code| types_v(*code)).unwrap_or(ANSI_V)
+    }
+
     /// Each key's US spelling with what this layout prints on it (only those that differ).
     pub fn read() -> super::HashMap<String, String> {
         let Some(layout) = layout_data() else { return Default::default() };
@@ -151,6 +199,13 @@ mod mac {
             .filter_map(|(us, code)| printed(&layout, *code).filter(|p| p != us).map(|p| (us.to_string(), p)))
             .collect()
     }
+}
+
+/// The virtual key code that pastes with Command on the active layout (V on a US keyboard).
+/// Waits for the main thread: call it from a blocking worker, never from the main thread's queue.
+#[cfg(target_os = "macos")]
+pub fn paste_key_code() -> u16 {
+    mac::on_main(mac::paste_key)
 }
 
 /// The keys the active layout prints differently from a US keyboard: `{ "A": "Q", "/": "=" }`.
