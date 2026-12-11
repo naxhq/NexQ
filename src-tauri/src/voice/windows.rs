@@ -358,6 +358,8 @@ pub fn show_pill(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .build()?;
     #[cfg(target_os = "macos")]
     crate::commands::stealth_commands::float_over_full_screen(&window.as_ref().window());
+    #[cfg(target_os = "macos")]
+    make_non_activating(&window);
     #[cfg(target_os = "linux")]
     enforce_pill_size_and_place(app, &window);
     if !kde_wayland() {
@@ -461,6 +463,77 @@ fn show_without_focus(window: &WebviewWindow) -> tauri::Result<()> {
     }
     #[allow(unreachable_code)]
     window.show()
+}
+
+/// Makes the pill a non-activating panel: a click on it neither activates NexQ nor brings any of
+/// its windows to the front, so the app being dictated into keeps the focus (and gets the paste).
+#[cfg(target_os = "macos")]
+fn make_non_activating(window: &WebviewWindow) {
+    let target = window.clone();
+    // AppKit must only be touched from the main thread.
+    let queued = window.run_on_main_thread(move || match target.ns_window() {
+        // SAFETY: `ptr` is the live NSWindow backing this window, on the main thread.
+        Ok(ptr) if !ptr.is_null() => unsafe { macos_panel::make_non_activating(ptr) },
+        Ok(_) => log::warn!("Voice: the pill has no NSWindow; a click on it will activate NexQ"),
+        Err(e) => log::warn!("Voice: the pill has no NSWindow ({e}); a click on it will activate NexQ"),
+    });
+    if let Err(e) = queued {
+        log::warn!("Voice: couldn't reach the main thread to make the pill non-activating: {e}");
+    }
+}
+
+/// An NSPanel that never becomes key or main, set as the pill window's class: only a panel can be
+/// non-activating, and AppKit makes a window one after it is created by changing its class.
+#[cfg(target_os = "macos")]
+mod macos_panel {
+    use std::sync::OnceLock;
+
+    use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
+    use objc2::{msg_send, sel};
+
+    /// NSWindowStyleMaskNonactivatingPanel.
+    const NON_ACTIVATING_PANEL: usize = 1 << 7;
+
+    extern "C-unwind" fn no(_: &AnyObject, _: Sel) -> Bool {
+        Bool::NO
+    }
+
+    fn panel_class() -> Option<&'static AnyClass> {
+        static CLASS: OnceLock<Option<&'static AnyClass>> = OnceLock::new();
+        *CLASS.get_or_init(|| {
+            let mut builder = ClassBuilder::new(c"NexQNonActivatingPanel", AnyClass::get(c"NSPanel")?)?;
+            // SAFETY: both selectors take no argument and return BOOL.
+            unsafe {
+                builder.add_method(sel!(canBecomeKeyWindow), no as extern "C-unwind" fn(_, _) -> _);
+                builder.add_method(sel!(canBecomeMainWindow), no as extern "C-unwind" fn(_, _) -> _);
+            }
+            Some(builder.register())
+        })
+    }
+
+    /// # Safety
+    /// `ns_window` must point to a live NSWindow, on the main thread.
+    pub unsafe fn make_non_activating(ns_window: *mut std::ffi::c_void) {
+        let window = ns_window as *mut AnyObject;
+        let Some(panel) = panel_class() else {
+            log::warn!("Voice: no NSPanel class; a click on the pill will activate NexQ");
+            return;
+        };
+        let current = (*window).class();
+        if current != panel {
+            // The object was allocated for its own class: the panel class must not need more room.
+            if panel.instance_size() > current.instance_size() {
+                log::warn!("Voice: the pill's window class can't become a panel; a click on it will activate NexQ");
+                return;
+            }
+            objc2::ffi::object_setClass(window, panel);
+        }
+        let window: &AnyObject = &*window;
+        let mask: usize = msg_send![window, styleMask];
+        let _: () = msg_send![window, setStyleMask: mask | NON_ACTIVATING_PANEL];
+        // A panel hides when its app is not the active one, and NexQ rarely is while dictating.
+        let _: () = msg_send![window, setHidesOnDeactivate: false];
+    }
 }
 
 /// The pill's drawn shape changed: only that part takes clicks.
