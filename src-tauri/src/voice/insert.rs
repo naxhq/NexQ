@@ -212,31 +212,35 @@ pub struct PasteSupport {
     pub granted: bool,
     /// macOS: the Accessibility permission is missing.
     pub needs_accessibility: bool,
+    /// GNOME on Wayland: compositor controls floating window placement and always-on-top stacking.
+    pub gnome_wayland: bool,
 }
 
 pub async fn support() -> PasteSupport {
     #[cfg(target_os = "macos")]
     {
-        return PasteSupport { method: "native".into(), granted: true, needs_accessibility: !macos_trusted() };
+        return PasteSupport { method: "native".into(), granted: true, needs_accessibility: !macos_trusted(), gnome_wayland: false };
     }
     #[cfg(target_os = "windows")]
     {
-        return PasteSupport { method: "native".into(), granted: true, needs_accessibility: false };
+        return PasteSupport { method: "native".into(), granted: true, needs_accessibility: false, gnome_wayland: false };
     }
     #[cfg(target_os = "linux")]
     {
         use crate::linux_capture::{desktop, Desktop};
-        if desktop() == Desktop::X11 {
-            return PasteSupport { method: "native".into(), granted: true, needs_accessibility: false };
+        let d = desktop();
+        let gnome_wayland = d == Desktop::Gnome;
+        if d == Desktop::X11 {
+            return PasteSupport { method: "native".into(), granted: true, needs_accessibility: false, gnome_wayland: false };
         }
         if wayland::portal_available().await {
-            return PasteSupport { method: "portal".into(), granted: wayland::has_grant(), needs_accessibility: false };
+            return PasteSupport { method: "portal".into(), granted: wayland::has_grant(), needs_accessibility: false, gnome_wayland };
         }
         let tool = tokio::task::spawn_blocking(wayland::tool_installed).await.unwrap_or(false);
-        return PasteSupport { method: if tool { "tool" } else { "none" }.into(), granted: tool, needs_accessibility: false };
+        return PasteSupport { method: if tool { "tool" } else { "none" }.into(), granted: tool, needs_accessibility: false, gnome_wayland };
     }
     #[allow(unreachable_code)]
-    PasteSupport { method: "none".into(), granted: false, needs_accessibility: false }
+    PasteSupport { method: "none".into(), granted: false, needs_accessibility: false, gnome_wayland: false }
 }
 
 /// Ask the desktop for the paste permission now (Settings' "Set up" button), so the first

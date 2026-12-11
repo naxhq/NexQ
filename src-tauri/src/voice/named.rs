@@ -26,6 +26,18 @@ const BEFORE: &[&str] = &[
 /// Words that may follow the name before the question: "Acme project, …", "projet Acme : …".
 const AFTER: &[&str] = &["project", "workspace", "projet", "projekt", "proyecto", "projeto", "проект", "проекте"];
 
+/// Fillers that say a name comes next ("in Acme", "dans le projet …"), so a short name heard a
+/// letter off may still be it. Articles and small talk ("the", "on", "so") don't: "The best way…"
+/// is not a workspace called Test.
+const INTRODUCE: &[&str] = &[
+    "in", "about", "regarding", "project", "workspace", "dans", "chez", "concernant", "projet", "espace", "travail", "im", "projekt",
+    "arbeitsbereich", "proyecto", "projeto", "в", "во", "про", "проект", "проекте", "проекту",
+];
+
+/// The built-in workspace: its name is an everyday word ("in general, …"), so it is picked only
+/// when the question says it is a workspace ("in the General workspace, …").
+const GENERAL_ID: &str = crate::workspace::types::GENERAL_ID;
+
 /// Fillers looked through before the name, at most.
 const MAX_BEFORE: usize = 4;
 
@@ -45,7 +57,9 @@ fn words(text: &str) -> Vec<Word> {
     let mut out = Vec::new();
     let mut start = None;
     for (i, c) in text.char_indices().chain(std::iter::once((text.len(), ' '))) {
-        match (c.is_alphanumeric(), start) {
+        // A combining mark (an accent typed apart, "u\u{308}") belongs to its letter's word.
+        let in_word = c.is_alphanumeric() || (start.is_some() && unicode_normalization::char::is_combining_mark(c));
+        match (in_word, start) {
             (true, None) => start = Some(i),
             (false, Some(s)) => {
                 out.push(Word { text: fold(&text[s..i]), start: s });
@@ -75,25 +89,27 @@ fn distance(a: &str, b: &str) -> usize {
 }
 
 /// The letters a name may be off by when heard: none for short names, where one letter makes
-/// another word, unless a filler word said a name comes ("in next q" for NexQ).
+/// another word ("Notes" and "noted"), unless a word said a name comes ("in next q" for NexQ).
 fn slack(name: &str, introduced: bool) -> usize {
     match name.chars().count() {
         0..=3 => 0,
-        4 => usize::from(introduced),
-        5..=8 => 1,
+        4..=5 => usize::from(introduced),
+        6..=8 => 1,
         _ => 2,
     }
 }
 
 /// How many words from `from` say `name` (folded, without spaces), and how far off they are.
 fn says(words: &[Word], from: usize, name: &str) -> Option<(usize, usize)> {
-    let slack = slack(name, from > 0);
+    let introduced = from > 0 && INTRODUCE.contains(&words[from - 1].text.as_str());
+    let slack = slack(name, introduced);
     let mut heard = String::new();
     let mut best: Option<(usize, usize)> = None;
     for (n, word) in words[from..].iter().enumerate() {
         heard.push_str(&word.text);
         let off = distance(&heard, name);
-        if off <= slack && best.is_none_or(|(_, b)| off < b) {
+        // Equally close, the more words heard the better: "next q" is all of NexQ.
+        if off <= slack && best.is_none_or(|(_, b)| off <= b) {
             best = Some((n + 1, off));
         }
         if heard.chars().count() > name.chars().count() + 2 {
@@ -119,8 +135,15 @@ pub fn split<'a>(question: &str, workspaces: &'a [(String, String)]) -> Option<(
                 continue;
             }
             let Some((len, off)) = says(&words, before, &name) else { continue };
-            // The closest name wins; then the one heard after the fewest fillers.
-            if best.is_none_or(|(b, _, o, _)| off < o || (off == o && before < b)) {
+            if id == GENERAL_ID {
+                let said_workspace = |i: usize| words.get(i).is_some_and(|w| AFTER.contains(&w.text.as_str()));
+                if !(before > 0 && said_workspace(before - 1)) && !said_workspace(before + len) {
+                    continue;
+                }
+            }
+            // The closest name wins; then the one heard after the fewest fillers; then the longest
+            // ("Acme Mobile" over "Acme").
+            if best.is_none_or(|(b, l, o, _)| off < o || (off == o && (before < b || (before == b && len > l)))) {
                 best = Some((before, len, off, id.as_str()));
             }
         }
@@ -146,7 +169,7 @@ mod tests {
     use super::*;
 
     fn spaces() -> Vec<(String, String)> {
-        [("1", "Acme"), ("2", "NexQ"), ("3", "La Poste"), ("4", "Projet Hélios"), ("5", "Berlin office")].iter().map(|(i, n)| (i.to_string(), n.to_string())).collect()
+        [("1", "Acme"), ("2", "NexQ"), ("3", "La Poste"), ("4", "Projet Hélios"), ("5", "Berlin office"), (GENERAL_ID, "General"), ("6", "Test"), ("7", "Notes"), ("8", "Home"), ("9", "Acme Mobile")].iter().map(|(i, n)| (i.to_string(), n.to_string())).collect()
     }
 
     fn picked(q: &str) -> Option<(String, String)> {
@@ -179,5 +202,32 @@ mod tests {
         assert_eq!(picked("Nexus pricing?"), None);
         assert_eq!(picked("In Acme"), None, "only a name: there is no question");
         assert_eq!(picked(""), None);
+    }
+
+    #[test]
+    fn everyday_words_are_not_taken_for_a_short_name() {
+        assert_eq!(picked("The best way to start?"), None);
+        assert_eq!(picked("On some days, what changes?"), None);
+        assert_eq!(picked("Noted, what comes next?"), None);
+        assert_eq!(picked("In general, how does this work?"), None);
+        assert_eq!(picked("General question: what is RAG?"), None);
+    }
+
+    #[test]
+    fn the_general_workspace_is_picked_when_called_a_workspace() {
+        assert_eq!(picked("In the General workspace, what's new?"), Some((GENERAL_ID.into(), "What's new?".into())));
+        assert_eq!(picked("workspace general: what's new?").map(|p| p.0), Some(GENERAL_ID.into()));
+    }
+
+    #[test]
+    fn the_longer_of_two_names_that_start_alike_wins() {
+        assert_eq!(picked("In Acme Mobile, what shipped?"), Some(("9".into(), "What shipped?".into())));
+        assert_eq!(picked("In Acme, what shipped?"), Some(("1".into(), "What shipped?".into())));
+    }
+
+    #[test]
+    fn an_accent_typed_apart_stays_in_its_word() {
+        assert_eq!(picked("Im Projekt Acme: wer ist zu\u{0308}ständig?"), Some(("1".into(), "Wer ist zu\u{0308}ständig?".into())));
+        assert_eq!(picked("fu\u{0308}r Acme: was gibt's?").map(|p| p.0), Some("1".into()));
     }
 }

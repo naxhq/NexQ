@@ -1,0 +1,6 @@
+{
+  "identifier": "voice-ask",
+  "description": "The voice question window: it shows answers written by a model from the person's documents, so it gets only what it needs. The settings file, opening a confirmed link in the browser (the shell's open scope) and dragging by its own title bar.",
+  "windows": ["voice-ask"],
+  "permissions": ["core:default", "core:window:allow-start-dragging", "store:default", "shell:allow-open"]
+}

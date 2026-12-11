@@ -132,7 +132,6 @@ pub fn for_default(state: &AppState) -> ScopedContext {
     resolve(state, Who::DefaultWorkspace)
 }
 
-/// The scope of the running meeting, else the default workspace's.
 /// The material of workspace `workspace_id`, under its sharing rules; the default workspace for an
 /// empty id. A workspace that no longer exists (deleted since it was picked) gives the default one.
 pub fn for_workspace(state: &AppState, workspace_id: &str) -> ScopedContext {
@@ -146,6 +145,7 @@ pub fn for_workspace(state: &AppState, workspace_id: &str) -> ScopedContext {
     resolve(state, Who::Workspace(workspace_id))
 }
 
+/// The scope of the running meeting, else the default workspace's.
 pub fn for_live_or_default(state: &AppState) -> ScopedContext {
     let live = state.live_meeting.lock().ok().and_then(|m| m.as_ref().map(|m| m.id.clone()));
     match live {

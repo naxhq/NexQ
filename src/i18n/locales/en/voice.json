@@ -95,7 +95,8 @@
       "top_right": "Top right",
       "bottom_left": "Bottom left",
       "bottom_center": "Bottom center",
-      "bottom_right": "Bottom right"
+      "bottom_right": "Bottom right",
+      "gnomeWaylandNote": "GNOME Wayland chooses where floating windows sit and does not let apps stay above other windows."
     },
     "paste": {
       "portalAsk": "Your desktop asks once before NexQ may press the paste keys for you.",

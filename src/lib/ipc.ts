@@ -1224,6 +1224,11 @@ export async function dismissMeetingPrompt(): Promise<void> {
   return invoke("dismiss_meeting_prompt");
 }
 
+/** The drawn part of the meeting-prompt window (the rest lets clicks through). */
+export async function setMeetingPromptHitArea(area: VoiceHitArea): Promise<void> {
+  return invoke<void>("set_meeting_prompt_hit_area", { area });
+}
+
 /** The pill the meeting-prompt window should show ("Meeting started", "Call ended"), if it is one. */
 export async function getMeetingIsland(): Promise<IslandPill | null> {
   return invoke<IslandPill | null>("get_meeting_island");

@@ -5,6 +5,9 @@ import "./index.css";
 import { installFrontendLogging } from "./lib/logger";
 import { registerAzureMaiSdk } from "./lib/azureMaiBridge";
 import { loadScreen } from "./i18n/screens";
+
+/** The saved UI language, for the small windows that run without the app's settings store. */
+const followSavedLanguage = () => import("./i18n/followSavedLanguage").then((m) => m.followSavedLanguage());
 import { installContextMenu } from "./ui/installContextMenu";
 
 // Check if this window was opened as a detached DevLog view
@@ -32,7 +35,7 @@ if (import.meta.env.DEV && view === "ui-gallery") {
 } else if (view === "meeting-prompt") {
   // Meeting detection prompt: its own tiny root, none of the app's hooks
   // (global shortcuts, config sync) run in this window.
-  loadScreen("meetingPrompt", import("./meeting-prompt/MeetingPrompt")).then(({ MeetingPromptWindow }) => {
+  followSavedLanguage().then(() => loadScreen("meetingPrompt", import("./meeting-prompt/MeetingPrompt"))).then(({ MeetingPromptWindow }) => {
     ReactDOM.createRoot(document.getElementById("root")!).render(
       <React.StrictMode>
         <MeetingPromptWindow />
@@ -41,7 +44,7 @@ if (import.meta.env.DEV && view === "ui-gallery") {
   });
 } else if (view === "voice-pill") {
   // The dictation pill: its own tiny root, like the meeting prompt (no app hooks, no global keys).
-  loadScreen("voicePill", import("./voice/VoicePill")).then(({ VoicePillWindow }) => {
+  followSavedLanguage().then(() => loadScreen("voicePill", import("./voice/VoicePill"))).then(({ VoicePillWindow }) => {
     ReactDOM.createRoot(document.getElementById("root")!).render(
       <React.StrictMode>
         <VoicePillWindow />
@@ -50,7 +53,7 @@ if (import.meta.env.DEV && view === "ui-gallery") {
   });
 } else if (view === "voice-ask") {
   // The voice question window.
-  loadScreen("voiceAsk", import("./voice/VoiceAskWindow")).then(({ VoiceAskWindow }) => {
+  followSavedLanguage().then(() => loadScreen("voiceAsk", import("./voice/VoiceAskWindow"))).then(({ VoiceAskWindow }) => {
     ReactDOM.createRoot(document.getElementById("root")!).render(
       <React.StrictMode>
         <VoiceAskWindow />

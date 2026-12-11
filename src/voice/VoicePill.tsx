@@ -3,7 +3,7 @@ import { Check, ClipboardCheck, Mic, MicOff, TriangleAlert, X } from "lucide-rea
 import { getVoiceStatus, setVoicePillHitArea, voiceCancel, voiceToggle } from "../lib/ipc";
 import { onVoicePillPointerLeft, onVoiceStatus } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
-import { isMacPlatform } from "../lib/shortcutLabel";
+import { isLinuxPlatform, isMacPlatform } from "../lib/shortcutLabel";
 import { cn } from "../lib/utils";
 import type { VoiceStatus } from "../lib/types";
 import { useT } from "../i18n";
@@ -36,16 +36,22 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
   const [hover, setHover] = useState(!!demo?.hover);
   const sounds = useVoiceStore((s) => s.settings.sounds) && !demo;
   const savedKey = useVoiceKeyLabel("dictate");
-  const keyLabel = demo ? "Ctrl+Alt+D" : savedKey;
+  const keyLabel = demo ? "Ctrl+Alt+Shift+D" : savedKey;
   // The window sits where the person chose (the backend places it); the pill sits against the same edges in it.
   const position = useVoiceStore((s) => s.settings.pill_position) ?? "bottom_center";
   const [vertical, horizontal] = position.split("_") as ["top" | "bottom", "left" | "center" | "right"];
+  const lastMoveRef = useRef<{ x: number; y: number } | null>(null);
+  const leftAtRef = useRef(0);
 
   useEffect(() => {
     if (demo) return;
     void useVoiceStore.getState().load();
     let gone = false;
     let stop: (() => void) | undefined;
+    const clearHover = () => {
+      leftAtRef.current = performance.now();
+      setHover(false);
+    };
     getVoiceStatus()
       .then((s) => !gone && setStatus(dictationOnly(s)))
       .catch(() => {});
@@ -54,13 +60,17 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
       .catch(() => {});
     // A quick move off the pill can leave the page believing the pointer is still on it.
     let stopLeft: (() => void) | undefined;
-    onVoicePillPointerLeft(() => setHover(false))
+    onVoicePillPointerLeft(clearHover)
       .then((fn) => (gone ? fn() : (stopLeft = fn)))
       .catch(() => {});
+    window.addEventListener("blur", clearHover);
+    document.addEventListener("mouseleave", clearHover);
     return () => {
       gone = true;
       stop?.();
       stopLeft?.();
+      window.removeEventListener("blur", clearHover);
+      document.removeEventListener("mouseleave", clearHover);
     };
   }, []);
 
@@ -86,6 +96,7 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
   // Width: the content's own, animated (the window stays the same size).
   const contentRef = useRef<HTMLSpanElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [width, setWidth] = useState(PILL_H);
   useLayoutEffect(() => {
     const el = contentRef.current;
@@ -97,28 +108,60 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
     return () => ro?.disconnect();
   }, []);
 
-  // The clickable part follows the pill (once its width has settled, and while it moves).
+  // The clickable part follows the pill (once its width has settled, and while it moves or shrinks).
   useEffect(() => {
     const el = pillRef.current;
     if (!el) return;
+    let raf = 0;
+    let lastKey = "";
     // The pill and the cancel button beside it (placed outside the pill's own box, so it stays centred).
     const report = () => {
-      const rects = [el, ...Array.from(el.children)].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+      const rects = [el, ...Array.from(el.children)].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+      if (rects.length === 0) return; // not laid out yet (a hidden window)
       const left = Math.min(...rects.map((r) => r.left));
       const top = Math.min(...rects.map((r) => r.top));
       const right = Math.max(...rects.map((r) => r.right));
       const bottom = Math.max(...rects.map((r) => r.bottom));
-      setVoicePillHitArea({ x: left - HIT_SLACK, y: top - HIT_SLACK, width: right - left + HIT_SLACK * 2, height: bottom - top + HIT_SLACK * 2 }).catch(() => {});
+      const area = {
+        x: Math.floor(left - HIT_SLACK),
+        y: Math.floor(top - HIT_SLACK),
+        width: Math.ceil(right - left + HIT_SLACK * 2),
+        height: Math.ceil(bottom - top + HIT_SLACK * 2),
+      };
+      const key = `${area.x},${area.y},${area.width},${area.height}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      setVoicePillHitArea(area).catch(() => {});
+    };
+    const schedule = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        report();
+      });
     };
     report();
-    // Only the pill's own transitions: the sound strip's bars end one every frame or so, and their
-    // events bubble up here (reporting each one floods the app with input-shape changes).
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    ro?.observe(el);
+    const btn = buttonRef.current;
+    if (btn) ro?.observe(btn);
+    // The 220ms width transition runs on `<button className="voice-pill">`, not the outer wrapper.
     const onEnd = (e: TransitionEvent) => {
-      if (e.target === el) report();
+      if ((e.target === buttonRef.current && e.propertyName === "width") || e.target === el) {
+        report();
+        schedule();
+      }
     };
     el.addEventListener("transitionend", onEnd);
-    return () => el.removeEventListener("transitionend", onEnd);
-  }, [width, listening, working]);
+    const settleId = window.setTimeout(report, 260);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(settleId);
+      ro?.disconnect();
+      el.removeEventListener("transitionend", onEnd);
+    };
+    // `position` & `phase`: re-report when the corner changes or a notice replaces the pill.
+  }, [width, listening, working, position, phase]);
 
   const pasteKeys = isMacPlatform() ? "⌘V" : "Ctrl+V";
   let content: ReactNode;
@@ -201,19 +244,35 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
           [vertical]: PILL_EDGE,
           ...(horizontal === "left" ? { left: PILL_EDGE } : horizontal === "right" ? { right: PILL_EDGE } : {}),
         }}
-        onMouseEnter={() => setHover(true)}
+        onMouseEnter={() => {
+          lastMoveRef.current = null;
+          setHover(true);
+        }}
         // Back on the pill after a leave the page didn't see: no enter comes, but moves do.
-        onMouseMove={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
+        // Ignore a single queued duplicate move at the exact pre-leave coordinates right after backend leave.
+        onMouseMove={(e) => {
+          const prev = lastMoveRef.current;
+          if (prev && prev.x === e.clientX && prev.y === e.clientY && performance.now() - leftAtRef.current < 120) {
+            return;
+          }
+          lastMoveRef.current = { x: e.clientX, y: e.clientY };
+          setHover(true);
+        }}
+        onMouseLeave={() => {
+          lastMoveRef.current = null;
+          setHover(false);
+        }}
       >
         <button
+          ref={buttonRef}
           type="button"
           aria-label={label}
           onClick={onPill}
           disabled={!clickable}
           className={cn(
             "voice-pill relative flex h-10 items-center justify-center overflow-hidden rounded-full border text-foreground outline-none",
-            "bg-[hsl(228_22%_9%/0.94)] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl",
+            "bg-[hsl(228_22%_9%/0.94)] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.04)]",
+            !isLinuxPlatform() && "backdrop-blur-xl",
             "focus-visible:ring-2 focus-visible:ring-ring/60",
             listening ? "border-success/25" : "border-white/10",
             phase === "idle" && "hover:border-white/20 hover:bg-[hsl(228_20%_12%/0.96)]",
@@ -234,7 +293,8 @@ export function VoicePill({ demo }: { demo?: { status: VoiceStatus; hover?: bool
             className={cn(
               // Beside the pill, on the side away from the screen's edge.
               horizontal === "right" ? "right-full mr-1.5" : "left-full ml-1.5",
-              "voice-fade-in absolute top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.94)] text-muted-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] outline-none backdrop-blur-xl transition-colors duration-150",
+              "voice-fade-in absolute top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.94)] text-muted-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] outline-none transition-colors duration-150",
+              !isLinuxPlatform() && "backdrop-blur-xl",
               "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
             )}
           >

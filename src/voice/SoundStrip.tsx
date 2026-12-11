@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { onVoiceLevel } from "../lib/events";
 import { cn } from "../lib/utils";
-import { BAR_COUNT, BAR_MS, BAR_PITCH, BAR_WIDTH, RESTING, barHeight, barOpacity, createLevelTracker } from "./waveform";
+import { BAR_COUNT, BAR_MAX, BAR_MS, BAR_PITCH, BAR_WIDTH, RESTING, barHeight, barOpacity, createLevelTracker } from "./waveform";
 
 /** The strip's width: the bars and the gaps between them. */
 export const STRIP_WIDTH = BAR_COUNT * BAR_PITCH - (BAR_PITCH - BAR_WIDTH);
@@ -36,25 +36,25 @@ interface Props {
 }
 
 /**
- * The moving sound strip. Each frame writes the bars' heights and the strip's offset straight to the DOM
- * (no React render per frame, and only what changed); the strip slides with a GPU transform. The bars
- * ease in JavaScript, not with a CSS transition: no transition events, nothing for the page to track.
+ * The moving sound strip. Each frame writes GPU-only bar scale transforms and strip offset
+ * straight to the DOM (no React render or CSS layout per frame, throttled to the 30 Hz level stream).
  */
 export function SoundStrip({ live, working = false, className, source = onVoiceLevel }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const bars = useRef<Array<HTMLSpanElement | null>>([]);
 
   useEffect(() => {
-    // What each bar shows (px and opacity): written to the DOM only when it changes.
-    const shownHeight: number[] = [];
+    const MIN_FRAME_MS = 32;
+    // What each bar shows (scaleY and opacity): written to the DOM only when it changes.
+    const shownScale: number[] = [];
     const shownOpacity: string[] = [];
     const write = (i: number, height: number, opacity: string) => {
       const bar = bars.current[i];
       if (!bar) return;
-      const px = Math.round(height * 4) / 4;
-      if (shownHeight[i] !== px) {
-        shownHeight[i] = px;
-        bar.style.height = `${px}px`;
+      const scale = Math.round((height / BAR_MAX) * 100) / 100;
+      if (shownScale[i] !== scale) {
+        shownScale[i] = scale;
+        bar.style.transform = `scaleY(${scale})`;
       }
       if (shownOpacity[i] !== opacity) {
         shownOpacity[i] = opacity;
@@ -75,6 +75,7 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
     let pending = 0;
     let lastLevel = performance.now();
     let lastFrame = performance.now();
+    let lastDraw = lastFrame - MIN_FRAME_MS;
     let offset = 0;
     let frame = 0;
     let gone = false;
@@ -88,6 +89,11 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
       .then((fn) => (gone ? fn() : (stop = fn)))
       .catch(() => {});
     const tick = (now: number) => {
+      if (now - lastDraw < MIN_FRAME_MS) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      lastDraw = now;
       // A hidden window gets no frames: after a long gap the tape starts again from where it is.
       const dt = Math.min(Math.max(now - lastFrame, 0), 100);
       lastFrame = now;
@@ -126,7 +132,7 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
     <div
       aria-hidden="true"
       className={cn("relative h-[22px] shrink-0 overflow-hidden", working && "voice-strip-working", className)}
-      // Its own layout and paint: a bar's new height doesn't make the page around it lay out again.
+      // Its own layout and paint: a bar's transform never triggers layout of surrounding elements.
       style={{ width: STRIP_WIDTH, maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE, contain: "strict" }}
     >
       <div ref={trackRef} className="absolute inset-y-0 left-0 flex items-center" style={{ gap: BAR_PITCH - BAR_WIDTH }}>
@@ -137,7 +143,13 @@ export function SoundStrip({ live, working = false, className, source = onVoiceL
               bars.current[i] = el;
             }}
             className="block shrink-0 rounded-full bg-current"
-            style={{ width: BAR_WIDTH, height: barHeight(RESTING[i] ?? 0) }}
+            style={{
+              width: BAR_WIDTH,
+              height: BAR_MAX,
+              transform: `scaleY(${Math.round((barHeight(RESTING[i] ?? 0) / BAR_MAX) * 100) / 100})`,
+              transformOrigin: "center",
+              willChange: "transform, opacity",
+            }}
           />
         ))}
       </div>

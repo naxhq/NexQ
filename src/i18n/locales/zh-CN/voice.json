@@ -95,7 +95,8 @@
       "top_right": "右上",
       "bottom_left": "左下",
       "bottom_center": "底部居中",
-      "bottom_right": "右下"
+      "bottom_right": "右下",
+      "gnomeWaylandNote": "GNOME Wayland 会自行决定浮动窗口的位置，并且不允许应用保持在其他窗口之上。"
     },
     "paste": {
       "portalAsk": "在 NexQ 替你按下粘贴键之前，桌面会询问一次。",

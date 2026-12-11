@@ -95,7 +95,8 @@
       "top_right": "Oben rechts",
       "bottom_left": "Unten links",
       "bottom_center": "Unten mittig",
-      "bottom_right": "Unten rechts"
+      "bottom_right": "Unten rechts",
+      "gnomeWaylandNote": "GNOME Wayland entscheidet selbst über die Platzierung schwebender Fenster und lässt Apps nicht dauerhaft über anderen Fenstern bleiben."
     },
     "paste": {
       "portalAsk": "Ihr Desktop fragt einmal, bevor NexQ die Einfügetasten für Sie drücken darf.",

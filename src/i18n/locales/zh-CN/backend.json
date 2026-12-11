@@ -876,6 +876,8 @@
     "clipboardFailed": "无法把文字放到剪贴板：{{reason}}",
     "noProvider": "尚未设置语音识别。请在 设置 > 语音 中选择引擎。",
     "cancelled": "已取消。",
-    "pastePermission": "桌面不允许粘贴：{{reason}}"
+    "pastePermission": "桌面不允许粘贴：{{reason}}",
+    "noMicrophone": "未找到麦克风。",
+    "micNotFound": "找不到所选麦克风。"
   }
 }

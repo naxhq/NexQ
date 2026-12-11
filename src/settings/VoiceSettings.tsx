@@ -9,7 +9,7 @@ import { Button, Notice, Segmented, Select, SettingRow, Switch, Tooltip, type Se
 import { cn } from "../lib/utils";
 import { useConfigStore } from "../stores/configStore";
 import { MAX_INSTRUCTIONS, PILL_POSITIONS, useVoiceStore } from "../stores/voiceStore";
-import { optionKey, providerDetail } from "../launcher/import/importForm";
+import { optionKey, providerDetail, providerReason } from "../launcher/import/importForm";
 import { SettingsSection } from "./SettingsSection";
 import { ShortcutLinkRow } from "./ShortcutLinkRow";
 import { openSettingsTab } from "./settingsNav";
@@ -85,15 +85,10 @@ function PositionPicker({ value, onChange, disabled }: { value: VoicePillPositio
 }
 
 /** Pasting needs a step from the person (a desktop that asks, a macOS permission). */
-function PasteSetup() {
+function PasteSetup({ support, onRefresh }: { support: VoicePasteSupport | null; onRefresh: () => void }) {
   const t = useT("voice");
-  const [support, setSupport] = useState<VoicePasteSupport | null>(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const refresh = () => getVoicePasteSupport().then(setSupport).catch(() => {});
-  useEffect(() => {
-    void refresh();
-  }, []);
   if (!support) return null;
   if (support.needs_accessibility) {
     return <Notice tone="warning" text={t("settings.paste.accessibility")} />;
@@ -117,7 +112,7 @@ function PasteSetup() {
             setAsking(true);
             setError(null);
             prepareVoicePaste()
-              .then(() => refresh())
+              .then(() => onRefresh())
               .catch((e) => setError(backendTextNow(e)))
               .finally(() => setAsking(false));
           }}
@@ -141,9 +136,15 @@ export function VoiceSettings() {
   const [providers, setProviders] = useState<ImportProviderOption[] | null>(null);
   const [devices, setDevices] = useState<AudioDeviceList["inputs"]>([]);
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
+  const [pasteSupport, setPasteSupport] = useState<VoicePasteSupport | null>(null);
+
+  const refreshPasteSupport = () => {
+    void getVoicePasteSupport().then(setPasteSupport).catch(() => {});
+  };
 
   useEffect(() => {
     void useVoiceStore.getState().load();
+    refreshPasteSupport();
     listAudioDevices()
       .then((d) => setDevices(d.inputs))
       .catch(() => {});
@@ -175,8 +176,16 @@ export function VoiceSettings() {
     ],
     [providers, best, t],
   );
-  const engineValue = s.provider ? optionKey(s.provider) : SAME;
+  const selectedProvider = useMemo(() => {
+    if (!s.provider || !providers) return null;
+    const targetKey = optionKey(s.provider);
+    return providers.find((p) => optionKey(p) === targetKey) ?? providers.find((p) => p.id === s.provider!.id) ?? null;
+  }, [s.provider, providers]);
+  const engineValue = selectedProvider ? optionKey(selectedProvider) : SAME;
+  const engineReason = selectedProvider && !selectedProvider.available ? providerReason(selectedProvider) : null;
   const noEngine = providers !== null && !providers.some((p) => p.available);
+  const needsEngineSetup = noEngine || Boolean(engineReason);
+  const gnomeWayland = Boolean(pasteSupport?.gnome_wayland);
 
   const micOptions: SelectOption[] = useMemo(
     () => [{ value: SAME, label: t("settings.sameAsMeetings") }, ...devices.map((d) => ({ value: d.id, label: d.name }))],
@@ -236,13 +245,18 @@ export function VoiceSettings() {
             label={t("settings.position.label")}
             description={t("settings.position.description")}
             help={{ body: t("settings.position.help"), defaultValue: t("settings.position.bottom_center") }}
-            disabled={!s.dictation}
+            disabled={!s.dictation || gnomeWayland}
           >
-            <PositionPicker value={s.pill_position} onChange={(v) => update({ pill_position: v })} disabled={!s.dictation} />
+            <PositionPicker value={s.pill_position} onChange={(v) => update({ pill_position: v })} disabled={!s.dictation || gnomeWayland} />
           </SettingRow>
+          {s.dictation && gnomeWayland && (
+            <div className="py-2">
+              <Notice tone="info" text={t("settings.position.gnomeWaylandNote")} />
+            </div>
+          )}
           {s.dictation && s.paste && (
             <div className="py-3">
-              <PasteSetup />
+              <PasteSetup support={pasteSupport} onRefresh={refreshPasteSupport} />
             </div>
           )}
         </SettingsSection>
@@ -250,7 +264,7 @@ export function VoiceSettings() {
         <SettingsSection title={t("settings.speech.title")} description={t("settings.speech.description")}>
           <SettingRow
             label={t("settings.engine.label")}
-            description={noEngine ? undefined : t("settings.engine.description")}
+            description={noEngine ? undefined : (engineReason ?? t("settings.engine.description"))}
             disabledReason={noEngine ? t("settings.engine.none") : undefined}
             help={{ body: t("settings.engine.help"), defaultValue: t("settings.engine.bestShort") }}
             layout="stacked"
@@ -268,7 +282,7 @@ export function VoiceSettings() {
                   describedBy={ids.describedBy}
                   className="w-[min(100%,26rem)]"
                 />
-                {noEngine && (
+                {needsEngineSetup && (
                   <Button size="sm" variant="quiet" onClick={() => openSettingsTab("stt")}>
                     {t("settings.engine.setUp")}
                   </Button>

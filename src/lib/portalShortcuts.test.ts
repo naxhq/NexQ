@@ -21,6 +21,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () =>
 import {
   actionForPortalId,
   bindPortalShortcuts,
+  formatPortalTrigger,
   getPortalShortcuts,
   pluginRegisters,
   portalIdFor,
@@ -72,11 +73,26 @@ describe("portal shortcuts", () => {
     expect(pluginRegisters("startEnd", off)).toBe(true);
   });
 
-  it("reads the key the desktop reports, and tells Ctrl+B from any other", () => {
-    const status: PortalShortcuts = { state: "active", shortcuts: [{ id: "switch-view", trigger: "Ctrl+B" }, { id: "toggle-meeting", trigger: "" }] };
+  it("reads the key the desktop reports, normalizes GNOME and KDE strings, and tells Ctrl+B from any other", () => {
+    const status: PortalShortcuts = {
+      state: "active",
+      shortcuts: [
+        { id: "switch-view", trigger: "Ctrl+B" },
+        { id: "toggle-meeting", trigger: "" },
+        { id: "voice-ask", trigger: "Press <Control><Alt>a" },
+        { id: "voice-dictate", trigger: "Press <Control><Alt><Shift>d" },
+      ],
+    };
     expect(triggerOf("switchView", status)).toBe("Ctrl+B");
     expect(triggerOf("startEnd", status)).toBe("");
+    expect(triggerOf("voiceAsk", status)).toBe("Ctrl+Alt+A");
+    expect(triggerOf("dictate", status)).toBe("Ctrl+Alt+Shift+D");
     expect(triggerOf("startEnd", { state: "off", shortcuts: [] })).toBe("");
+    expect(formatPortalTrigger("Press <Primary>b")).toBe("Ctrl+B");
+    expect(formatPortalTrigger("Press Ctrl+M")).toBe("Ctrl+M");
+    expect(formatPortalTrigger("<Super>space")).toBe("Super+Space");
+    expect(formatPortalTrigger("<Mod1><Mod4>comma")).toBe("Alt+Super+,");
+    expect(formatPortalTrigger("")).toBe("");
     for (const text of ["Ctrl+B", "Press Ctrl+B", "<Control>b", "Control+b"]) expect(triggerIsCtrlLetter(text, "b"), text).toBe(true);
     for (const text of ["", "Ctrl+Shift+B", "Alt+B", "Ctrl+M", "B"]) expect(triggerIsCtrlLetter(text, "b"), text).toBe(false);
   });

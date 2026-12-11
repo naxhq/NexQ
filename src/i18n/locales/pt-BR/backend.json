@@ -876,6 +876,8 @@
     "clipboardFailed": "Não foi possível colocar o texto na área de transferência: {{reason}}",
     "noProvider": "Nenhum reconhecimento de fala configurado. Escolha um mecanismo em Configurações > Voz.",
     "cancelled": "Cancelado.",
-    "pastePermission": "O desktop não permitiu colar: {{reason}}"
+    "pastePermission": "O desktop não permitiu colar: {{reason}}",
+    "noMicrophone": "Nenhum microfone encontrado.",
+    "micNotFound": "O microfone escolhido não foi encontrado."
   }
 }

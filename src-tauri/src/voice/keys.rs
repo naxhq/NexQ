@@ -18,7 +18,9 @@ use serde::{Deserialize, Serialize};
 pub const HOLD_MIN: Duration = Duration::from_millis(300);
 
 /// Presses closer together than this, with no release between them, are the key's auto-repeat.
-pub const REPEAT_WINDOW: Duration = Duration::from_millis(600);
+/// The first repeat comes after the desktop's repeat delay, which users can set long (KDE's
+/// default is 600 ms, Windows goes to 1 s, macOS's longest is near 2 s): this stays above all of them.
+pub const REPEAT_WINDOW: Duration = Duration::from_millis(2500);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -140,6 +142,17 @@ mod tests {
         for n in 1..20 {
             assert_eq!(g.decide(Trigger::Toggle, Press, Listening, ms(t, n * 40)), Ignore);
         }
+    }
+
+    #[test]
+    fn a_long_repeat_delay_does_not_end_a_held_take() {
+        let t = Instant::now();
+        let mut g = KeyGate::default();
+        assert_eq!(g.decide(Trigger::Hold, Press, Idle, t), Start);
+        // the desktop's first repeat comes late (a long repeat delay), then quickly
+        assert_eq!(g.decide(Trigger::Hold, Press, Listening, ms(t, 1800)), Ignore);
+        assert_eq!(g.decide(Trigger::Hold, Press, Listening, ms(t, 1830)), Ignore);
+        assert_eq!(g.decide(Trigger::Hold, Release, Listening, ms(t, 4000)), Stop);
     }
 
     #[test]

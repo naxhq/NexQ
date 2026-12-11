@@ -187,6 +187,25 @@ fn hide_all(app: &tauri::AppHandle) {
     }
 }
 
+/// Whether a system tray host is available on this Linux desktop so hiding NexQ remains reversible.
+#[cfg(target_os = "linux")]
+fn linux_tray_available() -> bool {
+    if matches!(linux_capture::desktop(), linux_capture::Desktop::X11) {
+        return true;
+    }
+    use dbus::blocking::stdintf::org_freedesktop_dbus::Properties;
+    use dbus::blocking::Connection;
+    let Ok(conn) = Connection::new_session() else {
+        return false;
+    };
+    let proxy = conn.with_proxy(
+        "org.kde.StatusNotifierWatcher",
+        "/StatusNotifierWatcher",
+        std::time::Duration::from_millis(300),
+    );
+    matches!(proxy.get::<bool>("org.kde.StatusNotifierWatcher", "IsStatusNotifierHostRegistered"), Ok(true))
+}
+
 /// Reads the text of documents that were saved before the text was kept, one
 /// by one off the main thread. The text is saved so the next start reads
 /// nothing; a file that can't be read leaves its row, shown as missing.
@@ -782,12 +801,24 @@ pub fn run() {
             // -- Stealth mode saved on: hide windows from capture before the webviews load --
             stealth_commands::restore_on_startup(app.handle());
 
-            // -- Intercept launcher window close: hide instead of quit --
+            // -- Intercept launcher window close: hide instead of quit (unless Linux desktop has no tray host) --
             if let Some(launcher) = app.get_webview_window("launcher") {
                 let close_app = app.handle().clone();
+                let close_win = launcher.clone();
                 launcher.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
+                        #[cfg(target_os = "linux")]
+                        if !linux_tray_available() {
+                            if close_app.state::<AppState>().meeting_active.load(std::sync::atomic::Ordering::SeqCst) {
+                                let _ = close_win.minimize();
+                            } else {
+                                close_app.exit(0);
+                            }
+                            return;
+                        }
+                        #[cfg(not(target_os = "linux"))]
+                        let _ = &close_win;
                         hide_all(&close_app);
                     }
                 });
@@ -1043,6 +1074,7 @@ pub fn run() {
             meeting_detect::detected_meeting_started,
             meeting_detect::keep_meeting_going,
             meeting_detect::end_detected_meeting_now,
+            meeting_detect::set_meeting_prompt_hit_area,
             // == COMMANDS: tray ==
             tray_commands::set_tray_state,
             tray_commands::set_tray_tooltip,
@@ -1254,6 +1286,15 @@ pub fn run() {
                 let sessions = app.state::<AppState>().agent_sessions.clone();
                 llm::cli_agent::approval::WorkspaceApprovals::global().shut_down();
                 tauri::async_runtime::block_on(sessions.close_all());
+                voice::windows::cleanup();
+                #[cfg(target_os = "linux")]
+                {
+                    linux_capture::cleanup();
+                    for (_, w) in app.webview_windows() {
+                        let _ = w.destroy();
+                    }
+                    appimage::wait_for_webkit_children_before_exit();
+                }
                 logging::flush(std::time::Duration::from_millis(500));
             }
         });

@@ -388,7 +388,7 @@ it("Reset all puts every key back, and is off while nothing is changed", async (
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
     bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N",
     workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
-    dictate: "CmdOrCtrl+Alt+D", voiceAsk: "CmdOrCtrl+Alt+A",
+    dictate: "CmdOrCtrl+Alt+Shift+D", voiceAsk: "CmdOrCtrl+Alt+Shift+A",
   });
   expect(store.getState().captureShortcut).toBe("CmdOrCtrl+Shift+S");
   expect((all as HTMLButtonElement).disabled).toBe(true);
@@ -420,6 +420,14 @@ it("a switch follows the action when its key is changed", async () => {
 });
 
 // ---------------------------------------------------------------- platforms and the AI
+
+it("refuses reserved Ctrl+Shift+D naming Demo mode, and keeps listening", async () => {
+  const store = await mount();
+  await record("Dictate into any app", { code: "KeyD", key: "D", ctrlKey: true, shiftKey: true });
+  expect(store.getState().appShortcuts.dictate).toBe("CmdOrCtrl+Alt+Shift+D");
+  expect(store.messages().some((m) => m.includes("Demo mode"))).toBe(true);
+  expect(screen.getByText("Press a key…")).toBeTruthy();
+});
 
 it("the capture row says so when the chosen AI can't read images", async () => {
   const store = await mount();
@@ -464,7 +472,7 @@ it("a config saved before these keys could be changed gives today's keys, and ke
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
     bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N",
     workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
-    dictate: "CmdOrCtrl+Alt+D", voiceAsk: "CmdOrCtrl+Alt+A",
+    dictate: "CmdOrCtrl+Alt+Shift+D", voiceAsk: "CmdOrCtrl+Alt+Shift+A",
   });
   expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+H");
   expect(store.getState().assistShortcut).toBe("CmdOrCtrl+Shift+Space");

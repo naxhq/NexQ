@@ -95,7 +95,8 @@
       "top_right": "Em cima à direita",
       "bottom_left": "Embaixo à esquerda",
       "bottom_center": "Embaixo no centro",
-      "bottom_right": "Embaixo à direita"
+      "bottom_right": "Embaixo à direita",
+      "gnomeWaylandNote": "O GNOME Wayland escolhe onde janelas flutuantes ficam e não permite que aplicativos fiquem sobre outras janelas."
     },
     "paste": {
       "portalAsk": "Seu desktop pergunta uma vez antes de o NexQ poder pressionar as teclas de colar por você.",

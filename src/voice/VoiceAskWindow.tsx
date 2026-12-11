@@ -18,6 +18,7 @@ import {
 import { onVoiceAskReset, onVoiceAskToken, onVoiceAskTurn, onVoiceAskWorkspace, onVoiceStatus } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { noRemoteImages } from "../lib/answerMarkdown";
+import { isLinuxPlatform } from "../lib/shortcutLabel";
 import { cn } from "../lib/utils";
 import type { VoiceStatus, VoiceTurn, WorkspaceSummary } from "../lib/types";
 import { useT } from "../i18n";
@@ -189,7 +190,7 @@ function TurnView({ turn, last, workspaces }: { turn: VoiceTurn; last: boolean; 
         )}
         {turn.status === "stopped" && <p className="text-[12px] text-muted-foreground">{t("ask.stopped")}</p>}
 
-        {!working && (turn.sources.length > 0 || turn.searched) && (
+        {!working && (turn.sources.length > 0 || (turn.searched && turn.status !== "stopped")) && (
           <div className="flex flex-wrap items-center gap-1.5">
             <BookOpen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             {turn.workspace && <span className="mr-0.5 text-[12px] font-medium text-muted-foreground">{turn.workspace}</span>}
@@ -288,7 +289,7 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
   const [sendError, setSendError] = useState<string | null>(null);
   const sounds = useVoiceStore((s) => s.settings.sounds);
   const savedKey = useVoiceKeyLabel("ask");
-  const keyLabel = demo ? "Ctrl+Alt+A" : savedKey;
+  const keyLabel = demo ? "Ctrl+Alt+Shift+A" : savedKey;
   const levels = demo ? demoLevels : undefined;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -423,7 +424,10 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
     <div className="dark fixed inset-0 p-2 text-foreground">
       <section
         aria-label={t("ask.title")}
-        className="voice-window-in flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[hsl(228_22%_8%/0.97)] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-2xl"
+        className={cn(
+          "voice-window-in flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[hsl(228_22%_8%/0.97)] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.04)]",
+          !isLinuxPlatform() && "backdrop-blur-2xl",
+        )}
       >
         <header data-tauri-drag-region className="flex h-11 shrink-0 items-center gap-1 border-b border-white/[0.06] pl-3.5 pr-1.5">
           <h1 data-tauri-drag-region className="mr-1 text-[13px] font-semibold tracking-[-0.005em]">
@@ -499,7 +503,7 @@ export function VoiceAsk({ demo }: { demo?: { turns: VoiceTurn[]; status: VoiceS
                 {listening && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 motion-reduce:hidden" />}
                 <span className={cn("relative inline-flex h-2 w-2 rounded-full", listening ? "bg-success" : "bg-muted-foreground")} />
               </span>
-              <SoundStrip live={listening} working={transcribing} source={levels} className="text-foreground/90" />
+              {!empty && <SoundStrip live={listening} working={transcribing} source={levels} className="text-foreground/90" />}
               <TruncatedText text={listening ? t("ask.listening") : t("ask.transcribing")} className="min-w-0 flex-1 text-[12px] text-muted-foreground" />
               {listening && (
                 <button

@@ -72,9 +72,53 @@ export function pluginRegisters(action: string, status: PortalShortcuts): boolea
   return status.state === "off";
 }
 
-/** The trigger the desktop reports for an action (as text, e.g. "Ctrl+M"); "" when it has none. */
+const GTK_MODS: Record<string, string> = {
+  control: "Ctrl",
+  ctrl: "Ctrl",
+  primary: "Ctrl",
+  alt: "Alt",
+  mod1: "Alt",
+  shift: "Shift",
+  super: "Super",
+  meta: "Super",
+  mod4: "Super",
+  logo: "Super",
+};
+
+const PORTAL_KEYS: Record<string, string> = {
+  space: "Space",
+  comma: ",",
+};
+
+/**
+ * Normalizes a desktop portal trigger label ("Press <Control><Alt>a", "<Primary>b", "Press Ctrl+M")
+ * into a clean shortcut string ("Ctrl+Alt+A", "Ctrl+B", "Ctrl+M").
+ */
+export function formatPortalTrigger(raw: string): string {
+  let cleaned = raw.trim().replace(/^press\s+/i, "").trim();
+  if (!cleaned) return "";
+  if (cleaned.startsWith("<")) {
+    const mods: string[] = [];
+    while (cleaned.startsWith("<")) {
+      const end = cleaned.indexOf(">");
+      if (end <= 1) break;
+      const token = cleaned.slice(1, end).trim().toLowerCase();
+      mods.push(GTK_MODS[token] ?? cleaned.slice(1, end).trim());
+      cleaned = cleaned.slice(end + 1).trim();
+    }
+    const lowerKey = cleaned.toLowerCase();
+    const key =
+      PORTAL_KEYS[lowerKey] ??
+      (cleaned.length === 1 ? cleaned.toUpperCase() : /^f([1-9]|1[0-9]|2[0-4])$/.test(lowerKey) ? lowerKey.toUpperCase() : cleaned);
+    return key ? [...mods, key].join("+") : mods.join("+");
+  }
+  return cleaned;
+}
+
+/** The trigger the desktop reports for an action (normalized, e.g. "Ctrl+M"); "" when it has none. */
 export function triggerOf(action: PortalActionId, status: PortalShortcuts): string {
-  return status.shortcuts.find((s) => s.id === PORTAL_ACTIONS[action])?.trigger ?? "";
+  const raw = status.shortcuts.find((s) => s.id === PORTAL_ACTIONS[action])?.trigger ?? "";
+  return formatPortalTrigger(raw);
 }
 
 /**

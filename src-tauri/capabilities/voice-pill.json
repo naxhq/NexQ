@@ -1,0 +1,6 @@
+{
+  "identifier": "voice-pill",
+  "description": "The dictation pill: it reads the voice settings and the UI language from the settings file and hears the backend's events. Everything else it does goes through NexQ's own commands. No files, dialogs, shell or window creation: it stays up all day.",
+  "windows": ["voice-pill"],
+  "permissions": ["core:default", "store:default"]
+}

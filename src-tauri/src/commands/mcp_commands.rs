@@ -21,8 +21,17 @@ pub struct McpStatus {
     pub apps: Vec<AppStatus>,
 }
 
+fn exe_from(appimage: Option<std::ffi::OsString>, current: std::io::Result<std::path::PathBuf>) -> Result<std::path::PathBuf, UserError> {
+    if cfg!(target_os = "linux") {
+        if let Some(path) = appimage.filter(|p| !p.is_empty()) {
+            return Ok(std::path::PathBuf::from(path));
+        }
+    }
+    current.map_err(|e| UserError::because("mcp.exeNotFound", e))
+}
+
 fn exe() -> Result<std::path::PathBuf, UserError> {
-    std::env::current_exe().map_err(|e| UserError::because("mcp.exeNotFound", e))
+    exe_from(std::env::var_os("APPIMAGE"), std::env::current_exe())
 }
 
 fn status() -> Result<McpStatus, UserError> {
@@ -86,4 +95,22 @@ pub async fn remove_mcp_app(app: String) -> Result<Change, UserError> {
         .map_err(UserError::internal)??;
     log::info!("NexQ's meetings server removed from {} (changed: {}, via {})", app.name(), change.changed, change.method);
     Ok(change)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exe_from_prefers_appimage_on_linux_and_falls_back_to_current_exe() {
+        let current = std::path::PathBuf::from("/tmp/.mount_NexQ/usr/bin/nexq");
+        let chosen = exe_from(Some("/home/user/Applications/NexQ.AppImage".into()), Ok(current.clone())).unwrap();
+        if cfg!(target_os = "linux") {
+            assert_eq!(chosen, std::path::PathBuf::from("/home/user/Applications/NexQ.AppImage"));
+        } else {
+            assert_eq!(chosen, current);
+        }
+        assert_eq!(exe_from(Some("".into()), Ok(current.clone())).unwrap(), current);
+        assert_eq!(exe_from(None, Ok(current.clone())).unwrap(), current);
+    }
 }

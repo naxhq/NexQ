@@ -95,7 +95,8 @@
       "top_right": "Arriba a la derecha",
       "bottom_left": "Abajo a la izquierda",
       "bottom_center": "Abajo en el centro",
-      "bottom_right": "Abajo a la derecha"
+      "bottom_right": "Abajo a la derecha",
+      "gnomeWaylandNote": "GNOME Wayland decide dónde se colocan las ventanas flotantes y no permite que las aplicaciones permanezcan encima de otras ventanas."
     },
     "paste": {
       "portalAsk": "Su escritorio pregunta una vez antes de que NexQ pueda pulsar las teclas de pegar por usted.",

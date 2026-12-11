@@ -876,6 +876,8 @@
     "clipboardFailed": "Der Text konnte nicht in die Zwischenablage: {{reason}}",
     "noProvider": "Keine Spracherkennung eingerichtet. Wählen Sie unter Einstellungen > Spracheingabe eine Engine.",
     "cancelled": "Abgebrochen.",
-    "pastePermission": "Der Desktop hat das Einfügen nicht erlaubt: {{reason}}"
+    "pastePermission": "Der Desktop hat das Einfügen nicht erlaubt: {{reason}}",
+    "noMicrophone": "Kein Mikrofon gefunden.",
+    "micNotFound": "Das ausgewählte Mikrofon wurde nicht gefunden."
   }
 }

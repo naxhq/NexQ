@@ -95,7 +95,8 @@
       "top_right": "En haut à droite",
       "bottom_left": "En bas à gauche",
       "bottom_center": "En bas au centre",
-      "bottom_right": "En bas à droite"
+      "bottom_right": "En bas à droite",
+      "gnomeWaylandNote": "GNOME Wayland choisit l'emplacement des fenêtres flottantes et ne permet pas aux applications de rester au-dessus des autres fenêtres."
     },
     "paste": {
       "portalAsk": "Votre bureau demande une fois avant que NexQ puisse appuyer sur les touches de collage pour vous.",

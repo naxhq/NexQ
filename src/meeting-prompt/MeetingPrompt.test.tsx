@@ -60,6 +60,10 @@ vi.mock("../lib/ipc", () => ({
     window_.sent.push(["end"]);
     return Promise.resolve();
   },
+  setMeetingPromptHitArea: (area: unknown) => {
+    window_.sent.push(["hit", area]);
+    return Promise.resolve();
+  },
 }));
 vi.mock("@tauri-apps/plugin-store", () => ({
   load: async () => ({ get: async (key: string) => window_.saved[key], set: async () => {} }),
@@ -285,6 +289,32 @@ describe("MeetingPromptWindow", () => {
     // The backend closes the pill when the call is back, or when the meeting ends.
     act(() => window_.onIslandClosed());
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("reports the compact hit area for the offer card and the morphed pill when laid out", async () => {
+    let mode: "offer" | "pill" = "offer";
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const role = this.getAttribute("role");
+      if (mode === "offer" && role === "dialog") {
+        return { left: 8, top: 8, right: 472, bottom: 96, width: 464, height: 88, x: 8, y: 8, toJSON: () => ({}) } as DOMRect;
+      }
+      if (mode === "pill" && role === "status") {
+        return { left: 130, top: 8, right: 350, bottom: 64, width: 220, height: 56, x: 130, y: 8, toJSON: () => ({}) } as DOMRect;
+      }
+      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    render(<MeetingPromptWindow />);
+    await act(async () => {
+      window_.onCall(info());
+    });
+    expect(window_.sent).toContainEqual(["hit", { x: 4, y: 4, width: 472, height: 96 }]);
+    window_.sent = [];
+    mode = "pill";
+    await act(async () => {
+      window_.onIsland(pill());
+    });
+    expect(window_.sent).toContainEqual(["hit", { x: 126, y: 4, width: 228, height: 64 }]);
+    rect.mockRestore();
   });
 
   it("Undo asks for the meeting to be undone; Open asks for the meeting window; both close the pill", async () => {

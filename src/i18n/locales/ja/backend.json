@@ -876,6 +876,8 @@
     "clipboardFailed": "テキストをクリップボードに入れられませんでした: {{reason}}",
     "noProvider": "音声認識が設定されていません。設定 > 音声 でエンジンを選んでください。",
     "cancelled": "キャンセルしました。",
-    "pastePermission": "デスクトップが貼り付けを許可しませんでした: {{reason}}"
+    "pastePermission": "デスクトップが貼り付けを許可しませんでした: {{reason}}",
+    "noMicrophone": "マイクが見つかりませんでした。",
+    "micNotFound": "選択したマイクが見つかりませんでした。"
   }
 }

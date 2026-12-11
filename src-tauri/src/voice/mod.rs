@@ -357,6 +357,16 @@ fn level_window(mode: Mode) -> &'static str {
     }
 }
 
+fn mic_error(reason: &str) -> UserError {
+    if reason.contains("No default input device available") {
+        UserError::new("voice.noMicrophone")
+    } else if reason.starts_with("Input device '") && reason.ends_with("' not found") {
+        UserError::new("voice.micNotFound")
+    } else {
+        UserError::because("voice.micFailed", reason)
+    }
+}
+
 fn start(app: &AppHandle, mode: Mode) {
     let microphone = with(|c| c.settings.microphone.clone());
     // The microphone first: the first words count, and the window can take a moment to appear.
@@ -395,7 +405,7 @@ fn start(app: &AppHandle, mode: Mode) {
         Err(e) => {
             log::warn!("Voice: the microphone didn't open: {e}");
             with(|c| c.gate(mode).reset());
-            finish_with(app, VoiceStatus::Error { mode, error: UserError::because("voice.micFailed", e) }, ACTION_NOTICE_FOR);
+            finish_with(app, VoiceStatus::Error { mode, error: mic_error(&e) }, ACTION_NOTICE_FOR);
         }
     }
 }
@@ -564,7 +574,9 @@ fn settle(app: &AppHandle) {
 /// Drops the take being recorded (or the one being transcribed): nothing is typed or asked.
 fn cancel(app: &AppHandle) {
     let was = with(|c| {
-        let was = c.take.as_ref().map(|(m, _)| *m).or(c.busy);
+        // A notice on screen (done, nothing heard, an error) goes too: the bump below makes its
+        // own timer stale, so it would otherwise stay.
+        let was = c.take.as_ref().map(|(m, _)| *m).or(c.busy).map(|_| ()).or((c.status != VoiceStatus::Idle).then_some(()));
         c.take = None; // dropping the take stops its stream
         c.ready = None;
         c.busy = None;
@@ -691,5 +703,12 @@ mod tests {
         assert_eq!(v, serde_json::json!({ "phase": "listening", "mode": "ask" }));
         let v = serde_json::to_value(VoiceStatus::Done { mode: Mode::Dictate, delivered: Delivered::Copied, block: Some(PasteBlock::WaylandDenied), words: 3 }).unwrap();
         assert_eq!(v, serde_json::json!({ "phase": "done", "mode": "dictate", "delivered": "copied", "block": "waylandDenied", "words": 3 }));
+    }
+
+    #[test]
+    fn known_microphone_failures_use_localized_error_codes() {
+        assert_eq!(mic_error("No default input device available").code, "voice.noMicrophone");
+        assert_eq!(mic_error("Input device 'USB Mic' not found").code, "voice.micNotFound");
+        assert_eq!(mic_error("device busy").code, "voice.micFailed");
     }
 }

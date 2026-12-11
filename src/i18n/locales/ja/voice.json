@@ -95,7 +95,8 @@
       "top_right": "右上",
       "bottom_left": "左下",
       "bottom_center": "下中央",
-      "bottom_right": "右下"
+      "bottom_right": "右下",
+      "gnomeWaylandNote": "GNOME Wayland はフローティングウィンドウの配置を管理し、アプリが他のウィンドウの手前に固定されることを許可しません。"
     },
     "paste": {
       "portalAsk": "NexQ が貼り付けキーを代わりに押す前に、デスクトップが一度だけ確認します。",

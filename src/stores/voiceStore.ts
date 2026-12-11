@@ -103,6 +103,8 @@ interface VoiceState {
 }
 
 let loading: Promise<void> | null = null;
+/** The saved settings couldn't be read: changes then stay in this window, never over the file. */
+let unreadable = false;
 
 export const useVoiceStore = create<VoiceState>((set, get) => ({
   settings: DEFAULT_VOICE_SETTINGS,
@@ -116,6 +118,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         await store.onKeyChange<unknown>(KEY, (value) => set({ settings: normalizeVoiceSettings(value) }));
       } catch (e) {
         console.warn("[voice] Couldn't read the voice settings:", e);
+        unreadable = true;
         set({ loaded: true });
       }
     })();
@@ -123,16 +126,25 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   },
 
   update: (patch) => {
-    const current = get().settings;
-    const next = normalizeVoiceSettings({
-      ...current,
-      ...patch,
-      ask_options: { ...current.ask_options, ...(patch.ask_options ?? {}) },
-    });
-    set({ settings: next });
-    getStore()
-      .then((store) => store.set(KEY, next))
-      .catch((e) => console.error("[voice] Couldn't save the voice settings:", e));
+    const apply = () => {
+      const current = get().settings;
+      const next = normalizeVoiceSettings({
+        ...current,
+        ...patch,
+        ask_options: { ...current.ask_options, ...(patch.ask_options ?? {}) },
+      });
+      set({ settings: next });
+      if (unreadable) {
+        console.error("[voice] The voice settings couldn't be read, so this change isn't saved (it would overwrite them)");
+        return;
+      }
+      getStore()
+        .then((store) => store.set(KEY, next))
+        .catch((e) => console.error("[voice] Couldn't save the voice settings:", e));
+    };
+    // A change before the saved settings are read would be made to the defaults and saved over them.
+    if (get().loaded) apply();
+    else void get().load().then(apply);
   },
 }));
 

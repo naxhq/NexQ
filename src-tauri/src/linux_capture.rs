@@ -130,12 +130,38 @@ pub fn run_kwin_script(name: &str, source: &str) -> Result<(), String> {
     kwin::run_script(name, source)
 }
 
+/// Unload KWin script `name` and remove its temporary script file (called on exit).
+pub fn unload_kwin_script(name: &str) {
+    kwin::unload_script(name);
+}
+
+/// Unload NexQ's capture-hiding KWin script and remove its temp file if it was loaded.
+pub fn cleanup() {
+    let loaded = APPLIED.lock().unwrap_or_else(PoisonError::into_inner).is_some();
+    if loaded {
+        kwin::unload_script(SCRIPT_NAME);
+    }
+}
+
+fn script_path_in(runtime_dir: Option<std::ffi::OsString>, fallback: std::path::PathBuf, name: &str, pid: u32) -> std::path::PathBuf {
+    script_dir_in(runtime_dir, fallback).join(format!("{name}-{pid}.js"))
+}
+
+fn remove_script_file(path: &std::path::Path) {
+    match std::fs::remove_file(path) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => log::debug!("KWin: couldn't remove temporary script {}: {e}", path.display()),
+    }
+}
+
 /// KWin over the session bus.
 mod kwin {
     use super::*;
     use dbus::blocking::Connection;
 
     const TIMEOUT: Duration = Duration::from_secs(3);
+    static SCRIPT_LOCK: Mutex<()> = Mutex::new(());
 
     fn connect() -> Result<Connection, String> {
         Connection::new_session().map_err(|e| format!("no session bus: {e}"))
@@ -151,23 +177,48 @@ mod kwin {
         Ok(parse_kwin_version(&info))
     }
 
+    fn script_path(name: &str) -> std::path::PathBuf {
+        script_path_in(std::env::var_os("XDG_RUNTIME_DIR"), std::env::temp_dir(), name, std::process::id())
+    }
+
     /// Load `source` as NexQ's KWin script `name`, replacing the one loaded under that name before, and run it.
     pub fn run_script(name: &str, source: &str) -> Result<(), String> {
-        let dir = script_dir_in(std::env::var_os("XDG_RUNTIME_DIR"), std::env::temp_dir());
-        let path = dir.join(format!("{name}-{}.js", std::process::id()));
+        let _guard = SCRIPT_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let path = script_path(name);
         std::fs::write(&path, source).map_err(|e| format!("couldn't write the KWin script: {e}"))?;
         let conn = connect()?;
         let scripting = conn.with_proxy("org.kde.KWin", "/Scripting", TIMEOUT);
         let call = |e: dbus::Error| format!("KWin scripting failed: {e}");
         let _: (bool,) = scripting.method_call("org.kde.kwin.Scripting", "unloadScript", (name,)).map_err(call)?;
-        let (id,): (i32,) = scripting
-            .method_call("org.kde.kwin.Scripting", "loadScript", (path.to_string_lossy().as_ref(), name))
-            .map_err(call)?;
+        let load = || -> Result<i32, String> {
+            let (id,): (i32,) = scripting
+                .method_call("org.kde.kwin.Scripting", "loadScript", (path.to_string_lossy().as_ref(), name))
+                .map_err(call)?;
+            Ok(id)
+        };
+        let mut id = load()?;
+        if id < 0 {
+            // KWin 6 can still be tearing down the unloaded script briefly; retry once.
+            std::thread::sleep(Duration::from_millis(50));
+            let _ = scripting.method_call::<(bool,), _, _, _>("org.kde.kwin.Scripting", "unloadScript", (name,));
+            id = load()?;
+        }
         if id < 0 {
             return Err("KWin refused the script".to_string());
         }
         let _: () = scripting.method_call("org.kde.kwin.Scripting", "start", ()).map_err(call)?;
         Ok(())
+    }
+
+    /// Unload `name` from KWin and delete its temporary script file.
+    pub fn unload_script(name: &str) {
+        let _guard = SCRIPT_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let path = script_path(name);
+        if let Ok(conn) = connect() {
+            let scripting = conn.with_proxy("org.kde.KWin", "/Scripting", TIMEOUT);
+            let _: Result<(bool,), _> = scripting.method_call("org.kde.kwin.Scripting", "unloadScript", (name,));
+        }
+        remove_script_file(&path);
     }
 }
 
@@ -244,5 +295,19 @@ mod tests {
         assert_eq!(script_dir_in(Some(tmp.clone().into_os_string()), fallback.clone()), tmp);
         assert_eq!(script_dir_in(Some("/no/such/runtime/dir".into()), fallback.clone()), fallback);
         assert_eq!(script_dir_in(None, fallback.clone()), fallback);
+    }
+
+    #[test]
+    fn script_path_and_cleanup_handle_temp_files() {
+        let dir = std::env::temp_dir();
+        let name = format!("nexq-test-kwin-{}", std::process::id());
+        let path = script_path_in(Some(dir.clone().into_os_string()), dir, &name, 4242);
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some(format!("{name}-4242.js").as_str()));
+        std::fs::write(&path, "test").unwrap();
+        assert!(path.exists());
+        remove_script_file(&path);
+        assert!(!path.exists());
+        // Missing files do not fail cleanup.
+        remove_script_file(&path);
     }
 }

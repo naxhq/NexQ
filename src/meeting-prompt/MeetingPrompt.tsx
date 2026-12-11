@@ -7,6 +7,7 @@ import {
   getMeetingIsland,
   keepMeetingGoing,
   meetingPromptAccepted,
+  setMeetingPromptHitArea,
 } from "../lib/ipc";
 import {
   emitOpenDetectedMeeting,
@@ -323,6 +324,8 @@ export function MeetingPromptWindow() {
   const [view, setView] = useState<View | null>(null);
   // Remount the card (fresh title, timer) for every new call.
   const [generation, setGeneration] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.classList.add("dark");
@@ -383,16 +386,73 @@ export function MeetingPromptWindow() {
   }, []);
 
   // The window is just the card's size; it grows downward while the menu is open.
-  const resize = useCallback((menuOpen: boolean) => resizeTo(menuOpen ? PROMPT_HEIGHT_WITH_MENU : PROMPT_HEIGHT), [resizeTo]);
+  const resize = useCallback(
+    (open: boolean) => {
+      setMenuOpen(open);
+      resizeTo(open ? PROMPT_HEIGHT_WITH_MENU : PROMPT_HEIGHT);
+    },
+    [resizeTo],
+  );
 
   // The pill is shorter than the card: the window follows once the card has turned into it
   // (sooner, and the growing pill would be cut off).
   const isPill = view?.kind === "pill" || view?.kind === "starting";
   useEffect(() => {
+    if (view?.kind !== "offer") setMenuOpen(false);
+  }, [view?.kind]);
+  useEffect(() => {
     if (!isPill) return;
     const id = window.setTimeout(() => resizeTo(PILL_WINDOW_HEIGHT), MORPH_MS);
     return () => window.clearTimeout(id);
   }, [isPill, resizeTo]);
+
+  // Keep transparent gutters around the card and centered pill click-through.
+  useEffect(() => {
+    if (!view) return;
+    const HIT_SLACK = 4;
+    let raf = 0;
+    let lastKey = "";
+    const report = () => {
+      if (menuOpen) {
+        const area = { x: 0, y: 0, width: Math.max(window.innerWidth || 0, 480), height: PROMPT_HEIGHT_WITH_MENU };
+        const key = `${area.x},${area.y},${area.width},${area.height}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        setMeetingPromptHitArea(area).catch(() => {});
+        return;
+      }
+      const surface = rootRef.current?.querySelector('[role="dialog"], [role="status"]') as HTMLElement | null;
+      const rect = surface?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      const area = {
+        x: Math.max(0, Math.floor(rect.left - HIT_SLACK)),
+        y: Math.max(0, Math.floor(rect.top - HIT_SLACK)),
+        width: Math.ceil(rect.width + HIT_SLACK * 2),
+        height: Math.ceil(rect.height + HIT_SLACK * 2),
+      };
+      const key = `${area.x},${area.y},${area.width},${area.height}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      setMeetingPromptHitArea(area).catch(() => {});
+    };
+    const schedule = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        report();
+      });
+    };
+    report();
+    const surface = rootRef.current?.querySelector('[role="dialog"], [role="status"]') as HTMLElement | null;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    if (surface) ro?.observe(surface);
+    const settleId = window.setTimeout(report, MORPH_MS + 60);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(settleId);
+      ro?.disconnect();
+    };
+  }, [view, menuOpen]);
 
   const dismiss = useCallback(() => {
     setView(null);
@@ -426,34 +486,40 @@ export function MeetingPromptWindow() {
 
   if (!view) return null;
   if (view.kind === "offer") {
-    return <MeetingPrompt key={generation} info={view.info} onStart={start} onDismiss={dismiss} onMenuToggle={resize} />;
+    return (
+      <div ref={rootRef} className="contents">
+        <MeetingPrompt key={generation} info={view.info} onStart={start} onDismiss={dismiss} onMenuToggle={resize} />
+      </div>
+    );
   }
   const pill = view.kind === "pill" ? view.pill : null;
   return (
-    <div className="flex h-screen w-screen items-start justify-center p-2">
-      <MeetingPill
-        key={`${view.kind}-${generation}`}
-        phase={pill ? pill.phase : "starting"}
-        appName={pill ? pill.app_name : view.kind === "starting" ? view.appName : ""}
-        endsInMs={pill?.ends_in_ms ?? undefined}
-        onUndo={() => {
-          if (pill) emitUndoDetectedMeeting({ meetingId: pill.meeting_id }).catch(() => {});
-          dismiss();
-        }}
-        onOpen={() => {
-          emitOpenDetectedMeeting().catch(() => {});
-          dismiss();
-        }}
-        onKeepGoing={() => {
-          setView(null);
-          keepMeetingGoing().catch(() => {});
-        }}
-        onEndNow={() => {
-          setView(null);
-          endDetectedMeetingNow().catch(() => {});
-        }}
-        onDone={dismiss}
-      />
+    <div ref={rootRef} className="contents">
+      <div className="flex h-screen w-screen items-start justify-center p-2">
+        <MeetingPill
+          key={`${view.kind}-${generation}`}
+          phase={pill ? pill.phase : "starting"}
+          appName={pill ? pill.app_name : view.kind === "starting" ? view.appName : ""}
+          endsInMs={pill?.ends_in_ms ?? undefined}
+          onUndo={() => {
+            if (pill) emitUndoDetectedMeeting({ meetingId: pill.meeting_id }).catch(() => {});
+            dismiss();
+          }}
+          onOpen={() => {
+            emitOpenDetectedMeeting().catch(() => {});
+            dismiss();
+          }}
+          onKeepGoing={() => {
+            setView(null);
+            keepMeetingGoing().catch(() => {});
+          }}
+          onEndNow={() => {
+            setView(null);
+            endDetectedMeetingNow().catch(() => {});
+          }}
+          onDone={dismiss}
+        />
+      </div>
     </div>
   );
 }

@@ -876,6 +876,8 @@
     "clipboardFailed": "Couldn't put the text on the clipboard: {{reason}}",
     "noProvider": "No speech recognition is set up. Choose an engine in Settings > Voice.",
     "cancelled": "Cancelled.",
-    "pastePermission": "The desktop didn't allow pasting: {{reason}}"
+    "pastePermission": "The desktop didn't allow pasting: {{reason}}",
+    "noMicrophone": "No microphone found.",
+    "micNotFound": "The chosen microphone wasn't found."
   }
 }

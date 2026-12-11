@@ -229,9 +229,18 @@ fn selection(state: &AppState) -> Option<ModelSelection> {
     Some(ModelSelection::new(provider.as_str(), router.active_model(), None))
 }
 
+/// Document excerpts found for a question: the chunks, the fenced block, and the code the block
+/// is fenced with (the system text must name the same code, or the fence means nothing).
+#[derive(Default)]
+struct Excerpts {
+    chunks: Vec<crate::rag::search::ScoredChunk>,
+    block: String,
+    nonce: String,
+}
+
 /// Document excerpts for `question` from the workspace's documents; empty when nothing is
 /// indexed or the search fails (the answer then comes without them).
-async fn excerpts(state: &AppState, question: &str, settings: &AskSettings) -> Option<(Vec<crate::rag::search::ScoredChunk>, String)> {
+async fn excerpts(state: &AppState, question: &str, settings: &AskSettings) -> Option<Excerpts> {
     let (Some(rag), Some(db)) = (state.rag.as_ref(), state.database.as_ref()) else { return None };
     let indexed = db
         .lock()
@@ -254,8 +263,8 @@ async fn excerpts(state: &AppState, question: &str, settings: &AskSettings) -> O
     match crate::rag::RagManager::search_async(db, question, &config, &url, &model, files.as_deref()).await {
         Ok(chunks) => {
             let nonce = crate::context::document_nonce(&scope.scope);
-            let text = crate::rag::prompt_builder::build_fenced_rag_context(&chunks, &nonce);
-            Some((chunks, text))
+            let block = crate::rag::prompt_builder::build_fenced_rag_context(&chunks, &nonce);
+            Some(Excerpts { chunks, block, nonce })
         }
         Err(e) => {
             log::warn!("Voice question: the document search failed: {e}");
@@ -295,6 +304,29 @@ fn workspace_for(app: &AppHandle, state: &AppState, question: &mut String, setti
     names.into_iter().find(|(w, _)| w == id).map(|(_, name)| name)
 }
 
+fn initial_turn(
+    request_id: String,
+    question: String,
+    spoken: bool,
+    workspace: Option<String>,
+    use_documents: bool,
+    model: String,
+) -> Turn {
+    Turn {
+        request_id,
+        question,
+        spoken,
+        answer: String::new(),
+        sources: Vec::new(),
+        // Marked searched only after the search completes cleanly (cancellation leaves it false).
+        searched: false,
+        workspace,
+        status: if use_documents { TurnStatus::Searching } else { TurnStatus::Answering },
+        error: None,
+        model,
+    }
+}
+
 /// Asks `question` (a new turn) and streams the answer into the window. Returns the turn's request id.
 pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSettings) -> Result<String, UserError> {
     let mut question = question.trim().to_string();
@@ -313,18 +345,7 @@ pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSetti
         c.running = Some((request_id.clone(), token.clone()));
         // Only the turns that go with the question are copied, however long the conversation.
         let history: Vec<Turn> = recent_answers(&c.turns).into_iter().cloned().collect();
-        c.turns.push(Turn {
-            request_id: request_id.clone(),
-            question: question.clone(),
-            spoken,
-            answer: String::new(),
-            sources: Vec::new(),
-            searched: settings.use_documents,
-            workspace: workspace.clone(),
-            status: if settings.use_documents { TurnStatus::Searching } else { TurnStatus::Answering },
-            error: None,
-            model: model.clone(),
-        });
+        c.turns.push(initial_turn(request_id.clone(), question.clone(), spoken, workspace.clone(), settings.use_documents, model.clone()));
         let index = c.turns.len() - 1;
         (index, c.turns[index].clone(), history)
     });
@@ -334,16 +355,28 @@ pub fn ask(app: &AppHandle, question: &str, spoken: bool, mut settings: AskSetti
     let id = request_id.clone();
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
-        let found = if settings.use_documents { excerpts(&state, &question, &settings).await } else { None };
+        // Stop or a new question ends the search too (an embedding call can be slow).
+        let found = if settings.use_documents {
+            tokio::select! {
+                found = excerpts(&state, &question, &settings) => found,
+                () = token.cancelled() => None,
+            }
+        } else {
+            None
+        };
         if token.is_cancelled() {
+            update(&app, &id, |t| t.status = TurnStatus::Stopped);
             return;
         }
-        let (chunks, block) = found.unwrap_or_default();
+        // Searched only when the search ran (not when nothing is indexed or it failed).
+        let searched = found.is_some();
+        let Excerpts { chunks, block, nonce } = found.unwrap_or_default();
         update(&app, &id, |t| {
+            t.searched = searched;
             t.sources = chunks.iter().map(|c| SourceRef { name: file_name(&c.source_file), score: c.normalized_score, preview: preview(&c.text) }).collect();
             t.status = TurnStatus::Answering;
         });
-        let nonce = crate::prompt_data::new_nonce();
+        // No excerpts: the system text has no data rule, so the code is not used.
         let (system, stable, messages) = build_prompt(&question, &history, &block, &nonce, &settings);
         let mut req = AiRunRequest::new(AiPurpose::Chat, selection, &system, &question);
         req.stable_context = stable;
@@ -440,5 +473,12 @@ mod tests {
         assert_eq!(file_name("/home/me/notes.md"), "notes.md");
         let p = preview(&"word ".repeat(100));
         assert!(p.ends_with('…') && p.chars().count() == 141 && !p.contains("  "));
+    }
+
+    #[test]
+    fn initial_turn_starts_unsearched_until_search_completes() {
+        let turn = initial_turn("1".into(), "q".into(), false, Some("Acme".into()), true, "gpt".into());
+        assert_eq!(turn.status, TurnStatus::Searching);
+        assert!(!turn.searched);
     }
 }

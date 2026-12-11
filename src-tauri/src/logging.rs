@@ -68,12 +68,17 @@ impl Log for Logger {
 
 fn enabled(target: &str, level: Level, verbose: bool) -> bool {
     let ours = target == APP_TARGET || target.starts_with("nexq_lib") || target.starts_with("nexq::");
-    let max = match (ours, verbose) {
-        (true, true) => Level::Debug,
-        (true, false) => Level::Info,
-        // Dependencies: their warnings only, or info when diagnosing.
-        (false, true) => Level::Info,
-        (false, false) => Level::Warn,
+    let max = if !verbose && target.starts_with("arboard") {
+        // Wayland fallback warnings from arboard are expected on GNOME and noisy under normal logging.
+        Level::Error
+    } else {
+        match (ours, verbose) {
+            (true, true) => Level::Debug,
+            (true, false) => Level::Info,
+            // Dependencies: their warnings only, or info when diagnosing.
+            (false, true) => Level::Info,
+            (false, false) => Level::Warn,
+        }
     };
     level <= max
 }
@@ -474,6 +479,9 @@ mod tests {
         assert!(enabled("reqwest::connect", Level::Warn, false));
         assert!(enabled("reqwest::connect", Level::Info, true));
         assert!(!enabled("reqwest::connect", Level::Debug, true));
+        assert!(!enabled("arboard::platform::linux", Level::Warn, false));
+        assert!(enabled("arboard::platform::linux", Level::Error, false));
+        assert!(enabled("arboard::platform::linux", Level::Info, true));
     }
 
     #[test]

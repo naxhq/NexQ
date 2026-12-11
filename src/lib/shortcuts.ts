@@ -80,8 +80,8 @@ export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
   workspaceCreate: "Ctrl+Shift+N",
   workspaceLibrary: "Ctrl+Shift+Y",
   devLog: "Ctrl+Shift+L",
-  dictate: "CmdOrCtrl+Alt+D",
-  voiceAsk: "CmdOrCtrl+Alt+A",
+  dictate: "CmdOrCtrl+Alt+Shift+D",
+  voiceAsk: "CmdOrCtrl+Alt+Shift+A",
 };
 
 /** Every key the person can set, as the settings hold them. */

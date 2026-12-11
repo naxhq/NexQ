@@ -876,6 +876,8 @@
     "clipboardFailed": "Impossible de mettre le texte dans le Presse-papiers : {{reason}}",
     "noProvider": "Aucune reconnaissance vocale n'est configurée. Choisissez un moteur dans Paramètres > Voix.",
     "cancelled": "Annulé.",
-    "pastePermission": "Le bureau n'a pas autorisé le collage : {{reason}}"
+    "pastePermission": "Le bureau n'a pas autorisé le collage : {{reason}}",
+    "noMicrophone": "Aucun microphone détecté.",
+    "micNotFound": "Le microphone sélectionné est introuvable."
   }
 }

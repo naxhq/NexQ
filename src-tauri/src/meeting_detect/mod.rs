@@ -267,6 +267,7 @@ fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     WebviewWindowBuilder::new(app, PROMPT_WINDOW, WebviewUrl::App("index.html?view=meeting-prompt".into()))
         .title(crate::tray::catalog::text(crate::tray::catalog::Msg::WindowMeetingDetected))
         .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
+        .min_inner_size(PROMPT_WIDTH, 48.0)
         .resizable(false)
         .decorations(false)
         .transparent(true)
@@ -287,37 +288,48 @@ fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 /// window is destroyed, never hidden, when it is done, so no hidden WebView2
 /// window ever has its affinity changed.
 fn show_prompt(app: &AppHandle) -> tauri::Result<()> {
+    let fresh = app.get_webview_window(PROMPT_WINDOW).is_none();
     let window = prompt_window(app)?;
     if let Some(monitor) = window.primary_monitor()?.or(window.current_monitor()?) {
         let scale = monitor.scale_factor();
-        let size = monitor.size().to_logical::<f64>(scale);
-        let origin = monitor.position().to_logical::<f64>(scale);
-        let x = origin.x + (size.width - PROMPT_WIDTH) / 2.0;
-        let y = origin.y + PROMPT_TOP_MARGIN;
-        window.set_position(tauri::LogicalPosition::new(x, y))?;
+        let area = monitor.work_area();
+        let x = f64::from(area.position.x) + (f64::from(area.size.width) - PROMPT_WIDTH * scale) / 2.0;
+        let y = f64::from(area.position.y) + PROMPT_TOP_MARGIN * scale;
+        window.set_position(tauri::PhysicalPosition::new(x.round() as i32, y.round() as i32))?;
+    }
+    #[cfg(target_os = "macos")]
+    if fresh {
+        crate::commands::stealth_commands::float_over_full_screen(&window.as_ref().window());
     }
     #[cfg(target_os = "windows")]
-    {
-        use windows::Win32::Foundation::HWND;
-        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
-        let hwnd = window.hwnd()?;
-        unsafe {
-            let _ = ShowWindow(HWND(hwnd.0 as *mut _), SW_SHOWNOACTIVATE);
-        }
-        // Keep it above the (often full-screen) call window.
-        window.set_always_on_top(true)?;
-    }
+    crate::voice::windows::win_show_topmost_noactivate(&window)?;
     #[cfg(not(target_os = "windows"))]
     window.show()?;
+    if fresh {
+        crate::voice::windows::set_window_hit_area(
+            app,
+            PROMPT_WINDOW,
+            crate::voice::windows::HitArea { x: 0.0, y: 0.0, width: PROMPT_WIDTH, height: PROMPT_HEIGHT },
+        );
+        #[cfg(not(target_os = "linux"))]
+        crate::voice::windows::watch_window_hit_area(app.clone(), PROMPT_WINDOW, None);
+    }
     Ok(())
 }
 
 /// Close the prompt window entirely: a webview costs memory, and a call
 /// prompts rarely (it is recreated, in well under a second, for the next).
 fn hide_prompt(app: &AppHandle) {
+    crate::voice::windows::clear_window_hit_area(PROMPT_WINDOW);
     if let Some(w) = app.get_webview_window(PROMPT_WINDOW) {
         let _ = w.destroy();
     }
+}
+
+/// The drawn part of `meeting-prompt` (the rest lets clicks through to the apps below).
+#[command]
+pub async fn set_meeting_prompt_hit_area(area: crate::voice::windows::HitArea, app: AppHandle) {
+    crate::voice::windows::set_window_hit_area(&app, PROMPT_WINDOW, area);
 }
 
 /// Close the window when it shows the offer card (a pill is not the offer to close).

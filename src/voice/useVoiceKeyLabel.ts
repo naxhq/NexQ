@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getStore } from "../stores/configStore";
 import { normalizeAppShortcuts, shortcutLabelOf } from "../lib/shortcuts";
-import { getPortalShortcuts, triggerOf } from "../lib/portalShortcuts";
+import { getPortalShortcuts, onPortalShortcutsChanged, triggerOf } from "../lib/portalShortcuts";
 
 /**
  * The key of a voice action as the person reads it, for the small voice windows (which don't load the
@@ -16,7 +16,12 @@ export function useVoiceKeyLabel(mode: "dictate" | "ask"): string {
     (async () => {
       const portal = await getPortalShortcuts().catch(() => null);
       if (portal && portal.state === "active") {
-        if (!gone) setLabel(triggerOf(action, portal));
+        if (!gone) {
+          setLabel(triggerOf(action, portal));
+          cleanup = onPortalShortcutsChanged((next) => {
+            if (!gone) setLabel(triggerOf(action, next));
+          });
+        }
         return;
       }
       const store = await getStore();

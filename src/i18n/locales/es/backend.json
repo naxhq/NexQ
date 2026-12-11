@@ -876,6 +876,8 @@
     "clipboardFailed": "No se pudo poner el texto en el portapapeles: {{reason}}",
     "noProvider": "No hay reconocimiento de voz configurado. Elija un motor en Configuración > Voz.",
     "cancelled": "Cancelado.",
-    "pastePermission": "El escritorio no ha permitido pegar: {{reason}}"
+    "pastePermission": "El escritorio no ha permitido pegar: {{reason}}",
+    "noMicrophone": "No se encontró ningún micrófono.",
+    "micNotFound": "No se encontró el micrófono elegido."
   }
 }
