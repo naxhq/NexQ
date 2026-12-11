@@ -2,6 +2,7 @@
 import { useMeetingStore } from "../stores/meetingStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import type { TranscriptSegment } from "../lib/types";
+import { meetingBase, relMs } from "../lib/time";
 
 /** Asks the meeting window to show a panel (the dock listens when it supports this). */
 export const REVEAL_PANEL_EVENT = "nexq:reveal-panel";
@@ -10,8 +11,9 @@ export const REVEAL_PANEL_EVENT = "nexq:reveal-panel";
 export function segmentAt(segments: TranscriptSegment[], ms: number, startedAt: number | null): TranscriptSegment | null {
   let before: TranscriptSegment | null = null;
   let after: TranscriptSegment | null = null;
+  const base = meetingBase(startedAt, segments.map((s) => s.timestamp_ms));
   for (const s of segments) {
-    const at = startedAt ? Math.max(0, s.timestamp_ms - startedAt) : s.timestamp_ms;
+    const at = relMs(s.timestamp_ms, base);
     if (at <= ms) before = s;
     else if (!after) after = s;
   }

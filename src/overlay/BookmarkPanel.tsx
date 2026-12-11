@@ -5,6 +5,7 @@ import { Bookmark, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { MeetingBookmark } from "../lib/types";
 import { useT } from "../i18n";
+import { meetingBase, relMs } from "../lib/time";
 import { Tooltip } from "../ui";
 import { TruncatedText } from "../ui/TruncatedText";
 
@@ -74,9 +75,7 @@ function BookmarkRow({
   const [editing, setEditing] = useState(false);
 
   // Convert epoch timestamp to elapsed time since meeting start
-  const elapsedMs = meetingStartTime
-    ? Math.max(0, bookmark.timestamp_ms - meetingStartTime)
-    : bookmark.timestamp_ms;
+  const elapsedMs = relMs(bookmark.timestamp_ms, meetingBase(meetingStartTime, [bookmark.timestamp_ms]));
 
   return (
     <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-secondary/20">

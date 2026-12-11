@@ -6,6 +6,7 @@ import type { TranscriptSegment, SpeakerIdentity, MeetingBookmark, TranslationRe
 import type { TranscriptSearchState } from "../../hooks/useTranscriptSearch";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { useAudioTranscriptSync } from "../../hooks/useAudioTranscriptSync";
+import { meetingBase, relMs } from "../../lib/time";
 import {
   formatTimestamp,
   getSpeakerColor,
@@ -178,8 +179,12 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
     scrollToSegment,
   );
 
-  const toElapsed = (ms: number) =>
-    meetingStartTime ? Math.max(0, ms - meetingStartTime) : ms;
+  // Segment stamps are epoch or already relative (provider dependent): show ms since the meeting start.
+  const timeBase = useMemo(
+    () => meetingBase(meetingStartTime, segments.map((s) => s.timestamp_ms)),
+    [meetingStartTime, segments],
+  );
+  const toElapsed = (ms: number) => relMs(ms, timeBase);
 
   // Build bookmark lookup by segment_id
   const bookmarkBySegment = useMemo(() => {
@@ -749,6 +754,7 @@ function TimelineScrubber({
   const lastTs = segments[segments.length - 1].timestamp_ms;
   const totalDuration = lastTs - firstTs;
   if (totalDuration <= 0) return null;
+  const base = meetingBase(meetingStartTime, [firstTs, lastTs]);
 
   // Build merged speaker blocks
   const blocks: { speaker: string; startPct: number; widthPct: number }[] = [];
@@ -784,7 +790,7 @@ function TimelineScrubber({
     const r = findClosest(e.clientX);
     if (!r) return;
     const seg = segments[r.idx];
-    const elapsedMs = meetingStartTime ? Math.max(0, seg.timestamp_ms - meetingStartTime) : seg.timestamp_ms;
+    const elapsedMs = relMs(seg.timestamp_ms, base);
     const box = containerRef.current!.getBoundingClientRect();
     const at = box.left + r.x;
     setHover({
@@ -832,7 +838,7 @@ function TimelineScrubber({
       {/* Time labels + track */}
       <div className="flex items-center gap-2">
         <span className="shrink-0 text-xs tabular-nums font-medium text-muted-foreground/40 w-8">
-          {fmtTime(firstTs - (meetingStartTime || firstTs))}
+          {fmtTime(relMs(firstTs, base))}
         </span>
 
         {/* Track */}
@@ -874,7 +880,7 @@ function TimelineScrubber({
         </div>
 
         <span className="shrink-0 text-xs tabular-nums font-medium text-muted-foreground/40 w-8 text-right">
-          {fmtTime(lastTs - (meetingStartTime || firstTs))}
+          {fmtTime(relMs(lastTs, base))}
         </span>
       </div>
 

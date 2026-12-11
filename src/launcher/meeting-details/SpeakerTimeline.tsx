@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef, useCallback } from "react";
 import type { TranscriptSegment, SpeakerIdentity } from "../../lib/types";
 import { formatTimestamp } from "../../lib/utils";
+import { meetingBase, relMs } from "../../lib/time";
 import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { useT } from "../../i18n";
@@ -58,6 +59,7 @@ export function SpeakerTimeline({
     if (meetingDurationMs <= 0) return new Map<string, SegmentBlock[]>();
 
     const map = new Map<string, SegmentBlock[]>();
+    const base = meetingBase(meetingStartMs, segments.map((s) => s.timestamp_ms));
 
     for (let i = 0; i < segments.length; i++) {
       const seg = segments[i];
@@ -67,8 +69,7 @@ export function SpeakerTimeline({
 
       if (!map.has(key)) map.set(key, []);
 
-      const leftPct =
-        ((seg.timestamp_ms - meetingStartMs) / meetingDurationMs) * 100;
+      const leftPct = (relMs(seg.timestamp_ms, base) / meetingDurationMs) * 100;
       const wordCount = effectiveText(seg).split(/\s+/).filter(Boolean).length;
       const estimatedMs = wordCount * 200;
       const widthPct = Math.max(
@@ -122,10 +123,15 @@ export function SpeakerTimeline({
     return markers;
   }, [meetingDurationMs]);
 
+  const base = useMemo(
+    () => meetingBase(meetingStartMs, segments.map((s) => s.timestamp_ms)),
+    [segments, meetingStartMs],
+  );
+
   const handleBlockHover = useCallback(
     (e: React.MouseEvent, block: SegmentBlock) => {
       const rect = e.currentTarget.getBoundingClientRect();
-      const elapsedMs = Math.max(0, block.timestampMs - meetingStartMs);
+      const elapsedMs = relMs(block.timestampMs, base);
       const preview =
         block.text.length > 50 ? block.text.slice(0, 50) + "..." : block.text;
       setTooltip({
@@ -134,7 +140,7 @@ export function SpeakerTimeline({
         text: preview,
       });
     },
-    [meetingStartMs]
+    [base]
   );
 
   const handleBlockLeave = useCallback(() => {

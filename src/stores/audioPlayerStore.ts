@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { relMs } from "../lib/time";
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -96,7 +97,8 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
   seekToTimestamp: (absoluteTimestampMs: number) => {
     const { isPlaying, meetingStartMs, recordingOffsetMs } = get();
     if (!isPlaying) return;
-    const audioMs = absoluteTimestampMs - meetingStartMs - recordingOffsetMs;
+    // The stamp is epoch or already relative (provider dependent); either way it becomes ms since the start.
+    const audioMs = relMs(absoluteTimestampMs, meetingStartMs) - recordingOffsetMs;
     get().seekToTime(audioMs);
   },
 
