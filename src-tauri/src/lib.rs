@@ -10,6 +10,7 @@ mod portal_shortcuts;
 pub mod audio;
 pub mod calendar;
 mod global_keys;
+mod keyboard_layout;
 pub mod store_guard;
 pub mod commands;
 #[cfg(test)]
@@ -1045,6 +1046,7 @@ pub fn run() {
             global_shortcut_commands::hold_global_key,
             global_shortcut_commands::release_global_key,
             global_shortcut_commands::probe_global_key,
+            keyboard_layout::keyboard_layout_keys,
             voice_commands::set_voice_settings,
             voice_commands::voice_toggle,
             voice_commands::voice_cancel,

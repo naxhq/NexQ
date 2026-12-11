@@ -5,6 +5,7 @@
 import i18n from "../i18n";
 import type { HotkeyConfig, IntelligenceMode } from "./types";
 import { RESERVED_SHORTCUTS, isMacPlatform, normalizeAccelerator } from "./shortcutLabel";
+import { PUNCTUATION_KEYS, isPunctuationKey } from "./keyboardLayout";
 
 export interface HotkeyAction {
   id: keyof HotkeyConfig;
@@ -103,7 +104,7 @@ function keyFromCode(code: string): string | null {
   if (m) return m[1];
   if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) return code;
   if (NAMED_KEYS.has(code)) return code;
-  return null;
+  return PUNCTUATION_KEYS[code] ?? null;
 }
 
 /** "Ctrl+Shift+K", "Space", "1" ... as parts, or null when it isn't a usable hotkey. */
@@ -130,7 +131,8 @@ export function parseHotkey(spec: unknown): ParsedHotkey | null {
     }
     if (out.key) return null;
     const key = raw.length === 1 ? raw.toUpperCase() : raw;
-    const ok = /^[A-Z0-9]$/.test(key) || /^F([1-9]|1[0-9]|2[0-4])$/.test(key) || NAMED_KEYS.has(key);
+    const ok =
+      /^[A-Z0-9]$/.test(key) || /^F([1-9]|1[0-9]|2[0-4])$/.test(key) || NAMED_KEYS.has(key) || isPunctuationKey(key);
     if (!ok) return null;
     out.key = key;
   }

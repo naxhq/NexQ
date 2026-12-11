@@ -5,6 +5,7 @@ import { showToast } from "../stores/toastStore";
 import { providerReadsImages } from "../lib/imageAttachments";
 import { useT } from "../i18n";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
+import { useKeyboardLayout } from "../lib/keyboardLayout";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { osAcceptsKey } from "../lib/globalKeys";
 import { portalIdFor, triggerOf, usePortalShortcuts, type PortalActionId } from "../lib/portalShortcuts";
@@ -73,7 +74,12 @@ export function HotkeySettings() {
   );
   const name = useCallback((id: ShortcutId) => tApp(`hotkeys.names.${id}`), [tApp]);
   // An action without a key (it lost a clash) reads "Not set".
-  const keyText = useCallback((id: ShortcutId, key: string) => (key ? shortcutLabelOf(shortcutDef(id).kind, key) : t("hotkeys.notSet")), [t]);
+  const layout = useKeyboardLayout(); // the keys read as the keyboard prints them
+  const keyText = useCallback(
+    (id: ShortcutId, key: string) => (key ? shortcutLabelOf(shortcutDef(id).kind, key) : t("hotkeys.notSet")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new layout gives new labels
+    [t, layout],
+  );
 
   // When a key is clicked for rebinding, listen for the next key combo.
   useEffect(() => {

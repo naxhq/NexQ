@@ -1,4 +1,5 @@
 import { useConfigStore } from "../stores/configStore";
+import { useKeyboardLayout } from "../lib/keyboardLayout";
 import { bindingFor, shortcutDef, shortcutLabelOf, shortcutParts, type ShortcutId } from "../lib/shortcuts";
 
 /**
@@ -16,10 +17,12 @@ function useShortcutKey(id: ShortcutId): string {
  * moment the key does in Settings > Hotkeys.
  */
 export function useShortcutLabel(id: ShortcutId): string {
+  useKeyboardLayout();
   return shortcutLabelOf(shortcutDef(id).kind, useShortcutKey(id));
 }
 
 /** The same key as the parts of its key caps (["Ctrl", "Shift", "H"]). */
 export function useShortcutParts(id: ShortcutId): string[] {
+  useKeyboardLayout();
   return shortcutParts(shortcutDef(id).kind, useShortcutKey(id));
 }

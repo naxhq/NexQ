@@ -73,7 +73,9 @@ import {
 import { Kbd, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
-import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
+import { isMacPlatform } from "../lib/shortcutLabel";
+import { shortcutLabelOf } from "../lib/shortcuts";
+import { useKeyboardLayout } from "../lib/keyboardLayout";
 import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { formatDuration } from "../lib/utils";
@@ -363,7 +365,8 @@ export function OverlayView() {
   const bookmarksLabel = nameWithKey(t("header.bookmarks"), bookmarksKey);
   const devLogLabel = nameWithKey(t("header.devLog"), devLogKey);
   const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
-  const stealthKeys = formatShortcut(stealthShortcut);
+  useKeyboardLayout();
+  const stealthKeys = shortcutLabelOf("global", stealthShortcut);
   const stealthAvailable = useStealthSupported();
   // Without a key (it lost a clash in Settings > Hotkeys) the labels say nothing about one.
   const stealthLabel = stealthKeys

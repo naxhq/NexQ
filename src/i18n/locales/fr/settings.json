@@ -48,7 +48,7 @@
       "meetingWindow": "Fenêtre de réunion",
       "inApp": "Dans NexQ"
     },
-    "badKey": "Cette touche ne peut pas être utilisée. Essayez une lettre, un chiffre, Space, une touche F ou une flèche.",
+    "badKey": "Cette touche ne peut pas être utilisée. Essayez une lettre, un chiffre, un symbole, Space, une touche F ou une flèche.",
     "needsModifier": "Une touche valable dans toutes les applications doit être combinée avec Ctrl, Alt, Cmd ou Win. Essayez Ctrl+Shift et une lettre.",
     "overlayKey": "Cette touche agit seule : utilisez une lettre ou un chiffre, sans Ctrl, Alt ni Shift.",
     "alreadyUsed": "{{keys}} est déjà utilisé par « {{action}} »",

@@ -9,6 +9,7 @@ import { loadScreen } from "./i18n/screens";
 /** The saved UI language, for the small windows that run without the app's settings store. */
 const followSavedLanguage = () => import("./i18n/followSavedLanguage").then((m) => m.followSavedLanguage());
 import { installContextMenu } from "./ui/installContextMenu";
+import { watchKeyboardLayout } from "./lib/keyboardLayout";
 
 // Check if this window was opened as a detached DevLog view
 const params = new URLSearchParams(window.location.search);
@@ -17,6 +18,8 @@ const view = params.get("view");
 installFrontendLogging();
 // No WebView menu in any window; the app draws its own (see ui/appContextMenu.ts).
 installContextMenu();
+// Shortcut labels follow the keyboard layout (a French keyboard prints Q where a US one prints A).
+watchKeyboardLayout();
 
 if (import.meta.env.DEV && view === "ui-gallery") {
   // Review page for the UI kit. Dev builds only: the branch is removed from release bundles.

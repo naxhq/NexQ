@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { PUNCTUATION_KEYS, keyCap } from "./keyboardLayout";
 
 /** True on macOS (shortcuts show ⌘ ⇧ ⌥ ⌃ there). */
 export function isMacPlatform(): boolean {
@@ -29,19 +30,37 @@ const MAC_SYMBOLS: Record<string, string> = {
   Option: "⌥",
 };
 
+function caps(accelerator: string, mac: boolean, linux: boolean, key: (k: string) => string): string[] {
+  const parts = accelerator.split("+").filter(Boolean);
+  const logo = linux ? "Super" : "Win";
+  return parts.map((p, i) => {
+    if (i === parts.length - 1 && !MAC_SYMBOLS[p]) return key(p);
+    if (mac) return MAC_SYMBOLS[p] ?? p;
+    return p === "CmdOrCtrl" || p === "CommandOrControl" ? "Ctrl" : p === "Super" || p === "Meta" ? logo : p;
+  });
+}
+
 /**
- * A Tauri accelerator ("CmdOrCtrl+Shift+H") as the user reads it:
+ * A Tauri accelerator ("CmdOrCtrl+Shift+H") as the user reads it, letter for letter:
  * "Ctrl+Shift+H" on Windows and Linux, "⌘⇧H" on macOS. The logo key reads
- * "Win" on Windows and "Super" on Linux.
+ * "Win" on Windows and "Super" on Linux. For keys the OS matches by the character
+ * typed (the editing keys: ⌘C is the key that types C on any layout).
  */
 export function formatShortcut(accelerator: string, mac = isMacPlatform(), linux = isLinuxPlatform()): string {
-  const parts = accelerator.split("+").filter(Boolean);
-  if (mac) return parts.map((p) => MAC_SYMBOLS[p] ?? p).join("");
-  const logo = linux ? "Super" : "Win";
-  return parts
-    .map((p) => (p === "CmdOrCtrl" || p === "CommandOrControl" ? "Ctrl" : p === "Super" || p === "Meta" ? logo : p))
-    .join("+");
+  return caps(accelerator, mac, linux, (k) => k).join(mac ? "" : "+");
 }
+
+/**
+ * A shortcut NexQ holds by the key's place ("CmdOrCtrl+Alt+A") as the caps the user presses:
+ * ["⌘", "⌥", "Q"] on a French Mac, ["Ctrl", "Alt", "A"] on a US PC. The key reads as the
+ * keyboard layout prints it (see lib/keyboardLayout.ts).
+ */
+export function shortcutCaps(accelerator: string, mac = isMacPlatform(), linux = isLinuxPlatform()): string[] {
+  return caps(accelerator, mac, linux, keyCap);
+}
+
+/** Keys a system-wide shortcut can end with besides letters, digits and punctuation, by `KeyboardEvent.code`. */
+const GLOBAL_NAMED_KEYS = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 
 /**
  * The accelerator for a pressed key combination, or null for a lone modifier
@@ -63,13 +82,13 @@ export function acceleratorFromEvent(
   if (secondary) parts.push(mac ? "Ctrl" : "Super");
   if (e.altKey) parts.push("Alt");
   if (e.shiftKey) parts.push("Shift");
-  // Use the physical key so Shift/Alt don't turn "H" into a symbol.
+  // Use the physical key so Shift/Alt don't turn "H" into a symbol (its label follows the layout).
   let key: string;
   if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
   else if (/^Digit[0-9]$/.test(e.code)) key = e.code.slice(5);
   else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.code)) key = e.code;
-  else if (e.code === "Space") key = "Space";
-  else if (e.code === "Comma") key = ","; // "CmdOrCtrl+," is the Settings key and must be recordable again
+  else if (GLOBAL_NAMED_KEYS.has(e.code)) key = e.code;
+  else if (PUNCTUATION_KEYS[e.code]) key = PUNCTUATION_KEYS[e.code];
   else return null;
   parts.push(key);
   return parts.join("+");

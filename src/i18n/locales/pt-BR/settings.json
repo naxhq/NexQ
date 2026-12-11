@@ -48,7 +48,7 @@
       "meetingWindow": "Janela da reunião",
       "inApp": "No NexQ"
     },
-    "badKey": "Essa tecla não pode ser usada. Tente uma letra, um número, Space, uma tecla F ou uma seta.",
+    "badKey": "Essa tecla não pode ser usada. Tente uma letra, um número, um símbolo, Space, uma tecla F ou uma seta.",
     "needsModifier": "Uma tecla para todos os aplicativos precisa de Ctrl, Alt, Cmd ou Win junto. Tente Ctrl+Shift e uma letra.",
     "overlayKey": "Esta tecla age sozinha, então use uma letra ou um número, sem Ctrl, Alt ou Shift.",
     "alreadyUsed": "{{keys}} já é usado por \"{{action}}\"",

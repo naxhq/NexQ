@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS } from "./hotkeys";
+import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, matchesHotkey } from "./hotkeys";
+import { setKeyboardLayout } from "./keyboardLayout";
+import { formatShortcut } from "./shortcutLabel";
 import {
   DEFAULT_APP_SHORTCUTS,
   DEFAULT_ASSIST_SHORTCUT,
@@ -349,5 +351,80 @@ describe("ids", () => {
       const id: ShortcutId = d.id;
       expect(bindingFor(id, defaultBindings())).not.toBe("");
     }
+  });
+});
+
+describe("symbol keys", () => {
+  it("system-wide keys take a symbol key, spelled as a US keyboard prints its place", () => {
+    // The = of a French Mac keyboard sits where a US keyboard has /.
+    expect(recordKey("global", press("Slash", "=", { metaKey: true, shiftKey: true }), true)).toEqual({ key: "CmdOrCtrl+Shift+/" });
+    expect(recordKey("global", press("Equal", "=", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+=" });
+    expect(recordKey("global", press("Minus", "-", { altKey: true, ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+Alt+-" });
+    expect(recordKey("global", press("Backquote", "`", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+`" });
+    expect(recordKey("global", press("BracketLeft", "[", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+[" });
+    expect(recordKey("global", press("Slash", "/"), false)).toEqual({ error: "needsModifier" });
+  });
+
+  it("system-wide keys take the arrows and page keys too", () => {
+    expect(recordKey("global", press("ArrowUp", "ArrowUp", { ctrlKey: true, altKey: true }), false)).toEqual({ key: "CmdOrCtrl+Alt+ArrowUp" });
+    expect(recordKey("global", press("PageDown", "PageDown", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+PageDown" });
+  });
+
+  it("an accelerator with a symbol is valid and survives a reload", () => {
+    for (const key of ["CmdOrCtrl+=", "CmdOrCtrl+Shift+/", "CmdOrCtrl+Alt+-", "CmdOrCtrl+\\", "CmdOrCtrl+'", "CmdOrCtrl+Alt+ArrowUp"]) {
+      expect(isValidAccelerator(key)).toBe(true);
+      expect(normalizeGlobalKey(key, DEFAULT_ASSIST_SHORTCUT)).toBe(key);
+    }
+  });
+
+  it("in-app keys take a symbol key and match it by its place", () => {
+    expect(recordKey("mode", press("Equal", "=", { ctrlKey: true }))).toEqual({ key: "Ctrl+=" });
+    expect(recordKey("mode", press("Period", "."))).toEqual({ key: "." });
+    expect(matchesHotkey(press("Equal", "=", { ctrlKey: true }), "Ctrl+=")).toBe(true);
+    expect(matchesHotkey(press("Minus", "-", { ctrlKey: true }), "Ctrl+=")).toBe(false);
+  });
+
+  it("a symbol key clashes with the same key elsewhere", () => {
+    const b = withBinding(defaultBindings(), "stealth", "CmdOrCtrl+=");
+    expect(shortcutConflict("Ctrl+=", "mode_say", b, false, true)).toBe("Hide from screen share");
+  });
+});
+
+describe("keys shown through the keyboard layout", () => {
+  afterEach(() => setKeyboardLayout({}));
+
+  // A French (AZERTY) Mac: the places of A, Q, W, Z, M and / print Q, A, Z, W, "," and =.
+  const french = { A: "Q", Q: "A", W: "Z", Z: "W", M: ",", "/": "=", ";": "M" };
+
+  it("a held key reads as the keyboard prints its place", () => {
+    setKeyboardLayout(french);
+    expect(shortcutLabelOf("global", "CmdOrCtrl+Alt+A", true)).toBe("⌘⌥Q");
+    expect(shortcutParts("global", "CmdOrCtrl+Shift+/", true)).toEqual(["⌘", "⇧", "="]);
+    expect(shortcutLabelOf("mode", "Ctrl+Z", true)).toBe("⌘W");
+    expect(shortcutLabelOf("chord", "Ctrl+Shift+M", false)).toBe("Ctrl+Shift+,");
+  });
+
+  it("digits, F-keys and Space keep their name; arrows read as arrows", () => {
+    setKeyboardLayout(french);
+    expect(shortcutParts("global", "CmdOrCtrl+Shift+Space", true)).toEqual(["⌘", "⇧", "Space"]);
+    expect(shortcutLabelOf("global", "CmdOrCtrl+7", false)).toBe("Ctrl+7");
+    expect(shortcutLabelOf("mode", "F5", false)).toBe("F5");
+    expect(shortcutLabelOf("global", "CmdOrCtrl+Alt+ArrowUp", true)).toBe("⌘⌥↑");
+  });
+
+  it("an overlay key is the typed character already", () => {
+    setKeyboardLayout(french);
+    expect(shortcutParts("overlay", "A", false)).toEqual(["A"]);
+  });
+
+  it("the editing keys read letter for letter: the OS matches them by the character typed", () => {
+    setKeyboardLayout(french);
+    expect(formatShortcut("CmdOrCtrl+A", true)).toBe("⌘A");
+    expect(formatShortcut("CmdOrCtrl+Z", false)).toBe("Ctrl+Z");
+  });
+
+  it("with no layout read, keys read as on a US keyboard", () => {
+    expect(shortcutLabelOf("global", "CmdOrCtrl+Alt+A", true)).toBe("⌘⌥A");
+    expect(shortcutLabelOf("global", "CmdOrCtrl+Shift+/", true)).toBe("⌘⇧/");
   });
 });

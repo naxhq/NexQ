@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Lock, RotateCcw } from "lucide-react";
 import { useT } from "../i18n";
 import { cn } from "../lib/utils";
+import { useKeyboardLayout } from "../lib/keyboardLayout";
 import { shortcutLabelOf, shortcutParts, type ShortcutDef } from "../lib/shortcuts";
 import { Button, HelpTip, IconButton, Kbd, Switch, Tooltip } from "../ui";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -51,6 +52,7 @@ export function ShortcutRow({
   onSwitch,
 }: ShortcutRowProps) {
   const t = useT("settings");
+  useKeyboardLayout(); // the caps read as the keyboard prints them
   const locked = def.kind === "fixed";
   const isGlobal = def.kind === "global";
   const changed = !locked && value !== defaultValue;

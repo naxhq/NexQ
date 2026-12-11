@@ -48,7 +48,7 @@
       "meetingWindow": "Meeting window",
       "inApp": "In NexQ"
     },
-    "badKey": "That key can't be used. Try a letter, number, Space, F-key or arrow.",
+    "badKey": "That key can't be used. Try a letter, number, symbol, Space, F-key or arrow.",
     "needsModifier": "A key for every app needs Ctrl, Alt, Cmd or Win held with it. Try Ctrl+Shift and a letter.",
     "overlayKey": "This key works on its own, so use one letter or number, without Ctrl, Alt or Shift.",
     "alreadyUsed": "{{keys}} is already used by \"{{action}}\"",

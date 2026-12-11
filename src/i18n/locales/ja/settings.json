@@ -48,7 +48,7 @@
       "meetingWindow": "会議ウィンドウ",
       "inApp": "NexQ内"
     },
-    "badKey": "そのキーは使用できません。文字、数字、Space、Fキー、矢印キーをお試しください。",
+    "badKey": "そのキーは使用できません。文字、数字、記号、Space、Fキー、矢印キーをお試しください。",
     "needsModifier": "すべてのアプリで使うキーには、Ctrl、Alt、CmdまたはWinを同時に押す必要があります。Ctrl+Shiftと文字キーを試してください。",
     "overlayKey": "このキーは単独で働くため、Ctrl、Alt、Shiftなしの文字または数字を1つ使ってください。",
     "alreadyUsed": "{{keys}}は、すでに「{{action}}」で使われています",

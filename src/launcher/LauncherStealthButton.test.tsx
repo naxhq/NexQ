@@ -6,7 +6,7 @@ const { toggleStealthMode } = vi.hoisted(() => ({
 }));
 vi.mock("../hooks/useGlobalShortcut", () => ({ toggleStealthMode }));
 const platform = vi.hoisted(() => ({ stealthSupported: true }));
-vi.mock("../lib/shortcutLabel", () => ({ formatShortcut: (s: string) => s, isMacPlatform: () => false, isLinuxPlatform: () => false }));
+vi.mock("../lib/shortcutLabel", () => ({ formatShortcut: (s: string) => s, shortcutCaps: (s: string) => [s], isMacPlatform: () => false, isLinuxPlatform: () => false }));
 vi.mock("../lib/stealthSupport", () => ({ useStealthSupported: () => platform.stealthSupported }));
 
 import { LauncherStealthButton } from "./LauncherStealthButton";

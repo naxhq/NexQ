@@ -1,7 +1,9 @@
 import { ScreenShare, ScreenShareOff } from "lucide-react";
 import { useConfigStore } from "../stores/configStore";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
-import { formatShortcut, isLinuxPlatform } from "../lib/shortcutLabel";
+import { isLinuxPlatform } from "../lib/shortcutLabel";
+import { shortcutLabelOf } from "../lib/shortcuts";
+import { useKeyboardLayout } from "../lib/keyboardLayout";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
@@ -19,7 +21,8 @@ export function LauncherStealthButton() {
   const t = useT("launcher");
   const stealthMode = useConfigStore((s) => s.stealthMode);
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
-  const shortcut = formatShortcut(stealthShortcut);
+  useKeyboardLayout();
+  const shortcut = shortcutLabelOf("global", stealthShortcut);
   const supported = useStealthSupported();
 
   // Nothing to turn on where hiding from screen share doesn't work (most Linux desktops).

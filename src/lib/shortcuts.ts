@@ -25,11 +25,12 @@ import {
 import {
   RESERVED_SHORTCUTS,
   acceleratorFromEvent,
-  formatShortcut,
   isMacPlatform,
   normalizeAccelerator,
   screenCaptureSupported,
+  shortcutCaps,
 } from "./shortcutLabel";
+import { isPunctuationKey, keyCap } from "./keyboardLayout";
 
 /** Default global shortcut for stealth mode (Cmd on macOS, Ctrl elsewhere). */
 export const DEFAULT_STEALTH_SHORTCUT = "CmdOrCtrl+Shift+H";
@@ -244,14 +245,14 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
 // Key formats
 // ---------------------------------------------------------------------------
 
-const ACCELERATOR_KEY = /^([A-Z0-9,]|F([1-9]|1[0-9]|2[0-4])|Space)$/;
+const ACCELERATOR_KEY = /^([A-Z0-9]|F([1-9]|1[0-9]|2[0-4])|Space|Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/;
 
 /** Is `spec` a system-wide accelerator the OS can register: at least one modifier and one key. */
 export function isValidAccelerator(spec: unknown): spec is string {
   if (typeof spec !== "string" || !spec.trim()) return false;
   const parts = normalizeAccelerator(spec, false).split("+");
   const key = parts[parts.length - 1];
-  return parts.length >= 2 && ACCELERATOR_KEY.test(key) && parts.slice(0, -1).every(Boolean);
+  return parts.length >= 2 && (ACCELERATOR_KEY.test(key) || isPunctuationKey(key)) && parts.slice(0, -1).every(Boolean);
 }
 
 /** The overlay single key a value stands for ("b" -> "B"), or null. */
@@ -283,15 +284,17 @@ export function isValidKey(kind: ShortcutKind, key: unknown): key is string {
 
 const MAC_HOTKEY_SYMBOLS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥", Shift: "⇧" };
 
-/** A key as the chips of its cap: ["Ctrl", "Shift", "H"], or ["⌘", "⇧", "H"] on a Mac. */
+/**
+ * A key as the chips of its cap: ["Ctrl", "Shift", "H"], or ["⌘", "⇧", "H"] on a Mac. The key reads as the
+ * keyboard layout prints it (["⌘", "⌥", "Q"] for the place of A on a French keyboard), except an overlay key,
+ * which is the typed character already.
+ */
 export function shortcutParts(kind: ShortcutKind, key: string, mac = isMacPlatform()): string[] {
   if (!key) return []; // no key set
-  if (kind === "global") {
-    const text = formatShortcut(key, mac);
-    return mac ? [...text] : text.split("+");
-  }
+  if (kind === "global") return shortcutCaps(key, mac);
+  if (kind === "overlay") return [key];
   const parts = key.split("+").filter(Boolean);
-  return mac ? parts.map((p) => MAC_HOTKEY_SYMBOLS[p] ?? p) : parts;
+  return parts.map((p, i) => (i === parts.length - 1 ? keyCap(p) : mac ? (MAC_HOTKEY_SYMBOLS[p] ?? p) : p));
 }
 
 /** A key as one string the person reads: "Ctrl+Shift+H" ("⌘⇧H" on a Mac). */

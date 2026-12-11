@@ -48,7 +48,7 @@
       "meetingWindow": "会议窗口",
       "inApp": "在 NexQ 中"
     },
-    "badKey": "不能使用该按键。请试试字母、数字、Space、F 键或方向键。",
+    "badKey": "不能使用该按键。请试试字母、数字、符号、Space、F 键或方向键。",
     "needsModifier": "在所有应用中使用的按键需要同时按住 Ctrl、Alt、Cmd 或 Win。试试 Ctrl+Shift 加一个字母。",
     "overlayKey": "此按键单独生效，请使用一个字母或数字，不要加 Ctrl、Alt 或 Shift。",
     "alreadyUsed": "{{keys}} 已被“{{action}}”使用",
