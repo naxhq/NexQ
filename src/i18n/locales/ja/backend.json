@@ -325,7 +325,10 @@
     "unsupportedType": "NexQは.{{extension}}ファイルを読み取れません。読み取れるのは、.pdf、.txt、.md、.docxです。",
     "wordTooBig": "このWordファイルは展開後のデータが大きすぎて、NexQで読み取れません。",
     "wordTooComplex": "このWordファイルは複雑すぎて、NexQで読み取れません。",
-    "wordUnreadable": "NexQはこのWordファイルを読み取れませんでした。{{reason}}"
+    "wordUnreadable": "NexQはこのWordファイルを読み取れませんでした。{{reason}}",
+    "excelUnreadable": "NexQ はこのブックを読み取れませんでした：{{reason}}",
+    "excelTooLarge": "このブックは抽出の上限を超えています。",
+    "excelEmpty": "このブックに読み取れるセルの値がありません。"
   },
   "live": {
     "answerUnreadableBrief": "モデルの回答をブリーフィングとして使えませんでした。",

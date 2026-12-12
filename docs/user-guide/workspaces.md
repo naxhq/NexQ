@@ -105,7 +105,7 @@ The **Library** panel lists what the AI can use in this workspace. Each row show
 
 ### Add documents
 
-Click **Add** at the top of the Library, or use **Choose files** under the list. You can also drop files on the window. NexQ reads PDF, text, Markdown and Word files. A file you add here belongs to this workspace. **Paste text** saves what you paste as a Markdown document.
+Click **Add** at the top of the Library, or use **Choose files** under the list. You can also drop files on the window. NexQ reads PDF, text, Markdown, Word and Excel (`.xlsx`) files. A file you add here belongs to this workspace. **Paste text** saves what you paste as a Markdown document.
 
 If you use the local knowledge base (see [Using Context Intelligence](rag-context.md)), new documents are indexed for it automatically.
 
@@ -145,7 +145,7 @@ The state in a row is one of these:
 
 Every folder in a workspace's Library is used. There is no switch to turn on. NexQ reads the files in it, so workspace chat, the [brief](live-notes-and-brief.md) and the meeting assistant can find passages in it. With an API provider, the passages that match a question go to that provider. To stop using a folder, remove it from the Library.
 
-NexQ reads `.md`, `.txt`, `.pdf` and `.docx` files and skips:
+NexQ reads `.md`, `.txt`, `.pdf`, `.docx` and `.xlsx` files and skips:
 
 - Hidden and system folders, and `node_modules`
 - Files that look like secrets: names starting with `.env` or `id_`, ending in `.pem`, `.key` or similar, or containing `credential`, `secret`, `token` or `password`

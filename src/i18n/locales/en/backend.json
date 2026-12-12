@@ -322,10 +322,13 @@
     "pdfTooSlow": "Reading this PDF took too long, so NexQ stopped.",
     "pdfUnreadable": "NexQ couldn't read this PDF: {{reason}}",
     "readFailed": "Couldn't read the file: {{reason}}",
-    "unsupportedType": "NexQ can't read .{{extension}} files. It reads .pdf, .txt, .md and .docx.",
+    "unsupportedType": "NexQ can't read .{{extension}} files. It reads .pdf, .txt, .md, .docx and .xlsx.",
     "wordTooBig": "This Word file unpacks to too much data for NexQ to read.",
     "wordTooComplex": "This Word file is too complex for NexQ to read.",
-    "wordUnreadable": "NexQ couldn't read this Word file: {{reason}}"
+    "wordUnreadable": "NexQ couldn't read this Word file: {{reason}}",
+    "excelUnreadable": "NexQ couldn't read this workbook: {{reason}}",
+    "excelTooLarge": "This workbook exceeds the extraction limit.",
+    "excelEmpty": "This workbook has no readable cell values."
   },
   "live": {
     "answerUnreadableBrief": "The model's answer could not be used as a brief.",

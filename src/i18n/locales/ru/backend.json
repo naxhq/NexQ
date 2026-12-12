@@ -322,10 +322,13 @@
     "pdfTooSlow": "Чтение этого файла PDF заняло слишком много времени, поэтому NexQ его остановил.",
     "pdfUnreadable": "NexQ не смог прочитать этот файл PDF: {{reason}}",
     "readFailed": "Не удалось прочитать файл: {{reason}}",
-    "unsupportedType": "NexQ не читает файлы .{{extension}}. Поддерживаются .pdf, .txt, .md и .docx.",
+    "unsupportedType": "NexQ не читает файлы .{{extension}}. Поддерживаются .pdf, .txt, .md, .docx и .xlsx.",
     "wordTooBig": "После распаковки этот файл Word занимает слишком много места, и NexQ не может его прочитать.",
     "wordTooComplex": "Этот файл Word слишком сложный, и NexQ не может его прочитать.",
-    "wordUnreadable": "NexQ не смог прочитать этот файл Word: {{reason}}"
+    "wordUnreadable": "NexQ не смог прочитать этот файл Word: {{reason}}",
+    "excelUnreadable": "NexQ не удалось прочитать книгу Excel: {{reason}}",
+    "excelTooLarge": "Книга Excel превышает лимит извлечения текста.",
+    "excelEmpty": "В книге Excel нет доступных значений ячеек."
   },
   "live": {
     "answerUnreadableBrief": "Ответ модели не удалось использовать как бриф.",

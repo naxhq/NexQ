@@ -325,7 +325,10 @@
     "unsupportedType": "NexQ no puede leer archivos .{{extension}}. Lee .pdf, .txt, .md y .docx.",
     "wordTooBig": "Este archivo de Word se descomprime en demasiados datos para que NexQ lo lea.",
     "wordTooComplex": "Este archivo de Word es demasiado complejo para que NexQ lo lea.",
-    "wordUnreadable": "NexQ no pudo leer este archivo de Word: {{reason}}"
+    "wordUnreadable": "NexQ no pudo leer este archivo de Word: {{reason}}",
+    "excelUnreadable": "NexQ no pudo leer este libro: {{reason}}",
+    "excelTooLarge": "Este libro supera el límite de extracción.",
+    "excelEmpty": "Este libro no contiene valores de celdas legibles."
   },
   "live": {
     "answerUnreadableBrief": "La respuesta del modelo no se pudo usar como briefing.",

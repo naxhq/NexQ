@@ -56,6 +56,7 @@ pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, UserErro
         "pdf" => guard_parser("PDF", || pdf_extractor::extract_text_from_pdf(file_path)),
         "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
         "docx" => guard_parser("Word", || crate::rag::file_processor::extract_docx_text(file_path)),
+        "xlsx" => guard_parser("Excel", || crate::rag::file_processor::extract_xlsx_text(file_path)),
         _ => Ok(String::new()),
     }
 }
@@ -292,6 +293,7 @@ impl ContextManager {
             "txt" => "txt",
             "md" => "md",
             "docx" => "docx",
+            "xlsx" => "xlsx",
             _ => {
                 return Err(UserError::new("library.unsupportedType").with("extension", extension.as_str()))
             }

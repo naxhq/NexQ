@@ -325,7 +325,10 @@
     "unsupportedType": "NexQ 无法读取 .{{extension}} 文件。它能读取 .pdf、.txt、.md 和 .docx。",
     "wordTooBig": "这个 Word 文件解压后的数据量太大，NexQ 无法读取。",
     "wordTooComplex": "这个 Word 文件太复杂，NexQ 无法读取。",
-    "wordUnreadable": "NexQ 无法读取这个 Word 文件：{{reason}}"
+    "wordUnreadable": "NexQ 无法读取这个 Word 文件：{{reason}}",
+    "excelUnreadable": "NexQ 无法读取此工作簿：{{reason}}",
+    "excelTooLarge": "此工作簿超出了提取限制。",
+    "excelEmpty": "此工作簿没有可读取的单元格值。"
   },
   "live": {
     "answerUnreadableBrief": "无法把模型的回答用作简报。",

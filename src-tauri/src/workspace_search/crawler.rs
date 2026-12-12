@@ -1,7 +1,7 @@
 //! Folder crawler. Finds the files of a user's notes folder that may be
 //! indexed and lists the ones that were skipped, with the reason.
 //!
-//! Rules (spec section 4): `.md .txt .pdf .docx` only; no hidden or system
+//! Rules (spec section 4): `.md .txt .pdf .docx .xlsx` only; no hidden or system
 //! entries, no `node_modules`; no secret-looking names (`.env*`, `*.pem`,
 //! `*.key`, `id_*`, names holding credential, secret, token or password);
 //! files over 2 MB skipped; at most 5,000 files; symbolic links, reparse
@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const SUPPORTED_EXTENSIONS: &[&str] = &["md", "txt", "pdf", "docx"];
+pub const SUPPORTED_EXTENSIONS: &[&str] = &["md", "txt", "pdf", "docx", "xlsx"];
 
 #[derive(Debug, Clone)]
 pub struct CrawlOptions {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FilePlus2, Loader2 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { addFilesToWorkspace, supportedPaths } from "../workspace/addMaterial";
+import { addFilesToWorkspace, SUPPORTED_EXTENSIONS, supportedPaths } from "../workspace/addMaterial";
 import { cn } from "../lib/utils";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { HelpTip } from "../ui";
@@ -91,7 +91,7 @@ export function describeAdd(added: number, failed: number, skipped: number, firs
 }
 
 /**
- * "Choose files": adds PDF, text, Markdown and Word files to the workspace
+ * "Choose files": adds PDF, text, Markdown, Word and Excel files to the workspace
  * (library and workspace together). Dropping files on the window does the same
  * (see `useTauriFileDrop`, wired where the window's content lives).
  */
@@ -107,7 +107,7 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
     try {
       const selected = await open({
         multiple: true,
-        filters: [{ name: t("context.upload.filterName"), extensions: ["pdf", "txt", "md", "docx"] }],
+        filters: [{ name: t("context.upload.filterName"), extensions: [...SUPPORTED_EXTENSIONS] }],
       });
       if (!selected) return;
       const paths = Array.isArray(selected) ? selected : [selected];
