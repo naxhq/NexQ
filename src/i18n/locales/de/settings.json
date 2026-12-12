@@ -343,6 +343,10 @@
     }
   },
   "general": {
+    "meetingReadinessCheck": {
+      "label": "Audio und KI vor dem Start prüfen",
+      "help": "Prüft die Audiogeräte und Online-Spracherkennung und sendet vor dem Meeting eine kurze Testanfrage an den KI-Anbieter. Bei CLI-Anbietern wird die Verbindung geprüft."
+    },
     "language": {
       "label": "Sprache",
       "description": "Die Sprache der Benutzeroberfläche von NexQ. Englisch ist der Standard.",

@@ -915,6 +915,7 @@ pub fn run() {
             llm_commands::list_models,
             llm_commands::set_active_model,
             llm_commands::test_llm_connection,
+            llm_commands::check_meeting_ai,
             llm_commands::get_llm_providers,
             llm_commands::list_openrouter_models,
             // == COMMANDS: intelligence ==

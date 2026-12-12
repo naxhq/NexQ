@@ -10,6 +10,9 @@ import {
   startCapture,
   startCapturePerParty,
   stopCapture,
+  checkMeetingAi,
+  testAudioDevice,
+  testSTTConnection,
 } from "../lib/ipc";
 import { useConfigStore } from "./configStore";
 import { useTranscriptStore } from "./transcriptStore";
@@ -17,6 +20,7 @@ import { initMeetingSpeakers, resetMeetingScopedStores } from "./resetMeeting";
 import { showToast, useToastStore } from "./toastStore";
 import { useSttSetupStore } from "./sttSetupStore";
 import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
+import { sttGroup } from "../lib/sttGroups";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
 import { backendTextNow, isBackendCode } from "../lib/backendMessage";
@@ -128,9 +132,6 @@ interface MeetingState {
   stopTimer: () => void;
 }
 
-// Overlapping starts keep the flag up until the last one settles.
-let startingFlows = 0;
-
 export const useMeetingStore = create<MeetingState>((set, get) => ({
   currentView: "launcher",
   previousView: null,
@@ -199,7 +200,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   setSelectedMeetingId: (id) => set({ selectedMeetingId: id, selectedMeetingMoment: null }),
 
   startMeetingFlow: async (title?: string, audioMode?: AudioMode, scenario?: AIScenario, options?: StartMeetingOptions) => {
-    startingFlows += 1;
+    if (get().meetingStarting) return;
     set({ meetingStarting: true });
     try {
       // A real meeting replaces any running demo: leave the demo first so its
@@ -218,13 +219,15 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         // A side whose saved engine cannot run (no model downloaded, two sides on one microphone engine)
         // keeps the engine the user chose: the meeting does not start on it, and says what to do. It is
         // never started on another engine, least of all an online one.
-        const savedAudio = useConfigStore.getState().meetingAudioConfig;
+        const startup = useConfigStore.getState();
+        const savedAudio = startup.meetingAudioConfig;
         // In person, the room microphone: the one picked in the setup dialog, else the default
         // (never what Them hears in online calls). The checks and the capture use it.
         const roomMic = skipYouStt(resolvedMode) && savedAudio ? (options?.roomMic ?? defaultRoomMic(savedAudio)) : null;
-        if (savedAudio) {
+        const effectiveAudio = savedAudio ? liveAudioConfig(savedAudio, resolvedMode, roomMic) : null;
+        if (effectiveAudio) {
           const engines = await useSttSetupStore.getState().refresh();
-          const issues = sttSetupIssues(liveAudioConfig(savedAudio, resolvedMode, roomMic), engines, resolvedMode);
+          const issues = sttSetupIssues(effectiveAudio, engines, resolvedMode);
           if (Object.keys(issues).length > 0) {
             const blocked = new SttSetupBlockedError(issues, resolvedMode);
             const { default: i18n } = await import("../i18n");
@@ -235,6 +238,31 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             throw blocked;
           }
           useToastStore.getState().dismissByKey("stt-needs-setup");
+        }
+        if (startup.meetingReadinessCheck) {
+          const { default: i18n } = await import("../i18n");
+          const sides = effectiveAudio
+            ? [effectiveAudio.them, ...(!skipYouStt(resolvedMode) ? [effectiveAudio.you] : [])]
+            : null;
+          const devices = sides
+            ? sides.filter((side) => side.is_input_device || startup.themAudioSource.mode === "all")
+              .map((side) => ({ id: side.device_id, input: side.is_input_device }))
+            : [
+              { id: startup.micDeviceId || "default", input: true },
+              { id: startup.systemDeviceId || "default", input: false },
+            ];
+          for (const { id, input } of devices) {
+            if (!await testAudioDevice(id, input)) {
+              throw new Error(i18n.t(input ? "app:meeting.inputNotReady" : "app:meeting.outputNotReady"));
+            }
+          }
+          const providers = sides ? sides.map((side) => side.stt_provider) : [startup.sttProvider];
+          for (const provider of new Set(providers)) {
+            if (sttGroup(provider) === "cloud" && !await testSTTConnection(provider)) {
+              throw new Error(i18n.t("app:meeting.sttNotReady"));
+            }
+          }
+          await checkMeetingAi();
         }
         // An explicit pick beats the workspace's scenario, which beats the current/remembered one.
         const workspaces = useWorkspaceStore.getState().workspaces;
@@ -404,8 +432,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         throw err;
       }
     } finally {
-      startingFlows -= 1;
-      if (startingFlows === 0) set({ meetingStarting: false });
+      set({ meetingStarting: false });
     }
   },
 

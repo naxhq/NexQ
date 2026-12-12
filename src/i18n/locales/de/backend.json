@@ -1,5 +1,7 @@
 {
   "ai": {
+    "meetingCheckEmpty": "Die KI-Prüfung hat keine Antwort erhalten.",
+    "meetingCheckTimeout": "Die KI-Prüfung hat zu lange gedauert.",
     "actionConfigsInvalid": "Die Einstellungen der KI-Aktionen konnten nicht gelesen werden: {{reason}}",
     "anthropicKeyMissing": "Geben Sie zuerst Ihren Anthropic-API-Schlüssel ein.",
     "authFailed": "Der KI-Anbieter hat die Anmeldung abgelehnt: {{reason}}",

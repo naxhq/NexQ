@@ -343,6 +343,10 @@
     }
   },
   "general": {
+    "meetingReadinessCheck": {
+      "label": "開始前に音声とAIを確認",
+      "help": "会議の前に音声デバイスとオンライン文字起こしを確認し、AIプロバイダーへ短いテストリクエストを1回送ります。CLIプロバイダーの場合は接続を確認します。"
+    },
     "language": {
       "label": "言語",
       "description": "NexQ自身の画面の言語です。既定は英語です。",

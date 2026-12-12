@@ -3,10 +3,63 @@ use crate::user_error::UserError;
 use tauri::{command, State};
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::llm::provider::LLMProvider;
+use crate::llm::provider::{GenerationParams, LLMMessage, LLMProvider, TokenSink};
 use crate::llm::{create_provider, LLMRouter, ProviderConfig, ProviderType};
 use crate::llm::openrouter_models;
 use crate::state::AppState;
+
+/// Check the selected model with a fixed prompt. No meeting material is sent.
+#[command]
+pub async fn check_meeting_ai(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
+    let router = state.llm.as_ref().ok_or_else(UserError::not_ready)?;
+    let (active, model, cli) = {
+        let router = router.lock().map_err(|_| UserError::busy())?;
+        (
+            router.get_provider().map_err(UserError::from)?,
+            router.active_model().to_owned(),
+            router.active_provider_type().and_then(ProviderType::cli_agent_kind).is_some(),
+        )
+    };
+    probe_meeting_model(&active, &model, cli, app).await
+}
+
+async fn probe_meeting_model(
+    active: &TokioMutex<Box<dyn LLMProvider>>,
+    model: &str,
+    cli: bool,
+    app: tauri::AppHandle,
+) -> Result<(), UserError> {
+    let check = async {
+        let provider = active.lock().await;
+        if cli {
+            // CLI sessions start after workspace and source permissions are resolved.
+            return provider.test_connection_coded().await;
+        }
+        let received = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let sink: TokenSink = {
+            let received = Arc::clone(&received);
+            Arc::new(move |text| {
+                if !text.trim().is_empty() {
+                    received.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            })
+        };
+        provider.stream_completion(
+            vec![LLMMessage { role: "user".into(), content: "Reply with OK.".into() }],
+            model,
+            GenerationParams { max_tokens: Some(24), silent: true, thinking_auto_off: true, ..Default::default() },
+            app,
+            Some(sink),
+        ).await.map_err(UserError::from)?;
+        Ok(received.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    match tokio::time::timeout(std::time::Duration::from_secs(60), check).await {
+        Ok(Ok(true)) => Ok(()),
+        Ok(Ok(false)) => Err(UserError::new("ai.meetingCheckEmpty")),
+        Ok(Err(error)) => Err(error),
+        Err(_) => Err(UserError::new("ai.meetingCheckTimeout")),
+    }
+}
 
 /// Resolve the provider for a read-only operation (model listing, connection test).
 ///

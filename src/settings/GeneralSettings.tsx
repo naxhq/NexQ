@@ -44,6 +44,8 @@ export function GeneralSettings() {
   const setTheme = useConfigStore((s) => s.setTheme);
   const autoSummary = useConfigStore((s) => s.autoSummary);
   const setAutoSummary = useConfigStore((s) => s.setAutoSummary);
+  const meetingReadinessCheck = useConfigStore((s) => s.meetingReadinessCheck);
+  const setMeetingReadinessCheck = useConfigStore((s) => s.setMeetingReadinessCheck);
   const aiTitles = useConfigStore((s) => s.aiTitles);
   const setAiTitles = useConfigStore((s) => s.setAiTitles);
   const autoExport = useConfigStore((s) => s.autoExport);
@@ -123,6 +125,10 @@ export function GeneralSettings() {
       <NetworkSettings />
 
       <SettingsSection title={t("general.behavior.title")}>
+        <SettingRow label={t("general.meetingReadinessCheck.label")}
+          help={{ body: t("general.meetingReadinessCheck.help"), defaultValue: t("common:off") }}>
+          <Switch checked={meetingReadinessCheck} onChange={setMeetingReadinessCheck} aria-label={t("general.meetingReadinessCheck.label")} />
+        </SettingRow>
         <SettingRow
           label={t("general.autoSummary.label")}
           description={t("general.autoSummary.description")}

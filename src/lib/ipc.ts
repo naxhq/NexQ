@@ -113,8 +113,12 @@ export async function getAudioLevel(): Promise<string> {
   return invoke("get_audio_level");
 }
 
-export async function testAudioDevice(deviceId: string): Promise<boolean> {
-  return invoke("test_audio_device", { deviceId });
+export async function testAudioDevice(deviceId: string, isInput?: boolean): Promise<boolean> {
+  return invoke("test_audio_device", { deviceId, isInput });
+}
+
+export async function checkMeetingAi(): Promise<void> {
+  return invoke("check_meeting_ai");
 }
 
 export async function startAudioTest(
