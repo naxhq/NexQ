@@ -308,10 +308,10 @@
     "stalled": "Aucune réponse pour l'instant"
   },
   "meeting": {
-    "inputNotReady": "L’entrée audio sélectionnée est indisponible.",
-    "outputNotReady": "La sortie audio sélectionnée est indisponible.",
-    "sttNotReady": "Un fournisseur de transcription sélectionné est indisponible.",
     "extraWorkspacesFailed": "Démarrage sans les espaces de travail supplémentaires : {{error}}",
+    "aiNotAnswering": "L'IA ne répond pas. {{reason}} Vérifiez qu'elle est lancée ou choisissez une autre IA.",
+    "aiSlowToLoad": "L'IA met du temps à se charger. Votre première réponse peut prendre un peu plus de temps.",
+    "openAiSettings": "Ouvrir les paramètres de l'IA",
     "openSttSettings": "Ouvrir les paramètres STT",
     "captureFailed": "Échec de la capture audio : {{error}}",
     "drainFailed": "Azure MAI Streaming n'a pas pu finir de traiter la transcription. La réunion est toujours ouverte. Appuyez de nouveau sur Terminer.",

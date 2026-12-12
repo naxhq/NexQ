@@ -1,7 +1,5 @@
 {
   "ai": {
-    "meetingCheckEmpty": "AIの確認で応答がありませんでした。",
-    "meetingCheckTimeout": "AIの確認がタイムアウトしました。",
     "actionConfigsInvalid": "AIアクションの設定を読み取れませんでした。{{reason}}",
     "anthropicKeyMissing": "先にAnthropicのAPIキーを入力してください。",
     "authFailed": "AIプロバイダーにログインを拒否されました。{{reason}}",
@@ -17,6 +15,9 @@
     "groqKeyMissing": "先にGroqのAPIキーを入力してください。",
     "invalidResponse": "AIプロバイダーからの回答を、NexQは読み取れませんでした。{{reason}}",
     "listModelsFailed": "モデルの一覧を読み込めませんでした。{{reason}}",
+    "localServerDown": "{{provider}} が起動していないか、応答しなくなりました。",
+    "meetingCheckNoAnswer": "AIがテスト要求に応答しませんでした。",
+    "meetingCheckSlow": "AIの応答に時間がかかりすぎました。",
     "noActiveModel": "AIモデルが選択されていません。「設定」の「LLMプロバイダー」タブで選択してください。",
     "noActiveProvider": "使用できるAIプロバイダーがありません。{{reason}}",
     "noProviderKeySaved": "{{provider}}のAPIキーが保存されていません。「設定」の「LLMプロバイダー」タブで追加してください。",

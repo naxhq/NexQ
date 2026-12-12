@@ -59,6 +59,7 @@ import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
 import { useJobs } from "./hooks/useJobs";
 import { useDetectedMeetings } from "./hooks/useDetectedMeetings";
+import { useMeetingAiCheckNotice } from "./hooks/useMeetingAiCheckNotice";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -378,6 +379,9 @@ function App() {
 
   // Toast when Claude is unavailable and requests move to the fallback provider
   useAgentFallbackToast(windowLabel);
+
+  // Toast when the AI does not answer the check made as a meeting starts
+  useMeetingAiCheckNotice();
 
   // Claude's model catalog: asked once per app start by the launcher (no
   // model call); the overlay gets it through the persisted config store.

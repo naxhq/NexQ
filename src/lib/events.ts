@@ -469,6 +469,25 @@ export function onCaptureWarning(handler: (warning: CaptureWarning) => void): Pr
   return listen<CaptureWarning>("capture_warning", (e) => handler(e.payload));
 }
 
+/**
+ * What the background check of the AI found, for every window: the launcher runs it, the overlay is the
+ * window on screen. `ready` clears an earlier notice, `slow` is a local model still loading, `failed`
+ * carries the AI's own error (`reason`, already in the UI language).
+ */
+export interface MeetingAiCheckEvent {
+  meetingId: string;
+  status: "ready" | "slow" | "failed";
+  reason?: string;
+}
+
+export function emitMeetingAiCheck(event: MeetingAiCheckEvent): Promise<void> {
+  return emit("nexq:meeting_ai_check", event);
+}
+
+export function onMeetingAiCheck(handler: (event: MeetingAiCheckEvent) => void): Promise<UnlistenFn> {
+  return listen<MeetingAiCheckEvent>("nexq:meeting_ai_check", (e) => handler(e.payload));
+}
+
 /** The app "Them" listens to is quiet or closed, or everything is captured again. */
 export function onThemSourceStatus(handler: (status: ThemSourceStatus) => void): Promise<UnlistenFn> {
   return listen<ThemSourceStatus>("them_source_status", (e) => handler(e.payload));

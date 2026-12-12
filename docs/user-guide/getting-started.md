@@ -100,8 +100,6 @@ NexQ uses an LLM to generate AI assistance during meetings. The easiest local op
 
 ## Start Your First Meeting
 
-You can turn on **Check audio and AI before starting** under Settings > General. NexQ checks the selected audio devices and online transcription and sends one short test request to the selected AI provider before creating the meeting. It checks the connection instead for subscription CLI providers. The check is off by default and uses no meeting transcript or workspace material.
-
 1. **Select audio devices** -- In the launcher, choose your microphone (for "You") and system audio output (for "Them" / remote participants)
 2. **Press Start meeting**, or use the keyboard shortcut `Ctrl+M`. The button opens a small dialog where you confirm the audio mode, the workspace and the scenario. `Ctrl+M` starts at once in your default workspace
 3. The **overlay window** appears (always-on-top, 500x700) showing:

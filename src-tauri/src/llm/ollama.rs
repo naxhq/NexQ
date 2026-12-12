@@ -627,6 +627,64 @@ mod thinking_tests {
         }
     }
 
+    /// What the background check of the AI says when Ollama is not running.
+    #[tokio::test]
+    async fn the_meeting_check_names_a_server_that_is_not_running() {
+        let client = OllamaClient::new(Some("http://127.0.0.1:1"));
+        let chat = client.chat_client.as_ref().unwrap();
+        let params = crate::commands::llm_commands::meeting_check_params();
+        let (body, _) = build_chat_body(
+            &crate::commands::llm_commands::meeting_check_messages(), "qwen3:0.6b", &params, Off, None, true,
+        );
+        let error = chat.post(format!("{}/api/chat", client.base_url)).json(&body).send().await.unwrap_err();
+        let shown = crate::commands::llm_commands::meeting_check_error(
+            LLMError::HttpError(error), &crate::llm::ProviderType::Ollama,
+        );
+        eprintln!("code {} / message {}", shown.code, shown.message);
+        assert_eq!(shown.code, "ai.localServerDown");
+    }
+
+    /// Opt-in: the background check's own request against a running Ollama, e.g.
+    /// `NEXQ_OLLAMA_TEST_MODEL=qwen3:0.6b cargo test --lib live_meeting_check -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "needs a running Ollama and NEXQ_OLLAMA_TEST_MODEL; a cold model can take minutes to load"]
+    async fn live_meeting_check_loads_the_model_and_answers() {
+        let Ok(model) = std::env::var("NEXQ_OLLAMA_TEST_MODEL") else {
+            eprintln!("NEXQ_OLLAMA_TEST_MODEL is not set, skipping");
+            return;
+        };
+        let client = OllamaClient::new(None);
+        let reachable = client.client.get(format!("{}/api/tags", client.base_url))
+            .timeout(Duration::from_secs(3)).send().await.is_ok();
+        if !reachable {
+            eprintln!("Ollama is not reachable at {}, skipping", client.base_url);
+            return;
+        }
+        // The same steps as `stream_completion`, minus the window events.
+        let params = with_shared_context(crate::commands::llm_commands::meeting_check_params(), &client.base_url, &model);
+        let mut messages = crate::commands::llm_commands::meeting_check_messages();
+        let setting = thinking::resolve(&params, client.options.thinking);
+        thinking::apply_prompt_hint(&mut messages, &model, setting);
+        let send_thinking = thinking::should_send("ollama", &client.base_url, &model, setting);
+        let (body, _) = build_chat_body(&messages, &model, &params, setting, client.options.extra_request().as_ref(), send_thinking);
+        let chat = client.chat_client.as_ref().unwrap();
+        let url = format!("{}/api/chat", client.base_url);
+        let start = Instant::now();
+        let mut answer = String::new();
+        let mut thinking_events = 0;
+        let mut emit = |event: ChatEvent<'_>| match event {
+            ChatEvent::Thinking => thinking_events += 1,
+            ChatEvent::Text(text) => answer.push_str(text),
+        };
+        let response = chat.post(&url).json(&body).send().await.unwrap();
+        let progress = finish_chat(response, chat, &url, body, &params, start, &mut emit).await.unwrap();
+        eprintln!(
+            "meeting check on {model}: elapsed {:?}, thinking events {thinking_events}, done {}, answer {answer:?}",
+            start.elapsed(), progress.done,
+        );
+        assert!(progress.done);
+    }
+
     #[test]
     fn an_error_record_is_not_an_empty_reply() {
         let result = ChatProgress::default().record(

@@ -343,10 +343,6 @@
     }
   },
   "general": {
-    "meetingReadinessCheck": {
-      "label": "Verificar áudio e IA antes de iniciar",
-      "help": "Verifica os dispositivos de áudio e a transcrição online e envia uma solicitação curta de teste ao provedor de IA antes da reunião. Para provedores de CLI, verifica a conexão."
-    },
     "language": {
       "label": "Idioma",
       "description": "O idioma das telas do próprio NexQ. O inglês é o padrão.",

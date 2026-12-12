@@ -343,10 +343,6 @@
     }
   },
   "general": {
-    "meetingReadinessCheck": {
-      "label": "Check audio and AI before starting",
-      "help": "Checks audio devices and online transcription and sends one short test request to the AI provider before the meeting. For CLI providers, it checks the connection instead."
-    },
     "language": {
       "label": "Language",
       "description": "The language of NexQ's own screens. English is the default.",

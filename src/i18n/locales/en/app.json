@@ -302,10 +302,10 @@
     "stalled": "No response yet"
   },
   "meeting": {
-    "inputNotReady": "The selected audio input is unavailable.",
-    "outputNotReady": "The selected audio output is unavailable.",
-    "sttNotReady": "A selected transcription provider is unavailable.",
     "extraWorkspacesFailed": "Started without the extra workspaces: {{error}}",
+    "aiNotAnswering": "The AI isn't answering. {{reason}} Check that it is running, or choose another AI.",
+    "aiSlowToLoad": "The AI is slow to load. Your first answer may take a little longer.",
+    "openAiSettings": "Open AI settings",
     "openSttSettings": "Open STT settings",
     "captureFailed": "Audio capture failed: {{error}}",
     "drainFailed": "Azure MAI Streaming could not finish draining the transcript. The meeting is still open. Press End again.",

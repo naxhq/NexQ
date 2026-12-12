@@ -1,7 +1,5 @@
 {
   "ai": {
-    "meetingCheckEmpty": "Die KI-Prüfung hat keine Antwort erhalten.",
-    "meetingCheckTimeout": "Die KI-Prüfung hat zu lange gedauert.",
     "actionConfigsInvalid": "Die Einstellungen der KI-Aktionen konnten nicht gelesen werden: {{reason}}",
     "anthropicKeyMissing": "Geben Sie zuerst Ihren Anthropic-API-Schlüssel ein.",
     "authFailed": "Der KI-Anbieter hat die Anmeldung abgelehnt: {{reason}}",
@@ -17,6 +15,9 @@
     "groqKeyMissing": "Geben Sie zuerst Ihren Groq-API-Schlüssel ein.",
     "invalidResponse": "Der KI-Anbieter hat eine Antwort gesendet, die NexQ nicht lesen konnte: {{reason}}",
     "listModelsFailed": "Die Modellliste konnte nicht geladen werden: {{reason}}",
+    "localServerDown": "{{provider}} läuft nicht oder antwortet nicht mehr.",
+    "meetingCheckNoAnswer": "Die KI hat die Testanfrage nicht beantwortet.",
+    "meetingCheckSlow": "Die KI hat zu lange für die Antwort gebraucht.",
     "noActiveModel": "Es ist kein KI-Modell ausgewählt. Wählen Sie in den Einstellungen unter „LLM-Anbieter“ eines aus.",
     "noActiveProvider": "Es ist kein KI-Anbieter bereit: {{reason}}",
     "noProviderKeySaved": "Es ist kein API-Schlüssel für {{provider}} gespeichert. Fügen Sie in den Einstellungen unter „LLM-Anbieter“ einen hinzu.",

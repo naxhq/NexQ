@@ -1,7 +1,5 @@
 {
   "ai": {
-    "meetingCheckEmpty": "Le test de l’IA n’a reçu aucune réponse.",
-    "meetingCheckTimeout": "Le test de l’IA a pris trop de temps.",
     "actionConfigsInvalid": "Impossible de lire les paramètres des actions IA : {{reason}}",
     "anthropicKeyMissing": "Saisissez d'abord votre clé d'API Anthropic.",
     "authFailed": "Le fournisseur d'IA a refusé la connexion : {{reason}}",
@@ -17,6 +15,9 @@
     "groqKeyMissing": "Saisissez d'abord votre clé d'API Groq.",
     "invalidResponse": "Le fournisseur d'IA a envoyé une réponse que NexQ n'a pas pu lire : {{reason}}",
     "listModelsFailed": "Impossible de charger la liste des modèles : {{reason}}",
+    "localServerDown": "{{provider}} n'est pas lancé ou a cessé de répondre.",
+    "meetingCheckNoAnswer": "L'IA n'a pas répondu à la requête de test.",
+    "meetingCheckSlow": "L'IA a mis trop de temps à répondre.",
     "noActiveModel": "Aucun modèle d'IA n'est sélectionné. Choisissez-en un dans Paramètres, Fournisseurs LLM.",
     "noActiveProvider": "Aucun fournisseur d'IA n'est prêt : {{reason}}",
     "noProviderKeySaved": "Aucune clé d'API n'est enregistrée pour « {{provider}} ». Ajoutez-en une dans Paramètres, Fournisseurs LLM.",

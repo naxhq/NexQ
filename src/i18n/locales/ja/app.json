@@ -296,10 +296,10 @@
     "stalled": "まだ応答がありません"
   },
   "meeting": {
-    "inputNotReady": "選択した音声入力は利用できません。",
-    "outputNotReady": "選択した音声出力は利用できません。",
-    "sttNotReady": "選択した文字起こしプロバイダーを利用できません。",
     "extraWorkspacesFailed": "追加のワークスペースなしで開始しました：{{error}}",
+    "aiNotAnswering": "AIが応答していません。{{reason}} AIが起動しているか確認するか、別のAIを選んでください。",
+    "aiSlowToLoad": "AIの読み込みに時間がかかっています。最初の回答が少し遅れることがあります。",
+    "openAiSettings": "AI設定を開く",
     "openSttSettings": "STT設定を開く",
     "captureFailed": "音声のキャプチャに失敗しました：{{error}}",
     "drainFailed": "Azure MAI Streamingが文字起こしの処理を完了できませんでした。会議はまだ開いています。もう一度「終了」を押してください。",

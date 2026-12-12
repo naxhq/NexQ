@@ -343,10 +343,6 @@
     }
   },
   "general": {
-    "meetingReadinessCheck": {
-      "label": "开始前检查音频和 AI",
-      "help": "会议开始前检查音频设备和在线转录，并向 AI 提供商发送一次简短的测试请求。对于 CLI 提供商，只检查连接。"
-    },
     "language": {
       "label": "语言",
       "description": "NexQ 自己界面的语言。默认是英语。",

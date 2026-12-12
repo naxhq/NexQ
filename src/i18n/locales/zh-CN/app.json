@@ -296,10 +296,10 @@
     "stalled": "尚无响应"
   },
   "meeting": {
-    "inputNotReady": "所选的音频输入不可用。",
-    "outputNotReady": "所选的音频输出不可用。",
-    "sttNotReady": "某个所选的转录提供方不可用。",
     "extraWorkspacesFailed": "已在没有额外工作区的情况下开始：{{error}}",
+    "aiNotAnswering": "AI 没有响应。{{reason}} 请确认它正在运行，或选择其他 AI。",
+    "aiSlowToLoad": "AI 加载较慢，第一个回答可能需要多等一会儿。",
+    "openAiSettings": "打开 AI 设置",
     "openSttSettings": "打开 STT 设置",
     "captureFailed": "音频采集失败：{{error}}",
     "drainFailed": "Azure MAI Streaming 无法完成转录文本的收尾。会议仍处于打开状态。请再按一次“结束”。",

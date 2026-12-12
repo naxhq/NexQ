@@ -1,7 +1,5 @@
 {
   "ai": {
-    "meetingCheckEmpty": "Проверка ИИ не получила ответа.",
-    "meetingCheckTimeout": "Проверка ИИ заняла слишком много времени.",
     "actionConfigsInvalid": "Не удалось прочитать настройки действий ИИ: {{reason}}",
     "anthropicKeyMissing": "Сначала введите ключ API Anthropic.",
     "authFailed": "Поставщик ИИ отклонил вход: {{reason}}",
@@ -17,6 +15,9 @@
     "groqKeyMissing": "Сначала введите ключ API Groq.",
     "invalidResponse": "Поставщик ИИ прислал ответ, который NexQ не смог прочитать: {{reason}}",
     "listModelsFailed": "Не удалось загрузить список моделей: {{reason}}",
+    "localServerDown": "{{provider}} не запущен или перестал отвечать.",
+    "meetingCheckNoAnswer": "ИИ не ответил на тестовый запрос.",
+    "meetingCheckSlow": "ИИ слишком долго отвечал.",
     "noActiveModel": "Модель ИИ не выбрана. Выберите её в разделе «Настройки» на вкладке «Поставщики LLM».",
     "noActiveProvider": "Нет готового поставщика ИИ: {{reason}}",
     "noProviderKeySaved": "Ключ API для {{provider}} не сохранён. Добавьте его в разделе «Настройки» на вкладке «Поставщики LLM».",

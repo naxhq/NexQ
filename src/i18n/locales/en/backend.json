@@ -1,7 +1,5 @@
 {
   "ai": {
-    "meetingCheckEmpty": "The AI check received no answer.",
-    "meetingCheckTimeout": "The AI check took too long.",
     "actionConfigsInvalid": "The AI action settings could not be read: {{reason}}",
     "anthropicKeyMissing": "Enter your Anthropic API key first.",
     "authFailed": "The AI provider refused the sign-in: {{reason}}",
@@ -17,6 +15,9 @@
     "groqKeyMissing": "Enter your Groq API key first.",
     "invalidResponse": "The AI provider sent an answer NexQ couldn't read: {{reason}}",
     "listModelsFailed": "Couldn't load the model list: {{reason}}",
+    "localServerDown": "{{provider}} isn't running or stopped answering.",
+    "meetingCheckNoAnswer": "The AI didn't answer the test request.",
+    "meetingCheckSlow": "The AI took too long to answer.",
     "noActiveModel": "No AI model is selected. Choose one in Settings, LLM Providers.",
     "noActiveProvider": "No AI provider is ready: {{reason}}",
     "noProviderKeySaved": "No {{provider}} API key is saved. Add one in Settings, LLM Providers.",

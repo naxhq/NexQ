@@ -308,10 +308,10 @@
     "stalled": "Ainda sem resposta"
   },
   "meeting": {
-    "inputNotReady": "A entrada de áudio selecionada não está disponível.",
-    "outputNotReady": "A saída de áudio selecionada não está disponível.",
-    "sttNotReady": "Um provedor de transcrição selecionado não está disponível.",
     "extraWorkspacesFailed": "Iniciada sem os espaços de trabalho extras: {{error}}",
+    "aiNotAnswering": "A IA não está respondendo. {{reason}} Verifique se ela está em execução ou escolha outra IA.",
+    "aiSlowToLoad": "A IA está demorando para carregar. Sua primeira resposta pode levar um pouco mais de tempo.",
+    "openAiSettings": "Abrir as configurações de IA",
     "openSttSettings": "Abrir as configurações de STT",
     "captureFailed": "Falha na captura de áudio: {{error}}",
     "drainFailed": "O Azure MAI Streaming não conseguiu terminar de processar a transcrição. A reunião continua aberta. Pressione Encerrar de novo.",

@@ -27,19 +27,15 @@ const boardReview = {
 
 const calls = new Map<string, Record<string, unknown>>();
 let stopError: unknown;
-let readinessProbe: (() => Promise<void>) | undefined;
-let readinessCalls = 0;
+/** What `check_meeting_ai` does: never answers by default, so a start that waited for it would hang. */
+let aiCheck: () => Promise<unknown> = () => new Promise(() => {});
 
 beforeAll(() => {
   mockWindows("launcher");
   mockIPC((cmd, args) => {
     calls.set(cmd, args as Record<string, unknown>);
     if (cmd === "stop_capture" && stopError) throw stopError;
-    if (cmd === "test_audio_device") return true;
-    if (cmd === "check_meeting_ai") {
-      readinessCalls += 1;
-      return readinessProbe?.();
-    }
+    if (cmd === "check_meeting_ai") return aiCheck();
     return cmd === "start_meeting" ? JSON.stringify({ id: "meeting-1", title: "Standup" }) : [];
   });
 });
@@ -48,8 +44,8 @@ beforeEach(() => {
   calls.clear();
   saved.config = {};
   stopError = undefined;
-  readinessProbe = undefined;
-  readinessCalls = 0;
+  aiCheck = () => new Promise(() => {});
+  useConfigStore.setState({ llmProvider: "ollama", llmModel: "" });
 });
 
 it("keeps the meeting open if the MAI transcript is still draining", async () => {
@@ -66,42 +62,31 @@ afterEach(() => {
   meetings.stopTimer();
   useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false, aiScenario: "team_meeting" });
   useScenarioStore.setState({ activeScenarioId: "team_meeting", customScenarios: [], scenarioOverrides: {} });
-  useConfigStore.setState({ meetingReadinessCheck: false });
 });
 
-describe("optional meeting readiness check", () => {
-  it("defaults to off and creates a meeting without probing the model", async () => {
-    expect(useConfigStore.getState().meetingReadinessCheck).toBe(false);
+describe("the background AI check of a starting meeting", () => {
+  it("does not wait for the check: the meeting is running while it is still pending", async () => {
+    useConfigStore.setState({ llmProvider: "ollama", llmModel: "qwen3:0.6b" });
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    await vi.waitFor(() => expect(calls.has("check_meeting_ai")).toBe(true));
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
+    expect(useMeetingStore.getState().meetingStarting).toBe(false);
+    // The check starts after the meeting does, never before.
+    expect([...calls.keys()].indexOf("start_meeting")).toBeLessThan([...calls.keys()].indexOf("check_meeting_ai"));
+  });
+
+  it("is not made when no AI is set up", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(calls.has("check_meeting_ai")).toBe(false);
-    expect(calls.has("start_meeting")).toBe(true);
   });
 
-  it("keeps overlapping starts behind one probe and creates the meeting after success", async () => {
-    let finish!: () => void;
-    readinessProbe = () => new Promise((resolve) => { finish = resolve; });
-    useConfigStore.setState({ meetingReadinessCheck: true, meetingAudioConfig: null, sttProvider: "parakeet_tdt" });
-    const meetings = useMeetingStore.getState();
-    const first = meetings.startMeetingFlow("First start", "online", "team_meeting");
-    await vi.waitFor(() => expect(readinessCalls).toBe(1));
-    await meetings.startMeetingFlow("Second start", "online", "team_meeting");
-    expect(readinessCalls).toBe(1);
-    expect(calls.get("test_audio_device")).toMatchObject({ isInput: false });
-    expect(calls.has("start_meeting")).toBe(false);
-    expect(useMeetingStore.getState().meetingStarting).toBe(true);
-    finish();
-    await first;
-    expect(calls.get("start_meeting")).toMatchObject({ title: "First start" });
-    expect(useMeetingStore.getState().meetingStarting).toBe(false);
-  });
-
-  it("leaves no meeting record when the selected provider fails the probe", async () => {
-    readinessProbe = async () => { throw new Error("provider unreachable"); };
-    useConfigStore.setState({ meetingReadinessCheck: true, meetingAudioConfig: null, sttProvider: "parakeet_tdt" });
-    await expect(useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting"))
-      .rejects.toThrow("provider unreachable");
-    expect(calls.has("start_meeting")).toBe(false);
-    expect(useMeetingStore.getState().meetingStarting).toBe(false);
+  it("never stops the meeting from starting when the check fails", async () => {
+    useConfigStore.setState({ llmProvider: "ollama", llmModel: "qwen3:0.6b" });
+    aiCheck = async () => { throw new Error("provider unreachable"); };
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    await vi.waitFor(() => expect(calls.has("check_meeting_ai")).toBe(true));
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
   });
 });
 

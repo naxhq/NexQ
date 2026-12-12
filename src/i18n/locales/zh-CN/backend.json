@@ -1,7 +1,5 @@
 {
   "ai": {
-    "meetingCheckEmpty": "AI 检查未收到回复。",
-    "meetingCheckTimeout": "AI 检查超时。",
     "actionConfigsInvalid": "无法读取 AI 操作设置：{{reason}}",
     "anthropicKeyMissing": "请先输入你的 Anthropic API 密钥。",
     "authFailed": "AI 提供商拒绝了登录：{{reason}}",
@@ -17,6 +15,9 @@
     "groqKeyMissing": "请先输入你的 Groq API 密钥。",
     "invalidResponse": "AI 提供商返回了 NexQ 无法读取的回答：{{reason}}",
     "listModelsFailed": "无法加载模型列表：{{reason}}",
+    "localServerDown": "{{provider}} 未运行或已停止响应。",
+    "meetingCheckNoAnswer": "AI 没有回应测试请求。",
+    "meetingCheckSlow": "AI 响应超时。",
     "noActiveModel": "没有选择 AI 模型。请在“设置”的“LLM 提供商”选项卡中选择。",
     "noActiveProvider": "没有可用的 AI 提供商：{{reason}}",
     "noProviderKeySaved": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“LLM 提供商”选项卡中添加。",
