@@ -238,7 +238,10 @@
       "stop": "Cliquez de nouveau pour arrêter cette réponse.",
       "send": "Envoie votre question, et les captures d'écran jointes, à l'IA. Appuyez sur Enter pour envoyer.",
       "close": "Ferme la zone de question sans l'envoyer. Appuyez sur Esc."
-    }
+    },
+    "readScreenText": "Lire le texte à l’écran",
+    "screenTextFailed": "NexQ n’a pas pu lire le texte à l’écran.",
+    "readScreenTextHelp": "Lit une fois l’écran sous le pointeur. Vérifiez le texte reconnu avant de l’envoyer."
   },
   "focusTooltip": {
     "split": "Panneau IA seul",

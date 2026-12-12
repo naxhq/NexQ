@@ -238,7 +238,10 @@
       "stop": "Clique de novo para interromper esta resposta.",
       "send": "Envia sua pergunta, e as capturas de tela anexadas, à IA. Pressione Enter para enviar.",
       "close": "Fecha a caixa de pergunta sem enviar. Pressione Esc."
-    }
+    },
+    "readScreenText": "Ler o texto da tela",
+    "screenTextFailed": "O NexQ não conseguiu ler o texto da tela.",
+    "readScreenTextHelp": "Lê uma vez a tela sob o ponteiro. Confira o texto reconhecido antes de enviar."
   },
   "focusTooltip": {
     "split": "Focar no painel da IA",

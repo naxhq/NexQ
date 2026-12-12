@@ -592,7 +592,9 @@
     "captureFailed": "O NexQ não conseguiu capturar a tela.",
     "meetingOnly": "A captura de tela só está disponível durante uma reunião.",
     "overlayOnly": "A captura de tela só está disponível na sobreposição da reunião.",
-    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto."
+    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto.",
+    "ocrFailed": "O NexQ não conseguiu ler o texto da tela: {{reason}}",
+    "noText": "Nenhum texto legível foi encontrado na tela."
   },
   "settings": {
     "storeOpenFailed": "Não foi possível abrir o arquivo de configurações: {{reason}}"

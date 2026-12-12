@@ -232,7 +232,10 @@
       "stop": "再次点击即可停止此回答。",
       "send": "把你的问题和附加的截图发送给 AI。按 Enter 发送。",
       "close": "不发送并关闭提问框。按 Esc。"
-    }
+    },
+    "readScreenText": "读取屏幕文字",
+    "screenTextFailed": "NexQ 无法读取屏幕上的文字。",
+    "readScreenTextHelp": "读取一次指针所在的屏幕。请在发送前检查识别出的文本。"
   },
   "focusTooltip": {
     "split": "聚焦 AI 面板",

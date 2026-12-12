@@ -235,7 +235,10 @@
       "stop": "Erneut klicken, um diese Antwort zu beenden.",
       "send": "Sendet Ihre Frage und alle angehängten Screenshots an die KI. Drücken Sie Enter zum Senden.",
       "close": "Schließt das Fragefeld, ohne zu senden. Drücken Sie Esc."
-    }
+    },
+    "readScreenText": "Bildschirmtext lesen",
+    "screenTextFailed": "NexQ konnte den Bildschirmtext nicht lesen.",
+    "readScreenTextHelp": "Liest einmalig den Bildschirm unter dem Mauszeiger. Prüfen Sie den erkannten Text vor dem Senden."
   },
   "focusTooltip": {
     "split": "KI-Bereich fokussieren",

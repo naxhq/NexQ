@@ -113,6 +113,8 @@ windows = { version = "0.101", features = [
     "Win32_System_Variant",
     "Win32_System_LibraryLoader",
     # Screen capture for the Ask shortcut (GDI BitBlt, monitors, per-monitor DPI)
+    "Media_Ocr",
+    "Graphics_Imaging",
     "Win32_Graphics_Gdi",
     "Win32_UI_HiDpi",
     # Job object: a Check's diagnose run is killed with every process it started

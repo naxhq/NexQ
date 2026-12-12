@@ -63,6 +63,8 @@ With transcript lines picked (hover a line and click its circle, or `Ctrl`-click
 
 > In the Ask box, `Ctrl+V` attaches a copied screenshot (Claude subscription, or OpenCode with a model that reads images). `Ctrl+Shift+S` captures the screen for you; see [Asking about something on screen](claude-subscription.md#asking-about-something-on-screen). Screenshots can include other people's video or documents and go, with your question, to the company behind the model you chose (Anthropic for Claude, or the provider of your OpenCode model); NexQ doesn't save them.
 
+On Windows, **Read screen text** in Ask captures the monitor under the pointer once and recognizes text locally. The result appears in the editable draft. Review it before pressing Enter, since it can include text from other people's windows or documents. Sending the draft shares its text with your selected model. The captured image is discarded after recognition.
+
 > **Note:** The number keys (`1`--`5`) work with both the main keyboard and the numpad. They only trigger when no modifier keys (Ctrl, Alt, Meta, Shift) are held, and the same goes for the other action keys.
 
 ## Workspaces
