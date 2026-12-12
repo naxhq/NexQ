@@ -599,17 +599,25 @@ pub async fn update_workspace(
 
 #[command]
 pub async fn clone_workspace(
-    id: String,
-    name: String,
-    new_id: Option<String>,
+    source_id: String,
+    input: CloneInput,
+    selection: CloneSelection,
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<WorkspaceDetail, UserError> {
     let copy = change_and_restart(&state, &app, |_| Touch::none(), || {
-        with_conn(&state, |conn| store::clone_workspace(conn, &id, &name, new_id))
+        with_conn(&state, |conn| store::clone_workspace(conn, &source_id, input, &selection))
     })?;
     emit_changed(&app, Some(&copy.id));
     detail_of(&state, &copy.id)
+}
+
+/// What a workspace holds that a new one can start with: library items, talking points,
+/// saved memory and how many vocabulary terms (for the "Bring over" list).
+#[command]
+pub async fn get_workspace_contents(id: String, state: State<'_, AppState>) -> Result<WorkspaceContents, UserError> {
+    let library = snapshot(&state);
+    with_reader(&state, |conn| store::contents(conn, &id, &library))
 }
 
 #[command]
@@ -1321,7 +1329,7 @@ mod tests {
 
     /// Commands that only read.
     const READ_ONLY: &[&str] = &[
-        "get_workspaces_status", "list_workspaces", "get_workspace", "list_library", "list_workspace_meetings",
+        "get_workspaces_status", "list_workspaces", "get_workspace", "get_workspace_contents", "list_library", "list_workspace_meetings",
         "get_meeting_scope", "count_unfiled_meetings", "list_talking_points", "get_point_progress",
         "get_meeting_point_edit", "get_workspace_note", "list_memory", "get_library_file_path", "reveal_library_file",
         "get_assist_sources",

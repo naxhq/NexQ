@@ -1144,6 +1144,7 @@ pub fn run() {
             workspace_commands::create_workspace,
             workspace_commands::update_workspace,
             workspace_commands::clone_workspace,
+            workspace_commands::get_workspace_contents,
             workspace_commands::archive_workspace,
             workspace_commands::delete_workspace,
             workspace_commands::delete_workspace_meetings,

@@ -54,6 +54,31 @@ pub fn list_memory(conn: &Connection, workspace_id: &str) -> Result<Vec<MemoryIt
     rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
 }
 
+/// The saved items of a workspace, newest first (suggested and dismissed ones are not memory yet).
+pub fn list_saved(conn: &Connection, workspace_id: &str) -> Result<Vec<MemoryItem>, UserError> {
+    let mut stmt = conn
+        .prepare(&format!("SELECT {COLUMNS} FROM workspace_memory WHERE workspace_id = ?1 AND status = 'saved' ORDER BY updated_at DESC, id"))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![workspace_id], read_item).map_err(UserError::db_read)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
+}
+
+/// Copies the saved items of `from` named in `ids` into `to` as new rows (same kind, title,
+/// text and dates; no source meeting, which stays with `from`). An id that is not a saved
+/// item of `from` is skipped, so a suggestion is never copied by name.
+pub fn copy_saved(conn: &Connection, from: &str, to: &str, ids: &[String]) -> Result<(), UserError> {
+    let wanted: std::collections::HashSet<&str> = ids.iter().map(String::as_str).collect();
+    for item in list_saved(conn, from)?.into_iter().filter(|m| wanted.contains(m.id.as_str())) {
+        conn.execute(
+            "INSERT INTO workspace_memory (id, workspace_id, kind, title, text, source_meeting, source_ms, status, created_at, updated_at, unsupported)
+             VALUES (?1, ?2, ?3, ?4, ?5, NULL, NULL, 'saved', ?6, ?7, ?8)",
+            params![uuid::Uuid::new_v4().to_string(), to, item.kind, item.title, item.text, item.created_at, item.updated_at, item.unsupported as i64],
+        )
+        .map_err(UserError::db_write)?;
+    }
+    Ok(())
+}
+
 /// Creates an item under a new id (a deleted id never comes back through here).
 pub fn create_memory(conn: &Connection, input: MemoryCreate) -> Result<MemoryItem, UserError> {
     get_workspace(conn, &input.workspace_id)?;

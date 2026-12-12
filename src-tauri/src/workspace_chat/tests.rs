@@ -2590,7 +2590,17 @@ fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
                 (Touch::ws(&home), vec![])
             }
             "clone" => {
-                crate::workspace::store::clone_workspace(&conn, &home, "Copy", None).unwrap();
+                let everything = crate::workspace::store::everything_of(&conn, &home);
+                crate::workspace::store::clone_workspace(
+                    &conn,
+                    &home,
+                    crate::workspace::types::CloneInput {
+                        base: crate::workspace::types::CreateWorkspaceInput { name: "Copy".into(), ..Default::default() },
+                        ..Default::default()
+                    },
+                    &everything,
+                )
+                .unwrap();
                 (Touch::none(), vec![])
             }
             "memory switch off" => {

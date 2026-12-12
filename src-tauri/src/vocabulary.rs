@@ -405,6 +405,25 @@ pub fn move_keyterms<S: AsRef<str>>(conn: &Connection, keyterms: &[S]) -> Result
     Ok(KeytermMove { terms: stored, ..plan })
 }
 
+/// How many terms a workspace's own list holds (0 when unreadable).
+pub fn count(conn: &Connection, workspace: &str) -> u32 {
+    conn.query_row("SELECT COUNT(*) FROM vocabulary_terms WHERE scope = ?1", params![workspace], |r| r.get::<_, i64>(0))
+        .map(|n| n.max(0) as u32)
+        .unwrap_or(0)
+}
+
+/// Copies a workspace's own list to another workspace as new rows, in the same order
+/// (starting a workspace from another one). Runs inside the caller's transaction.
+pub fn copy_list(conn: &Connection, from: &str, to: &str) -> Result<(), UserError> {
+    conn.execute(
+        "INSERT OR IGNORE INTO vocabulary_terms (scope, key, term, position)
+         SELECT ?2, key, term, position FROM vocabulary_terms WHERE scope = ?1 ORDER BY position",
+        params![from, to],
+    )
+    .map(|_| ())
+    .map_err(UserError::db_write)
+}
+
 /// Deletes a workspace's list (the workspace is gone).
 pub fn delete_workspace_list(conn: &Connection, workspace: &str) {
     if let Err(e) = conn.execute("DELETE FROM vocabulary_terms WHERE scope = ?1", params![workspace]) {
