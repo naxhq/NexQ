@@ -49,6 +49,16 @@ export async function runMeetingAiCheck(meetingId: string, isOpen: () => boolean
   }
 }
 
+/** A provider's error can run to a paragraph; the notice keeps its first sentence or 140 characters, and AI settings show the rest. */
+export function shortReason(reason: string): string {
+  const text = reason.trim().replace(/\s+/g, " ");
+  const sentence = text.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text;
+  if (sentence.length <= 140) return sentence;
+  const cut = sentence.slice(0, 140);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 80 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, "")}…`;
+}
+
 /** Show or clear the notice for what the check found. Runs in every window. */
 export function showMeetingAiCheck(event: MeetingAiCheckEvent, openAiSettings: () => void): void {
   const toasts = useToastStore.getState();
@@ -59,7 +69,7 @@ export function showMeetingAiCheck(event: MeetingAiCheckEvent, openAiSettings: (
   } else {
     toasts.setStickyToast(
       MEETING_AI_CHECK_KEY,
-      i18n.t("app:meeting.aiNotAnswering", { reason: event.reason ?? "" }).replace(/\s{2,}/g, " "),
+      i18n.t("app:meeting.aiNotAnswering", { reason: shortReason(event.reason ?? "") }).replace(/\s{2,}/g, " "),
       "warning",
       { label: i18n.t("app:meeting.openAiSettings"), onClick: openAiSettings },
     );
