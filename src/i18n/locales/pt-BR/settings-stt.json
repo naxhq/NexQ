@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "Russo e inglês, ao vivo, offline",
-      "help": "Um modelo de streaming para russo e inglês que roda neste PC, então o áudio fica aqui e as palavras aparecem enquanto se fala. Grátis, mas você baixa o modelo antes (cerca de 250 MB)."
+      "help": "Baixe e ative INT8 para CPU ou FP16 CUDA para NVIDIA. Para usar FP16 no Windows ou Linux, execute uma vez o comando python scripts/setup-gigaam-cuda.py."
     }
   },
   "models": {

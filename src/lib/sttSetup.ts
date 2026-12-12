@@ -4,6 +4,7 @@
 // shown as "needs setup", and the meeting does not start on it (see startMeetingFlow).
 // Nothing here ever picks another engine, least of all an online one.
 import i18n, { formatList } from "../i18n";
+import { DEFAULT_MODEL_FOR_ENGINE } from "./freshInstall";
 import type { AudioMode, LocalSTTEngineInfo, MeetingAudioConfig, PartyAudioConfig, STTProviderType } from "./types";
 
 /** Engines that need a downloaded model on this computer. */
@@ -32,11 +33,11 @@ export const sttSetupShort = (): string => i18n.t("audio:setup.short");
 const sideName = (side: SttSide): string => i18n.t(`audio:party.${side}`);
 
 /** Whether an engine's model is on this computer. `null` engines (not loaded yet) never raise an issue. */
-export function modelReady(engines: LocalSTTEngineInfo[] | null, engine: string): boolean {
+export function modelReady(engines: LocalSTTEngineInfo[] | null, engine: string, modelId?: string): boolean {
   if (!engines || engines.length === 0) return true;
   const info = engines.find((e) => e.engine === engine);
   if (!info) return false;
-  return info.models.some((m) => !m.id.startsWith("binary-") && m.is_downloaded);
+  return info.models.some((m) => !m.id.startsWith("binary-") && m.is_downloaded && (!modelId || m.id === modelId));
 }
 
 function issueFor(
@@ -47,7 +48,10 @@ function issueFor(
   runsBoth: boolean,
 ): SttSetupIssue | null {
   const provider = party.stt_provider;
-  if (MODEL_ENGINES.includes(provider) && !modelReady(engines, provider)) {
+  const selected = provider === "gigaam"
+    ? (party.local_model_id?.startsWith("gigaam-") ? party.local_model_id : DEFAULT_MODEL_FOR_ENGINE.gigaam)
+    : undefined;
+  if (MODEL_ENGINES.includes(provider) && !modelReady(engines, provider, selected)) {
     return { side, reason: "model", short: i18n.t("audio:setup.model") };
   }
   if (EXCLUSIVE_ENGINES.includes(provider)) {

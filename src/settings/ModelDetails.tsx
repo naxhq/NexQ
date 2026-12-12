@@ -7,11 +7,11 @@ import { open } from "@tauri-apps/plugin-shell";
 import type { LocalSTTModelDetails } from "../lib/types";
 import { groupAccuracy } from "../lib/publishedAccuracy";
 import { whisperTooSlowReason } from "../lib/whisperLive";
-import { useT } from "../i18n";
+import { getLanguage, useT } from "../i18n";
 import { HelpTip, Term } from "../ui";
 
 /** "Spanish", "Japanese": language names in the app's language; the code itself when the browser does not know it. */
-export function languageNames(codes: string[], locale?: string): string[] {
+export function languageNames(codes: string[], locale = getLanguage()): string[] {
   let names: Intl.DisplayNames | null = null;
   try {
     names = new Intl.DisplayNames(locale ? [locale] : undefined, { type: "language" });

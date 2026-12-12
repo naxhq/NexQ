@@ -20,7 +20,7 @@ NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a differ
 | Sherpa-ONNX | Local | Free | Good | Medium | Lightweight local option |
 | ORT Streaming | Local | Free | Good | Medium | Streaming local inference |
 | Parakeet TDT | Local | Free | Very Good | Medium | High-quality local option. Orukeet, a multilingual fine-tune of Parakeet TDT 0.6B v3 (25 European languages), is a second model under it, licensed CC BY-SA 4.0 |
-| GigaAM Streaming | Local | Free | Very Good | Medium | Live Russian and English text while people talk, from a 250 MB model per side. Download it under Settings > STT Providers > GigaAM Streaming |
+| GigaAM Streaming | Local | Free | Very Good | Medium | Live Russian and English with INT8 on CPU or FP16 CUDA on NVIDIA. Download a model under Settings > STT Providers > GigaAM Streaming |
 | Nemotron streaming (under ORT Streaming) | Local | Free | Very Good | Medium | Live text while people talk, from a 0.75 GB model per side; English, or 28 languages. Known limit: on a laptop-class CPU the first live words can take about 1.3 to 1.6 seconds; Parakeet is faster |
 | Azure Speech | Cloud | Pay per use | Excellent | Batched (~5s) | Existing Azure Speech REST transcription |
 | Azure MAI Streaming | Cloud | [Azure pricing](https://azure.microsoft.com/en-us/pricing/details/speech/) | Not yet rated (preview) | Real-time streaming | Multilingual live transcription; interim updates and Azure finals |
@@ -229,11 +229,15 @@ Local Whisper provides high-accuracy transcription without sending audio to the 
 GigaAM Streaming is a local engine that writes Russian and English words while people speak. Its audio never leaves your PC.
 
 1. Open Settings > STT Providers and select **GigaAM Streaming**.
-2. Download the model (about 250 MB, once). NexQ checks it against a fixed checksum and keeps it in its own models folder; the engine only works once all five of its files are there.
+2. Download and activate **GigaAM v4 Streaming INT8** (250 MB, CPU) or **GigaAM v4 Streaming FP16 CUDA** (486 MB, NVIDIA). Both can stay installed. NexQ verifies each download against its SHA-256. Existing INT8 setups keep their selection.
 3. In Audio & Devices, pick **GigaAM Streaming** for a side and set that side's language to Russian or English. Auto-detect is not available for it, and NexQ warns you about any other language.
 4. Each side that uses GigaAM has its own **Processing interval**: 160 ms (the default), 320 ms or 640 ms. It sets how much audio the engine reads per step, so a longer interval updates the text less often. The real delay also depends on how fast your PC is. Changing it during a meeting restarts audio capture.
 
-The model is GigaAM v4 by Salute Devices under the MIT license, in a third-party INT8 ONNX export (see [Third-party notices](../../THIRD_PARTY_NOTICES.md)). The model's row in the model list shows its license and the accuracy figures its authors published.
+**One-time setup for FP16 CUDA** on Windows or Linux requires an NVIDIA GPU, a compatible driver and Python 3.10–3.13. From the project root run `python scripts/setup-gigaam-cuda.py`. The script installs PyTorch with CUDA 12.4, the official GigaAM streaming library, its configuration and E2E tokenizer under `~/.nexq/gigaam-v4-cuda`. Allow several GB for the runtime in addition to the model. If Python already has a working CUDA build of PyTorch and matching torchaudio, use `python scripts/setup-gigaam-cuda.py --system-torch` to reuse them. The model weights are downloaded separately in Settings.
+
+Each FP16 side runs its own local process. The official v4 RNN-T encoder runs in FP16 and the E2E head in FP32 on CUDA. The stream retains context between packets, sends partial text and flushes the remaining words at the end of each utterance. Startup includes loading the model and warming up the GPU. If CUDA fails, NexQ reports the error. To use the CPU, activate INT8. Removing the weights in Settings leaves the optional Python environment in place.
+
+Both variants use GigaAM v4 under the MIT license (see [Third-party notices](../../THIRD_PARTY_NOTICES.md)). The CPU measurements below are for INT8.
 
 ### How the local models did on real audio
 

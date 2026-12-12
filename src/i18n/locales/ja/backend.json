@@ -731,6 +731,7 @@
     "endpointScheme": "Whisperのエンドポイントは、http://またはhttps://で始める必要があります（例：http://127.0.0.1:8000/v1）。",
     "gigaamAlreadyActive": "GigaAMはすでに文字起こし中です。取り込みを停止してから、もう一度開始してください。",
     "gigaamContext": "GigaAMは{{ms}}ミリ秒のコンテキストに対応していません。160、320、640ミリ秒のいずれかを選んでください。",
+    "gigaamCudaFailed": "GigaAM FP16 CUDA を起動できません。NVIDIA ドライバーを確認し、python scripts/setup-gigaam-cuda.py を実行してください。{{reason}}",
     "gigaamFileMissing": "GigaAMのモデルファイル「{{name}}」が見つかりません（検索場所は{{dir}}）。設定の「STTプロバイダー」でモデルをもう一度ダウンロードしてください。",
     "gigaamModelFailed": "GigaAMがモデルを読み込めませんでした。{{reason}}",
     "gigaamNotInstalled": "{{side}}用のGigaAMモデルがインストールされていません。設定の「STTプロバイダー」でダウンロードしてください。",

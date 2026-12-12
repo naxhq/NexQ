@@ -2247,9 +2247,10 @@ async fn create_stt_provider_for_party(
             let mut p = crate::stt::gigaam::GigaAmSTT::with_context_ms(
                 config.gigaam_context_ms.unwrap_or(crate::stt::gigaam::DEFAULT_CONTEXT_MS),
             );
-            let dir = get_local_model_path(state, "gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID)
+            let id = crate::stt::gigaam::model_id(config.local_model_id.as_deref());
+            let path = get_local_model_path(state, "gigaam", id)
                 .map_err(|_| UserError::new("stt.gigaamNotInstalled").with("side", party_role))?;
-            p.set_model_dir(dir);
+            p.set_model(id, path);
             p.set_language(&stt_language);
             Ok(Some(Box::new(p)))
         }

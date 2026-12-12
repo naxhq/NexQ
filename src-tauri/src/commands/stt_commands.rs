@@ -89,16 +89,21 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), Us
 
 /// Test whether a given STT provider is available and configured correctly.
 #[command]
-pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<bool, UserError> {
+pub async fn test_stt_connection(app: AppHandle, provider: String, model_id: Option<String>) -> Result<bool, UserError> {
     let provider_type = STTProviderType::from_str(&provider)
         .ok_or_else(|| UserError::new("stt.unknownProvider").with("provider", provider.as_str()))?;
 
     let state = app.state::<AppState>();
 
     if provider_type == STTProviderType::GigaAm {
+        use crate::stt::{gigaam, provider::STTProvider};
+        let id = gigaam::model_id(model_id.as_deref());
         let manager = state.model_manager.as_ref().ok_or_else(UserError::not_ready)?;
-        let manager = manager.lock().map_err(|_| UserError::busy())?;
-        return Ok(manager.is_model_downloaded("gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID));
+        let path = manager.lock().map_err(|_| UserError::busy())?.get_model_path("gigaam", id);
+        let Some(path) = path else { return Ok(false) };
+        let mut provider = gigaam::GigaAmSTT::new();
+        provider.set_model(id, path);
+        return provider.test_connection().await.map_err(|e| crate::stt::user_error_of(e.as_ref()));
     }
 
     // MAI's test opens a short-lived SDK bridge session. Read its credentials

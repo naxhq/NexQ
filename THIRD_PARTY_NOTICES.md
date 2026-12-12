@@ -18,6 +18,7 @@ These are not part of the app. NexQ downloads each one only when you ask for it 
 | Model | What NexQ uses it for | License | Source |
 |-------|-----------------------|---------|--------|
 | GigaAM v4 Streaming INT8 | Live Russian and English transcription on your PC (about 250 MB). The model and code are by Salute Devices (SberDevices); the ONNX INT8 export that NexQ downloads is a third-party repackaging of the same weights, pinned to one commit | MIT | [ai-sage/GigaAM-v4](https://huggingface.co/ai-sage/GigaAM-v4), [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM) and the [ONNX INT8 export](https://huggingface.co/Tdhdcd/gigaam-v4-rnnt-stream-int8-onnx) |
+| GigaAM v4 Streaming FP16 CUDA | Optional local NVIDIA streaming with the official FP16 encoder, E2E RNN-T head, tokenizer and Python library. Weights and runtime are downloaded separately. | MIT | [Model and tokenizer](https://huggingface.co/ai-sage/GigaAM-v4/tree/180301a192bb45bc2b2ca122e0d4aab24ffe7a96) and [GigaAM streaming library](https://github.com/salute-developers/GigaAM/tree/323ca6982c2238f9a7dd728e769dce09e1bcb908) |
 | Orukeet v0.1.0 (INT8) | Transcription of 25 European languages on your PC (about 464 MB). A fine-tune of NVIDIA Parakeet TDT 0.6B v3 by Oruk, which asks that its license and the attribution to NVIDIA are kept (both are in the archive) | CC BY-SA 4.0 | [oruk/orukeet](https://huggingface.co/oruk/orukeet) and [creativecommons.org/licenses/by-sa/4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 ## Rust crates added in 3.2.0

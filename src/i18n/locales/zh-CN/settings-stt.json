@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "俄语和英语、实时、离线",
-      "help": "适用于俄语和英语的流式模型，在此电脑上运行，所以音频留在本机，说话的同时就会出现文字。免费，但需要先下载模型（约 250 MB）。"
+      "help": "下载并启用适用于 CPU 的 INT8 或适用于 NVIDIA 的 FP16 CUDA。使用 FP16 前，请在 Windows 或 Linux 上运行一次 python scripts/setup-gigaam-cuda.py。"
     }
   },
   "models": {

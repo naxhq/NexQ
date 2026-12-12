@@ -66,7 +66,7 @@ import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../li
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
 import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, speakerMemoryWanted, withDerivedDiarize } from "../lib/speakers";
-import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig, withoutUnrunnableEngines } from "../lib/freshInstall";
+import { DEFAULT_MODEL_FOR_ENGINE, freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig, withoutUnrunnableEngines } from "../lib/freshInstall";
 import { sttEngineOffered } from "../lib/sttGroups";
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
@@ -1924,19 +1924,15 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // Post-load: ensure local providers have a local_model_id so footer/backend use the right model
       if (resolvedMeetingConfig) {
         const amp = activeModelPerEngine ?? {};
-        const defaultModels: Record<string, string> = {
-          sherpa_onnx: "streaming-zipformer-en-20M",
-          ort_streaming: "zipformer-en-20M",
-          parakeet_tdt: "parakeet-tdt-0.6b-v3-int8",
-        };
-        const localProviders = ["sherpa_onnx", "ort_streaming", "parakeet_tdt", "whisper_cpp"];
         let needsPersist = false;
         for (const party of ["you", "them"] as const) {
           const p = resolvedMeetingConfig[party];
-          if (localProviders.includes(p.stt_provider) && !p.local_model_id) {
+          const defaultModel = DEFAULT_MODEL_FOR_ENGINE[p.stt_provider];
+          const staleGigaAm = p.stt_provider === "gigaam" && !p.local_model_id?.startsWith("gigaam-");
+          if (staleGigaAm || ((defaultModel || p.stt_provider === "whisper_cpp") && !p.local_model_id)) {
             resolvedMeetingConfig[party] = {
               ...p,
-              local_model_id: amp[p.stt_provider] ?? defaultModels[p.stt_provider] ?? undefined,
+              local_model_id: amp[p.stt_provider] ?? defaultModel,
             };
             needsPersist = true;
           }

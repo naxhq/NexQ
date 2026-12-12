@@ -8,6 +8,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { skipYouStt } from "../lib/audioMode";
+import { DEFAULT_MODEL_FOR_ENGINE } from "../lib/freshInstall";
 import {
   AUTO_STT_LANGUAGE,
   sttLanguageName,
@@ -198,6 +199,7 @@ export function STTSettings() {
     s.activeModelPerEngine.parakeet_tdt ?? "parakeet-tdt-0.6b-v3-int8"
   );
   const activeOrtStreamingModel = useConfigStore((s) => s.activeModelPerEngine.ort_streaming);
+  const activeGigaAm = useConfigStore((s) => s.activeModelPerEngine.gigaam ?? DEFAULT_MODEL_FOR_ENGINE.gigaam);
 
   // The "You" side as meetings will run it; before the audio setup exists, the picker's choice.
   const youSide = meetingAudioConfig
@@ -300,7 +302,7 @@ export function STTSettings() {
     const engine = localEngines.find((e) => e.engine === engineId);
     if (!engine) return [];
     return engine.models.filter(
-      (m) => !m.id.startsWith("binary-") && m.is_downloaded
+      (m) => !m.id.startsWith("binary-") && m.is_downloaded && (engineId !== "gigaam" || m.id === activeGigaAm)
     );
   }
 
@@ -466,6 +468,7 @@ export function STTSettings() {
         if (meetingAudioConfig && meetingAudioConfig.you.stt_provider !== provider) {
           const { activeModelPerEngine, activeWhisperModel } = useConfigStore.getState();
           const model = activeModelPerEngine[provider]
+            ?? (provider === "gigaam" ? DEFAULT_MODEL_FOR_ENGINE.gigaam : undefined)
             ?? (provider === "whisper_cpp" ? activeWhisperModel ?? undefined : undefined);
           setMeetingAudioConfig({
             ...meetingAudioConfig,
@@ -763,7 +766,7 @@ export function STTSettings() {
         setLocalEngines(engines);
         const eng = engines.find((e) => e.engine === currentProviderOption.requiresModels);
         const downloaded = eng?.models.filter((m) => m.is_downloaded && !m.id.startsWith("binary-")) ?? [];
-        if (downloaded.length === 0) {
+        if (downloaded.length === 0 || (selectedProvider === "gigaam" && !await testSTTConnection(selectedProvider, activeGigaAm))) {
           setConnectionStatus("error");
           setStatusMessage(t("connection.noModel"));
           return;
@@ -780,7 +783,7 @@ export function STTSettings() {
       setConnectionStatus("error");
       setStatusMessage(t("apiKey.messages.testFailed", { error: String(e) }));
     }
-  }, [selectedProvider, currentProviderOption, t]);
+  }, [selectedProvider, currentProviderOption, activeGigaAm, t]);
 
   // Does the selected provider need an inline model panel?
   const showModelPanel = !!currentProviderOption?.requiresModels;
@@ -853,7 +856,7 @@ export function STTSettings() {
       {showModelPanel && modelEngineId && (
         <SettingsSection
           title={t("models.title", { provider: currentProviderOption?.label })}
-          description={t("models.description")}
+          description={modelEngineId === "gigaam" ? t("provider.gigaam.help") : t("models.description")}
           action={<HardDrive className="h-4 w-4 text-primary/80" aria-hidden />}
         >
           <LocalModelManager engineFilter={modelEngineId} />

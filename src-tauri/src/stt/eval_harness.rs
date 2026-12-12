@@ -20,6 +20,8 @@
 //   NEXQ_EVAL_PARTIALS=1 also writes the partial lines. Decode times are written as "decode" rows.
 //
 //   GigaAM over a list of recordings (one wav path per line), joined with silence:
+//     For CUDA set NEXQ_EVAL_GIGAAM_MODEL=gigaam-v4-stream-fp16-cuda and point
+//     NEXQ_EVAL_MODEL_DIR at the downloaded .safetensors file instead of the INT8 directory.
 //     NEXQ_EVAL_MODEL_DIR=<folder> NEXQ_EVAL_LIST=<list file> NEXQ_EVAL_OUT=<jsonl>
 //     NEXQ_EVAL_INTERVAL_MS=160|320|640 [NEXQ_EVAL_LANG=ru] [NEXQ_EVAL_PACED=1] [NEXQ_EVAL_LIMIT=n]
 //     NEXQ_REQUIRE_ORT=1 cargo test --release --lib eval_gigaam_list -- --ignored --nocapture
@@ -165,7 +167,8 @@ fn eval_gigaam_list() {
 
     let (arrivals, load_secs, wall_secs) = runtime.block_on(async {
         let mut provider = crate::stt::gigaam::GigaAmSTT::with_context_ms(interval);
-        provider.set_model_dir(PathBuf::from(&dir));
+        let model = env("NEXQ_EVAL_GIGAAM_MODEL");
+        provider.set_model(crate::stt::gigaam::model_id(model.as_deref()), PathBuf::from(&dir));
         provider.set_language(&lang);
         let (tx, mut rx) = tokio::sync::mpsc::channel::<TranscriptResult>(8_192);
         let load_started = Instant::now();

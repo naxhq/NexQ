@@ -1,4 +1,22 @@
 {
+  "gigaam/gigaam-v4-stream-fp16-cuda": [
+    {
+      "dataset": "Russian test sets, average of 9",
+      "metric": "WER",
+      "note": "full-context model, not the streaming export",
+      "percent": 5.99,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/ai-sage/GigaAM-v4"
+    },
+    {
+      "dataset": "Open ASR Leaderboard public subset, English average",
+      "metric": "WER",
+      "note": "640 ms streaming, full-precision model",
+      "percent": 8.49,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/ai-sage/GigaAM-v4"
+    }
+  ],
   "gigaam/gigaam-v4-stream-int8": [
     {
       "dataset": "Russian test sets, average of 9",

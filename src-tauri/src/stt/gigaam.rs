@@ -1,4 +1,6 @@
 // Stateful GigaAM v4 streaming RNN-T, matching the model's stream_test.py.
+mod cuda;
+use super::local_engines::model_registry::{GIGAAM_CUDA_BYTES, GIGAAM_CUDA_ID, GIGAAM_MODEL_ID};
 use super::provider::{STTProvider, STTProviderType, TranscriptResult};
 use crate::audio::AudioChunk;
 use crate::user_error::UserError;
@@ -35,6 +37,40 @@ fn context_frames(context_ms: u32) -> Result<usize, UserError> {
 }
 const BLANK: usize = 1024;
 type Error = Box<dyn std::error::Error + Send + Sync>;
+
+/// Old configurations didn't store a model, or carried the previous engine's ID.
+pub fn model_id(saved: Option<&str>) -> &str {
+    saved.filter(|id| id.starts_with("gigaam-")).unwrap_or(GIGAAM_MODEL_ID)
+}
+
+pub fn validate_model(path: &Path, id: &str) -> Result<(), UserError> {
+    match id {
+        GIGAAM_MODEL_ID => validate(path),
+        GIGAAM_CUDA_ID if std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() == GIGAAM_CUDA_BYTES) => Ok(()),
+        GIGAAM_CUDA_ID => Err(UserError::new("model.downloadDamaged")),
+        _ => Err(UserError::new("model.unknown").with("model", id)),
+    }
+}
+
+trait LiveStream {
+    fn accept(&mut self, pcm: &[i16], final_chunk: bool) -> Result<(), String>;
+    fn text(&self) -> String;
+    fn reset(&mut self) -> Result<(), String>;
+}
+
+fn open_stream(path: &Path, id: &str, context_ms: u32) -> Result<Box<dyn LiveStream>, UserError> {
+    let frames = context_frames(context_ms)?;
+    validate_model(path, id)?;
+    if id == GIGAAM_CUDA_ID {
+        let stream = cuda::CudaStream::open(path, context_ms)
+            .map_err(|e| UserError::because("stt.gigaamCudaFailed", e))?;
+        Ok(Box::new(stream))
+    } else {
+        let stream = Stream::open(path, frames)
+            .map_err(|e| UserError::because("stt.gigaamModelFailed", e))?;
+        Ok(Box::new(stream))
+    }
+}
 
 pub fn validate(dir: &Path) -> Result<(), UserError> {
     for name in [
@@ -126,11 +162,6 @@ struct Stream {
     fft: std::sync::Arc<dyn rustfft::Fft<f32>>,
 }
 impl Stream {
-    fn new(dir: &Path, context_ms: u32) -> Result<Self, UserError> {
-        let mel_frames = context_frames(context_ms)?;
-        validate(dir)?;
-        Self::open(dir, mel_frames).map_err(|e| UserError::because("stt.gigaamModelFailed", e))
-    }
     /// Loads the four sessions and the vocabulary (the reason of a failure is the technical text underneath).
     fn open(dir: &Path, mel_frames: usize) -> Result<Self, String> {
         crate::ort_runtime::ensure_loaded()?;
@@ -191,6 +222,9 @@ impl Stream {
             fft: FftPlanner::new().plan_fft_forward(WINDOW),
         })
     }
+}
+
+impl LiveStream for Stream {
     fn reset(&mut self) -> Result<(), String> {
         self.front_state = zeros(&self.frontend, 2)?;
         self.encoder_state = zeros(&self.encoder, 5)?;
@@ -230,6 +264,9 @@ impl Stream {
         }
         Ok(())
     }
+}
+
+impl Stream {
     fn step(&mut self, count: usize) -> Result<(), String> {
         let mut features = vec![0.0_f32; 64 * self.mel_frames];
         let mut fft = vec![Complex::new(0.0, 0.0); WINDOW];
@@ -400,7 +437,8 @@ fn queue_chunk(tx: &std_mpsc::SyncSender<AudioChunk>, chunk: AudioChunk, dropped
 
 pub struct GigaAmSTT {
     context_ms: u32,
-    model_dir: PathBuf,
+    model_path: PathBuf,
+    model_id: String,
     language: String,
     tx: Option<std_mpsc::SyncSender<AudioChunk>>,
     /// Chunks dropped because the model was behind, in this stream.
@@ -422,7 +460,8 @@ impl GigaAmSTT {
     pub fn with_context_ms(context_ms: u32) -> Self {
         Self {
             context_ms,
-            model_dir: PathBuf::new(),
+            model_path: PathBuf::new(),
+            model_id: GIGAAM_MODEL_ID.into(),
             language: "ru".into(),
             tx: None,
             dropped_chunks: 0,
@@ -430,8 +469,9 @@ impl GigaAmSTT {
             _local_session: crate::stt::local_threads::LocalSession::register(),
         }
     }
-    pub fn set_model_dir(&mut self, dir: PathBuf) {
-        self.model_dir = dir;
+    pub fn set_model(&mut self, id: &str, path: PathBuf) {
+        self.model_id = id.to_owned();
+        self.model_path = path;
     }
 }
 #[async_trait]
@@ -446,17 +486,16 @@ impl STTProvider for GigaAmSTT {
         if self.tx.is_some() {
             return Err(UserError::new("stt.gigaamAlreadyActive").into());
         }
-        let dir = self.model_dir.clone();
-        context_frames(self.context_ms)?;
+        let path = self.model_path.clone();
+        let id = self.model_id.clone();
         let context_ms = self.context_ms;
         let language = super::provider::reported_language(&self.language);
-        validate(&dir)?;
         let (tx, rx) = std_mpsc::sync_channel::<AudioChunk>(AUDIO_QUEUE_CHUNKS);
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
         let handle = thread::Builder::new()
             .name("gigaam-stream".into())
             .spawn(move || {
-                let mut stream = match Stream::new(&dir, context_ms) {
+                let mut stream = match open_stream(&path, &id, context_ms) {
                     Ok(s) => {
                         let _ = ready_tx.send(Ok(()));
                         s
@@ -497,19 +536,19 @@ impl STTProvider for GigaAmSTT {
                         return;
                     }
                     // The count starts with the first word, not with the silence before it.
-                    if stream.tokens.is_empty() {
+                    let text = stream.text();
+                    if text.is_empty() {
                         segment_samples = 0;
                     } else {
                         segment_samples += chunk.pcm_data.len();
                     }
-                    let text = stream.text();
                     if !text.is_empty() && text != last_text {
                         endpoint.recognized();
                         let _ = results.try_send(emit(text.clone(), false, start, segment));
                         last_text = text;
                     }
                     if (endpoint.should_finish() || segment_samples >= MAX_SEGMENT_SAMPLES)
-                        && !stream.tokens.is_empty()
+                        && !last_text.is_empty()
                     {
                         if let Err(e) = stream.accept(&[], true) {
                             log::error!("GigaAM flush: {e}");
@@ -572,7 +611,14 @@ impl STTProvider for GigaAmSTT {
     }
     async fn test_connection(&self) -> Result<bool, Error> {
         context_frames(self.context_ms)?;
-        validate(&self.model_dir)?;
+        validate_model(&self.model_path, &self.model_id)?;
+        if self.model_id == GIGAAM_CUDA_ID {
+            let path = self.model_path.clone();
+            let ms = self.context_ms;
+            tokio::task::spawn_blocking(move || open_stream(&path, GIGAAM_CUDA_ID, ms).map(drop))
+                .await
+                .map_err(UserError::internal)??;
+        }
         Ok(true)
     }
     fn set_language(&mut self, language: &str) {
@@ -632,7 +678,7 @@ mod endpoint_tests {
         let clip = crate::stt::local_engines::validate::speed_clip();
         let seconds = clip.len() as f64 / 16_000.0;
         for ms in [160, 320, 640] {
-            let mut stream = Stream::new(&dir, ms).expect("the model loads");
+            let mut stream = open_stream(&dir, GIGAAM_MODEL_ID, ms).expect("the model loads");
             let started = std::time::Instant::now();
             for piece in clip.chunks(1600) {
                 stream.accept(piece, false).expect("a step runs");
@@ -641,6 +687,42 @@ mod endpoint_tests {
             let took = started.elapsed().as_secs_f64();
             println!("GigaAM {ms} ms: {seconds:.1} s of speech in {took:.2} s (x{:.2} real time): {}", took / seconds, stream.text());
             assert!(!stream.text().is_empty(), "{ms} ms wrote nothing for clear English speech");
+        }
+    }
+
+    #[test]
+    fn legacy_ids_keep_int8_and_an_explicit_cuda_choice_never_falls_back() {
+        assert_eq!(model_id(None), GIGAAM_MODEL_ID);
+        assert_eq!(model_id(Some("zipformer-en-20M")), GIGAAM_MODEL_ID);
+        assert_eq!(model_id(Some(GIGAAM_CUDA_ID)), GIGAAM_CUDA_ID);
+        assert_eq!(model_id(Some("gigaam-unknown")), "gigaam-unknown");
+        assert!(open_stream(Path::new(""), GIGAAM_CUDA_ID, 160).err().unwrap().is("model.downloadDamaged"));
+    }
+
+    #[test]
+    #[ignore = "needs NEXQ_GIGAAM_CUDA_WEIGHTS, the CUDA runtime and an NVIDIA GPU"]
+    fn gigaam_cuda_smoke_streams_before_flush_and_resets() {
+        let path = PathBuf::from(std::env::var_os("NEXQ_GIGAAM_CUDA_WEIGHTS").expect("weights"));
+        let clip = crate::stt::local_engines::validate::speed_clip();
+        for ms in [160, 320, 640] {
+            let mut stream = open_stream(&path, GIGAAM_CUDA_ID, ms).expect("CUDA warmup");
+            let mut first = None;
+            for (i, piece) in clip.chunks(320).enumerate() {
+                stream.accept(piece, false).unwrap();
+                if first.is_none() && !stream.text().is_empty() {
+                    first = Some((i, stream.text()));
+                }
+            }
+            let (i, partial) = first.expect("interim result before flush");
+            stream.accept(&[], true).unwrap();
+            let text = stream.text();
+            println!("FP16 CUDA {ms} ms, first partial at {} ms: {partial:?}, final: {text}", (i + 1) * 20);
+            assert!(text.starts_with(&partial) && text.len() > partial.len());
+            assert!(text.to_lowercase().contains("yellow lamps"));
+            stream.reset().unwrap();
+            stream.accept(&[0; 320], false).unwrap();
+            stream.accept(&[], true).unwrap();
+            assert!(stream.text().is_empty(), "old tokens leaked into the next utterance");
         }
     }
 
@@ -665,8 +747,8 @@ mod endpoint_tests {
         assert_eq!(err.params["name"], "frontend.onnx");
         let _ = std::fs::remove_dir_all(&empty);
         // A context or a folder that is wrong is told before any model is loaded, with the same codes.
-        assert!(Stream::new(&empty, 480).err().unwrap().is("stt.gigaamContext"));
-        assert!(Stream::new(&empty, 160).err().unwrap().is("stt.gigaamFileMissing"));
+        assert!(open_stream(&empty, GIGAAM_MODEL_ID, 480).err().unwrap().is("stt.gigaamContext"));
+        assert!(open_stream(&empty, GIGAAM_MODEL_ID, 160).err().unwrap().is("stt.gigaamFileMissing"));
         let started = tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
             let mut p = GigaAmSTT::new();
             let (results, _rx) = mpsc::channel(1);

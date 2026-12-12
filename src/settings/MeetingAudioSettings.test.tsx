@@ -20,7 +20,13 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   }),
   getAudioSessions: async () => [],
   hasApiKey: async (provider: string) => savedApiKeys.has(provider),
-  listLocalSTTEngines: async () => [],
+  listLocalSTTEngines: async () => [{
+    engine: "gigaam", name: "GigaAM Streaming", description: "",
+    models: ["gigaam-v4-stream-int8", "gigaam-v4-stream-fp16-cuda"].map((id) => ({
+      id, engine: "gigaam", name: id, is_downloaded: true, is_streaming: true,
+      size_bytes: 1, accuracy_rating: 4, speed_rating: 4,
+    })),
+  }],
   startDeviceMonitor: async () => {},
   stopDeviceMonitor: async () => {},
   stopAudioTest: async () => false,
@@ -369,6 +375,24 @@ describe("a language for each side", () => {
   });
 });
 
+
+it("uses the active FP16 CUDA model when a side switches to GigaAM", async () => {
+  const previous = useConfigStore.getState().activeModelPerEngine;
+  const cuda = "gigaam-v4-stream-fp16-cuda";
+  useConfigStore.setState({ activeModelPerEngine: { gigaam: cuda } });
+  try {
+    const user = userEvent.setup();
+    render(<MeetingAudioSettings />);
+    await user.click(screen.getByRole("button", { name: "Them speech-to-text provider" }));
+    await user.click(await screen.findByRole("button", { name: "GigaAM Streaming" }));
+    expect(useConfigStore.getState().meetingAudioConfig?.them.local_model_id).toBe(cuda);
+    act(() => useConfigStore.getState().setActiveModelForEngine("gigaam", "gigaam-v4-stream-int8"));
+    expect(useConfigStore.getState().meetingAudioConfig?.them.local_model_id).toBe("gigaam-v4-stream-int8");
+    expect(useConfigStore.getState().meetingAudioConfig?.you.local_model_id).toBeUndefined();
+  } finally {
+    useConfigStore.setState({ activeModelPerEngine: previous });
+  }
+});
 
 it("stores the GigaAM interval independently for each source", async () => {
   useConfigStore.setState({

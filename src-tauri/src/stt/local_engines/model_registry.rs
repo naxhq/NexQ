@@ -618,10 +618,12 @@ static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
     info: None,
 }];
 
-/// The one GigaAM model. The export is a repackaging of ai-sage/GigaAM-v4 (MIT) by a third-party
+/// The INT8 export is a repackaging of ai-sage/GigaAM-v4 (MIT) by a third-party
 /// account; the URL is pinned to a full commit and the archive to its SHA-256, and the five files
 /// inside are checked again when it is unpacked.
 pub const GIGAAM_MODEL_ID: &str = "gigaam-v4-stream-int8";
+pub const GIGAAM_CUDA_ID: &str = "gigaam-v4-stream-fp16-cuda";
+pub const GIGAAM_CUDA_BYTES: u64 = 486_276_070;
 
 pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
     engine: "gigaam",
@@ -643,6 +645,27 @@ pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
         live: true,
         languages: &["ru", "en"],
         ram_source: RAM_MEASURED,
+        benchmarks: GIGAAM_WER,
+    }),
+}, ModelDefinition {
+    engine: "gigaam",
+    model_id: GIGAAM_CUDA_ID,
+    display_name: "GigaAM v4 Streaming FP16 CUDA (Russian and English, live)",
+    size_bytes: GIGAAM_CUDA_BYTES,
+    download_url: "https://huggingface.co/ai-sage/GigaAM-v4/resolve/180301a192bb45bc2b2ca122e0d4aab24ffe7a96/model.safetensors",
+    sha256: "2c38690c38edbd9dfc2190f1a2dacdcfbea2a692078457fc145a6034c031840a",
+    accuracy_rating: 4,
+    speed_rating: 4,
+    is_streaming: true,
+    filename: "gigaam-v4-stream-fp16-cuda.safetensors",
+    is_archive: false,
+    info: Some(ModelInfo {
+        license: LIC_MIT.0,
+        license_url: "https://huggingface.co/ai-sage/GigaAM-v4/blob/main/LICENSE",
+        ram_mb: 2750,
+        live: true,
+        languages: &["ru", "en"],
+        ram_source: "Peak working set of one PyTorch process on Windows with an RTX 4060, excluding GPU memory",
         benchmarks: GIGAAM_WER,
     }),
 }];
@@ -678,7 +701,7 @@ pub struct EngineInfo {
 /// Get all available engine metadata.
 pub fn get_engines() -> Vec<EngineInfo> {
     vec![
-        EngineInfo { engine: "gigaam", name: "GigaAM Streaming", description: "GigaAM v4 streaming INT8 for Russian and English." },
+        EngineInfo { engine: "gigaam", name: "GigaAM Streaming", description: "GigaAM v4 streaming INT8 or FP16 CUDA for Russian and English." },
         EngineInfo {
             engine: "whisper_cpp",
             name: "Whisper.cpp",
@@ -765,13 +788,13 @@ mod tests {
         // GigaAM and Orukeet come from repositories NexQ does not control, so the URL names one
         // 40-character commit (a branch or a short hash could change under us) and the archive
         // has a SHA-256 that the download is checked against before anything is unpacked.
-        for (engine, id) in [("gigaam", GIGAAM_MODEL_ID), ("parakeet_tdt", "orukeet-v0.1.0-int8")] {
+        for (engine, id) in [("gigaam", GIGAAM_MODEL_ID), ("gigaam", GIGAAM_CUDA_ID), ("parakeet_tdt", "orukeet-v0.1.0-int8")] {
             let model = get_model(engine, id).unwrap_or_else(|| panic!("{engine}/{id}"));
             assert!(model.download_url.starts_with("https://huggingface.co/"), "{id}");
             let commit = model.download_url.split("/resolve/").nth(1).and_then(|rest| rest.split('/').next()).unwrap_or("");
             assert!(commit.len() == 40 && commit.chars().all(|c| c.is_ascii_hexdigit()), "{id}: {commit}");
             assert!(model.sha256.len() == 64 && model.sha256.chars().all(|c| c.is_ascii_hexdigit()), "{id}");
-            assert!(model.is_archive);
+            assert_eq!(model.is_archive, id != GIGAAM_CUDA_ID);
         }
     }
 

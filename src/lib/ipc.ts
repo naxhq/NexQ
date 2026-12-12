@@ -346,8 +346,8 @@ export async function setSTTLanguage(language: string): Promise<void> {
   return invoke("set_stt_language", { language });
 }
 
-export async function testSTTConnection(provider: string): Promise<boolean> {
-  return invoke("test_stt_connection", { provider });
+export async function testSTTConnection(provider: string, modelId?: string): Promise<boolean> {
+  return invoke("test_stt_connection", { provider, modelId });
 }
 
 /** Test Azure MAI Streaming credentials before saving them to the credential store. */

@@ -731,6 +731,7 @@
     "endpointScheme": "Le point de terminaison Whisper doit commencer par http:// ou https://, par exemple http://127.0.0.1:8000/v1.",
     "gigaamAlreadyActive": "GigaAM est déjà en train de transcrire. Arrêtez la capture, puis relancez-la.",
     "gigaamContext": "GigaAM ne prend pas en charge un contexte de {{ms}} ms. Choisissez 160, 320 ou 640 ms.",
+    "gigaamCudaFailed": "Impossible de démarrer GigaAM FP16 CUDA. Vérifiez le pilote NVIDIA et exécutez python scripts/setup-gigaam-cuda.py. {{reason}}",
     "gigaamFileMissing": "Un fichier du modèle GigaAM est manquant : {{name}} (recherché dans {{dir}}). Téléchargez de nouveau le modèle dans Paramètres, Fournisseurs STT.",
     "gigaamModelFailed": "GigaAM n'a pas pu charger son modèle : {{reason}}",
     "gigaamNotInstalled": "Le modèle GigaAM n'est pas installé pour « {{side}} ». Téléchargez-le dans Paramètres, Fournisseurs STT.",

@@ -83,5 +83,22 @@ describe("sttSetupIssues", () => {
 it("blocks a meeting when GigaAM is missing and allows it once installed", () => {
   const config = cfg("gigaam", "gigaam");
   expect(sttSetupIssues(config, [engine("gigaam", false)])).toMatchObject({ you: { reason: "model" }, them: { reason: "model" } });
-  expect(sttSetupIssues(config, [engine("gigaam", true)])).toEqual({});
+  const giga = engine("gigaam", true);
+  giga.models[1].id = "gigaam-v4-stream-int8";
+  expect(sttSetupIssues(config, [giga])).toEqual({});
+  giga.models[1].id = "gigaam-v4-stream-fp16-cuda";
+  expect(sttSetupIssues(config, [giga])).toMatchObject({ you: { reason: "model" }, them: { reason: "model" } });
+});
+
+it("requires the selected GigaAM variant on each side", () => {
+  const config = cfg("gigaam", "gigaam");
+  config.you.local_model_id = "gigaam-v4-stream-fp16-cuda";
+  config.them.local_model_id = "gigaam-v4-stream-int8";
+  const giga = engine("gigaam", true);
+  giga.models[1].id = config.them.local_model_id;
+  expect(sttSetupIssues(config, [giga])).toEqual({ you: expect.objectContaining({ reason: "model" }) });
+  giga.models.push({ ...giga.models[1], id: config.you.local_model_id });
+  expect(sttSetupIssues(config, [giga])).toEqual({});
+  giga.models[1].is_downloaded = false;
+  expect(sttSetupIssues(config, [giga])).toEqual({ them: expect.objectContaining({ reason: "model" }) });
 });

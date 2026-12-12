@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useLiveAudioConfig } from "../stores/liveAudioConfig";
-import { freshInstallAudioConfig } from "../lib/freshInstall";
+import { DEFAULT_MODEL_FOR_ENGINE, freshInstallAudioConfig } from "../lib/freshInstall";
 import { skipYouStt } from "../lib/audioMode";
 import {
   AUTO_STT_LANGUAGE,
@@ -651,16 +651,11 @@ function PartyPanel({
 
   function handleProviderChange(newProvider: STTProviderType) {
     const updates: Partial<PartyAudioConfig> = { stt_provider: newProvider };
-    if (newProvider === "sherpa_onnx" || newProvider === "ort_streaming" || newProvider === "parakeet_tdt") {
+    if (DEFAULT_MODEL_FOR_ENGINE[newProvider]) {
       // Use per-engine active model, falling back to legacy activeWhisperModel
       const activeModelPerEngine = useConfigStore.getState().activeModelPerEngine;
-      const DEFAULT_MODEL_PER_ENGINE: Record<string, string> = {
-        sherpa_onnx: "streaming-zipformer-en-20M",
-        ort_streaming: "zipformer-en-20M",
-        parakeet_tdt: "parakeet-tdt-0.6b-v3-int8",
-      };
       const engineModel = activeModelPerEngine[newProvider]
-        ?? DEFAULT_MODEL_PER_ENGINE[newProvider]
+        ?? DEFAULT_MODEL_FOR_ENGINE[newProvider]
         ?? activeWhisperModel;
       if (engineModel) updates.local_model_id = engineModel;
     } else {

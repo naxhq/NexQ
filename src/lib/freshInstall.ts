@@ -56,10 +56,11 @@ export function freshInstallAudioConfig(devices: { micDeviceId?: string | null; 
 
 const KNOWN_ENGINES: readonly STTProviderType[] = [
   "whisper_cpp", "deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper",
-  "cartesia", "web_speech", "sherpa_onnx", "ort_streaming", "windows_native", "parakeet_tdt",
+  "cartesia", "web_speech", "sherpa_onnx", "ort_streaming", "windows_native", "parakeet_tdt", "gigaam",
 ];
 const MIC_ONLY_ENGINES: readonly STTProviderType[] = ["web_speech", "windows_native"];
-const DEFAULT_MODEL_FOR_ENGINE: Partial<Record<STTProviderType, string>> = {
+export const DEFAULT_MODEL_FOR_ENGINE: Partial<Record<STTProviderType, string>> = {
+  gigaam: "gigaam-v4-stream-int8",
   sherpa_onnx: "streaming-zipformer-en-20M",
   ort_streaming: "zipformer-en-20M",
   parakeet_tdt: FRESH_INSTALL_MODEL,

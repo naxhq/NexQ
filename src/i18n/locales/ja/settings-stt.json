@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "ロシア語と英語、ライブ、オフライン",
-      "help": "ロシア語と英語に対応したストリーミングモデルで、このPC上で動作するため、音声はここに留まり、話している間に文字が表示されます。無料ですが、先にモデルをダウンロードする必要があります（約250 MB）。"
+      "help": "CPU 用の INT8 または NVIDIA 用の FP16 CUDA をダウンロードして有効にします。FP16 を使うには、Windows または Linux で python scripts/setup-gigaam-cuda.py を一度実行してください。"
     }
   },
   "models": {

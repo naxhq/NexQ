@@ -63,7 +63,7 @@ impl ModelManager {
         if let Some(def) = get_model(engine, model_id) {
             let path = self.model_file_path(engine, def.filename);
             if engine == "gigaam" {
-                return crate::stt::gigaam::validate(&path).is_ok();
+                return crate::stt::gigaam::validate_model(&path, model_id).is_ok();
             }
             if def.is_archive {
                 // Archive models are extracted to a directory
@@ -84,7 +84,7 @@ impl ModelManager {
         let def = get_model(engine, model_id)?;
         let path = self.model_file_path(engine, def.filename);
         if engine == "gigaam" {
-            return crate::stt::gigaam::validate(&path).ok().map(|_| path);
+            return crate::stt::gigaam::validate_model(&path, model_id).ok().map(|_| path);
         }
         if def.is_archive {
             if path.is_dir() {
@@ -518,6 +518,26 @@ mod tests {
         let entry = entry_for(id, &display_name(source), layout, copied);
         manager.add_custom(entry.clone()).unwrap();
         entry
+    }
+
+    #[test]
+    fn gigaam_models_have_independent_installation_status() {
+        use model_registry::{GIGAAM_CUDA_ID, GIGAAM_MODEL_ID};
+        let root = temp_dir("gigaam-models");
+        let manager = ModelManager::new(root.clone());
+        let cuda = get_model("gigaam", GIGAAM_CUDA_ID).unwrap();
+        let weights = root.join("gigaam").join(cuda.filename);
+        write(&weights, b"truncated");
+        assert!(!manager.is_model_downloaded("gigaam", GIGAAM_CUDA_ID));
+        let int8 = root.join("gigaam").join(GIGAAM_MODEL_ID);
+        for name in ["frontend.onnx", "step.onnx", "decoder.onnx", "joint.onnx", "pieces.txt"] {
+            write(&int8.join(name), b"model");
+        }
+        assert!(manager.is_model_downloaded("gigaam", GIGAAM_MODEL_ID));
+        assert!(manager.get_model_path("gigaam", GIGAAM_CUDA_ID).is_none());
+        assert!(cuda.is_streaming && !cuda.is_archive);
+        assert_eq!(cuda.info.as_ref().unwrap().languages, &["ru", "en"]);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
