@@ -27,6 +27,13 @@ export default defineConfig(async () => ({
   build: {
     // Vite 6's defaults. Vite 8's need Safari 16.4, but we support macOS 11.
     target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
+    // The app, and the area picker window (a page of its own, so it opens fast).
+    rollupOptions: {
+      input: {
+        main: path.resolve(import.meta.dirname, "index.html"),
+        picker: path.resolve(import.meta.dirname, "picker.html"),
+      },
+    },
   },
   clearScreen: false,
   server: {

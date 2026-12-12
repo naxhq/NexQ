@@ -126,8 +126,8 @@
         "help": "Pide una respuesta a la IA mientras otra aplicación está al frente, para que nunca tengas que cambiar de ventana en plena llamada."
       },
       "capture": {
-        "description": "Durante una reunión, adjunta al cuadro Preguntar la pantalla en la que está el ratón. Lo envías tú.",
-        "help": "Hace una captura de la pantalla en la que está el ratón y la pone en el cuadro Preguntar. No se envía nada hasta que pulses enviar."
+        "description": "Durante una reunión, te deja elegir un área de la pantalla y la adjunta al cuadro Preguntar. Lo envías tú.",
+        "help": "Abre un selector sobre tus pantallas: arrastra un área para poner una captura de ella en el cuadro Preguntar, o pulsa Enter para toda la pantalla. No se envía nada hasta que pulses enviar."
       },
       "stealth": {
         "description": "Mostrar u ocultar NexQ al compartir pantalla y en las grabaciones.",

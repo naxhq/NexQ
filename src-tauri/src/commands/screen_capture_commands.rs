@@ -1,4 +1,8 @@
-//! Capture the screen the mouse pointer is on, for the Ask box shortcut.
+//! Capture an area of the screen the user selects, for the Ask box.
+//!
+//! Every capture starts with the area picker (`screen_picker_commands`): all
+//! monitors are grabbed once, the user drags a rectangle on a frozen copy, and
+//! only that crop is encoded or read. The grab leaves NexQ's own windows out.
 //!
 //! The picture lives in memory only: it is grabbed, shrunk, PNG-encoded and
 //! handed to the frontend as raw bytes. Nothing is written to disk, and
@@ -21,7 +25,7 @@ use image::{ExtendedColorType, ImageEncoder, RgbImage};
 use std::sync::atomic::Ordering;
 use tauri::{command, AppHandle, State, Window};
 
-use crate::commands::stealth_commands;
+use crate::commands::{screen_picker_commands, stealth_commands};
 use crate::state::AppState;
 use crate::user_error::UserError;
 
@@ -182,38 +186,36 @@ pub fn check_allowed(label: &str, meeting_active: bool) -> Result<(), UserError>
     Ok(())
 }
 
-/// Captures the screen under the mouse pointer and returns it as PNG bytes
-/// (at most 1568 px on the long edge). Only the overlay may ask, during a
-/// meeting. Errors are messages to show.
+/// What the user picked, as PNG bytes (at most 1568 px on the long edge), or an
+/// empty body when they cancelled. Only the overlay may ask, during a meeting.
+/// `picker_hint` is the picker's one line of instructions, already in the
+/// user's language. Errors are messages to show.
 #[command]
 pub async fn capture_screen_under_cursor(
     window: Window,
     app: AppHandle,
     state: State<'_, AppState>,
+    picker_hint: Option<String>,
 ) -> Result<tauri::ipc::Response, UserError> {
     if let Err(refusal) = check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst)) {
         log::warn!("screen capture refused for window '{}': {refusal}", window.label());
         return Err(refusal);
     }
     let started = Instant::now();
-    let windows = stealth_commands::window_handles(&app);
-    let (png, grab, timings) = tokio::task::spawn_blocking(move || {
-        let t = Instant::now();
-        let frame = grab_without_nexq(&windows)?;
-        let grab = t.elapsed();
-        let (png, timings) = encode_png(frame, MAX_EDGE)?;
-        Ok::<_, UserError>((png, grab, timings))
-    })
-    .await
-    .map_err(|e| {
+    let Some(frame) = screen_picker_commands::pick_area(&app, &state.screen_picker, picker_hint.unwrap_or_default()).await?
+    else {
+        return Ok(tauri::ipc::Response::new(Vec::new()));
+    };
+    let picked = started.elapsed();
+    let (png, timings) = tokio::task::spawn_blocking(move || encode_png(frame, MAX_EDGE)).await.map_err(|e| {
         log::warn!("screen capture: worker thread failed: {e}");
         failed()
     })??;
     log::debug!(
-        "screen capture: {} bytes in {:?} (grab {:?}, convert {:?}, resize {:?}, encode {:?})",
+        "screen capture: {} bytes in {:?} (picked after {:?}, convert {:?}, resize {:?}, encode {:?})",
         png.len(),
         started.elapsed(),
-        grab,
+        picked,
         timings.convert,
         timings.resize,
         timings.encode
@@ -221,32 +223,52 @@ pub async fn capture_screen_under_cursor(
     Ok(tauri::ipc::Response::new(png))
 }
 
-/// Runs Windows OCR on the same permitted frame as the screenshot shortcut.
-/// Sends only the recognized text back to the overlay for local review.
+/// Runs Windows OCR on the area the user picked (the whole screen with Enter).
+/// Sends only the recognized text back to the overlay for local review; `None`
+/// when the user cancelled the picker.
 #[command]
-pub async fn read_screen_text(window: Window, app: AppHandle, state: State<'_, AppState>) -> Result<String, UserError> {
+pub async fn read_screen_text(
+    window: Window,
+    app: AppHandle,
+    state: State<'_, AppState>,
+    picker_hint: Option<String>,
+) -> Result<Option<String>, UserError> {
     check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst))?;
     #[cfg(not(windows))]
     {
-        let _ = app;
+        let _ = (app, picker_hint);
         return Err(UserError::new("screen.windowsOnly"));
     }
     #[cfg(windows)]
     {
-        let windows = stealth_commands::window_handles(&app);
-        read_text_on_worker(move || grab_without_nexq(&windows)).await
+        let Some(frame) = screen_picker_commands::pick_area(&app, &state.screen_picker, picker_hint.unwrap_or_default()).await?
+        else {
+            return Ok(None);
+        };
+        read_text_on_worker(move || Ok(frame)).await.map(Some)
     }
 }
 
-/// The screen under the pointer without NexQ's own windows in it. The windows
-/// are left out of capture only for the grab itself: the guard is gone before
-/// the picture is encoded or read.
-fn grab_without_nexq(windows: &[isize]) -> Result<Frame, UserError> {
+/// The monitors (physical pixels of the virtual desktop) and the index of the
+/// one the pointer is on. Cheap: no pixels are read.
+pub(crate) fn monitor_layout() -> Result<(Vec<Rect>, usize), UserError> {
+    platform::layout()
+}
+
+/// The pixels of every monitor in `rects`, grabbed once with NexQ's own windows
+/// left out (only for the grab itself: the guard is gone before the picture is
+/// shown or read).
+pub(crate) fn grab_without_nexq(windows: &[isize], rects: &[Rect]) -> Result<Vec<Frame>, UserError> {
     #[cfg(windows)]
     let _left_out = stealth_commands::leave_out_of_capture(windows);
     #[cfg(not(windows))]
     let _ = windows;
-    platform::grab_under_cursor()
+    platform::grab_rects(rects)
+}
+
+/// The monitor the pointer is on now, as an index into `rects`.
+pub(crate) fn pointer_monitor(rects: &[Rect]) -> Option<usize> {
+    platform::pointer_monitor(rects)
 }
 
 #[cfg(windows)]
@@ -434,20 +456,38 @@ mod platform {
         }
     }
 
-    pub fn grab_under_cursor() -> Result<Frame, UserError> {
+    /// Every monitor, and the one the pointer is on.
+    pub fn layout() -> Result<(Vec<Rect>, usize), UserError> {
         let _dpi = DpiAwareThread::new();
+        let rects = monitors();
+        if rects.is_empty() {
+            log::warn!("screen capture: no monitors found");
+            return Err(failed());
+        }
+        let pointer = pointer_monitor_here(&rects).unwrap_or(0);
+        Ok((rects, pointer))
+    }
+
+    /// The pixels of each monitor, in order.
+    pub fn grab_rects(rects: &[Rect]) -> Result<Vec<Frame>, UserError> {
+        let _dpi = DpiAwareThread::new();
+        rects.iter().map(grab_monitor).collect()
+    }
+
+    /// The monitor the pointer is on now (for any thread: it makes itself DPI aware).
+    pub fn pointer_monitor(rects: &[Rect]) -> Option<usize> {
+        let _dpi = DpiAwareThread::new();
+        pointer_monitor_here(rects)
+    }
+
+    fn pointer_monitor_here(rects: &[Rect]) -> Option<usize> {
         let mut cursor = POINT::default();
         // SAFETY: `cursor` is a valid out pointer.
-        unsafe { GetCursorPos(&mut cursor) }.map_err(|e| {
+        if let Err(e) = unsafe { GetCursorPos(&mut cursor) } {
             log::warn!("screen capture: GetCursorPos failed: {e}");
-            failed()
-        })?;
-        let list = monitors();
-        let monitor = pick_monitor(&list, cursor.x, cursor.y).map(|i| list[i]).ok_or_else(|| {
-            log::warn!("screen capture: no monitors found");
-            failed()
-        })?;
-        grab_monitor(&monitor)
+            return None;
+        }
+        pick_monitor(rects, cursor.x, cursor.y)
     }
 
     /// The pixels of one monitor (a rectangle of the virtual desktop).
@@ -522,11 +562,19 @@ mod platform {
 
 #[cfg(not(windows))]
 mod platform {
-    use super::Frame;
+    use super::{Frame, Rect};
     use crate::user_error::UserError;
 
-    pub fn grab_under_cursor() -> Result<Frame, UserError> {
+    pub fn layout() -> Result<(Vec<Rect>, usize), UserError> {
         Err(UserError::new("screen.windowsOnly"))
+    }
+
+    pub fn grab_rects(_rects: &[Rect]) -> Result<Vec<Frame>, UserError> {
+        Err(UserError::new("screen.windowsOnly"))
+    }
+
+    pub fn pointer_monitor(_rects: &[Rect]) -> Option<usize> {
+        None
     }
 }
 

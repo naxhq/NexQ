@@ -264,7 +264,8 @@
   },
   "screenshot": {
     "notAttached": "Impossible de joindre la capture d'écran. Ouvrez Demander et réessayez.",
-    "captureFailed": "Impossible de capturer l'écran"
+    "captureFailed": "Impossible de capturer l'écran",
+    "pickerHint": "Faites glisser pour choisir une zone · Enter pour tout l’écran · Esc pour annuler"
   },
   "vocabulary": {
     "dropped": "Deepgram n'a pas accepté votre vocabulaire ; cette réunion se déroule sans lui"

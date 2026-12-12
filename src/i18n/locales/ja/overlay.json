@@ -235,9 +235,9 @@
     },
     "readScreenText": "画面のテキストを読み取る",
     "screenTextFailed": "NexQ は画面のテキストを読み取れませんでした。",
-    "readScreenTextHelp": "ポインターがある画面を一度だけ読み取ります。送信前に認識したテキストを確認してください。",
+    "readScreenTextHelp": "選択した画面の範囲のテキストを一度だけ読み取ります。送信前に認識したテキストを確認してください。",
     "screenshot": "スクリーンショットを撮る",
-    "screenshotHelp": "ポインターがある画面のスクリーンショットを撮り、質問に添付します。NexQ 自身のウィンドウは写りません。",
+    "screenshotHelp": "選択した画面の範囲のスクリーンショットを撮り、質問に添付します。NexQ 自身のウィンドウは写りません。",
     "screenTextTrimmed": "画面のテキストは、質問欄に収まるよう短縮されました。"
   },
   "focusTooltip": {

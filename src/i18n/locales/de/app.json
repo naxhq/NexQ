@@ -259,7 +259,8 @@
   },
   "screenshot": {
     "notAttached": "Der Screenshot konnte nicht angehängt werden. Öffnen Sie das Fragefeld und versuchen Sie es erneut.",
-    "captureFailed": "Der Bildschirm konnte nicht aufgenommen werden"
+    "captureFailed": "Der Bildschirm konnte nicht aufgenommen werden",
+    "pickerHint": "Bereich aufziehen · Enter für den ganzen Bildschirm · Esc zum Abbrechen"
   },
   "vocabulary": {
     "dropped": "Deepgram hat Ihr Vokabular nicht akzeptiert: Dieses Meeting läuft ohne Vokabular."

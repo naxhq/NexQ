@@ -870,6 +870,8 @@ pub async fn end_meeting(
     app: AppHandle,
 ) -> Result<(), UserError> {
     state.meeting_active.store(false, Ordering::SeqCst);
+    // An open screen area picker belongs to the meeting that just ended.
+    state.screen_picker.cancel();
     if let Ok(mut live) = state.live_meeting.lock() {
         if live.as_ref().map(|m| m.id == meeting_id).unwrap_or(true) {
             *live = None;

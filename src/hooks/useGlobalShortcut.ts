@@ -270,7 +270,7 @@ export function useGlobalShortcut() {
   // overlay window, so the key combination stays free for other apps the rest of the time.
   useSystemKey("assistAnyApp", assistShortcut, isOverlay && meetingActive && !off.includes("assistAnyApp") && assistFree, pressAssist);
 
-  // Capture the screen under the mouse into the Ask box. Held only during a meeting, by the overlay window,
+  // Pick an area of the screen into the Ask box. Held only during a meeting, by the overlay window,
   // and only while the chosen AI can read images. Hide from screen share and Assist win a clash.
   useSystemKey(
     "capture",

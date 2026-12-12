@@ -259,7 +259,8 @@
   },
   "screenshot": {
     "notAttached": "Couldn't attach the screenshot. Open Ask and try again.",
-    "captureFailed": "Couldn't capture the screen"
+    "captureFailed": "Couldn't capture the screen",
+    "pickerHint": "Drag to select an area · Enter for the whole screen · Esc to cancel"
   },
   "vocabulary": {
     "dropped": "Deepgram didn't accept your vocabulary; this meeting runs without it"

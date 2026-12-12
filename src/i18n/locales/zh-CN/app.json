@@ -254,7 +254,8 @@
   },
   "screenshot": {
     "notAttached": "无法附加截图。请打开提问框后重试。",
-    "captureFailed": "无法截取屏幕"
+    "captureFailed": "无法截取屏幕",
+    "pickerHint": "拖动以选择区域 · 按 Enter 选择整个屏幕 · 按 Esc 取消"
   },
   "vocabulary": {
     "dropped": "Deepgram 未接受你的词汇表，此会议将在没有词汇表的情况下进行"

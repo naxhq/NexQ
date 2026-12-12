@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const capture = vi.hoisted(() => vi.fn<() => Promise<ArrayBuffer>>());
+const capture = vi.hoisted(() => vi.fn<(hint: string) => Promise<ArrayBuffer | null>>());
 const overlay = vi.hoisted(() => ({ shown: 0, log: [] as string[] }));
 vi.mock("./ipc", () => ({ captureScreenUnderCursor: capture }));
 vi.mock("./windows", () => ({
@@ -70,6 +70,19 @@ describe("captureScreenIntoAsk", () => {
     expect(files[0].type).toBe("image/png");
     expect(files[0].size).toBe(4);
     expect(messages()).toEqual([]);
+  });
+
+  it("hands the picker its hint line, and does nothing at all when the pick is cancelled", async () => {
+    capture.mockResolvedValue(null);
+    const delivered = vi.fn();
+    window.addEventListener(SCREENSHOT_EVENT, delivered);
+    await captureScreenIntoAsk();
+    window.removeEventListener(SCREENSHOT_EVENT, delivered);
+    expect(capture).toHaveBeenCalledWith("Drag to select an area · Enter for the whole screen · Esc to cancel");
+    expect(delivered).not.toHaveBeenCalled();
+    expect(overlay.shown).toBe(0);
+    expect(messages()).toEqual([]);
+    expect(takePendingScreenshots()).toHaveLength(0);
   });
 
   it("runs the show path on every press (the overlay may be visible but not focused), after the capture", async () => {

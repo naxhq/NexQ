@@ -264,7 +264,8 @@
   },
   "screenshot": {
     "notAttached": "Não foi possível anexar a captura de tela. Abra Perguntar e tente de novo.",
-    "captureFailed": "Não foi possível capturar a tela"
+    "captureFailed": "Não foi possível capturar a tela",
+    "pickerHint": "Arraste para selecionar uma área · Enter para a tela inteira · Esc para cancelar"
   },
   "vocabulary": {
     "dropped": "O Deepgram não aceitou o seu vocabulário; esta reunião continua sem ele"

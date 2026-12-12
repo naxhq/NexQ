@@ -10,6 +10,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   cancelGeneration: vi.fn(() => Promise.resolve()),
   readScreenText: vi.fn(),
   captureScreenUnderCursor: vi.fn(),
+  cancelScreenPicker: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("../lib/windows", () => ({ showMeetingOverlay: vi.fn(() => Promise.resolve()) }));
 vi.mock("../lib/shortcutLabel", async (importOriginal) => ({
@@ -18,7 +19,7 @@ vi.mock("../lib/shortcutLabel", async (importOriginal) => ({
 }));
 
 import { ModeButtons } from "./ModeButtons";
-import { cancelGeneration, captureScreenUnderCursor, readScreenText } from "../lib/ipc";
+import { cancelGeneration, cancelScreenPicker, captureScreenUnderCursor, readScreenText } from "../lib/ipc";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runUserAction } from "../lib/userAction";
 import { useQuestionStore } from "../stores/questionStore";
@@ -273,10 +274,48 @@ describe("ModeButtons screen text", () => {
     useMeetingStore.setState({ activeMeeting: { id: "ocr-meeting" } as never });
     useToastStore.setState({ toasts: [] });
     vi.mocked(readScreenText).mockReset();
+    vi.mocked(cancelScreenPicker).mockClear();
     vi.mocked(screenCaptureSupported).mockReturnValue(true);
   });
 
   afterEach(() => useMeetingStore.setState({ activeMeeting: null }));
+
+  const PICKER_HINT = "Drag to select an area · Enter for the whole screen · Esc to cancel";
+
+  it("opens the area picker with its hint line in the user's language", async () => {
+    vi.mocked(readScreenText).mockResolvedValue("text");
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(readScreenText).toHaveBeenCalledWith(PICKER_HINT));
+  });
+
+  it("leaves the draft and the toasts alone when the picker is cancelled, and can be used again", async () => {
+    vi.mocked(readScreenText).mockResolvedValueOnce(null).mockResolvedValueOnce("second try");
+    render(<ModeButtons />);
+    openAsk();
+    const input = screen.getByLabelText("Ask a question");
+    fireEvent.change(input, { target: { value: "My draft" } });
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(readScreenText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button(/^Read screen text$/)).not.toBeDisabled());
+    expect(input).toHaveValue("My draft");
+    expect(useToastStore.getState().toasts).toEqual([]);
+    expect(runUserAction).not.toHaveBeenCalled();
+
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(input).toHaveValue("My draft\n\nsecond try"));
+  });
+
+  it("closes an open picker when the Ask box closes under it", async () => {
+    vi.mocked(readScreenText).mockImplementation(() => new Promise(() => {}));
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.click(button(/^Read screen text$/));
+    expect(cancelScreenPicker).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByLabelText("Ask a question"), { key: "Escape" });
+    await waitFor(() => expect(cancelScreenPicker).toHaveBeenCalledTimes(1));
+  });
 
   it("appends recognized lines once to an editable draft without sending", async () => {
     vi.mocked(readScreenText).mockResolvedValue("first line\nsecond line");
@@ -356,6 +395,7 @@ describe("ModeButtons screenshot button", () => {
     expect(shot).not.toHaveAttribute("aria-disabled");
     fireEvent.click(shot);
     await waitFor(() => expect(captureScreenUnderCursor).toHaveBeenCalledTimes(1));
+    expect(captureScreenUnderCursor).toHaveBeenCalledWith("Drag to select an area · Enter for the whole screen · Esc to cancel");
   });
 
   it("is visibly disabled with a model that can't read images, and the hover says why", async () => {

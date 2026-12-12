@@ -8,13 +8,13 @@ import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { cancelGeneration, readScreenText } from "../lib/ipc";
+import { cancelGeneration, cancelScreenPicker, readScreenText } from "../lib/ipc";
 import { backendTextNow } from "../lib/backendMessage";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
-import { SCREENSHOT_EVENT, captureScreenIntoAsk, takePendingScreenshots } from "../lib/screenCapture";
+import { SCREENSHOT_EVENT, captureScreenIntoAsk, screenPickerHint, takePendingScreenshots } from "../lib/screenCapture";
 import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
@@ -197,6 +197,8 @@ export function ModeButtons() {
   const screenRead = useRef<symbol | null>(null);
   const [readingScreen, setReadingScreen] = useState(false);
   useEffect(() => {
+    // The Ask box closed or the meeting changed under a pick that is still open: close the picker too.
+    if (screenRead.current) void cancelScreenPicker().catch(() => {});
     screenRead.current = null;
     setReadingScreen(false);
   }, [askInputVisible, locked, meetingId]);
@@ -216,8 +218,9 @@ export function ModeButtons() {
     const stillCurrent = () =>
       screenRead.current === request && useMeetingStore.getState().activeMeeting?.id === meetingId;
     try {
-      const text = await readScreenText();
-      if (stillCurrent()) {
+      const text = await readScreenText(screenPickerHint());
+      // null: cancelled in the picker, the draft stays as it is.
+      if (text && stillCurrent()) {
         const joined = [draftRef.current, text].filter(Boolean).join("\n\n");
         setAskInputText(joined.slice(0, MAX_ASK_LENGTH));
         if (joined.length > MAX_ASK_LENGTH) showToast(t("modeButtons.screenTextTrimmed"), "info");

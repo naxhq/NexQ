@@ -1249,16 +1249,26 @@ export async function endDetectedMeetingNow(): Promise<void> {
 }
 
 /**
- * The screen under the mouse pointer as a PNG (at most 1568 px on the long
- * edge). Held in memory only: nothing is saved. Rejects with a sentence to show
- * (asked outside the overlay or a meeting, black or protected screen, capture failure).
+ * Opens the area picker on every monitor and resolves with the PNG of the area
+ * the user drags (at most 1568 px on the long edge), or `null` when they cancel
+ * (Esc, right click, no answer in 60 s) or the meeting ends. Held in memory only:
+ * nothing is saved. Rejects with a sentence to show (asked outside the overlay
+ * or a meeting, black or protected screen, capture failure). `pickerHint` is the
+ * picker's one line of instructions, in the user's language.
  */
-export async function captureScreenUnderCursor(): Promise<ArrayBuffer> {
-  return invoke<ArrayBuffer>("capture_screen_under_cursor");
+export async function captureScreenUnderCursor(pickerHint: string): Promise<ArrayBuffer | null> {
+  const png = await invoke<ArrayBuffer>("capture_screen_under_cursor", { pickerHint });
+  return png.byteLength > 0 ? png : null;
 }
 
-export async function readScreenText(): Promise<string> {
-  return invoke("read_screen_text");
+/** Same picker, then the text in the area it returns (read on this PC); `null` when the user cancels. */
+export async function readScreenText(pickerHint: string): Promise<string | null> {
+  return invoke<string | null>("read_screen_text", { pickerHint });
+}
+
+/** Closes the area picker if one is open (the Ask box closed, the meeting ended). Nothing is captured. */
+export async function cancelScreenPicker(): Promise<void> {
+  return invoke("screen_picker_cancel");
 }
 
 export async function getStealthSupport(): Promise<StealthSupport> {

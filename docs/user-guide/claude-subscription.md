@@ -38,10 +38,17 @@ When the thing you need help with is only visible on screen (an exercise, a ques
 3. Press `Ctrl+V` in the Ask box. The picture shows as a small thumbnail.
 4. Press Enter.
 
-**Or capture the screen with one key.** During a meeting, press `Ctrl+Shift+S` from any app. NexQ takes a picture of the screen your mouse pointer is on (so it works with the meeting on a second monitor), brings the overlay up, opens the Ask box, attaches the picture and puts the cursor in the Ask box; press Enter to send. Nothing is sent until you do. Windows only for now. Change the key in Settings > Hotkeys.
+**Or capture an area of the screen with one key.** During a meeting, press `Ctrl+Shift+S` from any app, or click the camera button in the Ask box. Your screens freeze and dim, one picker per monitor, so it works with the meeting on a second monitor:
+
+- **Drag** a rectangle on any screen. It shows undimmed with its size in pixels, and letting go takes it.
+- **Enter** takes the whole screen your mouse pointer is on.
+- **Esc**, a right click, or 60 seconds without an answer cancels. Nothing is captured and the Ask box stays as it was.
+- A drag smaller than about 8 by 8 pixels is ignored, so a stray click doesn't capture anything.
+
+NexQ then brings the overlay up, opens the Ask box, attaches the picture of the area and puts the cursor in the Ask box; press Enter to send. Nothing is sent until you do. Windows only for now. Change the key in Settings > Hotkeys. Ending the meeting closes an open picker.
 
 - Screenshots need a model that reads images (**Claude (subscription)**, or OpenCode with a vision model). With any other model the screenshot button in the Ask box is greyed out and tells you why, and `Ctrl+Shift+S` stays free for your other apps (Settings says why the shortcut is off). Use **Read screen text** there instead.
-- NexQ's own windows are left out of the picture, whether or not **Hide from screen share** is on. They aren't hidden or moved: for the instant of the capture Windows is told to skip them, then their usual setting comes back.
+- NexQ's own windows are left out of the picture, whether or not **Hide from screen share** is on. They aren't hidden or moved: for the instant the screens are copied for the picker, Windows is told to skip them, then their usual setting comes back. The picker windows themselves follow **Hide from screen share** like any other NexQ window.
 - If the capture fails (for example the screen is locked or shows protected video), a short message says so.
 - You can attach up to 3 images (PNG, JPEG, GIF or WebP). NexQ shrinks large ones before sending, so a full-screen screenshot works. Click the **x** on a thumbnail to remove it.
 - With an empty box, the image itself is the question: Claude reads it and answers or solves it, rather than describing it.

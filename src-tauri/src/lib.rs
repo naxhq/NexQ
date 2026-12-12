@@ -100,6 +100,7 @@ use commands::speakers_job_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
+use commands::screen_picker_commands;
 // == MODULE COMMANDS: stealth ==
 use commands::stealth_commands;
 use commands::global_shortcut_commands;
@@ -1001,6 +1002,12 @@ pub fn run() {
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
             screen_capture_commands::read_screen_text,
+            screen_picker_commands::screen_picker_cancel,
+            screen_picker_commands::screen_picker_info,
+            screen_picker_commands::screen_picker_frame,
+            screen_picker_commands::screen_picker_ready,
+            screen_picker_commands::screen_picker_submit,
+            screen_picker_commands::screen_picker_whole,
             // == COMMANDS: stealth ==
             stealth_commands::set_stealth_mode,
             stealth_commands::get_stealth_support,

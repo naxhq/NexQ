@@ -126,8 +126,8 @@
         "help": "Asks the AI for an answer while another app is in front, so you never switch windows mid-call."
       },
       "capture": {
-        "description": "During a meeting, attaches the screen your mouse is on to the Ask box. You send it yourself.",
-        "help": "Takes a picture of the screen your mouse is on and puts it in the Ask box. Nothing is sent until you press send."
+        "description": "During a meeting, lets you pick an area of the screen and attaches it to the Ask box. You send it yourself.",
+        "help": "Opens a picker on your screens: drag an area to put a picture of it in the Ask box, or press Enter for the whole screen. Nothing is sent until you press send."
       },
       "stealth": {
         "description": "Show or hide NexQ in screen sharing and recordings.",

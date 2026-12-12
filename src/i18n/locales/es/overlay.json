@@ -241,9 +241,9 @@
     },
     "readScreenText": "Leer texto de la pantalla",
     "screenTextFailed": "NexQ no pudo leer el texto de la pantalla.",
-    "readScreenTextHelp": "Lee una vez la pantalla bajo el puntero. Revisa el texto reconocido antes de enviarlo.",
+    "readScreenTextHelp": "Lee una vez el texto de un área de la pantalla que elijas. Revisa el texto reconocido antes de enviarlo.",
     "screenshot": "Hacer captura de pantalla",
-    "screenshotHelp": "Hace una captura de la pantalla bajo el puntero y la adjunta a tu pregunta. Las ventanas de NexQ no aparecen en ella.",
+    "screenshotHelp": "Hace una captura de un área de la pantalla que elijas y la adjunta a tu pregunta. Las ventanas de NexQ no aparecen en ella.",
     "screenTextTrimmed": "El texto de la pantalla se recortó para que quepa en el cuadro de pregunta."
   },
   "focusTooltip": {
