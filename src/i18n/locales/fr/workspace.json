@@ -71,6 +71,8 @@
     "error": "Impossible de lire le contenu de {{name}}. {{error}}",
     "retry": "Réessayer",
     "retryHelp": "Relire {{name}}.",
+    "missing": "Manquant",
+    "missingTip": "Son fichier ou son enregistrement n'existe plus : il n'est repris que si vous le cochez.",
     "nothing": "{{name}} ne contient encore ni fichiers, ni notes, ni points de discussion, ni mémoire. Seuls ses réglages sont repris.",
     "tickAll": "Tout cocher",
     "untickAll": "Tout décocher",

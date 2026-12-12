@@ -66,6 +66,8 @@
     "error": "Was {{name}} enthält, konnte nicht gelesen werden. {{error}}",
     "retry": "Erneut versuchen",
     "retryHelp": "{{name}} erneut lesen.",
+    "missing": "Fehlt",
+    "missingTip": "Die Datei oder der Eintrag ist weg, daher wird er nur übernommen, wenn Sie ihn ankreuzen.",
     "nothing": "{{name}} enthält noch keine Dateien, Notizen, Gesprächspunkte oder Erinnerungen. Nur die Einrichtung kommt mit.",
     "tickAll": "Alle anhaken",
     "untickAll": "Alle abwählen",

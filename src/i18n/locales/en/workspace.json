@@ -66,6 +66,8 @@
     "error": "Couldn't read what {{name}} holds. {{error}}",
     "retry": "Try again",
     "retryHelp": "Read {{name}} again.",
+    "missing": "Missing",
+    "missingTip": "Its file or record is gone, so it is not brought over unless you tick it.",
     "nothing": "{{name}} holds no files, notes, talking points or memory yet. Only its setup comes along.",
     "tickAll": "Tick all",
     "untickAll": "Untick all",

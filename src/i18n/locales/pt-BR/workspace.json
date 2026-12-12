@@ -71,6 +71,8 @@
     "error": "Não foi possível ler o que {{name}} contém. {{error}}",
     "retry": "Tentar de novo",
     "retryHelp": "Ler {{name}} de novo.",
+    "missing": "Ausente",
+    "missingTip": "O arquivo ou o registro não existe mais, então só vem junto se você marcar.",
     "nothing": "{{name}} ainda não contém arquivos, notas, pontos de conversa nem memória. Só a configuração vem junto.",
     "tickAll": "Marcar tudo",
     "untickAll": "Desmarcar tudo",

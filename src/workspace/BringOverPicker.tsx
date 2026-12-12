@@ -6,7 +6,8 @@ import { cn } from "../lib/utils";
 import { useT } from "../i18n";
 import * as ipc from "../lib/ipc";
 import { messageOf } from "../lib/plainError";
-import type { CloneSelection, MemoryKind, WorkspaceContents } from "../lib/types";
+import i18n from "../i18n";
+import type { CloneSelection, MemoryKind, WorkspaceContents, WorkspaceContentsItem } from "../lib/types";
 import { memoryLook } from "../memory/memoryDisplay";
 import { KIND_LOOK, libraryKindOf, type KindLook } from "./libraryKinds";
 import { itemTitle } from "./libraryStatus";
@@ -24,6 +25,8 @@ interface Row {
   /** Said in the hover bubble when the name is cut (and the longer text, for a memory entry). */
   more?: string;
   look: KindLook;
+  /** A library item whose record or file is gone: shown muted, and not brought over unless asked for. */
+  gone?: boolean;
 }
 
 interface Group {
@@ -47,6 +50,13 @@ function neutral(Icon: KindLook["Icon"], word: string): KindLook {
   return { word, Icon, text: "text-muted-foreground", tile: "bg-muted" };
 }
 
+/** A library item the source still lists but nothing is left of (its record is gone): it is not brought over by default. */
+export function isGone(item: WorkspaceContentsItem): boolean {
+  if (item.label?.trim()) return false;
+  const word = item.kind === "folder" ? "folderRemoved" : item.kind === "server" ? "toolRemoved" : "documentRemoved";
+  return itemTitle(item) === i18n.t(`workspace:status.${word}`);
+}
+
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** What a source holds, as the groups the picker shows (empty ones left out). */
@@ -60,7 +70,7 @@ export function buildGroups(contents: WorkspaceContents, t: Translate): Group[] 
   for (const item of contents.library) {
     const kind = libraryKindOf(item);
     const title = itemTitle(item);
-    (groups.get(kind) ?? make(kind, KIND_LOOK[kind])).rows.push({ key: libKey(item.kind, item.ref_id), name: title, look: KIND_LOOK[kind] });
+    (groups.get(kind) ?? make(kind, KIND_LOOK[kind])).rows.push({ key: libKey(item.kind, item.ref_id), name: title, look: KIND_LOOK[kind], gone: isGone(item) || undefined });
   }
   if (contents.talking_points.length > 0) {
     const look = neutral(ListChecks, t("bringOver.kinds.points"));
@@ -82,10 +92,10 @@ export function buildGroups(contents: WorkspaceContents, t: Translate): Group[] 
   return ORDER.flatMap((id) => groups.get(id) ?? []);
 }
 
-/** Every key of what a source holds: the default is to bring it all. */
-export function allKeys(contents: WorkspaceContents): Set<string> {
+/** Every key of what a source holds: the default is to bring it all, except what is gone (unless `withGone`). */
+export function allKeys(contents: WorkspaceContents, withGone = false): Set<string> {
   const keys = new Set<string>();
-  for (const i of contents.library) keys.add(libKey(i.kind, i.ref_id));
+  for (const i of contents.library) if (withGone || !isGone(i)) keys.add(libKey(i.kind, i.ref_id));
   for (const p of contents.talking_points) keys.add(`pt:${p.id}`);
   for (const m of contents.memory) keys.add(`mem:${m.id}`);
   if (contents.vocabulary_count > 0) keys.add(VOCAB_KEY);
@@ -190,7 +200,7 @@ function Tile({ look, size }: { look: KindLook; size: "md" | "sm" }) {
   const Icon = look.Icon;
   return (
     <span
-      className={cn("flex shrink-0 items-center justify-center rounded-md", size === "md" ? "h-6 w-6" : "h-5 w-5", look.tile, look.text)}
+      className={cn("flex shrink-0 items-center justify-center", size === "md" ? "h-6 w-6 rounded-md" : "h-[18px] w-[18px] rounded", look.tile, look.text)}
       aria-hidden="true"
     >
       <Icon className={size === "md" ? "h-3.5 w-3.5" : "h-3 w-3"} />
@@ -199,16 +209,17 @@ function Tile({ look, size }: { look: KindLook; size: "md" | "sm" }) {
 }
 
 /** The box of a checkbox, drawn only: the button around it carries the role and the state. */
-function Box({ state }: { state: boolean | "mixed" }) {
+function Box({ state, small = false }: { state: boolean | "mixed"; small?: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors duration-150",
+        "flex shrink-0 items-center justify-center rounded border transition-colors duration-150",
+        small ? "h-3.5 w-3.5" : "h-4 w-4",
         state ? "border-primary bg-primary text-primary-foreground" : "border-input bg-transparent group-hover/check:border-muted-foreground",
       )}
     >
-      {state === "mixed" ? <Minus className="h-3 w-3" /> : state ? <Check className="h-3 w-3" /> : null}
+      {state === "mixed" ? <Minus className={small ? "h-2.5 w-2.5" : "h-3 w-3"} /> : state ? <Check className={small ? "h-2.5 w-2.5" : "h-3 w-3"} /> : null}
     </span>
   );
 }
@@ -241,7 +252,7 @@ function ItemList({ group, selected, onToggle }: { group: Group; selected: Reado
   };
 
   return (
-    <div className="space-y-1.5 pb-2 ps-3">
+    <div className="space-y-1 pb-1.5 ps-[1.875rem] pe-1.5">
       {filterable && (
         <Tooltip content={t("bringOver.filterHelp", { kind: group.label })}>
           <input
@@ -256,11 +267,11 @@ function ItemList({ group, selected, onToggle }: { group: Group; selected: Reado
             }}
             placeholder={t("bringOver.filter")}
             aria-label={t("bringOver.filterLabel", { kind: group.label })}
-            className={cn(fieldClass, "!py-1 !text-[0.8125rem]")}
+            className={cn(fieldClass, "!py-0.5 !text-xs")}
           />
         </Tooltip>
       )}
-      <div role="group" aria-label={group.label} onKeyDown={onKeyDown} className="max-h-56 space-y-px overflow-y-auto pe-1">
+      <div role="group" aria-label={group.label} onKeyDown={onKeyDown} className="max-h-[min(12rem,30vh)] overflow-y-auto pe-1">
         {shown.length === 0 && <p className="ui-meta px-1.5 py-1 text-muted-foreground">{t("bringOver.noMatch")}</p>}
         {shown.map((row, i) => {
           const on = selected.has(row.key);
@@ -274,11 +285,20 @@ function ItemList({ group, selected, onToggle }: { group: Group; selected: Reado
               tabIndex={i === current ? 0 : -1}
               onFocus={() => setStop(i)}
               onClick={() => onToggle(row.key)}
-              className="group/check ui-focus ui-r-md flex w-full items-center gap-2 rounded-md px-1.5 py-0.5 text-start outline-none transition-colors hover:bg-accent/60"
+              className="group/check ui-focus ui-r-md flex w-full items-center gap-2 rounded px-1 py-px text-start outline-none transition-colors hover:bg-accent/60"
             >
-              <Box state={on} />
+              <Box state={on} small />
               <Tile look={row.look} size="sm" />
-              <TruncatedText text={row.name} tip={row.more} className={cn("ui-body min-w-0 flex-1", on ? "text-foreground" : "text-muted-foreground")} />
+              <TruncatedText
+                text={row.name}
+                tip={row.more}
+                className={cn("min-w-0 flex-1 text-xs leading-5", on ? "text-foreground" : "text-muted-foreground", row.gone && "italic")}
+              />
+              {row.gone && (
+                <Tooltip content={t("bringOver.missingTip")}>
+                  <span className="ui-meta shrink-0 rounded bg-destructive/10 px-1 text-destructive">{t("bringOver.missing")}</span>
+                </Tooltip>
+              )}
             </button>
           );
         })}
@@ -323,7 +343,7 @@ function GroupRow({
           role="checkbox"
           aria-checked={on}
           onClick={() => onToggleKey(group.single!.key)}
-          className="group/check ui-focus flex w-full items-center gap-2.5 px-2 py-1.5 text-start outline-none transition-colors hover:bg-accent/50"
+          className="group/check ui-focus flex w-full items-center gap-2.5 px-2 py-1 text-start outline-none transition-colors hover:bg-accent/50"
         >
           <Box state={on} />
           <Tile look={group.look} size="md" />
@@ -338,7 +358,7 @@ function GroupRow({
   const state = triState(picked, group.rows.length);
   return (
     <div>
-      <div className="flex items-center gap-2.5 px-2 py-1.5 transition-colors hover:bg-accent/50">
+      <div className="flex items-center gap-2.5 px-2 py-1 transition-colors hover:bg-accent/50">
         <Tooltip content={state === true ? t("bringOver.untickAll") : t("bringOver.tickAll")}>
           <button
             type="button"
@@ -388,7 +408,7 @@ export function BringOverPicker({ sourceName, bring }: { sourceName: string; bri
   const { contents, loading, error, selected, setSelected, retry } = bring;
   const groups = useMemo(() => (contents ? buildGroups(contents, t as unknown as Translate) : []), [contents, t]);
   const { picked, total } = tally(groups, selected);
-  const everything = useMemo(() => (contents ? allKeys(contents) : new Set<string>()), [contents]);
+  const everything = useMemo(() => (contents ? allKeys(contents, true) : new Set<string>()), [contents]);
 
   const toggleKey = (key: string) => {
     const next = new Set(selected);

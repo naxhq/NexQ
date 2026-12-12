@@ -280,6 +280,26 @@ describe("starting a workspace from another one", () => {
     expect(within(d).queryByRole("alert")).toBeNull();
   });
 
+  it("a library item that is gone is listed as missing, not ticked by default and not sent", async () => {
+    const withGone: WorkspaceContents = {
+      ...CONTENTS,
+      library: [...CONTENTS.library, { kind: "folder", ref_id: "0b9f1c52-1111-4222-8333-444455556666", name: "0b9f1c52-1111-4222-8333-444455556666", detail: null, label: null }],
+    };
+    expect(allKeys(withGone).size).toBe(10);
+    expect(allKeys(withGone, true).size).toBe(11);
+    const backend = setup(withGone);
+    await userEvent.click(screen.getByText("open clone"));
+    const d = await dialog();
+    expect(await within(d).findByRole("checkbox", { name: "Folders" })).toHaveAttribute("aria-checked", "mixed");
+    await userEvent.click(within(d).getByRole("button", { name: /^Folders/ }));
+    expect(within(d).getByText("Missing")).toBeInTheDocument();
+    expect(within(d).getByRole("checkbox", { name: /^A folder that was removed/ })).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(within(d).getByRole("button", { name: "Create workspace" }));
+    await waitFor(() => expect(backend.called("clone_workspace")).toHaveLength(1));
+    const args = backend.called("clone_workspace")[0].args as { selection: { library: { ref_id: string }[] } };
+    expect(args.selection.library.map((i) => i.ref_id)).not.toContain("0b9f1c52-1111-4222-8333-444455556666");
+  });
+
   it("with nothing to bring over it says so and Create still works", async () => {
     const backend = setup({ library: [], talking_points: [], memory: [], vocabulary_count: 0 });
     await userEvent.click(screen.getByText("open clone"));

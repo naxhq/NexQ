@@ -61,6 +61,8 @@
     "error": "无法读取“{{name}}”的内容。{{error}}",
     "retry": "重试",
     "retryHelp": "重新读取“{{name}}”。",
+    "missing": "缺失",
+    "missingTip": "它的文件或记录已不存在，除非勾选，否则不会带过去。",
     "nothing": "“{{name}}”还没有文件、笔记、要点或记忆，只会带过来它的设置。",
     "tickAll": "全部勾选",
     "untickAll": "全部取消",
