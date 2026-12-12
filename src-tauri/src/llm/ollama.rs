@@ -74,6 +74,8 @@ struct ChatProgress {
     first_token_ms: Option<u64>,
     saw_thinking: bool,
     loading: bool,
+    /// The stream ended with Ollama's own `done` line.
+    done: bool,
     text_chunks: u64,
     prompt_tokens: u64,
     completion_tokens: u64,
@@ -82,6 +84,21 @@ struct ChatProgress {
 impl ChatProgress {
     fn is_empty(&self) -> bool {
         self.first_token_ms.is_none() && !self.saw_thinking && !self.loading
+    }
+
+    /// No visible text arrived and Ollama either stopped without `done` or sent nothing:
+    /// asking again is safe because the UI has not shown any answer yet.
+    fn needs_retry(&self) -> bool {
+        self.first_token_ms.is_none() && (!self.done || self.is_empty())
+    }
+
+    /// A reply that stopped after some text was shown is an error, not a result.
+    fn finished(self) -> Result<Self, LLMError> {
+        if self.done {
+            Ok(self)
+        } else {
+            Err(cut_off_error())
+        }
     }
 
     fn record(
@@ -109,6 +126,7 @@ impl ChatProgress {
             emit(ChatEvent::Text(text));
         }
         if NDJSONParser::is_ollama_done(data) {
+            self.done = true;
             self.prompt_tokens = data["prompt_eval_count"].as_u64().unwrap_or_default();
             self.completion_tokens = data["eval_count"].as_u64().unwrap_or_default();
             return Ok(true);
@@ -149,7 +167,30 @@ async fn read_chat_stream(
     Ok(progress)
 }
 
-async fn retry_empty_chat(
+fn cut_off_error() -> LLMError {
+    LLMError::InvalidResponse("Ollama ended the reply before it finished".into())
+}
+
+/// Reads the first reply. When Ollama stopped before any text (an empty reply, or a
+/// stream that ended without `done`), asks once more through the same streaming path,
+/// so the read-inactivity timeout applies between chunks.
+async fn finish_chat(
+    response: reqwest::Response,
+    chat: &reqwest::Client,
+    url: &str,
+    body: serde_json::Value,
+    params: &GenerationParams,
+    start: Instant,
+    emit: &mut (impl FnMut(ChatEvent<'_>) + Send),
+) -> Result<ChatProgress, LLMError> {
+    let progress = read_chat_stream(response, params, start, emit).await?;
+    if !progress.needs_retry() {
+        return progress.finished();
+    }
+    retry_chat(chat, url, body, params, start, emit).await
+}
+
+async fn retry_chat(
     chat: &reqwest::Client,
     url: &str,
     mut body: serde_json::Value,
@@ -157,17 +198,14 @@ async fn retry_empty_chat(
     start: Instant,
     emit: &mut (impl FnMut(ChatEvent<'_>) + Send),
 ) -> Result<ChatProgress, LLMError> {
-    body["stream"] = json!(false);
+    body["stream"] = json!(true);
     let response = cancellable(params, chat.post(url).json(&body).send()).await??;
     let response = response.error_for_status()?;
-    let data = cancellable(params, response.json::<serde_json::Value>()).await??;
-    check_cancelled(params)?;
-    let mut progress = ChatProgress::default();
-    progress.record(&data, start, emit)?;
-    if progress.is_empty() {
-        return Err(LLMError::InvalidResponse("Ollama returned an empty chat reply twice".into()));
+    let progress = read_chat_stream(response, params, start, emit).await?;
+    if progress.needs_retry() {
+        return Err(LLMError::InvalidResponse("Ollama ended the reply without any text twice".into()));
     }
-    Ok(progress)
+    progress.finished()
 }
 
 /// The `/api/chat` request body. `with_thinking` false leaves out `think`
@@ -379,13 +417,9 @@ impl LLMProvider for OllamaClient {
                     return Err(LLMError::ProviderError(format!("Ollama completion failed ({status}): {body}")));
                 }
             };
-            let progress = read_chat_stream(response, &params, start, &mut emit).await?;
-            if !progress.is_empty() {
-                return Ok(progress);
-            }
             let with_thinking = thinking::should_send("ollama", &self.base_url, model, setting);
             let (body, _) = build_chat_body(&messages, model, &params, setting, extra.as_ref(), with_thinking);
-            retry_empty_chat(chat, &url, body, &params, start, &mut emit).await
+            finish_chat(response, chat, &url, body, &params, start, &mut emit).await
         }.await.inspect_err(|error| {
             if !matches!(error, LLMError::Cancelled) && !is_cancelled(&params) {
                 emit_error(&app_handle, &params, &error.detail());
@@ -438,16 +472,16 @@ mod thinking_tests {
         assert!(load.first_token_ms.is_none());
     }
 
-    #[tokio::test]
-    async fn an_empty_stream_retries_the_same_chat_without_streaming() {
+    /// Serves one canned HTTP reply per request and returns the request bodies it saw.
+    fn fake_chat_server(replies: Vec<&'static str>) -> (String, tokio::task::JoinHandle<Vec<serde_json::Value>>) {
         use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
         let url = format!("http://{}/api/chat", listener.local_addr().unwrap());
         let server = tokio::spawn(async move {
-            for (stream, reply) in [
-                (true, "{\"done\":true}\n"),
-                (false, "{\"done\":true,\"message\":{\"content\":\"OK\"},\"prompt_eval_count\":17,\"eval_count\":2}"),
-            ] {
+            let listener = tokio::net::TcpListener::from_std(listener).unwrap();
+            let mut requests = Vec::new();
+            for reply in replies {
                 let (socket, _) = listener.accept().await.unwrap();
                 let mut socket = BufReader::new(socket);
                 let mut header = String::new();
@@ -468,16 +502,22 @@ mod thinking_tests {
                 }
                 let mut request = vec![0; length.unwrap()];
                 socket.read_exact(&mut request).await.unwrap();
-                let body: serde_json::Value = serde_json::from_slice(&request).unwrap();
-                assert_eq!(body["model"], "test-model");
-                assert_eq!(body["messages"][0]["content"], "hi");
-                assert_eq!(body["stream"], stream);
+                requests.push(serde_json::from_slice(&request).unwrap());
                 socket.get_mut().write_all(format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
                     reply.len(),
                 ).as_bytes()).await.unwrap();
             }
+            requests
         });
+        (url, server)
+    }
+
+    /// Sends the first request and runs the reply through `finish_chat`.
+    async fn chat_through(
+        replies: Vec<&'static str>,
+    ) -> (Result<ChatProgress, LLMError>, String, Vec<serde_json::Value>) {
+        let (url, server) = fake_chat_server(replies);
         let client = OllamaClient::new(None);
         let chat = client.chat_client.as_ref().unwrap();
         let params = GenerationParams::default();
@@ -490,13 +530,101 @@ mod thinking_tests {
             }
         };
         let response = chat.post(&url).json(&body).send().await.unwrap();
-        let progress = read_chat_stream(response, &params, start, &mut emit).await.unwrap();
-        assert!(progress.is_empty());
-        let recovered = retry_empty_chat(chat, &url, body, &params, start, &mut emit).await.unwrap();
+        let result = finish_chat(response, chat, &url, body, &params, start, &mut emit).await;
+        let requests = server.await.unwrap();
+        (result, answer, requests)
+    }
+
+    const TEXT_REPLY: &str = "{\"message\":{\"content\":\"OK\"}}\n{\"done\":true,\"prompt_eval_count\":17,\"eval_count\":2}\n";
+
+    #[tokio::test]
+    async fn an_empty_stream_retries_the_same_chat_with_streaming() {
+        let (result, answer, requests) = chat_through(vec!["{\"done\":true}\n", TEXT_REPLY]).await;
+        let recovered = result.unwrap();
         assert_eq!(answer, "OK");
         assert_eq!((recovered.prompt_tokens, recovered.completion_tokens), (17, 2));
         assert!(recovered.first_token_ms.is_some());
-        server.await.unwrap();
+        assert_eq!(requests.len(), 2);
+        assert!(requests.iter().all(|body| body["stream"] == true));
+        assert_eq!(requests[0], requests[1]);
+    }
+
+    #[tokio::test]
+    async fn a_stream_cut_after_thinking_only_is_retried() {
+        let cut = "{\"message\":{\"thinking\":\"hmm\"}}\n{\"message\":{\"thinking\":\"still\"}}\n";
+        let (result, answer, requests) = chat_through(vec![cut, TEXT_REPLY]).await;
+        assert!(result.unwrap().done);
+        assert_eq!(answer, "OK");
+        assert_eq!(requests.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_stream_cut_after_visible_text_is_an_error_without_retry() {
+        let cut = "{\"message\":{\"content\":\"Half an ans\"}}\n";
+        let (result, answer, requests) = chat_through(vec![cut]).await;
+        assert!(matches!(&result, Err(LLMError::InvalidResponse(m)) if m.contains("before it finished")));
+        assert_eq!(answer, "Half an ans");
+        assert_eq!(requests.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn thinking_only_reply_that_is_done_is_not_retried() {
+        let reply = "{\"message\":{\"thinking\":\"hmm\"}}\n{\"done\":true,\"done_reason\":\"length\"}\n";
+        let (result, answer, requests) = chat_through(vec![reply]).await;
+        let progress = result.unwrap();
+        assert!(progress.done && progress.first_token_ms.is_none());
+        assert!(answer.is_empty());
+        assert_eq!(requests.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn two_replies_without_text_are_an_error() {
+        let (result, _, requests) = chat_through(vec!["{\"done\":true}\n", ""]).await;
+        assert!(matches!(&result, Err(LLMError::InvalidResponse(m)) if m.contains("twice")));
+        assert_eq!(requests.len(), 2);
+    }
+
+    /// Opt-in: needs a running Ollama and a model, e.g.
+    /// `NEXQ_OLLAMA_TEST_MODEL=llama3.2 cargo test --lib live_ollama_chat -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "needs a running Ollama and NEXQ_OLLAMA_TEST_MODEL; can take minutes on slow machines"]
+    async fn live_ollama_chat_streams_visible_text() {
+        let Ok(model) = std::env::var("NEXQ_OLLAMA_TEST_MODEL") else {
+            eprintln!("NEXQ_OLLAMA_TEST_MODEL is not set, skipping");
+            return;
+        };
+        let client = OllamaClient::new(None);
+        let reachable = client.client.get(format!("{}/api/tags", client.base_url))
+            .timeout(Duration::from_secs(3)).send().await.is_ok();
+        if !reachable {
+            eprintln!("Ollama is not reachable at {}, skipping", client.base_url);
+            return;
+        }
+        let chat = client.chat_client.as_ref().unwrap();
+        let url = format!("{}/api/chat", client.base_url);
+        let params = GenerationParams::default();
+        let messages = vec![LLMMessage { role: "user".into(), content: "Reply with the single word OK.".into() }];
+        // Auto sends no `think` (the model's own default); High sends `think: true`.
+        for setting in [Auto, High] {
+            let (body, sent) = build_chat_body(&messages, &model, &params, setting, None, true);
+            let start = Instant::now();
+            let mut answer = String::new();
+            let mut thinking_events = 0;
+            let mut emit = |event: ChatEvent<'_>| match event {
+                ChatEvent::Thinking => thinking_events += 1,
+                ChatEvent::Text(text) => answer.push_str(text),
+            };
+            let response = chat.post(&url).json(&body).send().await.unwrap();
+            let result = finish_chat(response, chat, &url, body, &params, start, &mut emit).await;
+            eprintln!(
+                "{setting:?} (think sent: {sent}): elapsed {:?}, thinking events {thinking_events}, answer {answer:?}",
+                start.elapsed(),
+            );
+            let progress = result.unwrap();
+            assert!(!answer.trim().is_empty(), "no visible text arrived with {setting:?}");
+            assert!(progress.first_token_ms.is_some());
+            assert!(progress.done);
+        }
     }
 
     #[test]
