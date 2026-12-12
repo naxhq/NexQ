@@ -1,3 +1,29 @@
+# [3.9.0](https://github.com/naxhq/NexQ/compare/v3.8.0...v3.9.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ask:** disable screenshots for models that can't read images ([b38ad01](https://github.com/naxhq/NexQ/commit/b38ad01bf775c817a2065be9dfbac8465ddde96e))
+* **ask:** keep the capture key free for models that can't read images ([1c4dd52](https://github.com/naxhq/NexQ/commit/1c4dd527d3ac9160b08d764a76df601f357230a9))
+* **context:** read Excel dates as dates and keep blank cells in their column ([e874530](https://github.com/naxhq/NexQ/commit/e874530692e677d2f2fbd0e82c62c6ab2a5b71bc))
+* **meetings:** check the AI in the background when a meeting starts instead of blocking it ([e81ce1a](https://github.com/naxhq/NexQ/commit/e81ce1acde2fc1ca5b4d907e327a00e885c18d99))
+* **meetings:** keep the AI check notice short when a provider's error is long ([ff8f6c9](https://github.com/naxhq/NexQ/commit/ff8f6c987e223ab41736cec8976bbf09bc143161))
+* **ollama:** retry a reply Ollama cut off before any text, and stream the retry ([dba6a3a](https://github.com/naxhq/NexQ/commit/dba6a3aa1e17641dec50f1bac7104ac373dc7cfe))
+* **ollama:** retry only empty chat streams ([02d844e](https://github.com/naxhq/NexQ/commit/02d844e34c245ba66800413ac42d72a56bb8d1d3))
+* **overlay:** keep the Ask box readable in a narrow panel and name the read-screen-text button on hover ([f2a33c3](https://github.com/naxhq/NexQ/commit/f2a33c376cf2fe6b3538223ec6836f578a75c0cd))
+* **screen:** leave NexQ's windows out of captures and read screen text at full resolution ([ee418c9](https://github.com/naxhq/NexQ/commit/ee418c9c887f9b8c1e9f8e37718e9390c8d63af9))
+* **transcript:** show elapsed time for providers with relative stamps ([#262](https://github.com/naxhq/NexQ/issues/262)) ([3145587](https://github.com/naxhq/NexQ/commit/31455878a10fa4336d74b47b87ad37eb00fe0c6e))
+
+
+### Features
+
+* **ask:** read screen text into the draft on Windows ([c8b50d9](https://github.com/naxhq/NexQ/commit/c8b50d94a77f634fad53f94615b5e010108e0c0e))
+* **calllog:** show latency percentiles and sample counts ([49e9385](https://github.com/naxhq/NexQ/commit/49e938576dcfb0637919fe93eaba0d3fe96f6cbd))
+* **context:** import visible Excel worksheets ([f7a2d89](https://github.com/naxhq/NexQ/commit/f7a2d8942eded23d8bbb2e5bdd1eb0dd36b05515))
+* **meetings:** add an optional readiness check ([4e9892c](https://github.com/naxhq/NexQ/commit/4e9892c2b3dcd65060fcc8e13ec2e29ab6685523))
+* **screen:** pick an area of the screen for screen text and screenshots ([4e6dce2](https://github.com/naxhq/NexQ/commit/4e6dce2c8b003a0158f24c23daa2aaf019a8830d))
+* **workspace:** copy chosen items when starting a workspace from another ([846c313](https://github.com/naxhq/NexQ/commit/846c31315469679280edc41ff7e207d69a9b7942))
+* **workspace:** start a new workspace from another one and pick what comes along ([28d2135](https://github.com/naxhq/NexQ/commit/28d21357735f41906488be9dc4f5e0402008c84b))
 # [3.8.0](https://github.com/naxhq/NexQ/compare/v3.7.0...v3.8.0) (2026-12-07)
 
 
