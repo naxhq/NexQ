@@ -363,7 +363,7 @@ async fn windows_ocr_reads_a_synthetic_image_from_an_sta_caller() {
     let image = image::open(std::path::Path::new(&path)).unwrap().to_rgba8();
     let (width, height) = image.dimensions();
     let mut bgra = image.into_raw();
-    for pixel in bgra.chunks_exact_mut(4) {
+    for pixel in bgra.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     let text = read_text_on_worker(move || Ok(Frame { width, height, bgra }))
@@ -822,7 +822,9 @@ mod tests {
             for row in self.y..self.y + self.size {
                 let start = (row as usize * frame.width as usize + self.x as usize) * 4;
                 n += frame.bgra[start..start + self.size as usize * 4]
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .filter(|p| p[..3] == COLOUR_BGR)
                     .count();
             }
@@ -890,6 +892,7 @@ mod tests {
         let flush = || {
             let _ = unsafe { windows::Win32::Graphics::Dwm::DwmFlush() };
         };
+        #[allow(clippy::type_complexity)]
         let waits: Vec<(&str, Box<dyn Fn()>)> = vec![
             ("no wait", Box::new(|| {})),
             ("sleep 10ms", Box::new(|| std::thread::sleep(Duration::from_millis(10)))),
@@ -905,7 +908,7 @@ mod tests {
             let (mut leaks, mut worst, mut took) = (0, 0, Duration::ZERO);
             for _ in 0..10 {
                 let t = Instant::now();
-                let left_out = leave_out_of_capture_settling(&[window.hwnd], || wait());
+                let left_out = leave_out_of_capture_settling(&[window.hwnd], wait);
                 took += t.elapsed();
                 let leaked = window.visible_pixels();
                 drop(left_out);

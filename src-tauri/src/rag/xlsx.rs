@@ -1118,7 +1118,7 @@ mod tests {
 
     #[test]
     fn broken_styles_only_lose_the_date_formatting() {
-        let mut parts = vec![
+        let mut parts = [
             ("xl/workbook.xml", br#"<workbook xmlns:r="urn:relationships"><sheets><sheet name="S" r:id="a"/></sheets></workbook>"#.to_vec()),
             ("xl/_rels/workbook.xml.rels", br#"<Relationships><Relationship Id="a" Type="urn:/worksheet" Target="s.xml"/></Relationships>"#.to_vec()),
             ("xl/s.xml", br#"<worksheet><row><c s="0"><v>46043</v></c></row></worksheet>"#.to_vec()),

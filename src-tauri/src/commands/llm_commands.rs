@@ -345,7 +345,7 @@ mod meeting_check_tests {
         async fn list_models(&self) -> Result<Vec<ModelInfo>, LLMError> { Ok(vec![]) }
         async fn test_connection(&self) -> Result<bool, LLMError> { unreachable!("the coded check is used") }
         async fn test_connection_coded(&self) -> Result<bool, UserError> {
-            self.0.map_err(|code| UserError::new(code))
+            self.0.map_err(UserError::new)
         }
         async fn stream_completion(
             &self,
