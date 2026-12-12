@@ -6,7 +6,6 @@ vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () 
 
 import { LibraryPanel } from "./LibraryPanel";
 import { DeleteWorkspaceDialog, memoryDeleted } from "./DeleteWorkspaceDialog";
-import { CloneDialog } from "./CloneDialog";
 import { IndexingNote } from "./IndexingNote";
 import { ContextMeter } from "./ContextMeter";
 import { indexingWords, skippedByFolder } from "./indexStatus";
@@ -102,15 +101,6 @@ describe("what deleting and cloning take along", () => {
     expect(memoryDeleted(0)).toBe("It has no saved memory.");
     expect(memoryDeleted(1)).toBe("Its memory, 1 item, is deleted with it.");
     expect(memoryDeleted(null)).toBe("Its saved memory is deleted with it.");
-  });
-
-  it("the clone dialog lists what is copied and what is not", () => {
-    mockBackend();
-    render(<CloneDialog workspace={ACME} onClose={() => {}} />);
-    const copied = screen.getByRole("region", { name: "What is copied" });
-    for (const word of [/instructions/, /Also use General/, /Keep separate/, /Starts as/, /files, folders and tools/, /Talking points/]) expect(copied).toHaveTextContent(word);
-    const not = screen.getByRole("region", { name: "What is not copied" });
-    for (const word of [/Meetings, chats and memory/, /search a folder's text/, /default/]) expect(not).toHaveTextContent(word);
   });
 });
 

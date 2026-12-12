@@ -35,19 +35,60 @@
     "close": "关闭"
   },
   "clone": {
-    "title": "创建 {{name}} 的副本",
-    "description": "副本只复制设置，不复制历史记录。",
-    "cloning": "正在创建副本",
-    "confirm": "创建工作区副本",
-    "copiedLabel": "会复制的内容",
-    "copiedTitle": "已复制",
-    "copiedBody": "颜色、描述和指令。还有“同时使用常规”“独立保存”和“起始方式”。你添加的文件、文件夹和工具，连同你起的名称和固定状态。谈话要点。",
-    "notCopiedLabel": "不会复制的内容",
-    "notCopiedTitle": "未复制",
-    "notCopiedBody": "会议、聊天和记忆。搜索文件夹文本的权限：请在副本中重新允许。它不会成为默认工作区。",
-    "nameLabel": "副本的名称",
     "nameClash": "已有另一个工作区使用这个名称。",
     "defaultName": "{{name}} 副本"
+  },
+  "startFrom": {
+    "label": "从以下开始",
+    "select": "新工作区的来源",
+    "help": "从已有工作区的副本开始，类似的工作区（另一门课、客户或面试）几秒就能建好。这是一次性复制：之后两者互不影响。",
+    "blank": "空白",
+    "blankHint": "从空白开始",
+    "archived": "已归档",
+    "hintSource": "已从“{{name}}”复制设置。在下方选择还要带过来什么。",
+    "readFailed": "无法读取“{{name}}”。请选择其他工作区，或从空白开始。",
+    "gone": "“{{name}}”已不存在，因此这个工作区将从空白开始。"
+  },
+  "bringOver": {
+    "title": "带过来",
+    "help": "“{{name}}”交给新工作区的内容。默认全部勾选，取消不需要的即可。这是一次性复制：之后任何一方的更改都不会影响另一方。会议、聊天、借用和“设为默认”不会带过来。",
+    "count": "{{selected}} / {{total}}",
+    "selectAll": "全选",
+    "selectNone": "全不选",
+    "selectAllTip": "带过来它的全部内容",
+    "selectNoneTip": "什么都不带：只复制上面的设置",
+    "loading": "正在读取“{{name}}”的内容",
+    "error": "无法读取“{{name}}”的内容。{{error}}",
+    "retry": "重试",
+    "retryHelp": "重新读取“{{name}}”。",
+    "missing": "缺失",
+    "missingTip": "它的文件或记录已不存在，除非勾选，否则不会带过去。",
+    "nothing": "“{{name}}”还没有文件、笔记、要点或记忆，只会带过来它的设置。",
+    "tickAll": "全部勾选",
+    "untickAll": "全部取消",
+    "filter": "筛选",
+    "filterLabel": "筛选{{kind}}",
+    "filterHelp": "输入以缩小{{kind}}列表。筛选不会改变已勾选的项目。",
+    "noMatch": "没有匹配项。",
+    "untitledPoint": "未命名要点",
+    "kinds": {
+      "document": "文档",
+      "note": "笔记",
+      "folder": "文件夹",
+      "tool": "工具",
+      "points": "要点",
+      "memory": "记忆",
+      "vocabulary": "词汇表"
+    },
+    "kindHelp": {
+      "document": "是链接而非复制：两个工作区使用同样的文件，不会重新读取或重建索引。",
+      "note": "是链接而非复制：两个工作区显示同一条笔记，在一处编辑会同步到另一处。",
+      "folder": "是链接而非复制：两个工作区使用同样的文件夹。搜索文件夹文本的权限不会带过来，请在新工作区重新允许。",
+      "tool": "是链接而非复制：两个工作区使用同样的已连接工具。",
+      "points": "作为新要点复制。在新工作区编辑不会改动原件。",
+      "memory": "只复制已保存的记忆，作为新条目。你没有保存的建议不会带过来。",
+      "vocabulary": "复制这个工作区自己的名称和术语列表。全局词汇表本来就在所有地方生效。"
+    }
   },
   "contextMeter": {
     "instructionsBar": "指令",
@@ -59,7 +100,6 @@
     "noticeInstructions": "工作区指令较长；超过 {{tokens}} 个 Token 的部分会被截断。"
   },
   "help": {
-    "clone": "复制此工作区的设置：颜色、指令、文件、文件夹和工具。会议、聊天和记忆不会复制。",
     "deleteMove": "删除工作区。它的会议和聊天会移到“常规”，你的文件仍保留在资料库中。",
     "deleteArchive": "把工作区从列表中隐藏，并保留其中的所有内容。你之后可以恢复它。",
     "deleteEverything": "永久删除工作区及其会议、聊天和记忆。此操作无法撤销。",

@@ -15,6 +15,9 @@
     "groqKeyMissing": "先にGroqのAPIキーを入力してください。",
     "invalidResponse": "AIプロバイダーからの回答を、NexQは読み取れませんでした。{{reason}}",
     "listModelsFailed": "モデルの一覧を読み込めませんでした。{{reason}}",
+    "localServerDown": "{{provider}} が起動していないか、応答しなくなりました。",
+    "meetingCheckNoAnswer": "AIがテスト要求に応答しませんでした。",
+    "meetingCheckSlow": "AIの応答に時間がかかりすぎました。",
     "noActiveModel": "AIモデルが選択されていません。「設定」の「LLMプロバイダー」タブで選択してください。",
     "noActiveProvider": "使用できるAIプロバイダーがありません。{{reason}}",
     "noProviderKeySaved": "{{provider}}のAPIキーが保存されていません。「設定」の「LLMプロバイダー」タブで追加してください。",
@@ -325,7 +328,10 @@
     "unsupportedType": "NexQは.{{extension}}ファイルを読み取れません。読み取れるのは、.pdf、.txt、.md、.docxです。",
     "wordTooBig": "このWordファイルは展開後のデータが大きすぎて、NexQで読み取れません。",
     "wordTooComplex": "このWordファイルは複雑すぎて、NexQで読み取れません。",
-    "wordUnreadable": "NexQはこのWordファイルを読み取れませんでした。{{reason}}"
+    "wordUnreadable": "NexQはこのWordファイルを読み取れませんでした。{{reason}}",
+    "excelUnreadable": "NexQ はこのブックを読み取れませんでした：{{reason}}",
+    "excelTooLarge": "このブックは抽出の上限を超えています。",
+    "excelEmpty": "このブックに読み取れるセルの値がありません。"
   },
   "live": {
     "answerUnreadableBrief": "モデルの回答をブリーフィングとして使えませんでした。",
@@ -589,7 +595,9 @@
     "captureFailed": "NexQは画面をキャプチャできませんでした。",
     "meetingOnly": "画面のキャプチャは、会議中のみ利用できます。",
     "overlayOnly": "画面のキャプチャは、会議のオーバーレイからのみ利用できます。",
-    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。"
+    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。",
+    "ocrFailed": "NexQ は画面のテキストを読み取れませんでした：{{reason}}",
+    "noText": "画面に読み取れるテキストが見つかりませんでした。"
   },
   "settings": {
     "storeOpenFailed": "設定のファイルを開けませんでした。{{reason}}"

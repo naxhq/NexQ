@@ -38,6 +38,12 @@
     "avg": "平均",
     "avgResponse": "平均応答時間",
     "firstWord": "最初の応答",
+    "p95Short": "p95 {{value}}",
+    "breakdownAvg": "平均 {{avg}} · P95 {{p95}}",
+    "breakdownFirst": "平均 {{avg}} · P50 {{p50}} · P95 {{p95}}",
+    "fromCalls_other": "{{count}}件の呼び出しから",
+    "p95Explain": "P95：呼び出しの95%がこの時間以内でした。",
+    "p95ExplainSmall": "呼び出しが20件未満の場合、P95は最も遅い呼び出しです。",
     "tokens": "トークン",
     "errors": "エラー"
   },

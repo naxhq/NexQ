@@ -8,10 +8,19 @@ vi.mock("../lib/userAction", () => ({
 vi.mock("../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/ipc")>()),
   cancelGeneration: vi.fn(() => Promise.resolve()),
+  readScreenText: vi.fn(),
+  captureScreenUnderCursor: vi.fn(),
+  cancelScreenPicker: vi.fn(() => Promise.resolve()),
+}));
+vi.mock("../lib/windows", () => ({ showMeetingOverlay: vi.fn(() => Promise.resolve()) }));
+vi.mock("../lib/shortcutLabel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/shortcutLabel")>()),
+  screenCaptureSupported: vi.fn(() => true),
 }));
 
 import { ModeButtons } from "./ModeButtons";
-import { cancelGeneration } from "../lib/ipc";
+import { cancelGeneration, cancelScreenPicker, captureScreenUnderCursor, readScreenText } from "../lib/ipc";
+import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runUserAction } from "../lib/userAction";
 import { useQuestionStore } from "../stores/questionStore";
 import { useStreamStore } from "../stores/streamStore";
@@ -43,7 +52,7 @@ afterEach(() => {
 });
 
 describe("ModeButtons Ask box with a pasted image", () => {
-  const input = () => screen.getByLabelText("Ask a question") as HTMLInputElement;
+  const input = () => screen.getByLabelText("Ask a question") as HTMLTextAreaElement;
   const openAsk = () => fireEvent.click(button(/^Ask/));
   const chips = () => screen.queryByRole("group", { name: "Attached images" });
 
@@ -255,6 +264,179 @@ describe("ModeButtons Ask box with a pasted image", () => {
     render(<ModeButtons />);
     openAsk();
     expect(input().placeholder).toBe("Ask about the meeting…");
+  });
+});
+
+describe("ModeButtons screen text", () => {
+  const openAsk = () => fireEvent.click(button(/^Ask/));
+
+  beforeEach(() => {
+    useMeetingStore.setState({ activeMeeting: { id: "ocr-meeting" } as never });
+    useToastStore.setState({ toasts: [] });
+    vi.mocked(readScreenText).mockReset();
+    vi.mocked(cancelScreenPicker).mockClear();
+    vi.mocked(screenCaptureSupported).mockReturnValue(true);
+  });
+
+  afterEach(() => useMeetingStore.setState({ activeMeeting: null }));
+
+  const PICKER_HINT = "Drag to select an area · Enter for the whole screen · Esc to cancel";
+
+  it("opens the area picker with its hint line in the user's language", async () => {
+    vi.mocked(readScreenText).mockResolvedValue("text");
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(readScreenText).toHaveBeenCalledWith(PICKER_HINT));
+  });
+
+  it("leaves the draft and the toasts alone when the picker is cancelled, and can be used again", async () => {
+    vi.mocked(readScreenText).mockResolvedValueOnce(null).mockResolvedValueOnce("second try");
+    render(<ModeButtons />);
+    openAsk();
+    const input = screen.getByLabelText("Ask a question");
+    fireEvent.change(input, { target: { value: "My draft" } });
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(readScreenText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button(/^Read screen text$/)).not.toBeDisabled());
+    expect(input).toHaveValue("My draft");
+    expect(useToastStore.getState().toasts).toEqual([]);
+    expect(runUserAction).not.toHaveBeenCalled();
+
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(input).toHaveValue("My draft\n\nsecond try"));
+  });
+
+  it("closes an open picker when the Ask box closes under it", async () => {
+    vi.mocked(readScreenText).mockImplementation(() => new Promise(() => {}));
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.click(button(/^Read screen text$/));
+    expect(cancelScreenPicker).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByLabelText("Ask a question"), { key: "Escape" });
+    await waitFor(() => expect(cancelScreenPicker).toHaveBeenCalledTimes(1));
+  });
+
+  it("appends recognized lines once to an editable draft without sending", async () => {
+    vi.mocked(readScreenText).mockResolvedValue("first line\nsecond line");
+    render(<ModeButtons />);
+    openAsk();
+    const input = screen.getByLabelText("Ask a question");
+    fireEvent.change(input, { target: { value: "Please review" } });
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(input).toHaveValue("Please review\n\nfirst line\nsecond line"));
+    expect(readScreenText).toHaveBeenCalledTimes(1);
+    expect(runUserAction).not.toHaveBeenCalled();
+  });
+
+  it("drops a pending capture if the draft closes before OCR completes", async () => {
+    let finish!: (text: string) => void;
+    vi.mocked(readScreenText).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.click(button(/^Read screen text$/));
+    fireEvent.keyDown(screen.getByLabelText("Ask a question"), { key: "Escape" });
+    openAsk();
+    await act(async () => finish("discard me"));
+    expect(screen.getByLabelText("Ask a question")).toHaveValue("");
+    expect(runUserAction).not.toHaveBeenCalled();
+  });
+
+  it("does not offer OCR on platforms without screen capture", () => {
+    vi.mocked(screenCaptureSupported).mockReturnValue(false);
+    render(<ModeButtons />);
+    openAsk();
+    expect(screen.queryByRole("button", { name: "Read screen text" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Take screenshot" })).not.toBeInTheDocument();
+  });
+
+  it("says so when the text was trimmed to fit the draft, and stays quiet when it fit", async () => {
+    vi.mocked(readScreenText).mockResolvedValue("x".repeat(1995));
+    render(<ModeButtons />);
+    openAsk();
+    const input = screen.getByLabelText("Ask a question");
+    fireEvent.change(input, { target: { value: "Review" } });
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect((input as HTMLTextAreaElement).value.length).toBe(2000));
+    expect(useToastStore.getState().toasts).toEqual([
+      expect.objectContaining({ message: "Screen text was trimmed to fit the question box.", type: "info" }),
+    ]);
+
+    useToastStore.setState({ toasts: [] });
+    vi.mocked(readScreenText).mockResolvedValue("short");
+    fireEvent.change(input, { target: { value: "Review" } });
+    fireEvent.click(button(/^Read screen text$/));
+    await waitFor(() => expect(input).toHaveValue("Review\n\nshort"));
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+});
+
+describe("ModeButtons screenshot button", () => {
+  const openAsk = () => fireEvent.click(button(/^Ask/));
+  const NEED_PROVIDER = "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers.";
+
+  beforeEach(() => {
+    useMeetingStore.setState({ activeMeeting: { id: "shot-meeting" } as never });
+    useToastStore.setState({ toasts: [] });
+    vi.mocked(captureScreenUnderCursor).mockReset().mockResolvedValue(new Uint8Array([1]).buffer);
+    vi.mocked(screenCaptureSupported).mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    useMeetingStore.setState({ activeMeeting: null });
+    useConfigStore.setState({ llmProvider: "claude_cli" });
+  });
+
+  it("is enabled with a model that reads images, and takes the screenshot", async () => {
+    useConfigStore.setState({ llmProvider: "claude_cli" });
+    render(<ModeButtons />);
+    openAsk();
+    const shot = button(/^Take screenshot$/);
+    expect(shot).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(shot);
+    await waitFor(() => expect(captureScreenUnderCursor).toHaveBeenCalledTimes(1));
+    expect(captureScreenUnderCursor).toHaveBeenCalledWith("Drag to select an area · Enter for the whole screen · Esc to cancel");
+  });
+
+  it("is visibly disabled with a model that can't read images, and the hover says why", async () => {
+    useConfigStore.setState({ llmProvider: "openai" });
+    render(<ModeButtons />);
+    openAsk();
+    const shot = button(/^Take screenshot$/);
+    expect(shot).toHaveAttribute("aria-disabled", "true");
+    // aria-disabled, not disabled: a disabled button gets no hover to explain itself.
+    expect(shot).not.toBeDisabled();
+
+    fireEvent.mouseEnter(shot);
+    expect(await screen.findByText(NEED_PROVIDER)).toBeInTheDocument();
+
+    // A click captures nothing and gives the same reason.
+    fireEvent.click(shot);
+    expect(captureScreenUnderCursor).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([NEED_PROVIDER]);
+  });
+
+  it("gives OpenCode's own reason for a model that can't see images", () => {
+    useConfigStore.setState({
+      llmProvider: "opencode_cli",
+      cliAgentConfigs: { opencode_cli: { fast_model: "text-only" } } as never,
+      cliAgentModels: { opencode_cli: [{ value: "text-only", takes_images: false }] } as never,
+    });
+    render(<ModeButtons />);
+    openAsk();
+    expect(button(/^Take screenshot$/)).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(button(/^Take screenshot$/));
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([
+      "This model can't see images. Pick another model in Settings > LLM Providers.",
+    ]);
+  });
+
+  it("never disables Read screen text", () => {
+    useConfigStore.setState({ llmProvider: "openai" });
+    render(<ModeButtons />);
+    openAsk();
+    expect(button(/^Read screen text$/)).not.toBeDisabled();
+    expect(button(/^Read screen text$/)).not.toHaveAttribute("aria-disabled");
   });
 });
 

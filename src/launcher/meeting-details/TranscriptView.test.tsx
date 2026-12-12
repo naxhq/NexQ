@@ -183,3 +183,41 @@ describe("TranscriptView remote speakers", () => {
     expect(screen.queryByRole("button", { name: "Them" })).toBeNull();
   });
 });
+
+describe("TranscriptView elapsed times", () => {
+  const seg = (id: string, ts: number, speaker: "User" | "Them"): TranscriptSegment => ({
+    id, text: `line ${id}`, speaker, speaker_id: speaker === "User" ? "you" : "them", timestamp_ms: ts, is_final: true, confidence: 1,
+  });
+  const renderAt = (stamps: number[], start: number | undefined) => {
+    const list = stamps.map((t, i) => seg(`e${i}`, t, i % 2 ? "Them" : "User"));
+    const view = render(
+      <div style={{ height: VIEWPORT_HEIGHT }}>
+        <TranscriptView segments={list} mergedSegments={mergeConsecutiveSegments(list)} search={search} meetingStartTime={start} />
+      </div>
+    );
+    return view.container.textContent ?? "";
+  };
+
+  it("shows 0:00, 0:05, 0:12 for relative stamps with an epoch start (whisper-1)", () => {
+    const text = renderAt([0, 5000, 12000], MEETING_START);
+    expect(text).toContain("0:05");
+    expect(text).toContain("0:12");
+    expect(text).toContain("0:00");
+  });
+
+  it("shows the same times for epoch stamps", () => {
+    const text = renderAt([MEETING_START, MEETING_START + 5000, MEETING_START + 12000], MEETING_START);
+    expect(text).toContain("0:05");
+    expect(text).toContain("0:12");
+  });
+
+  it("scrubber end label is the elapsed time, not 0:00, for relative stamps", () => {
+    const text = renderAt([0, 5000, 72000], MEETING_START);
+    expect(text).toContain("1:12");
+  });
+
+  it("falls back to the first stamp when the meeting has no start", () => {
+    const text = renderAt([MEETING_START, MEETING_START + 5000], undefined);
+    expect(text).toContain("0:05");
+  });
+});

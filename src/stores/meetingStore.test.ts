@@ -13,6 +13,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
 import { useMeetingStore } from "./meetingStore";
 import { useScenarioStore } from "./scenarioStore";
+import { useConfigStore } from "./configStore";
 
 const boardReview = {
   id: "custom_1",
@@ -26,12 +27,15 @@ const boardReview = {
 
 const calls = new Map<string, Record<string, unknown>>();
 let stopError: unknown;
+/** What `check_meeting_ai` does: never answers by default, so a start that waited for it would hang. */
+let aiCheck: () => Promise<unknown> = () => new Promise(() => {});
 
 beforeAll(() => {
   mockWindows("launcher");
   mockIPC((cmd, args) => {
     calls.set(cmd, args as Record<string, unknown>);
     if (cmd === "stop_capture" && stopError) throw stopError;
+    if (cmd === "check_meeting_ai") return aiCheck();
     return cmd === "start_meeting" ? JSON.stringify({ id: "meeting-1", title: "Standup" }) : [];
   });
 });
@@ -40,6 +44,8 @@ beforeEach(() => {
   calls.clear();
   saved.config = {};
   stopError = undefined;
+  aiCheck = () => new Promise(() => {});
+  useConfigStore.setState({ llmProvider: "ollama", llmModel: "" });
 });
 
 it("keeps the meeting open if the MAI transcript is still draining", async () => {
@@ -56,6 +62,32 @@ afterEach(() => {
   meetings.stopTimer();
   useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false, aiScenario: "team_meeting" });
   useScenarioStore.setState({ activeScenarioId: "team_meeting", customScenarios: [], scenarioOverrides: {} });
+});
+
+describe("the background AI check of a starting meeting", () => {
+  it("does not wait for the check: the meeting is running while it is still pending", async () => {
+    useConfigStore.setState({ llmProvider: "ollama", llmModel: "qwen3:0.6b" });
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    await vi.waitFor(() => expect(calls.has("check_meeting_ai")).toBe(true));
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
+    expect(useMeetingStore.getState().meetingStarting).toBe(false);
+    // The check starts after the meeting does, never before.
+    expect([...calls.keys()].indexOf("start_meeting")).toBeLessThan([...calls.keys()].indexOf("check_meeting_ai"));
+  });
+
+  it("is not made when no AI is set up", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls.has("check_meeting_ai")).toBe(false);
+  });
+
+  it("never stops the meeting from starting when the check fails", async () => {
+    useConfigStore.setState({ llmProvider: "ollama", llmModel: "qwen3:0.6b" });
+    aiCheck = async () => { throw new Error("provider unreachable"); };
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    await vi.waitFor(() => expect(calls.has("check_meeting_ai")).toBe(true));
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
+  });
 });
 
 describe("startMeetingFlow's scenario", () => {

@@ -126,8 +126,8 @@
         "help": "Bittet die KI um eine Antwort, während eine andere App im Vordergrund ist, sodass Sie mitten im Gespräch nie das Fenster wechseln."
       },
       "capture": {
-        "description": "Hängt während eines Meetings den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Sie senden es selbst.",
-        "help": "Macht ein Bild des Bildschirms, auf dem Ihre Maus ist, und legt es ins Fragefeld. Es wird nichts gesendet, bis Sie auf Senden drücken."
+        "description": "Lässt Sie während eines Meetings einen Bildschirmbereich auswählen und hängt ihn an das Fragefeld an. Sie senden es selbst.",
+        "help": "Öffnet auf Ihren Bildschirmen eine Auswahl: Ziehen Sie einen Bereich auf, um ein Bild davon ins Fragefeld zu legen, oder drücken Sie Enter für den ganzen Bildschirm. Es wird nichts gesendet, bis Sie auf Senden drücken."
       },
       "stealth": {
         "description": "NexQ in Bildschirmfreigabe und Aufnahmen ein- oder ausblenden.",

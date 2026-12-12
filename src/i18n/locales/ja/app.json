@@ -254,7 +254,8 @@
   },
   "screenshot": {
     "notAttached": "スクリーンショットを添付できませんでした。「質問する」を開いて、もう一度お試しください。",
-    "captureFailed": "画面をキャプチャできませんでした"
+    "captureFailed": "画面をキャプチャできませんでした",
+    "pickerHint": "ドラッグして範囲を選択・Enterで画面全体・Escでキャンセル"
   },
   "vocabulary": {
     "dropped": "Deepgramが語彙を受け付けなかったため、この会議では語彙なしで実行されます"
@@ -296,6 +297,9 @@
   },
   "meeting": {
     "extraWorkspacesFailed": "追加のワークスペースなしで開始しました：{{error}}",
+    "aiNotAnswering": "AIが応答していません。{{reason}} AIが起動しているか確認するか、別のAIを選んでください。",
+    "aiSlowToLoad": "AIの読み込みに時間がかかっています。最初の回答が少し遅れることがあります。",
+    "openAiSettings": "AI設定を開く",
     "openSttSettings": "STT設定を開く",
     "captureFailed": "音声のキャプチャに失敗しました：{{error}}",
     "drainFailed": "Azure MAI Streamingが文字起こしの処理を完了できませんでした。会議はまだ開いています。もう一度「終了」を押してください。",

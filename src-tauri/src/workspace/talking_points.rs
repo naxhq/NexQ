@@ -216,6 +216,16 @@ pub fn copy_all(conn: &Connection, from: &str, to: &str) -> Result<(), UserError
     Ok(())
 }
 
+/// Copies the points of `from` named in `ids` into `to`, in their order; an id `from` does
+/// not hold is skipped.
+pub fn copy_selected(conn: &Connection, from: &str, to: &str, ids: &[String]) -> Result<(), UserError> {
+    let wanted: std::collections::HashSet<&str> = ids.iter().map(String::as_str).collect();
+    for point in list_talking_points(conn, from)?.into_iter().filter(|p| wanted.contains(p.id.as_str())) {
+        copy_talking_point(conn, &point.id, to)?;
+    }
+    Ok(())
+}
+
 /// Moves every point of `from` to `to` (deleting a workspace with "move").
 pub fn move_all(conn: &Connection, from: &str, to: &str) -> Result<(), UserError> {
     conn.execute("UPDATE talking_points SET workspace_id = ?2 WHERE workspace_id = ?1", params![from, to])

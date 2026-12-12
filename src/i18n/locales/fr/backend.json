@@ -15,6 +15,9 @@
     "groqKeyMissing": "Saisissez d'abord votre clé d'API Groq.",
     "invalidResponse": "Le fournisseur d'IA a envoyé une réponse que NexQ n'a pas pu lire : {{reason}}",
     "listModelsFailed": "Impossible de charger la liste des modèles : {{reason}}",
+    "localServerDown": "{{provider}} n'est pas lancé ou a cessé de répondre.",
+    "meetingCheckNoAnswer": "L'IA n'a pas répondu à la requête de test.",
+    "meetingCheckSlow": "L'IA a mis trop de temps à répondre.",
     "noActiveModel": "Aucun modèle d'IA n'est sélectionné. Choisissez-en un dans Paramètres, Fournisseurs LLM.",
     "noActiveProvider": "Aucun fournisseur d'IA n'est prêt : {{reason}}",
     "noProviderKeySaved": "Aucune clé d'API n'est enregistrée pour « {{provider}} ». Ajoutez-en une dans Paramètres, Fournisseurs LLM.",
@@ -325,7 +328,10 @@
     "unsupportedType": "NexQ ne peut pas lire les fichiers .{{extension}}. Il lit les fichiers .pdf, .txt, .md et .docx.",
     "wordTooBig": "Une fois décompressé, ce fichier Word contient trop de données pour que NexQ puisse le lire.",
     "wordTooComplex": "Ce fichier Word est trop complexe pour que NexQ puisse le lire.",
-    "wordUnreadable": "NexQ n'a pas pu lire ce fichier Word : {{reason}}"
+    "wordUnreadable": "NexQ n'a pas pu lire ce fichier Word : {{reason}}",
+    "excelUnreadable": "NexQ n’a pas pu lire ce classeur : {{reason}}",
+    "excelTooLarge": "Ce classeur dépasse la limite d’extraction.",
+    "excelEmpty": "Ce classeur ne contient aucune valeur de cellule lisible."
   },
   "live": {
     "answerUnreadableBrief": "La réponse du modèle n'a pas pu être utilisée comme briefing.",
@@ -589,7 +595,9 @@
     "captureFailed": "NexQ n'a pas pu capturer l'écran.",
     "meetingOnly": "La capture d'écran n'est disponible que pendant une réunion.",
     "overlayOnly": "La capture d'écran n'est disponible que depuis l'overlay de réunion.",
-    "windowsOnly": "La capture d'écran n'est pour l'instant disponible que sous Windows."
+    "windowsOnly": "La capture d'écran n'est pour l'instant disponible que sous Windows.",
+    "ocrFailed": "NexQ n’a pas pu lire le texte à l’écran : {{reason}}",
+    "noText": "Aucun texte lisible n’a été trouvé à l’écran."
   },
   "settings": {
     "storeOpenFailed": "Impossible d'ouvrir le fichier des réglages : {{reason}}"

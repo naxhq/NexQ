@@ -131,6 +131,18 @@ interface MeetingState {
 // Overlapping starts keep the flag up until the last one settles.
 let startingFlows = 0;
 
+/** Fire the AI check for a meeting that just started. Never throws, and never runs in the overlay window. */
+async function checkAiInBackground(meetingId: string, isOpen: () => boolean): Promise<void> {
+  try {
+    const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+    if (getCurrentWebviewWindow().label === "overlay") return;
+  } catch { /* no window API (tests, browser dev): this is the one window */ }
+  try {
+    const { runMeetingAiCheck } = await import("../lib/meetingAiCheck");
+    await runMeetingAiCheck(meetingId, isOpen);
+  } catch { /* a check that cannot run says nothing */ }
+}
+
 export const useMeetingStore = create<MeetingState>((set, get) => ({
   currentView: "launcher",
   previousView: null,
@@ -399,6 +411,10 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             borrowed,
           }).catch(() => {});
         });
+
+        // 8. Check the AI in the background (it also loads a local model, so the first answer is fast).
+        // Never awaited: it must not delay the meeting. Once, in the window that started it.
+        void checkAiInBackground(meeting.id, () => get().activeMeeting?.id === meeting.id);
       } catch (err) {
         console.error("[meetingStore] Failed to start meeting:", err);
         throw err;

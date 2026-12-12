@@ -8,7 +8,7 @@ import { messageOf } from "../lib/plainError";
 import { backendMessageOf } from "../lib/backendMessage";
 import i18n from "../i18n";
 
-export const SUPPORTED_EXTENSIONS = ["pdf", "txt", "md", "docx"] as const;
+export const SUPPORTED_EXTENSIONS = ["pdf", "txt", "md", "docx", "xlsx"] as const;
 
 export function extensionOf(path: string): string {
   const name = path.split(/[\\/]/).pop() ?? path;

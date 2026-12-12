@@ -238,7 +238,13 @@
       "stop": "Cliquez de nouveau pour arrêter cette réponse.",
       "send": "Envoie votre question, et les captures d'écran jointes, à l'IA. Appuyez sur Enter pour envoyer.",
       "close": "Ferme la zone de question sans l'envoyer. Appuyez sur Esc."
-    }
+    },
+    "readScreenText": "Lire le texte à l’écran",
+    "screenTextFailed": "NexQ n’a pas pu lire le texte à l’écran.",
+    "readScreenTextHelp": "Lit une fois le texte d’une zone de l’écran que vous choisissez. Vérifiez le texte reconnu avant de l’envoyer.",
+    "screenshot": "Prendre une capture d’écran",
+    "screenshotHelp": "Prend une capture d’une zone de l’écran de votre choix et la joint à votre question. Les fenêtres de NexQ n’y figurent pas.",
+    "screenTextTrimmed": "Le texte de l’écran a été raccourci pour tenir dans la zone de question."
   },
   "focusTooltip": {
     "split": "Panneau IA seul",

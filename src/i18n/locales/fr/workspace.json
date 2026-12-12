@@ -45,19 +45,60 @@
     "close": "Fermer"
   },
   "clone": {
-    "title": "Dupliquer {{name}}",
-    "description": "La copie reprend la configuration, pas l'historique.",
-    "cloning": "Duplication",
-    "confirm": "Dupliquer l'espace de travail",
-    "copiedLabel": "Ce qui est copié",
-    "copiedTitle": "Copié",
-    "copiedBody": "La couleur, la description et les instructions. Les options Utiliser aussi Général, Garder à part et Démarre comme. Les fichiers, dossiers et outils que vous avez ajoutés, avec vos noms et vos épingles. Les points à aborder.",
-    "notCopiedLabel": "Ce qui n'est pas copié",
-    "notCopiedTitle": "Non copié",
-    "notCopiedBody": "Les réunions, les chats et la mémoire. L'autorisation de rechercher dans le texte d'un dossier : autorisez-la à nouveau dans la copie. Elle ne devient pas l'espace par défaut.",
-    "nameLabel": "Nom de la copie",
     "nameClash": "Un autre espace de travail porte déjà ce nom.",
     "defaultName": "{{name}} (copie)"
+  },
+  "startFrom": {
+    "label": "Partir de",
+    "select": "Créer le nouvel espace de travail à partir de",
+    "help": "Partez d'une copie d'un espace de travail existant, pour qu'un espace semblable (un autre cours, client ou entretien) soit prêt en quelques secondes. C'est une copie unique : ensuite, les deux sont indépendants.",
+    "blank": "Vide",
+    "blankHint": "Partir de zéro",
+    "archived": "Archivé",
+    "hintSource": "Réglages copiés depuis {{name}}. Choisissez ci-dessous ce qui vient en plus.",
+    "readFailed": "Impossible de lire {{name}}. Choisissez un autre espace de travail ou partez de zéro.",
+    "gone": "{{name}} n'existe plus, cet espace de travail part donc de zéro."
+  },
+  "bringOver": {
+    "title": "Reprendre",
+    "help": "Ce que {{name}} apporte au nouvel espace de travail. Tout est coché ; décochez ce que vous ne voulez pas. C'est une copie unique : les modifications ultérieures de l'un n'atteignent pas l'autre. Les réunions, les discussions, les emprunts et « Définir par défaut » ne sont jamais repris.",
+    "count": "{{selected}} sur {{total}}",
+    "selectAll": "Tout sélectionner",
+    "selectNone": "Ne rien sélectionner",
+    "selectAllTip": "Tout reprendre",
+    "selectNoneTip": "Ne rien reprendre : seuls les réglages ci-dessus sont copiés",
+    "loading": "Lecture du contenu de {{name}}",
+    "error": "Impossible de lire le contenu de {{name}}. {{error}}",
+    "retry": "Réessayer",
+    "retryHelp": "Relire {{name}}.",
+    "missing": "Manquant",
+    "missingTip": "Son fichier ou son enregistrement n'existe plus : il n'est repris que si vous le cochez.",
+    "nothing": "{{name}} ne contient encore ni fichiers, ni notes, ni points de discussion, ni mémoire. Seuls ses réglages sont repris.",
+    "tickAll": "Tout cocher",
+    "untickAll": "Tout décocher",
+    "filter": "Filtrer",
+    "filterLabel": "Filtrer {{kind}}",
+    "filterHelp": "Saisissez pour réduire la liste {{kind}}. Filtrer ne change aucune case cochée.",
+    "noMatch": "Aucun résultat.",
+    "untitledPoint": "Point sans titre",
+    "kinds": {
+      "document": "Documents",
+      "note": "Notes",
+      "folder": "Dossiers",
+      "tool": "Outils",
+      "points": "Points de discussion",
+      "memory": "Mémoire",
+      "vocabulary": "Vocabulaire"
+    },
+    "kindHelp": {
+      "document": "Liés, pas dupliqués : les deux espaces utilisent les mêmes fichiers, et rien n'est relu ni réindexé.",
+      "note": "Liées, pas dupliquées : les deux espaces affichent la même note, donc la modifier dans l'un la modifie dans l'autre.",
+      "folder": "Liés, pas dupliqués : les deux espaces utilisent les mêmes dossiers. L'autorisation de chercher dans le texte d'un dossier n'est pas reprise : autorisez-la de nouveau dans le nouvel espace.",
+      "tool": "Liés, pas dupliqués : les deux espaces utilisent les mêmes outils connectés.",
+      "points": "Copiés comme nouveaux points. Les modifier dans le nouvel espace ne change pas les originaux.",
+      "memory": "Seulement la mémoire enregistrée, copiée comme nouvelles entrées. Les suggestions non enregistrées ne sont jamais reprises.",
+      "vocabulary": "La liste propre de noms et de termes de cet espace de travail, copiée. Votre vocabulaire global s'applique déjà partout."
+    }
   },
   "contextMeter": {
     "instructionsBar": "Instructions",
@@ -69,7 +110,6 @@
     "noticeInstructions": "Les instructions de l'espace de travail sont longues ; la fin serait coupée après {{tokens}} jetons."
   },
   "help": {
-    "clone": "Crée une copie de la configuration de cet espace de travail : couleur, instructions, fichiers, dossiers et outils. Les réunions, les chats et la mémoire ne sont pas copiés.",
     "deleteMove": "Supprime l'espace de travail. Ses réunions et ses chats passent dans Général et vos fichiers restent dans la bibliothèque.",
     "deleteArchive": "Masque l'espace de travail dans la liste et conserve tout son contenu. Vous pourrez le rétablir plus tard.",
     "deleteEverything": "Supprime définitivement l'espace de travail avec ses réunions, ses chats et sa mémoire. Cette action est irréversible.",

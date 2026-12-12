@@ -254,7 +254,8 @@
   },
   "screenshot": {
     "notAttached": "无法附加截图。请打开提问框后重试。",
-    "captureFailed": "无法截取屏幕"
+    "captureFailed": "无法截取屏幕",
+    "pickerHint": "拖动以选择区域 · 按 Enter 选择整个屏幕 · 按 Esc 取消"
   },
   "vocabulary": {
     "dropped": "Deepgram 未接受你的词汇表，此会议将在没有词汇表的情况下进行"
@@ -296,6 +297,9 @@
   },
   "meeting": {
     "extraWorkspacesFailed": "已在没有额外工作区的情况下开始：{{error}}",
+    "aiNotAnswering": "AI 没有响应。{{reason}} 请确认它正在运行，或选择其他 AI。",
+    "aiSlowToLoad": "AI 加载较慢，第一个回答可能需要多等一会儿。",
+    "openAiSettings": "打开 AI 设置",
     "openSttSettings": "打开 STT 设置",
     "captureFailed": "音频采集失败：{{error}}",
     "drainFailed": "Azure MAI Streaming 无法完成转录文本的收尾。会议仍处于打开状态。请再按一次“结束”。",

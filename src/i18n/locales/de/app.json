@@ -259,7 +259,8 @@
   },
   "screenshot": {
     "notAttached": "Der Screenshot konnte nicht angehängt werden. Öffnen Sie das Fragefeld und versuchen Sie es erneut.",
-    "captureFailed": "Der Bildschirm konnte nicht aufgenommen werden"
+    "captureFailed": "Der Bildschirm konnte nicht aufgenommen werden",
+    "pickerHint": "Bereich aufziehen · Enter für den ganzen Bildschirm · Esc zum Abbrechen"
   },
   "vocabulary": {
     "dropped": "Deepgram hat Ihr Vokabular nicht akzeptiert: Dieses Meeting läuft ohne Vokabular."
@@ -302,6 +303,9 @@
   },
   "meeting": {
     "extraWorkspacesFailed": "Ohne die zusätzlichen Arbeitsbereiche gestartet: {{error}}",
+    "aiNotAnswering": "Die KI antwortet nicht. {{reason}} Prüfen Sie, ob sie läuft, oder wählen Sie eine andere KI.",
+    "aiSlowToLoad": "Die KI lädt langsam. Ihre erste Antwort kann etwas länger dauern.",
+    "openAiSettings": "KI-Einstellungen öffnen",
     "openSttSettings": "STT-Einstellungen öffnen",
     "captureFailed": "Audioaufnahme fehlgeschlagen: {{error}}",
     "drainFailed": "Azure MAI Streaming konnte das Transkript nicht vollständig abrufen. Das Meeting ist noch offen. Drücken Sie erneut auf „Beenden“.",

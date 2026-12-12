@@ -15,6 +15,9 @@
     "groqKeyMissing": "Enter your Groq API key first.",
     "invalidResponse": "The AI provider sent an answer NexQ couldn't read: {{reason}}",
     "listModelsFailed": "Couldn't load the model list: {{reason}}",
+    "localServerDown": "{{provider}} isn't running or stopped answering.",
+    "meetingCheckNoAnswer": "The AI didn't answer the test request.",
+    "meetingCheckSlow": "The AI took too long to answer.",
     "noActiveModel": "No AI model is selected. Choose one in Settings, LLM Providers.",
     "noActiveProvider": "No AI provider is ready: {{reason}}",
     "noProviderKeySaved": "No {{provider}} API key is saved. Add one in Settings, LLM Providers.",
@@ -322,10 +325,13 @@
     "pdfTooSlow": "Reading this PDF took too long, so NexQ stopped.",
     "pdfUnreadable": "NexQ couldn't read this PDF: {{reason}}",
     "readFailed": "Couldn't read the file: {{reason}}",
-    "unsupportedType": "NexQ can't read .{{extension}} files. It reads .pdf, .txt, .md and .docx.",
+    "unsupportedType": "NexQ can't read .{{extension}} files. It reads .pdf, .txt, .md, .docx and .xlsx.",
     "wordTooBig": "This Word file unpacks to too much data for NexQ to read.",
     "wordTooComplex": "This Word file is too complex for NexQ to read.",
-    "wordUnreadable": "NexQ couldn't read this Word file: {{reason}}"
+    "wordUnreadable": "NexQ couldn't read this Word file: {{reason}}",
+    "excelUnreadable": "NexQ couldn't read this workbook: {{reason}}",
+    "excelTooLarge": "This workbook exceeds the extraction limit.",
+    "excelEmpty": "This workbook has no readable cell values."
   },
   "live": {
     "answerUnreadableBrief": "The model's answer could not be used as a brief.",
@@ -589,7 +595,9 @@
     "captureFailed": "NexQ couldn't capture the screen.",
     "meetingOnly": "Screen capture is only available during a meeting.",
     "overlayOnly": "Screen capture is only available from the meeting overlay.",
-    "windowsOnly": "Capturing the screen is only available on Windows for now."
+    "windowsOnly": "Capturing the screen is only available on Windows for now.",
+    "ocrFailed": "NexQ couldn't read text from the screen: {{reason}}",
+    "noText": "No readable text was found on the screen."
   },
   "settings": {
     "storeOpenFailed": "Couldn't open the settings file: {{reason}}"

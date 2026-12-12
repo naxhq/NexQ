@@ -65,6 +65,11 @@ describe("call log stats", () => {
     expect(stats.avgLatencyMs).toBe(1500);
     // 640 ms reported by the backend, 900 ms measured from the timestamps.
     expect(stats.avgFirstTokenMs).toBe(770);
+    expect(stats.firstTokenP50Ms).toBe(640);
+    expect(stats.firstTokenP95Ms).toBe(900);
+    expect(stats.firstTokenSampleCount).toBe(2);
+    expect(stats.responseP95Ms).toBe(1800);
+    expect(stats.responseSampleCount).toBe(2);
     expect(stats.totalTokens).toBe(10 + 4000 + 190 + 189 + 50);
     expect(stats.errorCount).toBe(1);
   });
@@ -73,7 +78,32 @@ describe("call log stats", () => {
     const stats = callLogStats([entry({ status: "sending" })]);
     expect(stats.avgLatencyMs).toBeNull();
     expect(stats.avgFirstTokenMs).toBeNull();
+    expect(stats.firstTokenP50Ms).toBeNull();
+    expect(stats.firstTokenP95Ms).toBeNull();
+    expect(stats.firstTokenSampleCount).toBe(0);
+    expect(stats.responseP95Ms).toBeNull();
+    expect(stats.responseSampleCount).toBe(0);
     expect(stats.totalTokens).toBe(0);
+  });
+
+  it("uses the slowest sample below 20 and the 19th ranked sample at 20", () => {
+    const calls = Array.from({ length: 20 }, (_, index) => entry({ latencyMs: (20 - index) * 100 }));
+    expect(callLogStats(calls.slice(0, 19)).responseP95Ms).toBe(2000);
+    expect(callLogStats(calls).responseP95Ms).toBe(1900);
+  });
+
+  it("counts each metric independently and includes zero-valued measurements", () => {
+    const stats = callLogStats([
+      entry({ firstTokenAt: 1000 }),
+      entry({ latencyMs: 1200 }),
+      entry({ latencyMs: 1800 }),
+      entry({ status: "cancelled", firstTokenAt: 5000, latencyMs: 5000 }),
+    ]);
+    expect(stats.firstTokenSampleCount).toBe(1);
+    expect(stats.firstTokenP50Ms).toBe(0);
+    expect(stats.firstTokenP95Ms).toBe(0);
+    expect(stats.responseSampleCount).toBe(2);
+    expect(stats.responseP95Ms).toBe(1800);
   });
 
   it("prefers the backend's first-token time over the frontend's", () => {

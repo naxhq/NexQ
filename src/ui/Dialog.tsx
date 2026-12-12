@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { cn } from "../lib/utils";
 import { Button, buttonBase } from "./Button";
 import { Portal } from "./portal";
@@ -37,6 +37,8 @@ export function ModalLayer({
   className,
 }: LayerProps & { placement: "center" | "right" | "left"; className?: string }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
+  // Once the body is scrolled it shows a hairline under the header and its top edge fades, so the header reads as separate.
+  const [scrolled, setScrolled] = useState(false);
   // Readable ids ("dialog-title-r2q"), not ":r2q:": anything that shows an id shows something sensible.
   const uid = useId().replace(/:/g, "");
   const titleId = `dialog-title-${uid}`;
@@ -83,9 +85,9 @@ export function ModalLayer({
           )}
         >
           {header ? (
-            <div className="px-5 pb-1 pt-5">{header}</div>
+            <div className={cn("border-b px-5 pb-2 pt-5 transition-colors duration-150", scrolled ? "border-border" : "border-transparent")}>{header}</div>
           ) : (
-            <div className="px-5 pb-1 pt-5">
+            <div className={cn("border-b px-5 pb-2 pt-5 transition-colors duration-150", scrolled ? "border-border" : "border-transparent")}>
               <h2 id={titleId} className="ui-dialog-title">
                 {title}
               </h2>
@@ -96,7 +98,16 @@ export function ModalLayer({
               )}
             </div>
           )}
-          <div className="ui-body min-h-0 flex-1 overflow-y-auto px-5 py-3">{children}</div>
+          <div
+            onScroll={(e) => {
+              const on = e.currentTarget.scrollTop > 0;
+              setScrolled((was) => (was === on ? was : on));
+            }}
+            style={scrolled ? { maskImage: "linear-gradient(to bottom, transparent 0, #000 14px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 14px)" } : undefined}
+            className={cn("ui-body min-h-0 flex-1 overflow-y-auto px-5 py-3")}
+          >
+            {children}
+          </div>
           {footer && <div className="flex items-center justify-end gap-2 px-5 pb-4 pt-2">{footer}</div>}
         </div>
       </div>

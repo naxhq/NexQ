@@ -1,0 +1,6 @@
+{
+  "identifier": "screen-picker",
+  "description": "The area picker windows (screen-picker-<session>-<monitor>). They call only the screen_picker_* commands of the app, which check the window label themselves; no plugin or core permission is granted here.",
+  "windows": ["screen-picker-*"],
+  "permissions": []
+}

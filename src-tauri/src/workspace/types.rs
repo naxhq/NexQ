@@ -172,6 +172,71 @@ pub struct CreateWorkspaceInput {
     pub default_scenario: Option<String>,
 }
 
+/// What starting a workspace from another one takes: the form values and the
+/// two hidden settings the form carries over (absent = the new workspace's default).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CloneInput {
+    #[serde(flatten)]
+    pub base: CreateWorkspaceInput,
+    pub suggest_memory: Option<bool>,
+    pub brief_enabled: Option<bool>,
+}
+
+/// One library item named by what it points to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ItemRef {
+    pub kind: ItemKind,
+    pub ref_id: String,
+}
+
+/// What comes along when a workspace is started from another one. Nothing absent
+/// from the list is copied; an id the source no longer holds is skipped.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CloneSelection {
+    pub library: Vec<ItemRef>,
+    pub talking_point_ids: Vec<String>,
+    /// Saved entries only: any other id is ignored.
+    pub memory_ids: Vec<String>,
+    pub vocabulary: bool,
+}
+
+/// A library item of a workspace, named for the "Bring over" list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ContentsItem {
+    pub kind: ItemKind,
+    pub ref_id: String,
+    pub name: String,
+    pub detail: Option<String>,
+    pub label: Option<String>,
+}
+
+/// A talking point of a workspace: its title, or the start of its text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ContentsPoint {
+    pub id: String,
+    pub text: String,
+}
+
+/// A saved memory entry of a workspace.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ContentsMemory {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub text: String,
+}
+
+/// What a workspace holds that a new workspace can start with.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceContents {
+    pub library: Vec<ContentsItem>,
+    pub talking_points: Vec<ContentsPoint>,
+    pub memory: Vec<ContentsMemory>,
+    pub vocabulary_count: u32,
+}
+
 /// A field that may be left alone, set or cleared: absent = leave,
 /// `null` = clear, a value = set.
 fn clearable<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>

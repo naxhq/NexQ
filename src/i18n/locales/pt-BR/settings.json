@@ -126,8 +126,8 @@
         "help": "Pede uma resposta à IA enquanto outro aplicativo está na frente, para você nunca trocar de janela no meio da chamada."
       },
       "capture": {
-        "description": "Durante uma reunião, anexa à caixa Perguntar a tela em que o seu mouse está. Quem envia é você.",
-        "help": "Tira uma foto da tela em que o seu mouse está e a coloca na caixa Perguntar. Nada é enviado até você clicar em enviar."
+        "description": "Durante uma reunião, deixa você escolher uma área da tela e a anexa à caixa Perguntar. Quem envia é você.",
+        "help": "Abre um seletor nas suas telas: arraste uma área para colocar uma captura dela na caixa Perguntar, ou pressione Enter para a tela inteira. Nada é enviado até você clicar em enviar."
       },
       "stealth": {
         "description": "Mostrar ou ocultar o NexQ no compartilhamento de tela e nas gravações.",

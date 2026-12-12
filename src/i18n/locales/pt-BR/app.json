@@ -264,7 +264,8 @@
   },
   "screenshot": {
     "notAttached": "Não foi possível anexar a captura de tela. Abra Perguntar e tente de novo.",
-    "captureFailed": "Não foi possível capturar a tela"
+    "captureFailed": "Não foi possível capturar a tela",
+    "pickerHint": "Arraste para selecionar uma área · Enter para a tela inteira · Esc para cancelar"
   },
   "vocabulary": {
     "dropped": "O Deepgram não aceitou o seu vocabulário; esta reunião continua sem ele"
@@ -308,6 +309,9 @@
   },
   "meeting": {
     "extraWorkspacesFailed": "Iniciada sem os espaços de trabalho extras: {{error}}",
+    "aiNotAnswering": "A IA não está respondendo. {{reason}} Verifique se ela está em execução ou escolha outra IA.",
+    "aiSlowToLoad": "A IA está demorando para carregar. Sua primeira resposta pode levar um pouco mais de tempo.",
+    "openAiSettings": "Abrir as configurações de IA",
     "openSttSettings": "Abrir as configurações de STT",
     "captureFailed": "Falha na captura de áudio: {{error}}",
     "drainFailed": "O Azure MAI Streaming não conseguiu terminar de processar a transcrição. A reunião continua aberta. Pressione Encerrar de novo.",

@@ -22,6 +22,7 @@ import { TranscriptContextMenu } from "./TranscriptContextMenu";
 import { showBookmarkToast } from "./BookmarkToast";
 import { remoteKeyOf, remoteSpeakerColor, defaultRemoteSpeakerName } from "../lib/speakerLabels";
 import { speakerDisplayName } from "../lib/displayNames";
+import { meetingBase, relMs } from "../lib/time";
 
 // Module-level singleton: ensures only one hover tooltip is visible at a time.
 // When a new line is hovered, it dismisses the previous tooltip first.
@@ -133,10 +134,8 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
     : speakerHex.toLowerCase() === "#f97316" ? "hsl(var(--speaker-interviewer-text))"
     : readableOn(speakerHex, isLight ? "light" : "dark");
 
-  // Convert epoch timestamp to elapsed time since meeting start
-  const elapsedMs = meetingStartTime
-    ? Math.max(0, segment.timestamp_ms - meetingStartTime)
-    : segment.timestamp_ms;
+  // Elapsed time since the meeting start; the segment stamp is epoch or already relative, depending on the provider.
+  const elapsedMs = relMs(segment.timestamp_ms, meetingBase(meetingStartTime, [segment.timestamp_ms]));
 
   const totalSeconds = Math.floor(elapsedMs / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -178,8 +177,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
   const handleToggleBookmark = () => {
     const result = toggleBookmark(segment.id, segment.timestamp_ms);
     if (result) {
-      const offsetMs = meetingStartTime ? segment.timestamp_ms - meetingStartTime : segment.timestamp_ms;
-      showBookmarkToast(result.id, offsetMs);
+      showBookmarkToast(result.id, elapsedMs);
     }
   };
 
@@ -197,8 +195,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
     if (!bm) {
       bm = useBookmarkStore.getState().addBookmark(segment.timestamp_ms, undefined, segment.id);
     }
-    const offsetMs = meetingStartTime ? segment.timestamp_ms - meetingStartTime : segment.timestamp_ms;
-    showBookmarkToast(bm.id, offsetMs);
+    showBookmarkToast(bm.id, elapsedMs);
   };
 
   // Confidence underline: low confidence text gets a dotted underline + reduced opacity

@@ -185,6 +185,14 @@ Ollama is the easiest way to run a local LLM. NexQ auto-detects it on startup.
 4. Launch NexQ -- it auto-detects Ollama at `http://localhost:11434`
 5. Open Settings > LLM to verify the connection and select your model
 
+The first reply can take longer while Ollama loads the model or thinks. The chat can keep running while the server sends data. If Ollama stops a reply before any text arrives, NexQ asks once more. If it stops after text has appeared, NexQ shows an error. Connection and read errors stay visible.
+
+### The AI check when a meeting starts
+
+A few seconds after a meeting starts, NexQ sends the selected AI one short test request ("Reply with OK.") in the background. It never delays recording or transcription, and it sends no transcript, workspace material or notes. For a local model in Ollama or LM Studio the request also loads the model into memory, so the first real answer comes faster. For a subscription CLI provider, NexQ checks the connection instead. Nothing shows when the AI answers.
+
+If the AI does not answer, a message says why, for example that Ollama is not running, with a button to open the AI settings. A model that is still loading shows a softer "slow to load" note instead. The message goes away by itself once the AI answers, and you can close it at any time. If no AI or model is chosen yet, the check is skipped.
+
 ### Recommended Ollama Models
 
 | Model | Size | Quality | Speed | Use Case |

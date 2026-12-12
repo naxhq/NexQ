@@ -35,7 +35,7 @@ import {
 export const DEFAULT_STEALTH_SHORTCUT = "CmdOrCtrl+Shift+H";
 /** Assist from any app during a meeting (Space only works in the overlay). */
 export const DEFAULT_ASSIST_SHORTCUT = "CmdOrCtrl+Shift+Space";
-/** Capture the screen under the mouse into the Ask box (Claude subscription, during a meeting). */
+/** Pick an area of the screen into the Ask box (Claude subscription, during a meeting). */
 export const DEFAULT_CAPTURE_SHORTCUT = "CmdOrCtrl+Shift+S";
 
 export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture";

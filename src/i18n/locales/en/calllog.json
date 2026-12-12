@@ -38,6 +38,13 @@
     "avg": "Avg",
     "avgResponse": "Avg response",
     "firstWord": "First word",
+    "p95Short": "p95 {{value}}",
+    "breakdownAvg": "Average {{avg}} · P95 {{p95}}",
+    "breakdownFirst": "Average {{avg}} · P50 {{p50}} · P95 {{p95}}",
+    "fromCalls_one": "From {{count}} call",
+    "fromCalls_other": "From {{count}} calls",
+    "p95Explain": "P95: 95% of calls were this fast or faster.",
+    "p95ExplainSmall": "With fewer than 20 calls, P95 is the slowest call.",
     "tokens": "Tokens",
     "errors": "Errors"
   },

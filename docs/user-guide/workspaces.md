@@ -36,6 +36,7 @@ The launcher opens at 1180 by 740 pixels, or 92 percent of your screen if that i
 
 | Field | What it does |
 |-------|--------------|
+| **Start from** | **Blank**, or any workspace you already have (archived ones are listed last). Picking one fills the form from it and shows **Bring over** (see [Start from another workspace](#start-from-another-workspace)) |
 | **Name** | Up to 60 characters. Two workspaces can't have the same name |
 | **Colour** | Colours its mark. It is only to tell workspaces apart |
 | **What is it for** | One optional line (160 characters) shown under the name |
@@ -56,7 +57,7 @@ Every workspace has a **...** menu in the list and on the **All workspaces** pag
 - **Settings**
 - **Pin to the top** or **Unpin**
 - **Make default**
-- **Clone**
+- **Clone** (opens **New workspace** already started from this one)
 - **Archive** or **Bring back**
 - **Delete**
 
@@ -105,7 +106,7 @@ The **Library** panel lists what the AI can use in this workspace. Each row show
 
 ### Add documents
 
-Click **Add** at the top of the Library, or use **Choose files** under the list. You can also drop files on the window. NexQ reads PDF, text, Markdown and Word files. A file you add here belongs to this workspace. **Paste text** saves what you paste as a Markdown document.
+Click **Add** at the top of the Library, or use **Choose files** under the list. You can also drop files on the window. NexQ reads PDF, text, Markdown, Word and Excel (`.xlsx`) files. A file you add here belongs to this workspace. **Paste text** saves what you paste as a Markdown document.
 
 If you use the local knowledge base (see [Using Context Intelligence](rag-context.md)), new documents are indexed for it automatically.
 
@@ -145,7 +146,7 @@ The state in a row is one of these:
 
 Every folder in a workspace's Library is used. There is no switch to turn on. NexQ reads the files in it, so workspace chat, the [brief](live-notes-and-brief.md) and the meeting assistant can find passages in it. With an API provider, the passages that match a question go to that provider. To stop using a folder, remove it from the Library.
 
-NexQ reads `.md`, `.txt`, `.pdf` and `.docx` files and skips:
+NexQ reads `.md`, `.txt`, `.pdf`, `.docx` and `.xlsx` files and skips:
 
 - Hidden and system folders, and `node_modules`
 - Files that look like secrets: names starting with `.env` or `id_`, ending in `.pem`, `.key` or similar, or containing `credential`, `secret`, `token` or `password`
@@ -216,9 +217,24 @@ When a meeting leaves a workspace, that workspace forgets what it learned from i
 
 NexQ only fills General once, at the upgrade. After that, a document, folder or tool that reaches the library without being filed anywhere is listed as **not in any workspace** in **Add > Files, folders and tools in the library**, and no meeting or chat uses it. Add it to a workspace from that list. Things you add from a workspace, or from Settings, are filed together with the add (from Settings they go to the default workspace).
 
-## Clone
+## Start from another workspace
 
-**Clone** makes a copy of a workspace. It copies the colour, description, instructions, its settings, the files, folders and tools it uses (with your names and pins) and its talking points. It does not copy meetings, chats, memory or secrets, and the copy uses the same folders.
+Any workspace can be the template for a new one. In **New workspace**, pick it under **Start from** (or choose **Clone** in a workspace's **...** menu, which opens the same form with that workspace already picked).
+
+The form fills in from the workspace: name (with "copy" added), colour, what it is for, instructions, **Starts as**, **Also use General** and **Keep separate**. The two switches you don't see in the form, memory suggestions and the live brief, come across too. Everything stays editable before you click **Create workspace**. **Make default** never comes across. If you change a field yourself, picking another workspace or **Blank** later leaves your change alone.
+
+**Bring over** lists what the workspace holds, with everything ticked:
+
+| Kind | What happens |
+|------|--------------|
+| **Documents**, **Notes**, **Folders**, **Tools** | Linked, not duplicated: both workspaces use the same files, folders and tools (with your names and pins), and nothing is read or indexed again. A note is shared, so editing it in one changes it in the other. Permission to search a folder's text isn't carried over: allow it again in the new workspace |
+| **Talking points** | Copied as new points |
+| **Memory** | Saved entries only, copied as new entries. Suggestions you haven't saved never come across |
+| **Vocabulary** | The workspace's own list of names and terms, copied (your global vocabulary applies everywhere anyway) |
+
+Each kind is one row with a checkbox, its icon and **n of m**. A mixed checkbox means only some of its items are ticked. Click a row to open its items and tick them one by one; a list that grows long scrolls inside the form, and a filter box appears once it holds more than twelve items. **Select none** brings only the setup. Hover a kind for help.
+
+It is a one-time copy: afterwards the two workspaces are independent. Meetings, chats and borrowing never come across.
 
 ## Archive and delete
 

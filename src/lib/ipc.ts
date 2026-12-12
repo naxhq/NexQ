@@ -8,7 +8,7 @@ import { codedText } from "./sourcesText";
 import type {
   AutomaticModel, BriefHistoryOnly, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
-  TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
+  TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind, CloneWorkspaceInput, CloneSelection, WorkspaceContents,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest, SpeakersInfo,
@@ -115,6 +115,11 @@ export async function getAudioLevel(): Promise<string> {
 
 export async function testAudioDevice(deviceId: string): Promise<boolean> {
   return invoke("test_audio_device", { deviceId });
+}
+
+/** Check the selected AI in the background when a meeting starts (also loads a local model). `skipped`: no AI set up. */
+export async function checkMeetingAi(): Promise<"ready" | "skipped"> {
+  return invoke("check_meeting_ai");
 }
 
 export async function startAudioTest(
@@ -1249,12 +1254,26 @@ export async function endDetectedMeetingNow(): Promise<void> {
 }
 
 /**
- * The screen under the mouse pointer as a PNG (at most 1568 px on the long
- * edge). Held in memory only: nothing is saved. Rejects with a sentence to show
- * (asked outside the overlay or a meeting, black or protected screen, capture failure).
+ * Opens the area picker on every monitor and resolves with the PNG of the area
+ * the user drags (at most 1568 px on the long edge), or `null` when they cancel
+ * (Esc, right click, no answer in 60 s) or the meeting ends. Held in memory only:
+ * nothing is saved. Rejects with a sentence to show (asked outside the overlay
+ * or a meeting, black or protected screen, capture failure). `pickerHint` is the
+ * picker's one line of instructions, in the user's language.
  */
-export async function captureScreenUnderCursor(): Promise<ArrayBuffer> {
-  return invoke<ArrayBuffer>("capture_screen_under_cursor");
+export async function captureScreenUnderCursor(pickerHint: string): Promise<ArrayBuffer | null> {
+  const png = await invoke<ArrayBuffer>("capture_screen_under_cursor", { pickerHint });
+  return png.byteLength > 0 ? png : null;
+}
+
+/** Same picker, then the text in the area it returns (read on this PC); `null` when the user cancels. */
+export async function readScreenText(pickerHint: string): Promise<string | null> {
+  return invoke<string | null>("read_screen_text", { pickerHint });
+}
+
+/** Closes the area picker if one is open (the Ask box closed, the meeting ended). Nothing is captured. */
+export async function cancelScreenPicker(): Promise<void> {
+  return invoke("screen_picker_cancel");
 }
 
 export async function getStealthSupport(): Promise<StealthSupport> {
@@ -1637,9 +1656,17 @@ export async function createWorkspace(input: WorkspaceInput): Promise<WorkspaceD
 export async function updateWorkspace(id: string, patch: WorkspacePatch): Promise<WorkspaceDetail> {
   return invoke<WorkspaceDetail>("update_workspace", { id, patch });
 }
-/** Copies name, look, instructions, library memberships and talking points; not meetings, chats, memory or secrets. */
-export async function cloneWorkspace(id: string, name: string): Promise<WorkspaceDetail> {
-  return invoke<WorkspaceDetail>("clone_workspace", { id, name });
+/**
+ * Starts a workspace from another one: the form's values for the new workspace, and only what `selection` names
+ * from the source (library items linked, talking points, saved memory and vocabulary copied). Meetings, chats,
+ * borrowing and "make default" never come along. One transaction.
+ */
+export async function cloneWorkspace(sourceId: string, input: CloneWorkspaceInput, selection: CloneSelection): Promise<WorkspaceDetail> {
+  return invoke<WorkspaceDetail>("clone_workspace", { sourceId, input, selection });
+}
+/** What a workspace holds that a new one can start with (saved memory only). */
+export async function getWorkspaceContents(id: string): Promise<WorkspaceContents> {
+  return invoke<WorkspaceContents>("get_workspace_contents", { id });
 }
 export async function archiveWorkspace(id: string, archived: boolean): Promise<void> {
   return invoke("archive_workspace", { id, archived });

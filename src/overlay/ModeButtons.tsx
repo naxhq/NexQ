@@ -1,4 +1,5 @@
 import { Tooltip } from "../ui/Tooltip";
+import { IconButton } from "../ui";
 import { useT } from "../i18n";
 import { actionDisplayName } from "../lib/actionNames";
 import { ActionTip } from "./ActionTip";
@@ -7,11 +8,14 @@ import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { cancelGeneration } from "../lib/ipc";
+import { cancelGeneration, cancelScreenPicker, readScreenText } from "../lib/ipc";
+import { backendTextNow } from "../lib/backendMessage";
+import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
-import { SCREENSHOT_EVENT, takePendingScreenshots } from "../lib/screenCapture";
+import { SCREENSHOT_EVENT, captureScreenIntoAsk, screenPickerHint, takePendingScreenshots } from "../lib/screenCapture";
+import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
 import { showToast } from "../stores/toastStore";
@@ -31,8 +35,12 @@ import {
   HelpCircle,
   Wand2,
   Send,
+  Camera,
+  ScanText,
   X,
 } from "lucide-react";
+
+const MAX_ASK_LENGTH = 2000;
 
 // Icon mapping for built-in modes
 export const MODE_ICONS: Record<string, typeof Sparkles> = {
@@ -155,7 +163,7 @@ export function ModeButtons() {
   // The capture shortcut: open the Ask box with the screenshot attached, the
   // same way a paste would, and put the cursor in it (also when it was already
   // open). Also takes one that arrived before this mounted.
-  const askInputRef = useRef<HTMLInputElement>(null);
+  const askInputRef = useRef<HTMLTextAreaElement>(null);
   const [focusAsk, setFocusAsk] = useState(0);
   const wantsFocus = useRef(false);
   // The user's own answer is running: the Ask box stays hidden until it ends.
@@ -185,6 +193,48 @@ export function ModeButtons() {
       wantsFocus.current = false;
     }
   }, [focusAsk, locked, askInputVisible]);
+
+  const screenRead = useRef<symbol | null>(null);
+  const [readingScreen, setReadingScreen] = useState(false);
+  useEffect(() => {
+    // The Ask box closed or the meeting changed under a pick that is still open: close the picker too.
+    if (screenRead.current) void cancelScreenPicker().catch(() => {});
+    screenRead.current = null;
+    setReadingScreen(false);
+  }, [askInputVisible, locked, meetingId]);
+
+  // The draft as last drawn: the recognized text is joined to it when OCR ends, not when it started.
+  const draftRef = useRef(askInputText);
+  draftRef.current = askInputText;
+  const captureKey = useShortcutLabel("capture");
+  // Why a screenshot can't be taken now (null when it can): the same words as a refused paste.
+  const screenshotRefusal = canAttachImage ? null : imageRefusal(useConfigStore.getState());
+
+  const addScreenText = async () => {
+    if (screenRead.current || !meetingId) return;
+    const request = Symbol();
+    screenRead.current = request;
+    setReadingScreen(true);
+    const stillCurrent = () =>
+      screenRead.current === request && useMeetingStore.getState().activeMeeting?.id === meetingId;
+    try {
+      const text = await readScreenText(screenPickerHint());
+      // null: cancelled in the picker, the draft stays as it is.
+      if (text && stillCurrent()) {
+        const joined = [draftRef.current, text].filter(Boolean).join("\n\n");
+        setAskInputText(joined.slice(0, MAX_ASK_LENGTH));
+        if (joined.length > MAX_ASK_LENGTH) showToast(t("modeButtons.screenTextTrimmed"), "info");
+        askInputRef.current?.focus();
+      }
+    } catch (error) {
+      if (stillCurrent()) showToast(backendTextNow(error, t("modeButtons.screenTextFailed")), "error");
+    } finally {
+      if (stillCurrent()) {
+        screenRead.current = null;
+        setReadingScreen(false);
+      }
+    }
+  };
 
   const handleAskSubmit = useCallback(() => {
     if (locked) return;
@@ -265,24 +315,60 @@ export function ModeButtons() {
           }}
         >
           <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} note={askImageNote} />
-          <div className="flex items-center gap-1.5">
-          <input
+          {/* Wraps in a narrow panel: the buttons drop under the box instead of squeezing it to a few letters. */}
+          <div className="flex flex-wrap items-center gap-1.5">
+          <textarea
             ref={askInputRef}
-            type="text"
             value={askInputText}
             onChange={(e) => setAskInputText(e.target.value)}
             onPaste={onAskPaste}
             onKeyDown={(e) => {
               e.stopPropagation();
-              if (e.key === "Enter") { e.preventDefault(); handleAskSubmit(); }
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleAskSubmit(); }
               if (e.key === "Escape") { e.preventDefault(); setAskInputVisible(false); }
             }}
             placeholder={askPlaceholder(canAttachImage)}
             aria-label={t("modeButtons.ask")}
             autoFocus
-            maxLength={2000}
-            className="flex-1 min-w-0 bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
+            rows={askInputText.includes("\n") ? 3 : 1}
+            maxLength={MAX_ASK_LENGTH}
+            className="flex-1 min-w-[9rem] resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {meetingId && screenCaptureSupported() && (
+            <Tooltip
+              content={
+                screenshotRefusal ? (
+                  <ActionTip name={t("modeButtons.screenshot")} help={screenshotRefusal} />
+                ) : (
+                  <ActionTip name={t("modeButtons.screenshot")} shortcut={captureKey} help={t("modeButtons.screenshotHelp")} />
+                )
+              }
+            >
+              {/* aria-disabled, not disabled: a disabled button gets no hover, and the reason is the point. */}
+              <IconButton
+                onClick={() => (screenshotRefusal ? showToast(screenshotRefusal, "warning") : void captureScreenIntoAsk())}
+                aria-disabled={screenshotRefusal ? true : undefined}
+                aria-label={t("modeButtons.screenshot")}
+                className={screenshotRefusal ? "cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground" : undefined}
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
+          )}
+          {meetingId && screenCaptureSupported() && (
+            <Tooltip content={<ActionTip name={t("modeButtons.readScreenText")} help={t("modeButtons.readScreenTextHelp")} />}>
+              <IconButton
+                onClick={() => void addScreenText()}
+                disabled={readingScreen || askInputText.length >= MAX_ASK_LENGTH}
+                aria-label={t("modeButtons.readScreenText")}
+              >
+                {readingScreen
+                  ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  : <ScanText className="h-4 w-4" aria-hidden="true" />}
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip content={<ActionTip name={t("modeButtons.send")} shortcut="Enter" help={t("modeButtons.help.send")} />}>
             <button
               onClick={handleAskSubmit}
@@ -302,6 +388,7 @@ export function ModeButtons() {
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
           </Tooltip>
+          </div>
           </div>
         </div>
       )}

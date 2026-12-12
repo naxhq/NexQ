@@ -49,6 +49,7 @@ hyper-util = { version = "0.1", default-features = false, features = ["client-pr
 tokio-socks = "0.5"
 base64 = "0.22"
 unicode-normalization = "0.1"
+quick-xml = "0.42"
 whisper-rs = "0.16"
 sha2 = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate"] }
@@ -112,8 +113,12 @@ windows = { version = "0.101", features = [
     "Win32_System_Variant",
     "Win32_System_LibraryLoader",
     # Screen capture for the Ask shortcut (GDI BitBlt, monitors, per-monitor DPI)
+    "Media_Ocr",
+    "Graphics_Imaging",
     "Win32_Graphics_Gdi",
     "Win32_UI_HiDpi",
+    # DwmFlush: let the compositor apply a window's capture exclusion before a grab
+    "Win32_Graphics_Dwm",
     # Job object: a Check's diagnose run is killed with every process it started
     "Win32_System_JobObjects",
     "Win32_Security",

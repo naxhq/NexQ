@@ -38,6 +38,13 @@
     "avg": "Ø",
     "avgResponse": "Ø Antwortzeit",
     "firstWord": "Erstes Wort",
+    "p95Short": "p95 {{value}}",
+    "breakdownAvg": "Durchschnitt {{avg}} · P95 {{p95}}",
+    "breakdownFirst": "Durchschnitt {{avg}} · P50 {{p50}} · P95 {{p95}}",
+    "fromCalls_one": "Aus {{count}} Aufruf",
+    "fromCalls_other": "Aus {{count}} Aufrufen",
+    "p95Explain": "P95: 95 % der Aufrufe waren so schnell oder schneller.",
+    "p95ExplainSmall": "Bei weniger als 20 Aufrufen ist P95 der langsamste Aufruf.",
     "tokens": "Tokens",
     "errors": "Fehler"
   },

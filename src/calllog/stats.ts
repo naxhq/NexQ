@@ -60,6 +60,11 @@ export interface CallLogStats {
   avgLatencyMs: number | null;
   /** Average time to the first words of completed entries (ms). */
   avgFirstTokenMs: number | null;
+  firstTokenP50Ms: number | null;
+  firstTokenP95Ms: number | null;
+  firstTokenSampleCount: number;
+  responseP95Ms: number | null;
+  responseSampleCount: number;
   totalTokens: number;
   errorCount: number;
 }
@@ -68,14 +73,27 @@ function average(values: number[]): number | null {
   return values.length > 0 ? values.reduce((s, v) => s + v, 0) / values.length : null;
 }
 
+function percentile(sorted: number[], quantile: number): number | null {
+  return sorted[Math.ceil(sorted.length * quantile) - 1] ?? null;
+}
+
 export function callLogStats(entries: LogEntry[]): CallLogStats {
   const completed = entries.filter((e) => e.status === "complete");
+  const latency = completed.map((e) => e.latencyMs).filter((value): value is number => value != null);
+  const firstToken = completed.map(entryFirstTokenMs).filter((value): value is number => value != null);
+  const avgLatencyMs = average(latency);
+  const avgFirstTokenMs = average(firstToken);
+  latency.sort((a, b) => a - b);
+  firstToken.sort((a, b) => a - b);
   return {
     total: entries.length,
-    avgLatencyMs: average(completed.filter((e) => e.latencyMs != null).map((e) => e.latencyMs as number)),
-    avgFirstTokenMs: average(
-      completed.map(entryFirstTokenMs).filter((v): v is number => v != null)
-    ),
+    avgLatencyMs,
+    avgFirstTokenMs,
+    firstTokenP50Ms: percentile(firstToken, 0.5),
+    firstTokenP95Ms: percentile(firstToken, 0.95),
+    firstTokenSampleCount: firstToken.length,
+    responseP95Ms: percentile(latency, 0.95),
+    responseSampleCount: latency.length,
     totalTokens: completed.reduce((s, e) => s + entryTokens(e), 0),
     errorCount: entries.filter((e) => e.status === "error").length,
   };

@@ -620,7 +620,7 @@ interface ConfigState {
    */
   appShortcuts: AppShortcuts;
   assistShortcut: string;
-  /** Global shortcut that captures the screen under the pointer into Ask. */
+  /** Global shortcut that opens the area picker and attaches the area to Ask. */
   captureShortcut: string;
   /** Offer to start NexQ when Zoom, Teams, Meet… start a call. */
   meetingDetection: MeetingDetectionConfig;

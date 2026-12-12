@@ -38,6 +38,12 @@
     "avg": "平均",
     "avgResponse": "平均响应",
     "firstWord": "首字",
+    "p95Short": "p95 {{value}}",
+    "breakdownAvg": "平均 {{avg}} · P95 {{p95}}",
+    "breakdownFirst": "平均 {{avg}} · P50 {{p50}} · P95 {{p95}}",
+    "fromCalls_other": "来自 {{count}} 次调用",
+    "p95Explain": "P95：95% 的调用不慢于此值。",
+    "p95ExplainSmall": "调用少于 20 次时，P95 即最慢的一次调用。",
     "tokens": "Token",
     "errors": "错误"
   },

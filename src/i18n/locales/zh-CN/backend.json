@@ -15,6 +15,9 @@
     "groqKeyMissing": "请先输入你的 Groq API 密钥。",
     "invalidResponse": "AI 提供商返回了 NexQ 无法读取的回答：{{reason}}",
     "listModelsFailed": "无法加载模型列表：{{reason}}",
+    "localServerDown": "{{provider}} 未运行或已停止响应。",
+    "meetingCheckNoAnswer": "AI 没有回应测试请求。",
+    "meetingCheckSlow": "AI 响应超时。",
     "noActiveModel": "没有选择 AI 模型。请在“设置”的“LLM 提供商”选项卡中选择。",
     "noActiveProvider": "没有可用的 AI 提供商：{{reason}}",
     "noProviderKeySaved": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“LLM 提供商”选项卡中添加。",
@@ -325,7 +328,10 @@
     "unsupportedType": "NexQ 无法读取 .{{extension}} 文件。它能读取 .pdf、.txt、.md 和 .docx。",
     "wordTooBig": "这个 Word 文件解压后的数据量太大，NexQ 无法读取。",
     "wordTooComplex": "这个 Word 文件太复杂，NexQ 无法读取。",
-    "wordUnreadable": "NexQ 无法读取这个 Word 文件：{{reason}}"
+    "wordUnreadable": "NexQ 无法读取这个 Word 文件：{{reason}}",
+    "excelUnreadable": "NexQ 无法读取此工作簿：{{reason}}",
+    "excelTooLarge": "此工作簿超出了提取限制。",
+    "excelEmpty": "此工作簿没有可读取的单元格值。"
   },
   "live": {
     "answerUnreadableBrief": "无法把模型的回答用作简报。",
@@ -589,7 +595,9 @@
     "captureFailed": "NexQ 无法截取屏幕。",
     "meetingOnly": "只有在会议期间才能截取屏幕。",
     "overlayOnly": "只有从会议悬浮窗才能截取屏幕。",
-    "windowsOnly": "目前只有在 Windows 上才能截取屏幕。"
+    "windowsOnly": "目前只有在 Windows 上才能截取屏幕。",
+    "ocrFailed": "NexQ 无法读取屏幕上的文字：{{reason}}",
+    "noText": "未在屏幕上找到可读文字。"
   },
   "settings": {
     "storeOpenFailed": "无法打开设置文件：{{reason}}"

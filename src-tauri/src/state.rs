@@ -150,6 +150,8 @@ pub struct AppState {
     pub material_warned: Mutex<std::collections::HashSet<String>>,
     /// Downloaded update waiting to be installed (on Restart or on quit).
     pub pending_update: Arc<Mutex<Option<PendingUpdate>>>,
+    /// The open screen area picker (frames, hint, answer channel); see `screen_picker_commands`.
+    pub screen_picker: crate::commands::screen_picker_commands::PickerSlot,
     /// True while `download_update` is running; prevents parallel downloads.
     pub update_downloading: Arc<AtomicBool>,
     /// True between `start_meeting` and `end_meeting`. Updates never install
@@ -261,6 +263,7 @@ impl AppState {
             app_handle: std::sync::OnceLock::new(),
             material_warned: Mutex::new(std::collections::HashSet::new()),
             pending_update: Arc::new(Mutex::new(None)),
+            screen_picker: crate::commands::screen_picker_commands::PickerSlot::new(),
             update_downloading: Arc::new(AtomicBool::new(false)),
             idle_unload: Arc::new(crate::idle_unload::IdleUnloadManager::new(
                 Arc::new(crate::idle_unload::SystemClock::new()),

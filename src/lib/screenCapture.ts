@@ -1,5 +1,5 @@
-// The screen-capture shortcut: grab the screen under the mouse pointer and hand
-// it to the Ask box as an attachment. The picture stays in memory (a `File` that
+// The screen-capture shortcut: pick an area of the screen and hand it to the Ask
+// box as an attachment. The picture stays in memory (a `File` that
 // is attached or dropped); nothing is saved or logged.
 
 import { captureScreenUnderCursor } from "./ipc";
@@ -22,6 +22,9 @@ export const SCREENSHOT_EVENT = "nexq:screenshot-captured";
 export const PENDING_SCREENSHOT_MS = 30_000;
 
 export const screenshotNotAttached = (): string => i18n.t("app:screenshot.notAttached");
+
+/** The one line the area picker shows (its window has no app around it, so the text is handed over). */
+export const screenPickerHint = (): string => i18n.t("app:screenshot.pickerHint");
 
 const pending: Array<{ file: File; at: number; timer: ReturnType<typeof setTimeout> }> = [];
 
@@ -97,12 +100,14 @@ export function captureErrorText(error: unknown): string {
 let capturing = false;
 
 /**
- * The capture shortcut: screenshot of the screen under the pointer, attached
- * to the Ask box (never sent). Every press runs the Ctrl+B show path (show,
- * unminimize, focus), also when the overlay is already visible, so the
- * cursor ends up in the Ask box, and a failure is seen. The overlay is shown
- * after the capture, so NexQ is only in the picture when it was already on
- * screen (and not hidden from screen share). Failures show a toast.
+ * The capture shortcut: the area picker opens on every monitor, and the area
+ * the user drags is attached to the Ask box as a screenshot (never sent; Enter
+ * takes the whole screen under the pointer). A cancelled pick does nothing.
+ * Otherwise every press runs the Ctrl+B show path (show, unminimize, focus),
+ * also when the overlay is already visible, so the cursor ends up in the Ask
+ * box, and a failure is seen. The overlay is shown after the capture, so NexQ
+ * is only in the picture when it was already on screen (and not hidden from
+ * screen share). Failures show a toast.
  */
 export async function captureScreenIntoAsk(): Promise<void> {
   if (capturing) return;
@@ -116,9 +121,9 @@ export async function captureScreenIntoAsk(): Promise<void> {
     !canAttachImages(useConfigStore.getState());
   capturing = true;
   try {
-    let png: ArrayBuffer;
+    let png: ArrayBuffer | null;
     try {
-      png = await captureScreenUnderCursor();
+      png = await captureScreenUnderCursor(screenPickerHint());
     } catch (error) {
       if (stale()) return;
       // The toast shows in the overlay: bring it back first.
@@ -126,7 +131,8 @@ export async function captureScreenIntoAsk(): Promise<void> {
       if (!stale()) showToast(captureErrorText(error), "error");
       return;
     }
-    if (stale()) return;
+    // Cancelled in the picker: nothing to attach, nothing to say.
+    if (stale() || !png) return;
     const file = new File([png], "screen.png", { type: "image/png" });
     await showMeetingOverlay().catch(() => {});
     if (stale()) return;

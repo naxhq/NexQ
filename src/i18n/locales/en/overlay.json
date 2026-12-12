@@ -235,7 +235,13 @@
       "stop": "Click again to stop this answer.",
       "send": "Sends your question, and any attached screenshots, to the AI. Press Enter to send.",
       "close": "Closes the question box without sending. Press Esc."
-    }
+    },
+    "readScreenText": "Read screen text",
+    "screenTextFailed": "NexQ couldn't read text from the screen.",
+    "readScreenTextHelp": "Pick an area of the screen and read its text once. Review the recognized text before sending.",
+    "screenshot": "Take screenshot",
+    "screenshotHelp": "Pick an area of the screen and attach it to your question as a screenshot. NexQ's own windows are left out.",
+    "screenTextTrimmed": "Screen text was trimmed to fit the question box."
   },
   "focusTooltip": {
     "split": "Focus AI panel",

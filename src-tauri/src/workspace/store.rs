@@ -324,34 +324,78 @@ fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Re
     get_workspace(conn, id)
 }
 
-/// A copy with the same name look, instructions, settings, library items and
-/// talking points; not the meetings, chats, memory or secrets.
-pub fn clone_workspace(conn: &Connection, id: &str, name: &str, new_id: Option<String>) -> Result<Workspace, UserError> {
-    let source = get_workspace(conn, id)?;
+/// Starts a workspace from another one: the form's values for the new workspace and
+/// only what `selection` names from the source (library items linked, not duplicated;
+/// talking points, saved memory and the vocabulary as new rows). Meetings, chats,
+/// borrowing and "make default" never come along. One transaction: a failure leaves
+/// nothing behind. Ids the source no longer holds are skipped; a missing source is an error.
+pub fn clone_workspace(conn: &Connection, source_id: &str, input: CloneInput, selection: &CloneSelection) -> Result<Workspace, UserError> {
     let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
-    let copy = create_workspace(
-        &tx,
-        CreateWorkspaceInput {
-            id: new_id,
-            name: name.to_string(),
-            icon: source.icon.clone(),
-            color: source.color.clone(),
-            description: source.description.clone(),
-            instructions: source.instructions.clone(),
-            include_general: source.include_general,
-            keep_separate: source.keep_separate,
-            default_scenario: source.default_scenario.clone(),
-        },
-    )?;
-    tx.execute(
-        "INSERT INTO workspace_items (workspace_id, kind, ref_id, label, pinned, added_at)
-         SELECT ?2, kind, ref_id, label, pinned, ?3 FROM workspace_items WHERE workspace_id = ?1",
-        params![id, copy.id, now_ms()],
-    )
-    .map_err(UserError::db_write)?;
-    super::talking_points::copy_all(&tx, id, &copy.id)?;
+    // Read inside the transaction: the source cannot change between the check and the copy.
+    get_workspace(&tx, source_id)?;
+    let CloneInput { base, suggest_memory, brief_enabled } = input;
+    let copy = create_workspace(&tx, base)?;
+    if suggest_memory.is_some() || brief_enabled.is_some() {
+        tx.execute(
+            "UPDATE workspaces SET suggest_memory = COALESCE(?2, suggest_memory), brief_default = COALESCE(?3, brief_default) WHERE id = ?1",
+            params![copy.id, suggest_memory, brief_enabled],
+        )
+        .map_err(UserError::db_write)?;
+    }
+    let wanted: std::collections::HashSet<(ItemKind, &str)> = selection.library.iter().map(|r| (r.kind, r.ref_id.as_str())).collect();
+    let now = now_ms();
+    // In the source's order, one millisecond apart, so the copy lists them the same way.
+    for (offset, item) in list_items(&tx, source_id)?.into_iter().filter(|i| wanted.contains(&(i.kind, i.ref_id.as_str()))).enumerate() {
+        tx.execute(
+            "INSERT OR IGNORE INTO workspace_items (workspace_id, kind, ref_id, label, pinned, added_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![copy.id, item.kind.as_str(), item.ref_id, item.label, item.pinned, now + offset as i64],
+        )
+        .map_err(UserError::db_write)?;
+    }
+    super::talking_points::copy_selected(&tx, source_id, &copy.id, &selection.talking_point_ids)?;
+    super::memory::copy_saved(&tx, source_id, &copy.id, &selection.memory_ids)?;
+    if selection.vocabulary {
+        crate::vocabulary::copy_list(&tx, source_id, &copy.id)?;
+    }
     tx.commit().map_err(UserError::db_write)?;
-    Ok(copy)
+    get_workspace(conn, &copy.id)
+}
+
+/// What a selection that takes everything the source holds names (tests, and the
+/// old "clone" behaviour: items, points, saved memory and vocabulary).
+#[cfg(test)]
+pub fn everything_of(conn: &Connection, source_id: &str) -> CloneSelection {
+    let items = list_items(conn, source_id).unwrap_or_default();
+    CloneSelection {
+        library: items.into_iter().map(|i| ItemRef { kind: i.kind, ref_id: i.ref_id }).collect(),
+        talking_point_ids: super::talking_points::list_talking_points(conn, source_id).unwrap_or_default().into_iter().map(|p| p.id).collect(),
+        memory_ids: super::memory::list_saved(conn, source_id).unwrap_or_default().into_iter().map(|m| m.id).collect(),
+        vocabulary: true,
+    }
+}
+
+const POINT_TEXT_CHARS: usize = 200;
+
+/// What a workspace holds that a new one can start with (for the "Bring over" list).
+pub fn contents(conn: &Connection, id: &str, library: &super::library::LibrarySnapshot) -> Result<WorkspaceContents, UserError> {
+    get_workspace(conn, id)?;
+    let rows = list_items(conn, id)?;
+    let library = super::library::resolve_items(id, &rows, library)
+        .into_iter()
+        .map(|i| ContentsItem { kind: i.kind, ref_id: i.ref_id, name: i.name, detail: i.detail, label: i.label })
+        .collect();
+    let talking_points = super::talking_points::list_talking_points(conn, id)?
+        .into_iter()
+        .map(|p| {
+            let source = if p.title.trim().is_empty() { p.plain_text.lines().find(|l| !l.trim().is_empty()).unwrap_or("") } else { p.title.as_str() };
+            ContentsPoint { id: p.id, text: source.trim().chars().take(POINT_TEXT_CHARS).collect() }
+        })
+        .collect();
+    let memory = super::memory::list_saved(conn, id)?
+        .into_iter()
+        .map(|m| ContentsMemory { id: m.id, kind: m.kind, title: m.title, text: m.text })
+        .collect();
+    Ok(WorkspaceContents { library, talking_points, memory, vocabulary_count: crate::vocabulary::count(conn, id) })
 }
 
 /// Archives or restores a workspace. General and the default one stay.
@@ -686,8 +730,9 @@ mod tests {
             assert!(create_workspace(&conn, CreateWorkspaceInput { id: Some(bad.clone()), ..input("X") }).is_err(), "{bad}");
         }
         let copy_id = uuid::Uuid::new_v4().to_string();
-        assert_eq!(clone_workspace(&conn, &id, "Copy", Some(copy_id.clone())).unwrap().id, copy_id);
-        assert!(clone_workspace(&conn, &id, "Again", Some(copy_id)).is_err());
+        let take = |name: &str, id: Option<String>| CloneInput { base: CreateWorkspaceInput { id, ..input(name) }, ..Default::default() };
+        assert_eq!(clone_workspace(&conn, &id, take("Copy", Some(copy_id.clone())), &CloneSelection::default()).unwrap().id, copy_id);
+        assert!(clone_workspace(&conn, &id, take("Again", Some(copy_id)), &CloneSelection::default()).is_err());
         assert_ne!(create_workspace(&conn, input("Generated")).unwrap().id, id);
     }
 
@@ -750,7 +795,14 @@ mod tests {
             params![a.id],
         )
         .unwrap();
-        let copy = clone_workspace(&conn, &a.id, "A copy", None).unwrap();
+        let all = everything_of(&conn, &a.id);
+        let copy = clone_workspace(
+            &conn,
+            &a.id,
+            CloneInput { base: CreateWorkspaceInput { instructions: "be brief".into(), color: Some("#123456".into()), ..input("A copy") }, ..Default::default() },
+            &all,
+        )
+        .unwrap();
         assert_eq!(copy.instructions, "be brief");
         assert_eq!(copy.color.as_deref(), Some("#123456"));
         let summary = get_summary(&conn, &copy.id).unwrap();
@@ -758,7 +810,9 @@ mod tests {
         assert_eq!(summary.meeting_count, 0);
         assert_eq!(list_talking_points_count(&conn, &copy.id), 1);
         let memory: i64 = conn.query_row("SELECT COUNT(*) FROM workspace_memory WHERE workspace_id = ?1", params![copy.id], |r| r.get(0)).unwrap();
-        assert_eq!(memory, 0);
+        assert_eq!(memory, 1, "a saved entry comes with an everything selection; it is a new row");
+        let meetings: i64 = conn.query_row("SELECT COUNT(*) FROM meetings WHERE workspace_id = ?1", params![copy.id], |r| r.get(0)).unwrap();
+        assert_eq!(meetings, 0);
     }
 
     #[test]
@@ -808,5 +862,231 @@ mod tests {
         add_item(&conn, "general", ItemKind::Document, "d", None).unwrap();
         remove_memberships(&conn, ItemKind::Document, "d").unwrap();
         assert!(memberships(&conn).unwrap().is_empty());
+    }
+
+    // ── Starting a workspace from another one ───────────────────────────────
+
+    fn start(name: &str) -> CloneInput {
+        CloneInput { base: input(name), ..Default::default() }
+    }
+
+    fn mem(conn: &Connection, id: &str, ws: &str, status: &str, title: &str) {
+        conn.execute(
+            "INSERT INTO workspace_memory (id, workspace_id, kind, title, text, source_meeting, source_ms, status, created_at, updated_at)
+             VALUES (?1, ?2, 'fact', ?3, 'body', 'some-meeting', 5, ?4, 10, 20)",
+            params![id, ws, title, status],
+        )
+        .unwrap();
+    }
+
+    fn point(conn: &Connection, id: &str, ws: &str, title: &str) {
+        conn.execute(
+            "INSERT INTO talking_points (id, workspace_id, title, plain_text, created_at, updated_at) VALUES (?1, ?2, ?3, 'text', 0, 0)",
+            params![id, ws, title],
+        )
+        .unwrap();
+    }
+
+    fn terms(conn: &Connection, scope: &str) -> Vec<String> {
+        crate::vocabulary::list(conn, Some(scope))
+    }
+
+    fn count(conn: &Connection, sql: &str, ws: &str) -> i64 {
+        conn.query_row(sql, params![ws], |r| r.get(0)).unwrap()
+    }
+
+    /// A source with two documents, a folder, two points, a saved, a suggested and a dismissed memory entry and terms.
+    fn rich_source(conn: &Connection) -> String {
+        let a = new_ws(conn, "Source", false, false);
+        for (kind, id) in [("document", "d1"), ("document", "d2"), ("folder", "f1")] {
+            file(conn, &a, kind, id);
+        }
+        conn.execute("UPDATE workspace_items SET label = 'Nice', pinned = 1 WHERE workspace_id = ?1 AND ref_id = 'd2'", params![a]).unwrap();
+        point(conn, "p1", &a, "First");
+        point(conn, "p2", &a, "Second");
+        mem(conn, "m1", &a, "saved", "One");
+        mem(conn, "m2", &a, "saved", "Two");
+        mem(conn, "ms", &a, "suggested", "Maybe");
+        mem(conn, "md", &a, "dismissed", "No");
+        crate::vocabulary::replace(conn, Some(&a), &["Acme".to_string(), "Zed".to_string()]).unwrap();
+        a
+    }
+
+    fn items_of(conn: &Connection, ws: &str) -> Vec<String> {
+        list_items(conn, ws).unwrap().into_iter().map(|i| i.ref_id).collect()
+    }
+
+    #[test]
+    fn a_selection_copies_exactly_what_it_names_and_nothing_else() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let pick = CloneSelection {
+            library: vec![ItemRef { kind: ItemKind::Document, ref_id: "d2".into() }, ItemRef { kind: ItemKind::Folder, ref_id: "f1".into() }],
+            talking_point_ids: vec!["p2".into()],
+            memory_ids: vec!["m1".into()],
+            vocabulary: false,
+        };
+        let copy = clone_workspace(&conn, &a, start("Copy"), &pick).unwrap();
+        let mut items = items_of(&conn, &copy.id);
+        items.sort();
+        assert_eq!(items, ["d2", "f1"], "d1 was not picked");
+        let d2 = list_items(&conn, &copy.id).unwrap().into_iter().find(|i| i.ref_id == "d2").unwrap();
+        assert_eq!((d2.label.as_deref(), d2.pinned), (Some("Nice"), true), "label and pin come along");
+        let titles: Vec<String> = crate::workspace::talking_points::list_talking_points(&conn, &copy.id).unwrap().into_iter().map(|p| p.title).collect();
+        assert_eq!(titles, ["Second"]);
+        let kept: Vec<String> = crate::workspace::memory::list_memory(&conn, &copy.id).unwrap().into_iter().map(|m| m.title).collect();
+        assert_eq!(kept, ["One"]);
+        assert!(terms(&conn, &copy.id).is_empty(), "vocabulary was not picked");
+        // The source is untouched.
+        assert_eq!(items_of(&conn, &a).len(), 3);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM workspace_memory WHERE workspace_id = ?1", &a), 4);
+    }
+
+    #[test]
+    fn an_empty_selection_copies_only_the_settings() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let copy = clone_workspace(&conn, &a, start("Bare"), &CloneSelection::default()).unwrap();
+        assert!(items_of(&conn, &copy.id).is_empty());
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM talking_points WHERE workspace_id = ?1", &copy.id), 0);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM workspace_memory WHERE workspace_id = ?1", &copy.id), 0);
+        assert!(terms(&conn, &copy.id).is_empty());
+    }
+
+    #[test]
+    fn only_saved_memory_is_ever_copied_even_when_its_id_is_passed() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let all_ids = CloneSelection { memory_ids: ["m1", "m2", "ms", "md"].map(String::from).to_vec(), ..Default::default() };
+        let copy = clone_workspace(&conn, &a, start("Copy"), &all_ids).unwrap();
+        let mut got: Vec<(String, String, Option<String>)> = conn
+            .prepare("SELECT title, status, source_meeting FROM workspace_memory WHERE workspace_id = ?1 ORDER BY title")
+            .unwrap()
+            .query_map(params![copy.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        got.sort();
+        assert_eq!(got, [("One".into(), "saved".into(), None), ("Two".into(), "saved".into(), None)], "no suggested or dismissed entry, no source meeting");
+        let ids: Vec<String> = conn.prepare("SELECT id FROM workspace_memory WHERE workspace_id = ?1").unwrap().query_map(params![copy.id], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert!(!ids.contains(&"m1".to_string()), "copies are new rows");
+    }
+
+    #[test]
+    fn vocabulary_is_copied_as_new_rows_with_the_new_scope_and_the_source_keeps_its_own() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let copy = clone_workspace(&conn, &a, start("Copy"), &CloneSelection { vocabulary: true, ..Default::default() }).unwrap();
+        assert_eq!(terms(&conn, &copy.id), ["Acme", "Zed"]);
+        assert_eq!(terms(&conn, &a), ["Acme", "Zed"]);
+        crate::vocabulary::replace(&conn, Some(&copy.id), &["Only here".to_string()]).unwrap();
+        assert_eq!(terms(&conn, &a), ["Acme", "Zed"], "independent afterwards");
+        assert_eq!(crate::vocabulary::count(&conn, &a), 2);
+    }
+
+    #[test]
+    fn ids_the_source_no_longer_holds_are_skipped_without_an_error() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let pick = CloneSelection {
+            library: vec![ItemRef { kind: ItemKind::Document, ref_id: "gone".into() }, ItemRef { kind: ItemKind::Server, ref_id: "d1".into() }, ItemRef { kind: ItemKind::Document, ref_id: "d1".into() }],
+            talking_point_ids: vec!["nope".into(), "p1".into()],
+            memory_ids: vec!["nope".into(), "m2".into()],
+            vocabulary: false,
+        };
+        let copy = clone_workspace(&conn, &a, start("Copy"), &pick).unwrap();
+        assert_eq!(items_of(&conn, &copy.id), ["d1"], "a document id is not a server id");
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM talking_points WHERE workspace_id = ?1", &copy.id), 1);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM workspace_memory WHERE workspace_id = ?1", &copy.id), 1);
+    }
+
+    #[test]
+    fn a_missing_source_is_a_clear_error_and_creates_nothing() {
+        let conn = memory_db();
+        let before = list_summaries(&conn).unwrap().len();
+        let err = clone_workspace(&conn, "nope", start("Copy"), &CloneSelection::default()).unwrap_err();
+        assert!(err.message.contains("no longer exists"), "{err}");
+        assert_eq!(list_summaries(&conn).unwrap().len(), before);
+    }
+
+    #[test]
+    fn the_form_values_and_hidden_settings_are_what_the_copy_gets_and_make_default_never_copies() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        set_default_workspace(&conn, &a).unwrap();
+        update_workspace(&conn, &a, WorkspacePatch { suggest_memory: Some(true), brief_enabled: Some(true), ..Default::default() }).unwrap();
+        let from_form = CloneInput {
+            base: CreateWorkspaceInput { name: "  Edited  ".into(), color: Some("#abcdef".into()), description: "why".into(), include_general: true, ..Default::default() },
+            suggest_memory: Some(true),
+            brief_enabled: Some(true),
+        };
+        let copy = clone_workspace(&conn, &a, from_form, &CloneSelection::default()).unwrap();
+        assert_eq!((copy.name.as_str(), copy.color.as_deref(), copy.description.as_str()), ("Edited", Some("#abcdef"), "why"));
+        assert!(copy.include_general && copy.suggest_memory && copy.brief_default);
+        assert!(!copy.is_default && !copy.pinned);
+        // Left out of the form, the hidden settings are the new workspace's own defaults.
+        let plain = clone_workspace(&conn, &a, start("Plain"), &CloneSelection::default()).unwrap();
+        assert!(!plain.suggest_memory && !plain.brief_default);
+    }
+
+    #[test]
+    fn a_kept_separate_or_archived_source_still_clones_and_borrows_stay_with_the_source() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let b = new_ws(&conn, "Other", false, false);
+        conn.execute("INSERT INTO meetings (id, title, start_time, workspace_id) VALUES ('m', 't', 'x', ?1)", params![b]).unwrap();
+        conn.execute("INSERT INTO meeting_borrowed (meeting_id, workspace_id, added_at) VALUES ('m', ?1, 1)", params![a]).unwrap();
+        conn.execute("UPDATE workspaces SET keep_separate = 1 WHERE id = ?1", params![a]).unwrap();
+        archive_workspace(&conn, &a, true).unwrap();
+        let copy = clone_workspace(&conn, &a, start("Copy"), &everything_of(&conn, &a)).unwrap();
+        assert!(!copy.keep_separate, "the form decides, not the source");
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM meeting_borrowed WHERE workspace_id = ?1", &copy.id), 0);
+        assert_eq!(items_of(&conn, &copy.id).len(), 3);
+    }
+
+    #[test]
+    fn a_failure_part_way_rolls_everything_back() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        conn.execute_batch(
+            "CREATE TRIGGER refuse_copy BEFORE INSERT ON workspace_memory WHEN NEW.title = 'Two' BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+        )
+        .unwrap();
+        let before = list_summaries(&conn).unwrap().len();
+        let everything = everything_of(&conn, &a);
+        assert!(clone_workspace(&conn, &a, start("Copy"), &everything).is_err());
+        assert_eq!(list_summaries(&conn).unwrap().len(), before, "no half-made workspace");
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM workspace_items WHERE workspace_id != ?1", &a), 0);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM talking_points WHERE workspace_id != ?1", &a), 0);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM vocabulary_terms WHERE scope != ?1", &a), 0);
+    }
+
+    #[test]
+    fn contents_lists_what_a_new_workspace_could_start_with_saved_memory_only() {
+        let conn = memory_db();
+        let a = rich_source(&conn);
+        let snapshot = crate::workspace::library::LibrarySnapshot::default();
+        let got = contents(&conn, &a, &snapshot).unwrap();
+        assert_eq!(got.library.len(), 3);
+        assert_eq!(got.library.iter().find(|i| i.ref_id == "d2").unwrap().label.as_deref(), Some("Nice"));
+        assert_eq!(got.talking_points.iter().map(|p| p.text.as_str()).collect::<Vec<_>>(), ["First", "Second"]);
+        let mut titles: Vec<&str> = got.memory.iter().map(|m| m.title.as_str()).collect();
+        titles.sort();
+        assert_eq!(titles, ["One", "Two"], "suggested and dismissed entries are not memory yet");
+        assert_eq!(got.vocabulary_count, 2);
+        assert!(contents(&conn, "nope", &snapshot).is_err());
+    }
+
+    #[test]
+    fn a_point_with_no_title_shows_the_start_of_its_text_trimmed() {
+        let conn = memory_db();
+        let a = new_ws(&conn, "A", false, false);
+        conn.execute(
+            "INSERT INTO talking_points (id, workspace_id, title, plain_text, created_at, updated_at) VALUES ('p', ?1, '', ?2, 0, 0)",
+            params![a, format!("\n\n{}", "x".repeat(500))],
+        )
+        .unwrap();
+        let got = contents(&conn, &a, &crate::workspace::library::LibrarySnapshot::default()).unwrap();
+        assert_eq!(got.talking_points[0].text.chars().count(), 200);
     }
 }

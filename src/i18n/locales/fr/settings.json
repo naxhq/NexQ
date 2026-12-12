@@ -126,8 +126,8 @@
         "help": "Demande une réponse à l'IA pendant qu'une autre application est au premier plan, pour ne jamais changer de fenêtre en pleine conversation."
       },
       "capture": {
-        "description": "Pendant une réunion, joint l'écran où se trouve la souris à la zone Demander. Vous l'envoyez vous-même.",
-        "help": "Prend une capture de l'écran où se trouve la souris et la place dans la zone Demander. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer."
+        "description": "Pendant une réunion, vous laisse choisir une zone de l'écran et la joint à la zone Demander. Vous l'envoyez vous-même.",
+        "help": "Ouvre un sélecteur sur vos écrans : faites glisser une zone pour en placer une capture dans la zone Demander, ou appuyez sur Enter pour tout l'écran. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer."
       },
       "stealth": {
         "description": "Afficher ou masquer NexQ dans le partage d'écran et les enregistrements.",

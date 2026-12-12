@@ -15,6 +15,9 @@
     "groqKeyMissing": "Digite primeiro a sua chave de API do Groq.",
     "invalidResponse": "O provedor de IA enviou uma resposta que o NexQ não conseguiu ler: {{reason}}",
     "listModelsFailed": "Não foi possível carregar a lista de modelos: {{reason}}",
+    "localServerDown": "{{provider}} não está em execução ou parou de responder.",
+    "meetingCheckNoAnswer": "A IA não respondeu à solicitação de teste.",
+    "meetingCheckSlow": "A IA demorou demais para responder.",
     "noActiveModel": "Nenhum modelo de IA está selecionado. Escolha um em Configurações, Provedores de LLM.",
     "noActiveProvider": "Nenhum provedor de IA está pronto: {{reason}}",
     "noProviderKeySaved": "Nenhuma chave de API de {{provider}} está salva. Adicione uma em Configurações, Provedores de LLM.",
@@ -325,7 +328,10 @@
     "unsupportedType": "O NexQ não lê arquivos .{{extension}}. Ele lê .pdf, .txt, .md e .docx.",
     "wordTooBig": "Este arquivo do Word se expande para dados demais para o NexQ ler.",
     "wordTooComplex": "Este arquivo do Word é complexo demais para o NexQ ler.",
-    "wordUnreadable": "O NexQ não conseguiu ler este arquivo do Word: {{reason}}"
+    "wordUnreadable": "O NexQ não conseguiu ler este arquivo do Word: {{reason}}",
+    "excelUnreadable": "O NexQ não conseguiu ler esta pasta de trabalho: {{reason}}",
+    "excelTooLarge": "Esta pasta de trabalho excede o limite de extração.",
+    "excelEmpty": "Esta pasta de trabalho não tem valores de células legíveis."
   },
   "live": {
     "answerUnreadableBrief": "A resposta do modelo não pôde ser usada como briefing.",
@@ -589,7 +595,9 @@
     "captureFailed": "O NexQ não conseguiu capturar a tela.",
     "meetingOnly": "A captura de tela só está disponível durante uma reunião.",
     "overlayOnly": "A captura de tela só está disponível na sobreposição da reunião.",
-    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto."
+    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto.",
+    "ocrFailed": "O NexQ não conseguiu ler o texto da tela: {{reason}}",
+    "noText": "Nenhum texto legível foi encontrado na tela."
   },
   "settings": {
     "storeOpenFailed": "Não foi possível abrir o arquivo de configurações: {{reason}}"

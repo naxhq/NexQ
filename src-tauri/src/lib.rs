@@ -100,6 +100,7 @@ use commands::speakers_job_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
+use commands::screen_picker_commands;
 // == MODULE COMMANDS: stealth ==
 use commands::stealth_commands;
 use commands::global_shortcut_commands;
@@ -914,6 +915,7 @@ pub fn run() {
             llm_commands::list_models,
             llm_commands::set_active_model,
             llm_commands::test_llm_connection,
+            llm_commands::check_meeting_ai,
             llm_commands::get_llm_providers,
             llm_commands::list_openrouter_models,
             // == COMMANDS: intelligence ==
@@ -1000,6 +1002,13 @@ pub fn run() {
             login_item::launched_hidden,
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
+            screen_capture_commands::read_screen_text,
+            screen_picker_commands::screen_picker_cancel,
+            screen_picker_commands::screen_picker_info,
+            screen_picker_commands::screen_picker_frame,
+            screen_picker_commands::screen_picker_ready,
+            screen_picker_commands::screen_picker_submit,
+            screen_picker_commands::screen_picker_whole,
             // == COMMANDS: stealth ==
             stealth_commands::set_stealth_mode,
             stealth_commands::get_stealth_support,
@@ -1136,6 +1145,7 @@ pub fn run() {
             workspace_commands::create_workspace,
             workspace_commands::update_workspace,
             workspace_commands::clone_workspace,
+            workspace_commands::get_workspace_contents,
             workspace_commands::archive_workspace,
             workspace_commands::delete_workspace,
             workspace_commands::delete_workspace_meetings,

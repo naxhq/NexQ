@@ -264,7 +264,8 @@
   },
   "screenshot": {
     "notAttached": "Impossible de joindre la capture d'écran. Ouvrez Demander et réessayez.",
-    "captureFailed": "Impossible de capturer l'écran"
+    "captureFailed": "Impossible de capturer l'écran",
+    "pickerHint": "Faites glisser pour choisir une zone · Enter pour tout l’écran · Esc pour annuler"
   },
   "vocabulary": {
     "dropped": "Deepgram n'a pas accepté votre vocabulaire ; cette réunion se déroule sans lui"
@@ -308,6 +309,9 @@
   },
   "meeting": {
     "extraWorkspacesFailed": "Démarrage sans les espaces de travail supplémentaires : {{error}}",
+    "aiNotAnswering": "L'IA ne répond pas. {{reason}} Vérifiez qu'elle est lancée ou choisissez une autre IA.",
+    "aiSlowToLoad": "L'IA met du temps à se charger. Votre première réponse peut prendre un peu plus de temps.",
+    "openAiSettings": "Ouvrir les paramètres de l'IA",
     "openSttSettings": "Ouvrir les paramètres STT",
     "captureFailed": "Échec de la capture audio : {{error}}",
     "drainFailed": "Azure MAI Streaming n'a pas pu finir de traiter la transcription. La réunion est toujours ouverte. Appuyez de nouveau sur Terminer.",
