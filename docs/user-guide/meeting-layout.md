@@ -24,7 +24,7 @@ By default the window looks like it always did, with the transcript on the left 
 
 The header, the mute buttons, **End meeting** and the status bar are always there. They are not panels.
 
-The **AI Call Log** shows P50 and P95 for time to the first word and P95 for the full response. Each value shows how many completed calls had a timing for that metric. P50 means at least half of the measured calls reached that point within the displayed time. P95 means at least 95% did. With fewer than 20 samples, P95 is the slowest measured call.
+The **AI Call Log** shows P95 next to the average response time and the average time to the first word, for example `2.1 s` with a smaller `p95 4.3 s`. P95 means 95 percent of the calls were that fast or faster, so it tells you how slow a bad call gets. Hover a figure to also see the median (P50) for the first word, and how many calls the numbers come from. With fewer than 20 calls, P95 is simply the slowest call. Nothing shows until a call has finished.
 
 In Classic, only **Transcript** and **Assistant** are on screen. The others are hidden until you ask for them. The header buttons, `S` (stats), `K` (bookmarks) and `Ctrl+Shift+L` (dev log) show or hide a panel on the spot. `Escape` puts away the panels you opened that way, and so does a new meeting. The assistant is never put away by `Escape`.
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useCallLogStore } from "../stores/callLogStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useTranslationStore } from "../stores/translationStore";
@@ -11,8 +11,8 @@ import { formatUsageSummary, formatCostEstimate, formatDuration, usageAttributio
 import { cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { useConfigStore } from "../stores/configStore";
 import { Popover } from "../ui/Popover";
-import { HelpTip, Tooltip } from "../ui";
-import { formatNumber, useT } from "../i18n";
+import { BubbleText, BubbleTitle, Tooltip } from "../ui";
+import { useT } from "../i18n";
 import { PromptViewer } from "./PromptViewer";
 import { callLogStats, formatCompactTokens } from "./stats";
 import type { LogFilterKind } from "../lib/types";
@@ -297,10 +297,45 @@ export function CallLogPanel({ embedded = false, onClose }: { embedded?: boolean
               <StatTile
                 label={t("stats.avgResponse")}
                 value={stats.avgLatencyMs != null ? formatDuration(stats.avgLatencyMs) : "—"}
+                secondary={
+                  stats.responseP95Ms != null
+                    ? t("stats.p95Short", { value: formatDuration(stats.responseP95Ms) })
+                    : undefined
+                }
+                tip={
+                  stats.responseP95Ms != null && stats.avgLatencyMs != null ? (
+                    <LatencyTip
+                      breakdown={t("stats.breakdownAvg", {
+                        avg: formatDuration(stats.avgLatencyMs),
+                        p95: formatDuration(stats.responseP95Ms),
+                      })}
+                      calls={t("stats.fromCalls", { count: stats.responseSampleCount })}
+                      explain={t(stats.responseSampleCount < 20 ? "stats.p95ExplainSmall" : "stats.p95Explain")}
+                    />
+                  ) : undefined
+                }
               />
               <StatTile
                 label={t("stats.firstWord")}
                 value={stats.avgFirstTokenMs != null ? formatDuration(stats.avgFirstTokenMs) : "—"}
+                secondary={
+                  stats.firstTokenP95Ms != null
+                    ? t("stats.p95Short", { value: formatDuration(stats.firstTokenP95Ms) })
+                    : undefined
+                }
+                tip={
+                  stats.firstTokenP95Ms != null && stats.firstTokenP50Ms != null && stats.avgFirstTokenMs != null ? (
+                    <LatencyTip
+                      breakdown={t("stats.breakdownFirst", {
+                        avg: formatDuration(stats.avgFirstTokenMs),
+                        p50: formatDuration(stats.firstTokenP50Ms),
+                        p95: formatDuration(stats.firstTokenP95Ms),
+                      })}
+                      calls={t("stats.fromCalls", { count: stats.firstTokenSampleCount })}
+                      explain={t(stats.firstTokenSampleCount < 20 ? "stats.p95ExplainSmall" : "stats.p95Explain")}
+                    />
+                  ) : undefined
+                }
               />
               <StatTile label={t("stats.tokens")} value={formatCompactTokens(stats.totalTokens)} />
               {stats.errorCount > 0 && (
@@ -310,29 +345,6 @@ export function CallLogPanel({ embedded = false, onClose }: { embedded?: boolean
                   valueClass="text-red-400"
                 />
               )}
-            </div>
-          )}
-
-          {(stats.firstTokenSampleCount > 0 || stats.responseSampleCount > 0) && (
-            <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-border/20 bg-secondary/20 px-3 py-1.5">
-              <StatTile
-                label={t("stats.firstWordPercentile", { percentile: 50 })}
-                value={stats.firstTokenP50Ms == null ? "—" : formatDuration(stats.firstTokenP50Ms)}
-                samples={t("stats.samples", { samples: formatNumber(stats.firstTokenSampleCount) })}
-                help={t("stats.p50Help")}
-              />
-              <StatTile
-                label={t("stats.firstWordPercentile", { percentile: 95 })}
-                value={stats.firstTokenP95Ms == null ? "—" : formatDuration(stats.firstTokenP95Ms)}
-                samples={t("stats.samples", { samples: formatNumber(stats.firstTokenSampleCount) })}
-                help={t("stats.p95Help")}
-              />
-              <StatTile
-                label={t("stats.responsePercentile", { percentile: 95 })}
-                value={stats.responseP95Ms == null ? "—" : formatDuration(stats.responseP95Ms)}
-                samples={t("stats.samples", { samples: formatNumber(stats.responseSampleCount) })}
-                help={t("stats.p95Help")}
-              />
             </div>
           )}
 
@@ -407,29 +419,40 @@ export function CallLogPanel({ embedded = false, onClose }: { embedded?: boolean
 
 // -- Internal stat tile component --------------------------------------------
 
+/** Hover help of a latency tile: the average with its percentiles, the call count, what P95 means. */
+function LatencyTip({ breakdown, calls, explain }: { breakdown: string; calls: string; explain: string }) {
+  return (
+    <>
+      <BubbleTitle>{breakdown}</BubbleTitle>
+      <BubbleText>{calls}</BubbleText>
+      <BubbleText muted>{explain}</BubbleText>
+    </>
+  );
+}
+
 function StatTile({
   label,
   value,
   valueClass = "text-foreground",
-  samples,
-  help,
+  secondary,
+  tip,
 }: {
   label: string;
   value: string;
   valueClass?: string;
-  samples?: string;
-  help?: string;
+  /** A quieter figure beside the value (the P95). */
+  secondary?: string;
+  /** Hover and keyboard help; the tile becomes focusable when it has one. */
+  tip?: ReactNode;
 }) {
-  return (
-    <div className="flex flex-col items-center">
-      <span className={`text-xs font-medium tabular-nums ${valueClass}`}>
-        {value}
+  const tile = (
+    <div className={`flex flex-col items-center${tip ? " ui-focus rounded" : ""}`} tabIndex={tip ? 0 : undefined}>
+      <span className="flex items-baseline gap-1">
+        <span className={`text-xs font-medium tabular-nums ${valueClass}`}>{value}</span>
+        {secondary && <span className="text-meta tabular-nums text-muted-foreground">{secondary}</span>}
       </span>
-      <span className="flex items-center justify-center gap-1 text-center text-meta text-muted-foreground/50">
-        {label}
-        {help && <HelpTip label={label} body={help} />}
-      </span>
-      {samples && <span className="text-center text-meta text-muted-foreground">{samples}</span>}
+      <span className="text-center text-meta text-muted-foreground/50">{label}</span>
     </div>
   );
+  return tip ? <Tooltip content={tip}>{tile}</Tooltip> : tile;
 }

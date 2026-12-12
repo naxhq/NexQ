@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -90,21 +90,61 @@ describe("CallLogPanel latency percentiles", () => {
     useCallLogStore.setState({ entries: [] });
   });
 
-  it("shows each measurement count and explains both percentiles on hover", async () => {
+  const tileOf = (text: string) => screen.getByText(text).closest("[data-has-tooltip]") as HTMLElement;
+
+  it("shows the P95 beside each average in the one stats row", () => {
+    useCallLogStore.setState({ entries: [measuredCall("first", 600, 1100), measuredCall("second", 800, null)] });
+    render(<CallLogPanel />);
+
+    const row = screen.getByTestId("call-log-stats");
+    expect(within(row).getByText("700 ms")).toBeVisible();
+    expect(within(row).getByText("p95 800 ms")).toBeVisible();
+    expect(within(row).getByText("100 ms")).toBeVisible();
+    expect(within(row).getByText("p95 100 ms")).toBeVisible();
+    expect(screen.queryByText(/samples/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/P50|Response P95|First word P95/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^About / })).not.toBeInTheDocument();
+  });
+
+  it("lists average, P50, P95 and the call count on hover, with the small-sample note under 20 calls", async () => {
     const user = userEvent.setup();
     useCallLogStore.setState({ entries: [measuredCall("first", 600, 1100), measuredCall("second", 800, null)] });
     render(<CallLogPanel />);
 
-    expect(screen.getAllByText("Samples: 1")).toHaveLength(2);
-    expect(screen.getByText("Samples: 2")).toBeVisible();
-    await user.hover(screen.getByRole("button", { name: "About First word P50" }));
-    expect(within(await screen.findByRole("tooltip")).getByText(/at least half/i)).toBeVisible();
-    await user.hover(screen.getByRole("button", { name: "About Response P95" }));
-    expect(await screen.findByText(/with fewer than 20 samples/i)).toBeVisible();
+    await user.hover(tileOf("p95 100 ms"));
+    let tip = await screen.findByRole("tooltip");
+    expect(within(tip).getByText("Average 100 ms · P50 100 ms · P95 100 ms")).toBeVisible();
+    expect(within(tip).getByText("From 1 call")).toBeVisible();
+    expect(within(tip).getByText(/with fewer than 20 calls, P95 is the slowest call/i)).toBeVisible();
+    await user.unhover(tileOf("p95 100 ms"));
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+
+    await user.hover(tileOf("p95 800 ms"));
+    tip = await screen.findByRole("tooltip");
+    expect(within(tip).getByText("Average 700 ms · P95 800 ms")).toBeVisible();
+    expect(within(tip).getByText("From 2 calls")).toBeVisible();
   });
 
-  it("hides the percentile row before any timing is available", () => {
+  it("explains P95 normally once there are 20 calls, and the tile takes keyboard focus", async () => {
+    const user = userEvent.setup();
+    useCallLogStore.setState({
+      entries: Array.from({ length: 20 }, (_, i) => measuredCall(`c${i}`, (i + 1) * 100, null)),
+    });
     render(<CallLogPanel />);
-    expect(screen.queryByText("Response P95")).not.toBeInTheDocument();
+
+    const tile = tileOf("p95 1.9 s");
+    expect(tile).toHaveAttribute("tabindex", "0");
+    tile.focus();
+    const tip = await screen.findByRole("tooltip");
+    expect(within(tip).getByText("From 20 calls")).toBeVisible();
+    expect(within(tip).getByText(/95% of calls were this fast or faster/i)).toBeVisible();
+    expect(within(tip).queryByText(/fewer than 20/i)).not.toBeInTheDocument();
+  });
+
+  it("shows no P95 and no hover help before any timing is available", () => {
+    useCallLogStore.setState({ entries: [{ ...measuredCall("open", 0, null), status: "streaming" as const, latencyMs: null }] });
+    render(<CallLogPanel />);
+    expect(screen.queryByText(/p95/i)).not.toBeInTheDocument();
+    expect(document.querySelector('[data-has-tooltip][tabindex="0"]')).toBeNull();
   });
 });
