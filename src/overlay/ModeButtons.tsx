@@ -315,7 +315,8 @@ export function ModeButtons() {
           }}
         >
           <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} note={askImageNote} />
-          <div className="flex items-center gap-1.5">
+          {/* Wraps in a narrow panel: the buttons drop under the box instead of squeezing it to a few letters. */}
+          <div className="flex flex-wrap items-center gap-1.5">
           <textarea
             ref={askInputRef}
             value={askInputText}
@@ -331,8 +332,9 @@ export function ModeButtons() {
             autoFocus
             rows={askInputText.includes("\n") ? 3 : 1}
             maxLength={MAX_ASK_LENGTH}
-            className="flex-1 min-w-0 resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
+            className="flex-1 min-w-[9rem] resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {meetingId && screenCaptureSupported() && (
             <Tooltip
               content={
@@ -355,7 +357,7 @@ export function ModeButtons() {
             </Tooltip>
           )}
           {meetingId && screenCaptureSupported() && (
-            <Tooltip content={t("modeButtons.readScreenTextHelp")}>
+            <Tooltip content={<ActionTip name={t("modeButtons.readScreenText")} help={t("modeButtons.readScreenTextHelp")} />}>
               <IconButton
                 onClick={() => void addScreenText()}
                 disabled={readingScreen || askInputText.length >= MAX_ASK_LENGTH}
@@ -386,6 +388,7 @@ export function ModeButtons() {
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
           </Tooltip>
+          </div>
           </div>
         </div>
       )}
