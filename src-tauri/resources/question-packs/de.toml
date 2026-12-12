@@ -24,6 +24,10 @@ starters = [
   "erzählen", "erzähl", "beschreiben", "beschreibe", "beschreib", "erklären", "erkläre", "erklär",
   "nennen", "nenne", "nenn", "zeigen", "zeige", "zeig",
   "sagen sie", "sag mir", "sag mal",
+  # Sie-Form: Fragen ohne Fragewort
+  "hat er", "hat sie", "hat es", "hat das", "glauben sie", "meinen sie", "denken sie", "finden sie", "halten sie", "geben sie",
+  # Du-Form
+  "warst du", "glaubst du", "meinst du", "denkst du", "findest du", "hältst du", "sagst du", "erzählst du", "beschreibst du", "erklärst du", "nennst du", "gibst du", "darfst du", "sollst du", "magst du",
 ]
 
 # Interview prompts, matched wherever they stand in the sentence.
@@ -44,6 +48,7 @@ not_questions = [
   "egal was", "egal wie", "egal wer", "egal wo", "egal wann", "so was",
   "wie gesagt", "wie bereits", "wie immer", "wie folgt", "wie gewohnt", "wie besprochen",
   "wie schön", "wie toll", "wie schade",
+  "wie dem auch sei", "was soll's", "was solls",
 ]
 
 # A tag on its own ("Right?") asks nothing the AI could answer.
