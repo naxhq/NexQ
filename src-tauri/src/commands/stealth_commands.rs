@@ -25,6 +25,129 @@ pub fn stealth_enabled() -> bool {
     STEALTH.load(Ordering::SeqCst)
 }
 
+// WDA_EXCLUDEFROMCAPTURE = 0x11 (Windows 10 v2004+), WDA_NONE = 0.
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+const WDA_EXCLUDEFROMCAPTURE: u32 = 0x0000_0011;
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+const WDA_NONE: u32 = 0;
+
+/// A NexQ window as a screen grab starts.
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct WindowCaptureState {
+    pub hwnd: isize,
+    /// Shown and not minimized: the only windows a grab can catch.
+    pub on_screen: bool,
+    /// The display affinity it has now.
+    pub affinity: u32,
+}
+
+/// The windows a grab must leave out, with the affinity to put back: those on
+/// screen that are not left out of capture already. A hidden or minimized
+/// window is never listed: it is not in the picture, and changing the display
+/// affinity of a hidden WebView2 window leaves a ghost frame (see
+/// [`apply_setting`]).
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+pub(crate) fn leave_out_plan(windows: &[WindowCaptureState]) -> Vec<(isize, u32)> {
+    windows
+        .iter()
+        .filter(|w| w.on_screen && w.affinity != WDA_EXCLUDEFROMCAPTURE)
+        .map(|w| (w.hwnd, w.affinity))
+        .collect()
+}
+
+/// Leaves out each planned window, in order. A window that refuses is skipped
+/// (the grab goes on without it); the result lists the ones that changed.
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+fn apply_leave_out<E: std::fmt::Display>(
+    plan: &[(isize, u32)],
+    mut exclude: impl FnMut(isize) -> Result<(), E>,
+) -> Vec<(isize, u32)> {
+    let mut changed = Vec::with_capacity(plan.len());
+    for &(hwnd, previous) in plan {
+        match exclude(hwnd) {
+            Ok(()) => changed.push((hwnd, previous)),
+            Err(e) => log::warn!("Screen capture: couldn't leave a NexQ window out of the picture: {e}"),
+        }
+    }
+    changed
+}
+
+/// Puts the affinities back, last change first.
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+fn restore_affinities(changed: &[(isize, u32)], mut restore: impl FnMut(isize, u32)) {
+    for &(hwnd, previous) in changed.iter().rev() {
+        restore(hwnd, previous);
+    }
+}
+
+/// Handles of every NexQ window, for [`leave_out_of_capture`]. Cheap and safe
+/// from any thread (no round trip to the main thread).
+pub(crate) fn window_handles(app: &AppHandle) -> Vec<isize> {
+    #[cfg(target_os = "windows")]
+    {
+        app.webview_windows().values().filter_map(|w| w.hwnd().ok()).map(|h| h.0 as isize).collect()
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Vec::new()
+    }
+}
+
+/// While alive, the NexQ windows that are on screen are left out of screen
+/// captures; dropping it puts each window's display affinity back, also after
+/// an error or a panic. It is for the instant of one grab (the shortcut and
+/// Read screen text), so the pictures never show NexQ itself.
+///
+/// - Only visible, not minimized windows are touched (hidden ones would keep a
+///   ghost frame), and only ones not excluded already (stealth mode on).
+/// - Holds the stealth transition lock, so "Hide from screen share" can't
+///   change mid-grab and then be undone by the restore. It never waits on the
+///   main thread meanwhile.
+/// - The saved stealth setting and the frontend are not touched.
+#[cfg(target_os = "windows")]
+pub(crate) struct CaptureExclusion {
+    changed: Vec<(isize, u32)>,
+    _transition: std::sync::MutexGuard<'static, ()>,
+}
+
+/// Leaves the NexQ windows `hwnds` out of capture until the result is dropped.
+/// Waits a moment for the compositor to apply it (see [`visibility_hook::settle`]).
+#[cfg(target_os = "windows")]
+pub(crate) fn leave_out_of_capture(hwnds: &[isize]) -> CaptureExclusion {
+    leave_out_of_capture_settling(hwnds, visibility_hook::settle)
+}
+
+/// [`leave_out_of_capture`] with its own wait for the compositor (the live test measures them).
+#[cfg(target_os = "windows")]
+pub(crate) fn leave_out_of_capture_settling(hwnds: &[isize], settle: impl FnOnce()) -> CaptureExclusion {
+    let transition = TRANSITION.lock().unwrap_or_else(|e| e.into_inner());
+    let states: Vec<WindowCaptureState> = hwnds.iter().map(|&h| visibility_hook::capture_state(h)).collect();
+    let plan = leave_out_plan(&states);
+    let changed = apply_leave_out(&plan, |h| visibility_hook::set_affinity(h, WDA_EXCLUDEFROMCAPTURE));
+    if !changed.is_empty() {
+        settle();
+    }
+    CaptureExclusion { changed, _transition: transition }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for CaptureExclusion {
+    fn drop(&mut self) {
+        restore_affinities(&self.changed, |hwnd, previous| {
+            // A window hidden meanwhile is left as it is: the show hook
+            // applies the stealth setting before it appears again.
+            if !visibility_hook::capture_state(hwnd).on_screen {
+                return;
+            }
+            if let Err(e) = visibility_hook::set_affinity(hwnd, previous) {
+                log::warn!("Screen capture: couldn't put a NexQ window's capture setting back: {e}");
+            }
+        });
+    }
+}
+
 /// Which windows lose their Windows taskbar button while stealth is on. The
 /// meeting-prompt window already uses `.skip_taskbar(true)` at build time,
 /// and the dev-log window is a developer-only surface, so neither is listed
@@ -386,8 +509,8 @@ mod visibility_hook {
         DefSubclassProc, ITaskbarList, RemoveWindowSubclass, SetWindowSubclass, TaskbarList,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        IsWindowVisible, KillTimer, LoadCursorW, RegisterWindowMessageA, SetCursor, SetTimer,
-        SetWindowDisplayAffinity, HTBOTTOMRIGHT, HTLEFT, IDC_ARROW, SWP_HIDEWINDOW, SWP_SHOWWINDOW, WINDOWPOS,
+        GetWindowDisplayAffinity, IsIconic, IsWindowVisible, KillTimer, LoadCursorW, RegisterWindowMessageA,
+        SetCursor, SetTimer, SetWindowDisplayAffinity, HTBOTTOMRIGHT, HTLEFT, IDC_ARROW, SWP_HIDEWINDOW, SWP_SHOWWINDOW, WINDOWPOS,
         WINDOW_DISPLAY_AFFINITY, WM_NCDESTROY, WM_SETCURSOR, WM_TIMER, WM_WINDOWPOSCHANGED,
         WM_WINDOWPOSCHANGING,
     };
@@ -395,9 +518,7 @@ mod visibility_hook {
     use super::TabAction;
 
     const SUBCLASS_ID: usize = 0x4E58_5153; // "NXQS"
-    // WDA_EXCLUDEFROMCAPTURE = 0x11 (Windows 10 v2004+), WDA_NONE = 0.
-    const WDA_EXCLUDEFROMCAPTURE: u32 = 0x0000_0011;
-    const WDA_NONE: u32 = 0;
+    use super::{WindowCaptureState, WDA_EXCLUDEFROMCAPTURE, WDA_NONE};
 
     static HOOKED: Mutex<Vec<isize>> = Mutex::new(Vec::new());
     /// Windows excluded from capture (see [`set_excluded`]).
@@ -578,14 +699,40 @@ mod visibility_hook {
     /// Exclude a window from capture or not (any thread), and remember it:
     /// `GetWindowDisplayAffinity` reports no exclusion for a hidden window.
     pub fn set_excluded(hwnd: HWND, excluded: bool) -> windows::core::Result<()> {
-        let affinity = WINDOW_DISPLAY_AFFINITY(if excluded { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE });
-        unsafe { SetWindowDisplayAffinity(hwnd, affinity) }?;
+        set_affinity(hwnd.0 as isize, if excluded { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE })
+    }
+
+    /// Set a window's display affinity (any thread), keeping the exclusion
+    /// list in step so the show hook sees the real state.
+    pub fn set_affinity(hwnd: isize, affinity: u32) -> windows::core::Result<()> {
+        unsafe { SetWindowDisplayAffinity(HWND(hwnd as *mut _), WINDOW_DISPLAY_AFFINITY(affinity)) }?;
         let mut list = EXCLUDED.lock().unwrap_or_else(|e| e.into_inner());
-        list.retain(|&h| h != hwnd.0 as isize);
-        if excluded {
-            list.push(hwnd.0 as isize);
+        list.retain(|&h| h != hwnd);
+        if affinity == WDA_EXCLUDEFROMCAPTURE {
+            list.push(hwnd);
         }
         Ok(())
+    }
+
+    /// A window's state for a grab: whether it is on screen and its display
+    /// affinity (any thread; plain Win32 reads, no wait on the main thread).
+    pub fn capture_state(hwnd: isize) -> WindowCaptureState {
+        let h = HWND(hwnd as *mut _);
+        // SAFETY: both only read the window's state; a stale handle returns false / an error.
+        let on_screen = unsafe { IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() };
+        let mut affinity = 0u32;
+        // SAFETY: valid out pointer.
+        let _ = unsafe { GetWindowDisplayAffinity(h, &mut affinity) };
+        WindowCaptureState { hwnd, on_screen, affinity }
+    }
+
+    /// How long a grab waits after a window is left out of capture: one
+    /// composition pass (about 2 ms). Measured live (`settle_timing` in
+    /// screen_capture_commands.rs): even with no wait no grab leaked, so this is
+    /// cheap insurance, not a guess.
+    pub fn settle() {
+        // SAFETY: plain call; waits for the next composition pass.
+        let _ = unsafe { windows::Win32::Graphics::Dwm::DwmFlush() };
     }
 
     fn is_excluded(hwnd: HWND) -> bool {
@@ -855,5 +1002,45 @@ mod tests {
         // Hidden: adding a button now would leave one for a window nobody can
         // see. Its show hook restores it when it appears.
         assert_eq!(taskbar_action(false, false, true), TabAction::Leave);
+    }
+
+    fn win(hwnd: isize, on_screen: bool, affinity: u32) -> WindowCaptureState {
+        WindowCaptureState { hwnd, on_screen, affinity }
+    }
+
+    #[test]
+    fn a_grab_leaves_out_only_windows_on_screen_that_are_not_excluded() {
+        let windows = [
+            win(1, true, WDA_NONE),
+            // Hidden or minimized: never touched (a hidden WebView2 window keeps a ghost frame).
+            win(2, false, WDA_NONE),
+            // Already excluded (stealth on): nothing to change, nothing to put back.
+            win(3, true, WDA_EXCLUDEFROMCAPTURE),
+            // Some other affinity (monitor-only): remembered exactly.
+            win(4, true, 1),
+        ];
+        assert_eq!(leave_out_plan(&windows), vec![(1, WDA_NONE), (4, 1)]);
+        assert!(leave_out_plan(&[]).is_empty());
+        assert!(leave_out_plan(&[win(9, false, WDA_NONE)]).is_empty());
+    }
+
+    #[test]
+    fn a_window_that_refuses_is_skipped_and_the_rest_are_put_back_last_first() {
+        let plan = [(1, WDA_NONE), (2, 1), (3, WDA_NONE), (4, WDA_NONE)];
+        let mut excluded = Vec::new();
+        let changed = apply_leave_out(&plan, |h| {
+            if h == 3 {
+                return Err("access denied");
+            }
+            excluded.push(h);
+            Ok(())
+        });
+        assert_eq!(excluded, vec![1, 2, 4]);
+        assert_eq!(changed, vec![(1, WDA_NONE), (2, 1), (4, WDA_NONE)]);
+
+        let mut restored = Vec::new();
+        restore_affinities(&changed, |h, previous| restored.push((h, previous)));
+        // Reverse order, each with the affinity it had.
+        assert_eq!(restored, vec![(4, WDA_NONE), (2, 1), (1, WDA_NONE)]);
     }
 }

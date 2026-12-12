@@ -5,9 +5,12 @@
 //! nothing about the picture is logged (only steps, timings and error codes).
 //!
 //! Windows only for now: GDI `BitBlt` from the screen device context. It
-//! respects `WDA_EXCLUDEFROMCAPTURE`, so with "Hide from screen share" on,
-//! NexQ's windows are left out of the shot. NexQ never hides, moves or
-//! re-flags its own windows to keep them out. Other systems get a clear error.
+//! respects `WDA_EXCLUDEFROMCAPTURE`, so NexQ's own windows are left out of
+//! the shot: for the instant of the grab the windows on screen get that flag
+//! (unless "Hide from screen share" has it on already) and get their old
+//! setting back right after (`stealth_commands::leave_out_of_capture`). NexQ
+//! never hides or moves its windows, and never touches a hidden one. Other
+//! systems get a clear error.
 
 use std::io::Cursor;
 use std::time::{Duration, Instant};
@@ -16,8 +19,9 @@ use image::codecs::png::PngEncoder;
 use image::imageops::FilterType;
 use image::{ExtendedColorType, ImageEncoder, RgbImage};
 use std::sync::atomic::Ordering;
-use tauri::{command, State, Window};
+use tauri::{command, AppHandle, State, Window};
 
+use crate::commands::stealth_commands;
 use crate::state::AppState;
 use crate::user_error::UserError;
 
@@ -184,6 +188,7 @@ pub fn check_allowed(label: &str, meeting_active: bool) -> Result<(), UserError>
 #[command]
 pub async fn capture_screen_under_cursor(
     window: Window,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<tauri::ipc::Response, UserError> {
     if let Err(refusal) = check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst)) {
@@ -191,9 +196,10 @@ pub async fn capture_screen_under_cursor(
         return Err(refusal);
     }
     let started = Instant::now();
-    let (png, grab, timings) = tokio::task::spawn_blocking(|| {
+    let windows = stealth_commands::window_handles(&app);
+    let (png, grab, timings) = tokio::task::spawn_blocking(move || {
         let t = Instant::now();
-        let frame = platform::grab_under_cursor()?;
+        let frame = grab_without_nexq(&windows)?;
         let grab = t.elapsed();
         let (png, timings) = encode_png(frame, MAX_EDGE)?;
         Ok::<_, UserError>((png, grab, timings))
@@ -218,12 +224,29 @@ pub async fn capture_screen_under_cursor(
 /// Runs Windows OCR on the same permitted frame as the screenshot shortcut.
 /// Sends only the recognized text back to the overlay for local review.
 #[command]
-pub async fn read_screen_text(window: Window, state: State<'_, AppState>) -> Result<String, UserError> {
+pub async fn read_screen_text(window: Window, app: AppHandle, state: State<'_, AppState>) -> Result<String, UserError> {
     check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst))?;
     #[cfg(not(windows))]
-    return Err(UserError::new("screen.windowsOnly"));
+    {
+        let _ = app;
+        return Err(UserError::new("screen.windowsOnly"));
+    }
     #[cfg(windows)]
-    read_text_on_worker(platform::grab_under_cursor).await
+    {
+        let windows = stealth_commands::window_handles(&app);
+        read_text_on_worker(move || grab_without_nexq(&windows)).await
+    }
+}
+
+/// The screen under the pointer without NexQ's own windows in it. The windows
+/// are left out of capture only for the grab itself: the guard is gone before
+/// the picture is encoded or read.
+fn grab_without_nexq(windows: &[isize]) -> Result<Frame, UserError> {
+    #[cfg(windows)]
+    let _left_out = stealth_commands::leave_out_of_capture(windows);
+    #[cfg(not(windows))]
+    let _ = windows;
+    platform::grab_under_cursor()
 }
 
 #[cfg(windows)]
@@ -275,7 +298,9 @@ fn read_frame_text(frame: Frame) -> Result<String, Box<dyn std::error::Error>> {
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok()?;
     let _com = Com;
     let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
-    let max_edge = OcrEngine::MaxImageDimension()?.min(2560);
+    // Full size: shrinking a wide screen made small text too small to read.
+    // Only a picture the engine can't take is shrunk, to its limit.
+    let max_edge = OcrEngine::MaxImageDimension()?;
     let (image, _) = resize_frame(frame, max_edge)?;
     let bytes: Vec<u8> = image.pixels().flat_map(|p| [p[2], p[1], p[0], 255]).collect();
     let writer = DataWriter::new()?;
@@ -322,6 +347,7 @@ async fn windows_ocr_reads_a_synthetic_image_from_an_sta_caller() {
     let text = read_text_on_worker(move || Ok(Frame { width, height, bgra }))
         .await
         .expect("run OCR from an STA caller");
+    println!("recognized text:\n{text}");
     assert!(text.contains("NEXQ OCR TEST"), "the synthetic fixture was not recognized");
 }
 
@@ -647,6 +673,201 @@ mod tests {
             }
             totals.sort();
             println!("monitor {i}: median {:?}", totals[2]);
+        }
+    }
+
+    /// A small plain Win32 window painted one unusual colour, on the monitor
+    /// under the pointer, shown without taking focus. Lives on its own thread
+    /// until dropped.
+    #[cfg(windows)]
+    struct ColourWindow {
+        hwnd: isize,
+        /// Where it is in the monitor's own pixels.
+        x: i32,
+        y: i32,
+        size: i32,
+        monitor: Rect,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+
+    #[cfg(windows)]
+    const COLOUR_BGR: [u8; 3] = [89, 231, 17]; // R 17, G 231, B 89
+
+    #[cfg(windows)]
+    /// The two live tests share one spot and one colour: one at a time.
+    #[cfg(windows)]
+    static LIVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[cfg(windows)]
+    impl ColourWindow {
+        fn open() -> Self {
+            use windows::core::w;
+            use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, WPARAM};
+            use windows::Win32::Graphics::Gdi::{CreateSolidBrush, UpdateWindow};
+            use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+            use windows::Win32::UI::WindowsAndMessaging::{
+                CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetMessageW, PostQuitMessage,
+                RegisterClassW, ShowWindow, MSG, SW_SHOWNOACTIVATE, WM_DESTROY, WNDCLASSW,
+                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+            };
+
+            unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+                if m == WM_DESTROY {
+                    PostQuitMessage(0);
+                    return LRESULT(0);
+                }
+                DefWindowProcW(h, m, w, l)
+            }
+
+            let (tx, rx) = std::sync::mpsc::channel();
+            let thread = std::thread::spawn(move || unsafe {
+                let _dpi = platform::DpiAwareThread::new();
+                let mut cursor = POINT::default();
+                GetCursorPos(&mut cursor).expect("cursor");
+                let monitors = platform::monitors();
+                let monitor = monitors[pick_monitor(&monitors, cursor.x, cursor.y).expect("a monitor")];
+                let size = 120;
+                let (x, y) = (monitor.left + 40, monitor.top + 40);
+                let brush = CreateSolidBrush(COLORREF(0x0059_E711)); // 0x00BBGGRR
+                let module = GetModuleHandleW(None).expect("module");
+                let class = WNDCLASSW {
+                    lpfnWndProc: Some(proc),
+                    hInstance: module.into(),
+                    lpszClassName: w!("NexQLiveExcludeTest"),
+                    hbrBackground: brush,
+                    ..Default::default()
+                };
+                RegisterClassW(&class);
+                let hwnd = CreateWindowExW(
+                    WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                    w!("NexQLiveExcludeTest"),
+                    w!(""),
+                    WS_POPUP,
+                    x,
+                    y,
+                    size,
+                    size,
+                    None,
+                    None,
+                    Some(module.into()),
+                    None,
+                )
+                .expect("window");
+                let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                let _ = UpdateWindow(hwnd);
+                tx.send((hwnd.0 as isize, x, y, size, monitor)).unwrap();
+                let mut msg = MSG::default();
+                while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                    DispatchMessageW(&msg);
+                }
+            });
+            let (hwnd, x, y, size, monitor) = rx.recv().expect("window thread");
+            // Let the compositor draw it before anything is grabbed.
+            std::thread::sleep(Duration::from_millis(400));
+            Self { hwnd, x: x - monitor.left, y: y - monitor.top, size, monitor, thread: Some(thread) }
+        }
+
+        /// How many pixels of its square show its colour in a fresh grab.
+        fn visible_pixels(&self) -> usize {
+            let frame = platform::grab_monitor(&self.monitor).expect("grab");
+            let mut n = 0;
+            for row in self.y..self.y + self.size {
+                let start = (row as usize * frame.width as usize + self.x as usize) * 4;
+                n += frame.bgra[start..start + self.size as usize * 4]
+                    .chunks_exact(4)
+                    .filter(|p| p[..3] == COLOUR_BGR)
+                    .count();
+            }
+            n
+        }
+
+        fn affinity(&self) -> u32 {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::GetWindowDisplayAffinity;
+            let mut a = 0u32;
+            unsafe { GetWindowDisplayAffinity(HWND(self.hwnd as *mut _), &mut a) }.expect("affinity");
+            a
+        }
+    }
+
+    #[cfg(windows)]
+    impl Drop for ColourWindow {
+        fn drop(&mut self) {
+            use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+            use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+            unsafe {
+                let _ = PostMessageW(Some(HWND(self.hwnd as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0));
+            }
+            if let Some(t) = self.thread.take() {
+                let _ = t.join();
+            }
+        }
+    }
+
+    /// Live check on the monitor under the pointer (a 120 px square of one
+    /// colour appears for about a second, without taking focus): the square
+    /// is in a plain grab, gone from a grab while left out of capture, and
+    /// the window's affinity is back to what it was afterwards.
+    /// `cargo test --lib -- --ignored left_out_window --nocapture`
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "puts a small window on the screen for a second"]
+    fn left_out_window_is_not_in_the_grab_and_gets_its_setting_back() {
+        let _one_at_a_time = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+        let window = ColourWindow::open();
+        let area = (window.size * window.size) as usize;
+        assert!(window.visible_pixels() > area * 9 / 10, "control: the square should be in a plain grab");
+        assert_eq!(window.affinity(), 0);
+
+        for round in 1..=10 {
+            let left_out = crate::commands::stealth_commands::leave_out_of_capture(&[window.hwnd]);
+            let leaked = window.visible_pixels();
+            drop(left_out);
+            assert_eq!(leaked, 0, "round {round}: the square leaked into the grab");
+            assert_eq!(window.affinity(), 0, "round {round}: affinity not restored");
+        }
+        assert!(window.visible_pixels() > area * 9 / 10, "the square is back after the restore");
+    }
+
+    /// How long the compositor needs: grabs right after leaving a window out,
+    /// with different waits, and counts the pixels that still leak.
+    /// `cargo test --lib -- --ignored settle_timing --nocapture`
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "puts a small window on the screen for several seconds"]
+    fn settle_timing() {
+        let _one_at_a_time = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+        use crate::commands::stealth_commands::leave_out_of_capture_settling;
+        let window = ColourWindow::open();
+        let flush = || {
+            let _ = unsafe { windows::Win32::Graphics::Dwm::DwmFlush() };
+        };
+        let waits: Vec<(&str, Box<dyn Fn()>)> = vec![
+            ("no wait", Box::new(|| {})),
+            ("sleep 10ms", Box::new(|| std::thread::sleep(Duration::from_millis(10)))),
+            ("sleep 30ms", Box::new(|| std::thread::sleep(Duration::from_millis(30)))),
+            ("sleep 60ms", Box::new(|| std::thread::sleep(Duration::from_millis(60)))),
+            ("one DwmFlush", Box::new(flush)),
+            ("two DwmFlush", Box::new(move || {
+                flush();
+                flush();
+            })),
+        ];
+        for (name, wait) in &waits {
+            let (mut leaks, mut worst, mut took) = (0, 0, Duration::ZERO);
+            for _ in 0..10 {
+                let t = Instant::now();
+                let left_out = leave_out_of_capture_settling(&[window.hwnd], || wait());
+                took += t.elapsed();
+                let leaked = window.visible_pixels();
+                drop(left_out);
+                if leaked > 0 {
+                    leaks += 1;
+                    worst = worst.max(leaked);
+                }
+                std::thread::sleep(Duration::from_millis(60));
+            }
+            println!("{name}: {leaks}/10 grabs leaked (worst {worst} px), leave-out took {:?} on average", took / 10);
         }
     }
 }
