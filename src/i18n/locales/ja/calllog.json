@@ -38,6 +38,11 @@
     "avg": "平均",
     "avgResponse": "平均応答時間",
     "firstWord": "最初の応答",
+    "firstWordPercentile": "最初の単語 P{{percentile}}",
+    "responsePercentile": "応答 P{{percentile}}",
+    "samples": "測定件数：{{samples}}",
+    "p50Help": "測定した呼び出しの少なくとも半分が、この時間内にこの時点に達しました。",
+    "p95Help": "測定した呼び出しの少なくとも95%が、この時間内にこの時点に達しました。測定件数が20未満の場合は、最も遅い呼び出しの値です。",
     "tokens": "トークン",
     "errors": "エラー"
   },

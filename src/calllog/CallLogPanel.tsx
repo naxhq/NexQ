@@ -11,8 +11,8 @@ import { formatUsageSummary, formatCostEstimate, formatDuration, usageAttributio
 import { cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { useConfigStore } from "../stores/configStore";
 import { Popover } from "../ui/Popover";
-import { Tooltip } from "../ui";
-import { useT } from "../i18n";
+import { HelpTip, Tooltip } from "../ui";
+import { formatNumber, useT } from "../i18n";
 import { PromptViewer } from "./PromptViewer";
 import { callLogStats, formatCompactTokens } from "./stats";
 import type { LogFilterKind } from "../lib/types";
@@ -313,6 +313,29 @@ export function CallLogPanel({ embedded = false, onClose }: { embedded?: boolean
             </div>
           )}
 
+          {(stats.firstTokenSampleCount > 0 || stats.responseSampleCount > 0) && (
+            <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-border/20 bg-secondary/20 px-3 py-1.5">
+              <StatTile
+                label={t("stats.firstWordPercentile", { percentile: 50 })}
+                value={stats.firstTokenP50Ms == null ? "—" : formatDuration(stats.firstTokenP50Ms)}
+                samples={t("stats.samples", { samples: formatNumber(stats.firstTokenSampleCount) })}
+                help={t("stats.p50Help")}
+              />
+              <StatTile
+                label={t("stats.firstWordPercentile", { percentile: 95 })}
+                value={stats.firstTokenP95Ms == null ? "—" : formatDuration(stats.firstTokenP95Ms)}
+                samples={t("stats.samples", { samples: formatNumber(stats.firstTokenSampleCount) })}
+                help={t("stats.p95Help")}
+              />
+              <StatTile
+                label={t("stats.responsePercentile", { percentile: 95 })}
+                value={stats.responseP95Ms == null ? "—" : formatDuration(stats.responseP95Ms)}
+                samples={t("stats.samples", { samples: formatNumber(stats.responseSampleCount) })}
+                help={t("stats.p95Help")}
+              />
+            </div>
+          )}
+
           {/* ── Batch translation progress ── */}
           {batchProgress && (
             <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 border-b border-primary/10 shrink-0">
@@ -388,17 +411,25 @@ function StatTile({
   label,
   value,
   valueClass = "text-foreground",
+  samples,
+  help,
 }: {
   label: string;
   value: string;
   valueClass?: string;
+  samples?: string;
+  help?: string;
 }) {
   return (
     <div className="flex flex-col items-center">
       <span className={`text-xs font-medium tabular-nums ${valueClass}`}>
         {value}
       </span>
-      <span className="text-meta text-muted-foreground/50">{label}</span>
+      <span className="flex items-center justify-center gap-1 text-center text-meta text-muted-foreground/50">
+        {label}
+        {help && <HelpTip label={label} body={help} />}
+      </span>
+      {samples && <span className="text-center text-meta text-muted-foreground">{samples}</span>}
     </div>
   );
 }

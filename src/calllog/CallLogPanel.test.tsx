@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
@@ -14,7 +15,7 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { useAgentStore } from "../stores/agentStore";
 import { useConfigStore } from "../stores/configStore";
 import { EMPTY_USAGE } from "../lib/agentUsage";
-import type { AgentSessionStatus, CliAgentStatus } from "../lib/types";
+import type { AgentSessionStatus, CliAgentStatus, LogEntry } from "../lib/types";
 
 const SESSION: AgentSessionStatus = {
   scope: "live",
@@ -37,6 +38,19 @@ const API_BILLED_CLAUDE: CliAgentStatus = {
   auth: { logged_in: true, auth_method: "api_key", subscription_type: null, email: null, login: "api_billed" },
   npm_only: false, required_version: null,
 };
+
+function measuredCall(id: string, latencyMs: number, firstTokenAt: number | null): LogEntry {
+  return {
+    id, latencyMs, firstTokenAt, timestamp: 1000, startedAt: 1000, completedAt: 1000 + latencyMs,
+    mode: "Assist", provider: "Custom", model: "synthetic", status: "complete", totalTokens: null,
+    usage: null, sessionKey: null, temperature: null, responseContent: "", responseContentClean: "",
+    actualSystemPrompt: "", actualUserPrompt: "", includeTranscript: false, includeRag: false,
+    includeInstructions: false, includeQuestion: false, ragQuery: null, ragChunks: [],
+    ragChunksFiltered: 0, ragTotalCandidates: 0, transcriptWindowSeconds: null,
+    transcriptSegmentsCount: null, transcriptSegmentsTotal: null, snapshotTranscript: "",
+    snapshotContext: "", reconstructedSystemPrompt: "", errorMessage: null,
+  };
+}
 
 describe("CallLogPanel agent usage line", () => {
   beforeEach(() => {
@@ -63,5 +77,34 @@ describe("CallLogPanel agent usage line", () => {
     expect(line).not.toHaveTextContent("billed to your API account");
     expect(line).not.toHaveTextContent("included in your subscription");
     expect(line).toHaveTextContent("≈ $0.50 estimate");
+  });
+});
+
+describe("CallLogPanel latency percentiles", () => {
+  beforeEach(() => {
+    useCallLogStore.setState({ isOpen: true, entries: [], activeFilter: "all" });
+    useMeetingStore.setState({ activeMeeting: null });
+  });
+  afterEach(() => {
+    cleanup();
+    useCallLogStore.setState({ entries: [] });
+  });
+
+  it("shows each measurement count and explains both percentiles on hover", async () => {
+    const user = userEvent.setup();
+    useCallLogStore.setState({ entries: [measuredCall("first", 600, 1100), measuredCall("second", 800, null)] });
+    render(<CallLogPanel />);
+
+    expect(screen.getAllByText("Samples: 1")).toHaveLength(2);
+    expect(screen.getByText("Samples: 2")).toBeVisible();
+    await user.hover(screen.getByRole("button", { name: "About First word P50" }));
+    expect(within(await screen.findByRole("tooltip")).getByText(/at least half/i)).toBeVisible();
+    await user.hover(screen.getByRole("button", { name: "About Response P95" }));
+    expect(await screen.findByText(/with fewer than 20 samples/i)).toBeVisible();
+  });
+
+  it("hides the percentile row before any timing is available", () => {
+    render(<CallLogPanel />);
+    expect(screen.queryByText("Response P95")).not.toBeInTheDocument();
   });
 });

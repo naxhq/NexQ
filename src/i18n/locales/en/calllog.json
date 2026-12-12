@@ -38,6 +38,11 @@
     "avg": "Avg",
     "avgResponse": "Avg response",
     "firstWord": "First word",
+    "firstWordPercentile": "First word P{{percentile}}",
+    "responsePercentile": "Response P{{percentile}}",
+    "samples": "Samples: {{samples}}",
+    "p50Help": "At least half of the measured calls reached this milestone within this time.",
+    "p95Help": "At least 95% of the measured calls reached this milestone within this time. With fewer than 20 samples, this is the slowest measured call.",
     "tokens": "Tokens",
     "errors": "Errors"
   },
