@@ -18,6 +18,7 @@ import { useConfigStore } from "../stores/configStore";
 import { normalizeAccelerator, screenCaptureSupported } from "../lib/shortcutLabel";
 import { shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
 import { useStealthSupported } from "../lib/stealthSupport";
+import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
@@ -197,6 +198,7 @@ export function useGlobalShortcut() {
   const portalRef = useRef(portal);
   portalRef.current = portal;
   const configLoaded = useConfigStore((s) => s._loaded);
+  const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
   const windowLabel = getCurrentWebviewWindow().label;
   const isLauncher = windowLabel === "launcher";
@@ -268,13 +270,12 @@ export function useGlobalShortcut() {
   // overlay window, so the key combination stays free for other apps the rest of the time.
   useSystemKey("assistAnyApp", assistShortcut, isOverlay && meetingActive && !off.includes("assistAnyApp") && assistFree, pressAssist);
 
-  // Capture the screen under the mouse into the Ask box. Held only during a meeting, by the overlay window.
-  // With an AI that can't read images the press captures nothing and says why (captureScreenIntoAsk).
-  // Hide from screen share and Assist win a clash.
+  // Capture the screen under the mouse into the Ask box. Held only during a meeting, by the overlay window,
+  // and only while the chosen AI can read images. Hide from screen share and Assist win a clash.
   useSystemKey(
     "capture",
     captureShortcut,
-    screenCaptureSupported() && isOverlay && meetingActive && !off.includes("capture") && captureFree,
+    screenCaptureSupported() && isOverlay && meetingActive && canReadImages && !off.includes("capture") && captureFree,
     pressCapture,
   );
 

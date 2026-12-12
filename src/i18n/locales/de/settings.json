@@ -69,7 +69,7 @@
       "stealthLabel": "Tastenkombination zum Ausblenden bei Bildschirmfreigabe"
     },
     "capture": {
-      "noImages": "Screenshots sind mit dieser KI nicht möglich (sie kann keine Bilder lesen): Die Taste nennt stattdessen den Grund. Verwenden Sie Claude (Abonnement) oder OpenCode, oder „Bildschirmtext lesen“."
+      "noImages": "Aus: Diese KI kann keine Bilder lesen. Verwenden Sie Claude (Abonnement) oder OpenCode."
     },
     "footer": "Änderungen werden sofort gespeichert. Tasten in NexQ und im Overlay greifen nicht, während Sie in ein Textfeld tippen. Eine Taste mit „Jede App“ wird allen anderen Apps entzogen, solange NexQ läuft: Schalten Sie sie aus, um sie zurückzugeben. Belegt bereits eine andere App eine Taste, meldet NexQ das.",
     "actions": {

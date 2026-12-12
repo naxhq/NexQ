@@ -69,7 +69,7 @@
       "stealthLabel": "Raccourci pour masquer lors du partage d'écran"
     },
     "capture": {
-      "noImages": "Les captures d’écran sont désactivées avec cette IA (elle ne peut pas lire les images) : la touche en donne la raison. Utilisez Claude (abonnement) ou OpenCode, ou Lire le texte à l’écran."
+      "noImages": "Désactivé : cette IA ne peut pas lire les images. Utilisez Claude (abonnement) ou OpenCode."
     },
     "footer": "Les modifications sont enregistrées immédiatement. Les touches de NexQ et de l'overlay ne se déclenchent pas pendant que vous tapez dans un champ de texte. Une touche marquée « Toute application » est retirée à toutes les autres applications tant que NexQ tourne : désactivez son interrupteur pour la rendre. Si une autre application détient déjà une touche, NexQ vous le signale.",
     "actions": {
