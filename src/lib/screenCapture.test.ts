@@ -21,6 +21,7 @@ import {
   leaveSettingsForAsk,
   takePendingScreenshots,
 } from "./screenCapture";
+import { imageRefusal } from "./imageAttachments";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useToastStore } from "../stores/toastStore";
@@ -150,14 +151,32 @@ describe("captureScreenIntoAsk", () => {
     expect(overlay.shown).toBe(0);
   });
 
-  it("does nothing without a meeting or when the AI can't read images", async () => {
+  it("does nothing without a meeting", async () => {
     useMeetingStore.setState({ activeMeeting: null });
-    await captureScreenIntoAsk();
-    useMeetingStore.setState({ activeMeeting: { id: "m" } as Meeting });
-    useConfigStore.setState({ llmProvider: "openai" });
     await captureScreenIntoAsk();
     expect(capture).not.toHaveBeenCalled();
     expect(overlay.shown).toBe(0);
+    expect(messages()).toEqual([]);
+  });
+
+  it("captures nothing when the AI can't read images, and says why in the overlay", async () => {
+    useConfigStore.setState({ llmProvider: "openai" });
+    await captureScreenIntoAsk();
+    expect(capture).not.toHaveBeenCalled();
+    expect(overlay.shown).toBe(1);
+    expect(messages()).toEqual([imageRefusal(useConfigStore.getState())]);
+    expect(useToastStore.getState().toasts[0].type).toBe("warning");
+
+    // OpenCode with a model known to be text-only: the other reason.
+    useToastStore.setState({ toasts: [] });
+    useConfigStore.setState({
+      llmProvider: "opencode_cli",
+      cliAgentConfigs: { opencode_cli: { fast_model: "text-only" } } as never,
+      cliAgentModels: { opencode_cli: [{ value: "text-only", takes_images: false }] } as never,
+    });
+    await captureScreenIntoAsk();
+    expect(capture).not.toHaveBeenCalled();
+    expect(messages()).toEqual(["This model can't see images. Pick another model in Settings > LLM Providers."]);
   });
 
   it("ignores a second press while one capture is running", async () => {

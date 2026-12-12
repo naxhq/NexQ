@@ -254,28 +254,34 @@ describe("capture screen shortcut", () => {
     expect(key).toBe("CmdOrCtrl+Shift+S");
   });
 
-  it("is held in the overlay only during a meeting with a provider that reads images", async () => {
+  it("is held in the overlay only during a meeting, whatever the provider reads", async () => {
     const { overlay, useConfigStore, key } = await overlayWithProvider("claude_cli");
     expect(shortcuts.has(key)).toBe(false);
 
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
     await waitFor(() => expect(shortcuts.has(key)).toBe(true));
 
-    // Another provider can't read images: the key goes back to other apps.
+    // Another provider can't read images: the key stays, so a press can say why.
     act(() => useConfigStore.setState({ llmProvider: "openai" }));
-    await waitFor(() => expect(shortcuts.has(key)).toBe(false));
-    act(() => useConfigStore.setState({ llmProvider: "claude_cli" }));
-    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(shortcuts.has(key)).toBe(true);
 
     act(() => overlay.setState({ activeMeeting: null }));
     await waitFor(() => expect(shortcuts.has(key)).toBe(false));
   });
 
-  it("is not held with another provider even during a meeting", async () => {
+  it("with a provider that can't read images a press captures nothing and says why", async () => {
     const { overlay, key } = await overlayWithProvider("openai");
+    const { useToastStore } = await import("../stores/toastStore");
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
-    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+Space")).toBe(true));
-    expect(shortcuts.has(key)).toBe(false);
+    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
+    await act(async () => { shortcuts.get(key)!({ state: "Pressed" }); });
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((t) => t.message)).toContain(
+        "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers.",
+      ),
+    );
+    expect(captured()).toBe(false);
   });
 
   it("is left to the overlay", async () => {

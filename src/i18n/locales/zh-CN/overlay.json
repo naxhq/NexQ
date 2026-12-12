@@ -235,7 +235,10 @@
     },
     "readScreenText": "读取屏幕文字",
     "screenTextFailed": "NexQ 无法读取屏幕上的文字。",
-    "readScreenTextHelp": "读取一次指针所在的屏幕。请在发送前检查识别出的文本。"
+    "readScreenTextHelp": "读取一次指针所在的屏幕。请在发送前检查识别出的文本。",
+    "screenshot": "截取屏幕",
+    "screenshotHelp": "截取指针所在屏幕并附加到你的问题。NexQ 自己的窗口不会出现在截图中。",
+    "screenTextTrimmed": "屏幕文字已截短以适应提问框。"
   },
   "focusTooltip": {
     "split": "聚焦 AI 面板",

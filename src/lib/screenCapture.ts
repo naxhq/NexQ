@@ -3,7 +3,7 @@
 // is attached or dropped); nothing is saved or logged.
 
 import { captureScreenUnderCursor } from "./ipc";
-import { canAttachImages } from "./imageAttachments";
+import { canAttachImages, imageRefusal } from "./imageAttachments";
 import { showMeetingOverlay } from "./windows";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
@@ -100,15 +100,24 @@ let capturing = false;
  * The capture shortcut: screenshot of the screen under the pointer, attached
  * to the Ask box (never sent). Every press runs the Ctrl+B show path (show,
  * unminimize, focus), also when the overlay is already visible, so the
- * cursor ends up in the Ask box, and a failure is seen. The overlay is shown
+ * cursor ends up in the Ask box, and a failure is seen. When the AI can't read
+ * images nothing is captured: the press shows why instead. The overlay is shown
  * after the capture, so NexQ is only in the picture when it was already on
  * screen (and not hidden from screen share). Failures show a toast.
  */
 export async function captureScreenIntoAsk(): Promise<void> {
   if (capturing) return;
   const meetingId = useMeetingStore.getState().activeMeeting?.id;
-  // The shortcut is registered only for these, but a press can race the change.
-  if (!meetingId || !canAttachImages(useConfigStore.getState())) return;
+  // The shortcut is registered only during a meeting, but a press can race the change.
+  if (!meetingId) return;
+  // An AI that can't read images: no capture at all, just the reason (the same words as the
+  // disabled screenshot button and a refused paste). The toast shows in the overlay: bring it back first.
+  const refusal = imageRefusal(useConfigStore.getState());
+  if (refusal) {
+    await showMeetingOverlay().catch(() => {});
+    if (useMeetingStore.getState().activeMeeting?.id === meetingId) showToast(refusal, "warning");
+    return;
+  }
   // The meeting ended or changed, or the AI no longer reads images, while we waited:
   // whatever came back belongs to a state the user has left. Drop it quietly.
   const stale = () =>

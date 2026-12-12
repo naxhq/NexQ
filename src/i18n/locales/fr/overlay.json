@@ -241,7 +241,10 @@
     },
     "readScreenText": "Lire le texte à l’écran",
     "screenTextFailed": "NexQ n’a pas pu lire le texte à l’écran.",
-    "readScreenTextHelp": "Lit une fois l’écran sous le pointeur. Vérifiez le texte reconnu avant de l’envoyer."
+    "readScreenTextHelp": "Lit une fois l’écran sous le pointeur. Vérifiez le texte reconnu avant de l’envoyer.",
+    "screenshot": "Prendre une capture d’écran",
+    "screenshotHelp": "Prend une capture de l’écran sous le pointeur et la joint à votre question. Les fenêtres de NexQ n’y figurent pas.",
+    "screenTextTrimmed": "Le texte de l’écran a été raccourci pour tenir dans la zone de question."
   },
   "focusTooltip": {
     "split": "Panneau IA seul",

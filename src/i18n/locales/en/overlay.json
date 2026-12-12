@@ -238,7 +238,10 @@
     },
     "readScreenText": "Read screen text",
     "screenTextFailed": "NexQ couldn't read text from the screen.",
-    "readScreenTextHelp": "Read the screen under the pointer once. Review the recognized text before sending."
+    "readScreenTextHelp": "Read the screen under the pointer once. Review the recognized text before sending.",
+    "screenshot": "Take screenshot",
+    "screenshotHelp": "Takes a screenshot of the screen under the pointer and attaches it to your question. NexQ's own windows are left out.",
+    "screenTextTrimmed": "Screen text was trimmed to fit the question box."
   },
   "focusTooltip": {
     "split": "Focus AI panel",

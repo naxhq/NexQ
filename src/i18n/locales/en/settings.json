@@ -69,7 +69,7 @@
       "stealthLabel": "Shortcut for hiding from screen share"
     },
     "capture": {
-      "noImages": "Off: this AI can't read images. Use Claude (subscription) or OpenCode."
+      "noImages": "Screenshots are off for this AI (it can't read images): the key says why instead. Use Claude (subscription) or OpenCode, or Read screen text."
     },
     "footer": "Changes are saved at once. In-NexQ and overlay keys don't fire while you type in a text box. A key marked \"Any app\" is taken from all other apps while NexQ runs: turn its switch off to give it back. If another app already holds a key, NexQ tells you.",
     "actions": {

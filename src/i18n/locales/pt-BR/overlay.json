@@ -241,7 +241,10 @@
     },
     "readScreenText": "Ler o texto da tela",
     "screenTextFailed": "O NexQ não conseguiu ler o texto da tela.",
-    "readScreenTextHelp": "Lê uma vez a tela sob o ponteiro. Confira o texto reconhecido antes de enviar."
+    "readScreenTextHelp": "Lê uma vez a tela sob o ponteiro. Confira o texto reconhecido antes de enviar.",
+    "screenshot": "Tirar captura de tela",
+    "screenshotHelp": "Tira uma captura da tela sob o ponteiro e a anexa à sua pergunta. As janelas do próprio NexQ ficam de fora.",
+    "screenTextTrimmed": "O texto da tela foi cortado para caber na caixa de pergunta."
   },
   "focusTooltip": {
     "split": "Focar no painel da IA",

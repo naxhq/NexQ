@@ -14,7 +14,8 @@ import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
-import { SCREENSHOT_EVENT, takePendingScreenshots } from "../lib/screenCapture";
+import { SCREENSHOT_EVENT, captureScreenIntoAsk, takePendingScreenshots } from "../lib/screenCapture";
+import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
 import { showToast } from "../stores/toastStore";
@@ -34,6 +35,7 @@ import {
   HelpCircle,
   Wand2,
   Send,
+  Camera,
   ScanText,
   X,
 } from "lucide-react";
@@ -199,6 +201,13 @@ export function ModeButtons() {
     setReadingScreen(false);
   }, [askInputVisible, locked, meetingId]);
 
+  // The draft as last drawn: the recognized text is joined to it when OCR ends, not when it started.
+  const draftRef = useRef(askInputText);
+  draftRef.current = askInputText;
+  const captureKey = useShortcutLabel("capture");
+  // Why a screenshot can't be taken now (null when it can): the same words as a refused paste.
+  const screenshotRefusal = canAttachImage ? null : imageRefusal(useConfigStore.getState());
+
   const addScreenText = async () => {
     if (screenRead.current || !meetingId) return;
     const request = Symbol();
@@ -209,7 +218,9 @@ export function ModeButtons() {
     try {
       const text = await readScreenText();
       if (stillCurrent()) {
-        setAskInputText((draft) => [draft, text].filter(Boolean).join("\n\n").slice(0, MAX_ASK_LENGTH));
+        const joined = [draftRef.current, text].filter(Boolean).join("\n\n");
+        setAskInputText(joined.slice(0, MAX_ASK_LENGTH));
+        if (joined.length > MAX_ASK_LENGTH) showToast(t("modeButtons.screenTextTrimmed"), "info");
         askInputRef.current?.focus();
       }
     } catch (error) {
@@ -319,6 +330,27 @@ export function ModeButtons() {
             maxLength={MAX_ASK_LENGTH}
             className="flex-1 min-w-0 resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
+          {meetingId && screenCaptureSupported() && (
+            <Tooltip
+              content={
+                screenshotRefusal ? (
+                  <ActionTip name={t("modeButtons.screenshot")} help={screenshotRefusal} />
+                ) : (
+                  <ActionTip name={t("modeButtons.screenshot")} shortcut={captureKey} help={t("modeButtons.screenshotHelp")} />
+                )
+              }
+            >
+              {/* aria-disabled, not disabled: a disabled button gets no hover, and the reason is the point. */}
+              <IconButton
+                onClick={() => (screenshotRefusal ? showToast(screenshotRefusal, "warning") : void captureScreenIntoAsk())}
+                aria-disabled={screenshotRefusal ? true : undefined}
+                aria-label={t("modeButtons.screenshot")}
+                className={screenshotRefusal ? "cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground" : undefined}
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
+          )}
           {meetingId && screenCaptureSupported() && (
             <Tooltip content={t("modeButtons.readScreenTextHelp")}>
               <IconButton

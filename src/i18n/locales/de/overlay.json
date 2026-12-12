@@ -238,7 +238,10 @@
     },
     "readScreenText": "Bildschirmtext lesen",
     "screenTextFailed": "NexQ konnte den Bildschirmtext nicht lesen.",
-    "readScreenTextHelp": "Liest einmalig den Bildschirm unter dem Mauszeiger. Prüfen Sie den erkannten Text vor dem Senden."
+    "readScreenTextHelp": "Liest einmalig den Bildschirm unter dem Mauszeiger. Prüfen Sie den erkannten Text vor dem Senden.",
+    "screenshot": "Screenshot aufnehmen",
+    "screenshotHelp": "Nimmt einen Screenshot des Bildschirms unter dem Mauszeiger auf und hängt ihn an Ihre Frage an. Die Fenster von NexQ selbst bleiben außen vor.",
+    "screenTextTrimmed": "Der Bildschirmtext wurde gekürzt, damit er ins Fragefeld passt."
   },
   "focusTooltip": {
     "split": "KI-Bereich fokussieren",

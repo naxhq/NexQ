@@ -40,8 +40,8 @@ When the thing you need help with is only visible on screen (an exercise, a ques
 
 **Or capture the screen with one key.** During a meeting, press `Ctrl+Shift+S` from any app. NexQ takes a picture of the screen your mouse pointer is on (so it works with the meeting on a second monitor), brings the overlay up, opens the Ask box, attaches the picture and puts the cursor in the Ask box; press Enter to send. Nothing is sent until you do. Windows only for now. Change the key in Settings > Hotkeys.
 
-- The capture shortcut is on only during a meeting with **Claude (subscription)**. With another provider `Ctrl+Shift+S` stays free for your other apps, and Settings says why the shortcut is off.
-- NexQ's own windows are not hidden or moved for the picture. With **Hide from screen share** on, they are left out of it; otherwise they are in it like any other window. If the overlay was hidden, it comes back once the picture is taken, so it isn't in it.
+- Screenshots need a model that reads images (**Claude (subscription)**, or OpenCode with a vision model). With any other model the screenshot button in the Ask box is greyed out and `Ctrl+Shift+S` takes nothing; both tell you why. Use **Read screen text** there instead.
+- NexQ's own windows are left out of the picture, whether or not **Hide from screen share** is on. They aren't hidden or moved: for the instant of the capture Windows is told to skip them, then their usual setting comes back.
 - If the capture fails (for example the screen is locked or shows protected video), a short message says so.
 - You can attach up to 3 images (PNG, JPEG, GIF or WebP). NexQ shrinks large ones before sending, so a full-screen screenshot works. Click the **x** on a thumbnail to remove it.
 - With an empty box, the image itself is the question: Claude reads it and answers or solves it, rather than describing it.
