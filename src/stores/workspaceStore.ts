@@ -4,6 +4,8 @@ import type {
   DeleteWorkspaceMode,
   WorkspaceDetail,
   WorkspaceInput,
+  CloneWorkspaceInput,
+  CloneSelection,
   WorkspacePatch,
   WorkspaceSummary,
 } from "../lib/types";
@@ -137,7 +139,8 @@ interface WorkspaceState {
 
   create: (input: WorkspaceInput) => Promise<WorkspaceDetail>;
   update: (id: string, patch: WorkspacePatch) => Promise<WorkspaceDetail>;
-  clone: (id: string, name: string) => Promise<WorkspaceDetail>;
+  /** Starts a workspace from another one: the form's values plus what comes along. */
+  clone: (sourceId: string, input: CloneWorkspaceInput, selection: CloneSelection) => Promise<WorkspaceDetail>;
   archive: (id: string, archived: boolean) => Promise<void>;
   remove: (id: string, mode: DeleteWorkspaceMode) => Promise<void>;
   makeDefault: (id: string) => Promise<void>;
@@ -289,8 +292,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     await get().refresh();
     return detail;
   },
-  clone: async (id, name) => {
-    const detail = await ipc.cloneWorkspace(id, name);
+  clone: async (sourceId, input, selection) => {
+    const detail = await ipc.cloneWorkspace(sourceId, input, selection);
+    set((s) => ({ details: { ...s.details, [detail.id]: detail } }));
     await get().refresh();
     return detail;
   },

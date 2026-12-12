@@ -40,19 +40,58 @@
     "close": "Close"
   },
   "clone": {
-    "title": "Clone {{name}}",
-    "description": "The copy starts as a twin of the setup, not of the history.",
-    "cloning": "Cloning",
-    "confirm": "Clone workspace",
-    "copiedLabel": "What is copied",
-    "copiedTitle": "Copied",
-    "copiedBody": "Colour, description and instructions. Also use General, Keep separate and Starts as. The files, folders and tools you added, with your names and pins. Talking points.",
-    "notCopiedLabel": "What is not copied",
-    "notCopiedTitle": "Not copied",
-    "notCopiedBody": "Meetings, chats and memory. Permission to search a folder's text: allow it again in the copy. It doesn't become the default.",
-    "nameLabel": "Name of the copy",
     "nameClash": "Another workspace already has this name.",
     "defaultName": "{{name}} copy"
+  },
+  "startFrom": {
+    "label": "Start from",
+    "select": "Start the new workspace from",
+    "help": "Begin with a copy of a workspace you already have, so a similar one (another class, client or interview) takes seconds. It is a one-time copy: afterwards the two are independent.",
+    "blank": "Blank",
+    "blankHint": "Start empty",
+    "archived": "Archived",
+    "hintSource": "Setup copied from {{name}}. Choose below what else comes along.",
+    "readFailed": "Couldn't read {{name}}. Pick another workspace or start blank.",
+    "gone": "{{name}} no longer exists, so this workspace starts blank."
+  },
+  "bringOver": {
+    "title": "Bring over",
+    "help": "What {{name}} gives the new workspace. Everything is ticked; untick what you don't want. It is a one-time copy: later changes in either workspace don't reach the other. Meetings, chats, borrowing and Make default never come along.",
+    "count": "{{selected}} of {{total}}",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "selectAllTip": "Bring over everything it holds",
+    "selectNoneTip": "Bring over nothing: only the setup above is copied",
+    "loading": "Reading what {{name}} holds",
+    "error": "Couldn't read what {{name}} holds. {{error}}",
+    "retry": "Try again",
+    "retryHelp": "Read {{name}} again.",
+    "nothing": "{{name}} holds no files, notes, talking points or memory yet. Only its setup comes along.",
+    "tickAll": "Tick all",
+    "untickAll": "Untick all",
+    "filter": "Filter",
+    "filterLabel": "Filter {{kind}}",
+    "filterHelp": "Type to narrow the {{kind}} list. Nothing is unticked by filtering.",
+    "noMatch": "Nothing matches.",
+    "untitledPoint": "Untitled point",
+    "kinds": {
+      "document": "Documents",
+      "note": "Notes",
+      "folder": "Folders",
+      "tool": "Tools",
+      "points": "Talking points",
+      "memory": "Memory",
+      "vocabulary": "Vocabulary"
+    },
+    "kindHelp": {
+      "document": "Linked, not duplicated: both workspaces use the same files, and nothing is read or indexed again.",
+      "note": "Linked, not duplicated: both workspaces show the same note, so editing it in one changes it in the other.",
+      "folder": "Linked, not duplicated: both workspaces use the same folders. Permission to search a folder's text isn't carried over: allow it again in the new workspace.",
+      "tool": "Linked, not duplicated: both workspaces use the same connected tools.",
+      "points": "Copied as new points. Editing them in the new workspace doesn't change the originals.",
+      "memory": "Saved memory only, copied as new entries. Suggestions you haven't saved never come along.",
+      "vocabulary": "This workspace's own list of names and terms, copied. Your global vocabulary applies everywhere already."
+    }
   },
   "contextMeter": {
     "instructionsBar": "Instructions",
@@ -64,7 +103,6 @@
     "noticeInstructions": "The workspace instructions are long; the end would be cut after {{tokens}} tokens."
   },
   "help": {
-    "clone": "Makes a copy of this workspace's setup: colour, instructions, files, folders and tools. Meetings, chats and memory stay behind.",
     "deleteMove": "Deletes the workspace. Its meetings and chats move to General and your files stay in the library.",
     "deleteArchive": "Hides the workspace from the list and keeps everything in it. You can bring it back later.",
     "deleteEverything": "Permanently deletes the workspace with its meetings, chats and memory. This can't be undone.",

@@ -608,6 +608,13 @@ pub async fn clone_workspace(
     let copy = change_and_restart(&state, &app, |_| Touch::none(), || {
         with_conn(&state, |conn| store::clone_workspace(conn, &source_id, input, &selection))
     })?;
+    // Copied points are indexed like any saved point; the new workspace's memory list is announced.
+    if !selection.talking_point_ids.is_empty() {
+        crate::workspace_chat::runtime::talking_points_changed(&state.workspace_chat);
+    }
+    if !selection.memory_ids.is_empty() {
+        emit_memory(&app, &copy.id);
+    }
     emit_changed(&app, Some(&copy.id));
     detail_of(&state, &copy.id)
 }

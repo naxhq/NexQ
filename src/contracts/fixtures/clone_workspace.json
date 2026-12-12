@@ -1,4 +1,35 @@
 {
-  "id": "w1",
-  "name": "Copy"
+  "input": {
+    "brief_enabled": true,
+    "color": "teal",
+    "default_scenario": null,
+    "description": "Acme",
+    "icon": null,
+    "id": null,
+    "include_general": false,
+    "instructions": "Keep answers short",
+    "keep_separate": false,
+    "name": "Client work copy",
+    "suggest_memory": true
+  },
+  "selection": {
+    "library": [
+      {
+        "kind": "document",
+        "ref_id": "d1"
+      },
+      {
+        "kind": "server",
+        "ref_id": "s1"
+      }
+    ],
+    "memory_ids": [
+      "k1"
+    ],
+    "talking_point_ids": [
+      "p1"
+    ],
+    "vocabulary": true
+  },
+  "sourceId": "w1"
 }

@@ -158,6 +158,20 @@ mod tests {
     }
 
     #[test]
+    fn get_workspace_contents_result() {
+        let contents = WorkspaceContents {
+            library: vec![
+                ContentsItem { kind: ItemKind::Document, ref_id: "d1".into(), name: "pricing.xlsx".into(), detail: Some("pdf".into()), label: Some("Price list".into()) },
+                ContentsItem { kind: ItemKind::Server, ref_id: "s1".into(), name: "Jira".into(), detail: None, label: None },
+            ],
+            talking_points: vec![ContentsPoint { id: "p1".into(), text: "Open with the renewal".into() }],
+            memory: vec![ContentsMemory { id: "k1".into(), kind: "person".into(), title: "Priya".into(), text: "CFO, signs off".into() }],
+            vocabulary_count: 3,
+        };
+        assert_contract!("get_workspace_contents_result", contents);
+    }
+
+    #[test]
     fn get_workspace_note_result() {
         let note = crate::commands::workspace_commands::NoteText { title: "Plan".into(), text: "# Plan
 Ship it.".into() };
@@ -184,6 +198,8 @@ Ship it.".into() };
     #[test]
     fn command_inputs_fit_their_types() {
         let _: CreateWorkspaceInput = input("create_workspace", "input");
+        let _: CloneInput = input("clone_workspace", "input");
+        let _: CloneSelection = input("clone_workspace", "selection");
         let _: WorkspacePatch = input("update_workspace", "patch");
         let _: ItemPatch = input("update_workspace_item", "patch");
         let _: TalkingContent = input("create_talking_point", "content");

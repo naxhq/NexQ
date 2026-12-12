@@ -96,7 +96,7 @@ describe("every workspace screen names what a person can reach", () => {
   it.each([
     ["open new", "New workspace"],
     ["open edit", "Settings for Acme"],
-    ["open clone", "Clone Acme"],
+    ["open clone", "New workspace"],
   ])("the %s dialog is named by its title and every field in it is named", async (opener, title) => {
     render(
       <WorkspaceActionsProvider>

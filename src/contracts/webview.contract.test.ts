@@ -82,6 +82,7 @@ const RESULT_TYPES: Record<string, string> = {
   preview_chat_context_result: "ContextReport",
   get_context_budget_result: "ContextBudget",
   get_workspace_note_result: "NoteText",
+  get_workspace_contents_result: "WorkspaceContents",
   retry_open_database_result: "RetryOpenResult",
 };
 

@@ -8,7 +8,6 @@ import { lazyNamed } from "../lib/lazyNamed";
 // Dialogs are separate chunks, loaded when first asked for (and mounted only while open).
 const WorkspaceDialog = lazyNamed(() => import("./WorkspaceDialog"), "WorkspaceDialog");
 const DeleteWorkspaceDialog = lazyNamed(() => import("./DeleteWorkspaceDialog"), "DeleteWorkspaceDialog");
-const CloneDialog = lazyNamed(() => import("./CloneDialog"), "CloneDialog");
 import { moveInOrder } from "./order";
 import { messageOf } from "../lib/plainError";
 import i18n from "../i18n";
@@ -37,12 +36,12 @@ export function useWorkspaceActions(): WorkspaceActions {
 type Failed = "pin" | "archive" | "restore" | "default" | "reorder";
 const fail = (what: Failed, e: unknown) => showToast(i18n.t(`workspace:actions.fail.${what}`, { error: messageOf(e) }), "error");
 
-/** Owns the create/settings, clone and delete dialogs once, for the rail, the switcher and the All workspaces page. */
+/** Owns the create/settings (Clone is the same dialog, started from a workspace) and delete dialogs once, for the rail, the switcher and the All workspaces page. */
 export function WorkspaceActionsProvider({ children }: { children: ReactNode }) {
   const workspaces = useWorkspaceStore((s) => s.workspaces);
-  const [editing, setEditing] = useState<{ id: string | null } | null>(null);
+  // `id` null = a new workspace, which may start from `startFrom`.
+  const [editing, setEditing] = useState<{ id: string | null; startFrom?: string } | null>(null);
   const [detail, setDetail] = useState<WorkspaceDetail | null>(null);
-  const [cloning, setCloning] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
 
   // The workspace the dialog is about right now: a late answer for another one never fills it.
@@ -68,7 +67,11 @@ export function WorkspaceActionsProvider({ children }: { children: ReactNode }) 
         setEditing({ id: null });
       },
       edit,
-      clone: (id) => setCloning(id),
+      clone: (id) => {
+        editingId.current = null;
+        setDetail(null);
+        setEditing({ id: null, startFrom: id });
+      },
       remove: (id) => setDeleting(id),
       togglePin: (id) => {
         const w = workspaceById(useWorkspaceStore.getState().workspaces, id);
@@ -121,6 +124,7 @@ export function WorkspaceActionsProvider({ children }: { children: ReactNode }) 
         open
         workspace={editingWorkspace}
         detail={detail}
+        startFrom={editing?.startFrom ?? null}
         onClose={(saved) => {
           const wasNew = editing?.id == null;
           editingId.current = null;
@@ -129,15 +133,6 @@ export function WorkspaceActionsProvider({ children }: { children: ReactNode }) 
           if (saved && wasNew) useWorkspaceStore.getState().openWorkspace(saved.id);
         }}
       />
-      )}
-      {cloning && (
-        <CloneDialog
-          workspace={workspaces.find((w) => w.id === cloning) ?? null}
-          onClose={(created) => {
-            setCloning(null);
-            if (created) useWorkspaceStore.getState().openWorkspace(created.id);
-          }}
-        />
       )}
       {deleting && <DeleteWorkspaceDialog workspace={workspaces.find((w) => w.id === deleting) ?? null} onClose={() => setDeleting(null)} />}
       </Suspense>

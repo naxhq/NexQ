@@ -8,7 +8,7 @@ import { codedText } from "./sourcesText";
 import type {
   AutomaticModel, BriefHistoryOnly, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
-  TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
+  TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind, CloneWorkspaceInput, CloneSelection, WorkspaceContents,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest, SpeakersInfo,
@@ -1651,9 +1651,17 @@ export async function createWorkspace(input: WorkspaceInput): Promise<WorkspaceD
 export async function updateWorkspace(id: string, patch: WorkspacePatch): Promise<WorkspaceDetail> {
   return invoke<WorkspaceDetail>("update_workspace", { id, patch });
 }
-/** Copies name, look, instructions, library memberships and talking points; not meetings, chats, memory or secrets. */
-export async function cloneWorkspace(id: string, name: string): Promise<WorkspaceDetail> {
-  return invoke<WorkspaceDetail>("clone_workspace", { id, name });
+/**
+ * Starts a workspace from another one: the form's values for the new workspace, and only what `selection` names
+ * from the source (library items linked, talking points, saved memory and vocabulary copied). Meetings, chats,
+ * borrowing and "make default" never come along. One transaction.
+ */
+export async function cloneWorkspace(sourceId: string, input: CloneWorkspaceInput, selection: CloneSelection): Promise<WorkspaceDetail> {
+  return invoke<WorkspaceDetail>("clone_workspace", { sourceId, input, selection });
+}
+/** What a workspace holds that a new one can start with (saved memory only). */
+export async function getWorkspaceContents(id: string): Promise<WorkspaceContents> {
+  return invoke<WorkspaceContents>("get_workspace_contents", { id });
 }
 export async function archiveWorkspace(id: string, archived: boolean): Promise<void> {
   return invoke("archive_workspace", { id, archived });

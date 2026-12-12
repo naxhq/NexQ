@@ -40,19 +40,58 @@
     "close": "Schließen"
   },
   "clone": {
-    "title": "{{name}} duplizieren",
-    "description": "Die Kopie übernimmt die Einrichtung, nicht den Verlauf.",
-    "cloning": "Wird dupliziert",
-    "confirm": "Arbeitsbereich duplizieren",
-    "copiedLabel": "Was kopiert wird",
-    "copiedTitle": "Kopiert",
-    "copiedBody": "Farbe, Beschreibung und Anweisungen. Dazu „Allgemein auch verwenden“, „Getrennt halten“ und „Beginnt als“. Die Dateien, Ordner und Werkzeuge, die Sie hinzugefügt haben, mit Ihren Namen und Anheftungen. Gesprächspunkte.",
-    "notCopiedLabel": "Was nicht kopiert wird",
-    "notCopiedTitle": "Nicht kopiert",
-    "notCopiedBody": "Meetings, Chats und Gedächtnis. Die Erlaubnis, den Text eines Ordners zu durchsuchen: Erlauben Sie sie in der Kopie erneut. Die Kopie wird nicht zum Standard.",
-    "nameLabel": "Name der Kopie",
     "nameClash": "Ein anderer Arbeitsbereich hat bereits diesen Namen.",
     "defaultName": "{{name}} (Kopie)"
+  },
+  "startFrom": {
+    "label": "Starten mit",
+    "select": "Neuen Arbeitsbereich starten mit",
+    "help": "Beginnen Sie mit einer Kopie eines vorhandenen Arbeitsbereichs, damit ein ähnlicher (ein anderer Kurs, Kunde oder ein anderes Interview) in Sekunden steht. Es ist eine einmalige Kopie: danach sind beide unabhängig voneinander.",
+    "blank": "Leer",
+    "blankHint": "Leer beginnen",
+    "archived": "Archiviert",
+    "hintSource": "Einrichtung von {{name}} übernommen. Wählen Sie unten, was sonst noch mitkommt.",
+    "readFailed": "{{name}} konnte nicht gelesen werden. Wählen Sie einen anderen Arbeitsbereich oder beginnen Sie leer.",
+    "gone": "{{name}} gibt es nicht mehr, deshalb beginnt dieser Arbeitsbereich leer."
+  },
+  "bringOver": {
+    "title": "Mitnehmen",
+    "help": "Was {{name}} dem neuen Arbeitsbereich mitgibt. Alles ist angehakt; nehmen Sie den Haken weg, was Sie nicht möchten. Es ist eine einmalige Kopie: spätere Änderungen in einem der beiden Arbeitsbereiche erreichen den anderen nicht. Meetings, Chats, Ausleihen und „Als Standard festlegen“ kommen nie mit.",
+    "count": "{{selected}} von {{total}}",
+    "selectAll": "Alle auswählen",
+    "selectNone": "Keine auswählen",
+    "selectAllTip": "Alles mitnehmen",
+    "selectNoneTip": "Nichts mitnehmen: nur die Einrichtung oben wird kopiert",
+    "loading": "Lese, was {{name}} enthält",
+    "error": "Was {{name}} enthält, konnte nicht gelesen werden. {{error}}",
+    "retry": "Erneut versuchen",
+    "retryHelp": "{{name}} erneut lesen.",
+    "nothing": "{{name}} enthält noch keine Dateien, Notizen, Gesprächspunkte oder Erinnerungen. Nur die Einrichtung kommt mit.",
+    "tickAll": "Alle anhaken",
+    "untickAll": "Alle abwählen",
+    "filter": "Filtern",
+    "filterLabel": "{{kind}} filtern",
+    "filterHelp": "Tippen Sie, um die Liste „{{kind}}“ einzugrenzen. Das Filtern ändert keine Auswahl.",
+    "noMatch": "Nichts passt.",
+    "untitledPoint": "Gesprächspunkt ohne Titel",
+    "kinds": {
+      "document": "Dokumente",
+      "note": "Notizen",
+      "folder": "Ordner",
+      "tool": "Werkzeuge",
+      "points": "Gesprächspunkte",
+      "memory": "Gedächtnis",
+      "vocabulary": "Vokabular"
+    },
+    "kindHelp": {
+      "document": "Verknüpft, nicht dupliziert: beide Arbeitsbereiche nutzen dieselben Dateien, nichts wird erneut gelesen oder indexiert.",
+      "note": "Verknüpft, nicht dupliziert: beide Arbeitsbereiche zeigen dieselbe Notiz, eine Änderung in einem gilt also auch im anderen.",
+      "folder": "Verknüpft, nicht dupliziert: beide Arbeitsbereiche nutzen dieselben Ordner. Die Erlaubnis, den Text eines Ordners zu durchsuchen, wird nicht übernommen: erlaube sie im neuen Arbeitsbereich erneut.",
+      "tool": "Verknüpft, nicht dupliziert: beide Arbeitsbereiche nutzen dieselben verbundenen Werkzeuge.",
+      "points": "Als neue Gesprächspunkte kopiert. Änderungen im neuen Arbeitsbereich ändern die Originale nicht.",
+      "memory": "Nur gespeichertes Gedächtnis, als neue Einträge kopiert. Vorschläge, die Sie nicht gespeichert haben, kommen nie mit.",
+      "vocabulary": "Die eigene Liste dieses Arbeitsbereichs mit Namen und Begriffen, kopiert. Ihr globales Vokabular gilt ohnehin überall."
+    }
   },
   "contextMeter": {
     "instructionsBar": "Anweisungen",
@@ -64,7 +103,6 @@
     "noticeInstructions": "Die Anweisungen des Arbeitsbereichs sind lang; nach {{tokens}} Tokens würde das Ende abgeschnitten."
   },
   "help": {
-    "clone": "Erstellt eine Kopie der Einrichtung dieses Arbeitsbereichs: Farbe, Anweisungen, Dateien, Ordner und Werkzeuge. Meetings, Chats und Gedächtnis bleiben zurück.",
     "deleteMove": "Löscht den Arbeitsbereich. Seine Meetings und Chats wandern nach Allgemein, und Ihre Dateien bleiben in der Bibliothek.",
     "deleteArchive": "Blendet den Arbeitsbereich in der Liste aus und behält alles darin. Sie können ihn später zurückholen.",
     "deleteEverything": "Löscht den Arbeitsbereich dauerhaft mit seinen Meetings, Chats und seinem Gedächtnis. Das lässt sich nicht rückgängig machen.",

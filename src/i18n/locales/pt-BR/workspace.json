@@ -45,19 +45,58 @@
     "close": "Fechar"
   },
   "clone": {
-    "title": "Duplicar {{name}}",
-    "description": "A cópia começa com a mesma configuração, mas sem o histórico.",
-    "cloning": "Duplicando",
-    "confirm": "Duplicar espaço de trabalho",
-    "copiedLabel": "O que é copiado",
-    "copiedTitle": "Copiado",
-    "copiedBody": "Cor, descrição e instruções. Além disso: Usar também Geral, Manter separado e Inicia como. Os arquivos, pastas e ferramentas que você adicionou, com seus nomes e itens fixados. Pontos de discussão.",
-    "notCopiedLabel": "O que não é copiado",
-    "notCopiedTitle": "Não copiado",
-    "notCopiedBody": "Reuniões, chats e memória. A permissão para pesquisar o texto de uma pasta: permita de novo na cópia. Ela não vira o padrão.",
-    "nameLabel": "Nome da cópia",
     "nameClash": "Outro espaço de trabalho já tem este nome.",
     "defaultName": "{{name}} (cópia)"
+  },
+  "startFrom": {
+    "label": "Começar de",
+    "select": "Começar o novo espaço de trabalho de",
+    "help": "Comece com uma cópia de um espaço de trabalho que você já tem, para que um parecido (outra turma, cliente ou entrevista) fique pronto em segundos. É uma cópia única: depois, os dois são independentes.",
+    "blank": "Em branco",
+    "blankHint": "Começar vazio",
+    "archived": "Arquivado",
+    "hintSource": "Configuração copiada de {{name}}. Escolha abaixo o que mais vem junto.",
+    "readFailed": "Não foi possível ler {{name}}. Escolha outro espaço de trabalho ou comece em branco.",
+    "gone": "{{name}} não existe mais, então este espaço de trabalho começa em branco."
+  },
+  "bringOver": {
+    "title": "Trazer",
+    "help": "O que {{name}} dá ao novo espaço de trabalho. Tudo vem marcado; desmarque o que não quiser. É uma cópia única: mudanças posteriores em um dos dois não chegam ao outro. Reuniões, chats, empréstimos e «Tornar padrão» nunca vêm junto.",
+    "count": "{{selected}} de {{total}}",
+    "selectAll": "Selecionar tudo",
+    "selectNone": "Não selecionar nada",
+    "selectAllTip": "Trazer tudo o que ele contém",
+    "selectNoneTip": "Não trazer nada: só a configuração acima é copiada",
+    "loading": "Lendo o que {{name}} contém",
+    "error": "Não foi possível ler o que {{name}} contém. {{error}}",
+    "retry": "Tentar de novo",
+    "retryHelp": "Ler {{name}} de novo.",
+    "nothing": "{{name}} ainda não contém arquivos, notas, pontos de conversa nem memória. Só a configuração vem junto.",
+    "tickAll": "Marcar tudo",
+    "untickAll": "Desmarcar tudo",
+    "filter": "Filtrar",
+    "filterLabel": "Filtrar {{kind}}",
+    "filterHelp": "Digite para filtrar a lista de {{kind}}. Filtrar não muda o que está marcado.",
+    "noMatch": "Nada corresponde.",
+    "untitledPoint": "Ponto sem título",
+    "kinds": {
+      "document": "Documentos",
+      "note": "Notas",
+      "folder": "Pastas",
+      "tool": "Ferramentas",
+      "points": "Pontos de conversa",
+      "memory": "Memória",
+      "vocabulary": "Vocabulário"
+    },
+    "kindHelp": {
+      "document": "Vinculados, não duplicados: os dois espaços usam os mesmos arquivos, e nada é lido nem indexado de novo.",
+      "note": "Vinculadas, não duplicadas: os dois espaços mostram a mesma nota, então editá-la em um a altera no outro.",
+      "folder": "Vinculadas, não duplicadas: os dois espaços usam as mesmas pastas. A permissão para pesquisar o texto de uma pasta não é transferida: permita de novo no novo espaço.",
+      "tool": "Vinculadas, não duplicadas: os dois espaços usam as mesmas ferramentas conectadas.",
+      "points": "Copiados como pontos novos. Editá-los no novo espaço não altera os originais.",
+      "memory": "Apenas a memória salva, copiada como entradas novas. Sugestões que você não salvou nunca vêm junto.",
+      "vocabulary": "A lista própria de nomes e termos deste espaço de trabalho, copiada. Seu vocabulário global já vale em todo lugar."
+    }
   },
   "contextMeter": {
     "instructionsBar": "Instruções",
@@ -69,7 +108,6 @@
     "noticeInstructions": "As instruções do espaço de trabalho são longas; o final seria cortado após {{tokens}} tokens."
   },
   "help": {
-    "clone": "Faz uma cópia da configuração deste espaço de trabalho: cor, instruções, arquivos, pastas e ferramentas. Reuniões, chats e memória ficam para trás.",
     "deleteMove": "Exclui o espaço de trabalho. As reuniões e os chats dele vão para Geral e seus arquivos continuam na biblioteca.",
     "deleteArchive": "Oculta o espaço de trabalho da lista e mantém tudo o que há nele. Você pode trazê-lo de volta depois.",
     "deleteEverything": "Exclui em definitivo o espaço de trabalho com as reuniões, os chats e a memória. Isso não pode ser desfeito.",

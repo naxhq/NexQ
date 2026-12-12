@@ -1,0 +1,33 @@
+{
+  "library": [
+    {
+      "detail": "pdf",
+      "kind": "document",
+      "label": "Price list",
+      "name": "pricing.xlsx",
+      "ref_id": "d1"
+    },
+    {
+      "detail": null,
+      "kind": "server",
+      "label": null,
+      "name": "Jira",
+      "ref_id": "s1"
+    }
+  ],
+  "memory": [
+    {
+      "id": "k1",
+      "kind": "person",
+      "text": "CFO, signs off",
+      "title": "Priya"
+    }
+  ],
+  "talking_points": [
+    {
+      "id": "p1",
+      "text": "Open with the renewal"
+    }
+  ],
+  "vocabulary_count": 3
+}

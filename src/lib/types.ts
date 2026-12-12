@@ -2073,6 +2073,57 @@ export type WorkspacePatch = Partial<WorkspaceInput> & {
   brief_enabled?: boolean;
 };
 
+/** What "Start from" takes besides the form: the form values and the two hidden settings of the source (`CloneInput` in Rust). */
+export interface CloneWorkspaceInput extends WorkspaceInput {
+  suggest_memory?: boolean;
+  brief_enabled?: boolean;
+}
+
+/** A library item named by what it points to (`ItemRef` in Rust). */
+export interface LibraryItemRef {
+  kind: WorkspaceItemKind;
+  ref_id: string;
+}
+
+/** What comes along when a workspace starts from another one (`CloneSelection` in Rust). Only saved memory ever copies. */
+export interface CloneSelection {
+  library: LibraryItemRef[];
+  talking_point_ids: string[];
+  memory_ids: string[];
+  vocabulary: boolean;
+}
+
+/** One library item of a workspace in the "Bring over" list (`ContentsItem` in Rust). */
+export interface WorkspaceContentsItem {
+  kind: WorkspaceItemKind;
+  ref_id: string;
+  name: string;
+  detail: string | null;
+  label: string | null;
+}
+
+/** A talking point: its title, or the start of its text (`ContentsPoint` in Rust). */
+export interface WorkspaceContentsPoint {
+  id: string;
+  text: string;
+}
+
+/** A saved memory entry (`ContentsMemory` in Rust). */
+export interface WorkspaceContentsMemory {
+  id: string;
+  kind: string;
+  title: string;
+  text: string;
+}
+
+/** What a workspace holds that a new one can start with (`WorkspaceContents` in Rust). */
+export interface WorkspaceContents {
+  library: WorkspaceContentsItem[];
+  talking_points: WorkspaceContentsPoint[];
+  memory: WorkspaceContentsMemory[];
+  vocabulary_count: number;
+}
+
 /** Deleting a workspace: move its meetings, chats and talking points to General, or delete them. */
 export type DeleteWorkspaceMode = "move" | "delete";
 
