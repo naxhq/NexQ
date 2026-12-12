@@ -28,7 +28,7 @@ The result: the AI can reference your documents when generating responses, makin
 |--------|-----------|-------|
 | PDF | `.pdf` | Text-based PDFs. Scanned image PDFs are not supported. |
 | Word | `.docx` | Microsoft Word documents |
-| Excel | `.xlsx` | Visible worksheets, with sheet names and row boundaries. Formula cells use saved results. Large text output is truncated. |
+| Excel | `.xlsx` | Visible worksheets, with sheet names and row boundaries. Formula cells use saved results. Dates and times show as dates and times, and blank cells keep their column. Large text output is truncated. |
 | Plain Text | `.txt` | Any plain text file |
 | Markdown | `.md` | Markdown formatted documents |
 
