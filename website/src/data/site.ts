@@ -188,6 +188,8 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
+  // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
+  '3.9.0': 'Pick a part of the screen to read or attach, start a workspace from another one, and a heads-up when the AI isn’t answering.',
   // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Find speakers in a past meeting"),
   // interview-copilot.md (question detection), docs/contributing-question-detection.md.
   '3.5.0': 'NexQ can remember the people you name, find speakers in past meetings, and catch questions in six languages.',
