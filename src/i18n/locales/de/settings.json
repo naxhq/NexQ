@@ -45,6 +45,7 @@
       "inApp": "In NexQ"
     },
     "badKey": "Diese Taste kann nicht verwendet werden. Versuchen Sie einen Buchstaben, eine Ziffer, ein Symbol, Space, eine F-Taste oder eine Pfeiltaste.",
+    "layoutKey": "Auf Ihrem Tastaturlayout liegt diese Taste nicht dort, wo ein systemweites Tastenkürzel sie erwartet. Versuchen Sie einen Buchstaben, eine Ziffer, Space, eine F-Taste oder eine Pfeiltaste.",
     "needsModifier": "Eine Taste für jede App braucht zusätzlich Ctrl, Alt, Cmd oder Win. Versuchen Sie Ctrl+Shift und einen Buchstaben.",
     "overlayKey": "Diese Taste wirkt allein, verwenden Sie daher einen Buchstaben oder eine Ziffer ohne Ctrl, Alt oder Shift.",
     "alreadyUsed": "{{keys}} wird bereits von „{{action}}“ verwendet",

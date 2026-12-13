@@ -7,6 +7,7 @@ import { useT } from "../i18n";
 import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { osAcceptsKey } from "../lib/globalKeyProbe";
+import { loadKeyboardLayout } from "../lib/keyboardLayout";
 import { portalIdFor, triggerOf, usePortalShortcuts, type PortalActionId } from "../lib/portalShortcuts";
 import {
   SHORTCUT_DEFS,
@@ -74,6 +75,7 @@ export function HotkeySettings() {
     const id = editingId;
     const def = shortcutDef(id);
     let finished = false;
+    void loadKeyboardLayout(); // the layout may have changed since the last recording
 
     const handler = (e: KeyboardEvent) => {
       // Tab can't be a shortcut and must keep moving focus: stop recording, leave the key alone.

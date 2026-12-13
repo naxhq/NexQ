@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setKeyboardLayout } from "./keyboardLayout";
 import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, matchesHotkey } from "./hotkeys";
 import {
   DEFAULT_APP_SHORTCUTS,
@@ -390,5 +391,24 @@ describe("symbol keys", () => {
     expect(shortcutLabelOf("global", "CmdOrCtrl+Alt+ArrowUp", false)).toBe("Ctrl+Alt+\u2191");
     expect(shortcutLabelOf("global", "CmdOrCtrl+PageDown", false)).toBe("Ctrl+Page Down");
     expect(shortcutLabelOf("global", "CmdOrCtrl+Shift+/", false)).toBe("Ctrl+Shift+/");
+  });
+});
+
+describe("symbol keys on another keyboard layout", () => {
+  afterEach(() => setKeyboardLayout(null));
+
+  it("refuses a system-wide symbol the layout moves, off a Mac", () => {
+    setKeyboardLayout(new Map([["Slash", "-"], ["Comma", ","], ["KeyZ", "y"]]));
+    expect(recordKey("global", press("Slash", "-", { ctrlKey: true }), false)).toEqual({ error: "layoutKey" });
+    expect(recordKey("global", press("Comma", ",", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+," });
+    expect(recordKey("global", press("KeyZ", "y", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+Z" });
+  });
+
+  it("takes it on a Mac, in-app, and when the layout is unknown", () => {
+    setKeyboardLayout(new Map([["Slash", "-"]]));
+    expect(recordKey("global", press("Slash", "-", { metaKey: true }), true)).toEqual({ key: "CmdOrCtrl+/" });
+    expect(recordKey("mode", press("Slash", "-", { ctrlKey: true }))).toEqual({ key: "Ctrl+/" });
+    setKeyboardLayout(null);
+    expect(recordKey("global", press("Slash", "/", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+/" });
   });
 });

@@ -31,6 +31,7 @@ import {
   screenCaptureSupported,
   shortcutCaps,
 } from "./shortcutLabel";
+import { symbolMovedByLayout } from "./keyboardLayout";
 
 /** Default global shortcut for stealth mode (Cmd on macOS, Ctrl elsewhere). */
 export const DEFAULT_STEALTH_SHORTCUT = "CmdOrCtrl+Shift+H";
@@ -439,7 +440,7 @@ export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), ca
 type RecorderEvent = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
 /** What a key press means as the new key of an action of this kind. */
-export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" | "overlayKey" | "chordModifier" };
+export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" | "overlayKey" | "chordModifier" | "layoutKey" };
 
 /**
  * The key a press stands for, per kind: a system-wide key needs a modifier (and is spelled as an
@@ -450,6 +451,8 @@ export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" 
 export function recordKey(kind: ShortcutKind, e: RecorderEvent, mac = isMacPlatform()): RecordedKey {
   if (kind === "global") {
     const accelerator = acceleratorFromEvent(e, mac);
+    // The OS holds a symbol by its US spelling; where this layout moves it, the key would differ.
+    if (accelerator && !mac && symbolMovedByLayout(e.code)) return { error: "layoutKey" };
     if (accelerator) return { key: accelerator };
     return { error: e.ctrlKey || e.metaKey || e.altKey ? "badKey" : "needsModifier" };
   }
