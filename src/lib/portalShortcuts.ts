@@ -43,7 +43,26 @@ export function actionForPortalId(id: string): PortalActionId | undefined {
 }
 
 /** The XDG shortcuts names (xkb keysyms) of the keys that are not a letter, a digit or an F-key. */
-const XDG_KEY_NAMES: Record<string, string> = { ",": "comma", Space: "space" };
+const XDG_KEY_NAMES: Record<string, string> = {
+  Space: "space",
+  "-": "minus",
+  "=": "equal",
+  "[": "bracketleft",
+  "]": "bracketright",
+  "\\": "backslash",
+  ";": "semicolon",
+  "'": "apostrophe",
+  ",": "comma",
+  ".": "period",
+  "/": "slash",
+  "`": "grave",
+  ArrowUp: "Up",
+  ArrowDown: "Down",
+  ArrowLeft: "Left",
+  ArrowRight: "Right",
+  PageUp: "Page_Up",
+  PageDown: "Page_Down",
+};
 
 /** `CmdOrCtrl+M` in the XDG shortcuts format the portal takes as a preferred trigger. */
 export function xdgTrigger(accelerator: string): string {

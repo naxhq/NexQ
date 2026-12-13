@@ -1014,6 +1014,7 @@ pub fn run() {
             stealth_commands::get_stealth_support,
             global_shortcut_commands::get_portal_shortcuts,
             global_shortcut_commands::bind_portal_shortcuts,
+            global_shortcut_commands::hold_global_shortcut,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
             log_commands::get_log_info,
@@ -1242,6 +1243,16 @@ pub fn run() {
                 let sessions = app.state::<AppState>().agent_sessions.clone();
                 llm::cli_agent::approval::WorkspaceApprovals::global().shut_down();
                 tauri::async_runtime::block_on(sessions.close_all());
+                // In an AppImage, WebKit's helper processes still map libraries from the FUSE
+                // mount. Close the windows and let those helpers end before main returns and
+                // the mount goes away, or they crash with SIGBUS.
+                #[cfg(target_os = "linux")]
+                if std::env::var_os("APPIMAGE").is_some() {
+                    for (_, w) in app.webview_windows() {
+                        let _ = w.destroy();
+                    }
+                    appimage::wait_for_webkit_children_before_exit();
+                }
                 logging::flush(std::time::Duration::from_millis(500));
             }
         });

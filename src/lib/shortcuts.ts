@@ -25,11 +25,13 @@ import {
 import {
   RESERVED_SHORTCUTS,
   acceleratorFromEvent,
-  formatShortcut,
   isMacPlatform,
+  isPunctuationKey,
   normalizeAccelerator,
   screenCaptureSupported,
+  shortcutCaps,
 } from "./shortcutLabel";
+import { symbolMovedByLayout } from "./keyboardLayout";
 
 /** Default global shortcut for stealth mode (Cmd on macOS, Ctrl elsewhere). */
 export const DEFAULT_STEALTH_SHORTCUT = "CmdOrCtrl+Shift+H";
@@ -232,14 +234,14 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
 // Key formats
 // ---------------------------------------------------------------------------
 
-const ACCELERATOR_KEY = /^([A-Z0-9,]|F([1-9]|1[0-9]|2[0-4])|Space)$/;
+const ACCELERATOR_KEY = /^([A-Z0-9]|F([1-9]|1[0-9]|2[0-4])|Space|Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/;
 
 /** Is `spec` a system-wide accelerator the OS can register: at least one modifier and one key. */
 export function isValidAccelerator(spec: unknown): spec is string {
   if (typeof spec !== "string" || !spec.trim()) return false;
   const parts = normalizeAccelerator(spec, false).split("+");
   const key = parts[parts.length - 1];
-  return parts.length >= 2 && ACCELERATOR_KEY.test(key) && parts.slice(0, -1).every(Boolean);
+  return parts.length >= 2 && (ACCELERATOR_KEY.test(key) || isPunctuationKey(key)) && parts.slice(0, -1).every(Boolean);
 }
 
 /** The overlay single key a value stands for ("b" -> "B"), or null. */
@@ -274,10 +276,7 @@ const MAC_HOTKEY_SYMBOLS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥", Sh
 /** A key as the chips of its cap: ["Ctrl", "Shift", "H"], or ["⌘", "⇧", "H"] on a Mac. */
 export function shortcutParts(kind: ShortcutKind, key: string, mac = isMacPlatform()): string[] {
   if (!key) return []; // no key set
-  if (kind === "global") {
-    const text = formatShortcut(key, mac);
-    return mac ? [...text] : text.split("+");
-  }
+  if (kind === "global") return shortcutCaps(key, mac);
   const parts = key.split("+").filter(Boolean);
   return mac ? parts.map((p) => MAC_HOTKEY_SYMBOLS[p] ?? p) : parts;
 }
@@ -441,7 +440,7 @@ export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), ca
 type RecorderEvent = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
 /** What a key press means as the new key of an action of this kind. */
-export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" | "overlayKey" | "chordModifier" };
+export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" | "overlayKey" | "chordModifier" | "layoutKey" };
 
 /**
  * The key a press stands for, per kind: a system-wide key needs a modifier (and is spelled as an
@@ -452,6 +451,8 @@ export type RecordedKey = { key: string } | { error: "badKey" | "needsModifier" 
 export function recordKey(kind: ShortcutKind, e: RecorderEvent, mac = isMacPlatform()): RecordedKey {
   if (kind === "global") {
     const accelerator = acceleratorFromEvent(e, mac);
+    // The OS holds a symbol by its US spelling; where this layout moves it, the key would differ.
+    if (accelerator && !mac && symbolMovedByLayout(e.code)) return { error: "layoutKey" };
     if (accelerator) return { key: accelerator };
     return { error: e.ctrlKey || e.metaKey || e.altKey ? "badKey" : "needsModifier" };
   }
