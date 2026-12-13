@@ -462,7 +462,8 @@ pub async fn pick_area(
     let id = turn.id;
     let started = turn.started;
     let windows = stealth_commands::window_handles(app);
-    let (rects, pointer) = tokio::task::spawn_blocking(screen_capture_commands::monitor_layout)
+    let layout_app = app.clone();
+    let (rects, pointer) = tokio::task::spawn_blocking(move || screen_capture_commands::monitor_layout(&layout_app))
         .await
         .map_err(|e| {
             log::warn!("screen picker: layout thread failed: {e}");
@@ -584,9 +585,75 @@ fn build_window(app: &AppHandle, id: u64, index: usize, rect: Rect) -> Result<()
     Ok(())
 }
 
-#[cfg(not(windows))]
+/// Linux: full screen on its monitor. Wayland doesn't let an app place a window,
+/// so it is put there as the monitor's full-screen window (GTK's monitor
+/// numbers are the order Tauri lists the monitors in, which `rect` came from).
+#[cfg(target_os = "linux")]
+fn build_window(app: &AppHandle, id: u64, index: usize, rect: Rect) -> Result<(), String> {
+    use tauri::{PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
+
+    let label = picker_label(id, index);
+    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("picker.html".into()))
+        .title("NexQ")
+        .decorations(false)
+        .resizable(false)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .focused(false)
+        .visible(false)
+        .background_color(tauri::window::Color(8, 8, 10, 255))
+        .build()
+        .map_err(|e| e.to_string())?;
+    // X11 honors these; Wayland ignores them and full screen does the rest.
+    let _ = window.set_position(PhysicalPosition::new(rect.left, rect.top));
+    let _ = window.set_size(PhysicalSize::new(rect.width().max(1) as u32, rect.height().max(1) as u32));
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || {
+            use gtk::prelude::GtkWindowExt;
+            match target.gtk_window() {
+                Ok(gtk_window) => match gtk_window.screen() {
+                    Some(screen) => gtk_window.fullscreen_on_monitor(&screen, index as i32),
+                    None => gtk_window.fullscreen(),
+                },
+                Err(e) => log::warn!("screen picker: no GTK window for {index}: {e}"),
+            }
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// macOS: the window covers its display (points), above the menu bar and the Dock.
+#[cfg(target_os = "macos")]
+fn build_window(app: &AppHandle, id: u64, index: usize, rect: Rect) -> Result<(), String> {
+    use tauri::{LogicalPosition, LogicalSize, WebviewUrl, WebviewWindowBuilder};
+
+    let label = picker_label(id, index);
+    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("picker.html".into()))
+        .title("NexQ")
+        .decorations(false)
+        .resizable(false)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .focused(false)
+        .visible(false)
+        .background_color(tauri::window::Color(8, 8, 10, 255))
+        .build()
+        .map_err(|e| e.to_string())?;
+    window
+        .set_position(LogicalPosition::new(rect.left as f64, rect.top as f64))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_size(LogicalSize::new(rect.width().max(1) as f64, rect.height().max(1) as f64))
+        .map_err(|e| e.to_string())?;
+    platform::cover_menu_bar(&window);
+    Ok(())
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn build_window(_app: &AppHandle, _id: u64, _index: usize, _rect: Rect) -> Result<(), String> {
-    Err("the area picker is Windows only".to_string())
+    Err("the area picker isn't available here".to_string())
 }
 
 fn destroy_windows(app: &AppHandle, id: u64, count: usize) {
@@ -603,7 +670,7 @@ fn focus_open_picker(app: &AppHandle, slot: &PickerSlot) {
         return;
     };
     let Some(rects) = slot.rects(id) else { return };
-    let focus = screen_capture_commands::pointer_monitor(&rects).unwrap_or(0);
+    let focus = screen_capture_commands::pointer_monitor(app, &rects).unwrap_or(0);
     if let Some(window) = app.get_webview_window(&picker_label(id, focus)) {
         let _ = window.set_focus();
     }
@@ -722,7 +789,7 @@ pub async fn screen_picker_whole(
     let target = state
         .screen_picker
         .rects(id)
-        .and_then(|rects| screen_capture_commands::pointer_monitor(&rects))
+        .and_then(|rects| screen_capture_commands::pointer_monitor(window.app_handle(), &rects))
         .unwrap_or(monitor);
     state.screen_picker.submit_whole(id, target);
     Ok(())
@@ -757,7 +824,67 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+/// macOS: the app that had the keyboard is given it back after the pick
+/// (identified by its process), and the picker covers the menu bar.
+#[cfg(target_os = "macos")]
+mod platform {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+
+    /// The process of the app in front now (0 when none).
+    pub fn foreground_window() -> isize {
+        // SAFETY: plain AppKit queries; NSWorkspace is thread safe for these.
+        unsafe {
+            let Some(class) = AnyClass::get(c"NSWorkspace") else { return 0 };
+            let workspace: *mut AnyObject = msg_send![class, sharedWorkspace];
+            if workspace.is_null() {
+                return 0;
+            }
+            let app: *mut AnyObject = msg_send![workspace, frontmostApplication];
+            if app.is_null() {
+                return 0;
+            }
+            let pid: i32 = msg_send![app, processIdentifier];
+            if pid == std::process::id() as i32 { 0 } else { pid as isize }
+        }
+    }
+
+    /// Brings the app with this process back to the front, if it still runs.
+    pub fn restore_foreground(pid: isize) {
+        if pid <= 0 {
+            return;
+        }
+        // SAFETY: the class method returns nil for a process that is gone.
+        unsafe {
+            let Some(class) = AnyClass::get(c"NSRunningApplication") else { return };
+            let app: *mut AnyObject = msg_send![class, runningApplicationWithProcessIdentifier: pid as i32];
+            if !app.is_null() {
+                // NSApplicationActivateIgnoringOtherApps (deprecated but still honored).
+                let _: bool = msg_send![app, activateWithOptions: 1usize << 1];
+            }
+        }
+    }
+
+    /// Puts the picker above the menu bar and the Dock, on every Space.
+    pub fn cover_menu_bar<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+        crate::commands::stealth_commands::float_over_full_screen(&window.as_ref().window());
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(ptr) = target.ns_window() {
+                if !ptr.is_null() {
+                    // NSScreenSaverWindowLevel: above the menu bar (24) and the Dock (20).
+                    // SAFETY: the live NSWindow of this Tauri window, on the main thread.
+                    unsafe {
+                        let ns_window = &*(ptr as *const AnyObject);
+                        let _: () = msg_send![ns_window, setLevel: 1000isize];
+                    }
+                }
+            }
+        });
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod platform {
     pub fn foreground_window() -> isize {
         0
@@ -1156,7 +1283,7 @@ mod tests {
     fn picker_timing() {
         for run in 1..=3 {
             let t = Instant::now();
-            let (rects, _) = screen_capture_commands::monitor_layout().expect("monitors");
+            let (rects, _) = screen_capture_commands::windows_layout_for_tests().expect("monitors");
             let frames = screen_capture_commands::grab_without_nexq(&[], &rects).expect("grab");
             let grab = t.elapsed();
             for (i, (rect, frame)) in rects.iter().zip(frames.iter()).enumerate() {

@@ -598,7 +598,11 @@
     "overlayOnly": "La captura de pantalla solo está disponible desde la superposición de la reunión.",
     "windowsOnly": "Por ahora, capturar la pantalla solo está disponible en Windows.",
     "ocrFailed": "NexQ no pudo leer el texto de la pantalla: {{reason}}",
-    "noText": "No se encontró texto legible en la pantalla."
+    "noText": "No se encontró texto legible en la pantalla.",
+    "permissionMac": "NexQ necesita el permiso de Grabación de pantalla. Permite NexQ en Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla y vuelve a intentarlo.",
+    "portalDenied": "Se rechazó la captura de pantalla. Permite que NexQ haga capturas cuando el escritorio lo pregunte y vuelve a intentarlo.",
+    "portalFailed": "El escritorio no pudo hacer la captura de pantalla. Puede que falte su servicio de capturas (xdg-desktop-portal).",
+    "ocrNeedsTesseract": "Para leer el texto de la pantalla hace falta Tesseract. Instálalo (Ubuntu y Debian: sudo apt install tesseract-ocr; Fedora: sudo dnf install tesseract; Arch: sudo pacman -S tesseract tesseract-data-eng) y vuelve a intentarlo."
   },
   "settings": {
     "storeOpenFailed": "No se pudo abrir el archivo de configuración: {{reason}}"

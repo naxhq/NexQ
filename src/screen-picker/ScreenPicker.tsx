@@ -31,6 +31,9 @@ interface Props {
 
 const SCRIM = "rgba(0, 0, 0, 0.5)";
 
+/** When a hidden window runs no animation frames: the picture counts as drawn after this long. */
+export const DRAWN_FALLBACK_MS = 150;
+
 const rootStyle: CSSProperties = { position: "fixed", inset: 0, overflow: "hidden", cursor: "crosshair", background: "#08080a" };
 const fill: CSSProperties = { position: "absolute", inset: 0 };
 
@@ -43,14 +46,25 @@ function FrameCanvas({ frame, onDrawn }: { frame: PickerFrame; onDrawn?: () => v
     canvas.width = frame.width;
     canvas.height = frame.height;
     context.putImageData(new ImageData(frame.rgba as Uint8ClampedArray<ArrayBuffer>, frame.width, frame.height), 0, 0);
-    // Two frames on: the picture has really been painted.
+    // Two frames on: the picture has really been painted. WebKit (Linux, macOS)
+    // runs no animation frames in a window that isn't shown yet, and the window
+    // is only shown once drawn: there the timer says it, the picture being in the
+    // canvas already.
+    let done = false;
+    const drawn = () => {
+      if (done) return;
+      done = true;
+      onDrawn?.();
+    };
     let second = 0;
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => onDrawn?.());
+      second = requestAnimationFrame(drawn);
     });
+    const fallback = setTimeout(drawn, DRAWN_FALLBACK_MS);
     return () => {
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
+      clearTimeout(fallback);
     };
     // The picture is drawn once per frame; the callback is not a reason to draw again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

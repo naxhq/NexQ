@@ -598,7 +598,11 @@
     "overlayOnly": "Снимок экрана доступен только из оверлея встречи.",
     "windowsOnly": "Пока снимок экрана доступен только в Windows.",
     "ocrFailed": "NexQ не удалось прочитать текст с экрана: {{reason}}",
-    "noText": "На экране не найден читаемый текст."
+    "noText": "На экране не найден читаемый текст.",
+    "permissionMac": "NexQ нужно разрешение «Запись экрана». Разрешите NexQ в Системных настройках > Конфиденциальность и безопасность > Запись экрана и попробуйте снова.",
+    "portalDenied": "Снимок экрана отклонён. Разрешите NexQ делать снимки, когда рабочий стол спросит, и попробуйте снова.",
+    "portalFailed": "Рабочий стол не смог сделать снимок экрана. Возможно, нет его службы снимков (xdg-desktop-portal).",
+    "ocrNeedsTesseract": "Для чтения текста с экрана нужен Tesseract. Установите его (Ubuntu и Debian: sudo apt install tesseract-ocr; Fedora: sudo dnf install tesseract; Arch: sudo pacman -S tesseract tesseract-data-eng) и попробуйте снова."
   },
   "settings": {
     "storeOpenFailed": "Не удалось открыть файл настроек: {{reason}}"

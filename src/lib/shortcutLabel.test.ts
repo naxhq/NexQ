@@ -57,9 +57,7 @@ describe("reserved shortcuts", () => {
 });
 
 describe("screenCaptureSupported", () => {
-  it("is Windows only for now", () => {
-    expect(screenCaptureSupported(false, false)).toBe(true);
-    expect(screenCaptureSupported(true, false)).toBe(false);
-    expect(screenCaptureSupported(false, true)).toBe(false);
+  it("is offered on Windows, macOS and Linux", () => {
+    expect(screenCaptureSupported()).toBe(true);
   });
 });

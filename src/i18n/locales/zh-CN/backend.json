@@ -598,7 +598,11 @@
     "overlayOnly": "只有从会议悬浮窗才能截取屏幕。",
     "windowsOnly": "目前只有在 Windows 上才能截取屏幕。",
     "ocrFailed": "NexQ 无法读取屏幕上的文字：{{reason}}",
-    "noText": "未在屏幕上找到可读文字。"
+    "noText": "未在屏幕上找到可读文字。",
+    "permissionMac": "NexQ 需要“录屏”权限。请在 系统设置 > 隐私与安全性 > 录屏 中允许 NexQ，然后重试。",
+    "portalDenied": "截图被拒绝。桌面询问时请允许 NexQ 截图，然后重试。",
+    "portalFailed": "桌面无法截图。可能缺少其截图服务 (xdg-desktop-portal)。",
+    "ocrNeedsTesseract": "读取屏幕文字需要 Tesseract。请先安装（Ubuntu 和 Debian：sudo apt install tesseract-ocr；Fedora：sudo dnf install tesseract；Arch：sudo pacman -S tesseract tesseract-data-eng），然后重试。"
   },
   "settings": {
     "storeOpenFailed": "无法打开设置文件：{{reason}}"

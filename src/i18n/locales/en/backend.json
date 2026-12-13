@@ -598,7 +598,11 @@
     "overlayOnly": "Screen capture is only available from the meeting overlay.",
     "windowsOnly": "Capturing the screen is only available on Windows for now.",
     "ocrFailed": "NexQ couldn't read text from the screen: {{reason}}",
-    "noText": "No readable text was found on the screen."
+    "noText": "No readable text was found on the screen.",
+    "permissionMac": "NexQ needs the Screen Recording permission. Allow NexQ in System Settings > Privacy & Security > Screen Recording, then try again.",
+    "portalDenied": "The screenshot was refused. Allow NexQ to take screenshots when your desktop asks, then try again.",
+    "portalFailed": "Your desktop couldn't take the screenshot. Its screenshot service (xdg-desktop-portal) may be missing.",
+    "ocrNeedsTesseract": "Reading screen text needs Tesseract. Install it (Ubuntu and Debian: sudo apt install tesseract-ocr; Fedora: sudo dnf install tesseract; Arch: sudo pacman -S tesseract tesseract-data-eng), then try again."
   },
   "settings": {
     "storeOpenFailed": "Couldn't open the settings file: {{reason}}"

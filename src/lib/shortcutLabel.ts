@@ -10,9 +10,14 @@ export function isLinuxPlatform(): boolean {
   return typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 }
 
-/** Capturing the screen into Ask works on Windows only for now. */
-export function screenCaptureSupported(mac = isMacPlatform(), linux = isLinuxPlatform()): boolean {
-  return !mac && !linux;
+/**
+ * Capturing the screen into Ask (a screenshot, or its text) works on Windows,
+ * macOS and Linux. Each system's own limits (macOS's Screen Recording
+ * permission, a missing tesseract on Linux) are said by the backend when the
+ * capture is asked for.
+ */
+export function screenCaptureSupported(): boolean {
+  return true;
 }
 
 const MAC_SYMBOLS: Record<string, string> = {

@@ -8,13 +8,17 @@
 //! handed to the frontend as raw bytes. Nothing is written to disk, and
 //! nothing about the picture is logged (only steps, timings and error codes).
 //!
-//! Windows only for now: GDI `BitBlt` from the screen device context. It
-//! respects `WDA_EXCLUDEFROMCAPTURE`, so NexQ's own windows are left out of
-//! the shot: for the instant of the grab the windows on screen get that flag
-//! (unless "Hide from screen share" has it on already) and get their old
-//! setting back right after (`stealth_commands::leave_out_of_capture`). NexQ
-//! never hides or moves its windows, and never touches a hidden one. Other
-//! systems get a clear error.
+//! Windows: GDI `BitBlt` from the screen device context. It respects
+//! `WDA_EXCLUDEFROMCAPTURE`, so NexQ's own windows are left out of the shot:
+//! for the instant of the grab the windows on screen get that flag (unless
+//! "Hide from screen share" has it on already) and get their old setting back
+//! right after (`stealth_commands::leave_out_of_capture`). NexQ never hides or
+//! moves its windows, and never touches a hidden one. Text: Windows OCR.
+//!
+//! macOS (`screen_capture_macos.rs`): ScreenCaptureKit, which leaves NexQ's
+//! windows out by itself; text: Apple's Vision. Linux
+//! (`screen_capture_linux.rs`): X11, or the desktop's screenshot portal on
+//! Wayland; text: tesseract, when installed.
 
 use std::io::Cursor;
 use std::time::{Duration, Instant};
@@ -25,7 +29,9 @@ use image::{ExtendedColorType, ImageEncoder, RgbImage};
 use std::sync::atomic::Ordering;
 use tauri::{command, AppHandle, State, Window};
 
-use crate::commands::{screen_picker_commands, stealth_commands};
+use crate::commands::screen_picker_commands;
+#[cfg(windows)]
+use crate::commands::stealth_commands;
 use crate::state::AppState;
 use crate::user_error::UserError;
 
@@ -234,13 +240,16 @@ pub async fn read_screen_text(
     picker_hint: Option<String>,
 ) -> Result<Option<String>, UserError> {
     check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst))?;
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
         let _ = (app, picker_hint);
         return Err(UserError::new("screen.windowsOnly"));
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
+        // Linux: say a missing tesseract before the person picks an area.
+        #[cfg(target_os = "linux")]
+        tokio::task::spawn_blocking(platform::check_ocr).await.map_err(UserError::internal)??;
         let Some(frame) = screen_picker_commands::pick_area(&app, &state.screen_picker, picker_hint.unwrap_or_default()).await?
         else {
             return Ok(None);
@@ -249,10 +258,16 @@ pub async fn read_screen_text(
     }
 }
 
-/// The monitors (physical pixels of the virtual desktop) and the index of the
-/// one the pointer is on. Cheap: no pixels are read.
-pub(crate) fn monitor_layout() -> Result<(Vec<Rect>, usize), UserError> {
-    platform::layout()
+/// The monitors (physical pixels of the virtual desktop; points on macOS) and
+/// the index of the one the pointer is on. Cheap: no pixels are read.
+pub(crate) fn monitor_layout(app: &AppHandle) -> Result<(Vec<Rect>, usize), UserError> {
+    #[cfg(target_os = "linux")]
+    return platform::layout(app);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        platform::layout()
+    }
 }
 
 /// The pixels of every monitor in `rects`, grabbed once with NexQ's own windows
@@ -266,9 +281,21 @@ pub(crate) fn grab_without_nexq(windows: &[isize], rects: &[Rect]) -> Result<Vec
     platform::grab_rects(rects)
 }
 
+/// [`monitor_layout`] without an app (Windows reads the monitors itself), for timing tests.
+#[cfg(all(windows, test))]
+pub(crate) fn windows_layout_for_tests() -> Result<(Vec<Rect>, usize), UserError> {
+    platform::layout()
+}
+
 /// The monitor the pointer is on now, as an index into `rects`.
-pub(crate) fn pointer_monitor(rects: &[Rect]) -> Option<usize> {
-    platform::pointer_monitor(rects)
+pub(crate) fn pointer_monitor(app: &AppHandle, rects: &[Rect]) -> Option<usize> {
+    #[cfg(target_os = "linux")]
+    return platform::pointer_monitor(app, rects);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        platform::pointer_monitor(rects)
+    }
 }
 
 #[cfg(windows)]
@@ -287,6 +314,32 @@ async fn read_text_on_worker(capture: impl FnOnce() -> Result<Frame, UserError> 
         let _ = result_tx.send(result);
     }).map_err(UserError::internal)?;
     let text = tokio::time::timeout(Duration::from_secs(12), result_rx)
+        .await
+        .map_err(|e| UserError::because("screen.ocrFailed", e))?
+        .map_err(UserError::internal)?
+        .inspect_err(|error| {
+            if error.code != "app.busy" {
+                log::warn!("Screen OCR failed after {:?}: {}", started.elapsed(), error.code);
+            }
+        })?;
+    log::debug!("Screen OCR read {} characters in {:?}", text.chars().count(), started.elapsed());
+    if text.is_empty() {
+        return Err(UserError::new("screen.noText"));
+    }
+    Ok(text)
+}
+
+/// macOS and Linux: the OS's (or tesseract's) OCR on a blocking thread, one at a time.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+async fn read_text_on_worker(capture: impl FnOnce() -> Result<Frame, UserError> + Send + 'static) -> Result<String, UserError> {
+    let started = Instant::now();
+    let work = tokio::task::spawn_blocking(move || {
+        static OCR: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _slot = OCR.try_lock().map_err(|_| UserError::busy())?;
+        let frame = capture()?;
+        platform::read_frame_text(frame)
+    });
+    let text = tokio::time::timeout(Duration::from_secs(30), work)
         .await
         .map_err(|e| UserError::because("screen.ocrFailed", e))?
         .map_err(UserError::internal)?
@@ -560,7 +613,15 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+#[path = "screen_capture_linux.rs"]
+mod platform;
+
+#[cfg(target_os = "macos")]
+#[path = "screen_capture_macos.rs"]
+mod platform;
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 mod platform {
     use super::{Frame, Rect};
     use crate::user_error::UserError;

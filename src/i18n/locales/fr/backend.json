@@ -598,7 +598,11 @@
     "overlayOnly": "La capture d'écran n'est disponible que depuis l'overlay de réunion.",
     "windowsOnly": "La capture d'écran n'est pour l'instant disponible que sous Windows.",
     "ocrFailed": "NexQ n’a pas pu lire le texte à l’écran : {{reason}}",
-    "noText": "Aucun texte lisible n’a été trouvé à l’écran."
+    "noText": "Aucun texte lisible n’a été trouvé à l’écran.",
+    "permissionMac": "NexQ a besoin de l'autorisation Enregistrement de l'écran. Autorisez NexQ dans Réglages Système > Confidentialité et sécurité > Enregistrement de l'écran, puis réessayez.",
+    "portalDenied": "La capture d'écran a été refusée. Autorisez NexQ à faire des captures quand votre bureau le demande, puis réessayez.",
+    "portalFailed": "Votre bureau n'a pas pu faire la capture d'écran. Son service de capture (xdg-desktop-portal) manque peut-être.",
+    "ocrNeedsTesseract": "La lecture du texte à l'écran nécessite Tesseract. Installez-le (Ubuntu et Debian : sudo apt install tesseract-ocr ; Fedora : sudo dnf install tesseract ; Arch : sudo pacman -S tesseract tesseract-data-eng), puis réessayez."
   },
   "settings": {
     "storeOpenFailed": "Impossible d'ouvrir le fichier des réglages : {{reason}}"

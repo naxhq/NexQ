@@ -1,6 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ScreenPicker } from "./ScreenPicker";
+import { DRAWN_FALLBACK_MS, ScreenPicker } from "./ScreenPicker";
 
 const HINT = "Drag to select an area · Enter for the whole screen · Esc to cancel";
 
@@ -26,6 +26,41 @@ beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { value: 1000, configurable: true });
   Object.defineProperty(window, "innerHeight", { value: 600, configurable: true });
   Object.defineProperty(window, "devicePixelRatio", { value: 1.25, configurable: true });
+});
+
+describe("ScreenPicker drawn signal", () => {
+  const frame = () => ({ width: 2, height: 2, rgba: new Uint8ClampedArray(16) });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("ImageData", class {});
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ putImageData: vi.fn() } as never);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("says the picture is drawn by a timer when the hidden window runs no animation frames (WebKit)", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 0);
+    const onDrawn = vi.fn();
+    setup({ frame: frame(), onDrawn });
+    expect(onDrawn).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(DRAWN_FALLBACK_MS));
+    expect(onDrawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it once when the animation frames come first", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+    const onDrawn = vi.fn();
+    setup({ frame: frame(), onDrawn });
+    act(() => vi.advanceTimersByTime(DRAWN_FALLBACK_MS * 2));
+    expect(onDrawn).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("ScreenPicker", () => {

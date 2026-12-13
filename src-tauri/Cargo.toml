@@ -137,7 +137,7 @@ windows = { version = "0.101", features = [
 # The XDG GlobalShortcuts portal: global shortcuts on Wayland, where the
 # X11 key grab only sees XWayland windows (src/portal_shortcuts.rs). zbus 5
 # is already in the tree through tauri-plugin-notification.
-ashpd = { version = "0.13", default-features = false, features = ["global_shortcuts", "async-io"] }
+ashpd = { version = "0.13", default-features = false, features = ["global_shortcuts", "screenshot", "async-io"] }
 # GtkWindow::set_startup_id: a portal shortcut's activation token raises the window (already in the tree through Tauri).
 gtk = "0.19"
 # PipeWire host (falls back to ALSA when PipeWire isn't running). An input stream
@@ -169,6 +169,14 @@ core-foundation = "0.10"
 security-framework = "3"
 # proc_pidpath and dlsym: which app a process belongs to (src/meeting_detect/probe_macos.rs).
 libc = "0.2"
+# Screen capture for Ask (src/commands/screen_capture_commands.rs): ScreenCaptureKit leaves
+# NexQ's own windows out of the shot; Vision reads the text.
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSError", "NSString", "NSObject", "NSEnumerator"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage"] }
+objc2-screen-capture-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-graphics", "objc2-core-foundation", "SCShareableContent", "SCScreenshotManager", "SCStream"] }
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-graphics", "objc2-core-foundation", "VNRequest", "VNRequestHandler", "VNRecognizeTextRequest", "VNObservation", "VNTypes"] }
 
 # The echo canceller's tests run minutes of audio through AEC3; unoptimized
 # that takes tens of seconds.

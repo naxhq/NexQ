@@ -443,20 +443,20 @@ it("the capture row says so when the chosen AI can't read images", async () => {
   expect(screen.getAllByText(/can't read images/i)).toHaveLength(1);
 });
 
-it("on macOS neither lists the capture shortcut nor treats its key as taken", async () => {
+it("on macOS lists the capture shortcut and treats its key as taken", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC_UA);
   const store = await mount();
-  expect(maybeRow("Capture screen into Ask")).toBeNull();
+  expect(maybeRow("Capture screen into Ask")).toBeTruthy();
   await record("What to Say", { code: "KeyS", key: "s", ctrlKey: true, shiftKey: true });
-  expect(store.getState().hotkeys.mode_say).toBe("Ctrl+Shift+S");
+  expect(store.getState().hotkeys.mode_say).not.toBe("Ctrl+Shift+S");
 });
 
-it("on Linux neither lists the capture shortcut nor treats its key as taken", async () => {
+it("on Linux lists the capture shortcut and treats its key as taken", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX_UA);
   const store = await mount();
-  expect(maybeRow("Capture screen into Ask")).toBeNull();
+  expect(maybeRow("Capture screen into Ask")).toBeTruthy();
   await record("What to Say", { code: "KeyS", key: "s", ctrlKey: true, shiftKey: true });
-  expect(store.getState().hotkeys.mode_say).toBe("Ctrl+Shift+S");
+  expect(store.getState().hotkeys.mode_say).not.toBe("Ctrl+Shift+S");
 });
 
 it("where capturing is supported its key is taken", async () => {
