@@ -294,7 +294,7 @@
     "unsupportedPipewire": "Requer o PipeWire, o servidor de som dos desktops Linux atuais, que não está em execução aqui.",
     "browserTabs": {
       "mac": "Para reconhecer chamadas em uma aba do navegador, o NexQ precisa de acesso de Acessibilidade para ler os títulos das janelas. Apps de chamada para desktop são reconhecidos sem ele.",
-      "wayland": "Este desktop não deixa os apps lerem os títulos das janelas do navegador, então chamadas em uma aba não são reconhecidas. Apps de chamada para desktop são.",
+      "wayland": "Neste desktop, chamadas em uma aba do navegador são reconhecidas no Firefox e, em outros navegadores, só quando rodam no XWayland. Apps de chamada para desktop são sempre reconhecidos.",
       "allow": "Permitir nos Ajustes do Sistema"
     },
     "policy": {

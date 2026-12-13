@@ -171,11 +171,11 @@ describe("MeetingDetectionSettings on macOS and Linux", () => {
     expect(screen.queryByRole("radiogroup", { name: "Zoom" })).toBeNull();
   });
 
-  it("says browser tabs aren't recognized on a Wayland desktop without window titles", async () => {
+  it("says which browsers are recognized on a Wayland desktop without window titles", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX);
     answer({ browser_tabs: false, browser_note: "wayland" });
     render(<MeetingDetectionSettings />);
-    expect(await screen.findByRole("note")).toHaveTextContent(/calls in a browser tab aren't recognized/);
+    expect(await screen.findByRole("note")).toHaveTextContent(/recognized in Firefox, and in other browsers only when they run under XWayland/);
     expect(screen.queryByRole("button", { name: "Allow in System Settings" })).toBeNull();
   });
 

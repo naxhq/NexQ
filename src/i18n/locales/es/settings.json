@@ -294,7 +294,7 @@
     "unsupportedPipewire": "Requiere PipeWire, el servidor de sonido de los escritorios Linux actuales, y no se está ejecutando aquí.",
     "browserTabs": {
       "mac": "Para reconocer llamadas en una pestaña del navegador, NexQ necesita acceso de Accesibilidad para leer los títulos de las ventanas. Las apps de llamadas de escritorio se reconocen sin él.",
-      "wayland": "Este escritorio no permite que las apps lean los títulos de las ventanas del navegador, así que no se reconocen las llamadas en una pestaña. Las apps de llamadas de escritorio sí.",
+      "wayland": "En este escritorio, las llamadas en una pestaña del navegador se reconocen en Firefox, y en otros navegadores solo si se ejecutan con XWayland. Las apps de llamadas de escritorio se reconocen siempre.",
       "allow": "Permitir en Ajustes del Sistema"
     },
     "policy": {

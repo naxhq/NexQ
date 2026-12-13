@@ -294,7 +294,7 @@
     "unsupportedPipewire": "Nécessite PipeWire, le serveur audio des bureaux Linux actuels, qui ne tourne pas ici.",
     "browserTabs": {
       "mac": "Pour reconnaître les appels dans un onglet du navigateur, NexQ a besoin de l'accès Accessibilité pour lire les titres des fenêtres. Les apps d'appel de bureau sont reconnues sans lui.",
-      "wayland": "Ce bureau ne permet pas aux apps de lire les titres des fenêtres du navigateur : les appels dans un onglet ne sont donc pas reconnus. Les apps d'appel de bureau, si.",
+      "wayland": "Sur ce bureau, les appels dans un onglet sont reconnus dans Firefox, et dans les autres navigateurs seulement s'ils tournent sous XWayland. Les apps d'appel de bureau sont toujours reconnues.",
       "allow": "Autoriser dans les Réglages Système"
     },
     "policy": {

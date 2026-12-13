@@ -294,7 +294,7 @@
     "unsupportedPipewire": "Erfordert PipeWire, den Audioserver aktueller Linux-Desktops, der hier nicht läuft.",
     "browserTabs": {
       "mac": "Um Anrufe in einem Browser-Tab zu erkennen, braucht NexQ Zugriff auf die Bedienungshilfen, um Fenstertitel zu lesen. Anruf-Apps auf dem Desktop werden auch ohne ihn erkannt.",
-      "wayland": "Dieser Desktop erlaubt Apps nicht, Titel von Browserfenstern zu lesen, daher werden Anrufe in einem Browser-Tab nicht erkannt. Anruf-Apps auf dem Desktop schon.",
+      "wayland": "Auf diesem Desktop werden Anrufe in einem Browser-Tab in Firefox erkannt, in anderen Browsern nur, wenn sie unter XWayland laufen. Anruf-Apps auf dem Desktop werden immer erkannt.",
       "allow": "In den Systemeinstellungen erlauben"
     },
     "policy": {

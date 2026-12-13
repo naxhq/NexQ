@@ -382,7 +382,7 @@ pub struct DetectionSupport {
     pub browser_tabs: bool,
     /// Why browser tabs can't be, when they can't: `macos_permission` (neither
     /// Accessibility nor Screen Recording is allowed), `wayland` (a Wayland desktop
-    /// other than KDE Plasma, where only XWayland windows have a title).
+    /// other than KDE Plasma, where only XWayland windows and Firefox's streams have a title).
     pub browser_note: Option<&'static str>,
 }
 
