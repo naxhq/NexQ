@@ -376,7 +376,7 @@ pub fn run() {
 
             // -- Initialize RagManager --
             let rag_config = rag::config::RagConfig::load_or_default(
-                &app_data_dir.join(rag::config::RAG_CONFIG_FILE),
+                &app_paths::data_dir().join(rag::config::RAG_CONFIG_FILE),
             );
             let rag_mgr = rag::RagManager::new(rag_config);
             app_state.rag = Some(Arc::new(Mutex::new(rag_mgr)));
