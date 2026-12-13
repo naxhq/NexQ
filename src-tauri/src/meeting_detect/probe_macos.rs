@@ -249,14 +249,19 @@ fn ax_titles(pid: i32) -> Vec<String> {
             return Vec::new();
         }
         let windows = CFType::wrap_under_create_rule(windows);
-        let Some(windows) = windows.downcast::<CFArray<CFType>>() else { return Vec::new() };
+        let Some(windows) = windows.downcast::<CFArray>() else { return Vec::new() };
         let title_attr = CFString::from_static_string("AXTitle");
         windows
             .iter()
             .take(32)
             .filter_map(|window| {
+                // Each item is an AXUIElement the array keeps alive.
+                let window: CFTypeRef = *window;
                 let mut title: CFTypeRef = ptr::null();
-                if AXUIElementCopyAttributeValue(window.as_CFTypeRef(), title_attr.as_concrete_TypeRef(), &mut title) != 0
+                if window.is_null() {
+                    return None;
+                }
+                if AXUIElementCopyAttributeValue(window, title_attr.as_concrete_TypeRef(), &mut title) != 0
                     || title.is_null()
                 {
                     return None;
