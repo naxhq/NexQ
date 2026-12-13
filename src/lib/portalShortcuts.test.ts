@@ -119,3 +119,13 @@ describe("portal shortcuts", () => {
     ]);
   });
 });
+
+describe("xdgTrigger with symbol and named keys", () => {
+  it("spells them as xkb keysyms", () => {
+    expect(xdgTrigger("CmdOrCtrl+=")).toBe("CTRL+equal");
+    expect(xdgTrigger("CmdOrCtrl+Shift+/")).toBe("CTRL+SHIFT+slash");
+    expect(xdgTrigger("CmdOrCtrl+Alt+ArrowUp")).toBe("CTRL+ALT+Up");
+    expect(xdgTrigger("CmdOrCtrl+PageDown")).toBe("CTRL+Page_Down");
+    expect(xdgTrigger("CmdOrCtrl+,")).toBe("CTRL+comma");
+  });
+});

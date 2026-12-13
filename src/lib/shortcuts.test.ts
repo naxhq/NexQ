@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS } from "./hotkeys";
+import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, matchesHotkey } from "./hotkeys";
 import {
   DEFAULT_APP_SHORTCUTS,
   DEFAULT_ASSIST_SHORTCUT,
@@ -347,5 +347,48 @@ describe("ids", () => {
       const id: ShortcutId = d.id;
       expect(bindingFor(id, defaultBindings())).not.toBe("");
     }
+  });
+});
+
+describe("symbol keys", () => {
+  it("system-wide keys take a symbol key, spelled as a US keyboard prints its place", () => {
+    expect(recordKey("global", press("Slash", "=", { metaKey: true, shiftKey: true }), true)).toEqual({ key: "CmdOrCtrl+Shift+/" });
+    expect(recordKey("global", press("Equal", "=", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+=" });
+    expect(recordKey("global", press("Minus", "-", { altKey: true, ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+Alt+-" });
+    expect(recordKey("global", press("Backquote", "`", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+`" });
+    expect(recordKey("global", press("BracketLeft", "[", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+[" });
+    expect(recordKey("global", press("Comma", ",", { metaKey: true }), true)).toEqual({ key: "CmdOrCtrl+," });
+    expect(recordKey("global", press("Slash", "/"), false)).toEqual({ error: "needsModifier" });
+  });
+
+  it("system-wide keys take the arrows and page keys too", () => {
+    expect(recordKey("global", press("ArrowUp", "ArrowUp", { ctrlKey: true, altKey: true }), false)).toEqual({ key: "CmdOrCtrl+Alt+ArrowUp" });
+    expect(recordKey("global", press("PageDown", "PageDown", { ctrlKey: true }), false)).toEqual({ key: "CmdOrCtrl+PageDown" });
+  });
+
+  it("an accelerator with a symbol is valid and survives a reload", () => {
+    for (const key of ["CmdOrCtrl+=", "CmdOrCtrl+Shift+/", "CmdOrCtrl+Alt+-", "CmdOrCtrl+\\", "CmdOrCtrl+'", "CmdOrCtrl+,", "CmdOrCtrl+Alt+ArrowUp"]) {
+      expect(isValidAccelerator(key)).toBe(true);
+      expect(normalizeGlobalKey(key, DEFAULT_ASSIST_SHORTCUT)).toBe(key);
+    }
+  });
+
+  it("in-app keys take a symbol key and match it by its place", () => {
+    expect(recordKey("mode", press("Equal", "=", { ctrlKey: true }))).toEqual({ key: "Ctrl+=" });
+    expect(recordKey("mode", press("Period", "."))).toEqual({ key: "." });
+    expect(matchesHotkey(press("Equal", "=", { ctrlKey: true }), "Ctrl+=")).toBe(true);
+    expect(matchesHotkey(press("Minus", "-", { ctrlKey: true }), "Ctrl+=")).toBe(false);
+  });
+
+  it("a symbol key clashes with the same key elsewhere", () => {
+    const b = withBinding(defaultBindings(), "stealth", "CmdOrCtrl+=");
+    expect(shortcutConflict("Ctrl+=", "mode_say", b, false, true, true)).toBe("Hide from screen share");
+  });
+
+  it("named keys read as their caps, whole on a Mac", () => {
+    expect(shortcutParts("global", "CmdOrCtrl+Shift+Space", true)).toEqual(["\u2318", "\u21e7", "Space"]);
+    expect(shortcutLabelOf("global", "CmdOrCtrl+Alt+ArrowUp", false)).toBe("Ctrl+Alt+\u2191");
+    expect(shortcutLabelOf("global", "CmdOrCtrl+PageDown", false)).toBe("Ctrl+Page Down");
+    expect(shortcutLabelOf("global", "CmdOrCtrl+Shift+/", false)).toBe("Ctrl+Shift+/");
   });
 });

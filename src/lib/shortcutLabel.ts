@@ -29,18 +29,62 @@ const MAC_SYMBOLS: Record<string, string> = {
   Option: "⌥",
 };
 
+/** The punctuation keys, by `KeyboardEvent.code`, with the US spelling the OS registers them by. */
+export const PUNCTUATION_KEYS: Readonly<Record<string, string>> = {
+  Minus: "-",
+  Equal: "=",
+  BracketLeft: "[",
+  BracketRight: "]",
+  Backslash: "\\",
+  Semicolon: ";",
+  Quote: "'",
+  Comma: ",",
+  Period: ".",
+  Slash: "/",
+  Backquote: "`",
+};
+
+const PUNCTUATION = new Set(Object.values(PUNCTUATION_KEYS));
+
+/** Is `key` one of the punctuation keys, as spelled in a shortcut ("=", "/")? */
+export function isPunctuationKey(key: string): boolean {
+  return PUNCTUATION.has(key);
+}
+
+/** Keys a system-wide shortcut can end with besides letters, digits, F-keys and punctuation, by `KeyboardEvent.code`. */
+const GLOBAL_NAMED_KEYS = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+
+/** How a named key reads on its cap. */
+const NAMED_CAPS: Readonly<Record<string, string>> = {
+  ArrowUp: "\u2191",
+  ArrowDown: "\u2193",
+  ArrowLeft: "\u2190",
+  ArrowRight: "\u2192",
+  PageUp: "Page Up",
+  PageDown: "Page Down",
+};
+
+/**
+ * A Tauri accelerator ("CmdOrCtrl+Shift+H") as the caps the user reads:
+ * ["Ctrl", "Shift", "H"] on Windows and Linux, ["⌘", "⇧", "H"] on macOS. The
+ * logo key reads "Win" on Windows and "Super" on Linux.
+ */
+export function shortcutCaps(accelerator: string, mac = isMacPlatform(), linux = isLinuxPlatform()): string[] {
+  const parts = accelerator.split("+").filter(Boolean);
+  const logo = linux ? "Super" : "Win";
+  return parts.map((p, i) => {
+    if (i === parts.length - 1 && NAMED_CAPS[p]) return NAMED_CAPS[p];
+    if (mac) return MAC_SYMBOLS[p] ?? p;
+    return p === "CmdOrCtrl" || p === "CommandOrControl" ? "Ctrl" : p === "Super" || p === "Meta" ? logo : p;
+  });
+}
+
 /**
  * A Tauri accelerator ("CmdOrCtrl+Shift+H") as the user reads it:
- * "Ctrl+Shift+H" on Windows and Linux, "⌘⇧H" on macOS. The logo key reads
- * "Win" on Windows and "Super" on Linux.
+ * "Ctrl+Shift+H" on Windows and Linux, "⌘⇧H" on macOS.
  */
 export function formatShortcut(accelerator: string, mac = isMacPlatform(), linux = isLinuxPlatform()): string {
-  const parts = accelerator.split("+").filter(Boolean);
-  if (mac) return parts.map((p) => MAC_SYMBOLS[p] ?? p).join("");
-  const logo = linux ? "Super" : "Win";
-  return parts
-    .map((p) => (p === "CmdOrCtrl" || p === "CommandOrControl" ? "Ctrl" : p === "Super" || p === "Meta" ? logo : p))
-    .join("+");
+  return shortcutCaps(accelerator, mac, linux).join(mac ? "" : "+");
 }
 
 /**
@@ -68,8 +112,8 @@ export function acceleratorFromEvent(
   if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
   else if (/^Digit[0-9]$/.test(e.code)) key = e.code.slice(5);
   else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.code)) key = e.code;
-  else if (e.code === "Space") key = "Space";
-  else if (e.code === "Comma") key = ","; // "CmdOrCtrl+," is the Settings key and must be recordable again
+  else if (GLOBAL_NAMED_KEYS.has(e.code)) key = e.code;
+  else if (PUNCTUATION_KEYS[e.code]) key = PUNCTUATION_KEYS[e.code];
   else return null;
   parts.push(key);
   return parts.join("+");
