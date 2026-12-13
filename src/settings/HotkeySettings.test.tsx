@@ -14,7 +14,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string) => (command === "get_portal_shortcuts" ? portal.status : null) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {}, emit: async () => {} }));
-vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
+vi.mock("../lib/globalShortcut", () => ({
   register: async (key: string) => {
     if (key === osRefuses.key) throw new Error("already registered");
   },

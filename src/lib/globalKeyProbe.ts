@@ -1,4 +1,4 @@
-import { register, unregister } from "@tauri-apps/plugin-global-shortcut";
+import { register, unregister } from "./globalShortcut";
 
 /**
  * Does the operating system let NexQ have this system-wide key right now? It is registered and given back

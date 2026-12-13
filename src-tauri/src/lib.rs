@@ -1014,6 +1014,7 @@ pub fn run() {
             stealth_commands::get_stealth_support,
             global_shortcut_commands::get_portal_shortcuts,
             global_shortcut_commands::bind_portal_shortcuts,
+            global_shortcut_commands::hold_global_shortcut,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
             log_commands::get_log_info,

@@ -1,8 +1,5 @@
 import { useEffect, useRef } from "react";
-import {
-  register,
-  unregister,
-} from "@tauri-apps/plugin-global-shortcut";
+import { register, unregister } from "../lib/globalShortcut";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useMeetingStore } from "../stores/meetingStore";
