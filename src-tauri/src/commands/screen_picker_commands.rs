@@ -706,7 +706,11 @@ async fn when_open<T>(
     id: u64,
     read: impl Fn() -> Option<T>,
 ) -> Result<T, UserError> {
-    let deadline = Instant::now() + READY_TIMEOUT;
+    // The screens can take a while to copy: on Linux the desktop may first ask
+    // the person whether NexQ may take screenshots. The pick being current is
+    // what counts (a failed or cancelled one ends it); the time limit only
+    // stops a page that outlives every pick.
+    let deadline = Instant::now() + PICK_TIMEOUT;
     loop {
         if let Some(value) = read() {
             return Ok(value);
