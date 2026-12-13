@@ -59,9 +59,7 @@
     "cancel": "Abbrechen",
     "switchAria": "{{action}}: gilt in jeder App",
     "locked": "NexQ belegt diese Taste selbst. Sie lässt sich nicht ändern.",
-
     "portalHeld": "Ihr Desktop belegt diese Taste: {{keys}}. Ändern Sie sie in den Systemeinstellungen (GNOME: Einstellungen > Apps > NexQ; KDE Plasma: Systemeinstellungen > Tastatur > Kurzbefehle).",
-
     "portalChange": "Auf diesem Desktop wird die Taste in den Systemeinstellungen festgelegt, nicht hier. GNOME: Einstellungen > Apps > NexQ. KDE Plasma: Systemeinstellungen > Tastatur > Kurzbefehle.",
     "lockedAria": "{{action}}: {{keys}}, fest",
     "link": {
@@ -291,8 +289,14 @@
     }
   },
   "detection": {
-    "unsupported": "Vorerst unter Windows verfügbar, die Unterstützung für macOS kommt.",
-    "unsupportedLinux": "Unter Linux noch nicht verfügbar. Vorerst unter Windows verfügbar.",
+    "unsupported": "Auf diesem Computer nicht verfügbar.",
+    "unsupportedMacos": "Erfordert macOS 14 (Sonoma) oder neuer.",
+    "unsupportedPipewire": "Erfordert PipeWire, den Audioserver aktueller Linux-Desktops, der hier nicht läuft.",
+    "browserTabs": {
+      "mac": "Um Anrufe in einem Browser-Tab zu erkennen, braucht NexQ Zugriff auf die Bedienungshilfen, um Fenstertitel zu lesen. Anruf-Apps auf dem Desktop werden auch ohne ihn erkannt.",
+      "wayland": "Dieser Desktop erlaubt Apps nicht, Titel von Browserfenstern zu lesen, daher werden Anrufe in einem Browser-Tab nicht erkannt. Anruf-Apps auf dem Desktop schon.",
+      "allow": "In den Systemeinstellungen erlauben"
+    },
     "policy": {
       "ask": "Fragen",
       "auto": "Automatisch starten",

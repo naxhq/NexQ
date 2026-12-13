@@ -1,7 +1,8 @@
 //! What the OS reports: processes with an active microphone session and the
-//! visible top-level windows. Windows only for now; other platforms report
-//! nothing (detection stays idle).
+//! visible top-level windows. Windows here; Linux in `probe_linux.rs`, macOS in
+//! `probe_macos.rs`. Other platforms report nothing (detection stays idle).
 
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 use super::rules::WindowInfo;
 
 /// Lowercase executable names of processes capturing from any microphone
@@ -142,12 +143,18 @@ pub fn visible_windows() -> Vec<WindowInfo> {
     out
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "linux")]
+pub use super::probe_linux::{capturing_processes, visible_windows};
+
+#[cfg(target_os = "macos")]
+pub use super::probe_macos::{capturing_processes, visible_windows};
+
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 pub fn capturing_processes() -> Vec<String> {
     Vec::new()
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 pub fn visible_windows() -> Vec<WindowInfo> {
     Vec::new()
 }

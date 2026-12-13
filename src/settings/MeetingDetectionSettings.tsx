@@ -1,13 +1,44 @@
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
+import { useEffect, useState } from "react";
 import { isLinuxPlatform, isMacPlatform } from "../lib/shortcutLabel";
+import { getMeetingDetectionSupport, requestMeetingDetectionPermission } from "../lib/ipc";
 import { Segmented, Select, SettingRow, Switch, TruncatedText, type SegmentedOption } from "../ui";
 import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { SettingsSection } from "./SettingsSection";
-import type { AIScenario, AppPolicy, MeetingDetectionConfig } from "../lib/types";
+import type { AIScenario, AppPolicy, MeetingDetectionConfig, MeetingDetectionSupport } from "../lib/types";
+
+const WINDOWS_SUPPORT: MeetingDetectionSupport = { available: true, reason: null, browser_tabs: true, browser_note: null };
+
+/**
+ * Whether detection works here. Windows: always. macOS and Linux: the backend
+ * says (macOS 14 or later, PipeWire running; and whether browser tabs can be
+ * recognized). `null` until it has answered. Asked again on every mount, so a
+ * permission granted meanwhile shows.
+ */
+export function useMeetingDetectionSupport(mac = isMacPlatform(), linux = isLinuxPlatform()): MeetingDetectionSupport | null {
+  const native = mac || linux;
+  const [support, setSupport] = useState<MeetingDetectionSupport | null>(native ? null : WINDOWS_SUPPORT);
+  useEffect(() => {
+    if (!native) return;
+    let live = true;
+    const ask = () =>
+      getMeetingDetectionSupport()
+        .then((s) => live && setSupport(s))
+        .catch(() => live && setSupport({ available: false, reason: null, browser_tabs: false, browser_note: null }));
+    void ask();
+    // macOS: a permission granted in System Settings shows when NexQ comes back.
+    window.addEventListener("focus", ask);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", ask);
+    };
+  }, [native]);
+  return support;
+}
 
 const DISMISS_SECS = [30, 60, 120, 0] as const;
 const CHECK_SECS = [1, 2, 3, 5, 10] as const;
@@ -21,9 +52,16 @@ export function MeetingDetectionSettings() {
   const scenarios = useMeetingScenarios();
   const startAs = useScenarioStore((s) => s.resolveScenario(config.default_scenario));
   const filedIn = defaultWorkspaceOf(useWorkspaceStore((s) => s.workspaces));
-  // Detection reads Windows audio sessions; macOS support comes later, and Linux has none yet.
-  const linux = isLinuxPlatform();
-  const unsupported = isMacPlatform() || linux;
+  const support = useMeetingDetectionSupport();
+  const unsupported = !support?.available;
+  const unsupportedReason =
+    support?.reason === "macos_too_old"
+      ? t("detection.unsupportedMacos")
+      : support?.reason === "no_pipewire"
+        ? t("detection.unsupportedPipewire")
+        : support
+          ? t("detection.unsupported")
+          : undefined;
 
   const policyOptions: SegmentedOption<AppPolicy>[] = [
     { value: "ask", label: t("detection.policy.ask"), ariaLabel: t("detection.policy.ask") },
@@ -37,7 +75,7 @@ export function MeetingDetectionSettings() {
         label={t("detection.enabled.label")}
         description={t("detection.enabled.description")}
         help={{ body: t("detection.enabled.help"), defaultValue: t("common:on") }}
-        disabledReason={unsupported ? t(linux ? "detection.unsupportedLinux" : "detection.unsupported") : undefined}
+        disabledReason={unsupported ? unsupportedReason : undefined}
       >
         <Switch
           checked={config.enabled && !unsupported}
@@ -55,6 +93,20 @@ export function MeetingDetectionSettings() {
             help={{ body: t("detection.apps.help") }}
             layout="stacked"
           >
+            {support && !support.browser_tabs && (
+              <p className="mb-2 text-xs text-muted-foreground" role="note">
+                {t(support.browser_note === "macos_permission" ? "detection.browserTabs.mac" : "detection.browserTabs.wayland")}{" "}
+                {support.browser_note === "macos_permission" && (
+                  <button
+                    type="button"
+                    className="text-primary underline-offset-2 hover:underline"
+                    onClick={() => void requestMeetingDetectionPermission()}
+                  >
+                    {t("detection.browserTabs.allow")}
+                  </button>
+                )}
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-y-1.5" role="group" aria-label={t("detection.apps.groupLabel")}>
               {MEETING_APPS.map(({ id, label }) => (
                 <div key={id} className="flex items-center justify-between gap-3">

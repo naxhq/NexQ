@@ -20,6 +20,7 @@ import type {
   DetectedMeeting,
   IslandPill,
   MeetingDetectionConfig,
+  MeetingDetectionSupport,
   ProxyConfig,
   ProxyTestResult,
   AudioApp,
@@ -1196,6 +1197,16 @@ export async function setMeetingWindowShown(shown: boolean): Promise<void> {
 /** Meeting detection: apply the user's settings in the backend detector. */
 export async function setMeetingDetectionConfig(config: MeetingDetectionConfig): Promise<void> {
   return invoke("set_meeting_detection_config", { config });
+}
+
+/** Meeting detection: whether it works on this computer, and in browser tabs. */
+export async function getMeetingDetectionSupport(): Promise<MeetingDetectionSupport> {
+  return invoke<MeetingDetectionSupport>("get_meeting_detection_support");
+}
+
+/** macOS: ask for Accessibility, so calls in browser tabs can be recognized. */
+export async function requestMeetingDetectionPermission(): Promise<void> {
+  return invoke("request_meeting_detection_permission");
 }
 
 /** Network: put the proxy setting in force for the next connection. Rejects a manual address that is not valid. */

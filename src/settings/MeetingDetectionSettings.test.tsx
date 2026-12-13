@@ -5,7 +5,13 @@ import { setLanguage } from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useScenarioStore } from "../stores/scenarioStore";
 import { normalizeMeetingDetection } from "../lib/meetingApps";
-import type { AIScenario, ScenarioTemplate } from "../lib/types";
+import type { AIScenario, MeetingDetectionSupport, ScenarioTemplate } from "../lib/types";
+
+const ipc = vi.hoisted(() => ({
+  getMeetingDetectionSupport: vi.fn(),
+  requestMeetingDetectionPermission: vi.fn(async () => {}),
+}));
+vi.mock("../lib/ipc", async (orig) => ({ ...(await orig<typeof import("../lib/ipc")>()), ...ipc }));
 
 // Our own select (never the native one): a combobox button that opens a list of options.
 const startAs = () => screen.getByRole("combobox", { name: /Start as/ });
@@ -16,7 +22,7 @@ function startingAs(default_scenario: AIScenario) {
 }
 
 beforeEach(() => {
-  // Detection runs on Windows only: pin the platform so the tests don't follow the host's.
+  // Windows needs no answer from the backend: pin the platform so the tests don't follow the host's.
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
   useScenarioStore.setState({
     customScenarios: [{ id: "custom_1", name: "Board review", is_custom: true } as ScenarioTemplate],
@@ -128,16 +134,79 @@ describe("MeetingDetectionSettings per-app choice", () => {
   });
 });
 
-describe("MeetingDetectionSettings on Linux", () => {
-  afterEach(() => vi.restoreAllMocks());
+describe("MeetingDetectionSettings on macOS and Linux", () => {
+  const LINUX = "Mozilla/5.0 (X11; Linux x86_64)";
+  const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
+  const answer = (support: Partial<MeetingDetectionSupport>) =>
+    ipc.getMeetingDetectionSupport.mockResolvedValue({ available: true, reason: null, browser_tabs: true, browser_note: null, ...support });
 
-  it("is switched off and offers no apps, because detection is not supported there yet", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+  beforeEach(() => {
     startingAs("team_meeting");
+    useConfigStore.setState({ meetingDetection: normalizeMeetingDetection({ enabled: true }) });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    ipc.getMeetingDetectionSupport.mockReset();
+  });
+
+  it("offers the apps on Linux once the backend says PipeWire is there", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX);
+    answer({});
     render(<MeetingDetectionSettings />);
+    const toggle = await screen.findByRole("switch", { name: "Detect meetings" });
+    expect(await screen.findByRole("radiogroup", { name: "Zoom" })).toBeInTheDocument();
+    expect(toggle).not.toBeDisabled();
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("is switched off with the reason when Linux has no PipeWire", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX);
+    answer({ available: false, reason: "no_pipewire", browser_tabs: false });
+    render(<MeetingDetectionSettings />);
+    expect(await screen.findByText(/Needs PipeWire/)).toBeInTheDocument();
     const toggle = screen.getByRole("switch", { name: "Detect meetings" });
     expect(toggle).toBeDisabled();
     expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(screen.queryByRole("radiogroup", { name: "Zoom" })).toBeNull();
+  });
+
+  it("says browser tabs aren't recognized on a Wayland desktop without window titles", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX);
+    answer({ browser_tabs: false, browser_note: "wayland" });
+    render(<MeetingDetectionSettings />);
+    expect(await screen.findByRole("note")).toHaveTextContent(/calls in a browser tab aren't recognized/);
+    expect(screen.queryByRole("button", { name: "Allow in System Settings" })).toBeNull();
+  });
+
+  it("asks for Accessibility on macOS when browser titles can't be read", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
+    answer({ browser_tabs: false, browser_note: "macos_permission" });
+    render(<MeetingDetectionSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Allow in System Settings" }));
+    expect(ipc.requestMeetingDetectionPermission).toHaveBeenCalled();
+  });
+
+  it("names macOS 14 when this Mac is older", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
+    answer({ available: false, reason: "macos_too_old", browser_tabs: false });
+    render(<MeetingDetectionSettings />);
+    expect(await screen.findByText(/Needs macOS 14/)).toBeInTheDocument();
+  });
+
+  it("asks again when NexQ comes back to the front (a permission granted meanwhile)", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
+    answer({ browser_tabs: false, browser_note: "macos_permission" });
+    render(<MeetingDetectionSettings />);
+    await screen.findByRole("note");
+    answer({});
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(screen.queryByRole("note")).toBeNull());
+  });
+
+  it("never asks the backend on Windows", () => {
+    render(<MeetingDetectionSettings />);
+    expect(ipc.getMeetingDetectionSupport).not.toHaveBeenCalled();
+    expect(screen.getByRole("switch", { name: "Detect meetings" })).not.toBeDisabled();
   });
 });

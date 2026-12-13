@@ -1580,6 +1580,17 @@ export type AppPolicy = "ask" | "auto" | "off";
  * Settings saved by v3.1.0 had one boolean per app (`zoom: true`); `normalizeMeetingDetection`
  * turns them into `app_policies` (true = ask, false = off).
  */
+/** Whether meeting detection works here (mirrors `DetectionSupport` in meeting_detect/mod.rs). */
+export interface MeetingDetectionSupport {
+  available: boolean;
+  /** Why not: "no_pipewire" (Linux), "macos_too_old" (before macOS 14). */
+  reason: "no_pipewire" | "macos_too_old" | null;
+  /** Calls in a browser tab can be recognized. */
+  browser_tabs: boolean;
+  /** Why not in browser tabs: "macos_permission", "wayland". */
+  browser_note: "macos_permission" | "wayland" | null;
+}
+
 export interface MeetingDetectionConfig {
   enabled: boolean;
   /** App id (`MEETING_APPS`) -> what to do. */

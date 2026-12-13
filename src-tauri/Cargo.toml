@@ -148,8 +148,14 @@ cpal = { version = "0.18", features = ["pipewire"] }
 dbus-secret-service = { version = "4", features = ["crypto-rust"] }
 # fcntl, to keep the AppImage runtime's mount descriptor out of started programs (src/appimage.rs).
 libc = "0.2"
-# KWin's scripting interface, to hide NexQ from screen capture on KDE Plasma (src/linux_capture.rs).
+# KWin's scripting interface, to hide NexQ from screen capture on KDE Plasma (src/linux_capture.rs)
+# and to read window titles for meeting detection (src/meeting_detect/probe_linux.rs).
 dbus = "0.9"
+# Meeting detection: which apps record from a microphone (src/meeting_detect/probe_linux.rs).
+# Already in the tree through cpal's PipeWire host.
+pipewire = "0.10"
+# Meeting detection: X11 / XWayland window titles (already in the tree, pure Rust).
+x11rb = "0.13"
 
 # macOS-specific
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -161,6 +167,8 @@ coreaudio-sys = "0.2"
 core-foundation = "0.10"
 # macOS Keychain credential backend (src/credentials/macos_keychain.rs).
 security-framework = "3"
+# proc_pidpath and dlsym: which app a process belongs to (src/meeting_detect/probe_macos.rs).
+libc = "0.2"
 
 # The echo canceller's tests run minutes of audio through AEC3; unoptimized
 # that takes tens of seconds.
