@@ -98,13 +98,17 @@ pub fn kwin_script(pid: u32, hide: bool) -> String {
 /// It stays loaded, so it covers the windows as they are opened (they are destroyed after use).
 pub fn kwin_float_script(pid: u32, captions: &[String], top_margin: u32) -> String {
     let captions = serde_json::to_string(captions).unwrap_or_else(|_| "[]".to_string());
+    // KWin shows a caption with its whitespace simplified (a translation's no-break space before
+    // a colon becomes a plain space), so both sides are compared that way.
     format!(
         "// NexQ: keep its floating windows on top.\n\
          const pid = {pid};\n\
-         const captions = {captions};\n\
+         const norm = (s) => String(s || \"\").replace(/\\s+/g, \" \").trim();\n\
+         const captions = {captions}.map(norm);\n\
          const margin = {top_margin};\n\
+         const ours = (w) => w.pid === pid && captions.includes(norm(w.caption));\n\
          function apply(w) {{\n\
-         \x20   if (w.pid !== pid || !captions.includes(w.caption)) return;\n\
+         \x20   if (!ours(w)) return;\n\
          \x20   w.keepAbove = true;\n\
          \x20   w.onAllDesktops = true;\n\
          \x20   w.skipTaskbar = true;\n\
@@ -114,9 +118,26 @@ pub fn kwin_float_script(pid: u32, captions: &[String], top_margin: u32) -> Stri
          \x20   const g = w.frameGeometry;\n\
          \x20   w.frameGeometry = {{ x: Math.round(area.x + (area.width - g.width) / 2), y: area.y + margin, width: g.width, height: g.height }};\n\
          }}\n\
+         // A new window of ours doesn't keep the keyboard from the call: when KWin activates it, the\n\
+         // window that had the focus before gets it back, once (a click still focuses it).\n\
+         let lastOther = workspace.activeWindow && !ours(workspace.activeWindow) ? workspace.activeWindow : null;\n\
+         const handBack = new Set();\n\
+         function giveBack(w) {{\n\
+         \x20   handBack.delete(w);\n\
+         \x20   if (lastOther && lastOther !== w && workspace.activeWindow === w) workspace.activeWindow = lastOther;\n\
+         }}\n\
+         workspace.windowActivated.connect((active) => {{\n\
+         \x20   if (!active) return;\n\
+         \x20   if (handBack.has(active)) giveBack(active);\n\
+         \x20   else if (!ours(active)) lastOther = active;\n\
+         }});\n\
          function follow(w) {{\n\
+         \x20   if (w.pid !== pid) return;\n\
          \x20   apply(w);\n\
-         \x20   if (w.pid === pid) w.captionChanged.connect(() => apply(w));\n\
+         \x20   w.captionChanged.connect(() => apply(w));\n\
+         \x20   if (!ours(w)) return;\n\
+         \x20   handBack.add(w);\n\
+         \x20   if (workspace.activeWindow === w) giveBack(w);\n\
          }}\n\
          (workspace.windowList ? workspace.windowList() : workspace.clientList()).forEach(apply);\n\
          (workspace.windowAdded || workspace.clientAdded).connect(follow);\n"
@@ -286,7 +307,8 @@ mod tests {
     fn the_float_script_keeps_only_nexqs_titled_windows_on_top() {
         let s = kwin_float_script(4242, &["Meeting detected".to_string(), "Quote \"x\"".to_string()], 14);
         assert!(s.contains("const pid = 4242;"));
-        assert!(s.contains(r#"const captions = ["Meeting detected","Quote \"x\""];"#));
+        assert!(s.contains(r#"const captions = ["Meeting detected","Quote \"x\""].map(norm);"#));
+        assert!(s.contains(r#"String(s || "").replace(/\s+/g, " ").trim()"#));
         assert!(s.contains("const margin = 14;"));
         assert!(s.contains("w.keepAbove = true;"));
         assert!(s.contains("workspace.windowAdded || workspace.clientAdded"));
