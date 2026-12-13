@@ -33,7 +33,10 @@ fn describe(action: &str, provider: &str, e: Error) -> String {
             "Couldn't {action} the key for {provider}: no Secret Service is running. \
              Install and start GNOME Keyring, KWallet or KeePassXC, then try again"
         ),
-        Error::Prompt => format!("Couldn't {action} the key for {provider}: the keyring stayed locked"),
+        Error::Prompt | Error::Locked => format!(
+            "Couldn't {action} the key for {provider}: the \"Login\" keyring is locked. \
+             Unlock it in Passwords and Keys, or sign in with your password instead of autologin"
+        ),
         Error::NoResult => format!(
             "Couldn't {action} the key for {provider}: the Secret Service has no keyring to keep it in. \
              Create a default keyring (for example \"Login\" in Passwords and Keys), then try again"
@@ -213,6 +216,15 @@ mod tests {
         assert!(!connection_broken(&Error::NoResult));
         assert!(!connection_broken(&Error::Prompt));
         assert!(!connection_broken(&Error::Locked));
+    }
+
+    #[test]
+    fn locked_or_prompt_errors_explain_how_to_unlock_the_login_keyring() {
+        let locked = describe("read", "openai", Error::Locked);
+        assert!(locked.contains("\"Login\" keyring is locked"));
+        assert!(locked.contains("Passwords and Keys"));
+        assert_eq!(locked, describe("read", "openai", Error::Prompt));
+        assert!(describe("save", "openai", Error::Unavailable).contains("no Secret Service is running"));
     }
 
     /// Round trip against the session's real Secret Service. Needs a running
