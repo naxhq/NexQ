@@ -375,7 +375,9 @@ pub fn run() {
             log::info!("Context manager initialized");
 
             // -- Initialize RagManager --
-            let rag_config = rag::config::RagConfig::default();
+            let rag_config = rag::config::RagConfig::load_or_default(
+                &app_data_dir.join(rag::config::RAG_CONFIG_FILE),
+            );
             let rag_mgr = rag::RagManager::new(rag_config);
             app_state.rag = Some(Arc::new(Mutex::new(rag_mgr)));
             log::info!("RAG manager initialized");
