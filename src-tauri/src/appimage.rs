@@ -48,7 +48,9 @@ pub fn wait_for_webkit_children_before_exit() {
         return;
     }
     let my_pid = std::process::id() as i32;
-    let mut pids = collect_appimage_descendants(my_pid, &read_proc_entries());
+    // The runtime sets APPDIR to this image's mount point; `$TMPDIR` can move it off `/tmp`.
+    let mount = std::env::var("APPDIR").unwrap_or_else(|_| "/tmp/.mount_".to_owned());
+    let mut pids = collect_appimage_descendants(my_pid, &read_proc_entries(), &mount);
     if pids.is_empty() {
         return;
     }
@@ -66,6 +68,7 @@ pub fn wait_for_webkit_children_before_exit() {
     if !pids.is_empty() {
         for &pid in &pids {
             if pid > 1 {
+                // SAFETY: the same descendants of our own process, still running after SIGTERM.
                 unsafe { libc::kill(pid, libc::SIGKILL) };
             }
         }
@@ -94,14 +97,14 @@ fn parse_stat_entry(stat_line: &str) -> Option<(i32, String, char, i32)> {
     Some((pid, comm, state, ppid))
 }
 
-fn is_appimage_child(comm: &str, exe_target: Option<&str>) -> bool {
+fn is_appimage_child(comm: &str, exe_target: Option<&str>, mount: &str) -> bool {
     comm.starts_with("WebKit")
         || comm.starts_with("bwrap")
         || comm.starts_with("xdg-dbus-proxy")
-        || exe_target.is_some_and(|p| p.starts_with("/tmp/.mount_"))
+        || exe_target.is_some_and(|p| p.starts_with(mount))
 }
 
-fn collect_appimage_descendants(root_pid: i32, entries: &[ProcEntry]) -> Vec<i32> {
+fn collect_appimage_descendants(root_pid: i32, entries: &[ProcEntry], mount: &str) -> Vec<i32> {
     let mut tree = std::collections::HashSet::from([root_pid]);
     let mut changed = true;
     while changed {
@@ -115,7 +118,10 @@ fn collect_appimage_descendants(root_pid: i32, entries: &[ProcEntry]) -> Vec<i32
     entries
         .iter()
         .filter(|(pid, comm, state, _, exe)| {
-            *pid != root_pid && *state != 'Z' && tree.contains(pid) && is_appimage_child(comm, exe.as_deref())
+            *pid != root_pid
+                && *state != 'Z'
+                && tree.contains(pid)
+                && is_appimage_child(comm, exe.as_deref(), mount)
         })
         .map(|(pid, _, _, _, _)| *pid)
         .collect()
@@ -222,6 +228,6 @@ mod tests {
             (105, "firefox".into(), 'S', 100, Some("/usr/lib/firefox/firefox".into())),
             (999, "WebKitWebProces".into(), 'S', 50, Some("/tmp/.mount_Other/usr/bin/WebKitWebProcess".into())),
         ];
-        assert_eq!(collect_appimage_descendants(100, &entries), vec![101, 102, 104]);
+        assert_eq!(collect_appimage_descendants(100, &entries, "/tmp/.mount_NexQ123"), vec![101, 102, 104]);
     }
 }

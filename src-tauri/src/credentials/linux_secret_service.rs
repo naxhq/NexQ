@@ -34,8 +34,8 @@ fn describe(action: &str, provider: &str, e: Error) -> String {
              Install and start GNOME Keyring, KWallet or KeePassXC, then try again"
         ),
         Error::Prompt | Error::Locked => format!(
-            "Couldn't {action} the key for {provider}: the \"Login\" keyring is locked. \
-             Unlock it in Passwords and Keys, or sign in with your password instead of autologin"
+            "Couldn't {action} the key for {provider}: your login keyring is locked. \
+             Unlock it in Passwords and Keys (GNOME) or KWallet (KDE), or sign in with your password instead of autologin"
         ),
         Error::NoResult => format!(
             "Couldn't {action} the key for {provider}: the Secret Service has no keyring to keep it in. \
@@ -221,8 +221,8 @@ mod tests {
     #[test]
     fn locked_or_prompt_errors_explain_how_to_unlock_the_login_keyring() {
         let locked = describe("read", "openai", Error::Locked);
-        assert!(locked.contains("\"Login\" keyring is locked"));
-        assert!(locked.contains("Passwords and Keys"));
+        assert!(locked.contains("login keyring is locked"));
+        assert!(locked.contains("Passwords and Keys") && locked.contains("KWallet"));
         assert_eq!(locked, describe("read", "openai", Error::Prompt));
         assert!(describe("save", "openai", Error::Unavailable).contains("no Secret Service is running"));
     }
