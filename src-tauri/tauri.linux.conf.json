@@ -24,13 +24,13 @@
       },
       "rpm": {
         "depends": [
-          "pipewire-libs",
-          "dbus-libs",
+          "libpipewire-0.3.so.0()(64bit)",
+          "libdbus-1.so.3()(64bit)",
           "libssl.so.3()(64bit)",
           "libcrypto.so.3()(64bit)"
         ],
         "recommends": [
-          "tesseract"
+          "/usr/bin/tesseract"
         ]
       },
       "appimage": {
