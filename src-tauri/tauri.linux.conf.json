@@ -17,6 +17,9 @@
           "libdbus-1-3",
           "libssl3t64 | libssl3"
         ],
+        "recommends": [
+          "tesseract-ocr"
+        ],
         "section": "utils"
       },
       "rpm": {
@@ -25,6 +28,9 @@
           "dbus-libs",
           "libssl.so.3()(64bit)",
           "libcrypto.so.3()(64bit)"
+        ],
+        "recommends": [
+          "tesseract"
         ]
       },
       "appimage": {
