@@ -333,19 +333,17 @@ describe("capture screen shortcut", () => {
     expect(captured()).toBe(false);
   });
 
-  it("is not registered on macOS (Windows only for now)", async () => {
+  it("is registered on macOS too", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)");
     const { overlay, key } = await overlayWithProvider("claude_cli");
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(shortcuts.has(key)).toBe(false);
+    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
   });
-  it("is not registered on Linux (Windows only for now)", async () => {
+  it("is registered on Linux too", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
     const { overlay, key } = await overlayWithProvider("claude_cli");
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(shortcuts.has(key)).toBe(false);
+    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
   });
 
   it("tells the user once, pointing to Settings, when the key can't be registered", async () => {

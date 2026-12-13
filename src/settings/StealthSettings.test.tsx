@@ -89,16 +89,16 @@ describe("StealthSettings shortcut link rows", () => {
     ]);
   });
 
-  it("is not offered on macOS, where capturing isn't supported yet", () => {
+  it("is offered on macOS too", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)");
     render(<StealthSettings />);
-    expect(screen.queryByText("Capture screen into Ask")).toBeNull();
+    expect(screen.getByText("Capture screen into Ask")).toBeTruthy();
     expect(screen.getByText("Assist from any app")).toBeTruthy();
   });
 
-  it("is not offered on Linux, where capturing isn't supported yet", () => {
+  it("is offered on Linux too", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX_UA);
     render(<StealthSettings />);
-    expect(screen.queryByText("Capture screen into Ask")).toBeNull();
+    expect(screen.getByText("Capture screen into Ask")).toBeTruthy();
   });
 });
