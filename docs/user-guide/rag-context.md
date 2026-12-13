@@ -85,6 +85,8 @@ Open Settings (`Ctrl+,`) > Context Strategy to configure RAG parameters:
 | Similarity Threshold | Minimum relevance score for a chunk to be included | 0.3 |
 | Search Mode | Semantic, Keyword (FTS), or Hybrid | Hybrid |
 
+These settings, together with the embedding server URL and model, are saved to `rag-config.json` in NexQ's data folder and kept when NexQ restarts.
+
 ### Token Budget
 
 Each AI request has a limited token budget for context. The token budget determines how many document chunks can be included alongside the conversation transcript. If you load many documents, only the most relevant chunks are selected within the budget.

@@ -215,6 +215,12 @@ pub async fn update_rag_config(
     let new_config: RagConfig = serde_json::from_str(&config_json)
         .map_err(UserError::internal)?;
 
+    let path = crate::app_paths::data_dir().join(rag::config::RAG_CONFIG_FILE);
+    if let Err(e) = new_config.save(&path) {
+        // The change still applies to this session; it just won't survive a restart.
+        log::warn!("RAG config could not be saved to {}: {e}", path.display());
+    }
+
     let mut mgr = rag_arc.lock().map_err(|_| UserError::busy())?;
     mgr.update_config(new_config);
 
