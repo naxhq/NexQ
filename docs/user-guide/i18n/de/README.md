@@ -28,7 +28,7 @@ Neu hier? Lesen Sie [Erste Schritte](getting-started.md), dann [Audio-Einrichtun
 - [Gesprächspunkte](talking-points.md): Ihre eigenen Notizen, die mitscrollen, während Sie sprechen.
 - [Kalender](calendar.md): Meetings nach Ihren Kalenderterminen benennen und sehen, wer eingeladen war.
 
-## Nach dem Gespräch {#after-the-call}
+## Nach dem Anruf {#after-the-call}
 
 - [Ein Transkript bearbeiten](edit-transcripts.md): Zeilen korrigieren, Versionen behalten und erneut transkribieren.
 - [Transkriptversionen und Vergleich](transcript-versions.md): jedes Ergebnis behalten und zwei beliebige vergleichen.

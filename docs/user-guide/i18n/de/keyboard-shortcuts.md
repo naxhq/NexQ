@@ -1,5 +1,5 @@
 ---
-sourceHash: d6f7097e5748
+sourceHash: b7ee1a7d3817
 sidebarLabel: Tastenkombinationen
 description: Alle Tastenkombinationen von NexQ: globale Kürzel, Meeting-Tasten, Overlay-Tasten, Arbeitsbereiche und Navigation, mit Hinweisen zum Ändern.
 ---
@@ -9,8 +9,6 @@ description: Alle Tastenkombinationen von NexQ: globale Kürzel, Meeting-Tasten,
 NexQ kennt drei Arten von Tastenkombinationen: **globale Kürzel**, die auch funktionieren, wenn die App nicht den Fokus hat, **Meeting-Kürzel**, die während eines aktiven Meetings funktionieren, wenn das NexQ-Fenster den Fokus hat, und einzelne **Overlay-Tasten** für die Bereiche des Meeting-Overlays. Jede davon lässt sich unter Einstellungen > Hotkeys ändern (Esc, das die geöffneten Bereiche schließt, ist die einzige Ausnahme). Die Tasten in den Tabellen unten sind die Standardwerte.
 
 ## Hotkeys einstellen {#hotkey-configuration}
-
-![Einstellungen für Hotkeys](../../website/public/screenshots/Setting/Setting-Hotkey.png)
 
 Einstellungen > Hotkeys ist eine einzige Liste aller Kürzel, gruppiert nach ihrer Aufgabe: Meetings, Fenster und Ansicht, KI und Fragen, Datenschutz und Overlay-Bereiche. Jede Zeile hat die Aktion, eine kurze Beschreibung, eine Angabe, wo die Taste gilt (Jede App, Overlay, Meeting-Fenster oder In NexQ) und die Taste selbst. Das Suchfeld oben findet eine Aktion über ihren Namen oder über ihre Taste, etwa `ctrl+m`.
 

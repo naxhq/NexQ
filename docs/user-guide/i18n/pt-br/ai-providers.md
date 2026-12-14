@@ -1,5 +1,5 @@
 ---
-sourceHash: 5e6dfd6ef168
+sourceHash: b9f810eabeb8
 sidebarLabel: Provedores de IA
 description: Compare os provedores de reconhecimento de fala e de modelos de linguagem do NexQ, locais ou na nuvem, e configure o que combina com o seu uso.
 ---
@@ -9,8 +9,6 @@ description: Compare os provedores de reconhecimento de fala e de modelos de lin
 O NexQ usa dois tipos de provedores de IA: **reconhecimento de fala (STT)** para a transcrição e **modelos de linguagem (LLM)** para a ajuda da IA. Este guia compara todos os provedores disponíveis e ajuda você a escolher os certos para o seu caso.
 
 ## Comparação dos provedores de STT {#stt-provider-comparison}
-
-![Painel de configurações dos Provedores de STT](../../website/public/screenshots/Setting/Setting-STT%20Providers.png)
 
 O NexQ tem suporte a 13 provedores de STT. Cada canal ("Você" e "Outros") pode usar um provedor diferente.
 
@@ -105,8 +103,6 @@ Por exemplo, se você fala português e os outros falam espanhol, deixe Você em
 Mudar o idioma de um lado durante uma reunião reinicia a transcrição por um instante, como mudar de provedor, então você não precisa iniciar uma nova reunião. As dicas de idioma em cada cartão (por exemplo, o Flux não transcreve ucraniano) seguem o idioma próprio daquele lado.
 
 ## Comparação dos provedores de LLM {#llm-provider-comparison}
-
-![Painel de configurações dos Provedores de LLM](../../website/public/screenshots/Setting/Setting-LLM%20Providers.png)
 
 O NexQ tem suporte a 12 provedores de LLM. O LLM move todos os recursos de IA: Ajudar, Dizer, Encurtar, Acompanhamento, Recapitulação, Perguntar, Resumo da reunião e Tarefas.
 

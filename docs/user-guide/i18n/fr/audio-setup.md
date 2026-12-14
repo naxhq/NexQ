@@ -1,5 +1,5 @@
 ---
-sourceHash: fd53df91069f
+sourceHash: 3ae895400981
 sidebarLabel: Configuration audio
 description: Capture audio à deux voix, choix du micro et de la sortie, Écouter, intervenants, enregistrement et dépannage des problèmes audio courants dans NexQ.
 ---
@@ -24,8 +24,6 @@ Chaque canal a ses propres :
 Cette séparation garantit une transcription propre, avec des étiquettes d’intervenants exactes.
 
 ## Paramètres des appareils audio {#audio-device-settings}
-
-![Panneau de paramètres Audio et appareils](../../website/public/screenshots/Setting/Setting-Audio%20and%20Devices.png)
 
 Le panneau de paramètres Audio et appareils permet de sélectionner et de tester les appareils d’entrée et de sortie, de configurer les options d’enregistrement et de surveiller les niveaux audio en temps réel.
 
@@ -339,8 +337,6 @@ Pour supprimer automatiquement les anciens enregistrements, voir [Conserver les 
 - Si le problème persiste, terminez puis redémarrez la réunion pour réinitialiser la capture audio
 
 ## Bruit et qualité audio {#noise-and-audio-quality}
-
-![Panneau de paramètres Préréglages de bruit](../../website/public/screenshots/Setting/Setting-Noise%20Preset.png)
 
 NexQ inclut des préréglages de bruit pour optimiser la qualité audio en vue de la transcription. Choisissez un préréglage d’environnement qui correspond aux conditions de votre réunion (salle calme, bureau, café) pour améliorer la précision de la reconnaissance vocale. La réduction du bruit et les paramètres de détection d’activité vocale aident à filtrer le bruit de fond et garantissent qu’un audio propre parvienne au moteur de transcription.
 

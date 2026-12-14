@@ -1,5 +1,5 @@
 ---
-sourceHash: fd53df91069f
+sourceHash: 3ae895400981
 sidebarLabel: Audio-Einrichtung
 description: Wie NexQ beide Seiten eines Gesprächs aufnimmt, wie Sie Geräte wählen, Sprecher unterscheiden und Personen wiedererkennen, und was bei Audioproblemen hilft.
 ---
@@ -24,8 +24,6 @@ Jeder Kanal hat seine eigene:
 Diese Trennung sorgt für eine saubere Transkription mit korrekter Sprecherzuordnung.
 
 ## Einstellungen für Audiogeräte {#audio-device-settings}
-
-![Einstellungen für Audio und Geräte](../../website/public/screenshots/Setting/Setting-Audio%20and%20Devices.png)
 
 Der Bereich „Audio und Geräte“ in den Einstellungen bietet Steuerelemente, um Eingabe- und Ausgabegeräte zu wählen und zu testen, Aufnahmeoptionen einzustellen und die Pegel in Echtzeit zu beobachten.
 
@@ -339,8 +337,6 @@ Um alte Aufnahmen automatisch zu entfernen, siehe [Aufnahmen und Transkripte auf
 - Besteht das Problem weiter, beenden Sie das Meeting und starten Sie es neu, um die Audioaufnahme neu zu initialisieren
 
 ## Rauschen und Audioqualität {#noise-and-audio-quality}
-
-![Einstellungen für Geräusch-Voreinstellungen](../../website/public/screenshots/Setting/Setting-Noise%20Preset.png)
 
 NexQ enthält Geräusch-Voreinstellungen, um die Audioqualität für die Transkription zu optimieren. Wählen Sie eine Umgebungs-Voreinstellung, die zu Ihren Meeting-Bedingungen passt (ruhiger Raum, Büro, Café), um die Genauigkeit der Spracherkennung zu verbessern. Die Einstellungen für Rauschunterdrückung und Spracherkennung (Voice Activity Detection) helfen, Hintergrundgeräusche herauszufiltern und sorgen dafür, dass sauberes Audio die Transkriptions-Engine erreicht.
 

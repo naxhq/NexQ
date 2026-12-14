@@ -4,8 +4,6 @@ NexQ has three kinds of keyboard shortcut: **global shortcuts** that work even w
 
 ## Hotkey Configuration
 
-![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
-
 Settings > Hotkeys is one list of every shortcut, grouped by what it does: Meetings, Windows and view, AI and Ask, Privacy and Overlay panels. Each row has the action, a short description, a label for where the key works (Any app, Overlay, Meeting window or In NexQ) and the key itself. The search box at the top finds an action by its name or by its key, such as `ctrl+m`.
 
 - **Change a key**: click it and press the new one. `Esc` cancels, and `Tab` leaves without changing anything. The change takes effect at once and is saved.

@@ -1,5 +1,5 @@
 ---
-sourceHash: d6f7097e5748
+sourceHash: b7ee1a7d3817
 sidebarLabel: Atajos de teclado
 description: Todos los atajos de teclado de NexQ: globales, de la reunión, de la superposición y del panel, con sus teclas predeterminadas y cómo cambiarlas.
 ---
@@ -9,8 +9,6 @@ description: Todos los atajos de teclado de NexQ: globales, de la reunión, de l
 NexQ tiene tres tipos de atajos de teclado: los **atajos globales**, que funcionan aunque la aplicación no tenga el foco; los **atajos de la reunión**, que funcionan durante una reunión activa cuando la ventana de NexQ tiene el foco; y las **teclas de la superposición**, una sola tecla para cada panel de la superposición de la reunión. Todos se pueden cambiar en Configuración > Atajos (Escape, que cierra los paneles abiertos, es la única excepción). Las teclas de las tablas siguientes son las predeterminadas.
 
 ## Configuración de los atajos {#hotkey-configuration}
-
-![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
 
 Configuración > Atajos es una sola lista de todos los atajos, agrupados por lo que hacen: Reuniones, Ventanas y vista, IA y Preguntar, Privacidad y Paneles de la superposición. Cada fila tiene la acción, una descripción breve, una etiqueta que indica dónde funciona la tecla (Cualquier app, Superposición, Ventana de la reunión o En NexQ) y la propia tecla. El cuadro de búsqueda de la parte superior encuentra una acción por su nombre o por su tecla, como `ctrl+m`.
 
