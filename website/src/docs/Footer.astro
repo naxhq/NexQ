@@ -9,6 +9,7 @@ import { CURRENT_VERSION } from '../data/releases';
 import { LOCALES } from '../data/docs-locales.mjs';
 import { getDict, fmt } from '../i18n';
 import { bannerTargets } from '../lib/lang';
+import { docsUrl } from '../data/docs-ids.mjs';
 
 const { locale, id } = Astro.locals.starlightRoute;
 const t = getDict(locale ?? 'root').footer;
@@ -28,7 +29,7 @@ if (!locale) {
   const ids = new Set((await getCollection('docs')).map((e) => e.id));
   const pages = LOCALES.filter((l) => l.key !== 'root' && ids.has(`${l.key}/${id}`)).map((l) => ({
     key: l.key,
-    href: `/${l.key}/${id === 'docs/index' ? 'docs' : id}/`,
+    href: docsUrl(id, l.key),
   }));
   suggest = bannerTargets(pages);
 }

@@ -12,7 +12,9 @@
  * `source`; `editUrl`; sidebar order) and rewrites relative links:
  *
  *   other-guide.md#anchor   -> /docs/other-guide/#anchor   (/<key>/docs/... in a translation that has that page, else English)
- *   ../../website/public/x  -> /x                          (the screenshots are already public assets)
+ *   ../../website/public/x  -> /x                          (public assets, such as a link to a GIF)
+ *   ![..](../../website/public/screenshots/x.png) -> a copy in src/assets/docs/ (gitignored), referenced relatively, so
+ *                              Astro serves it as WebP with width and height (no layout shift, a fraction of the bytes)
  *   anything else in repo   -> https://github.com/naxhq/NexQ/blob/main/<path>
  *
  * A heading may end in an explicit id, `## Echo-Unterdrückung {#echo-cancellation}`: translations use it so the
@@ -39,6 +41,8 @@ const REPO_ROOT = path.resolve(WEBSITE, '..');
 const SRC = path.join(REPO_ROOT, 'docs', 'user-guide');
 const PUBLIC = path.join(WEBSITE, 'public');
 const OUT = path.join(WEBSITE, 'src', 'content', 'docs');
+/** Where the screenshots in the docs are copied to, so Astro's image pipeline serves them as sized WebP (see imageTarget). */
+const ASSETS = path.join(WEBSITE, 'src', 'assets', 'docs');
 const GITHUB = 'https://github.com/naxhq/NexQ';
 const SITE = 'https://getnexq.com';
 
@@ -187,6 +191,25 @@ function rewriteTarget(url, ctx) {
   throw new SyncError(`${where} points outside the repository`);
 }
 
+/** The output folder of a page (src/content/docs/[<key>/]docs). */
+const pageDir = (key) => path.join(OUT, ...(key === 'root' ? [] : [key]), 'docs');
+const IMAGE = /\.(png|jpe?g)$/i;
+
+/**
+ * A raster screenshot from website/public becomes a copy in src/assets/docs/ with a plain name, referenced relative to
+ * the page, so Astro's image pipeline converts it to WebP and writes width and height. Anything else (a GIF, an
+ * image elsewhere) goes through rewriteTarget as before.
+ */
+function imageTarget(url, ctx) {
+  const abs = path.resolve(SRC, decodeURI(url.split('#')[0]));
+  if (!IMAGE.test(abs) || !inside(abs, PUBLIC) || !fs.existsSync(abs)) return rewriteTarget(url, ctx);
+  const name = toPosix(path.relative(path.join(PUBLIC, 'screenshots'), abs)).replace(/[^A-Za-z0-9.]+/g, '-');
+  const dest = path.join(ASSETS, name);
+  fs.mkdirSync(ASSETS, { recursive: true });
+  fs.copyFileSync(abs, dest);
+  return toPosix(path.relative(pageDir(ctx.key), dest));
+}
+
 /** Apply `fn` to the parts of a line that are not inline code. */
 function outsideCode(line, fn) {
   return line
@@ -206,9 +229,12 @@ function rewriteBody(body, ctx) {
       }
       if (fence) return line;
       return outsideCode(line, (part) =>
-        part.replace(/\]\(\s*(<[^>]*>|[^)\s]+)((?:\s+"[^"]*")?)\s*\)/g, (_, url, title) => {
+        part.replace(/\]\(\s*(<[^>]*>|[^)\s]+)((?:\s+"[^"]*")?)\s*\)/g, (_, url, title, offset, whole) => {
           const clean = url.startsWith('<') ? url.slice(1, -1) : url;
-          return `](${rewriteTarget(clean, ctx)}${title})`;
+          // `![alt](url)`: the nearest [ before this ]( is preceded by !
+          const open = whole.lastIndexOf('[', offset);
+          const image = open > 0 && whole[open - 1] === '!';
+          return `](${image ? imageTarget(clean, ctx) : rewriteTarget(clean, ctx)}${title})`;
         }),
       );
     })
@@ -256,7 +282,7 @@ function convert(file, key, slugs, hashes, translated) {
     `editUrl: ${GITHUB}/edit/main/${rel}`,
     `source: ${rel}`,
     // Translations: the hash they were made from (their own frontmatter) and the English page's hash now. The
-    // page shows a notice when the two differ (src/docs/TranslationNotice.astro). Never fails the build.
+    // page shows a notice when the two differ (src/docs/PageTitle.astro). Never fails the build.
     ...(key !== 'root' ? [`sourceHash: ${JSON.stringify(data.sourceHash ?? '')}`, `englishHash: ${JSON.stringify(hashes.get(slug))}`] : []),
     'sidebar:',
     `  order: ${order}`,
@@ -276,6 +302,7 @@ function convert(file, key, slugs, hashes, translated) {
 /** Sync everything. Returns the pages written, per locale key. */
 export function syncDocs({ quiet = true } = {}) {
   if (!fs.existsSync(SRC)) throw new SyncError(`docs/user-guide not found at ${SRC}`);
+  fs.rmSync(ASSETS, { recursive: true, force: true });
   const list = (dir) =>
     fs.existsSync(dir)
       ? fs

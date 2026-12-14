@@ -9,6 +9,7 @@ import { REPO, SECTION } from '../data/site';
 import { headerLabels } from '../data/docs-locales.mjs';
 import { getDict, hasLocale, homeOf } from '../i18n';
 import { docsItems } from '../lib/lang';
+import { baseIdOf } from '../data/docs-ids.mjs';
 
 const { lang, locale, id } = Astro.locals.starlightRoute;
 const words = headerLabels(lang);
@@ -18,8 +19,7 @@ const docsHref = locale ? `/${locale}/docs/` : '/docs/';
 // The site's home in this language, if the site has one (a language with only some docs translated does not).
 const homeHref = homeOf(hasLocale(key) ? key : 'root');
 const ids = new Set((await getCollection('docs')).map((e) => e.id));
-const baseId = locale ? id.slice(locale.length + 1) : id;
-const items = docsItems(key, ids, baseId);
+const items = docsItems(key, ids, baseIdOf(id, locale));
 ---
 
 <div class="nx-header">

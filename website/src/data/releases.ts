@@ -23,7 +23,7 @@ export interface ReleaseEntry {
   dateLabel: string | null;
   /** The feature lines for this release, cleaned for readers (no scope, links or hashes). */
   items: string[];
-  /** The English hand-written one-liner (i18n/en-parts/releases.ts), if there is one. Use oneLinerOf() for the page's language. */
+  /** The English hand-written one-liner (releases.oneLiners in i18n/en.ts), if there is one. Use oneLinerOf() for the page's language. */
   oneLiner?: string;
 }
 
@@ -131,7 +131,7 @@ for (const key of Object.keys(RELEASE_ONELINERS)) {
   // A one-liner for the next release can be written before it ships: it stays unused until CHANGELOG.md has that version.
   if (isNewer(key)) continue;
   if (!RELEASES.some((r) => r.version === key)) {
-    throw new Error(`releases.ts: releases.oneLiners has "${key}" but CHANGELOG.md has no such release with new features. Fix or remove it in i18n/en-parts/releases.ts.`);
+    throw new Error(`releases.ts: releases.oneLiners has "${key}" but CHANGELOG.md has no such release with new features. Fix or remove it in releases.oneLiners (i18n/en.ts).`);
   }
 }
 if (minor(RELEASES[0].version) !== minor(CURRENT_VERSION)) {
@@ -155,6 +155,15 @@ export function waveFor(version: string, count = 72): number[] {
  */
 export function oneLinerOf(release: Pick<ReleaseEntry, 'version'>, t: Dict): string | undefined {
   return t.releases.oneLiners[release.version] ?? RELEASE_ONELINERS[release.version];
+}
+
+/**
+ * True when a page in another language shows this release's text in English: the one-liner is not translated (so
+ * oneLinerOf() falls back to the English line, or the page leads with the English changelog line). The changelog
+ * lines under a release are always English. The page marks such text lang="en".
+ */
+export function oneLinerIsEnglish(release: Pick<ReleaseEntry, 'version'>, t: Dict, lang: string): boolean {
+  return lang !== 'en' && !(release.version in t.releases.oneLiners);
 }
 
 /**

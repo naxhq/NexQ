@@ -70,6 +70,7 @@ export default defineConfig({
         Head: './src/docs/Head.astro',
         Header: './src/docs/Header.astro',
         Footer: './src/docs/Footer.astro',
+        Sidebar: './src/docs/Sidebar.astro',
         PageTitle: './src/docs/PageTitle.astro',
         MobileMenuFooter: './src/docs/MobileMenuFooter.astro',
         // Dark only, like the site: no theme picker, and nothing that reads a stored theme.

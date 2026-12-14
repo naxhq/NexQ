@@ -3,7 +3,7 @@
 // It is a made-up conversation (labelled "Sample conversation" on the page). The UI around it mirrors
 // the app: src/overlay/OverlayView.tsx, TranscriptLine.tsx, QuestionDetector.tsx, ModeButtons.tsx.
 //
-// The words are in the dictionary (i18n/en-parts/overlay.ts and the other languages' files). This file keeps
+// The words are in the dictionary (`overlay` in i18n/en.ts and the other languages' files). This file keeps
 // the structure that is the same in every language: who speaks, when (the stamps), how long an answer takes,
 // and the service names. `buildContent(t.overlay, lang)` puts the two together.
 import type { Dict } from '../../i18n/types';

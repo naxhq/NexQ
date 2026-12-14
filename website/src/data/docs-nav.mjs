@@ -4,7 +4,9 @@
  * exactly one place. A doc in docs/user-guide that is not listed here fails the sync, so a new
  * page is never silently missing from the sidebar.
  *
- * Group labels are English here. `translations` is keyed by BCP-47 lang tag.
+ * Group labels are English here. `translations` is keyed by BCP-47 lang tag. A group name must differ from every page
+ * label in the same language (a group "Erste Schritte" over a page "Erste Schritte" reads as a duplicate): when a
+ * translation of getting-started is renamed in its `sidebar.label`, check the group here (scripts/check-dist.mjs does).
  */
 import { HEADER_LABELS } from './docs-locales.mjs';
 
@@ -12,13 +14,13 @@ export const DOC_GROUPS = [
   {
     label: 'Start here',
     translations: {
-      de: 'Erste Schritte',
-      es: 'Primeros pasos',
+      de: 'Loslegen',
+      es: 'Para empezar',
       fr: 'Pour commencer',
-      ja: 'はじめに',
-      'pt-BR': 'Primeiros passos',
-      ru: 'Начало работы',
-      'zh-CN': '入门',
+      ja: '使い始める',
+      'pt-BR': 'Para começar',
+      ru: 'С чего начать',
+      'zh-CN': '快速上手',
     },
     slugs: ['getting-started', 'audio-setup', 'ai-providers', 'claude-subscription', 'keyboard-shortcuts'],
   },

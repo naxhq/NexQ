@@ -8,12 +8,20 @@
  *  - a /<locale>/docs/ page is a fallback (English text, no translation in docs/user-guide/i18n/) but is not
  *    noindex, or is in the sitemap, or has hreflang alternates or a canonical
  *  - a translated docs page is noindex, or lacks a self + x-default hreflang set, or is missing from the sitemap
+ *  - a docs page (any language) has a language picker that does not point every language at the SAME page (never at a
+ *    landing page), or marks the wrong language as current, or points at a page that is not in dist
+ *  - a translated docs sidebar: a link to a page that is only in English (a fallback page or a guide) lacks the English
+ *    label (lang="en") and EN badge, a translated page has them, or a group name equals a page name
+ *  - a docs page has an image without width and height, or a PNG/JPEG screenshot (they are served as WebP, see sync-docs.mjs)
+ *  - the docs id helpers fail their own tests (scripts/test-docs-ids.mjs)
  * Run by `npm run build` and `npm run check:site`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OTHER_LOCALES, LOCALES } from '../src/data/docs-locales.mjs';
+import { docsUrl } from '../src/data/docs-ids.mjs';
+import { runDocsIdTests } from './test-docs-ids.mjs';
 
 const WEBSITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(WEBSITE, 'dist');
@@ -207,6 +215,80 @@ for (const [p, { html }] of pages) {
     } else if (menu) {
       fail(`${p}: language picker shown although English is the only language`);
     }
+  }
+}
+
+// 5c. The docs language picker (header and phone menu): on every docs page, in every language (translated or fallback),
+// each language points at the SAME page in that language, the current one is marked, and every target exists.
+try {
+  runDocsIdTests();
+} catch (e) {
+  fail(`docs id helpers: ${e.message}`);
+}
+{
+  const docsKeys = new Set(['root', ...OTHER_LOCALES]);
+  for (const [p, { html }] of pages) {
+    const m = /^(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(docs(?:\/.+)?)\/index\.html$/.exec(p);
+    if (!m || (m[1] && !OTHER_LOCALES.includes(m[1]))) continue;
+    const key = m[1] ?? 'root';
+    const baseId = m[2];
+    const menus = [...html.matchAll(/<details class="lang-menu[^"]*"[\s\S]*?<\/details>/g)].map((x) => x[0]);
+    if (menus.length < 1) {
+      fail(`${p}: no language picker`);
+      continue;
+    }
+    for (const menu of menus) {
+      const links = [...menu.matchAll(/<a href="([^"]+)"[^>]*data-lang-key="([^"]+)"([^>]*)>/g)].map((x) => ({ href: x[1], key: x[2], current: /aria-current="true"/.test(x[3]) }));
+      if (links.length < 2) fail(`${p}: language picker lists ${links.length} language(s)`);
+      for (const l of links) {
+        if (!docsKeys.has(l.key)) fail(`${p}: picker lists unknown language ${l.key}`);
+        const want = docsUrl(baseId, l.key);
+        if (l.href !== want) fail(`${p}: picker sends ${l.key} to ${l.href}, expected the same page: ${want}`);
+        if (!pages.has(`${want.slice(1)}index.html`)) fail(`${p}: picker target ${want} is not in dist`);
+        if (l.current !== (l.key === key)) fail(`${p}: picker marks ${l.key} as ${l.current ? '' : 'not '}current on a ${key} page`);
+      }
+      if (!links.some((l) => l.key === key)) fail(`${p}: picker does not list the page's own language (${key})`);
+    }
+  }
+}
+
+// 5d. The sidebar of a translated docs page: pages that are only in English keep their English label (lang="en") with an
+// EN badge and a hidden language name; translated pages have neither; no group has the same name as one of its pages.
+for (const [p, { html }] of pages) {
+  const m = /^([a-z]{2}(?:-[a-z]{2})?)\/docs(?:\/.+)?\/index\.html$/.exec(p);
+  if (!m || !OTHER_LOCALES.includes(m[1])) continue;
+  const start = html.indexOf('<ul class="top-level');
+  const end = html.indexOf('</sl-sidebar-state-persist>', start);
+  if (start < 0 || end < 0) {
+    fail(`${p}: sidebar not found`);
+    continue;
+  }
+  const side = html.slice(start, end);
+  const groups = [...side.matchAll(/<span class="large"[^>]*>([^<]*)<\/span>/g)].map((x) => x[1].trim());
+  const labels = [];
+  for (const a of side.matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const [, href, inner] = a;
+    const english = /<span lang="en"[^>]*>[^<]+<\/span>\s*<span class="[^"]*en-badge[^"]*"[^>]*>EN<\/span>\s*<span class="sr-only"[^>]*>\([^)]+\)<\/span>/.test(inner);
+    const hasBadge = /en-badge/.test(inner);
+    const target = pages.get(`${href.replace(/^\/|\/$/g, '')}/index.html`);
+    const onlyEnglish = !target || /^\/guides\//.test(href) || /name="robots" content="noindex"/.test(target.html);
+    if (onlyEnglish && !english) fail(`${p}: sidebar link ${href} is English only but has no lang="en" label with EN badge`);
+    if (!onlyEnglish && hasBadge) fail(`${p}: sidebar link ${href} is translated but carries the EN badge`);
+    labels.push(inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  }
+  for (const g of groups) {
+    if (labels.some((l) => l === g || l.startsWith(`${g} EN`))) fail(`${p}: sidebar group "${g}" has the same name as a page`);
+  }
+}
+
+// 5e. Images in the docs: sized (no layout shift) and WebP (the screenshots are converted by Astro, see sync-docs.mjs).
+for (const [p, { html }] of pages) {
+  if (!/^([a-z]{2}(-[a-z]{2})?\/)?docs\//.test(p)) continue;
+  for (const m of html.matchAll(/<img\b[^>]*>/g)) {
+    const tag = m[0];
+    const src = /\ssrc="([^"]+)"/.exec(tag)?.[1] ?? '';
+    if (!/\swidth="\d+"/.test(tag) || !/\sheight="\d+"/.test(tag)) fail(`${p}: image ${src} has no width and height`);
+    if (/\/screenshots\/.*\.(png|jpe?g)$/i.test(src)) fail(`${p}: screenshot ${src} is served as PNG/JPEG, not WebP`);
   }
 }
 

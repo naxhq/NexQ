@@ -10,7 +10,7 @@
  */
 import Icon from './Icon.astro';
 import Wave from './Wave.astro';
-import { RELEASES, CURRENT_VERSION, oneLinerOf, releaseDateIn } from '../data/releases';
+import { RELEASES, CURRENT_VERSION, oneLinerOf, oneLinerIsEnglish, releaseDateIn } from '../data/releases';
 import { CHANGELOG, SECTION } from '../data/site';
 import { i18n } from '../i18n';
 
@@ -30,6 +30,8 @@ interface Entry {
   shortDate: string | null;
   dateLabel: string | null;
   headline: string;
+  /** The headline is English text on a page in another language. */
+  headlineEn: boolean;
   items: string[];
   more: number;
 }
@@ -50,6 +52,7 @@ const entries: Entry[] = RELEASES.map((r, i) => {
     shortDate: releaseDateIn(r.date, lang, true),
     dateLabel: releaseDateIn(r.date, lang),
     headline,
+    headlineEn: oneLiner ? oneLinerIsEnglish(r, t, lang) : lang !== 'en',
     items: rest.slice(0, MAX_ITEMS),
     more: Math.max(0, rest.length - MAX_ITEMS),
   };
@@ -134,10 +137,10 @@ const entries: Entry[] = RELEASES.map((r, i) => {
             </div>
 
             <div class="rel-body">
-              <p class="rel-headline">{e.headline}</p>
+              <p class="rel-headline" lang={e.headlineEn ? 'en' : undefined}>{e.headline}</p>
               <div class="rel-notes">
                 {e.items.length > 0 && (
-                  <ul class="rel-items">
+                  <ul class="rel-items" lang={lang !== 'en' ? 'en' : undefined}>
                     {e.items.map((it) => <li>{it}</li>)}
                   </ul>
                 )}

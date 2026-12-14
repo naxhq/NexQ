@@ -110,10 +110,30 @@ h1#_top {
 .sl-markdown-content h2 {
   margin-top: 2.5em;
 }
+/* A phone: a long German heading word (Systemanforderungen) fits in one piece at this size. */
+@media (max-width: 30rem) {
+  .sl-markdown-content h2 {
+    font-size: 1.5rem;
+  }
+}
+/* A long word in a heading (Systemanforderungen, Konfigurationseinstellungen) breaks at a syllable in the languages that
+   hyphenate (the page's lang attribute picks the dictionary), and at any letter as a last resort, so it never runs out of
+   a 360px screen. */
+h1#_top,
+.sl-markdown-content :is(h2, h3, h4) {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
 :root:lang(ja) :is(h1#_top, .sl-markdown-content :is(h2, h3, h4)),
 :root:lang(zh-CN) :is(h1#_top, .sl-markdown-content :is(h2, h3, h4)) {
   letter-spacing: 0;
   line-height: 1.35;
+  hyphens: manual;
+}
+/* Japanese breaks between phrases, not inside a katakana word or a name (where the browser knows how; others break
+   anywhere, as before). Chinese keeps its sentence in balanced lines. */
+:root:lang(ja) :is(h1#_top, .sl-markdown-content :is(h2, h3, h4)) {
+  word-break: auto-phrase;
 }
 
 /* ─── Links in the text: blue and underlined, like .link on the site ─── */
@@ -146,6 +166,33 @@ h1#_top {
 .sidebar-content .large {
   font-weight: 650;
   color: hsl(var(--foreground));
+}
+
+/* An English-only page in a translated sidebar: the page's own words in English plus a quiet EN badge. */
+.sidebar-content .en-badge {
+  border-color: hsl(var(--border));
+  background-color: transparent;
+  color: hsl(var(--muted-foreground));
+  padding: 0.05em 0.4em;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+}
+.sidebar-content a[aria-current='page'] .en-badge {
+  border-color: hsl(var(--foreground) / 0.4);
+  color: hsl(var(--foreground));
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ─── On this page: the active entry is bold white, not blue ─── */

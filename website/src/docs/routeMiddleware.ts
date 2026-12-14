@@ -1,6 +1,7 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { getCollection } from 'astro:content';
 import { LOCALES } from '../data/docs-locales.mjs';
+import { baseIdOf, docsUrl } from '../data/docs-ids.mjs';
 
 /**
  * Search-engine plumbing for the translated docs.
@@ -30,6 +31,20 @@ export const onRequest = defineRouteMiddleware((context) => {
       }
     };
     walk(route.sidebar);
+
+    // A link whose page is not translated in this language shows the English page (a fallback) or an English guide.
+    // Mark it so the sidebar can say so (SidebarList.astro): English label (lang=en) and a small EN badge.
+    const mark = (entries: typeof route.sidebar) => {
+      for (const e of entries) {
+        if (e.type === 'group') {
+          mark(e.entries);
+          continue;
+        }
+        const path = new URL(e.href, 'https://getnexq.com').pathname.replace(/^\/|\/$/g, '');
+        (e as typeof e & { untranslated?: boolean }).untranslated = !ids.has(path);
+      }
+    };
+    mark(route.sidebar);
     if (route.pagination.prev) route.pagination.prev.href = fix(route.pagination.prev.href);
     if (route.pagination.next) route.pagination.next.href = fix(route.pagination.next.href);
   }
@@ -39,6 +54,11 @@ export const onRequest = defineRouteMiddleware((context) => {
   const isCanonical = (h: (typeof route.head)[number]) => h.tag === 'link' && h.attrs?.rel === 'canonical';
 
   route.head = route.head.filter((h) => !isAlternate(h));
+
+  // Starlight writes the bare language ("de") as og:locale; Open Graph wants language_REGION ("de_DE").
+  const og = LOCALES.find((l) => l.lang === route.lang)?.og;
+  const ogLocale = route.head.find((h) => h.tag === 'meta' && h.attrs?.property === 'og:locale');
+  if (og && ogLocale?.attrs) ogLocale.attrs.content = og;
 
   // "Getting Started with NexQ | NexQ" says it twice: drop the site name when the title already has it.
   if (route.entry.data.title.includes('NexQ')) {
@@ -53,11 +73,11 @@ export const onRequest = defineRouteMiddleware((context) => {
   }
 
   // The page's name without its language folder: "docs/getting-started".
-  const base = route.locale ? route.id.slice(route.locale.length + 1) : route.id;
+  const base = baseIdOf(route.id, route.locale);
   const variants = LOCALES.filter((l) => ids.has(l.key === 'root' ? base : `${l.key}/${base}`));
   if (variants.length < 2) return;
 
-  const urlFor = (key: string) => new URL(`${key === 'root' ? '' : `/${key}`}/${base}/`, site).href;
+  const urlFor = (key: string) => new URL(docsUrl(base, key), site).href;
   for (const l of variants) {
     route.head.push({ tag: 'link', attrs: { rel: 'alternate', hreflang: l.lang, href: urlFor(l.key) } });
   }

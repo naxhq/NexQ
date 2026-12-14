@@ -1,8 +1,8 @@
 /**
  * Which languages a page can be switched to, for the language picker and the suggestion banner.
- * A language is offered for a page only when that page really exists in it.
+ * Landing page: a language is listed when it has a landing page. Docs: see docsItems.
  */
-import { LOCALES, OTHER_LOCALES } from '../data/docs-locales.mjs';
+import { docsPickerTargets } from '../data/docs-ids.mjs';
 import { AVAILABLE, hasLocale, homeOf, getDict, infoOf } from '../i18n';
 
 export interface LangItem {
@@ -25,30 +25,13 @@ export function landingItems(current: string): LangItem[] {
   return AVAILABLE.map((k) => item(k, current, homeOf(k)));
 }
 
-/** The locale keys that have at least one translated docs page. `ids` are the docs collection ids. */
-export function docsTranslated(ids: Set<string>): Set<string> {
-  return new Set(OTHER_LOCALES.filter((k) => [...ids].some((id) => id.startsWith(`${k}/`))));
-}
-
 /**
- * Docs: a language is listed when it has a landing page or a translated docs page. It points at the same page in
- * that language if that page is translated, else at its docs home if that is translated, else at its landing
- * page, else (a language with some other docs pages translated) at its docs home, which shows English.
- * `baseId` is the page id without its language folder ("docs/getting-started").
+ * Docs picker: every language points at the SAME page in that language (translated, or the English-text fallback
+ * Starlight builds there), never at a landing page. The rule and its test live in src/data/docs-ids.mjs.
+ * `baseId` is the page id without its language folder (docs/getting-started; the docs home is docs).
  */
 export function docsItems(current: string, ids: Set<string>, baseId: string): LangItem[] {
-  const translated = docsTranslated(ids);
-  return LOCALES.filter((l) => l.key === 'root' || hasLocale(l.key) || translated.has(l.key)).map((l) => {
-    const k = l.key;
-    const slugPath = (b: string) => `/${b === 'docs/index' ? 'docs' : b}/`;
-    let href: string;
-    if (k === 'root') href = slugPath(baseId);
-    else if (ids.has(`${k}/${baseId}`)) href = `/${k}${slugPath(baseId)}`;
-    else if (ids.has(`${k}/docs/index`)) href = `/${k}/docs/`;
-    else if (hasLocale(k)) href = homeOf(k);
-    else href = `/${k}/docs/`;
-    return item(k, current, href);
-  });
+  return docsPickerTargets(ids, AVAILABLE, baseId).map((t) => item(t.key, current, t.href));
 }
 
 export interface BannerTarget {
