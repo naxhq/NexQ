@@ -1,5 +1,5 @@
 ---
-sourceHash: 3ae895400981
+sourceHash: 32c88c91ba4b
 sidebarLabel: Configuración del audio
 description: Cómo captura NexQ los dos lados de una llamada, cómo elegir micrófono y salida, distinguir hablantes, grabar y resolver problemas de audio.
 ---
@@ -338,7 +338,7 @@ Para eliminar automáticamente las grabaciones antiguas, consulta [Conservar gra
 
 ## Ruido y calidad del audio {#noise-and-audio-quality}
 
-NexQ incluye configuraciones predefinidas de ruido para optimizar la calidad del audio de cara a la transcripción. Elige un ajuste predefinido de entorno que coincida con las condiciones de tu reunión (sala silenciosa, oficina, cafetería) para mejorar la precisión del STT. Los ajustes de reducción de ruido y de detección de actividad de voz ayudan a filtrar el ruido de fondo y a que llegue audio limpio al motor de transcripción.
+NexQ puede adaptarse a la sala en la que estás. En **Settings > Ajustes de ruido**, la lista **Entorno de ruido** define lo sensible que es NexQ a la voz y cuánto ruido de fondo ignora. Elige **Oficina tranquila**, **Aula**, **Sala de conferencias** o **Cafetería / espacio abierto**, o déjalo en **Predeterminado** (sin filtrado de ruido) si no estás seguro. Afecta sobre todo a las reuniones presenciales. Consulta [Ajustes de ruido](configuration.md#noise-preset) para ver qué hace cada uno.
 
 ## Consejos {#tips}
 

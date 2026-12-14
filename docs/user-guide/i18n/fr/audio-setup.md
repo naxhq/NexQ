@@ -1,5 +1,5 @@
 ---
-sourceHash: 3ae895400981
+sourceHash: 32c88c91ba4b
 sidebarLabel: Configuration audio
 description: Capture audio à deux voix, choix du micro et de la sortie, Écouter, intervenants, enregistrement et dépannage des problèmes audio courants dans NexQ.
 ---
@@ -338,7 +338,7 @@ Pour supprimer automatiquement les anciens enregistrements, voir [Conserver les 
 
 ## Bruit et qualité audio {#noise-and-audio-quality}
 
-NexQ inclut des préréglages de bruit pour optimiser la qualité audio en vue de la transcription. Choisissez un préréglage d’environnement qui correspond aux conditions de votre réunion (salle calme, bureau, café) pour améliorer la précision de la reconnaissance vocale. La réduction du bruit et les paramètres de détection d’activité vocale aident à filtrer le bruit de fond et garantissent qu’un audio propre parvienne au moteur de transcription.
+NexQ peut s’adapter à la pièce où vous êtes. Dans **Settings > Préréglages de bruit**, la liste **Environnement sonore** règle la sensibilité de NexQ à la parole et la quantité de bruit de fond qu’il ignore. Choisissez **Bureau calme**, **Salle de classe**, **Salle de conférence** ou **Café / espace ouvert**, ou laissez **Par défaut** (aucun filtrage du bruit) si vous hésitez. Cela concerne surtout les réunions en présentiel. Voir [Préréglages de bruit](configuration.md#noise-preset) pour le détail de chacun.
 
 ## Conseils {#tips}
 

@@ -332,7 +332,7 @@ To remove old recordings automatically, see [Keeping recordings and transcripts]
 
 ## Noise and Audio Quality
 
-NexQ includes noise preset configurations to optimize audio quality for transcription. Select an environment preset that matches your meeting conditions (quiet room, office, cafe) to improve STT accuracy. Noise reduction and voice activity detection settings help filter out background noise and ensure clean audio reaches the transcription engine.
+NexQ can match the room you are in. Under **Settings > Noise Presets**, the **Noise Environment** list sets how sensitive NexQ is to speech and how much background noise it ignores. Choose **Quiet Office**, **Classroom**, **Conference Hall** or **Café / Open Space**, or leave it on **Default** (no noise filtering) if you are unsure. It mainly affects in-person meetings. See [Noise Preset](configuration.md#noise-preset) for what each one does.
 
 ## Tips
 
