@@ -47,7 +47,7 @@ url = "2"
 # Proxy resolution for WebSocket tunnels: the same system/env matcher reqwest uses (src/net)
 hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
 tokio-socks = "0.5"
-base64 = "0.22"
+base64 = "0.23"
 unicode-normalization = "0.1"
 quick-xml = "0.42"
 whisper-rs = "0.16"
