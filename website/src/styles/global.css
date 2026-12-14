@@ -476,9 +476,10 @@ html:lang(zh-CN) .h3 {
 }
 /* The Chinese headline is two lines of nine characters or fewer. On a phone the Latin size would let the second line
    spill one or two characters ("答。") onto a third, and `text-wrap: balance` does not rebalance across the forced
-   break, so the size is the one at which each line fits (320px and up). */
+   break, so the size is the one at which the longest line (9 characters) fits the column: 35px at 360px, 32px at 320px,
+   never below the section headlines (2rem). */
 @media (max-width: 29.9375rem) {
   html:lang(zh-CN) .display {
-    font-size: clamp(1.875rem, 8.2vw, 2.4rem);
+    font-size: min(2.4rem, calc((100vw - 2.5rem) / 9));
   }
 }

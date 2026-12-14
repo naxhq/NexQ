@@ -110,10 +110,10 @@ h1#_top {
 .sl-markdown-content h2 {
   margin-top: 2.5em;
 }
-/* A phone: a long German heading word (Systemanforderungen) fits in one piece at this size. */
+/* A phone: a long German heading word (Systemanforderungen) fits in one piece at this size, and h2 stays above h3 (1.5rem). */
 @media (max-width: 30rem) {
   .sl-markdown-content h2 {
-    font-size: 1.5rem;
+    font-size: 1.6875rem;
   }
 }
 /* A long word in a heading (Systemanforderungen, Konfigurationseinstellungen) breaks at a syllable in the languages that
