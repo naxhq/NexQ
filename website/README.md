@@ -24,12 +24,24 @@ src/
   components/              one file per section, plus Navbar, Footer, Icon, Wave
   components/overlay/      the overlay recreation: Overlay, BeatFrame, content.ts, overlay.css, stage.css
   scripts/                 small vanilla TS modules, one per interactive part (callDemo.ts is the demo)
+  docs/                    the Starlight overrides for /docs/ (header, footer, route middleware)
+  content/docs/            GENERATED from docs/user-guide/ by scripts/sync-docs.mjs, gitignored
   data/site.ts             facts and copy lists (see below)
   data/releases.ts         build-time release data
   styles/global.css        tokens, fonts, shared classes (read the comments at the top)
 ```
 
 Each section is a `<section id=... aria-labelledby=...>`. The ids are in `SECTION` in `site.ts`.
+
+## Docs (/docs/)
+
+Astro Starlight, inside this project, built from `docs/user-guide/*.md`. That folder stays the source (plain GitHub markdown, the app links to its anchors); never edit `src/content/docs/`.
+
+- `scripts/sync-docs.mjs` copies the guide into `src/content/docs/`, adds the frontmatter (title from the H1, description from the first paragraph, `editUrl` to the real file on GitHub) and rewrites relative links. `astro.config.mjs` runs it on every load, so `npm run dev`, `check` and `build` always see the current guide. `README.md` in the folder is the docs home.
+- A new guide must be added to a group in `src/data/docs-nav.mjs` (the sync fails otherwise). That list feeds the sidebar, the page order and `llms.txt`.
+- Translations go in `docs/user-guide/i18n/<code>/<same file name>.md` (codes in `src/data/docs-locales.mjs`). Write links exactly as in English. A page with no translation still builds, showing English with Starlight's notice, but is `noindex`, has no canonical or hreflang and is kept out of the sitemap (`src/docs/routeMiddleware.ts`, `isFallbackDocsPage` in `astro.config.mjs`).
+- Look: `src/styles/docs.css` maps the site's tokens (`tokens.css`, shared with `global.css`) onto Starlight's variables. Dark only. Header, footer and phone menu are overridden in `src/docs/`.
+- `npm run build` ends with `scripts/check-dist.mjs` (no em dash in any built page, meta descriptions, internal links and anchors, fallback pages noindex and out of the sitemap, hreflang) and `scripts/check-anchors.mjs` (every user-guide anchor the app links to exists). `/llms.txt` and `/llms-full.txt` are generated from the English docs.
 
 ## The call stage
 
