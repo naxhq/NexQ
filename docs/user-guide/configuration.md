@@ -376,14 +376,21 @@ The AI Actions panel configures how NexQ's AI assistance behaves during meetings
 
 ## AI Scenarios
 
-AI Scenarios let you switch between pre-configured prompt profiles optimized for different use cases. Each scenario tunes the AI's behavior, tone, and focus:
+A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, summaries and question detection. Pick one in the **Active Scenario** list (it is also shown in the start window). The built-in scenarios are:
 
-- **Interview**: focuses on answer framing, follow-up suggestions, and conversational guidance tailored to job interviews
-- **Lecture**: emphasizes summarization, key concept extraction, and study-relevant assistance
-- **Meeting**: provides general meeting assistance with action items, decisions tracking, and discussion summaries
-- **Custom**: create your own scenario with custom system prompts and behavior settings
+- **Team Meeting** (the default): tracks decisions, action items and who said what
+- **Lecture**: key concepts, definitions and question extraction
+- **Interview**: questions, responses and follow-ups
+- **Webinar**: presentation points and audience Q&A
+- **Oral Exam Practice**: a mock oral exam with practice questions, feedback on your answers and knowledge gaps
 
-Select a scenario in Settings before starting a meeting to get the most relevant AI assistance.
+Each scenario has three prompts you can read and edit: **System Prompt** (the AI's role and behavior during the meeting), **Summary Prompt** (what the summary after the meeting contains) and **Question Detection** (how questions are spotted). An edited built-in scenario is marked **Modified**, and **Reset all** puts every prompt back to NexQ's original text.
+
+- **Clone**: makes an editable copy of the active scenario, so you can change its prompts without touching the original
+- **Create Custom**: starts a new scenario of your own with plain starter prompts
+- **Delete**: removes a custom scenario. Built-in scenarios cannot be deleted
+
+Choose the scenario before you start a meeting to get the most relevant AI assistance.
 
 ## Confidence Display
 
@@ -410,22 +417,23 @@ See [Keyboard Shortcuts](keyboard-shortcuts.md) for the full reference and what 
 
 ## Noise Preset
 
-Noise Preset settings help optimize audio quality for transcription accuracy. Configure:
+Under **Noise Presets**, the **Noise Environment** list tunes how sensitive NexQ is to speech and how much background noise it ignores. It mainly affects in-person meetings. Pick the room you are in, or leave it on **Default** (no noise filtering, the provider defaults) if you are unsure. The presets are:
 
-- **Noise reduction level**: adjust the aggressiveness of background noise suppression
-- **Environment presets**: select from pre-configured profiles for common environments (quiet room, office, cafe, outdoors)
-- **Voice activity detection (VAD)**: tune sensitivity for detecting when someone is speaking vs. silence
-- **Audio enhancement**: enable or disable audio processing filters that improve STT accuracy
+- **Quiet Office**: low noise, high sensitivity, catches soft speech
+- **Classroom**: moderate noise, tolerates echo, handles shuffling and chatter
+- **Conference Hall**: high noise, aggressive filtering, for large rooms and reverb
+- **Café / Open Space**: variable noise, balanced sensitivity, for music and conversations nearby
 
-Choose the preset that matches your typical meeting environment for the best transcription results.
+A line under the list shows what the chosen preset sets: the speech sensitivity in percent and the noise gate in dB.
 
 ## Translation
 
-The Translation settings configure real-time translation of meeting transcripts. Key options include:
+The Translation settings choose how the meeting transcript is translated as people speak. Open **Settings > Translation** for:
 
-- **Target language**: select the language you want transcripts translated into
-- **Source language**: set the expected language of speakers, or use auto-detect
-- **Translation provider**: choose the translation engine (uses the configured LLM provider)
-- **Display mode**: show translations inline alongside the original text, or replace the original text entirely
-
-Translation works in real-time during meetings, providing translated text alongside or in place of the original transcription.
+- **Translation provider**: one of five, then **Make Active** to use it for new translations. **Local & Offline**: **OPUS-MT** translates on this PC with small downloadable models, one per language pair (free and private), and **LLM Translation** asks your active AI provider, so it needs no extra key. **Cloud Providers** send your transcript text to the company named and need your own API key: **Microsoft Translator** (also needs an Azure region), **Google Translate** and **DeepL**
+- **Test connection** (or **Save & Test** for a cloud provider): sends a small test request. It does not switch your active provider
+- **Target Language**: the language the transcript is translated into. With OPUS-MT it follows the model you activate
+- **Source Language**: the language being spoken. **Auto-detect (recommended)** works for most meetings; set it yourself if short or mixed-language lines are guessed wrong
+- **Select-to-translate toolbar**: a small translate button appears when you select transcript text
+- **Show translations in post-meeting review**: shows the translation toolbar and saved translations when you open a past meeting
+- **Cache translations**: keeps translated text on this PC so the same line is not translated again. Old translations are reused if you change provider
