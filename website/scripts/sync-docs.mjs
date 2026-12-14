@@ -11,7 +11,7 @@
  * Starlight frontmatter (title from the H1, which is then removed; description from the first paragraph;
  * `source`; `editUrl`; sidebar order) and rewrites relative links:
  *
- *   other-guide.md#anchor   -> /docs/other-guide/#anchor   (/<key>/docs/... in a translation that has that page, else English)
+ *   other-guide.md#anchor   -> /docs/other-guide/#anchor   (/<key>/docs/... in a translation, also for a page it has not translated: the fallback page)
  *   ../../website/public/x  -> /x                          (public assets, such as a link to a GIF)
  *   ![..](../../website/public/screenshots/x.png) -> a copy in src/assets/docs/ (gitignored), referenced relatively, so
  *                              Astro serves it as WebP with width and height (no layout shift, a fraction of the bytes)
@@ -176,8 +176,9 @@ function rewriteTarget(url, ctx) {
   if (inside(abs, SRC) && abs.endsWith('.md') && path.dirname(abs) === SRC) {
     const slug = slugOf(abs);
     if (!ctx.slugs.has(slug)) throw new SyncError(`${where} points to a doc that is not on the site`);
-    // A translation links to the translated page when there is one, else to the English page.
-    const prefix = ctx.key === 'root' || !ctx.translated?.[ctx.key]?.has(slug) ? '' : `/${ctx.key}`;
+    // A translation always links inside its own language, as the sidebar does: a page it has not translated
+    // yet is served there as the English text (the fallback page), with the language's navigation around it.
+    const prefix = ctx.key === 'root' ? '' : `/${ctx.key}`;
     return `${prefix}/docs/${slug === 'index' ? '' : `${slug}/`}${frag}`;
   }
   if (inside(abs, PUBLIC)) {
