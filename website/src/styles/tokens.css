@@ -21,6 +21,16 @@
   src: url('../../node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-wght-normal.woff2')
     format('woff2-variations');
 }
+/* Martian Mono has Cyrillic: used (by unicode-range) only when a page holds Cyrillic mono text, e.g. the Russian pages. */
+@font-face {
+  font-family: 'Martian Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/martian-mono/files/martian-mono-cyrillic-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
 /* Arial, scaled to Schibsted Grotesk's average glyph width. */
 @font-face {
   font-family: 'Schibsted Grotesk Fallback';

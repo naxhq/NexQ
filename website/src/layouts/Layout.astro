@@ -1,8 +1,12 @@
 ---
 import '../styles/global.css';
 import schibstedWoff2 from '../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
-import { SITE_TITLE, SITE_DESCRIPTION, REPO, RELEASES_LATEST, LICENSE, FAQ } from '../data/site';
+import { REPO, RELEASES_LATEST, LICENSE } from '../data/site';
 import { CURRENT_VERSION } from '../data/releases';
+import { i18n, AVAILABLE, homeOf, infoOf } from '../i18n';
+import { descriptionLimit } from '../data/docs-locales.mjs';
+import LangBanner from '../components/LangBanner.astro';
+import { bannerTargets } from '../lib/lang';
 
 interface Props {
   title?: string;
@@ -14,24 +18,37 @@ interface Props {
   noindex?: boolean;
 }
 
-const { title = SITE_TITLE, description = SITE_DESCRIPTION, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
-if (description.length > 160) {
-  throw new Error(`Meta description is ${description.length} characters; keep it at 160 or fewer.`);
+// The language of the page comes from its URL (/de/ is German); guides, the 404 page and the badges are English.
+const { t, key, lang } = i18n(Astro.url);
+const { title = t.meta.title, description = t.meta.description, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
+const limit = descriptionLimit(key);
+if ([...description].length > limit) {
+  throw new Error(`Meta description is ${[...description].length} characters; keep it at ${limit} or fewer.`);
 }
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const isHome = Astro.url.pathname.replace(/\/?$/, '/') === base;
+const isHome = Astro.url.pathname.replace(/\/?$/, '/') === homeOf(key);
 const ogImage = new URL(`${base}${isHome ? 'og.jpg' : 'og-guides.jpg'}`, Astro.site).href;
 const ogAlt = isHome
-  ? 'NexQ social card: the headline "Hears both sides. Answers from your notes." between an orange sound wave above and a green one below.'
+  ? t.meta.ogAlt
   : 'NexQ social card: the headline "One call, two voices" over a sound wave that splits into Them (orange) and You (green).';
+
+// Languages this home page exists in. Alternates are only listed when there is something to alternate to, and only
+// for languages whose page really exists (a language without a dictionary file has no page at all).
+const alternates = isHome && AVAILABLE.length > 1 ? AVAILABLE : [];
+const abs = (k: string) => new URL(homeOf(k), Astro.site).href;
+// English pages offer the other languages in a small banner (see LangBanner.astro).
+const suggest = key === 'root' && isHome ? bannerTargets(AVAILABLE.filter((k) => k !== 'root').map((k) => ({ key: k, href: homeOf(k) }))) : [];
+// Russian, Japanese and Chinese use the system's fonts, so the Latin web font is not needed there.
+const systemFont = ['ja', 'zh-CN', 'ru'].includes(lang);
 
 const softwareLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'NexQ',
   description,
+  inLanguage: lang,
   url: canonical,
   image: ogImage,
   applicationCategory: 'BusinessApplication',
@@ -45,11 +62,12 @@ const softwareLd = {
   sameAs: [REPO],
 };
 
-// Same array as the visible FAQ section, so the structured data always matches the page.
+// Same list as the visible FAQ section (the dictionary's faq.items), so the structured data always matches the page.
 const faqLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: FAQ.map((f) => ({
+  inLanguage: lang,
+  mainEntity: t.faq.items.map((f) => ({
     '@type': 'Question',
     name: f.q,
     acceptedAnswer: { '@type': 'Answer', text: f.a },
@@ -58,13 +76,15 @@ const faqLd = {
 ---
 
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang={lang} dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {alternates.map((k) => <link rel="alternate" hreflang={infoOf(k).lang} href={abs(k)} />)}
+    {alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={abs('root')} />}
     <meta name="theme-color" content="#080c16" />
     <meta name="color-scheme" content="dark" />
     <meta name="generator" content={Astro.generator} />
@@ -79,7 +99,8 @@ const faqLd = {
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={ogAlt} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={infoOf(key).og} />
+    {alternates.filter((k) => k !== key).map((k) => <meta property="og:locale:alternate" content={infoOf(k).og} />)}
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -94,7 +115,7 @@ const faqLd = {
     <link rel="sitemap" href={`${base}sitemap-index.xml`} />
 
     <!-- Fonts are self-hosted (see styles/global.css). Preload the one the headline uses. -->
-    <link rel="preload" as="font" type="font/woff2" href={schibstedWoff2} crossorigin />
+    {!systemFont && <link rel="preload" as="font" type="font/woff2" href={schibstedWoff2} crossorigin />}
 
     <script is:inline>document.documentElement.classList.add('js');</script>
 
@@ -107,9 +128,10 @@ const faqLd = {
       href="#main"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary-btn focus:px-4 focus:py-2 focus:text-white"
     >
-      Skip to content
+      {t.common.skipToContent}
     </a>
     <slot />
+    {suggest.length > 0 && <LangBanner targets={suggest} />}
 
     <script>
       // Reveal on scroll for [data-reveal]. Hidden state only exists when JS runs (the `js`

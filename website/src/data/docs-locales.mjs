@@ -5,16 +5,18 @@
  *   key    URL prefix and folder name under docs/user-guide/i18n/ ('root' = English, no prefix)
  *   code   the app's locale code (src/i18n/locales/<code>)
  *   lang   BCP-47 tag for <html lang> and hreflang
+ *   label  the language written in itself (the picker)
+ *   og     og:locale
  */
 export const LOCALES = [
-  { key: 'root', code: 'en', lang: 'en', label: 'English' },
-  { key: 'de', code: 'de', lang: 'de', label: 'Deutsch' },
-  { key: 'es', code: 'es', lang: 'es', label: 'Español' },
-  { key: 'fr', code: 'fr', lang: 'fr', label: 'Français' },
-  { key: 'ja', code: 'ja', lang: 'ja', label: '日本語' },
-  { key: 'pt-br', code: 'pt-br', lang: 'pt-BR', label: 'Português (Brasil)' },
-  { key: 'ru', code: 'ru', lang: 'ru', label: 'Русский' },
-  { key: 'zh-cn', code: 'zh-cn', lang: 'zh-CN', label: '简体中文' },
+  { key: 'root', code: 'en', lang: 'en', label: 'English', og: 'en_US' },
+  { key: 'de', code: 'de', lang: 'de', label: 'Deutsch', og: 'de_DE' },
+  { key: 'es', code: 'es', lang: 'es', label: 'Español', og: 'es_ES' },
+  { key: 'fr', code: 'fr', lang: 'fr', label: 'Français', og: 'fr_FR' },
+  { key: 'ja', code: 'ja', lang: 'ja', label: '日本語', og: 'ja_JP' },
+  { key: 'pt-br', code: 'pt-br', lang: 'pt-BR', label: 'Português (Brasil)', og: 'pt_BR' },
+  { key: 'ru', code: 'ru', lang: 'ru', label: 'Русский', og: 'ru_RU' },
+  { key: 'zh-cn', code: 'zh-cn', lang: 'zh-CN', label: '简体中文', og: 'zh_CN' },
 ];
 
 /** The locales other than English, as URL prefixes and i18n folder names. */
@@ -38,16 +40,19 @@ export const isCjk = (key) => key === 'ja' || key === 'zh-cn';
 export const descriptionLimit = (key) => (isCjk(key) ? 90 : 160);
 
 /**
- * Words in the docs header, by lang tag. "Guides" reuses the sidebar group name. The landing page
- * translation should use the same words for its own navbar so the two headers match.
+ * Words in the site header and the docs header, by lang tag: the ONE source for both (the landing navbar and the
+ * docs header read this). `guides` is also the sidebar group name (GUIDES_GROUP in docs-nav.mjs reads it).
  */
 export const HEADER_LABELS = {
-  en: { docs: 'Docs', download: 'Download', menu: 'More' },
-  de: { docs: 'Doku', download: 'Herunterladen', menu: 'Mehr' },
-  es: { docs: 'Documentación', download: 'Descargar', menu: 'Más' },
-  fr: { docs: 'Documentation', download: 'Télécharger', menu: 'Plus' },
-  ja: { docs: 'ドキュメント', download: 'ダウンロード', menu: 'その他' },
-  'pt-BR': { docs: 'Documentação', download: 'Baixar', menu: 'Mais' },
-  ru: { docs: 'Документация', download: 'Скачать', menu: 'Ещё' },
-  'zh-CN': { docs: '文档', download: '下载', menu: '更多' },
+  en: { docs: 'Docs', guides: 'Guides', download: 'Download', menu: 'More' },
+  de: { docs: 'Doku', guides: 'Anleitungen', download: 'Herunterladen', menu: 'Mehr' },
+  es: { docs: 'Documentación', guides: 'Guías', download: 'Descargar', menu: 'Más' },
+  fr: { docs: 'Documentation', guides: 'Guides', download: 'Télécharger', menu: 'Plus' },
+  ja: { docs: 'ドキュメント', guides: 'ガイド', download: 'ダウンロード', menu: 'その他' },
+  'pt-BR': { docs: 'Documentação', guides: 'Guias', download: 'Baixar', menu: 'Mais' },
+  ru: { docs: 'Документация', guides: 'Руководства', download: 'Скачать', menu: 'Ещё' },
+  'zh-CN': { docs: '文档', guides: '指南', download: '下载', menu: '更多' },
 };
+
+/** The header words for a lang tag (English when unknown). */
+export const headerLabels = (lang) => HEADER_LABELS[lang] ?? HEADER_LABELS.en;

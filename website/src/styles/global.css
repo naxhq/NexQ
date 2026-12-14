@@ -419,3 +419,42 @@
     opacity: 0.4;
   }
 }
+
+/* ─── Languages the Latin-only web fonts do not cover ───
+ * Schibsted Grotesk has Latin only, so Russian, Japanese and Chinese use the system's own fonts for the text.
+ * Code and key caps stay in the monospace stack. CJK has no spaces to tighten and needs more line height, so
+ * the tight headline tracking and line heights are reset there (the docs do the same in docs.css).
+ */
+html:lang(ru) {
+  --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+html:lang(ja) {
+  --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans JP', system-ui, sans-serif;
+}
+html:lang(zh-CN) {
+  --font-sans: 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif;
+}
+/* Russian words are long, so the headline tracking is looser than the Latin one. */
+html:lang(ru) :is(.display, .h2, .h3) {
+  letter-spacing: -0.02em;
+}
+html:lang(ja) *,
+html:lang(zh-CN) * {
+  letter-spacing: 0 !important;
+}
+html:lang(ja) body,
+html:lang(zh-CN) body {
+  line-height: 1.8;
+}
+html:lang(ja) .display,
+html:lang(zh-CN) .display {
+  line-height: 1.12;
+}
+html:lang(ja) .h2,
+html:lang(zh-CN) .h2 {
+  line-height: 1.2;
+}
+html:lang(ja) .h3,
+html:lang(zh-CN) .h3 {
+  line-height: 1.3;
+}
