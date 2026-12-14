@@ -11,7 +11,7 @@
  * Starlight frontmatter (title from the H1, which is then removed; description from the first paragraph;
  * `source`; `editUrl`; sidebar order) and rewrites relative links:
  *
- *   other-guide.md#anchor   -> /docs/other-guide/#anchor   (/<key>/docs/... in a translation)
+ *   other-guide.md#anchor   -> /docs/other-guide/#anchor   (/<key>/docs/... in a translation that has that page, else English)
  *   ../../website/public/x  -> /x                          (the screenshots are already public assets)
  *   anything else in repo   -> https://github.com/naxhq/NexQ/blob/main/<path>
  *
@@ -172,7 +172,8 @@ function rewriteTarget(url, ctx) {
   if (inside(abs, SRC) && abs.endsWith('.md') && path.dirname(abs) === SRC) {
     const slug = slugOf(abs);
     if (!ctx.slugs.has(slug)) throw new SyncError(`${where} points to a doc that is not on the site`);
-    const prefix = ctx.key === 'root' ? '' : `/${ctx.key}`;
+    // A translation links to the translated page when there is one, else to the English page.
+    const prefix = ctx.key === 'root' || !ctx.translated?.[ctx.key]?.has(slug) ? '' : `/${ctx.key}`;
     return `${prefix}/docs/${slug === 'index' ? '' : `${slug}/`}${frag}`;
   }
   if (inside(abs, PUBLIC)) {
@@ -214,7 +215,7 @@ function rewriteBody(body, ctx) {
     .join('\n');
 }
 
-function convert(file, key, slugs, hashes) {
+function convert(file, key, slugs, hashes, translated) {
   const raw = fs.readFileSync(file, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
   const { data, body: rest } = splitFrontmatter(raw);
   const rel = toPosix(path.relative(REPO_ROOT, file));
@@ -268,7 +269,7 @@ function convert(file, key, slugs, hashes) {
     '',
   ].join('\n');
 
-  const content = rewriteBody(bodyLines.join('\n'), { file: rel, key, slugs });
+  const content = rewriteBody(bodyLines.join('\n'), { file: rel, key, slugs, translated });
   return { slug, key, source: rel, title, description, text: `${front}${content.trimEnd()}\n` };
 }
 
@@ -288,14 +289,16 @@ export function syncDocs({ quiet = true } = {}) {
   const slugs = new Set(english.map(slugOf));
   // The hash of every English page, so a translation can tell whether its source changed.
   const hashes = new Map(english.map((f) => [slugOf(f), hashDoc(fs.readFileSync(f, 'utf8'))]));
+  // Which pages each translation has (links between docs stay inside a language when they can).
+  const translated = Object.fromEntries(OTHER_LOCALES.map((k) => [k, new Set(list(path.join(SRC, 'i18n', k)).map(slugOf))]));
   const pages = [];
-  for (const file of english) pages.push(convert(file, 'root', slugs, hashes));
+  for (const file of english) pages.push(convert(file, 'root', slugs, hashes, translated));
   for (const key of OTHER_LOCALES) {
     for (const file of list(path.join(SRC, 'i18n', key))) {
       if (!slugs.has(slugOf(file))) {
         throw new SyncError(`${toPosix(path.relative(REPO_ROOT, file))}: no English doc with this name`);
       }
-      pages.push(convert(file, key, slugs, hashes));
+      pages.push(convert(file, key, slugs, hashes, translated));
     }
   }
   const unknown = fs.existsSync(path.join(SRC, 'i18n'))
@@ -313,8 +316,7 @@ export function syncDocs({ quiet = true } = {}) {
   }
   if (!quiet) console.log(`sync-docs: ${pages.length} pages (${pages.filter((p) => p.key !== 'root').length} translated)`);
 
-  const translated = Object.fromEntries(OTHER_LOCALES.map((k) => [k, pages.filter((p) => p.key === k).map((p) => p.slug)]));
-  return { pages, translated };
+  return { pages, translated: Object.fromEntries(OTHER_LOCALES.map((k) => [k, pages.filter((p) => p.key === k).map((p) => p.slug)])) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

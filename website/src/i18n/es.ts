@@ -157,7 +157,7 @@ const faq = {
     // Forget; Deepgram Nova names the lines and the voice model only matches them), "Find speakers in a past meeting".
     {
       q: '¿Puede NexQ saber quién habla y recordar a las personas?',
-      a: 'Sí, con dos interruptores en Configuración, Audio y dispositivos, ambos desactivados hasta que los actives. Distinguir hablantes nombra a las personas del otro lado como Hablante 1, Hablante 2 y así sucesivamente: Deepgram Nova lo hace en línea, y para la mayoría de los demás motores lo hace en tu PC un modelo de voz de 28 MB. Reconocer a las personas que he nombrado va un paso más allá. Cambia el nombre de un hablante una vez y NexQ guarda una huella de voz de esa persona, de modo que en una reunión posterior puede nombrarla o sugerir un nombre con un signo de interrogación, como ¿Juan?, para que lo confirmes o lo rechaces. Un nombre que hayas escrito tú nunca se cambia. Si escribes un nombre que comparten dos personas, NexQ te pregunta a cuál te refieres, por ejemplo ¿Es el mismo Jack de Weekly sync?. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda solo en tu PC. Nunca se envía a Deepgram ni a un modelo de IA, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. En Configuración, Audio y dispositivos, Personas puedes cambiar el nombre de una persona, combinarla o hacer que se olvide, o hacer que se olvide a todos. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas. Reconocer personas necesita el modelo de voz, así que no está disponible con Web Speech ni con Windows Speech. La asociación es una estimación, y otra sala u otro micrófono pueden dar menos coincidencias.',
+      a: 'Sí, con dos interruptores en Configuración, Hablantes y personas, ambos desactivados hasta que los actives. Distinguir hablantes nombra a las personas del otro lado como Hablante 1, Hablante 2 y así sucesivamente: Deepgram Nova lo hace en línea, y para la mayoría de los demás motores lo hace en tu PC un modelo de voz de 28 MB. Reconocer a las personas que he nombrado va un paso más allá. Cambia el nombre de un hablante una vez y NexQ guarda una huella de voz de esa persona, de modo que en una reunión posterior puede nombrarla o sugerir un nombre con un signo de interrogación, como ¿Juan?, para que lo confirmes o lo rechaces. Un nombre que hayas escrito tú nunca se cambia. Si escribes un nombre que comparten dos personas, NexQ te pregunta a cuál te refieres, por ejemplo ¿Es el mismo Jack de Weekly sync?. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda solo en tu PC. Nunca se envía a Deepgram ni a un modelo de IA, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. En Configuración, Hablantes y personas, Personas puedes cambiar el nombre de una persona, combinarla o hacer que se olvide, o hacer que se olvide a todos. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas. Reconocer personas necesita el modelo de voz, así que no está disponible con Web Speech ni con Windows Speech. La asociación es una estimación, y otra sala u otro micrófono pueden dar menos coincidencias.',
     },
     // docs/user-guide/audio-setup.md "Find speakers in a past meeting"; import-recordings.md "Who transcribes it"; transcript-versions.md.
     {
@@ -362,11 +362,11 @@ const overlay = {
     hero1: 'Gracias por unirte. Soy Dana, dirijo la contratación del equipo de diseño.',
     hero2: 'Un placer conocerte, Dana. Me alegra estar aquí.',
     heroQuestion: '¿Cuál fue la disyuntiva más difícil de tu último proyecto?',
-    /** Beat a (02:10): the other side speaks Spanish (keep these two lines Spanish, they are the sample's foreign language), you speak your language. tr1/tr2 are the live translations shown under them, in your language. */
-    a1: 'Perfecto. ¿Sigo en español? Me siento más cómoda.',
-    a1Tr: 'Perfecto. ¿Sigo en español? Me siento más cómoda.',
-    a2: 'Por supuesto. Yo seguiré en inglés por mi parte.',
-    a3: 'Cuéntame cómo trabajas con ingeniería.',
+    /** Beat a (02:10): the other side speaks English here (keep these two lines English: in the Spanish page the sample's foreign language is English), you speak your language. tr1/tr2 are the live translations shown under them, in your language. */
+    a1: 'Perfect. Shall I go on in English? I feel more comfortable.',
+    a1Tr: 'Perfecto. ¿Sigo en inglés? Me siento más cómoda.',
+    a2: 'Por supuesto. Yo seguiré en español por mi parte.',
+    a3: 'Tell me how you work with engineering.',
     a3Tr: 'Cuéntame cómo trabajas con ingeniería.',
     /** Beat b and c (04:40, 05:35). */
     b1: 'Bien. El rendimiento importa mucho en nuestro producto.',
@@ -451,7 +451,7 @@ const overlay = {
     restarting: 'Reiniciando…',
   },
   /** Language chips in the footer bar: the language codes of the sample call (you, and the other side in beat a). */
-  langs: { you: 'EN', them: 'ES' },
+  langs: { you: 'ES', them: 'EN' },
   /** The footer bar: the AI service and the speech engine of each side. */
   services: { you: 'TÚ', them: 'OTROS' },
   /** The line under the progress row: model and provider, then what was sent. */
@@ -980,7 +980,7 @@ const privacy = {
     people: {
       k: 'personas',
       h: 'Las voces que nombras se quedan en tu PC.',
-      p: 'Reconocer a las personas que he nombrado está desactivado hasta que lo actives. Con él activado, NexQ guarda una huella de voz de cada persona a la que pones nombre, para que una reunión posterior pueda nombrarla o sugerir un nombre que tú confirmes. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda en tu PC y nunca se envía a Deepgram, a un modelo de IA ni a nadie más, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. Las copias de seguridad de la base de datos de NexQ en tu PC también contienen las huellas. Para olvidar a alguien, usa Configuración, Audio y dispositivos, Personas: Olvidar quita a una persona y sus huellas, y Olvidar a todos las quita todas. Eliminar una reunión elimina las huellas que contiene, pero lo que una persona aprendió de ella se queda con esa persona hasta que la olvides. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas.',
+      p: 'Reconocer a las personas que he nombrado está desactivado hasta que lo actives. Con él activado, NexQ guarda una huella de voz de cada persona a la que pones nombre, para que una reunión posterior pueda nombrarla o sugerir un nombre que tú confirmes. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda en tu PC y nunca se envía a Deepgram, a un modelo de IA ni a nadie más, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. Las copias de seguridad de la base de datos de NexQ en tu PC también contienen las huellas. Para olvidar a alguien, usa Configuración, Hablantes y personas, Personas: Olvidar quita a una persona y sus huellas, y Olvidar a todos las quita todas. Eliminar una reunión elimina las huellas que contiene, pero lo que una persona aprendió de ella se queda con esa persona hasta que la olvides. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas.',
     },
     private: {
       k: 'privado',
