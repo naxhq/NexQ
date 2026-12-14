@@ -12,6 +12,10 @@
  *    landing page), or marks the wrong language as current, or points at a page that is not in dist
  *  - a translated docs sidebar: a link to a page that is only in English (a fallback page or a guide) lacks the English
  *    label (lang="en") and EN badge, a translated page has them, or a group name equals a page name
+ *  - a docs language picker does not list every language (the full list of src/data/docs-locales.mjs)
+ *  - the notice of a translated or fallback docs page (translated-from-English line, untranslated-page notice) sits in
+ *    an element whose language is not the page's language (a lang="en" inside it or around it), or the heading of a
+ *    translated page's links says lang="en" on translated text
  *  - a docs page has an image without width and height, or a PNG/JPEG screenshot (they are served as WebP, see sync-docs.mjs)
  *  - the docs id helpers fail their own tests (scripts/test-docs-ids.mjs)
  * Run by `npm run build` and `npm run check:site`.
@@ -240,6 +244,8 @@ try {
     for (const menu of menus) {
       const links = [...menu.matchAll(/<a href="([^"]+)"[^>]*data-lang-key="([^"]+)"([^>]*)>/g)].map((x) => ({ href: x[1], key: x[2], current: /aria-current="true"/.test(x[3]) }));
       if (links.length < 2) fail(`${p}: language picker lists ${links.length} language(s)`);
+      for (const k of docsKeys) if (!links.some((l) => l.key === k)) fail(`${p}: picker does not list the language ${k}`);
+      if (links.length !== docsKeys.size) fail(`${p}: picker lists ${links.length} languages, expected ${docsKeys.size}`);
       for (const l of links) {
         if (!docsKeys.has(l.key)) fail(`${p}: picker lists unknown language ${l.key}`);
         const want = docsUrl(baseId, l.key);
@@ -289,6 +295,52 @@ for (const [p, { html }] of pages) {
     const src = /\ssrc="([^"]+)"/.exec(tag)?.[1] ?? '';
     if (!/\swidth="\d+"/.test(tag) || !/\sheight="\d+"/.test(tag)) fail(`${p}: image ${src} has no width and height`);
     if (/\/screenshots\/.*\.(png|jpe?g)$/i.test(src)) fail(`${p}: screenshot ${src} is served as PNG/JPEG, not WebP`);
+  }
+}
+
+// 5f. The language of the notices on a translated or fallback docs page. Starlight's <main> carries the language of the
+// page's CONTENT, which on a fallback page is English, while the notice texts are in the page's language. The notice
+// ("Translated from English...", "This page is not translated yet") and everything inside it must be in the page's own
+// language: no lang="en" on the element, an ancestor, or inside it (the link to the English page keeps hreflang="en" only).
+{
+  const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+  for (const [p, { html }] of pages) {
+    const m = /^([a-z]{2}(?:-[a-z]{2})?)\/docs(?:\/.+)?\/index\.html$/.exec(p);
+    if (!m || !OTHER_LOCALES.includes(m[1])) continue;
+    const want = LOCALES.find((l) => l.key === m[1]).lang.toLowerCase();
+    const stripped = html
+      .slice(html.indexOf('<body'))
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+    const stack = [];
+    let noticeDepth = -1;
+    let notices = 0;
+    for (const tag of stripped.matchAll(/<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) {
+      const [, closing, name, attrs] = tag;
+      const lower = name.toLowerCase();
+      if (closing) {
+        let i = stack.length - 1;
+        while (i >= 0 && stack[i].name !== lower) i--;
+        if (i >= 0) stack.length = i;
+        if (noticeDepth !== -1 && stack.length <= noticeDepth) noticeDepth = -1;
+        continue;
+      }
+      const own = /\slang="([^"]*)"/.exec(attrs)?.[1]?.toLowerCase();
+      const parentLang = stack.length ? stack[stack.length - 1].lang : undefined;
+      const lang = own ?? parentLang;
+      const cls = /\sclass="([^"]*)"/.exec(attrs)?.[1] ?? '';
+      const isNotice = (lower === 'div' && /(^|\s)notice(\s|$)/.test(cls)) || (lower === 'p' && /(^|\s)sl-flex(\s|$)/.test(cls));
+      if (isNotice && noticeDepth === -1) {
+        notices++;
+        noticeDepth = stack.length;
+        if (lang !== want) fail(`${p}: a notice is in lang="${lang}", expected "${want}" (translated text inside an English-language element)`);
+      } else if (noticeDepth !== -1 && own !== undefined && own !== want) {
+        fail(`${p}: <${lower} lang="${own}"> inside a notice; its text is in "${want}"`);
+      }
+      const selfClosing = /\/\s*$/.test(attrs) || VOID.has(lower);
+      if (!selfClosing) stack.push({ name: lower, lang });
+    }
+    if (!notices) fail(`${p}: no translated-page or untranslated-page notice found`);
   }
 }
 

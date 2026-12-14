@@ -33,7 +33,7 @@ const common = {
   /** Read by screen readers after the star count: "12k stars". */
   stars: 'étoiles',
   /** The phone-width download button label (hero, final call to action). */
-  getItShort: 'Pour Windows, Mac ou Linux',
+  getItShort: 'Obtenir pour Windows, Mac ou Linux',
   skipToContent: 'Aller au contenu',
   /** aria-label of a release waveform (the picture of one version). {version} is e.g. 3.9.0. */
   waveform: 'Onde de la version v{version}',
@@ -989,7 +989,7 @@ const releases = {
   more: 'et {n} de plus.',
   fullChangelog: 'Journal complet des modifications',
   oneLiners: {
-    '3.9.0': 'Choisissez une partie de l’écran à lire ou à joindre, démarrez un espace de travail à partir d’un autre, et un avertissement quand l’IA ne répond pas.',
+    '3.9.0': 'Choisissez une partie de l’écran à lire ou à joindre, démarrez un espace de travail à partir d’un autre et soyez averti quand l’IA ne répond pas.',
     '3.5.0': 'NexQ peut se souvenir des personnes que vous nommez, trouver les intervenants dans des réunions passées, et repérer les questions en six langues.',
     '3.4.0': 'NexQ en huit langues, un chat qui cherche tout seul, des intervenants distingués sur votre PC, et votre calendrier.',
     '3.3.0': 'Ajoutez des réunions à partir d’enregistrements, gardez chaque version de transcription, et NexQ démarre et termine les réunions avec vos appels.',

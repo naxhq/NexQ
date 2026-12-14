@@ -23,12 +23,12 @@ const outdated = translated && entry.data.sourceHash !== entry.data.englishHash;
   t && (
     <div class="notice" data-pagefind-ignore>
       <p>
-        {t.translatedNotice} <a href={englishHref} lang="en" hreflang="en">{t.readEnglish}</a> ·{' '}
+        {t.translatedNotice} <a href={englishHref} hreflang="en">{t.readEnglish}</a> ·{' '}
         <a href={reportHref}>{t.reportProblem}</a>
       </p>
       {outdated && (
         <p class="outdated">
-          {t.outdatedNotice} <a href={englishHref} lang="en" hreflang="en">{t.readEnglish}</a>
+          {t.outdatedNotice} <a href={englishHref} hreflang="en">{t.readEnglish}</a>
         </p>
       )}
     </div>

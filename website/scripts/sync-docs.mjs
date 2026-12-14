@@ -210,6 +210,22 @@ function imageTarget(url, ctx) {
   return toPosix(path.relative(pageDir(ctx.key), dest));
 }
 
+/** [alt, url] of every image in a markdown text. */
+const imagesOf = (md) => [...md.matchAll(/!\[([^\]]*)\]\(\s*(<[^>]*>|[^)\s]+)/g)].map((m) => [m[1].trim(), m[2]]);
+
+/**
+ * A translated page must translate the alt text of its images: the same image with the very same alt as the English
+ * page is an untranslated leftover (a screen reader would read English inside a page in another language).
+ */
+function checkAltTexts(file, englishFile, rel) {
+  const english = new Map(imagesOf(fs.readFileSync(englishFile, 'utf8')).map(([alt, url]) => [url, alt]));
+  for (const [alt, url] of imagesOf(fs.readFileSync(file, 'utf8'))) {
+    if (alt && english.get(url)?.toLowerCase() === alt.toLowerCase()) {
+      throw new SyncError(`${rel}: the alt text "${alt}" of ${url} is the English one; translate it`);
+    }
+  }
+}
+
 /** Apply `fn` to the parts of a line that are not inline code. */
 function outsideCode(line, fn) {
   return line
@@ -325,6 +341,8 @@ export function syncDocs({ quiet = true } = {}) {
       if (!slugs.has(slugOf(file))) {
         throw new SyncError(`${toPosix(path.relative(REPO_ROOT, file))}: no English doc with this name`);
       }
+      const englishFile = path.join(SRC, slugOf(file) === 'index' ? 'README.md' : path.basename(file));
+      checkAltTexts(file, englishFile, toPosix(path.relative(REPO_ROOT, file)));
       pages.push(convert(file, key, slugs, hashes, translated));
     }
   }

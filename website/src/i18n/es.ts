@@ -298,7 +298,7 @@ const call = {
   a: {
     hint: 'Cada lado tiene su propio idioma',
     title: 'Cada lado en su idioma.',
-    lede: 'Cada lado se transcribe por separado, así que puedes hablar en inglés mientras la otra parte habla en español, y cambiar cualquiera de los dos idiomas desde la superposición.',
+    lede: 'Cada lado se transcribe por separado, así que puedes hablar en español mientras la otra parte habla en inglés, y cambiar cualquiera de los dos idiomas desde la superposición.',
     fact1: 'La traducción en vivo aparece bajo cada línea, con DeepL, Google, Microsoft, tu propia IA o OPUS-MT sin conexión.',
     /** {engines} is a list of speech engines that detect the language: "A, B, C and D". */
     fact2: 'Algunos motores de voz detectan el idioma por ti, como {engines}.',
@@ -1050,7 +1050,7 @@ const releases = {
   fullChangelog: 'Registro de cambios completo',
   oneLiners: {
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
-    '3.9.0': 'Elige una parte de la pantalla para leerla o adjuntarla, crea un espacio de trabajo a partir de otro, y un aviso cuando la IA no responde.',
+    '3.9.0': 'Elige una parte de la pantalla para leerla o adjuntarla, crea un espacio de trabajo a partir de otro y recibe un aviso cuando la IA no responde.',
     // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Speakers in a past meeting"),
     // interview-copilot.md (question detection), docs/contributing-question-detection.md.
     '3.5.0': 'NexQ puede recordar a las personas que nombras, buscar hablantes en reuniones pasadas y detectar preguntas en seis idiomas.',

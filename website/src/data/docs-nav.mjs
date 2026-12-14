@@ -48,7 +48,7 @@ export const DOC_GROUPS = [
   {
     label: 'After the call',
     translations: {
-      de: 'Nach dem Gespräch',
+      de: 'Nach dem Anruf',
       es: 'Después de la llamada',
       fr: "Après l'appel",
       ja: '通話のあと',
