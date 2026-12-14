@@ -8,6 +8,8 @@ if (root) {
   const DUR = Number(root.dataset.dur);
   const REST = Number(root.dataset.rest);
   const RATE = DUR / 30; // sample seconds per real second
+  // The words come from the page (AfterCall.astro writes them, in the page's language, in data-i18n).
+  const W: { play: string; pause: string; positionValue: string } = JSON.parse(root.dataset.i18n ?? '{}');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
 
@@ -50,7 +52,7 @@ if (root) {
     slider.style.setProperty('--progress', String(t / DUR));
     clock.textContent = fmt(t);
     slider.setAttribute('aria-valuenow', String(Math.floor(t)));
-    slider.setAttribute('aria-valuetext', `${fmt(t)} of ${fmt(DUR)}`);
+    slider.setAttribute('aria-valuetext', W.positionValue.replace('{now}', fmt(t)).replace('{total}', fmt(DUR)));
     let a = -1;
     for (let i = 0; i < times.length; i++) if (times[i] <= t) a = i;
     if (a !== active) {
@@ -94,7 +96,7 @@ if (root) {
       raf = 0;
     }
     play.toggleAttribute('data-playing', v);
-    play.setAttribute('aria-label', v ? 'Pause' : 'Play');
+    play.setAttribute('aria-label', v ? W.pause : W.play);
     if (v) {
       arm();
       manual = true;

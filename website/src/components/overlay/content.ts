@@ -1,7 +1,12 @@
-// Sample call shown in the overlay recreation. Everything on screen is written here once and used by
+// Sample call shown in the overlay recreation. Everything on screen is written once and used by
 // the live overlay (Overlay.astro) and the static beat frames (BeatFrame.astro).
 // It is a made-up conversation (labelled "Sample conversation" on the page). The UI around it mirrors
 // the app: src/overlay/OverlayView.tsx, TranscriptLine.tsx, QuestionDetector.tsx, ModeButtons.tsx.
+//
+// The words are in the dictionary (`overlay` in i18n/en.ts and the other languages' files). This file keeps
+// the structure that is the same in every language: who speaks, when (the stamps), how long an answer takes,
+// and the service names. `buildContent(t.overlay, lang)` puts the two together.
+import type { Dict } from '../../i18n/types';
 
 export type Speaker = 'you' | 'them';
 
@@ -10,7 +15,7 @@ export interface Line {
   /** Meeting time, shown the way TranscriptLine does (m:ss). */
   ts: string;
   text: string;
-  /** Language of `text` when it is not English (sets `lang` on the text element). */
+  /** Language of `text` when it is not the page's language (sets `lang` on the text element). */
   lang?: string;
   /** Amber translation under the line (TranscriptLine.tsx L48, #fbbf24). */
   tr?: string;
@@ -19,47 +24,29 @@ export interface Line {
   to?: number;
 }
 
-// Hero opening (00:00 to 00:38). Only the words live here: when each line starts and ends is read
+type OverlayDict = Dict['overlay'];
+
+// Hero opening (00:00 to 00:38). Only the words live in the dictionary: when each line starts and ends is read
 // from the release wave's phrases at build time (planHero), so the colours fall on real phrases.
 export const HERO_SECONDS = 38;
-export const HERO_TEXT: { who: Speaker; text: string }[] = [
-  { who: 'them', text: "Thanks for joining. I’m Dana, I lead hiring for the design team." },
-  { who: 'you', text: 'Great to meet you, Dana. Happy to be here.' },
-  { who: 'them', text: 'What was the toughest trade-off on your last project?' },
-];
-export const HERO_QUESTION = HERO_TEXT[HERO_TEXT.length - 1].text;
+const HERO_WHO: Speaker[] = ['them', 'you', 'them'];
 
-// Beat a, 02:10. The other side speaks Spanish, you speak English.
-export const A_LINES: Line[] = [
-  { who: 'them', ts: '1:49', lang: 'es', text: 'Perfecto. ¿Sigo en español? Me siento más cómoda.', tr: 'Perfect. Shall I go on in Spanish? I feel more comfortable.' },
-  { who: 'you', ts: '1:57', text: 'Of course. I’ll keep my side in English.' },
-  { who: 'them', ts: '2:04', lang: 'es', text: 'Cuéntame cómo trabajas con ingeniería.', tr: 'Tell me how you work with engineering.' },
-];
+// Meeting stamps of the lines, in the order of the dictionary's `convo` keys.
+const STAMPS = {
+  a: ['1:49', '1:57', '2:04'],
+  b: ['4:19', '4:26', '4:34'],
+  cReply: '5:01',
+  d: ['7:46', '7:53', '8:00'],
+  eReply: '8:13',
+} as const;
 
-// Beat b and c, 04:40 and 05:35.
-export const B_LINES: Line[] = [
-  { who: 'them', ts: '4:19', text: 'Good. Performance matters a lot on our product.' },
-  { who: 'you', ts: '4:26', text: 'I treat speed as a design problem too.' },
-  { who: 'them', ts: '4:34', text: 'How would you make a slow dashboard with fifty charts feel fast?' },
-];
-export const B_QUESTION = B_LINES[2].text;
-/** Your reply at 5:01, after the beat b answer: on screen in beat c and in After the call. */
-export const C_REPLY: Line = { who: 'you', ts: '5:01', text: 'Show something useful first. Load the summary at once, then stream the charts as they arrive.' };
-
-// Beat d and e, 08:10 and 09:05.
-export const D_LINES: Line[] = [
-  { who: 'them', ts: '7:46', text: 'We loved the portfolio.' },
-  { who: 'you', ts: '7:53', text: 'Thank you, I enjoyed talking it through.' },
-  { who: 'them', ts: '8:00', text: 'Can you do a second round with our CTO next week?' },
-];
-export const D_QUESTION = D_LINES[2].text;
-/** Your reply at 8:13, after the beat d answer: on screen in beat e and in After the call. */
-export const E_REPLY: Line = { who: 'you', ts: '8:13', text: 'Yes. Tuesday after 2 pm or Thursday morning both work.' };
-
-/** "0.7 s", "1:05": the app's formatDuration (src/overlay/responseFormat.ts L4-9). */
-export function formatDuration(ms: number): string {
+/** "0.7 s", "1:05": the app's formatDuration (src/overlay/responseFormat.ts L4-9). `sec` is the dictionary's `seconds` ("{n} s"). */
+export function formatDuration(ms: number, sec = '{n} s', lang = 'en'): string {
   const safe = Math.max(0, ms);
-  if (safe < 60_000) return `${(safe / 1000).toFixed(1)} s`;
+  if (safe < 60_000) {
+    const n = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.round(safe / 100) / 10);
+    return sec.replace('{n}', n);
+  }
   const secs = Math.floor(safe / 1000);
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 }
@@ -78,96 +65,156 @@ export interface Timing {
 }
 /** Sending ends here for every answer (ms). */
 export const SEND_MS = 200;
-/** "1.4 s · first words 0.7 s", the way AIResponsePanel.tsx L382-385 builds its timing line. */
-export const timingLabel = (t: Timing) => `${formatDuration(t.totalMs)} · first words ${formatDuration(t.firstMs)}`;
-function timed<T extends object>(t: Timing, rest: T): T & Timing & { timing: string } {
-  if (!(t.firstMs > SEND_MS && t.totalMs > t.firstMs && (t.thinkMs === undefined || (t.thinkMs > 0 && t.firstMs - t.thinkMs >= SEND_MS)))) {
-    throw new Error(`content.ts: bad timing ${JSON.stringify(t)}`);
-  }
-  return { ...rest, ...t, timing: timingLabel(t) };
+
+// Answers: the numbers every place prints for that answer. Fast tier (Haiku, thinking off) answers are quick; Recap runs
+// on the Deep tier (Sonnet, thinking on), so it thinks first and takes longer (docs/user-guide/claude-subscription.md L22-26).
+const TIMINGS = {
+  Assist: { totalMs: 1400, firstMs: 700 },
+  WhatToSay: { totalMs: 1000, firstMs: 500 },
+  Shorten: { totalMs: 900, firstMs: 500 },
+  FollowUp: { totalMs: 1000, firstMs: 500 },
+  Recap: { totalMs: 3200, firstMs: 2100, thinkMs: 1400 },
+  D: { totalMs: 4100, firstMs: 2300 },
+} as const satisfies Record<string, Timing>;
+
+// Actions, in the order of the app's buttons (src/stores/aiActionsStore.ts L96-141, src/overlay/ModeButtons.tsx L29-48).
+// `name` is the full action name for prose and screen readers; `label` is what the button shows.
+const MODE_DEFS = [
+  { mode: 'Assist', icon: 'sparkles', key: 'Space' },
+  { mode: 'WhatToSay', icon: 'message', key: '1' },
+  { mode: 'Shorten', icon: 'scissors', key: '2' },
+  { mode: 'FollowUp', icon: 'corner', key: '3' },
+  { mode: 'Recap', icon: 'list', key: '4' },
+  { mode: 'AskQuestion', icon: 'help', key: '5' },
+] as const;
+type ModeName = (typeof MODE_DEFS)[number]['mode'];
+/** The mode ids, in button order (the same in every language). Structure only: callDemo.ts reads it. */
+export const MODES_ORDER: ModeName[] = MODE_DEFS.map((m) => m.mode);
+
+/** Service names are product names, the same in every language. */
+const SERVICES = { ai: 'Claude', model: 'Haiku', stt: 'Deepgram' } as const;
+
+export interface Answer extends Timing {
+  label: string;
+  text: string;
+  timing: string;
 }
 
-/**
- * Answers, one per action. `**bold**` becomes a bold word. Hero answers stream word by word.
- * The timing is the one every place prints for that answer. Fast tier (Haiku, thinking off) answers are quick; Recap runs
- * on the Deep tier (Sonnet, thinking on), so it thinks first and takes longer (docs/user-guide/claude-subscription.md L22-26).
- * `timing` is the label built from the numbers.
- */
-export const ANSWERS: Record<string, { label: string; text: string; timing: string } & Timing> = {
-  Assist: timed({ totalMs: 1400, firstMs: 700 }, {
-    label: 'Assist',
-    text: 'Pick one decision and say why. **We shipped the design system before the redesign.** It cost two weeks, then every screen took days, not weeks. Close with what you would change.',
-  }),
-  WhatToSay: timed({ totalMs: 1000, firstMs: 500 }, {
-    label: 'Say',
-    text: 'Say it in two sentences. **“We shipped the design system first. It slowed us by two weeks and saved us months.”**',
-  }),
-  Shorten: timed({ totalMs: 900, firstMs: 500 }, {
-    label: 'Short',
-    text: '**Two weeks slower, months faster.** We built the system first.',
-  }),
-  FollowUp: timed({ totalMs: 1000, firstMs: 500 }, {
-    label: 'F/U',
-    text: 'Ask Dana: **“How does the team weigh speed against consistency today?”**',
-  }),
-  Recap: timed({ totalMs: 3200, firstMs: 2100, thinkMs: 1400 }, {
-    label: 'Recap',
-    text: '**So far:** Dana leads hiring for design. You introduced yourself. She asked for your toughest trade-off.',
-  }),
-};
+/** Everything the overlay shows, in the language of `o` (the dictionary's `overlay`). */
+export function buildContent(o: OverlayDict, lang = 'en') {
+  const cv = o.convo;
+  const sec = o.seconds;
+  const fd = (ms: number) => formatDuration(ms, sec, lang);
+  const timingLabel = (t: Timing) => o.timing.replace('{total}', fd(t.totalMs)).replace('{first}', fd(t.firstMs));
+  function timed<T extends object>(t: Timing, rest: T): T & Timing & { timing: string } {
+    if (!(t.firstMs > SEND_MS && t.totalMs > t.firstMs && (t.thinkMs === undefined || (t.thinkMs > 0 && t.firstMs - t.thinkMs >= SEND_MS)))) {
+      throw new Error(`content.ts: bad timing ${JSON.stringify(t)}`);
+    }
+    return { ...rest, ...t, timing: timingLabel(t) };
+  }
 
-// Beat c: a finished answer, mode Short.
-export const C_ANSWER = timed({ totalMs: ANSWERS.Shorten.totalMs, firstMs: ANSWERS.Shorten.firstMs }, {
-  label: 'Short',
-  text: '**Show something useful first.** Load the summary at once, then stream the charts as they arrive.',
-});
+  const MODES = MODE_DEFS.map((m) => ({ ...m, name: o.modes[m.mode].name, label: o.modes[m.mode].label }));
+  const labelOf = (m: ModeName) => o.modes[m].label;
 
-// Beat d: an answer that used notes and a tool (src-tauri/src/sources/activity.rs L85-111 for the lines).
-export const D_ANSWER = timed({ totalMs: 4100, firstMs: 2300 }, {
-  label: 'Assist',
-  text: '**Yes.** Tuesday after 2 pm or Thursday morning both work. Dana’s notes say you wanted to ask about the team roadmap, so save that for round two.',
-  activity: ["Searching notes for 'Dana'", 'Reading Dana.md', 'Calendar: free_slots'],
-  chips: [
-    { kind: 'notes', label: 'Dana.md' },
-    { kind: 'tool', label: 'Calendar: free_slots' },
-  ],
-});
+  const HERO_TEXT: { who: Speaker; text: string }[] = [
+    { who: HERO_WHO[0], text: cv.hero1 },
+    { who: HERO_WHO[1], text: cv.hero2 },
+    { who: HERO_WHO[2], text: cv.heroQuestion },
+  ];
+  const HERO_QUESTION = cv.heroQuestion;
 
-/**
- * Every other word on the overlay, so Overlay.astro and BeatFrame.astro draw the same text.
- * src: src/overlay/OverlayView.tsx L212-224 (title, mode badge, scenario chip), QuestionDetector.tsx (idle text),
- * AskImages.tsx L24 (placeholder with Claude), ContextScopePicker.tsx (scope picker), SideLanguagePicker.tsx L146-147 (chip).
- */
-export const OV = {
-  title: 'Design interview with Dana',
-  badge: 'ONLINE',
-  /** Scenario chip (OverlayView.tsx L222-224): the active scenario's name, src/lib/scenarios.ts L57. */
-  scenario: 'Interview',
-  idleQuestion: 'Listening for questions from the other party',
-  /** askPlaceholder(true): the Claude subscription can take a pasted screenshot (AskImages.tsx L24). */
-  askPlaceholder: 'Ask or paste a screenshot',
-  askLabel: 'Ask a question (sample, does not send)',
-  /** The empty answer panel; on a touch screen the key hint becomes a tap hint. */
-  emptyPre: 'Press',
-  emptyKey: 'Space',
-  emptyPost: 'for AI assistance',
-  emptyTap: 'Tap Assist for AI assistance',
-  scopeDefault: 'Action default',
-  scopeChosen: 'Last 5 min',
-  /** The side's language chip while it restarts the speech engine (SideLanguagePicker.tsx L146-147). */
-  restarting: 'Restarting…',
-  langs: { en: 'EN', es: 'ES' },
-  services: { ai: 'Claude', model: 'Haiku', stt: 'Deepgram', you: 'YOU', them: 'THEM' },
-  /** The "what was sent" line under the progress row: model and provider, then the transcript lines sent. */
-  sent: { fast: 'Haiku · Claude', deep: 'Sonnet · Claude', lines: '3 new transcript lines sent' },
-  scopeHeading: 'Focus the next answers on',
-  scopeOptions: [
-    { label: 'Action default', note: 'Claude decides from the whole meeting', on: false },
-    { label: 'Since last answer', note: 'New talk since any answer', on: false },
-    { label: 'Last 5 min', note: '', on: true },
-    { label: 'Whole meeting', note: 'Everything said so far', on: false },
-  ],
-} as const;
+  // Beat a, 02:10. The other side speaks Spanish, you speak your language. On the Spanish page they speak English (see I18N.md).
+  const themLang = /^es/i.test(lang) ? 'en' : 'es';
+  const A_LINES: Line[] = [
+    { who: 'them', ts: STAMPS.a[0], lang: themLang, text: cv.a1, tr: cv.a1Tr },
+    { who: 'you', ts: STAMPS.a[1], text: cv.a2 },
+    { who: 'them', ts: STAMPS.a[2], lang: themLang, text: cv.a3, tr: cv.a3Tr },
+  ];
+  // Beat b and c, 04:40 and 05:35.
+  const B_LINES: Line[] = [
+    { who: 'them', ts: STAMPS.b[0], text: cv.b1 },
+    { who: 'you', ts: STAMPS.b[1], text: cv.b2 },
+    { who: 'them', ts: STAMPS.b[2], text: cv.bQuestion },
+  ];
+  const B_QUESTION = cv.bQuestion;
+  /** Your reply at 5:01, after the beat b answer: on screen in beat c and in After the call. */
+  const C_REPLY: Line = { who: 'you', ts: STAMPS.cReply, text: cv.cReply };
+  // Beat d and e, 08:10 and 09:05.
+  const D_LINES: Line[] = [
+    { who: 'them', ts: STAMPS.d[0], text: cv.d1 },
+    { who: 'you', ts: STAMPS.d[1], text: cv.d2 },
+    { who: 'them', ts: STAMPS.d[2], text: cv.dQuestion },
+  ];
+  const D_QUESTION = cv.dQuestion;
+  /** Your reply at 8:13, after the beat d answer: on screen in beat e and in After the call. */
+  const E_REPLY: Line = { who: 'you', ts: STAMPS.eReply, text: cv.eReply };
+
+  /**
+   * Answers, one per action. `**bold**` becomes a bold word. Hero answers stream word by word.
+   * `timing` is the label built from the numbers.
+   */
+  const ANSWERS: Record<string, Answer> = {
+    Assist: timed(TIMINGS.Assist, { label: labelOf('Assist'), text: o.answers.Assist }),
+    WhatToSay: timed(TIMINGS.WhatToSay, { label: labelOf('WhatToSay'), text: o.answers.WhatToSay }),
+    Shorten: timed(TIMINGS.Shorten, { label: labelOf('Shorten'), text: o.answers.Shorten }),
+    FollowUp: timed(TIMINGS.FollowUp, { label: labelOf('FollowUp'), text: o.answers.FollowUp }),
+    Recap: timed(TIMINGS.Recap, { label: labelOf('Recap'), text: o.answers.Recap }),
+  };
+
+  // Beat c: a finished answer, mode Short.
+  const C_ANSWER = timed({ totalMs: TIMINGS.Shorten.totalMs, firstMs: TIMINGS.Shorten.firstMs }, { label: labelOf('Shorten'), text: o.answers.shortDone });
+
+  // Beat d: an answer that used notes and a tool (src-tauri/src/sources/activity.rs L85-111 for the lines).
+  const D_ANSWER = timed(TIMINGS.D, {
+    label: labelOf('Assist'),
+    text: o.answers.notesDone,
+    activity: [o.activity.searching, o.activity.reading, o.activity.calendar],
+    chips: [
+      { kind: 'notes' as const, label: o.chips.notes },
+      { kind: 'tool' as const, label: o.chips.tool },
+    ],
+  });
+
+  /**
+   * Every other word on the overlay, so Overlay.astro and BeatFrame.astro draw the same text.
+   * src: src/overlay/OverlayView.tsx L212-224 (title, mode badge, scenario chip), QuestionDetector.tsx (idle text),
+   * AskImages.tsx L24 (placeholder with Claude), ContextScopePicker.tsx (scope picker), SideLanguagePicker.tsx L146-147 (chip).
+   */
+  const ui = o.ui;
+  const so = ui.scopeOptions;
+  const OV = {
+    title: o.title,
+    badge: ui.badge,
+    scenario: ui.scenario,
+    idleQuestion: ui.idleQuestion,
+    askPlaceholder: ui.askPlaceholder,
+    askLabel: ui.askLabel,
+    emptyPre: ui.emptyPre,
+    emptyKey: ui.emptyKey,
+    emptyPost: ui.emptyPost,
+    emptyTap: ui.emptyTap,
+    scopeDefault: ui.scopeDefault,
+    scopeChosen: ui.scopeChosen,
+    restarting: ui.restarting,
+    langs: { en: o.langs.you, es: o.langs.them },
+    services: { ...SERVICES, you: o.services.you, them: o.services.them },
+    /** The "what was sent" line under the progress row: model and provider, then the transcript lines sent. */
+    sent: o.sent,
+    scopeHeading: ui.scopeHeading,
+    scopeOptions: [
+      { label: so.actionDefault.label, note: so.actionDefault.note, on: false },
+      { label: so.sinceAnswer.label, note: so.sinceAnswer.note, on: false },
+      { label: so.last5.label, note: '', on: true },
+      { label: so.whole.label, note: so.whole.note, on: false },
+    ],
+  };
+
+  return {
+    HERO_TEXT, HERO_QUESTION, A_LINES, B_LINES, B_QUESTION, C_REPLY, D_LINES, D_QUESTION, E_REPLY,
+    ANSWERS, C_ANSWER, D_ANSWER, OV, MODES, timingLabel, fd, lang,
+  };
+}
+export type Content = ReturnType<typeof buildContent>;
 
 /** Meeting time of the overlay header in each moment (seconds). Beat eyebrows read the same times. */
 export const TIMES = { h: HERO_SECONDS, a: 130, b: 280, c: 335, d: 490, e: 545 } as const;
@@ -185,36 +232,43 @@ const stampSeconds = (ts: string) => {
  * clock never runs behind the transcript. callDemo.ts takes the larger of this and the scrolled time.
  */
 export const T0 = {
-  a: stampSeconds(A_LINES[A_LINES.length - 1].ts) + 1,
-  b: stampSeconds(B_LINES[B_LINES.length - 1].ts) + 1,
-  c: stampSeconds(C_REPLY.ts) + 1,
-  d: stampSeconds(D_LINES[D_LINES.length - 1].ts) + 1,
-  e: stampSeconds(E_REPLY.ts) + 1,
+  a: stampSeconds(STAMPS.a[2]) + 1,
+  b: stampSeconds(STAMPS.b[2]) + 1,
+  c: stampSeconds(STAMPS.cReply) + 1,
+  d: stampSeconds(STAMPS.d[2]) + 1,
+  e: stampSeconds(STAMPS.eReply) + 1,
 } as const;
 // Your replies come after the lines they answer.
-if (stampSeconds(C_REPLY.ts) <= stampSeconds(B_LINES[B_LINES.length - 1].ts)) throw new Error('C_REPLY must come after the last line of B_LINES');
-if (stampSeconds(E_REPLY.ts) <= stampSeconds(D_LINES[D_LINES.length - 1].ts)) throw new Error('E_REPLY must come after the last line of D_LINES');
+if (stampSeconds(STAMPS.cReply) <= stampSeconds(STAMPS.b[2])) throw new Error('The beat c reply must come after the last line of beat b');
+if (stampSeconds(STAMPS.eReply) <= stampSeconds(STAMPS.d[2])) throw new Error('The beat e reply must come after the last line of beat d');
 for (const k of Object.keys(T0) as (keyof typeof T0)[]) {
   if (T0[k] > TIMES[k]) throw new Error(`Beat ${k}: its lines run past the beat's time (${T0[k]} s > ${TIMES[k]} s)`);
 }
 
-// Actions, in the order of the app's buttons (src/stores/aiActionsStore.ts L96-141, src/overlay/ModeButtons.tsx L29-48).
-// `name` is the full action name for prose and screen readers; `label` is what the button shows.
-export const MODES = [
-  { mode: 'Assist', name: 'Assist', label: 'Assist', icon: 'sparkles', key: 'Space' },
-  { mode: 'WhatToSay', name: 'What to say', label: 'Say', icon: 'message', key: '1' },
-  { mode: 'Shorten', name: 'Shorten', label: 'Short', icon: 'scissors', key: '2' },
-  { mode: 'FollowUp', name: 'Follow-up', label: 'F/U', icon: 'corner', key: '3' },
-  { mode: 'Recap', name: 'Recap', label: 'Recap', icon: 'list', key: '4' },
-  { mode: 'AskQuestion', name: 'Ask', label: 'Ask', icon: 'help', key: '5' },
-] as const;
+/** Japanese and Chinese are written without spaces between words. */
+export const isCjkLang = (lang: string) => /^(ja|zh)/i.test(lang);
+/** What goes between words when they are put back together: a space, or nothing for Japanese and Chinese. */
+export const wordSep = (lang: string) => (isCjkLang(lang) ? '' : ' ');
+/**
+ * The words of a text, for the word-by-word reveal and the pacing: split at spaces, or, for Japanese and
+ * Chinese, at the word breaks Intl.Segmenter finds (punctuation stays its own piece). Joined with `wordSep`.
+ */
+export function splitWords(text: string, lang = 'en'): string[] {
+  const t = text.trim();
+  if (!t) return [];
+  if (isCjkLang(lang) && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const seg = new Intl.Segmenter(lang, { granularity: 'word' });
+    return [...seg.segment(t)].map((x) => x.segment).filter((w) => w.trim() !== '');
+  }
+  return t.split(/\s+/);
+}
 
-/** Parse "**bold**" markers into word tokens, keeping a trailing space on each. */
-export function tokens(text: string): { w: string; b: boolean }[] {
+/** Parse "**bold**" markers into word tokens (put them back together with `wordSep(lang)`). */
+export function tokens(text: string, lang = 'en'): { w: string; b: boolean }[] {
   const out: { w: string; b: boolean }[] = [];
   let bold = false;
   for (const part of text.split('**')) {
-    for (const w of part.split(/\s+/).filter(Boolean)) out.push({ w, b: bold });
+    for (const w of splitWords(part, lang)) out.push({ w, b: bold });
     bold = !bold;
   }
   return out;
@@ -248,15 +302,15 @@ export interface HeroPlan {
  * sized by its word count, so colours fall on phrases and the same code works for the next version.
  * Each line's stamp is its start position times HERO_SECONDS, which is what the header timer shows.
  */
-export function planHero(bars: number[]): HeroPlan {
+export function planHero(bars: number[], heroText: { who: Speaker; text: string }[], lang = 'en'): HeroPlan {
   const n = bars.length;
-  const lines = HERO_TEXT;
+  const lines = heroText;
   let phrases = phrasesOf(bars);
   if (phrases.length < lines.length) {
     // Too few phrases to give each line its own: split the wave evenly instead.
     phrases = lines.map((_, i): [number, number] => [Math.round((i * n) / lines.length), Math.round(((i + 1) * n) / lines.length)]);
   }
-  const words = lines.map((l) => l.text.split(/\s+/).length);
+  const words = lines.map((l) => splitWords(l.text, lang).length);
   const pace = words.reduce((a, b) => a + b, 0) / n; // words per bar, over the whole wave
   // Last phrase of each line. Try every split into successive runs of whole phrases and keep the one
   // where each line's words-per-bar is closest to the overall pace (nobody races, nobody drags).

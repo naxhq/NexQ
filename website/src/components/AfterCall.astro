@@ -25,8 +25,8 @@
  * 3.4.0 additions: one summary per meeting, written 30 s after it ends (docs/user-guide/configuration.md "Write a summary after each meeting", workspaces.md
  *   "Summaries and extracts"; the 30 s: src-tauri/src/live_runtime/mod.rs AUTO_AI_GRACE); the Speakers tab lists each remote voice as its own speaker
  *   (CHANGELOG.md 3.4.0, audio-setup.md "Speakers"); Stats also shows pace for You and Them and the length of a turn (stats.md intro, "What it shows").
- * 3.5.0 additions: Find speakers in a past meeting, a new version "Speakers found on this PC", on this PC, starts by itself after an import or Transcribe again
- *   (docs/user-guide/audio-setup.md "Find speakers in a past meeting", import-recordings.md "Who transcribes it", transcript-versions.md); people NexQ recognizes, "John?" and
+ * 3.5.0 additions: Speakers in a past meeting, a new version "Speakers found on this PC", on this PC, starts by itself after an import or Transcribe again
+ *   (docs/user-guide/audio-setup.md "Speakers in a past meeting", import-recordings.md "Who transcribes it", transcript-versions.md); people NexQ recognizes, "John?" and
  *   "Same Jack as in ...?" (audio-setup.md "Recognize people", off by default); Deepgram lines cut where the speaker changes (audio-setup.md "Speakers", import-recordings.md);
  *   memory suggestions: Suggest memory in the meeting list's right-click menu, a note that says why an automatic run added nothing, a run that waits survives a restart,
  *   an imported recording gets suggestions (docs/user-guide/memory.md "Suggest from a meeting" and the paragraphs after it).
@@ -40,9 +40,14 @@
  */
 import { SECTION } from '../data/site';
 import { CURRENT_VERSION, waveFor } from '../data/releases';
-import {
-  planHero, A_LINES, B_LINES, B_QUESTION, D_LINES, D_QUESTION, HERO_QUESTION, ANSWERS, C_ANSWER, D_ANSWER, C_REPLY, E_REPLY,
-} from './overlay/content';
+import { buildContent, planHero } from './overlay/content';
+import { i18n } from '../i18n';
+
+const { t: dict, lang, fmt: fill, rich } = i18n(Astro.url);
+const af = dict.after;
+const {
+  A_LINES, B_LINES, B_QUESTION, D_LINES, D_QUESTION, HERO_QUESTION, HERO_TEXT, ANSWERS, C_ANSWER, D_ANSWER, C_REPLY, E_REPLY,
+} = buildContent(dict.overlay, lang);
 
 const DUR = 2832; // 47:12, in seconds
 const START = 0.18; // where the playhead rests without JS and with reduced motion (the CTO ask, ~8:30)
@@ -62,42 +67,42 @@ const logMs = (a: { totalMs: number }) => `${a.totalMs}ms`;
 // beats a, b and d) is read from components/overlay/content.ts, with the same stamps, so the recording
 // and the call never disagree. Lines that are not on screen anywhere above are written here, with
 // stamps that continue the call. [seconds, who, text, bookmarked, language]
-const heroLines = planHero(waveFor(CURRENT_VERSION)).lines;
+const heroLines = planHero(waveFor(CURRENT_VERSION), HERO_TEXT, lang).lines;
 const fromContent = (ls: { who: 'you' | 'them'; ts: string; text: string }[], lang?: string, bm?: (text: string) => boolean) =>
   ls.map((l): [number, 'you' | 'them', string, boolean?, string?] => [
     secs(l.ts), l.who, curly(l.text), bm?.(l.text) || undefined, l.who === 'them' && lang ? lang : undefined,
   ]);
 const LINES: [number, 'you' | 'them', string, boolean?, string?][] = [
   ...fromContent(heroLines, undefined, (t) => t === HERO_QUESTION),
-  [49, 'you', 'We shipped the design system before the redesign. It cost two weeks up front, and every screen after that took days.'],
+  [49, 'you', af.lines.design],
   ...fromContent(A_LINES, 'es', () => false),
   ...fromContent(B_LINES, undefined, (t) => t === B_QUESTION),
   ...fromContent([C_REPLY]),
   ...fromContent(D_LINES, undefined, (t) => t === D_QUESTION),
   ...fromContent([E_REPLY]),
-  [2410, 'them', 'That’s all from me. Any questions before we wrap up?'],
-  [2531, 'you', 'Yes, about the team roadmap. Can we cover it in the second round?'],
-  [2700, 'them', 'Of course. I’ll send the invite for the CTO round tomorrow.'],
+  [2410, 'them', af.lines.wrapUp],
+  [2531, 'you', af.lines.roadmap],
+  [2700, 'them', af.lines.invite],
 ];
 // Stamps must keep increasing, and the lines written here must sit between the lines they follow.
 LINES.forEach((l, i) => {
   if (i > 0 && l[0] <= LINES[i - 1][0]) throw new Error(`AfterCall: transcript stamp ${fmt(l[0])} does not follow ${fmt(LINES[i - 1][0])}`);
 });
 const TOPICS: [number, string][] = [
-  [0, 'Intro and trade-offs'],
-  [109, 'Working with engineering'],
-  [274, 'Dashboard speed'],
-  [480, 'Second round'],
+  [0, af.topics.intro],
+  [109, af.topics.engineering],
+  [274, af.topics.dashboard],
+  [480, af.topics.secondRound],
 ];
 const BOOKMARKS: [number, string][] = [
-  [LINES.find((l) => l[2] === HERO_QUESTION)![0], 'Toughest trade-off: the design system first'],
-  [274, 'A slow dashboard with fifty charts'],
-  [480, 'Second round with the CTO next week'],
+  [LINES.find((l) => l[2] === HERO_QUESTION)![0], af.bookmarks.tradeoff],
+  [274, af.bookmarks.dashboard],
+  [480, af.bookmarks.secondRound],
 ];
 const ACTIONS: { text: string; who: 'you' | 'them'; name: string; t: number; done?: boolean }[] = [
-  { text: 'Offer Dana Tuesday after 2 pm or Thursday morning', who: 'you', name: 'You', t: secs(E_REPLY.ts), done: true },
-  { text: 'Ask about the team roadmap in the second round', who: 'you', name: 'You', t: 2531 },
-  { text: 'Send the invite for the CTO round', who: 'them', name: 'Dana', t: 2700 },
+  { text: af.actions.offer, who: 'you', name: af.who.you, t: secs(E_REPLY.ts), done: true },
+  { text: af.actions.roadmap, who: 'you', name: af.who.you, t: 2531 },
+  { text: af.actions.invite, who: 'them', name: af.who.dana, t: 2700 },
 ];
 // Every request NexQ sent to the AI, with its answer. Titles, labels and timings of the three live answers come
 // from content.ts (the first Assist's from ANSWERS.Assist.totalMs); Summary and Actions are made up like the meeting.
@@ -105,12 +110,12 @@ const LOG: { label: string; title: string; ms: string; meta: string }[] = [
   { label: ANSWERS.Assist.label, title: HERO_QUESTION, ms: logMs(ANSWERS.Assist), meta: 'claude_cli/haiku' },
   { label: C_ANSWER.label, title: B_QUESTION, ms: logMs(C_ANSWER), meta: 'claude_cli/haiku' },
   { label: D_ANSWER.label, title: D_QUESTION, ms: logMs(D_ANSWER), meta: 'claude_cli/haiku' },
-  { label: 'Summary', title: 'Meeting summary', ms: '6240ms', meta: 'claude_cli/sonnet' },
-  { label: 'Actions', title: 'Action items', ms: '3180ms', meta: 'claude_cli/sonnet' },
+  { label: af.log.summaryLabel, title: af.log.summaryTitle, ms: '6240ms', meta: 'claude_cli/sonnet' },
+  { label: af.log.actionsLabel, title: af.log.actionsTitle, ms: '3180ms', meta: 'claude_cli/sonnet' },
 ];
 // Ask this meeting rows: label getModeLabel('MeetingAsk') = "Ask meeting" (src/lib/utils.ts:115-116), meta is the model alone
 // (AIInteractionLog.tsx:49-51 passes answer.model, no provider, no latency).
-const LOG_ASK = { label: 'Ask meeting', title: 'What did Dana say about the second round?', meta: 'sonnet' };
+const LOG_ASK = { label: af.log.askLabel, title: af.log.askTitle, meta: 'sonnet' };
 
 // A speech-shaped waveform, seeded so the build is stable. Not the release wave: that one means a version.
 const N = 120;
@@ -140,64 +145,35 @@ const startSec = START * DUR;
 const activeIdx = LINES.reduce((a, l, i) => (l[0] <= startSec ? i : a), -1);
 
 
-const FEATURES: { tab: string; title: string; text: string }[] = [
-  { tab: 'transcript', title: 'A recording that follows the transcript', text: 'Click a line to jump to that moment. Drag the waveform and the transcript scrolls with you. New recordings keep You and Them on separate tracks, and play as one mix.' },
-  { tab: 'summary', title: 'Summary', text: 'Written for you a moment after the meeting ends, once an AI provider is set up. You can also generate one yourself.' },
-  { tab: 'actions', title: 'Action items', text: 'Pulled out of the conversation with who they belong to. Tick them off.' },
-  { tab: 'bookmarks', title: 'Bookmarks and topic sections', text: 'Mark a moment yourself or let the AI suggest them. The green lines on the waveform are where the subject changed.' },
-  { tab: 'ask', title: 'Ask a past meeting', text: 'Chat with the meeting. Questions and answers are saved with it.' },
-  // src: README.md "Features" ("inspect every prompt, latency and token count"), docs/DEVELOPMENT.md L74 (every LLM request with
-  // provider, model, prompt, timing, usage and errors), src/launcher/meeting-details/AIInteractionLog.tsx (mode label,
-  // question, latency, provider/model, the response), src/lib/utils.ts getModeLabel (Summary and Actions are logged too).
-  { tab: 'ai', title: 'AI Call Log', text: 'Every prompt and the answer it got, with timing, tokens and the model behind it. Summaries and action items are logged too, not only the answers you asked for.' },
-];
+// src: README.md "Features" ("inspect every prompt, latency and token count"), docs/DEVELOPMENT.md L74 (every LLM request with
+// provider, model, prompt, timing, usage and errors), src/launcher/meeting-details/AIInteractionLog.tsx (mode label,
+// question, latency, provider/model, the response), src/lib/utils.ts getModeLabel (Summary and Actions are logged too).
+const FEATURES: { tab: string; title: string; text: string }[] = (['transcript', 'summary', 'actions', 'bookmarks', 'ask', 'ai'] as const).map((tab) => ({
+  tab,
+  ...af.features[tab],
+}));
 const TABS = [
-  { id: 'transcript', label: 'Transcript', count: LINES.length },
-  { id: 'summary', label: 'Summary' },
-  { id: 'ask', label: 'Ask' },
-  { id: 'ai', label: 'AI Log', count: LOG.length + 1 },
-  { id: 'actions', label: 'Actions', count: ACTIONS.length },
-  { id: 'bookmarks', label: 'Bookmarks', count: BOOKMARKS.length },
+  { id: 'transcript', label: af.tabs.transcript, count: LINES.length },
+  { id: 'summary', label: af.tabs.summary },
+  { id: 'ask', label: af.tabs.ask },
+  { id: 'ai', label: af.tabs.ai, count: LOG.length + 1 },
+  { id: 'actions', label: af.tabs.actions, count: ACTIONS.length },
+  { id: 'bookmarks', label: af.tabs.bookmarks, count: BOOKMARKS.length },
 ];
+const playerText = JSON.stringify({ play: af.play, pause: af.pause, positionValue: af.positionValue });
+const links = { chat: '/guides/workspace-chat-with-sources/', memory: '/guides/meeting-memory/' };
 ---
 
 <section id={SECTION.after} class="section ac-sec" aria-labelledby="after-title">
   <div class="wrap">
-    <p class="eyebrow">after 47:12</p>
-    <h2 id="after-title" class="h2 mt-3 max-w-[20ch]">Everything is still there afterwards.</h2>
-    <p class="lede">
-      The interview with Dana ends at 47:12, and the work is not over. NexQ keeps the recording, with a
-      transcript that follows it, and the notes you would otherwise write by hand.
-    </p>
-    <p class="lede">
-      Since 3.0 the meeting also has a Notes tab for the live notes you took, and its workspace remembers it. Ask across all of
-      the workspace’s meetings with <a class="link" href="guides/workspace-chat-with-sources/">workspace chat</a>, and keep
-      <a class="link" href="guides/meeting-memory/">memory</a> that links back to the moment it came from.
-    </p>
-
-    <p class="lede">
-      NexQ also names the meeting from what was said, and you can rename it. A title you type is never changed. When the
-      meeting ends it can save a copy to a folder you pick, as Markdown, SRT, WebVTT or JSON.
-    </p>
-
-    <p class="lede">
-      A recording from your phone or another app can become a meeting too: drop the file on NexQ and it gets a transcript,
-      a summary and search. Transcribe a meeting again with another engine and every version is kept, so you can compare two
-      word by word. Edit a line and the original stays beside it, with a mark on the line and a button to put it back. The
-      Stats view adds up your hours, who talked, how fast each side speaks and how many action items got done, counted on your computer.
-    </p>
-
-    <p class="lede">
-      With an AI model set up, NexQ starts writing one summary for a meeting 30 seconds after it ends, which leaves time to keep that meeting out of AI first. Very short meetings, and meetings kept out of AI, get none, and you can turn the automatic summary off.
-      With Tell speakers apart on, each voice on the other side shows as its own speaker in the Speakers tab.
-    </p>
-
-    <p class="lede">
-      A meeting you already have can get its speakers too. Press Find speakers on its Speakers tab and NexQ listens to the saved recording on your computer, then saves
-      the result as a new version, so the first transcript stays. It starts by itself after an import when Tell speakers apart is on, the voice model is downloaded and the transcript has no speakers. With Recognize people I’ve named
-      switched on, NexQ can name a speaker it has heard before, or suggest a name, such as John?, for you to confirm. Memory suggestions can start from the meeting
-      list’s right-click menu, and when an automatic run adds nothing, the Memory section says why.
-    </p>
+    <p class="eyebrow">{fill(af.eyebrow, { duration: fmt(DUR) })}</p>
+    <h2 id="after-title" class="h2 mt-3 max-w-[20ch]">{af.title}</h2>
+    <p class="lede">{fill(af.lede1, { duration: fmt(DUR) })}</p>
+    <p class="lede" set:html={rich(af.lede2, links)} />
+    <p class="lede">{af.lede3}</p>
+    <p class="lede">{af.lede4}</p>
+    <p class="lede">{af.lede5}</p>
+    <p class="lede">{af.lede6}</p>
 
     <div class="ac-grid">
       <div class="ac-main" data-reveal>
@@ -206,19 +182,20 @@ const TABS = [
           data-ac
           data-dur={DUR}
           data-rest={START}
+          data-i18n={playerText}
           role="group"
-          aria-label="Sample past meeting, Design interview with Dana, 47 minutes 12 seconds. The same made-up interview as the demo above."
+          aria-label={af.windowLabel}
         >
           <header class="ac-head">
             <svg class="ac-back" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
             <div>
-              <p class="ac-title">Design interview with Dana</p>
-              <p class="ac-meta">2h ago · 47:12 · {LINES.length} segments</p>
+              <p class="ac-title">{dict.overlay.title}</p>
+              <p class="ac-meta">{fill(af.meta, { duration: fmt(DUR), n: LINES.length })}</p>
             </div>
           </header>
 
           <div class="ac-tabs-wrap" data-ac-tabs-wrap>
-          <div class="ac-tabs" role="tablist" aria-label="Meeting views" data-ac-tabs>
+          <div class="ac-tabs" role="tablist" aria-label={af.tabsLabel} data-ac-tabs>
             {TABS.map((t, i) => (
               <button type="button" role="tab" id={`ac-tab-${t.id}`} aria-controls={`ac-panel-${t.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={t.id}>
                 {t.label}{t.count !== undefined && <span class="ac-count">{t.count}</span>}
@@ -230,14 +207,14 @@ const TABS = [
           <div class="ac-body">
             <!-- Transcript -->
             <div class="ac-panel" role="tabpanel" id="ac-panel-transcript" aria-labelledby="ac-tab-transcript" data-on data-ac-lines tabindex="-1">
-              <h4 class="ac-nojs-h">Transcript</h4>
-              <ol class="ac-lines" aria-label="Transcript lines. Up and down arrows move between them.">
+              <h4 class="ac-nojs-h">{af.tabs.transcript}</h4>
+              <ol class="ac-lines" aria-label={af.transcriptLabel}>
                 {LINES.map(([t, who, text, bm, lang], i) => (
                   <li>
-                    <button type="button" class="ac-line" data-t={t} tabindex={i === activeIdx ? 0 : -1} lang={lang} aria-current={i === activeIdx ? 'true' : undefined} aria-label={`${fmt(t)} ${who === 'you' ? 'You' : 'Dana'}: ${text}`}>
+                    <button type="button" class="ac-line" data-t={t} tabindex={i === activeIdx ? 0 : -1} lang={lang} aria-current={i === activeIdx ? 'true' : undefined} aria-label={fill(af.lineLabel, { time: fmt(t), who: who === 'you' ? af.who.you : af.who.dana, text })}>
                       <span class="ac-ts">{fmt(t)}</span>
                       {bm ? <svg class="ac-bm" viewBox="0 0 10 12" width="10" height="12" aria-hidden="true"><path d="M1.5 1h7v10L5 8.5 1.5 11z" fill="currentColor" /></svg> : <span class="ac-bm" aria-hidden="true"></span>}
-                      <span class="ac-who" data-w={who} aria-hidden="true">{who === 'you' ? 'You' : 'Dana'}</span>
+                      <span class="ac-who" data-w={who} aria-hidden="true">{who === 'you' ? af.who.you : af.who.dana}</span>
                       <span class="ac-tx" aria-hidden="true">{text}</span>
                     </button>
                   </li>
@@ -247,40 +224,40 @@ const TABS = [
 
             <!-- Summary -->
             <div class="ac-panel" role="tabpanel" id="ac-panel-summary" aria-labelledby="ac-tab-summary" tabindex="-1">
-              <h4 class="ac-nojs-h">Summary</h4>
+              <h4 class="ac-nojs-h">{af.tabs.summary}</h4>
               <div class="ac-prose">
-                <p>Design interview with Dana, who leads hiring for the design team. You talked through the toughest trade-off on your last project, how you work with engineering and how to make a slow dashboard feel fast. Dana asked for a second round with the CTO next week.</p>
-                <p class="ac-prose__h">Key points</p>
+                <p>{af.summary.p1}</p>
+                <p class="ac-prose__h">{af.summary.keyPoints}</p>
                 <ul>
-                  <li>Toughest trade-off: the design system came before the redesign. Two weeks slower, then days per screen.</li>
-                  <li>You pair with engineers from day one.</li>
-                  <li>A slow dashboard: show something useful first, then stream the charts.</li>
-                  <li>Second round with the CTO next week: Tuesday after 2 pm or Thursday morning.</li>
-                  <li>Your roadmap questions wait for that round.</li>
+                  <li>{af.summary.k1}</li>
+                  <li>{af.summary.k2}</li>
+                  <li>{af.summary.k3}</li>
+                  <li>{af.summary.k4}</li>
+                  <li>{af.summary.k5}</li>
                 </ul>
               </div>
             </div>
 
             <!-- Ask -->
             <div class="ac-panel" role="tabpanel" id="ac-panel-ask" aria-labelledby="ac-tab-ask" tabindex="-1">
-              <h4 class="ac-nojs-h">Ask</h4>
+              <h4 class="ac-nojs-h">{af.tabs.ask}</h4>
               <div class="ac-chat">
-                <p class="ac-q">What did Dana say about the second round?</p>
+                <p class="ac-q">{af.ask.question}</p>
                 <div class="ac-prose">
-                  <p>She asked whether you can do a second round with the CTO next week.</p>
+                  <p>{af.ask.answer}</p>
                   <ul>
-                    <li>You offered Tuesday after 2 pm or Thursday morning.</li>
-                    <li>She will send the invite for the CTO round tomorrow.</li>
-                    <li>You asked to cover the team roadmap in that round.</li>
+                    <li>{af.ask.a1}</li>
+                    <li>{af.ask.a2}</li>
+                    <li>{af.ask.a3}</li>
                   </ul>
                 </div>
-                <p class="ac-ask" aria-hidden="true">Ask about this meeting…</p>
+                <p class="ac-ask" aria-hidden="true">{af.ask.placeholder}</p>
               </div>
             </div>
 
             <!-- AI Log -->
             <div class="ac-panel" role="tabpanel" id="ac-panel-ai" aria-labelledby="ac-tab-ai" tabindex="-1">
-              <h4 class="ac-nojs-h">AI Log</h4>
+              <h4 class="ac-nojs-h">{af.tabs.ai}</h4>
               <ul class="ac-log">
                 {LOG.map((l) => (
                   <li>
@@ -290,7 +267,7 @@ const TABS = [
                   </li>
                 ))}
               </ul>
-              <p class="ac-log__g">Ask this meeting</p>
+              <p class="ac-log__g">{af.log.askGroup}</p>
               <ul class="ac-log">
                 <li>
                   <span class="ac-pill">{LOG_ASK.label}</span>
@@ -302,14 +279,14 @@ const TABS = [
 
             <!-- Actions -->
             <div class="ac-panel" role="tabpanel" id="ac-panel-actions" aria-labelledby="ac-tab-actions" tabindex="-1">
-              <h4 class="ac-nojs-h">Actions</h4>
+              <h4 class="ac-nojs-h">{af.tabs.actions}</h4>
               <ul class="ac-acts">
                 {ACTIONS.map((a) => (
                   <li data-done={a.done ? '' : undefined}>
                     <span class="ac-check" aria-hidden="true">{a.done && <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6.5l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>}</span>
-                    <span class="ac-acts__t">{a.text}{a.done && <span class="sr-only"> (done)</span>}</span>
+                    <span class="ac-acts__t">{a.text}{a.done && <span class="sr-only"> {af.actions.done}</span>}</span>
                     <span class="ac-who" data-w={a.who}>{a.name}</span>
-                    <button type="button" class="ac-ts ac-ts--btn" data-seek={a.t} aria-label={`Jump to ${fmt(a.t)}`}>{fmt(a.t)}</button>
+                    <button type="button" class="ac-ts ac-ts--btn" data-seek={a.t} aria-label={fill(af.actions.jump, { time: fmt(a.t) })}>{fmt(a.t)}</button>
                   </li>
                 ))}
               </ul>
@@ -317,7 +294,7 @@ const TABS = [
 
             <!-- Bookmarks -->
             <div class="ac-panel" role="tabpanel" id="ac-panel-bookmarks" aria-labelledby="ac-tab-bookmarks" tabindex="-1">
-              <h4 class="ac-nojs-h">Bookmarks</h4>
+              <h4 class="ac-nojs-h">{af.tabs.bookmarks}</h4>
               <ul class="ac-bms">
                 {BOOKMARKS.map(([t, note]) => (
                   <li>
@@ -334,7 +311,7 @@ const TABS = [
 
           <!-- Player bar: the app's AudioPlayer. -->
           <div class="ac-player">
-            <button type="button" class="ac-play" data-ac-play aria-label="Play">
+            <button type="button" class="ac-play" data-ac-play aria-label={af.play}>
               <svg class="ac-play__i ac-play__i--play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor" /></svg>
               <svg class="ac-play__i ac-play__i--pause" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.5h2v9H3zm4 0h2v9H7z" fill="currentColor" /></svg>
             </button>
@@ -345,11 +322,11 @@ const TABS = [
               role="slider"
               style={`--progress:${START}`}
               tabindex="0"
-              aria-label="Playback position"
+              aria-label={af.position}
               aria-valuemin="0"
               aria-valuemax={DUR}
               aria-valuenow={Math.floor(startSec)}
-              aria-valuetext={`${fmt(Math.floor(startSec))} of ${fmt(DUR)}`}
+              aria-valuetext={fill(af.positionValue, { now: fmt(Math.floor(startSec)), total: fmt(DUR) })}
             >
               <svg class="ac-wave__rest" viewBox={`0 0 ${N * SLOT} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d={bars}></path></svg>
               <svg class="ac-wave__done" viewBox={`0 0 ${N * SLOT} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d={bars}></path></svg>
@@ -360,10 +337,7 @@ const TABS = [
             <span class="ac-dur" aria-hidden="true">{fmt(DUR)}</span>
           </div>
         </div>
-        <p class="ac-cap">
-          The same made-up interview as the demo above. There is no sound here: the playhead runs fast so you can watch the transcript follow it.
-          Green lines mark topic changes, amber dots mark bookmarks.
-        </p>
+        <p class="ac-cap">{af.caption}</p>
       </div>
 
       <ol class="ac-feats" data-reveal>

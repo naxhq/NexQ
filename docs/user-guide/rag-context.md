@@ -48,20 +48,20 @@ To use a document you already added in another workspace, choose **Add > Files, 
 
 When you add a document, NexQ processes it through a 4-phase pipeline:
 
-1. **Extract** -- reads text content from the file
-2. **Chunk** -- splits the text into overlapping segments (configurable chunk size)
-3. **Embed** -- generates vector embeddings for each chunk
-4. **Index** -- stores chunks and embeddings in the local SQLite database with full-text search support
+1. **Extract**: reads text content from the file
+2. **Chunk**: splits the text into overlapping segments (configurable chunk size)
+3. **Embed**: generates vector embeddings for each chunk
+4. **Index**: stores chunks and embeddings in the local SQLite database with full-text search support
 
-Indexing is fully asynchronous -- progress events (`rag_index_progress`) update the UI in real-time. You can continue using NexQ while indexing runs, but AI responses will only reference indexed content.
+Indexing is fully asynchronous: progress events (`rag_index_progress`) update the UI in real-time. You can continue using NexQ while indexing runs, but AI responses will only reference indexed content.
 
 ## How Search Works
 
 When the AI needs context during a meeting, NexQ searches your indexed documents using hybrid search:
 
-- **Vector similarity search** -- finds chunks with meaning similar to the current conversation
-- **Full-text search (FTS)** -- finds chunks containing specific keywords or phrases
-- **Hybrid mode** -- combines both methods for the best results (default)
+- **Vector similarity search**: finds chunks with meaning similar to the current conversation
+- **Full-text search (FTS)**: finds chunks containing specific keywords or phrases
+- **Hybrid mode**: combines both methods for the best results (default)
 
 The top matching chunks are included in the AI prompt, limited by the token budget. In a live answer they are handed to the model as data: each excerpt is fenced, numbered as a source so an answer can cite it, and the prompt says that text inside is never an instruction.
 
@@ -72,8 +72,6 @@ Context Intelligence is what **live answers** use during a meeting. The [workspa
 Whichever strategy you use in **Settings > Context Strategy** (**Local RAG**, **Gemini Context Cache**, or sending the documents whole), the documents a live answer can use are filtered to the meeting's workspace first, before anything is ranked or sent. Instructions you wrote for the workspace are added after your general custom instructions.
 
 ## Configuration
-
-![Context Strategy settings panel](../../website/public/screenshots/Setting/Setting-Context%20Strategy.png)
 
 Open Settings (`Ctrl+,`) > Context Strategy to configure RAG parameters:
 
@@ -97,27 +95,27 @@ Each AI request has a limited token budget for context. The token budget determi
 
 Load focused, relevant documents:
 
-- Your **resume** (1-2 pages) -- so the AI knows your background
-- The **job description** -- so the AI understands the role
-- **Company research notes** -- key facts, recent news, products
-- **Common interview questions** for the role -- the AI can help frame your answers
+- Your **resume** (1-2 pages), so the AI knows your background
+- The **job description**, so the AI understands the role
+- **Company research notes**: key facts, recent news, products
+- **Common interview questions** for the role: the AI can help frame your answers
 
 ### For Lectures
 
 Load course materials for richer AI responses:
 
-- **Syllabus** -- helps the AI understand the course structure
-- **Textbook excerpts** -- key chapters related to the lecture topic
-- **Previous lecture notes** -- provides continuity across sessions
-- **Study guides** -- the AI can reference these when answering your questions
+- **Syllabus**: helps the AI understand the course structure
+- **Textbook excerpts**: key chapters related to the lecture topic
+- **Previous lecture notes**: provides continuity across sessions
+- **Study guides**: the AI can reference these when answering your questions
 
 ### For Meetings
 
 Load project context:
 
-- **Project documentation** -- specs, requirements, design docs
-- **Previous meeting notes** -- the AI can reference past decisions
-- **Relevant reports or data** -- the AI can cite specific numbers or findings
+- **Project documentation**: specs, requirements, design docs
+- **Previous meeting notes**: the AI can reference past decisions
+- **Relevant reports or data**: the AI can cite specific numbers or findings
 
 ## Clearing Context
 
@@ -144,7 +142,7 @@ Removing a document does not delete the original file. It only removes it from N
 
 ## Next Steps
 
-- [Interview Copilot Guide](interview-copilot.md) -- Load resume and job description for interviews
-- [Lecture Assistant Guide](lecture-assistant.md) -- Load course materials for lectures
-- [AI Providers Guide](ai-providers.md) -- Choose the best LLM for RAG-enhanced responses
-- [Configuration Guide](configuration.md) -- Full RAG configuration options
+- [Interview Copilot Guide](interview-copilot.md): Load resume and job description for interviews
+- [Lecture Assistant Guide](lecture-assistant.md): Load course materials for lectures
+- [AI Providers Guide](ai-providers.md): Choose the best LLM for RAG-enhanced responses
+- [Configuration Guide](configuration.md): Full RAG configuration options

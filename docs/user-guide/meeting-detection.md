@@ -66,7 +66,7 @@ The prompt fills in the call's title when the app shows one:
 | GoTo, RingCentral, Whereby, Jitsi | In a browser, what is left of the tab's title after the app's name. Their desktop apps show no title. |
 | Slack, Discord, WhatsApp, Element, Gather | None. A call there is named after a person or a room, so NexQ uses the app's name. |
 
-Click the name in the prompt to type your own. NexQ puts it in front of the usual name, for example `Weekly sync — Meeting 2026-10-23 15:02`. With no title, the app's name is used: `Zoom — Meeting 2026-10-23 15:02`.
+Click the name in the prompt to type your own. NexQ puts it in front of the usual name and joins the two with a dash. If you type `Weekly sync`, the meeting is named `Weekly sync`, a dash, then `Meeting 2026-10-23 15:02`. With no title, the app's name comes first instead, for example `Zoom`, a dash, then `Meeting 2026-10-23 15:02`.
 
 The chevron next to **Start NexQ** picks the meeting type (Team Meeting, Interview, Lecture…) for this call, and the workspace button picks the workspace.
 

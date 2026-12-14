@@ -19,96 +19,9 @@
  * border-border, text-you ...) or the classes in the "Components" layer.
  */
 
-/* ─── Fonts (self-hosted, Latin subset) ───
- * Files come from @fontsource-variable. Layout.astro preloads the Schibsted file.
- * The "Fallback" faces are local system fonts stretched to the same metrics, so the
- * swap to the web font does not move the layout (size-adjust + ascent/descent override).
- */
-@font-face {
-  font-family: 'Schibsted Grotesk';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-@font-face {
-  font-family: 'Martian Mono';
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url('../../node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-/* Arial, scaled to Schibsted Grotesk's average glyph width. */
-@font-face {
-  font-family: 'Schibsted Grotesk Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
-  size-adjust: 104.49%;
-  ascent-override: 93.46%;
-  descent-override: 24.67%;
-  line-gap-override: 0%;
-}
-/* Courier New, scaled to Martian Mono's width. */
-@font-face {
-  font-family: 'Martian Mono Fallback';
-  src: local('Courier New'), local('Courier');
-  size-adjust: 116.67%;
-  ascent-override: 85.71%;
-  descent-override: 17.14%;
-  line-gap-override: 0%;
-}
+/* Fonts, palette tokens and the contrast preference live in tokens.css, shared with the docs (docs.css). */
+@import './tokens.css';
 
-/* ─── Tokens ───
- * Raw HSL triplets, the same names and values as the app's `.dark` theme.
- * Use them as hsl(var(--background)) or hsl(var(--border) / 0.2).
- */
-:root {
-  color-scheme: dark;
-
-  /* App palette (src/index.css .dark) */
-  --background: 222 47% 6%;
-  --foreground: 210 20% 96%;
-  --card: 222 40% 8%;
-  --card-foreground: 210 20% 96%;
-  --secondary: 220 26% 14%;
-  --muted: 220 20% 16%;
-  --muted-foreground: 215 14% 64%;
-  --border: 220 20% 18%;
-  --primary: 217 91% 60%;
-  --primary-foreground: 0 0% 100%;
-  /* Fill for the one blue button. #2563eb: white text on it passes AA (5.2:1); the app's
-     60% blue with white text does not (3.7:1). Hover uses the app's --primary. */
-  --primary-btn: 221 83% 53%;
-  --info: 199 89% 53%;
-  --highlight: 48 96% 60%;
-  --success: 160 84% 45%;
-  --warning: 38 92% 55%;
-  --destructive: 0 72% 51%;
-
-  /* Site semantics (what the colours mean in the overlay mock) */
-  --you: #22c55e;
-  --them: #f97316;
-  --translation: #fbbf24;
-  --rec: #ef4444;
-
-  /* Spring, critically damped: quick start, no overshoot, never bounce. */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --nav-h: 4rem;
-
-  /* Release wave (see Wave.astro) */
-  --wave-rest: hsl(var(--muted-foreground) / 0.35);
-  --wave-played: hsl(var(--primary));
-}
-
-/* People who ask for more contrast get lighter secondary text and stronger borders. */
-@media (prefers-contrast: more) {
-  :root {
-    --muted-foreground: 215 20% 82%;
-    --border: 220 20% 40%;
-    --wave-rest: hsl(var(--muted-foreground) / 0.6);
-  }
-}
 
 /* ─── Tailwind theme ─── */
 @theme inline {
@@ -206,6 +119,16 @@
   p {
     text-wrap: pretty;
   }
+  /* Japanese and Chinese: no `pretty` (it re-lays out the last lines of every paragraph, the single most expensive part
+     of a long CJK page), and Japanese headlines break between phrases, not inside a katakana word (browsers without
+     word-break: auto-phrase keep breaking anywhere, as before). */
+  :lang(ja) p,
+  :lang(zh-CN) p {
+    text-wrap: wrap;
+  }
+  :lang(ja) :is(h1, h2, h3) {
+    word-break: auto-phrase;
+  }
   kbd, code {
     font-family: var(--font-mono);
   }
@@ -221,6 +144,7 @@
   .section {
     @apply py-20 sm:py-28;
   }
+
 
   /*
    * Type scale. Display sizes use Schibsted Grotesk 800/900 with tight tracking.
@@ -504,5 +428,58 @@
   }
   .nx-wave__rest {
     opacity: 0.4;
+  }
+}
+
+/* ─── Languages the Latin-only web fonts do not cover ───
+ * Schibsted Grotesk has Latin only, so Russian, Japanese and Chinese use the system's own fonts for the text.
+ * Code and key caps stay in the monospace stack. CJK has no spaces to tighten and needs more line height, so
+ * the tight headline tracking and line heights are reset there (the docs do the same in docs.css).
+ */
+html:lang(ru) {
+  --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+html:lang(ja) {
+  --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans JP', system-ui, sans-serif;
+}
+html:lang(zh-CN) {
+  --font-sans: 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif;
+}
+/* Russian words are long, so the headline tracking is looser than the Latin one. */
+html:lang(ru) :is(.display, .h2, .h3) {
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+/* Its longest words ("подготовленным") do not fit a phone at the Latin size. */
+html:lang(ru) .display {
+  font-size: clamp(2rem, 6.5vw + 0.5rem, 5.5rem);
+}
+html:lang(ja) *,
+html:lang(zh-CN) * {
+  letter-spacing: 0 !important;
+}
+html:lang(ja) body,
+html:lang(zh-CN) body {
+  line-height: 1.8;
+}
+html:lang(ja) .display,
+html:lang(zh-CN) .display {
+  line-height: 1.12;
+}
+html:lang(ja) .h2,
+html:lang(zh-CN) .h2 {
+  line-height: 1.2;
+}
+html:lang(ja) .h3,
+html:lang(zh-CN) .h3 {
+  line-height: 1.3;
+}
+/* The Chinese headline is two lines of nine characters or fewer. On a phone the Latin size would let the second line
+   spill one or two characters ("答。") onto a third, and `text-wrap: balance` does not rebalance across the forced
+   break, so the size is the one at which the longest line (9 characters) fits the column: 35px at 360px, 32px at 320px,
+   never below the section headlines (2rem). */
+@media (max-width: 29.9375rem) {
+  html:lang(zh-CN) .display {
+    font-size: min(2.4rem, calc((100vw - 2.5rem) / 9));
   }
 }

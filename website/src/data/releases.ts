@@ -9,10 +9,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseChangelog, formatReleaseDate } from '../../../src/lib/releaseNotes.mjs';
 import { releaseWave } from '../../../src/lib/releaseWave.mjs';
-import { RELEASE_ONELINERS } from './site';
+import { en } from '../i18n/en';
+import type { Dict } from '../i18n/types';
+
+const RELEASE_ONELINERS: Record<string, string> = en.releases.oneLiners;
 
 export interface ReleaseEntry {
-  /** Full version, e.g. "2.41.0". Also the key into RELEASE_ONELINERS. */
+  /** Full version, e.g. "2.41.0". Also the key into the dictionary's releases.oneLiners. */
   version: string;
   /** ISO date, e.g. "2026-11-20", or null if the changelog has none. */
   date: string | null;
@@ -20,8 +23,35 @@ export interface ReleaseEntry {
   dateLabel: string | null;
   /** The feature lines for this release, cleaned for readers (no scope, links or hashes). */
   items: string[];
-  /** Hand-written one-liner from RELEASE_ONELINERS, if there is one. */
+  /** The English hand-written one-liner (releases.oneLiners in i18n/en.ts), if there is one. Use oneLinerOf() for the page's language. */
   oneLiner?: string;
+}
+
+/**
+ * Text from CHANGELOG.md that the timeline shows must never carry an em dash: the site writes none, and the
+ * build checks the finished pages for them, so a changelog line written elsewhere must not break a deploy.
+ * The first dash becomes a colon (it usually introduces an explanation), later ones, or one that follows a colon, a comma.
+ *
+ *   plainChangelogText('Fast — and quiet')       === 'Fast: and quiet'
+ *   plainChangelogText('Note: a — b — c')        === 'Note: a, b, c'
+ *   plainChangelogText('Done —')                 === 'Done'
+ */
+export function plainChangelogText(text: string): string {
+  if (!text.includes('\u2014')) return text;
+  let colonUsed = text.slice(0, text.indexOf('\u2014')).includes(':');
+  const out = text.replace(/\s*\u2014\s*/g, () => {
+    const sep = colonUsed ? ', ' : ': ';
+    colonUsed = true;
+    return sep;
+  });
+  return out.replace(/[:,]\s*$/, '');
+}
+for (const [input, want] of [
+  ['Fast \u2014 and quiet', 'Fast: and quiet'],
+  ['Note: a \u2014 b \u2014 c', 'Note: a, b, c'],
+  ['Done \u2014', 'Done'],
+] as const) {
+  if (plainChangelogText(input) !== want) throw new Error(`releases.ts: plainChangelogText(${JSON.stringify(input)}) gave ${JSON.stringify(plainChangelogText(input))}`);
 }
 
 /** Oldest version the timeline shows. */
@@ -71,7 +101,7 @@ function loadReleases(): ReleaseEntry[] {
       version: release.version,
       date: release.date,
       dateLabel: formatReleaseDate(release.date),
-      items,
+      items: items.map(plainChangelogText),
       oneLiner: RELEASE_ONELINERS[release.version],
     });
   }
@@ -101,7 +131,7 @@ for (const key of Object.keys(RELEASE_ONELINERS)) {
   // A one-liner for the next release can be written before it ships: it stays unused until CHANGELOG.md has that version.
   if (isNewer(key)) continue;
   if (!RELEASES.some((r) => r.version === key)) {
-    throw new Error(`releases.ts: RELEASE_ONELINERS has "${key}" but CHANGELOG.md has no such release with new features. Fix or remove it in data/site.ts.`);
+    throw new Error(`releases.ts: releases.oneLiners has "${key}" but CHANGELOG.md has no such release with new features. Fix or remove it in releases.oneLiners (i18n/en.ts).`);
   }
 }
 if (minor(RELEASES[0].version) !== minor(CURRENT_VERSION)) {
@@ -116,4 +146,38 @@ if (minor(RELEASES[0].version) !== minor(CURRENT_VERSION)) {
  */
 export function waveFor(version: string, count = 72): number[] {
   return releaseWave(version, count);
+}
+
+/**
+ * The release's one-liner in the page's language (`t` is the page dictionary, see i18n()). A version a language has not
+ * translated falls back to the English line; a release with no one-liner at all returns undefined (the timeline then
+ * leads with its first changelog line).
+ */
+export function oneLinerOf(release: Pick<ReleaseEntry, 'version'>, t: Dict): string | undefined {
+  return t.releases.oneLiners[release.version] ?? RELEASE_ONELINERS[release.version];
+}
+
+/**
+ * True when a page in another language shows this release's text in English: the one-liner is not translated (so
+ * oneLinerOf() falls back to the English line, or the page leads with the English changelog line). The changelog
+ * lines under a release are always English. The page marks such text lang="en".
+ */
+export function oneLinerIsEnglish(release: Pick<ReleaseEntry, 'version'>, t: Dict, lang: string): boolean {
+  return lang !== 'en' && !(release.version in t.releases.oneLiners);
+}
+
+/**
+ * A release date in the page's language: "Nov 20, 2026" in English, "11月20日" short in Japanese.
+ * `iso` is the changelog's "2026-11-20"; `short` leaves the year out.
+ */
+export function releaseDateIn(iso: string | null, lang: string, short = false): string | null {
+  if (!iso) return null;
+  const [year, month, day] = iso.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  return new Intl.DateTimeFormat(lang, {
+    month: 'short',
+    day: 'numeric',
+    ...(short ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)));
 }

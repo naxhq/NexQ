@@ -2,12 +2,15 @@
 // The answer panel before any answer: src/overlay/AIResponsePanel.tsx empty state. On a touch screen
 // (hover: none, see overlay.css) the key hint reads as a tap hint instead.
 import OvIcon from './OvIcon.astro';
-import { OV } from './content';
+import { buildContent } from './content';
+import { i18n } from '../../i18n';
 interface Props {
   class?: string;
   'data-for'?: string;
 }
 const { class: cls = '', 'data-for': dataFor } = Astro.props;
+const { t: dict, lang } = i18n(Astro.url);
+const { OV } = buildContent(dict.overlay, lang);
 ---
 
 <div class:list={['ov-empty', cls]} data-for={dataFor}>

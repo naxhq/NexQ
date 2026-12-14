@@ -10,8 +10,12 @@
  */
 import Icon from './Icon.astro';
 import Wave from './Wave.astro';
-import { RELEASES, CURRENT_VERSION } from '../data/releases';
+import { RELEASES, CURRENT_VERSION, oneLinerOf, oneLinerIsEnglish, releaseDateIn } from '../data/releases';
 import { CHANGELOG, SECTION } from '../data/site';
+import { i18n } from '../i18n';
+
+const { t, fmt, lang } = i18n(Astro.url);
+const L = t.releases;
 
 const MAX_ITEMS = 4;
 /** On phones the list shows this many releases until the visitor asks for all of them. */
@@ -26,6 +30,8 @@ interface Entry {
   shortDate: string | null;
   dateLabel: string | null;
   headline: string;
+  /** The headline is English text on a page in another language. */
+  headlineEn: boolean;
   items: string[];
   more: number;
 }
@@ -34,17 +40,19 @@ const entries: Entry[] = RELEASES.map((r, i) => {
   // The current release may be a patch (2.41.2) of the newest feature release (2.41.0).
   // Its wave is the one the installer shows today, so it takes the CURRENT_VERSION seed.
   const patch = i === 0 && r.version !== CURRENT_VERSION;
-  const headline = r.oneLiner ?? r.items[0];
+  const oneLiner = oneLinerOf(r, t);
+  const headline = oneLiner ?? r.items[0];
   // A release without a hand-written one-liner leads with its first line, so don't repeat it.
   // A one-liner that already covers a release's single item (2.41.0) would be repeated by the list, so the list stays hidden.
-  const rest = r.oneLiner ? (r.items.length > 1 ? r.items : []) : r.items.slice(1);
+  const rest = oneLiner ? (r.items.length > 1 ? r.items : []) : r.items.slice(1);
   return {
     version: patch ? CURRENT_VERSION : r.version,
     notesFrom: patch ? r.version : undefined,
     current: i === 0,
-    shortDate: r.dateLabel ? r.dateLabel.split(',')[0] : null,
-    dateLabel: r.dateLabel,
+    shortDate: releaseDateIn(r.date, lang, true),
+    dateLabel: releaseDateIn(r.date, lang),
     headline,
+    headlineEn: oneLiner ? oneLinerIsEnglish(r, t, lang) : lang !== 'en',
     items: rest.slice(0, MAX_ITEMS),
     more: Math.max(0, rest.length - MAX_ITEMS),
   };
@@ -55,35 +63,35 @@ const entries: Entry[] = RELEASES.map((r, i) => {
   <div class="wrap">
     <div class="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
       <div class="lg:col-span-7">
-        <h2 id="releases-title" class="h2">Every release has its own voice.</h2>
-        <p class="lede">
-          NexQ draws a waveform from each version number. The installer and the update dialog show the same one, so you
-          can tell a release by its shape.
-        </p>
+        <h2 id="releases-title" class="h2">{L.title}</h2>
+        <p class="lede">{L.lede}</p>
       </div>
       <!-- src: CLAUDE.md "Updater" (silent background download, what's-new dialog, install on quit, never mid-meeting); CHANGELOG.md 2.35.0 "show what's new before installing" -->
-      <p class="text-[0.9375rem] leading-relaxed text-muted-foreground lg:col-span-5 lg:pb-1">
-        Updates download quietly in the background. NexQ shows what is new before you install, installs when you quit, and
-        never in the middle of a meeting.
-      </p>
+      <p class="text-[0.9375rem] leading-relaxed text-muted-foreground lg:col-span-5 lg:pb-1">{L.updates}</p>
     </div>
 
-    <div class="rel mt-12" data-rel>
+    <div
+      class="rel mt-12"
+      data-rel
+      data-show-all={fmt(L.showAll, { n: '{n}' })}
+      data-show-fewer={L.showFewer}
+      data-wave-label={fmt(L.waveLabel, { version: '{version}' })}
+    >
       <div class="rel-bar">
-        <p class="rel-count" id="rel-count">{entries.length} releases, newest first</p>
+        <p class="rel-count" id="rel-count">{fmt(L.count, { n: entries.length })}</p>
         <div class="rel-step" data-rel-step>
           <!-- Left and right arrows on the horizontal strip, up and down on the phone list (global CSS rotates them). -->
-          <button type="button" class="rel-step__btn" data-rel-prev aria-label="Newer release">
+          <button type="button" class="rel-step__btn" data-rel-prev aria-label={L.newer}>
             <Icon name="arrow-right" class="rel-step__i rel-step__i--prev h-4 w-4" />
           </button>
-          <button type="button" class="rel-step__btn" data-rel-next aria-label="Older release">
+          <button type="button" class="rel-step__btn" data-rel-next aria-label={L.older}>
             <Icon name="arrow-right" class="rel-step__i rel-step__i--next h-4 w-4" />
           </button>
         </div>
       </div>
 
       <div class="rel-strip-wrap" data-end="false">
-        <div class="rel-strip" id="rel-strip" role="tablist" aria-label="NexQ releases" aria-orientation="horizontal" aria-describedby="rel-count" data-collapsed="true">
+        <div class="rel-strip" id="rel-strip" role="tablist" aria-label={L.tablist} aria-orientation="horizontal" aria-describedby="rel-count" data-collapsed="true">
           {entries.map((e, i) => (
             <button
               type="button"
@@ -97,7 +105,7 @@ const entries: Entry[] = RELEASES.map((r, i) => {
               data-edge={i === PHONE_VISIBLE - 1 ? '' : undefined}
             >
               <span class="rel-tab__v">v{e.version}</span>
-              <span class="rel-tab__d">{e.current ? 'Current' : e.shortDate}</span>
+              <span class="rel-tab__d">{e.current ? L.current : e.shortDate}</span>
               <span class="rel-tab__w" aria-hidden="true">
                 <Wave version={e.version} size="sm" label="" />
               </span>
@@ -106,7 +114,7 @@ const entries: Entry[] = RELEASES.map((r, i) => {
         </div>
         {entries.length > PHONE_VISIBLE && (
           <button type="button" class="rel-all" data-rel-all aria-expanded="false" aria-controls="rel-strip">
-            <span data-rel-all-label>Show all {entries.length} releases</span>
+            <span data-rel-all-label>{fmt(L.showAll, { n: entries.length })}</span>
           </button>
         )}
       </div>
@@ -116,10 +124,10 @@ const entries: Entry[] = RELEASES.map((r, i) => {
           <div class="rel-panel" id={`rel-panel-${i}`} data-rel-panel aria-labelledby={`rel-tab-${i}`}>
             <div class="rel-meta">
               <h3 class="rel-meta__v">v{e.version}</h3>
-              {e.current && <span class="tag rel-meta__now">Current</span>}
+              {e.current && <span class="tag rel-meta__now">{L.current}</span>}
               {e.dateLabel && (
                 <span class="rel-meta__d">
-                  {e.notesFrom ? `New in v${e.notesFrom}, ` : ''}{e.dateLabel}
+                  {e.notesFrom ? fmt(L.newIn, { version: e.notesFrom, date: e.dateLabel }) : e.dateLabel}
                 </span>
               )}
             </div>
@@ -129,16 +137,16 @@ const entries: Entry[] = RELEASES.map((r, i) => {
             </div>
 
             <div class="rel-body">
-              <p class="rel-headline">{e.headline}</p>
+              <p class="rel-headline" lang={e.headlineEn ? 'en' : undefined}>{e.headline}</p>
               <div class="rel-notes">
                 {e.items.length > 0 && (
-                  <ul class="rel-items">
+                  <ul class="rel-items" lang={lang !== 'en' ? 'en' : undefined}>
                     {e.items.map((it) => <li>{it}</li>)}
                   </ul>
                 )}
                 <p class="rel-link">
-                  {e.more > 0 && <span class="text-muted-foreground">and {e.more} more. </span>}
-                  <a href={CHANGELOG} class="link">Full changelog</a>
+                  {e.more > 0 && <span class="text-muted-foreground">{fmt(L.more, { n: e.more })} </span>}
+                  <a href={CHANGELOG} class="link">{L.fullChangelog}</a>
                 </p>
               </div>
             </div>

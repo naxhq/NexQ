@@ -25,67 +25,91 @@ import StealthPanes from './overlay/StealthPanes.astro';
 import Slide from './overlay/Slide.astro';
 import OvIcon from './overlay/OvIcon.astro';
 import Keys from './overlay/Keys.astro';
-import { planHero, mmss, TIMES, T0, HERO_SECONDS } from './overlay/content';
+import { buildContent, planHero, mmss, TIMES, T0, HERO_SECONDS } from './overlay/content';
+import { i18n } from '../i18n';
 import './overlay/stage.css';
 import { SECTION, REPO, RELEASES_LATEST, RELEASES_URL, COUNTS, HOTKEYS, AUTO_DETECT_ENGINES } from '../data/site';
-import { CURRENT_VERSION, RELEASES, waveFor } from '../data/releases';
+import { CURRENT_VERSION, RELEASES, waveFor, oneLinerOf, oneLinerIsEnglish } from '../data/releases';
 import { STARS_LABEL } from '../data/github';
 
+const { t: dict, lang, fmt, rich, list } = i18n(Astro.url);
+const { hero, call, common } = dict;
+const o = dict.overlay;
+const content = buildContent(o, lang);
+/** rich() with the page's <kbd> look. */
+const rk = (str: string, vars: Record<string, string | number>) => rich(str, vars).replaceAll('<kbd>', '<kbd class="kbd">');
+/** A text with a {keys} spot: the text before it and the text after it, around the <Keys> component. */
+const around = (str: string): [string, string] => {
+  const [pre, post] = str.split('{keys}');
+  return [rich(pre), rich(post)];
+};
+
 // The hero conversation is laid onto the phrases of this release's wave (see planHero).
-const plan = planHero(waveFor(CURRENT_VERSION));
+const plan = planHero(waveFor(CURRENT_VERSION), content.HERO_TEXT, lang);
 
 // The pill announces the newest release, by its one-liner (or its first item): "v2.41 · Your notes and tools, in the answer".
 const latest = RELEASES[0];
 const latestTag = `v${latest.version.split('.').slice(0, 2).join('.')}`;
-const latestText = (latest.oneLiner ?? latest.items[0] ?? '').replace(/\.$/, '');
+const latestText = (oneLinerOf(latest, dict) ?? latest.items[0] ?? '').replace(/\.$/, '');
+// Not translated into this page's language: the pill shows English text and says so.
+const latestEn = lang !== 'en' && (oneLinerOf(latest, dict) ? oneLinerIsEnglish(latest, dict, lang) : true);
 
 // Beat facts that data/site.ts owns, so a change there reaches the page.
 // Beat a: a few of the engines that detect the language (all of them are in the Your AI section and the docs).
 const detectNames = ['Deepgram Nova-3', 'Cartesia', 'Parakeet v3', 'Groq'];
 for (const n of detectNames) if (!AUTO_DETECT_ENGINES.includes(n)) throw new Error(`Hero: "${n}" is not in AUTO_DETECT_ENGINES (data/site.ts)`);
-const detectList = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(detectNames);
+const detectList = list(detectNames);
 // Beat c: the in-overlay keys. Space is Assist and 1 to 5 are the other actions, in the order of the overlay buttons.
 const appKeys = HOTKEYS.filter((h) => h.scope === 'app');
 const numbered = appKeys.filter((h) => /^[0-9]$/.test(h.keys[0]));
-const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunction' }).format(numbered.map((h) => h.action));
+const numberedNames = list(numbered.map((h) => dict.hotkeys[h.id].action), 'disjunction');
+// What the script says and shows as the demo moves (no English lives in callDemo.ts).
+const demoText = {
+  phases: o.phases,
+  seconds: o.seconds,
+  live: hero.live,
+  stealthOn: call.e.statusOn,
+  stealthOff: call.e.statusOff,
+};
+const [c1Pre, c1Post] = around(call.c.fact1);
+const [c3Pre, c3Post] = around(call.c.fact3);
+const [e1Pre, e1Post] = around(call.e.fact1);
 ---
 
-<div class="wrap nx-stage" data-stage data-beat="h" data-stealth="on">
+<div class="wrap nx-stage" data-stage data-beat="h" data-stealth="on" data-i18n={JSON.stringify(demoText)}>
   <section id={SECTION.hero} class="nx-hero" aria-labelledby="hero-title">
     <p class="eyebrow">{mmss(0)}</p>
     {latestText && (
       <a href="#knows" class="nx-pill">
         <span class="nx-pill__v">{latestTag}</span><span aria-hidden="true">·</span>
-        <span>{latestText}</span>
+        <span lang={latestEn ? 'en' : undefined}>{latestText}</span>
       </a>
     )}
-    <h1 id="hero-title" class="display">Hears both sides.<br />Answers from your notes.</h1>
-    <p class="nx-sub">
-      An open-source meeting assistant for your computer. It transcribes both sides of a call live, and one key answers the question that was just asked. Each client, class or project gets a workspace for its meetings, files and notes. No bot joins. Use local models, any API, or your Claude or ChatGPT plan.
-    </p>
+    <h1 id="hero-title" class="display" set:html={rich(hero.title)} />
+    <p class="nx-sub">{hero.sub}</p>
     <div class="nx-cta">
       <!-- One blue button. 640px and up it names your system; on phones, which cannot run either build, it jumps to Download. -->
       <a href={RELEASES_LATEST} class="btn-primary nx-dl nx-dl--os">
-        <span data-os="win"><Icon name="windows" class="h-[18px] w-[18px]" />Download for Windows</span>
-        <span data-os="mac" hidden><Icon name="apple" class="h-[18px] w-[18px]" />Download for Mac</span>
-        <span data-os="linux" hidden><Icon name="terminal" class="h-[18px] w-[18px]" />Download for Linux</span>
+        <span data-os="win"><Icon name="windows" class="h-[18px] w-[18px]" />{hero.downloadWin}</span>
+        <span data-os="mac" hidden><Icon name="apple" class="h-[18px] w-[18px]" />{hero.downloadMac}</span>
+        <span data-os="linux" hidden><Icon name="terminal" class="h-[18px] w-[18px]" />{hero.downloadLinux}</span>
       </a>
-      <a href={`#${SECTION.download}`} class="btn-primary nx-dl nx-dl--short">Get it for Windows, Mac or Linux</a>
+      <a href={`#${SECTION.download}`} class="btn-primary nx-dl nx-dl--short">{common.getItShort}</a>
       <a href={REPO} class="btn-ghost">
-        <span><Icon name="star" class="h-[18px] w-[18px]" />Star on GitHub{' '}{STARS_LABEL && <span class="star-count">{STARS_LABEL}<span class="sr-only"> stars</span></span>}</span>
+        <span><Icon name="star" class="h-[18px] w-[18px]" />{common.starOnGitHub}{' '}{STARS_LABEL && <span class="star-count">{STARS_LABEL}<span class="sr-only"> {common.stars}</span></span>}</span>
       </a>
       <!-- A text link, not a button: the one blue button stays the download. Same tab, scrolls to #demo. -->
       <a href={`#${SECTION.demo}`} class="nx-demo-link">
-        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor" /></svg>Watch the demo
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor" /></svg>{hero.watchDemo}
       </a>
     </div>
-    <p class="nx-small">Windows 10 and 11, macOS on Apple Silicon (beta), Linux x86_64 (beta). <a class="link" href={RELEASES_URL}>Other builds</a></p>
+    <p class="nx-small" set:html={rich(hero.platforms, { releases: RELEASES_URL })} />
 
-    <ul class="nx-proof" aria-label="At a glance">
-      <li><b>{COUNTS.stt}</b> speech engines</li>
-      <li><b>{COUNTS.llm}</b> AI providers</li>
-      <li><b>0</b> bots in your call</li>
-      <li><b>MIT</b> licensed</li>
+    <ul class="nx-proof" aria-label={hero.proof.ariaLabel}>
+      <li set:html={rich(hero.proof.engines, { n: COUNTS.stt })} />
+      <li set:html={rich(hero.proof.providers, { n: COUNTS.llm })} />
+      <li set:html={rich(hero.proof.bots)} />
+      <li set:html={rich(hero.proof.license)} />
     </ul>
   </section>
 
@@ -104,21 +128,21 @@ const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunct
           version={CURRENT_VERSION}
           size="sm"
           speakers={plan.speakers}
-          label={`Audio of the sample call, the release waveform for v${CURRENT_VERSION}. Orange is them and green is you.`}
+          label={fmt(hero.waveLabel, { version: CURRENT_VERSION })}
         />
       </div>
       <div class="nx-bar__row">
         <p class="nx-cap">
-          <strong>Sample conversation</strong>
-          <span class="nx-hint" data-hint>Question caught. Click Assist or press Space.</span>
+          <strong>{hero.sampleConversation}</strong>
+          <span class="nx-hint" data-hint>{hero.live.hold}</span>
         </p>
         <div class="nx-bar__ctl">
-          <button type="button" class="nx-pause" data-pause aria-pressed="false" aria-label="Pause the sample">
+          <button type="button" class="nx-pause" data-pause aria-pressed="false" aria-label={hero.pause}>
             <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
             <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
           </button>
           <button type="button" class="btn-ghost nx-assist" data-assist-main>
-            <OvIcon name="sparkles" class="h-[18px] w-[18px]" />Assist <kbd class="kbd">Space</kbd>
+            <OvIcon name="sparkles" class="h-[18px] w-[18px]" />{hero.assist} <kbd class="kbd">{appKeys[0].keys[0]}</kbd>
           </button>
         </div>
       </div>
@@ -128,91 +152,79 @@ const numberedNames = new Intl.ListFormat('en', { style: 'long', type: 'disjunct
   <section id={SECTION.call} class="nx-call" aria-labelledby="call-title">
     <header class="nx-callhead">
       <p class="eyebrow">{mmss(HERO_SECONDS)}</p>
-      <h2 id="call-title" class="h2 mt-3">Scroll through one call.</h2>
-      <p class="lede">Follow one sample call and see what NexQ does at each moment of it.</p>
+      <h2 id="call-title" class="h2 mt-3">{call.title}</h2>
+      <p class="lede">{call.lede}</p>
     </header>
 
     <div class="nx-beats" data-beats>
     <!-- Beat a: src/overlay/SideLanguagePicker.tsx, docs/user-guide/ai-providers.md (a different language for each side), audio-setup.md (Echo or Feedback); 3.4.0: screens in eight languages, configuration.md "Language" (Russian: src/i18n/locales/ru/language.json) -->
-    <article class="nx-beat" data-beat-id="a" data-t={TIMES.a} data-t0={T0.a} data-hint="Each side has its own language" aria-labelledby="beat-a">
+    <article class="nx-beat" data-beat-id="a" data-t={TIMES.a} data-t0={T0.a} data-hint={call.a.hint} aria-labelledby="beat-a">
       <p class="eyebrow">{mmss(TIMES.a)}</p>
-      <h3 id="beat-a" class="h3">Each side in its own language.</h3>
-      <p class="nx-beat__lede">
-        Each side is transcribed on its own, so you can speak English while they speak Spanish and switch either language from the overlay.
-      </p>
+      <h3 id="beat-a" class="h3">{call.a.title}</h3>
+      <p class="nx-beat__lede">{call.a.lede}</p>
       <ul class="nx-facts">
-        <li>Live translation shows under each line, from DeepL, Google, Microsoft, your own AI or offline OPUS-MT.</li>
-        <li>Some speech engines detect the language for you, such as {detectList}.</li>
+        <li>{call.a.fact1}</li>
+        <li>{fmt(call.a.fact2, { engines: detectList })}</li>
       </ul>
-      <p class="nx-also"><b>Also:</b> echo cancellation keeps the other side out of your microphone, you can rename speakers, and NexQ’s own screens come in eight languages.</p>
+      <p class="nx-also" set:html={rich(call.a.also)} />
       <div class="nx-still"><BeatFrame beat="a" /></div>
     </article>
 
     <!-- Beat b: docs/user-guide/configuration.md (AI Actions), interview-copilot.md (question cards; 3.5.0: question words in six languages, by each side's transcription language, Chinese and Japanese always), docs/contributing-question-detection.md -->
-    <article class="nx-beat" data-beat-id="b" data-t={TIMES.b} data-t0={T0.b} data-hint="A question becomes a card" aria-labelledby="beat-b">
+    <article class="nx-beat" data-beat-id="b" data-t={TIMES.b} data-t0={T0.b} data-hint={call.b.hint} aria-labelledby="beat-b">
       <p class="eyebrow">{mmss(TIMES.b)}</p>
-      <h3 id="beat-b" class="h3">The question, caught.</h3>
-      <p class="nx-beat__lede">
-        A question from the other side becomes a card, and one click on it gets you an answer.
-      </p>
+      <h3 id="beat-b" class="h3">{call.b.title}</h3>
+      <p class="nx-beat__lede">{call.b.lede}</p>
       <ul class="nx-facts">
-        <li>A question without a question mark is caught in English, German, Spanish, French, Brazilian Portuguese and Russian, by each side’s language. Chinese and Japanese too.</li>
-        <li>Auto-Answer is off by default and needs Question Detection.</li>
-        <li>With it on, NexQ answers after 1.5 seconds of quiet, or as soon as Cartesia or Deepgram Flux hear the speaker finish.</li>
+        <li>{call.b.fact1}</li>
+        <li>{call.b.fact2}</li>
+        <li>{call.b.fact3}</li>
       </ul>
       <div class="nx-still"><BeatFrame beat="b" /></div>
     </article>
 
     <!-- Beat c: docs/user-guide/keyboard-shortcuts.md, claude-subscription.md (screenshots, pasting images), src/overlay/ContextScopePicker.tsx -->
-    <article class="nx-beat" data-beat-id="c" data-t={TIMES.c} data-t0={T0.c} data-hint="One key for each action" aria-labelledby="beat-c">
+    <article class="nx-beat" data-beat-id="c" data-t={TIMES.c} data-t0={T0.c} data-hint={call.c.hint} aria-labelledby="beat-c">
       <p class="eyebrow">{mmss(TIMES.c)}</p>
-      <h3 id="beat-c" class="h3">One key.</h3>
-      <p class="nx-beat__lede">
-        <kbd class="kbd">{appKeys[0].keys[0]}</kbd> answers, and keys <kbd class="kbd">{numbered[0].keys[0]}</kbd> to <kbd class="kbd">{numbered[numbered.length - 1].keys[0]}</kbd> pick {numberedNames} while the overlay has focus.
-      </p>
+      <h3 id="beat-c" class="h3">{call.c.title}</h3>
+      <p class="nx-beat__lede" set:html={rk(call.c.lede, { assist: appKeys[0].keys[0], first: numbered[0].keys[0], last: numbered[numbered.length - 1].keys[0], actions: numberedNames })} />
       <ul class="nx-facts">
-        <li><Keys action="Assist from any app" /> asks from any app, without switching windows.</li>
-        <li>The scope picker sets what the answer looks at: the last few minutes, since your last answer, or the whole call.</li>
-        <li><Keys action="Capture the screen into Ask" win /> lets you drag over the part of the screen you want and puts it into Ask on Windows, and you can paste images into Ask too. Both need your Claude subscription. Read screen text does the same with the text alone and works with any AI.</li>
+        <li><Fragment set:html={c1Pre} /><Keys id="assistAny" /><Fragment set:html={c1Post} /></li>
+        <li>{call.c.fact2}</li>
+        <li><Fragment set:html={c3Pre} /><Keys id="capture" win /><Fragment set:html={c3Post} /></li>
       </ul>
       <div class="nx-still"><BeatFrame beat="c" /></div>
     </article>
 
     <!-- Beat d: docs/user-guide/claude-subscription.md (Personal sources), library.md (Knowledge and Tools pills, Tools start off: src/stores/sourcesStore.ts), rag-context.md, src-tauri/src/llm/gemini_cache.rs (Gemini Context Cache) -->
-    <article class="nx-beat" id="knows" data-beat-id="d" data-t={TIMES.d} data-t0={T0.d} data-hint="Knowledge and Tools, in the answer" aria-labelledby="beat-d">
+    <article class="nx-beat" id="knows" data-beat-id="d" data-t={TIMES.d} data-t0={T0.d} data-hint={call.d.hint} aria-labelledby="beat-d">
       <p class="eyebrow">{mmss(TIMES.d)}</p>
-      <h3 id="beat-d" class="h3">What it knows.</h3>
-      <p class="nx-beat__lede">
-        An answer can use the documents, notes and folders of the meeting’s workspace, and on your Claude or ChatGPT plan it can also call your tools.
-      </p>
-      <span class="nx-new">New in 3.0 · Scoped to a workspace</span>
+      <h3 id="beat-d" class="h3">{call.d.title}</h3>
+      <p class="nx-beat__lede">{call.d.lede}</p>
+      <span class="nx-new">{fmt(call.d.badge, { version: '3.0' })}</span>
       <ul class="nx-facts">
-        <li>Documents you load are indexed locally with vector and keyword search, and work with any AI. Gemini can also cache them.</li>
-        <li>A notes folder, such as an Obsidian vault, is read only and kept up to date by NexQ. Tools are connectors to your apps (MCP servers), like a calendar, and tools that look like they change something (add, send, edit, delete) start off.</li>
-        <li>The Knowledge and Tools pills decide what an answer you ask for may use. Knowledge starts on and Tools start off. A lookup can add a few seconds, and automatic answers never use them.</li>
+        <li>{call.d.fact1}</li>
+        <li>{call.d.fact2}</li>
+        <li>{call.d.fact3}</li>
       </ul>
       <div class="nx-still"><BeatFrame beat="d" /></div>
     </article>
 
     <!-- Beat e: README.md "Privacy" (Hide from screen share), docs/user-guide/keyboard-shortcuts.md, interview-copilot.md -->
-    <article class="nx-beat" id="stealth" data-beat-id="e" data-t={TIMES.e} data-t0={T0.e} data-hint="Hidden from the share, still on your screen" aria-labelledby="beat-e">
+    <article class="nx-beat" id="stealth" data-beat-id="e" data-t={TIMES.e} data-t0={T0.e} data-hint={call.e.hint} aria-labelledby="beat-e">
       <p class="eyebrow">{mmss(TIMES.e)}</p>
-      <h3 id="beat-e" class="h3">Gone from the share.</h3>
-      <p class="nx-beat__lede">
-        Turn on Hide from screen share and the overlay stays on your screen but is left out of what you share, record or screenshot.
-      </p>
+      <h3 id="beat-e" class="h3">{call.e.title}</h3>
+      <p class="nx-beat__lede">{call.e.lede}</p>
       <button type="button" class="nx-toggle" data-stealth-toggle aria-pressed="true">
-        <span class="nx-switch" aria-hidden="true"></span>Hide from screen share
+        <span class="nx-switch" aria-hidden="true"></span>{call.e.toggle}
       </button>
-      <p class="nx-status" data-stealth-status>On. The overlay stays on your screen and is left out of what they see.</p>
-      <p class="nx-nojs">With Hide from screen share on, the overlay is in the first screen and not in the second.</p>
+      <p class="nx-status" data-stealth-status>{call.e.statusOn}</p>
+      <p class="nx-nojs">{call.e.noJs}</p>
       <StealthPanes class="nx-panes--beat" />
       <ul class="nx-facts">
-        <li>
-          <Keys action="Hide from screen share" /> switches it. NexQ also leaves the taskbar on Windows (Alt+Tab still finds it) and the Dock and Cmd+Tab on macOS.
-        </li>
-        <li>On Windows 10 version 2004 or later it works with the usual screen-share tools. On macOS 14 and later, some recorders built on ScreenCaptureKit can still capture it, so run a test share first.</li>
-        <li>It keeps your screen private, so check that using NexQ is allowed in your call.</li>
+        <li><Fragment set:html={e1Pre} /><Keys id="hide" /><Fragment set:html={e1Post} /></li>
+        <li>{call.e.fact2}</li>
+        <li>{call.e.fact3}</li>
       </ul>
     </article>
     </div>

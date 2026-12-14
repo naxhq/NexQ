@@ -1,0 +1,64 @@
+---
+// The page title, and under it the quiet notice on a translated page: "Translated from English with AI help",
+// links to the English page and to a new GitHub issue, and (when the English page changed after the translation
+// was made) a second line saying so. The hashes come from the sync (scripts/sync-docs.mjs, scripts/hash-doc.mjs).
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { getDict } from '../i18n';
+import { ISSUES } from '../data/site';
+import { baseIdOf, docsUrl } from '../data/docs-ids.mjs';
+
+const route = Astro.locals.starlightRoute;
+const { locale, entry, isFallback } = route;
+const translated = Boolean(locale) && !isFallback;
+const t = translated ? getDict(locale!).docs : null;
+const baseId = translated ? baseIdOf(route.id, locale) : '';
+const englishHref = docsUrl(baseId);
+const reportHref = `${ISSUES}/new?title=${encodeURIComponent(`Translation (${locale}): ${baseId}`)}`;
+// A translation made from another version of the English page (or with no hash at all) is outdated.
+const outdated = translated && entry.data.sourceHash !== entry.data.englishHash;
+---
+
+<Default />
+{
+  t && (
+    <div class="notice" data-pagefind-ignore>
+      <p>
+        {t.translatedNotice} <a href={englishHref} hreflang="en">{t.readEnglish}</a> ·{' '}
+        <a href={reportHref}>{t.reportProblem}</a>
+      </p>
+      {outdated && (
+        <p class="outdated">
+          {t.outdatedNotice} <a href={englishHref} hreflang="en">{t.readEnglish}</a>
+        </p>
+      )}
+    </div>
+  )
+}
+
+<style>
+  .notice {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: hsl(var(--muted-foreground));
+  }
+  .notice p {
+    margin: 0;
+  }
+  .notice p + p {
+    margin-top: 0.25rem;
+  }
+  .notice a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--border));
+    text-underline-offset: 3px;
+  }
+  .notice a:hover {
+    color: hsl(var(--foreground));
+    text-decoration-color: currentColor;
+  }
+  .outdated {
+    color: hsl(var(--foreground));
+  }
+</style>

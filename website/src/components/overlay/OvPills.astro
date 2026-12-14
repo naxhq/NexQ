@@ -1,13 +1,15 @@
 ---
 // The Knowledge and Tools pills next to the action buttons (src/overlay/SourcePills.tsx).
 import OvIcon from './OvIcon.astro';
+import { i18n } from '../../i18n';
 interface Props {
   label: string;
 }
 const { label } = Astro.props;
+const { t: dict } = i18n(Astro.url);
 ---
 
 <span class="ov-pills" role="group" aria-label={label}>
-  <span class="ov-pill ov-pill--notes" data-pill="notes"><OvIcon name="book" class="ov-i ov-i--s" />Knowledge</span>
-  <span class="ov-pill ov-pill--tools" data-pill="tools"><OvIcon name="wrench" class="ov-i ov-i--s" />Tools</span>
+  <span class="ov-pill ov-pill--notes" data-pill="notes"><OvIcon name="book" class="ov-i ov-i--s" />{dict.overlay.ui.knowledge}</span>
+  <span class="ov-pill ov-pill--tools" data-pill="tools"><OvIcon name="wrench" class="ov-i ov-i--s" />{dict.overlay.ui.tools}</span>
 </span>

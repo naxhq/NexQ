@@ -10,18 +10,16 @@ Each page also starts with a one-line summary under its title, and hovering a na
 
 ## General Settings
 
-![General Settings panel](../../website/public/screenshots/Setting/Setting-General.png)
-
 The General settings panel controls app-wide behavior and preferences. Here you can configure:
 
-- **App behavior** -- startup options, system tray behavior, and window preferences
-- **Language** -- pick the language of NexQ's own screens under **Settings > General > Language**. English is the default, even on a Windows in another language. German, Spanish, French, Brazilian Portuguese, Simplified Chinese, Japanese and Russian are there too, each marked **Preview**. Preview means the translation was made and checked by machine and a native speaker has not reviewed it yet, so some wording may be off. Switching takes effect at once, needs no restart and never touches a running meeting. License and privacy text stays in English. This is not the language you speak in a meeting: that is the transcription language under [Audio & Devices](audio-setup.md). To fix a translation or add a language, see [Adding a language](../contributing-translations.md)
-- **Theme and appearance** -- light/dark mode and visual customization. A theme change reaches the open meeting window at once. The default transcript and answer text colours follow the theme, so they stay readable in the light theme; a colour you picked yourself is used as chosen
-- **Start on Login** -- on Windows, opens NexQ in the system tray when you sign in. No window shows, meeting detection runs as usual, and NexQ never starts recording by itself. Click the tray icon, or **Open** in its menu, to see the dashboard. It starts at your sign-in only (this Windows user, no administrator rights) and always uses the NexQ you currently have installed, so an update or a move needs no change. Turn the switch off, or uninstall NexQ, and the entry is removed. You can also turn it off in Task Manager > Startup apps
-- **Update preferences** -- NexQ downloads updates quietly in the background and shows an "Update ready" button in the footer. Click it to see what's new and install when convenient, or it installs when you quit (never during a meeting). You always get the newest version, even if several came out since your last update. Turn this off under Settings > About > Automatic updates
-- **Window positions** -- NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
-- **Keep NexQ on top** -- next to **Hide from screen share**, with a pin button in the dashboard header and the meeting window header. By default only the meeting window stays above your other apps. Turn it off and no NexQ window does, so you can check another app without minimizing the meeting window. Turn it on again and the dashboard stays on top too. The small card that says a meeting was detected always shows on top, so you do not miss it
-- **Data management** -- storage location and cleanup options
+- **App behavior**: startup options, system tray behavior, and window preferences
+- **Language**: pick the language of NexQ's own screens under **Settings > General > Language**. English is the default, even on a Windows in another language. German, Spanish, French, Brazilian Portuguese, Simplified Chinese, Japanese and Russian are there too, each marked **Preview**. Preview means the translation was made and checked by machine and a native speaker has not reviewed it yet, so some wording may be off. Switching takes effect at once, needs no restart and never touches a running meeting. License and privacy text stays in English. This is not the language you speak in a meeting: that is the transcription language under [Audio & Devices](audio-setup.md). To fix a translation or add a language, see [Adding a language](../contributing-translations.md)
+- **Theme and appearance**: light/dark mode and visual customization. A theme change reaches the open meeting window at once. The default transcript and answer text colours follow the theme, so they stay readable in the light theme; a colour you picked yourself is used as chosen
+- **Start on Login**: on Windows, opens NexQ in the system tray when you sign in. No window shows, meeting detection runs as usual, and NexQ never starts recording by itself. Click the tray icon, or **Open** in its menu, to see the dashboard. It starts at your sign-in only (this Windows user, no administrator rights) and always uses the NexQ you currently have installed, so an update or a move needs no change. Turn the switch off, or uninstall NexQ, and the entry is removed. You can also turn it off in Task Manager > Startup apps
+- **Update preferences**: NexQ downloads updates quietly in the background and shows an "Update ready" button in the footer. Click it to see what's new and install when convenient, or it installs when you quit (never during a meeting). You always get the newest version, even if several came out since your last update. Turn this off under Settings > About > Automatic updates
+- **Window positions**: NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
+- **Keep NexQ on top**: next to **Hide from screen share**, with a pin button in the dashboard header and the meeting window header. By default only the meeting window stays above your other apps. Turn it off and no NexQ window does, so you can check another app without minimizing the meeting window. Turn it on again and the dashboard stays on top too. The small card that says a meeting was detected always shows on top, so you do not miss it
+- **Data management**: storage location and cleanup options
 
 **Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. So has **Settings > Speakers & People** (telling speakers apart and the people NexQ remembers by voice, see [Audio setup](audio-setup.md#speakers)). Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Write a summary after each meeting](#write-a-summary-after-each-meeting), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Connect AI apps](other-ai-apps.md).
 
@@ -128,8 +126,6 @@ Rules:
 
 ## Speech-to-Text (STT) Providers
 
-![STT Providers settings panel](../../website/public/screenshots/Setting/Setting-STT%20Providers.png)
-
 NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system audio) each have independent STT providers, devices, and mute controls. See the [AI Providers Guide](ai-providers.md) for a detailed comparison of all STT providers and help choosing the right one.
 
 **How the tab works.** Pick an engine from the three groups: **On this computer** (free, offline after a download), **Built-in** (free and no key, but your microphone audio goes online) and **Cloud** (needs an API key). The tab opens on the engine you use for "You"; "Them" is set in Settings > Audio & Devices. Hover (or Tab to) the small **i** beside any engine, setting or switch to read what it does, the trade-off and its default. Below the engine picker you will see, for the engine you picked:
@@ -142,7 +138,7 @@ NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system
 
 ### Web Speech API (Built-in)
 
-- **Setup**: None -- works out of the box
+- **Setup**: None: works out of the box
 - **Requires API Key**: No
 - **Runs Locally**: No (your mic audio goes to the browser's cloud speech service)
 - **Best For**: Quick start, low resource usage
@@ -171,7 +167,7 @@ NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system
 - **Models**: whisper-large-v3, whisper-large-v3-turbo
 - **Configuration Options**:
   - Language (auto-detect or specify ISO 639-1 code)
-  - Temperature (0.0--1.0)
+  - Temperature (0.0 to 1.0)
   - Batch segment duration
   - Response format, timestamp granularity
 
@@ -252,8 +248,6 @@ An added model shows **Yours**. Whisper, zipformer and Nemotron models are **Liv
 
 ## LLM Providers
 
-![LLM Providers settings panel](../../website/public/screenshots/Setting/Setting-LLM%20Providers.png)
-
 The LLM provider powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items. See the [AI Providers Guide](ai-providers.md) for a detailed comparison of all LLM providers, including local vs cloud tradeoffs and setup instructions.
 
 ### Ollama (Local)
@@ -324,8 +318,6 @@ Keys are scoped to your Windows user account and persist across app updates.
 
 ## Audio Device Configuration
 
-![Audio and Devices settings panel](../../website/public/screenshots/Setting/Setting-Audio%20and%20Devices.png)
-
 See the [Audio Setup Guide](audio-setup.md) for a comprehensive guide to audio configuration, including device selection, WASAPI loopback details, and troubleshooting common audio issues.
 
 ### Microphone ("You")
@@ -334,7 +326,7 @@ Select the input device used for capturing your voice. The device picker shows a
 
 ### System Audio ("Them")
 
-Select the output device used to capture remote participants' audio via Windows loopback (WASAPI). This captures whatever audio is playing through that device -- perfect for Zoom, Teams, Google Meet, or any conferencing app.
+Select the output device used to capture remote participants' audio via Windows loopback (WASAPI). This captures whatever audio is playing through that device, perfect for Zoom, Teams, Google Meet, or any conferencing app.
 
 ### Audio Testing
 
@@ -345,8 +337,6 @@ Use the **Test** button next to each device to verify audio levels before starti
 Enable **Recording** to save meeting audio alongside the transcript. Recordings are stored in the app data directory and can be played back from the meeting history. New recordings keep "You" and "Them" on separate tracks inside one file, but play as one mix in NexQ. They are about 50 percent larger than before. See [Audio Setup](audio-setup.md#how-recordings-are-stored).
 
 ## Context Intelligence (RAG)
-
-![Context Strategy settings panel](../../website/public/screenshots/Setting/Setting-Context%20Strategy.png)
 
 NexQ supports loading documents (PDF, TXT, MD, DOCX) as context for AI responses. When RAG is enabled, the AI uses relevant document chunks to provide more informed answers. See [Using Context Intelligence (RAG)](rag-context.md) for a complete guide to loading documents, best practices by use case, and optimization tips.
 
@@ -376,51 +366,50 @@ Meetings, chats and files are kept in [workspaces](workspaces.md). Most workspac
 
 ## AI Actions
 
-![AI Actions settings panel](../../website/public/screenshots/Setting/Setting-AI%20Actions.png)
-
 The AI Actions panel configures how NexQ's AI assistance behaves during meetings. Key options include:
 
-- **Action types** -- enable or disable specific AI modes (Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question)
-- **Question Detection** -- show questions from the other party as cards in the overlay; click a card to get an answer to that question. A question without a question mark is also found in English, German, Spanish, French, Brazilian Portuguese and Russian, by the transcription language of each side (see [Interview Copilot](interview-copilot.md))
-- **Auto-Answer** -- off by default. Turn it on to answer the newest detected question automatically, instead of clicking the card you need. With Cartesia or Deepgram Flux, the answer starts as soon as the speaker finishes, or earlier when they have probably finished; if they keep talking, that early answer is dropped and the full question is answered. Other engines wait for 1.5 seconds of quiet, since they can end a line mid-sentence. Asking for something yourself during an automatic answer (`Space`, a number key, a button or a question card) stops it and runs what you asked for; an automatic answer never interrupts yours
-- **Response style** -- adjust the tone, length, and format of AI responses
-- **Context window** -- control how much conversation history is sent to the LLM with each request
+- **Action types**: enable or disable specific AI modes (Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question)
+- **Question Detection**: show questions from the other party as cards in the overlay; click a card to get an answer to that question. A question without a question mark is also found in English, German, Spanish, French, Brazilian Portuguese and Russian, by the transcription language of each side (see [Interview Copilot](interview-copilot.md))
+- **Auto-Answer**: off by default. Turn it on to answer the newest detected question automatically, instead of clicking the card you need. With Cartesia or Deepgram Flux, the answer starts as soon as the speaker finishes, or earlier when they have probably finished; if they keep talking, that early answer is dropped and the full question is answered. Other engines wait for 1.5 seconds of quiet, since they can end a line mid-sentence. Asking for something yourself during an automatic answer (`Space`, a number key, a button or a question card) stops it and runs what you asked for; an automatic answer never interrupts yours
+- **Response style**: adjust the tone, length, and format of AI responses
+- **Context window**: control how much conversation history is sent to the LLM with each request
 
 ## AI Scenarios
 
-![AI Scenarios settings panel](../../website/public/screenshots/Setting/Setting-AI%20Scenarios.png)
+A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, summaries and question detection. Pick one in the **Active Scenario** list (it is also shown in the start window). The built-in scenarios are:
 
-AI Scenarios let you switch between pre-configured prompt profiles optimized for different use cases. Each scenario tunes the AI's behavior, tone, and focus:
+- **Team Meeting** (the default): tracks decisions, action items and who said what
+- **Lecture**: key concepts, definitions and question extraction
+- **Interview**: questions, responses and follow-ups
+- **Webinar**: presentation points and audience Q&A
+- **Oral Exam Practice**: a mock oral exam with practice questions, feedback on your answers and knowledge gaps
 
-- **Interview** -- focuses on answer framing, follow-up suggestions, and conversational guidance tailored to job interviews
-- **Lecture** -- emphasizes summarization, key concept extraction, and study-relevant assistance
-- **Meeting** -- provides general meeting assistance with action items, decisions tracking, and discussion summaries
-- **Custom** -- create your own scenario with custom system prompts and behavior settings
+Each scenario has three prompts you can read and edit: **System Prompt** (the AI's role and behavior during the meeting), **Summary Prompt** (what the summary after the meeting contains) and **Question Detection** (how questions are spotted). An edited built-in scenario is marked **Modified**, and **Reset all** puts every prompt of that scenario back to NexQ's original text.
 
-Select a scenario in Settings before starting a meeting to get the most relevant AI assistance.
+- **Clone**: makes an editable copy of the active scenario, so you can change its prompts without touching the original
+- **Create Custom**: starts a new scenario of your own with plain starter prompts
+- **Delete**: removes a custom scenario. Built-in scenarios cannot be deleted
+
+Choose the scenario before you start a meeting to get the most relevant AI assistance.
 
 ## Confidence Display
 
-![Confidence display settings panel](../../website/public/screenshots/Setting/Setting-Confidence.png)
-
 The Confidence settings control how NexQ displays transcription confidence indicators. Configure:
 
-- **Highlight Low Confidence** -- underline words with uncertain recognition using a dotted line and reduced opacity
-- **Confidence threshold** -- words below this score (0-100%) get the dotted underline
+- **Highlight Low Confidence**: underline words with uncertain recognition using a dotted line and reduced opacity
+- **Confidence threshold**: words below this score (0-100%) get the dotted underline
 
 A higher threshold marks more words. The setting only changes the transcript display; it does not hide or delete text.
 
 ## Hotkeys
 
-![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
-
 Settings > Hotkeys is one list of every shortcut NexQ has, grouped by what it does (Meetings, Windows and view, AI and Ask, Privacy, Overlay panels) with a search box and a **Reset all** button. Every key can be changed except `Escape`, which always closes the open panels (the developer-only demo key `Ctrl+Shift+D` is not listed).
 
-- **In NexQ** -- Assist (`Space`) and the five action keys: What to Say (`1`), Shorten (`2`), Follow-Up (`3`), Recap (`4`) and Ask Question (`5`). Click a key and press the new one; a small reset button on the row brings the original back
-- **Any app** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), `Ctrl+Shift+H` (hide from screen share), `Ctrl+Shift+Space` (Assist from any app) and `Ctrl+Shift+S` (capture the screen into Ask). They work in every app while NexQ runs and need Ctrl, Alt or Cmd/Win with another key. Each has a switch that turns it off and gives the key back to other apps (Ctrl+B is bold in Word, for example)
-- **Overlay keys** -- `B` (bookmark), `S` (speaker stats), `K` (bookmarks panel), `M` (mute) and `N` (update the live notes): one letter or number, pressed on its own during a meeting
-- **Window keys** -- `Ctrl+Shift+O` (switch workspace), `Ctrl+Shift+N` (new workspace), `Ctrl+Shift+Y` (show the Library) and `Ctrl+Shift+L` (dev log). They need Ctrl, Alt or Cmd held with another key. Only `Escape` is fixed
-- **Also in General** -- Hide from screen share, Assist from any app and Capture screen into Ask show their key in Settings > General with a **Change in Hotkeys** link that opens this page at that row
+- **In NexQ**: Assist (`Space`) and the five action keys: What to Say (`1`), Shorten (`2`), Follow-Up (`3`), Recap (`4`) and Ask Question (`5`). Click a key and press the new one; a small reset button on the row brings the original back
+- **Any app**: `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), `Ctrl+Shift+H` (hide from screen share), `Ctrl+Shift+Space` (Assist from any app) and `Ctrl+Shift+S` (capture the screen into Ask). They work in every app while NexQ runs and need Ctrl, Alt or Cmd/Win with another key. Each has a switch that turns it off and gives the key back to other apps (Ctrl+B is bold in Word, for example)
+- **Overlay keys**: `B` (bookmark), `S` (speaker stats), `K` (bookmarks panel), `M` (mute) and `N` (update the live notes): one letter or number, pressed on its own during a meeting
+- **Window keys**: `Ctrl+Shift+O` (switch workspace), `Ctrl+Shift+N` (new workspace), `Ctrl+Shift+Y` (show the Library) and `Ctrl+Shift+L` (dev log). They need Ctrl, Alt or Cmd held with another key. Only `Escape` is fixed
+- **Also in General**: Hide from screen share, Assist from any app and Capture screen into Ask show their key in Settings > General with a **Change in Hotkeys** link that opens this page at that row
 
 A key can belong to one action only: if you choose one that is taken, NexQ names the action that has it. If another program already holds a key for Any app, NexQ says so and you pick another.
 
@@ -428,26 +417,23 @@ See [Keyboard Shortcuts](keyboard-shortcuts.md) for the full reference and what 
 
 ## Noise Preset
 
-![Noise Preset settings panel](../../website/public/screenshots/Setting/Setting-Noise%20Preset.png)
+Under **Noise Presets**, the **Noise Environment** list tunes how sensitive NexQ is to speech and how much background noise it ignores. It mainly affects in-person meetings. Pick the room you are in, or leave it on **Default** (no noise filtering, the provider defaults) if you are unsure. The presets are:
 
-Noise Preset settings help optimize audio quality for transcription accuracy. Configure:
+- **Quiet Office**: low noise, high sensitivity, catches soft speech
+- **Classroom**: moderate noise, tolerates echo, handles shuffling and chatter
+- **Conference Hall**: high noise, aggressive filtering, for large rooms and reverb
+- **Café / Open Space**: variable noise, balanced sensitivity, for music and conversations nearby
 
-- **Noise reduction level** -- adjust the aggressiveness of background noise suppression
-- **Environment presets** -- select from pre-configured profiles for common environments (quiet room, office, cafe, outdoors)
-- **Voice activity detection (VAD)** -- tune sensitivity for detecting when someone is speaking vs. silence
-- **Audio enhancement** -- enable or disable audio processing filters that improve STT accuracy
-
-Choose the preset that matches your typical meeting environment for the best transcription results.
+A line under the list shows what the chosen preset sets: the speech sensitivity in percent and the noise gate in dB.
 
 ## Translation
 
-![Translation settings panel](../../website/public/screenshots/Setting/Setting-Translation.png)
+The Translation settings choose how the meeting transcript is translated as people speak. Open **Settings > Translation** for:
 
-The Translation settings configure real-time translation of meeting transcripts. Key options include:
-
-- **Target language** -- select the language you want transcripts translated into
-- **Source language** -- set the expected language of speakers, or use auto-detect
-- **Translation provider** -- choose the translation engine (uses the configured LLM provider)
-- **Display mode** -- show translations inline alongside the original text, or replace the original text entirely
-
-Translation works in real-time during meetings, providing translated text alongside or in place of the original transcription.
+- **Translation provider**: one of five, then **Make Active** to use it for new translations. **Local & Offline**: **OPUS-MT** translates on this PC with small downloadable models, one per language pair (free and private), and **LLM Translation** asks your active AI provider, so it needs no extra key. **Cloud Providers** send your transcript text to the company named and need your own API key: **Microsoft Translator** (also needs an Azure region), **Google Translate** and **DeepL**
+- **Test connection** (or **Save & Test** for a cloud provider): sends a small test request. It does not switch your active provider
+- **Target Language**: the language the transcript is translated into. With OPUS-MT it follows the model you activate
+- **Source Language**: the language being spoken. **Auto-detect (recommended)** works for most meetings; set it yourself if short or mixed-language lines are guessed wrong
+- **Select-to-translate toolbar**: a small translate button appears when you select transcript text
+- **Show translations in post-meeting review**: shows the translation toolbar and saved translations when you open a past meeting
+- **Cache translations**: keeps translated text on this PC so the same line is not translated again. Old translations are reused if you change provider

@@ -4,8 +4,6 @@ NexQ uses two types of AI providers: **Speech-to-Text (STT)** for transcription 
 
 ## STT Provider Comparison
 
-![STT Providers settings panel](../../website/public/screenshots/Setting/Setting-STT%20Providers.png)
-
 NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a different provider.
 
 | Provider | Type | Cost | Accuracy | Speed | Best For |
@@ -100,8 +98,6 @@ Changing a side's language during a meeting briefly restarts transcription, the 
 
 ## LLM Provider Comparison
 
-![LLM Providers settings panel](../../website/public/screenshots/Setting/Setting-LLM%20Providers.png)
-
 NexQ supports 12 LLM providers. The LLM powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items.
 
 | Provider | Type | Cost | Speed | Best For |
@@ -182,7 +178,7 @@ Ollama is the easiest way to run a local LLM. NexQ auto-detects it on startup.
    ```
    ollama list
    ```
-4. Launch NexQ -- it auto-detects Ollama at `http://localhost:11434`
+4. Launch NexQ. It auto-detects Ollama at `http://localhost:11434`
 5. Open Settings > LLM to verify the connection and select your model
 
 The first reply can take longer while Ollama loads the model or thinks. The chat can keep running while the server sends data. If Ollama stops a reply before any text arrives, NexQ asks once more. If it stops after text has appeared, NexQ shows an error. Connection and read errors stay visible.
@@ -290,7 +286,7 @@ All cloud providers require an API key. Here is where to get them:
 3. Select the provider from the dropdown
 4. Paste your API key into the API Key field
 5. Click **Test Connection** to verify
-6. The key is stored securely in **Windows Credential Manager** -- not in config files or plain text
+6. The key is stored securely in **Windows Credential Manager**, not in config files or plain text
 
 ### API Key Security
 
@@ -321,7 +317,7 @@ The same steps work for other OpenAI-compatible services: use the base URL from 
 
 ## Next Steps
 
-- [Audio Setup Guide](audio-setup.md) -- Configure audio devices for optimal capture
-- [Using Context Intelligence (RAG)](rag-context.md) -- Enhance AI responses with your documents
-- [Configuration Guide](configuration.md) -- Detailed provider configuration options
-- [Getting Started](getting-started.md) -- Quick setup walkthrough
+- [Audio Setup Guide](audio-setup.md): Configure audio devices for optimal capture
+- [Using Context Intelligence (RAG)](rag-context.md): Enhance AI responses with your documents
+- [Configuration Guide](configuration.md): Detailed provider configuration options
+- [Getting Started](getting-started.md): Quick setup walkthrough

@@ -4,23 +4,25 @@
 // the closest .nx-stage (set by callDemo.ts); without JS it reads "on".
 import OvMini from './OvMini.astro';
 import Slide from './Slide.astro';
+import { i18n } from '../../i18n';
 interface Props {
   /** The beat text and the pinned column each get a copy; only one is visible at a time. */
   class?: string;
 }
 const { class: cls = '' } = Astro.props;
+const { t: dict } = i18n(Astro.url);
 ---
 
 <div class:list={['nx-panes', cls]} aria-hidden="true">
   <figure class="nx-pane">
-    <figcaption>Your screen</figcaption>
+    <figcaption>{dict.overlay.panes.yours}</figcaption>
     <div class="nx-mscreen">
       <Slide />
       <div class="nx-mov"><OvMini /></div>
     </div>
   </figure>
   <figure class="nx-pane nx-pane--share">
-    <figcaption>What they see</figcaption>
+    <figcaption>{dict.overlay.panes.theirs}</figcaption>
     <div class="nx-mscreen">
       <Slide />
       <div class="nx-mov nx-mov--share"><OvMini /></div>

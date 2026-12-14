@@ -2,7 +2,7 @@
 
 ![NexQ Interview Copilot overlay](../../website/public/screenshots/Interview.png)
 
-NexQ can act as your real-time interview copilot -- transcribing both sides of the conversation, surfacing AI-powered suggestions, and referencing your resume or job description on the fly.
+NexQ can act as your real-time interview copilot: transcribing both sides of the conversation, surfacing AI-powered suggestions, and referencing your resume or job description on the fly.
 
 ## Prerequisites
 
@@ -17,9 +17,9 @@ NexQ can act as your real-time interview copilot -- transcribing both sides of t
 
 Open Settings (`Ctrl+,`) > Speech-to-Text and configure providers for both channels:
 
-- **Web Speech API** -- zero setup, free, good for English. Best for getting started quickly.
-- **Deepgram** -- higher accuracy, real-time streaming. Requires an API key from [deepgram.com](https://deepgram.com).
-- **Groq** -- very fast, free tier available. Requires an API key from [groq.com](https://groq.com).
+- **Web Speech API**: zero setup, free, good for English. Best for getting started quickly.
+- **Deepgram**: higher accuracy, real-time streaming. Requires an API key from [deepgram.com](https://deepgram.com).
+- **Groq**: very fast, free tier available. Requires an API key from [groq.com](https://groq.com).
 
 Set the "You" channel (mic) and the "Them" channel (system audio) independently. For interviews, using the same provider for both channels works well.
 
@@ -27,12 +27,10 @@ Set the "You" channel (mic) and the "Them" channel (system audio) independently.
 
 Open Settings > LLM and configure one of these:
 
-- **Ollama with llama3.2** -- local, private, free. Your conversation data never leaves your machine. Best for privacy-sensitive interviews.
-- **OpenAI GPT-4o** -- cloud, highest quality suggestions. Best when you want the most accurate and nuanced AI assistance.
+- **Ollama with llama3.2**: local, private, free. Your conversation data never leaves your machine. Best for privacy-sensitive interviews.
+- **OpenAI GPT-4o**: cloud, highest quality suggestions. Best when you want the most accurate and nuanced AI assistance.
 
 ### 3. Select the Interview Scenario
-
-![AI Scenarios settings panel](../../website/public/screenshots/Setting/Setting-AI%20Scenarios.png)
 
 In NexQ Settings, select the **Interview** scenario. This configures the AI prompts to focus on interview-specific assistance: follow-up suggestions, answer framing, and conversational guidance.
 
@@ -55,23 +53,23 @@ See [Using Context Intelligence (RAG)](rag-context.md) for more details on docum
 When the meeting starts, the overlay window (500x700, always-on-top, transparent) appears. Position it carefully:
 
 - Place it **near your webcam** but slightly to the side, so glancing at it looks natural
-- Resize it to a comfortable reading size -- you should be able to read suggestions without squinting
-- The overlay is transparent -- **only you can see it**. It will not appear in screen shares
+- Resize it to a comfortable reading size: you should be able to read suggestions without squinting
+- The overlay is transparent: **only you can see it**. It will not appear in screen shares
 - Turn on **Hide from screen share** (`Ctrl+Shift+H`, `⌘⇧H` on macOS) before the call. Besides keeping NexQ out of the share, the overlay's cursor stays a plain arrow, and NexQ leaves the taskbar (Windows) or the Dock and Cmd+Tab (macOS). On macOS 14 and later, run a test share first: some recorders can still capture NexQ. Turn it off afterwards from the dashboard header
 - Use `Ctrl+B` to toggle between the launcher and overlay windows
 
 ## During the Interview
 
 1. **Start the meeting** with `Ctrl+M` before the interview begins
-2. NexQ transcribes both sides in real-time -- your mic captures your voice, and system audio captures the interviewer
+2. NexQ transcribes both sides in real-time: your mic captures your voice, and system audio captures the interviewer
 3. **AI suggestions appear automatically** as the conversation flows. The AI analyzes the dialogue and provides contextual help
 4. Press **Space** to manually trigger AI Assist at any moment for an instant analysis of the current conversation
 5. Use the number keys for specific AI modes:
-   - `1` -- What to Say (suggests your next response)
-   - `2` -- Shorten (condenses the discussion)
-   - `3` -- Follow-Up (generates follow-up questions)
-   - `4` -- Recap (summarizes the conversation so far)
-   - `5` -- Ask Question (free-form query)
+   - `1`: What to Say (suggests your next response)
+   - `2`: Shorten (condenses the discussion)
+   - `3`: Follow-Up (generates follow-up questions)
+   - `4`: Recap (summarizes the conversation so far)
+   - `5`: Ask Question (free-form query)
 
 Question detection recognizes `?` and `？`. A question without a question mark is common in live speech, because lines are often cut mid-sentence. For English, German, Spanish, French, Brazilian Portuguese and Russian, NexQ also reads question words ("warum", "cómo", "pourquoi", "почему"), verbs that open a question ("Können Sie", "Pouvez-vous", "Você pode") and interview prompts ("Erzählen Sie", "cuéntame sobre", "parlez-moi de", "fale sobre", "расскажите о"). Each side uses the words of its transcription language, the one picked for that side or else the shared transcription language. On **Auto-detect** it uses the language the speech engine reports, when it reports one; otherwise it reads English plus only the words of the other languages that no other supported language uses as everyday words, so "It was fine" is never taken for a German question. A language without word lists of its own uses the English ones. Anyone can add a language: see [Adding a language to question detection](../contributing-question-detection.md). Phrases that mean "whatever" ("was auch immer", "lo que sea", "quoi que", "o que quer que", "что бы ни") and bare tags ("Right?", "Oder?", "¿Verdad?", "Да?") are not treated as questions. Chinese and Japanese are always recognized: common Chinese question words (such as 什么 / 什麼, 怎么 / 怎麼 and 哪), Chinese sentence endings 吗 / 嗎 and 呢, and Japanese question endings such as ですか, ますか and でしょうか. Suggestions ending in 吧 ("let's…") and phrases such as 没什么 or 无论如何 are not treated as questions. These are heuristic signals: an ambiguous phrase can still be marked as a question.
 
@@ -100,7 +98,7 @@ A question may not show up as a card, or it may run across several lines, or you
 ## After the Interview
 
 1. Press `Ctrl+M` to end the meeting
-2. **Review the full transcript** in the Launcher -- every word from both sides is saved
+2. **Review the full transcript** in the Launcher: every word from both sides is saved
 3. Check the **AI Call Log** sidebar for all AI suggestions that were generated during the session
 4. **Export or copy** the transcript for your notes or follow-up preparation
 5. The meeting summary includes key discussion points, questions asked, and action items. If something is missing, the **AI** menu in the meeting details can **Generate summary**, **Extract action items** or **Suggest bookmarks**
@@ -109,13 +107,13 @@ A question may not show up as a card, or it may run across several lines, or you
 
 - **Do a dry run first.** Test your full setup (audio, STT, LLM, overlay position) before the real interview. Run a mock session with a friend or a YouTube video.
 - **Mute desktop notifications.** Turn on Windows Focus Assist or Do Not Disturb mode to prevent popups during the interview.
-- **Use headphones.** This is not optional -- speakers cause echo that feeds your voice back into the "Them" channel, confusing transcription.
+- **Use headphones.** This is not optional: speakers cause echo that feeds your voice back into the "Them" channel, confusing transcription.
 - **Load focused documents.** A 2-page resume and a 1-page job description work better than dumping 50 pages of content. Smaller, relevant documents produce better AI context.
 - **Test your audio devices.** Use the Test button in Settings > Audio to verify both mic and system audio are working before the interview starts.
 
 ## Next Steps
 
-- [Audio Setup Guide](audio-setup.md) -- Detailed audio device configuration
-- [AI Providers Guide](ai-providers.md) -- Compare all STT and LLM providers
-- [Using Context Intelligence (RAG)](rag-context.md) -- Advanced document loading
-- [Keyboard Shortcuts](keyboard-shortcuts.md) -- Full shortcut reference
+- [Audio Setup Guide](audio-setup.md): Detailed audio device configuration
+- [AI Providers Guide](ai-providers.md): Compare all STT and LLM providers
+- [Using Context Intelligence (RAG)](rag-context.md): Advanced document loading
+- [Keyboard Shortcuts](keyboard-shortcuts.md): Full shortcut reference

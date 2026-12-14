@@ -16,7 +16,7 @@
  *   speakers  optional per-bar speaker: ('you' | 'them' | null)[]; played bars of that speaker
  *             take the speaker colour (green / orange)
  *   count     number of bars (default 72)
- *   label     override the aria-label (default "Release waveform for v2.41.2")
+ *   label     override the aria-label (default: the dictionary's common.waveform)
  *   class     extra classes
  *
  * Animating (section authors): the root has `data-wave` and a `--progress` custom property.
@@ -27,6 +27,7 @@
  * Do not animate heights, and do not use it as a decorative divider.
  */
 import { waveFor } from '../data/releases';
+import { i18n } from '../i18n';
 
 interface Props {
   version: string;
@@ -40,6 +41,7 @@ interface Props {
 }
 
 const { version, size = 'md', progress = 1, tone = 'primary', speakers, count = 72, label, class: className = '' } = Astro.props;
+const { t, fmt } = i18n(Astro.url);
 const bars = waveFor(version, count);
 
 // Geometry in viewBox units: each bar has a 10-wide slot, a 6-wide pill, and the box is 100 tall.
@@ -64,7 +66,7 @@ const viewBox = `0 0 ${bars.length * SLOT} ${H}`;
 <div
   class:list={['nx-wave', `nx-wave--${size}`, className]}
   role="img"
-  aria-label={label ?? `Release waveform for v${version}`}
+  aria-label={label ?? fmt(t.common.waveform, { version })}
   data-wave={version}
   data-tone={tone === 'primary' ? undefined : tone}
   style={`--progress:${progress}`}

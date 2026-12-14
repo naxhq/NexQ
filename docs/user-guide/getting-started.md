@@ -35,8 +35,8 @@ Download the AppImage, the `.deb` or the `.rpm` from the same releases page. For
 
 After installation, NexQ starts automatically. The first time, a short setup walks you through the audio, the speech engine and the AI model (see [The first-run setup](#the-first-run-setup)). You will see:
 
-- **Launcher window** -- your workspaces: meetings, a chat across them, the files the AI can use, and settings. It opens at 1180x740 (smaller on a small screen) and remembers its size and place. See [Workspaces](workspaces.md)
-- **System tray icon** -- NexQ lives in your taskbar tray; closing the window hides it to tray rather than quitting. Click the icon to bring NexQ back
+- **Launcher window**: your workspaces: meetings, a chat across them, the files the AI can use, and settings. It opens at 1180x740 (smaller on a small screen) and remembers its size and place. See [Workspaces](workspaces.md)
+- **System tray icon**: NexQ lives in your taskbar tray; closing the window hides it to tray rather than quitting. Click the icon to bring NexQ back
 
 ## The first-run setup
 
@@ -52,9 +52,7 @@ Settings you saved in an earlier version are never changed by the setup or by an
 
 ## Quick Setup
 
-![General Settings panel](../../website/public/screenshots/Setting/Setting-General.png)
-
-Open Settings (click the gear icon or press `Ctrl+,`) to access all configuration options. The General settings panel is shown above.
+Open Settings (click the gear icon or press `Ctrl+,`) to access all configuration options.
 
 ### Configure a Speech-to-Text Provider
 
@@ -87,7 +85,7 @@ NexQ uses an LLM to generate AI assistance during meetings. The easiest local op
 
 1. Install [Ollama](https://ollama.ai) on your machine
 2. Pull a model: `ollama pull llama3.2` (or any model you prefer)
-3. NexQ auto-detects Ollama on startup -- no configuration needed
+3. NexQ auto-detects Ollama on startup: no configuration needed
 4. Open Settings > LLM to verify the connection and select your model
 
 **Option B: OpenAI, Anthropic, or Groq (cloud)**
@@ -100,7 +98,7 @@ NexQ uses an LLM to generate AI assistance during meetings. The easiest local op
 
 ## Start Your First Meeting
 
-1. **Select audio devices** -- In the launcher, choose your microphone (for "You") and system audio output (for "Them" / remote participants)
+1. **Select audio devices**: in the launcher, choose your microphone (for "You") and system audio output (for "Them" / remote participants)
 2. **Press Start meeting**, or use the keyboard shortcut `Ctrl+M`. The button opens a small dialog where you confirm the audio mode, the workspace and the scenario. `Ctrl+M` starts at once in your default workspace
 3. The **overlay window** appears (always-on-top, 500x700) showing:
    - Live transcript with speaker labels (You / Them)
@@ -122,23 +120,23 @@ To give the AI your resume, notes or course material, open the workspace you wil
 
 ## Next Steps
 
-- [Interview Copilot Guide](interview-copilot.md) -- Use NexQ as your real-time interview assistant
-- [Lecture Assistant Guide](lecture-assistant.md) -- Transcribe and study from lectures
-- [Audio Setup Guide](audio-setup.md) -- Detailed audio device configuration and troubleshooting
-- [AI Providers Guide](ai-providers.md) -- Compare all STT and LLM providers to find the best fit
-- [Workspaces](workspaces.md) -- Keep the meetings, chats and files of each job, client or course apart
-- [Workspace Chat](workspace-chat.md) -- Ask questions across a workspace's meetings and files
-- [Meeting Window Layout](meeting-layout.md) -- Choose and arrange the panels
-- [Meeting Detection](meeting-detection.md) -- Start and end meetings when a call app does
-- [Calendar](calendar.md) -- Name meetings after their event and see what is next
-- [Add a Meeting from a Recording](import-recordings.md) -- Turn a phone or video recording into a past meeting
-- [Transcript Versions](transcript-versions.md) -- Transcribe a saved meeting again and compare the results
-- [Stats](stats.md) -- Hours, busy days, who talked and how fast you speak
-- [Talking Points](talking-points.md) -- Notes you read during a call, with voice-following
-- [Live Notes and the Brief](live-notes-and-brief.md) -- Notes written for you while you talk
-- [Memory](memory.md) -- Facts a workspace keeps, with a link back to the moment
-- [The Library](library.md) -- Documents, folders and tools, and the Knowledge and Tools pills
-- [Using Context Intelligence (RAG)](rag-context.md) -- Load documents for AI-enhanced responses
-- [Configuration Guide](configuration.md) -- Full provider setup and configuration options
-- [Keyboard Shortcuts](keyboard-shortcuts.md) -- Full shortcuts reference
-- [Troubleshooting](troubleshooting.md) -- Common issues and solutions
+- [Interview Copilot Guide](interview-copilot.md): Use NexQ as your real-time interview assistant
+- [Lecture Assistant Guide](lecture-assistant.md): Transcribe and study from lectures
+- [Audio Setup Guide](audio-setup.md): Detailed audio device configuration and troubleshooting
+- [AI Providers Guide](ai-providers.md): Compare all STT and LLM providers to find the best fit
+- [Workspaces](workspaces.md): Keep the meetings, chats and files of each job, client or course apart
+- [Workspace Chat](workspace-chat.md): Ask questions across a workspace's meetings and files
+- [Meeting Window Layout](meeting-layout.md): Choose and arrange the panels
+- [Meeting Detection](meeting-detection.md): Start and end meetings when a call app does
+- [Calendar](calendar.md): Name meetings after their event and see what is next
+- [Add a Meeting from a Recording](import-recordings.md): Turn a phone or video recording into a past meeting
+- [Transcript Versions](transcript-versions.md): Transcribe a saved meeting again and compare the results
+- [Stats](stats.md): Hours, busy days, who talked and how fast you speak
+- [Talking Points](talking-points.md): Notes you read during a call, with voice-following
+- [Live Notes and the Brief](live-notes-and-brief.md): Notes written for you while you talk
+- [Memory](memory.md): Facts a workspace keeps, with a link back to the moment
+- [The Library](library.md): Documents, folders and tools, and the Knowledge and Tools pills
+- [Using Context Intelligence (RAG)](rag-context.md): Load documents for AI-enhanced responses
+- [Configuration Guide](configuration.md): Full provider setup and configuration options
+- [Keyboard Shortcuts](keyboard-shortcuts.md): Full shortcuts reference
+- [Troubleshooting](troubleshooting.md): Common issues and solutions

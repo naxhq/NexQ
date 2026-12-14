@@ -4,8 +4,6 @@ NexQ has three kinds of keyboard shortcut: **global shortcuts** that work even w
 
 ## Hotkey Configuration
 
-![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
-
 Settings > Hotkeys is one list of every shortcut, grouped by what it does: Meetings, Windows and view, AI and Ask, Privacy and Overlay panels. Each row has the action, a short description, a label for where the key works (Any app, Overlay, Meeting window or In NexQ) and the key itself. The search box at the top finds an action by its name or by its key, such as `ctrl+m`.
 
 - **Change a key**: click it and press the new one. `Esc` cancels, and `Tab` leaves without changing anything. The change takes effect at once and is saved.
@@ -39,7 +37,7 @@ These shortcuts work when a meeting is active and the NexQ window (launcher or o
 
 | Shortcut | Action | AI Mode |
 |----------|--------|---------|
-| `Space` | Generate AI Assist | Assist -- analyzes conversation and provides contextual help. Stops an automatic answer that's running |
+| `Space` | Generate AI Assist | Assist: analyzes conversation and provides contextual help. Stops an automatic answer that's running |
 | `1` | What to Say | Suggests what you should say next based on the conversation |
 | `2` | Shorten | Condenses the recent discussion into a brief summary |
 | `3` | Follow-Up | Generates follow-up questions or discussion points |
@@ -65,7 +63,7 @@ With transcript lines picked (hover a line and click its circle, or `Ctrl`-click
 
 On Windows, **Read screen text** in Ask freezes your screens like the screenshot key: drag the area you want (a smaller area keeps unrelated text out), or press `Enter` for the whole screen your mouse is on, or `Esc` to cancel. NexQ recognizes the text locally, at the screen's full resolution, and only for that area. NexQ's own windows are left out of what it reads. It works with every model, since only the text is sent. The result appears in the editable draft (up to 2000 characters; NexQ tells you if the text was trimmed to fit). Review it before pressing Enter, since it can include text from other people's windows or documents. Sending the draft shares its text with your selected model. The captured area is discarded after recognition. Screenshots, by contrast, need a model that reads images; with any other model, use Read screen text.
 
-> **Note:** The number keys (`1`--`5`) work with both the main keyboard and the numpad. They only trigger when no modifier keys (Ctrl, Alt, Meta, Shift) are held, and the same goes for the other action keys.
+> **Note:** The number keys (`1` to `5`) work with both the main keyboard and the numpad. They only trigger when no modifier keys (Ctrl, Alt, Meta, Shift) are held, and the same goes for the other action keys.
 
 ## Workspaces
 

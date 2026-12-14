@@ -33,110 +33,91 @@
  *   src-tauri/src/llm/cli_agent/mod.rs:36 hold it back (OPENCODE_ENABLED = false) in 3.2.0.
  */
 import { SECTION, STT_PROVIDERS, LLM_PROVIDERS, TRANSLATION_PROVIDERS, COUNTS, doc } from '../data/site';
+import { i18n } from '../i18n';
+
+const { t, fmt } = i18n(Astro.url);
+const a = t.ai;
 
 type Row = { name: string; note?: string };
-const stt = (w: string[]): Row[] => STT_PROVIDERS.filter((p) => w.includes(p.where)).map(({ name, note }) => ({ name, note }));
-const llm = (w: string): Row[] => LLM_PROVIDERS.filter((p) => p.where === w).map(({ name, note }) => ({ name, note }));
-const tr = (w: string[]): Row[] => TRANSLATION_PROVIDERS.filter((p) => w.includes(p.where)).map(({ name, note }) => ({ name, note }));
+const stt = (w: string[]): Row[] => STT_PROVIDERS.filter((p) => w.includes(p.where)).map(({ name }) => ({ name }));
+const llm = (w: string): Row[] => LLM_PROVIDERS.filter((p) => p.where === w).map(({ name }) => ({ name }));
+const tr = (w: string[]): Row[] => TRANSLATION_PROVIDERS.filter((p) => w.includes(p.where)).map(({ name }) => ({ name }));
 
-// Short notes shown next to a name (the long ones in site.ts are for tooltips and the FAQ).
-const SHORT: Record<string, string> = {
-  Parakeet: 'includes Orukeet',
-  GigaAM: 'Russian and English',
-  'ORT Streaming': 'includes Nemotron',
-  'Whisper.cpp': 'recordings only',
-  'Windows Speech': 'no key, but online, Windows, your mic only',
-  'Web Speech': 'no key, but cloud, your mic only',
-  'Whisper API': 'OpenAI or your own server',
-  'Azure MAI Streaming': 'public preview',
-  'Custom endpoint': 'any OpenAI-compatible server',
-  'OPUS-MT': 'offline models, downloaded once',
-  'Your AI provider': 'whichever you set up',
-  'Claude subscription': 'Pro or Max, no API key',
-  'Codex subscription': 'ChatGPT plan, no API key',
-  OpenCode: 'your OpenCode accounts, Windows, beta',
-};
+// Short notes shown next to a name (the long ones, providers.notes in the dictionary, are for tooltips and the FAQ).
+const SHORT = a.shortNotes as Record<string, string>;
 const short = (rows: Row[]) => rows.map((r) => ({ name: r.name, note: SHORT[r.name] }));
 
 type Where = 'here' | 'out' | 'mix';
 interface Node { title: string; sub: string; where: Where }
 
+const P = a.positions;
 const POSITIONS = [
   {
     id: 'local',
-    label: 'All on this computer',
-    tag: 'Stays here',
-    verdict: 'Your audio and words stay on this computer.',
-    detail:
-      'Download the models once, and it all works offline. The model list shows each one’s license, languages and published accuracy, and can time a model on your PC.',
+    ...P.local,
     nodes: [
-      { title: 'Speech engine', sub: 'on this computer', where: 'here' },
-      { title: 'AI model', sub: 'on this computer', where: 'here' },
+      { ...P.local.speechNode, where: 'here' },
+      { ...P.local.aiNode, where: 'here' },
     ] as Node[],
     rows: [
-      { label: 'Speech', items: short(stt(['device'])), total: COUNTS.stt },
-      { label: 'AI', items: short(llm('local')), total: COUNTS.llm },
-      { label: 'Translation', items: short(tr(['device'])), total: COUNTS.translation },
+      { id: 'speech', label: a.rows.speech, items: short(stt(['device'])), total: COUNTS.stt },
+      { id: 'ai', label: a.rows.ai, items: short(llm('local')), total: COUNTS.llm },
+      { id: 'translation', label: a.rows.translation, items: short(tr(['device'])), total: COUNTS.translation },
     ],
   },
   {
     id: 'keys',
-    label: 'Your cloud keys',
-    tag: 'You bring the keys',
-    verdict: 'Each provider gets only what you send it, and bills you directly.',
-    detail:
-      'Audio goes to your speech provider, transcript text to your AI provider. Mix freely: an on-device speech engine with a cloud AI keeps your audio at home. Keys sit in the system vault.',
+    ...P.keys,
     nodes: [
-      { title: 'Speech engine', sub: 'leaves: your speech provider', where: 'out' },
-      { title: 'AI provider', sub: 'leaves: your AI provider', where: 'out' },
+      { ...P.keys.speechNode, where: 'out' },
+      { ...P.keys.aiNode, where: 'out' },
     ] as Node[],
     rows: [
-      { label: 'Speech', items: short(stt(['cloud', 'cloud-nokey'])), total: COUNTS.stt },
-      { label: 'AI', items: short(llm('cloud')), total: COUNTS.llm },
-      { label: 'Translation', items: short(tr(['cloud', 'your-ai'])), total: COUNTS.translation },
+      { id: 'speech', label: a.rows.speech, items: short(stt(['cloud', 'cloud-nokey'])), total: COUNTS.stt },
+      { id: 'ai', label: a.rows.ai, items: short(llm('cloud')), total: COUNTS.llm },
+      { id: 'translation', label: a.rows.translation, items: short(tr(['cloud', 'your-ai'])), total: COUNTS.translation },
     ],
   },
   {
     id: 'plan',
-    label: 'Your AI plan',
-    tag: 'No key in NexQ',
-    verdict: 'Text goes to your provider through its own tool, under your account.',
-    detail:
-      'Claude, ChatGPT, or the providers you use in OpenCode. You still pick any speech engine, so keep it on-device if the audio should stay home. You sign in inside each provider’s own tool.',
+    ...P.plan,
     nodes: [
-      { title: 'Speech engine', sub: 'your pick, here or cloud', where: 'mix' },
-      { title: 'Your plan', sub: 'leaves: the provider, via its own CLI', where: 'out' },
+      { ...P.plan.speechNode, where: 'mix' },
+      { ...P.plan.aiNode, where: 'out' },
     ] as Node[],
     rows: [
-      { label: 'Speech', items: [{ name: 'Any speech engine', note: 'on this computer or in the cloud' }], total: COUNTS.stt },
-      { label: 'AI', items: short(llm('plan')), total: COUNTS.llm },
-      { label: 'Translation', items: short(tr(['your-ai', 'device'])), total: COUNTS.translation },
+      { id: 'speech', label: a.rows.speech, items: [a.anySpeech], total: COUNTS.stt },
+      { id: 'ai', label: a.rows.ai, items: short(llm('plan')), total: COUNTS.llm },
+      { id: 'translation', label: a.rows.translation, items: short(tr(['your-ai', 'device'])), total: COUNTS.translation },
     ],
   },
 ];
 
-// The Fast / Deep readout. Defaults from manager.rs:133-143 and claude-subscription.md L16-L19.
+// The Fast / Deep readout. Defaults from manager.rs:133-143 and claude-subscription.md L16-L19. Model names are facts.
+const TI = a.claude.tiers;
 const TIERS = {
-  Fast: { for: 'Live answers: Assist, What to say, Shorten, Follow-up, Ask', model: 'Haiku', effort: 'Low', thinking: 'Off' },
-  Deep: { for: 'Recaps, summaries, action items, Ask this meeting', model: 'Sonnet', effort: 'Medium', thinking: 'On' },
+  Fast: { for: TI.fastFor, model: 'Haiku', effort: TI.fastEffort, thinking: TI.fastThinking },
+  Deep: { for: TI.deepFor, model: 'Sonnet', effort: TI.deepEffort, thinking: TI.deepThinking },
 };
+const MODELS = 'Haiku, Sonnet, Opus, Fable';
+const sp = a.claude.spec;
+const ap = a.apps.spec;
 ---
 
 <section id={SECTION.ai} class="section ai" aria-labelledby="ai-title">
   <div class="wrap">
     <p class="eyebrow">12:05</p>
-    <h2 id="ai-title" class="h2 mt-3 max-w-[18ch]">Your AI, your call.</h2>
+    <h2 id="ai-title" class="h2 mt-3 max-w-[18ch]">{a.title}</h2>
     <p class="lede">
-      NexQ does not pick a speech engine or a model for you, and it never sits between you and your provider.
-      You decide where your words go.
+      {a.lede}
     </p>
     <p class="ai-counts" data-reveal>
-      <span>{COUNTS.stt} speech engines</span><span>{COUNTS.llm} AI providers</span><span>{COUNTS.translation} translation providers</span>
+      <span>{fmt(a.counts.stt, { n: COUNTS.stt })}</span><span>{fmt(a.counts.llm, { n: COUNTS.llm })}</span><span>{fmt(a.counts.translation, { n: COUNTS.translation })}</span>
     </p>
 
     <!-- The dial. JS only; without it the three panels below are simply stacked. -->
     <div class="ai-dial-wrap" data-reveal>
-      <p class="ai-dial-label" id="ai-dial-label">Where your words go</p>
+      <p class="ai-dial-label" id="ai-dial-label">{a.dialLabel}</p>
       <div class="ai-dial" role="radiogroup" aria-labelledby="ai-dial-label" data-ai-dial style="--i:0">
         <span class="ai-dial__thumb" aria-hidden="true"></span>
         {POSITIONS.map((p, i) => (
@@ -151,28 +132,28 @@ const TIERS = {
     <div class="ai-stage" data-reveal>
       {POSITIONS.map((p, i) => (
         <div class="ai-panel" data-ai-panel data-on={i === 0 ? '' : undefined} id={`ai-pos-${p.id}`}>
-          <h3 class="ai-panel__title">Where your words go: {p.label.toLowerCase()}</h3>
+          <h3 class="ai-panel__title">{fmt(a.panelTitle, { position: p.labelInline })}</h3>
 
           <!-- The data path. Solid outline: stays on this computer. Dashed: leaves it. -->
-          <figure class="ai-flow" aria-label={`Data path, ${p.label.toLowerCase()}: ${p.verdict}`}>
+          <figure class="ai-flow" aria-label={fmt(a.flowLabel, { position: p.labelInline, verdict: p.verdict })}>
             <div class="ai-flow__in">
-              <p class="ai-io"><span class="ai-io__dot" style="background:var(--you)" aria-hidden="true"></span>Your microphone</p>
-              <p class="ai-io"><span class="ai-io__dot" style="background:var(--them)" aria-hidden="true"></span>Their audio</p>
+              <p class="ai-io"><span class="ai-io__dot" style="background:var(--you)" aria-hidden="true"></span>{a.flow.microphone}</p>
+              <p class="ai-io"><span class="ai-io__dot" style="background:var(--them)" aria-hidden="true"></span>{a.flow.theirAudio}</p>
             </div>
-            <span class="ai-edge" data-cross={p.nodes[0].where === 'here' ? 'no' : p.nodes[0].where === 'out' ? 'yes' : 'maybe'}><span class="ai-edge__l">audio</span></span>
+            <span class="ai-edge" data-cross={p.nodes[0].where === 'here' ? 'no' : p.nodes[0].where === 'out' ? 'yes' : 'maybe'}><span class="ai-edge__l">{a.flow.audio}</span></span>
             <div class="ai-node" data-where={p.nodes[0].where}>
               <p class="ai-node__t">{p.nodes[0].title}</p>
               <p class="ai-node__s">{p.nodes[0].where === 'out' && <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>}{p.nodes[0].sub}</p>
             </div>
-            <span class="ai-edge" data-cross={p.nodes[1].where === 'here' && p.nodes[0].where === 'here' ? 'no' : p.nodes[1].where === 'out' || p.nodes[0].where === 'out' ? 'yes' : 'maybe'}><span class="ai-edge__l">text</span></span>
+            <span class="ai-edge" data-cross={p.nodes[1].where === 'here' && p.nodes[0].where === 'here' ? 'no' : p.nodes[1].where === 'out' || p.nodes[0].where === 'out' ? 'yes' : 'maybe'}><span class="ai-edge__l">{a.flow.text}</span></span>
             <div class="ai-node" data-where={p.nodes[1].where}>
               <p class="ai-node__t">{p.nodes[1].title}</p>
               <p class="ai-node__s">{p.nodes[1].where === 'out' && <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>}{p.nodes[1].sub}</p>
             </div>
-            <span class="ai-edge" data-cross={p.nodes[1].where === 'here' ? 'no' : 'yes'}><span class="ai-edge__l">answer</span></span>
+            <span class="ai-edge" data-cross={p.nodes[1].where === 'here' ? 'no' : 'yes'}><span class="ai-edge__l">{a.flow.answer}</span></span>
             <div class="ai-node ai-node--you" data-where="here">
-              <p class="ai-node__t">You</p>
-              <p class="ai-node__s">the overlay, on this computer</p>
+              <p class="ai-node__t">{a.flow.youTitle}</p>
+              <p class="ai-node__s">{a.flow.youSub}</p>
             </div>
           </figure>
 
@@ -181,7 +162,7 @@ const TIERS = {
           <dl class="ai-rows">
             {p.rows.map((r) => (
               <div class="ai-row">
-                <dt>{r.label}<span class="ai-row__n">{p.id === 'plan' && r.label === 'Speech' ? '' : `${r.items.length} of ${r.total}`}</span></dt>
+                <dt>{r.label}<span class="ai-row__n">{p.id === 'plan' && r.id === 'speech' ? '' : fmt(a.rowCount, { n: r.items.length, total: r.total })}</span></dt>
                 <dd>
                   <ul>
                     {r.items.map((it) => (
@@ -199,45 +180,45 @@ const TIERS = {
     <!-- Claude subscription spotlight: a spec readout, not cards. -->
     <div class="ai-claude" data-reveal>
       <div class="ai-claude__intro">
-        <p class="ai-label">Your Claude plan, up close</p>
-        <h3 class="h3 mt-3">Already pay for Claude? Use that.</h3>
+        <p class="ai-label">{a.claude.label}</p>
+        <h3 class="h3 mt-3">{a.claude.title}</h3>
         <p class="mt-4 max-w-[34ch] text-muted-foreground">
-          Pro or Max, through the official Claude Code command-line tool on your PC. No API key.
-          <span class="ai-beta">Beta</span>
+          {a.claude.intro}
+          <span class="ai-beta">{a.claude.beta}</span>
         </p>
         <p class="ai-stat">
-          <span class="ai-stat__v"><span aria-hidden="true">&lt;1&thinsp;s</span><span class="sr-only">Less than 1 second</span></span>
-          <span class="ai-stat__l">usually, to the first words, with thinking off (the Fast default)</span>
+          <span class="ai-stat__v"><span aria-hidden="true">{a.claude.statShort}</span><span class="sr-only">{a.claude.statSpoken}</span></span>
+          <span class="ai-stat__l">{a.claude.statLabel}</span>
         </p>
         <p class="mt-6 text-sm">
-          <a class="link" href={doc('claude-subscription')}>Claude subscription guide</a>
+          <a class="link" href={doc('claude-subscription')}>{a.claude.guideLink}</a>
           <span class="mx-2 text-muted-foreground" aria-hidden="true">/</span>
-          <a class="link" href={doc('ai-providers')}>Choosing providers</a>
+          <a class="link" href={doc('ai-providers')}>{a.claude.providersLink}</a>
         </p>
       </div>
 
       <div class="ai-claude__spec">
         <table class="ai-tier">
-          <caption class="sr-only">Fast and Deep tier defaults for the Claude subscription</caption>
+          <caption class="sr-only">{a.claude.tableCaption}</caption>
           <thead>
-            <tr><td></td><th scope="col">Fast</th><th scope="col">Deep</th></tr>
+            <tr><td></td><th scope="col">{TI.fast}</th><th scope="col">{TI.deep}</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Used for</th><td class="ai-tier__for">{TIERS.Fast.for}</td><td class="ai-tier__for">{TIERS.Deep.for}</td></tr>
-            <tr><th scope="row">Model</th><td>{TIERS.Fast.model}</td><td>{TIERS.Deep.model}</td></tr>
-            <tr><th scope="row">Effort</th><td>{TIERS.Fast.effort}</td><td>{TIERS.Deep.effort}</td></tr>
-            <tr><th scope="row">Thinking</th><td>{TIERS.Fast.thinking}</td><td>{TIERS.Deep.thinking}</td></tr>
+            <tr><th scope="row">{TI.usedFor}</th><td class="ai-tier__for">{TIERS.Fast.for}</td><td class="ai-tier__for">{TIERS.Deep.for}</td></tr>
+            <tr><th scope="row">{TI.model}</th><td>{TIERS.Fast.model}</td><td>{TIERS.Deep.model}</td></tr>
+            <tr><th scope="row">{TI.effort}</th><td>{TIERS.Fast.effort}</td><td>{TIERS.Deep.effort}</td></tr>
+            <tr><th scope="row">{TI.thinking}</th><td>{TIERS.Fast.thinking}</td><td>{TIERS.Deep.thinking}</td></tr>
           </tbody>
         </table>
-        <p class="ai-tier__note">Defaults. Each tier takes any model (Haiku, Sonnet, Opus, Fable) and a higher effort, at the cost of slower answers.</p>
+        <p class="ai-tier__note">{fmt(a.claude.tiersNote, { models: MODELS })}</p>
 
         <dl class="ai-spec">
-          <div><dt>Sign-in</dt><dd>In Claude’s own tool. NexQ never sees your credentials.</dd></div>
-          <div><dt>Sessions</dt><dd>Warm for each meeting. After the first request, NexQ sends only the transcript that is new.</dd></div>
-          <div><dt>Thinking</dt><dd>A switch per tier here. Every other provider gets its own Auto, Off, Low or High.</dd></div>
-          <div><dt>Numbers</dt><dd>Real tokens, cost and time for each request, as Claude reports them. An estimate, since your plan covers the cost.</dd></div>
-          <div><dt>Reach</dt><dd>Tools off, in an empty private folder. The exceptions are the notes folders and tools you add.</dd></div>
-          <div><dt>Fallback</dt><dd>If Claude is unavailable, NexQ answers with the provider you chose, and switches back when Claude recovers.</dd></div>
+          <div><dt>{sp.signIn.label}</dt><dd>{sp.signIn.text}</dd></div>
+          <div><dt>{sp.sessions.label}</dt><dd>{sp.sessions.text}</dd></div>
+          <div><dt>{sp.thinking.label}</dt><dd>{sp.thinking.text}</dd></div>
+          <div><dt>{sp.numbers.label}</dt><dd>{sp.numbers.text}</dd></div>
+          <div><dt>{sp.reach.label}</dt><dd>{sp.reach.text}</dd></div>
+          <div><dt>{sp.fallback.label}</dt><dd>{sp.fallback.text}</dd></div>
         </dl>
       </div>
     </div>
@@ -245,25 +226,24 @@ const TIERS = {
     <!-- Other AI apps: the MCP server that comes with NexQ, same layout as the Claude spotlight above. -->
     <div class="ai-claude ai-claude--apps" data-reveal>
       <div class="ai-claude__intro">
-        <p class="ai-label">Other AI apps</p>
-        <h3 class="h3 mt-3">Ask Claude Desktop about your meetings.</h3>
+        <p class="ai-label">{a.apps.label}</p>
+        <h3 class="h3 mt-3">{a.apps.title}</h3>
         <p class="mt-4 max-w-[34ch] text-muted-foreground">
-          Claude Desktop, Claude Code, Cursor, Codex and OpenCode can search your meetings and read summaries and transcripts,
-          through a small MCP server that comes with NexQ. “What did we decide about pricing last week?”
+          {a.apps.intro}
         </p>
         <p class="mt-6 text-sm">
-          <a class="link" href={doc('other-ai-apps')}>Use NexQ in other AI apps</a>
+          <a class="link" href={doc('other-ai-apps')}>{a.apps.link}</a>
         </p>
       </div>
 
       <div class="ai-claude__spec">
         <dl class="ai-spec">
-          <div><dt>Off</dt><dd>Until you switch it on in Settings. Switching it off cuts access at once.</dd></div>
-          <div><dt>Read-only</dt><dd>The other app can list, search and read your meetings. It can’t change, add or delete anything.</dd></div>
-          <div><dt>Closed</dt><dd>It reads your saved meetings, so NexQ doesn’t have to be running.</dd></div>
-          <div><dt>Workspaces</dt><dd>All of them, or only the ones you pick. The others don’t show up, not even in search.</dd></div>
-          <div><dt>Setup</dt><dd>NexQ adds itself to the app’s settings after you confirm, and saves a dated copy of the file first.</dd></div>
-          <div><dt>Reach</dt><dd>What the app reads becomes part of your chat with it, and goes to that app’s own AI service. NexQ sends nothing itself.</dd></div>
+          <div><dt>{ap.off.label}</dt><dd>{ap.off.text}</dd></div>
+          <div><dt>{ap.readOnly.label}</dt><dd>{ap.readOnly.text}</dd></div>
+          <div><dt>{ap.closed.label}</dt><dd>{ap.closed.text}</dd></div>
+          <div><dt>{ap.workspaces.label}</dt><dd>{ap.workspaces.text}</dd></div>
+          <div><dt>{ap.setup.label}</dt><dd>{ap.setup.text}</dd></div>
+          <div><dt>{ap.reach.label}</dt><dd>{ap.reach.text}</dd></div>
         </dl>
       </div>
     </div>
@@ -710,7 +690,15 @@ const TIERS = {
     padding: 0.625rem 0;
     text-align: left;
     vertical-align: top;
+    hyphens: auto;
     border-bottom: 1px solid hsl(var(--border));
+  }
+  /* On the narrowest phones a long word may still be wider than its column: break it rather than scroll the page. */
+  @media (max-width: 21rem) {
+    .ai-tier th,
+    .ai-tier td {
+      overflow-wrap: anywhere;
+    }
   }
   .ai-tier th[scope='row'] {
     width: 6rem;

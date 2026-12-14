@@ -1,0 +1,12 @@
+---
+// Starlight's "this page is not translated yet" notice, with one change: the text is in the page's language
+// but Starlight's <main> carries the language of the English fallback content (lang="en"), so a screen reader
+// would read, say, the Japanese notice with an English voice. The wrapper gives the notice its own lang and dir.
+import ContentNotice from '@astrojs/starlight/components/ContentNotice.astro';
+
+const { lang, dir } = Astro.locals.starlightRoute;
+---
+
+<div lang={lang} dir={dir}>
+  <ContentNotice icon="warning" label={Astro.locals.t('i18n.untranslatedContent')} />
+</div>

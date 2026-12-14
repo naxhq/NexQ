@@ -1,0 +1,32 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import schibstedWoff2 from '../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+
+// Same preload as the site's Layout.astro. Japanese, Chinese and Russian pages use system fonts
+// (see docs.css), so the Latin file is only a hint for the others and costs nothing there.
+const lang = Astro.locals.starlightRoute.lang;
+const systemFont = ['ja', 'zh-CN', 'ru'].includes(lang);
+---
+
+<Default />
+{!systemFont && <link rel="preload" as="font" type="font/woff2" href={schibstedWoff2} crossorigin />}
+
+<script>
+  // A table wider than the column scrolls sideways (docs.css). A keyboard user can only scroll it when it can take
+  // focus, so every table that overflows becomes focusable (and loses it again when it fits).
+  const tables = document.querySelectorAll<HTMLElement>('.sl-markdown-content table');
+  const update = (t: HTMLElement) => {
+    if (t.scrollWidth > t.clientWidth + 1) t.tabIndex = 0;
+    else t.removeAttribute('tabindex');
+  };
+  const ro = new ResizeObserver((entries) => entries.forEach((e) => update(e.target as HTMLElement)));
+  tables.forEach((t) => ro.observe(t));
+
+  // The search button's shortcut hint ("Ctrl K") is a hint, not part of the button's name. A button whose visible text
+  // is longer than its accessible name ("Search") fails WCAG 2.5.3 (axe label-content-name-mismatch), so the key text
+  // moves out of the DOM text into CSS (docs.css, kbd[data-key]::before). Starlight has already put the Mac key in.
+  document.querySelectorAll<HTMLElement>('button[data-open-modal] kbd kbd').forEach((k) => {
+    k.dataset.key = k.textContent ?? '';
+    k.textContent = '';
+  });
+</script>

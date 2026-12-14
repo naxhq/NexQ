@@ -69,7 +69,7 @@ Some per-action options do not apply in Claude mode (transcript window, temperat
 
 ## If Claude is unavailable
 
-If Claude cannot answer (not installed, logged out, rate limited, or it keeps crashing), NexQ switches to your **fallback provider** and shows a toast such as "Claude unavailable (not logged in) — using Groq". Pick the fallback provider in the same settings group; by default it is the last API or Ollama provider you used, or none. While Claude is unavailable, NexQ checks it again every minute and switches back when it is healthy. After a rate or usage limit it waits about 15 minutes before checking again.
+If Claude cannot answer (not installed, logged out, rate limited, or it keeps crashing), NexQ switches to your **fallback provider** and shows a toast such as "Claude unavailable (not logged in): using Groq". Pick the fallback provider in the same settings group; by default it is the last API or Ollama provider you used, or none. While Claude is unavailable, NexQ checks it again every minute and switches back when it is healthy. After a rate or usage limit it waits about 15 minutes before checking again.
 
 ## Usage indicator
 

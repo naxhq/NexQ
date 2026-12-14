@@ -1,0 +1,13 @@
+---
+// Starlight's Sidebar (components/Sidebar.astro) with our own list (SidebarList.astro), which marks the pages that
+// are only in English in this language. The phone menu footer is ours too (MobileMenuFooter.astro).
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
+import MobileMenuFooter from './MobileMenuFooter.astro';
+import SidebarList from './SidebarList.astro';
+
+const { sidebar } = Astro.locals.starlightRoute;
+---
+
+<SidebarPersister><SidebarList sublist={sidebar} /></SidebarPersister>
+
+<div class="md:sl-hidden"><MobileMenuFooter /></div>

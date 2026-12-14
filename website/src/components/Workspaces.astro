@@ -24,6 +24,10 @@
  */
 import { SECTION, doc } from '../data/site';
 import { GUIDES } from '../data/guides';
+import { i18n } from '../i18n';
+
+const { t, rich } = i18n(Astro.url);
+const w = t.workspaces;
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 const shot = (name: string) => `${base}screenshots/v3/${name}.webp`;
@@ -37,12 +41,9 @@ const need = (slug: string) => {
 
 <section id={SECTION.workspaces} class="section ws" aria-labelledby="ws-title">
   <div class="wrap">
-    <p class="eyebrow">before 00:00</p>
-    <h2 id="ws-title" class="h2 mt-3 max-w-[20ch]">A workspace for every client.</h2>
-    <p class="lede">
-      Keep the meetings, files and notes of one client, class or project together, and apart from everything else.
-      NexQ now opens on your workspaces, and a call starts in the one you pick, or in your default.
-    </p>
+    <p class="eyebrow">{w.eyebrow}</p>
+    <h2 id="ws-title" class="h2 mt-3 max-w-[20ch]">{w.title}</h2>
+    <p class="lede">{w.lede}</p>
 
     <figure class="ws-frame" data-reveal>
       <img
@@ -51,46 +52,30 @@ const need = (slug: string) => {
         height="1000"
         loading="lazy"
         decoding="async"
-        alt="A NexQ workspace called Acme renewal. On the left, the list of workspaces and its 22 meetings. In the middle, a chat with an answer and sources. On the right, the Library, instructions, talking points and memory."
+        alt={w.frame.alt}
       />
-      <figcaption>A workspace in NexQ 3.0, with invented demo data.</figcaption>
+      <figcaption>{w.frame.caption}</figcaption>
     </figure>
 
     <div class="ws-lead" data-reveal>
       <ul class="ws-facts">
-        <li>
-          Each workspace has its own <strong>meetings, chats, Library, instructions, talking points, memory and vocabulary</strong>.
-          Every workspace gets its own waveform mark, and each meeting is a bar: taller is longer.
-        </li>
-        <li>
-          A meeting or a chat reads only its own workspace. It also reads General, or another workspace, only when you choose.
-          <strong>Keep separate</strong> shuts a workspace off in both directions.
-        </li>
-        <li>
-          Updating from 2.x? Your meetings and files go into General, and NexQ keeps a copy of your old database for 14 days.
-        </li>
+        {w.lead.facts.map((f) => (
+          <li set:html={rich(f)} />
+        ))}
       </ul>
-      <p><a class="link" href={need('workspaces-for-clients-and-projects')}>How workspaces work</a></p>
+      <p><a class="link" href={need('workspaces-for-clients-and-projects')}>{w.lead.link}</a></p>
     </div>
 
     <article class="ws-scene" data-reveal>
       <div class="ws-text">
-        <h3 class="h3">Ask the whole workspace.</h3>
-        <p>
-          Ask across a workspace’s meetings, documents and folders. Every answer cites its sources, and a click opens the meeting at the moment it came from.
-        </p>
+        <h3 class="h3">{w.chat.title}</h3>
+        <p>{w.chat.intro}</p>
         <ul class="ws-facts">
-          <li>The context view shows what the next answer will see, even before you ask, and what it only searched.</li>
-          <li>
-            A model that can call tools looks further itself, with read-only tools, and every step it takes is shown. A Claude or
-            ChatGPT plan reads your meetings and folders itself. Other models get extra search words first.
-          </li>
-          <li>
-            Lean, Balanced and Deep set how much material goes in. The room follows the model’s window and never takes more than 60 percent of it.
-          </li>
-          <li>A tool that could change something asks first: <strong>Allow once</strong> or <strong>Deny</strong>. There is no “always allow”.</li>
+          {w.chat.facts.map((f) => (
+            <li set:html={rich(f)} />
+          ))}
         </ul>
-        <p><a class="link" href={need('workspace-chat-with-sources')}>Workspace chat and the context view</a></p>
+        <p><a class="link" href={need('workspace-chat-with-sources')}>{w.chat.link}</a></p>
       </div>
       <figure class="ws-fig">
         <img
@@ -99,25 +84,21 @@ const need = (slug: string) => {
           height="1000"
           loading="lazy"
           decoding="async"
-          alt="Workspace chat with the context view open: a bar for each item the next answer will see, grouped as instructions and memory, meetings, documents, folders and conversation."
+          alt={w.chat.alt}
         />
       </figure>
     </article>
 
     <article class="ws-scene" data-reveal>
       <div class="ws-text">
-        <h3 class="h3">Notes that follow your voice.</h3>
-        <p>
-          Write talking points once, then read them in the meeting window. Choose <strong>Manual</strong>, <strong>Auto</strong>, or <strong>My voice</strong>, which scrolls to where you are as you speak.
-        </p>
+        <h3 class="h3">{w.talking.title}</h3>
+        <p set:html={rich(w.talking.intro)} />
         <ul class="ws-facts">
-          <li>It listens only to your side, on your PC, and makes no AI request to do it.</li>
-          <li>Lines you have said are ticked off. <strong>Go to</strong> offers the point you seem to be on, and you click it.</li>
-          <li>
-            It is only as good as your speech engine’s transcript. It compares words, not meaning, so keep Manual one click away.
-          </li>
+          {w.talking.facts.map((f) => (
+            <li set:html={rich(f)} />
+          ))}
         </ul>
-        <p><a class="link" href={need('talking-points-that-follow-your-voice')}>Talking points and My voice</a></p>
+        <p><a class="link" href={need('talking-points-that-follow-your-voice')}>{w.talking.link}</a></p>
       </div>
       <figure class="ws-fig">
         <img
@@ -126,23 +107,21 @@ const need = (slug: string) => {
           height="966"
           loading="lazy"
           decoding="async"
-          alt="The meeting window in the Presenter layout. Talking points in My voice mode are ticked as they are said, beside the assistant with its Knowledge and Tools pills."
+          alt={w.talking.alt}
         />
       </figure>
     </article>
 
     <article class="ws-scene" data-reveal>
       <div class="ws-text">
-        <h3 class="h3">Notes and a brief, while you talk.</h3>
-        <p>
-          <strong>Live notes</strong> keep a tidy page of topics, decisions, tasks and questions. The <strong>brief</strong> keeps a short sheet of what the workspace already knows about the topic, with a source for each fact.
-        </p>
+        <h3 class="h3">{w.notes.title}</h3>
+        <p set:html={rich(w.notes.intro)} />
         <ul class="ws-facts">
-          <li>Both are off until you turn them on, and each runs on a model of its own, with a limit per meeting.</li>
-          <li>The brief goes into your live answers while it is fresh. Recap and Follow-Up also carry a short outline of the notes.</li>
-          <li>You can edit any note line. NexQ never overwrites a line you edited or pinned.</li>
+          {w.notes.facts.map((f) => (
+            <li set:html={rich(f)} />
+          ))}
         </ul>
-        <p><a class="link" href={need('live-notes-and-meeting-brief')}>Live notes and the brief</a></p>
+        <p><a class="link" href={need('live-notes-and-meeting-brief')}>{w.notes.link}</a></p>
       </div>
       <div class="ws-figs">
         <figure class="ws-fig">
@@ -152,7 +131,7 @@ const need = (slug: string) => {
             height="966"
             loading="lazy"
             decoding="async"
-            alt="The meeting window in the Notes layout: the transcript above the assistant, and live notes on the right with topics, a decision, a task and a question."
+            alt={w.notes.altNotes}
           />
         </figure>
         <figure class="ws-fig">
@@ -162,7 +141,7 @@ const need = (slug: string) => {
             height="966"
             loading="lazy"
             decoding="async"
-            alt="The Brief panel: the topic being discussed and three facts from the workspace, each with a chip for the document or meeting it came from."
+            alt={w.notes.altBrief}
           />
         </figure>
       </div>
@@ -170,23 +149,17 @@ const need = (slug: string) => {
 
     <article class="ws-scene" data-reveal>
       <div class="ws-text">
-        <h3 class="h3">Memory, and a Library the call can use.</h3>
-        <p>
-          <strong>Memory</strong> holds people, decisions, open items, facts and preferences. NexQ can suggest them after a meeting, each with a link to the moment it came from, and nothing is kept until you save it.
-        </p>
+        <h3 class="h3">{w.memory.title}</h3>
+        <p set:html={rich(w.memory.intro)} />
         <ul class="ws-facts">
-          <li>
-            The <strong>Library</strong> holds documents, notes, folders and tools. A folder is read and kept up to date on its own.
-          </li>
-          <li>
-            In a meeting, the <strong>Knowledge</strong> and <strong>Tools</strong> pills decide what an answer may use of the workspace. Knowledge starts on, Tools start off, and a pill that is off keeps everything of its kind out.
-          </li>
-          <li>Searching and indexing happen on your PC. Only what an answer uses goes to the model you chose.</li>
+          {w.memory.facts.map((f) => (
+            <li set:html={rich(f)} />
+          ))}
         </ul>
         <p>
-          <a class="link" href={need('meeting-memory')}>Memory</a>
+          <a class="link" href={need('meeting-memory')}>{w.memory.linkMemory}</a>
           <span aria-hidden="true"> · </span>
-          <a class="link" href={need('library-knowledge-and-tools')}>The Library, Knowledge and Tools</a>
+          <a class="link" href={need('library-knowledge-and-tools')}>{w.memory.linkLibrary}</a>
         </p>
       </div>
       <div class="ws-figs ws-figs--tall">
@@ -197,7 +170,7 @@ const need = (slug: string) => {
             height="560"
             loading="lazy"
             decoding="async"
-            alt="The Library of a workspace: a pinned contract, a note, a questionnaire, a notes folder indexed with 540 files, and a connected tool."
+            alt={w.memory.altLibrary}
           />
         </figure>
         <figure class="ws-fig">
@@ -207,16 +180,13 @@ const need = (slug: string) => {
             height="630"
             loading="lazy"
             decoding="async"
-            alt="The Memory section of a workspace: a person, a decision, an open item, a fact and a preference, with Suggest after meetings turned on."
+            alt={w.memory.altMemory}
           />
         </figure>
       </div>
     </article>
 
-    <p class="ws-more" data-reveal>
-      More in the user guide: <a class="link" href={doc('meeting-layout')}>arranging the meeting window</a>, and
-      <a class="link" href={doc('workspaces')}>everything a workspace can do</a>.
-    </p>
+    <p class="ws-more" data-reveal set:html={rich(w.more, { layout: doc('meeting-layout'), workspaces: doc('workspaces') })} />
   </div>
 </section>
 

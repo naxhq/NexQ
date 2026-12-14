@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'website/**'
+      # The docs on the site are built from the user guide.
+      - 'docs/user-guide/**'
       # The site builds its release list, waveforms and the auto-detect list from these files.
       - 'CHANGELOG.md'
       - 'package.json'
@@ -41,11 +43,11 @@ jobs:
         working-directory: website
 
       - name: Type check
-        run: npx astro check
+        run: npm run check
         working-directory: website
 
       - name: Build Astro
-        run: npx astro build
+        run: npm run build
         env:
           # Read-only use: the build fetches the repo's star count for the navbar.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
