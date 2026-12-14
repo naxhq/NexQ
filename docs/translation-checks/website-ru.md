@@ -8,7 +8,7 @@ Notes:
 - Row 3 and the last sentence of row 37 (`faq.items[3].a`, `privacy.rows.people.p`) were reworded after the first pass: "С настройками, с которых начинается новая установка, нет" became "Нет, если оставить настройки новой установки" (the first draft read as a garbled negation), and "Если ваш движок Deepgram" became "Если вы используете движок Deepgram".
 - Row 10 (the sample call): the page's sample conversation is spoken in Russian on purpose, so "you can speak English" became "говорить по-русски". The footer chip (`overlay.langs.you` = RU) and the Spanish lines of the sample (`a1`, `a3`) follow it.
 - Rows 14 and 15 differ only in wording ("engineering" came back as "development", the design-system quote is a paraphrase of the same two sentences).
-- Screen words match `src/i18n/locales/ru/*.json` (Помочь, Сказать, Сократить, Уточнить, Обзор, Спросить, Вы, Другие, Знания, Инструменты, Библиотека, Память, Закладки, Журнал ИИ, Различать спикеров, Скрывать при демонстрации экрана and so on). The app catalog has no ru strings for the buttons "Find speakers" and "Match voices"; the docs use "Найти спикеров" and "Сопоставить голоса".
+- Screen words match `src/i18n/locales/ru/*.json` (Помочь, Сказать, Сократить, Уточнить, Обзор, Спросить, Вы, Другие, Знания, Инструменты, Библиотека, Память, Закладки, Журнал ИИ, Различать спикеров, Скрывать при демонстрации экрана and so on). The old "Find speakers" and "Match voices" buttons no longer exist in the app; the docs describe "Узнать людей" with the ru catalog strings of `meeting.json` `recognize.*` and `app.json` `jobs.*`.
 
 | # | Key | English | ru | Back-translation | Kept |
 |---|---|---|---|---|---|

@@ -71,4 +71,4 @@ Misses and fixes: none in the sample. Notes from the full pass are listed below 
 
 - The English site FAQ and privacy text say the People and Tell speakers apart switches are in "Settings, Audio & Devices". The app (and the English guide) put them under "Speakers & People", so ja.ts says 「設定 → 話者と人物」.
 - The English site names the version "Speakers found on this PC", while the app's catalog says "Speakers found from the recording" (録音から話者を検出). ja.ts follows the app.
-- The buttons "Find speakers" and "Match voices" are not in the app's catalog, so ja.ts and the Japanese guide use 「話者を検出」 and 「声を照合」.
+- The old "Find speakers" and "Match voices" buttons no longer exist in the app. ja.ts and the Japanese guide describe Recognize people (「人を認識」) with the Japanese catalog strings of `meeting.json` `recognize.*` and `app.json` `jobs.*`.

@@ -1,5 +1,5 @@
 ---
-sourceHash: b27deae6e4b0
+sourceHash: fd53df91069f
 sidebarLabel: Configuración del audio
 description: Cómo captura NexQ los dos lados de una llamada, cómo elegir micrófono y salida, distinguir hablantes, grabar y resolver problemas de audio.
 ---
@@ -179,22 +179,26 @@ El modelo de voz es CAM++ (Apache-2.0, entrenado con VoxCeleb) y cuesta aproxima
 - Cuando termina la reunión, NexQ examina la reunión entera una vez más y une los hablantes que al principio distinguió por error. Un hablante al que cambiaste el nombre nunca se une a otro.
 - Dos personas hablando a la vez, las respuestas muy cortas («sí», «claro») y las voces parecidas son los casos difíciles: espera una línea de vez en cuando bajo el hablante equivocado.
 - Tu propio micrófono («Tú») nunca se analiza en una reunión en línea. En una reunión presencial todos están en el micrófono de la sala, así que se analizan todas las voces, y el motor usado es el definido para «Otros» (mostrado como Sala).
-- Las reuniones que ya tienes no se cambian por sí solas. Usa **Buscar hablantes** (siguiente sección) para agregar hablantes a una.
+- Las reuniones que ya tienes no se cambian por sí solas, salvo justo después de una importación o de **Transcribir de nuevo** (siguiente sección). Para agregar hablantes tú mismo a una, pulsa **Reconocer personas** en ella.
 
-### Buscar hablantes en una reunión pasada {#find-speakers-in-a-past-meeting}
+### Hablantes en una reunión pasada {#speakers-in-a-past-meeting}
 
-Una reunión que se grabó sin hablantes, se importó desde un archivo o se transcribió de nuevo con un motor que no distingue hablantes tiene a todos los del otro lado como un solo **Hablante**. Abre la pestaña **Hablantes** de la reunión y pulsa **Buscar hablantes**. NexQ escucha la grabación guardada en este PC con el mismo modelo de voz, distingue las voces y asigna un hablante a las líneas de las otras personas. No sale nada de tu PC.
+Una reunión que se grabó sin hablantes, se importó desde un archivo o se transcribió de nuevo con un motor que no distingue hablantes tiene a todos los del otro lado como un solo **Hablante**. NexQ puede escuchar la grabación guardada en este PC con el mismo modelo de voz, distinguir las voces y asignar un hablante a las líneas de las otras personas. No sale nada de tu PC. Se inicia de dos maneras:
 
-- Necesita la grabación guardada y el modelo de voz en este PC (el botón **Descargar** de arriba). El botón se queda en su sitio cuando no puede ejecutarse, y su texto al pasar el cursor dice por qué: no hay grabación, no hay modelo de voz, la reunión todavía se está grabando, o ya hay otro trabajo de hablantes en curso para esa reunión.
-- Se ejecuta en segundo plano, una reunión cada vez, y muestra su progreso con **Cancelar** en la pestaña Hablantes y en los trabajos de la parte superior de la lista de reuniones. Como otros trabajos que usan tu procesador, espera mientras hay una reunión en curso.
+- Por sí solo, después de una importación o de **Transcribir de nuevo** con un motor sin hablantes, cuando el interruptor **Distinguir hablantes** está activado, el modelo de voz está en este PC y la transcripción no tiene hablantes. Desactiva el interruptor para evitarlo.
+- Cuando pulsas **Reconocer personas** en la reunión (consulta [Reuniones pasadas e importadas](#past-and-imported-meetings)). Necesita **Reconocer a las personas que he nombrado** activado. Con ese interruptor desactivado no hay botón para esto, solo la ejecución automática.
+
+En ambos casos:
+
+- Necesita la grabación guardada y el modelo de voz en este PC (el botón **Descargar** de arriba).
+- Se ejecuta en segundo plano, una reunión cada vez, y aparece en los trabajos de la parte superior de la lista de reuniones. Como otros trabajos que usan tu procesador, espera mientras hay una reunión en curso.
 - El resultado es una **nueva versión de la transcripción** llamada **Speakers found on this PC**. Las palabras son las que tenías; solo los hablantes son nuevos. Si la transcripción que usabas es aquella de la que partió, la nueva pasa a ser la que se usa, y la anterior se queda en **Versiones**, así que puedes volver a ella con **Usar esta transcripción**. Las ediciones que hiciste en las líneas se conservan.
 - Nunca se cambian: tus propias líneas (**Tú**), una línea que diste a otro hablante, y cualquier hablante al que cambiaste el nombre o que vinculaste a una persona (conserva sus líneas y su número).
 - Una grabación de una llamada se lee solo en la pista del otro lado. Una grabación mezclada, o una con todos en una sola pista, se lee entera, y una reunión presencial se lee desde la sala.
 - Una reunión grabada en vivo con un motor de voz de este PC tiene tiempos de línea que solo se acercan al audio. NexQ calcula dónde se dijo cada línea y le da un hablante solo cuando una voz cubre claramente ese tramo. Una línea que no puede ubicar se queda como estaba.
-- Si se encuentra una sola voz, no se cambia nada y no se crea ninguna versión. NexQ lo dice.
-- Una reunión que ya tiene hablantes de su servicio de voz, por ejemplo Deepgram, los conserva. Con **Reconocer a las personas que he nombrado** activado, el botón dice **Comparar voces**: NexQ calcula la voz de cada hablante a partir de la grabación para poder compararla con las personas que has nombrado, sin cambiar la transcripción. Con él desactivado, el botón está desactivado y su texto al pasar el cursor dice que actives ese interruptor.
-- Con **Reconocer a las personas que he nombrado** activado, las voces de la nueva versión se guardan y se comparan con las personas que conoces, con las mismas reglas que en una reunión en vivo (una coincidencia cercana nombra al hablante, una aceptable muestra **¿Juan?**, y un nombre que escribiste nunca se cambia).
-- Se inicia solo después de una importación, o después de **Transcribir de nuevo** con un motor sin hablantes, cuando el interruptor **Distinguir hablantes** está activado, el modelo de voz está en este PC y la transcripción no tiene hablantes. Desactiva el interruptor para evitarlo. Aun así puedes pulsar el botón tú mismo.
+- Si se encuentra una sola voz, no se cambia nada y no se crea ninguna versión.
+- Una reunión que ya tiene hablantes de su servicio de voz, por ejemplo Deepgram, los conserva: la ejecución automática la deja como está, y **Reconocer personas** solo calcula sus voces, sin cambiar la transcripción.
+- Cuando se inicia por sí solo con **Reconocer a las personas que he nombrado** activado, las voces de la nueva versión se guardan y se comparan con las personas que conoces, con las mismas reglas que en una reunión en vivo (una coincidencia cercana nombra al hablante, una aceptable muestra **¿Juan?**, y un nombre que escribiste nunca se cambia).
 
 ### Reconocer personas {#recognize-people}
 
@@ -214,14 +218,17 @@ Cómo funciona:
 
 #### Reuniones pasadas e importadas {#past-and-imported-meetings}
 
-Puedes enseñar voces a NexQ a partir de una reunión que ya tienes, no solo de reuniones grabadas después de activar el interruptor. Necesita la grabación guardada y el modelo de voz, y todo se ejecuta en este PC.
+Puedes enseñar a NexQ voces de una reunión que ya tienes, no solo de las reuniones grabadas después de activar el interruptor. Necesita el modelo de voz en este PC y, salvo que las voces de la reunión ya estén guardadas, su grabación guardada. Todo se ejecuta en este PC.
 
-**Reconocer personas.** Haz clic derecho en una reunión de la lista y elige **Reconocer personas** (junto a **Resumir** y **Sugerir memoria**), o pulsa **Reconocer personas** en la pestaña Hablantes de la reunión. Con **Reconocer a las personas que he nombrado** desactivado, la opción del menú está desactivada, su texto al pasar el cursor dice que actives el interruptor en Configuración, y **Abrir Configuración** en el mismo menú la abre.
+**Reconocer personas.** Pulsa **Reconocer personas** en la parte superior de la pestaña Hablantes de la reunión, junto al recuento de sus hablantes (por ejemplo **11 hablantes, 4 con nombre**, o **Aún no hay hablantes**). También puedes elegirlo en el menú **IA** de la reunión (sección **Memoria y personas**), o hacer clic derecho en la reunión de la lista y elegir **Reconocer personas**. Con **Reconocer a las personas que he nombrado** desactivado, está desactivado en todas partes: la pestaña Hablantes dice que actives el interruptor en Ajustes y tiene un botón **Abrir Ajustes**, y los menús dicen lo mismo. Con el interruptor activado también está desactivado, y su texto al pasar el cursor dice por qué, mientras la reunión todavía se está grabando o ya hay otro trabajo de hablantes en curso en ella y, cuando todavía hay que leer voces, cuando falta el modelo de voz o la grabación.
 
-- NexQ calcula la voz de cada hablante a partir de la grabación y compara las voces con las personas que has nombrado, con las mismas reglas que después de una reunión en vivo: una coincidencia cercana nombra al hablante, una aceptable muestra **¿Juan?**, y un nombre que escribiste nunca se cambia. También se guardan las voces de los hablantes que ya nombraste, para que puedas enseñárselas a NexQ.
-- Si la reunión todavía no tiene hablantes, NexQ primero los distingue como lo hace **Buscar hablantes** y lo guarda como una transcripción nueva en **Versiones**. Si la reunión ya tiene sus voces guardadas (se grabó con el interruptor activado), la grabación no se vuelve a leer.
-- Se ejecuta en segundo plano. La pestaña Hablantes muestra una barra de progreso con **Cancelar**, y la lista de reuniones muestra también el trabajo. Cuando termina, un mensaje dice **Se reconocieron 2 personas en «Weekly sync»** (o que no se reconoció a nadie de los que has nombrado), con **Ver personas** para abrir la lista de Personas. Los hablantes de la reunión se actualizan solos.
-- Si la reunión no tiene grabación, o el modelo de voz no está en este PC, el botón está desactivado y su texto al pasar el cursor dice por qué.
+- NexQ lee la voz de cada hablante a partir de la grabación. Si la reunión aún no tiene hablantes, primero distingue las voces y lo guarda como una nueva transcripción llamada **Speakers found on this PC** en **Versiones**, con las reglas de [Hablantes en una reunión pasada](#speakers-in-a-past-meeting). Una reunión que ya tiene hablantes, por ejemplo de Deepgram, conserva su transcripción tal como está. Si las voces de la reunión ya están guardadas (se grabó con el interruptor activado), la grabación no se lee de nuevo. Los hablantes a los que ya pusiste nombre también están en la revisión, con las personas cuyo nombre coincide.
+- Se ejecuta en segundo plano. En lugar del botón, una barra de progreso muestra el paso (**Separando voces**, **Leyendo voces 4/11**, **Comparando**) y un porcentaje, con **Cancelar** al lado, y la lista de reuniones también muestra el trabajo. Si se detiene con un error, la pestaña Hablantes dice **El reconocimiento de personas se detuvo** y por qué, con **Reintentar** y **Quitar**.
+- Cuando termina, se abre la revisión **¿Quién habló en esta reunión?** si estás viendo esa reunión. En cualquier otro sitio, un mensaje dice **Reconocer personas terminó en «Weekly sync». Revisa quién habló.** con **Revisar**, que abre la reunión y la revisión. Si no hay nada que revisar, el mensaje dice **No hay nada que revisar en «Weekly sync».** **Omitir** cierra la revisión sin cambiar nada, y **Revisar resultados**, junto a **Reconocer personas**, la abre de nuevo.
+- La revisión tiene una fila por hablante, primero el que más habló, y una línea como **Reconocidos: 3 · Voces nuevas: 2 · Por revisar: 1**. Cada fila puede reproducir una muestra corta de la voz y pregunta **¿Quién es?**: una persona a la que NexQ cree que se parece la voz, con un porcentaje, **Persona nueva** u **Otra persona**. Cuando dos personas suenan parecido, lo dice y eliges una. Cuando un nombre ya pertenece a alguien, pregunta **La misma persona** o **Una persona distinta**. Una voz con muy poca voz limpia lo dice. Tu propia voz aparece como **Tú**, y los hablantes que ya confirmaste esperan en **Ya confirmados (2)**.
+- Dos hablantes que suenan como la misma persona reciben **Unir con Jack**: al guardar, sus líneas pasan a ese hablante y sus voces se combinan. **Deshacer unión** lo revierte antes de eso.
+- No se nombra, crea ni guarda nada hasta que pulsas **Guardar nombres**, y solo se guardan las filas marcadas. Una fila guardada vincula al hablante con la persona, le cambia el nombre por el de la persona y enseña a la persona la voz de esta reunión; **Persona nueva** crea a la persona.
+- Después de guardar, un mensaje dice **Nombres guardados.** con **Deshacer**, que revierte las personas, los nombres y las voces que añadió la revisión. Solo vale para el último guardado: se rechaza después de uno más reciente, o después de que la reunión haya cambiado.
 
 **Cambiar el nombre de un hablante en una reunión que ya tienes.** Con el interruptor activado, el nuevo nombre se guarda al instante. Si el hablante tiene una huella de voz en esa reunión, aparece bajo el nombre una breve pregunta, sin ventana:
 
@@ -229,7 +236,7 @@ Puedes enseñar voces a NexQ a partir de una reunión que ya tienes, no solo de 
 - El nombre de una persona que NexQ conoce, y la voz coincide: **¿Actualizar la voz de Jill con esta reunión?** con **Actualizar** y **Ahora no**. **Actualizar** agrega la voz de esta reunión a Jill. NexQ guarda hasta 8 voces por persona, y las 2 primeras nunca se descartan.
 - Un nombre que comparten varias personas sigue preguntando primero **¿Es el mismo Jack de Weekly sync?**.
 - **Ahora no** conserva el nombre y no aprende nada.
-- Si el hablante todavía no tiene una huella de voz en esta reunión, la pregunta es **Encontrar esta voz**, que ejecuta **Reconocer personas** para esta reunión y luego vuelve a preguntar.
+- Si el hablante todavía no tiene una huella de voz en esta reunión, la pregunta es **Buscar esta voz**, que ejecuta **Reconocer personas** para esta reunión y, cuando termina, abre la revisión.
 
 Con el interruptor desactivado, cambiar un nombre es solo cambiar un nombre, y no se pregunta ni se guarda nada.
 

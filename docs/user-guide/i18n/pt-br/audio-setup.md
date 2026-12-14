@@ -1,5 +1,5 @@
 ---
-sourceHash: b27deae6e4b0
+sourceHash: fd53df91069f
 sidebarLabel: Configuração de áudio
 description: Como o NexQ captura os dois lados de uma chamada, como escolher dispositivos, ouvir só um aplicativo, distinguir falantes e resolver problemas de áudio.
 ---
@@ -179,22 +179,26 @@ O modelo de voz é o CAM++ (Apache-2.0, treinado com a VoxCeleb) e custa cerca d
 - Quando a reunião termina, o NexQ olha a reunião inteira mais uma vez e junta falantes que ele distinguiu por engano no início. Um falante que você renomeou nunca é juntado a outro.
 - Duas pessoas falando ao mesmo tempo, respostas muito curtas ("sim", "certo") e vozes parecidas são os casos difíceis: espere uma linha ou outra sob o falante errado.
 - O seu próprio microfone ("Você") nunca é analisado em uma reunião online. Em uma reunião presencial todos estão no microfone da sala, então toda voz é analisada, e o mecanismo usado é o definido para "Outros" (mostrado como Sala).
-- As reuniões que você já tem não são alteradas sozinhas. Use **Encontrar falantes** (próxima seção) para acrescentar falantes a uma delas.
+- As reuniões que você já tem não são alteradas sozinhas, exceto logo depois de uma importação ou de **Transcrever novamente** (próxima seção). Para acrescentar falantes a uma delas por conta própria, clique em **Reconhecer pessoas** nela.
 
-### Encontre falantes em uma reunião passada {#find-speakers-in-a-past-meeting}
+### Falantes em uma reunião passada {#speakers-in-a-past-meeting}
 
-Uma reunião que foi gravada sem falantes, importada de um arquivo ou transcrita de novo com um mecanismo que não distingue falantes tem todos do outro lado como um só **Falante**. Abra a aba **Falantes** da reunião e clique em **Encontrar falantes**. O NexQ ouve a gravação salva neste PC com o mesmo modelo de voz, distingue as vozes e dá um falante às linhas das outras pessoas. Nada sai do seu PC.
+Uma reunião que foi gravada sem falantes, importada de um arquivo ou transcrita de novo com um mecanismo que não distingue falantes tem todos do outro lado como um só **Falante**. O NexQ pode ouvir a gravação salva neste PC com o mesmo modelo de voz, distinguir as vozes e dar um falante às linhas das outras pessoas. Nada sai do seu PC. Ele começa de duas maneiras:
 
-- Ele precisa da gravação salva e do modelo de voz neste PC (o botão **Baixar** acima). O botão continua no lugar quando não pode rodar, e o texto ao passar o mouse diz por quê: sem gravação, sem modelo de voz, a reunião ainda está sendo gravada, ou outro trabalho de falantes já está rodando para essa reunião.
-- Ele roda em segundo plano, uma reunião por vez, e mostra o progresso com **Cancelar** na aba Falantes e nos trabalhos no alto da lista de reuniões. Como outros trabalhos que usam o seu processador, ele espera enquanto uma reunião está em andamento.
+- Sozinho, depois de uma importação ou de **Transcrever novamente** com um mecanismo sem falantes, quando a chave **Distinguir falantes** está ativada, o modelo de voz está neste PC e a transcrição não tem falantes. Desative a chave para evitar isso.
+- Quando você clica em **Reconhecer pessoas** na reunião (veja [Reuniões passadas e importadas](#past-and-imported-meetings)). Isso exige **Reconhecer pessoas que nomeei** ativado. Com essa chave desativada, não há botão para isso, só a execução automática.
+
+Nos dois casos:
+
+- Ele precisa da gravação salva e do modelo de voz neste PC (o botão **Baixar** acima).
+- Ele roda em segundo plano, uma reunião de cada vez, e aparece nos trabalhos no topo da lista de reuniões. Como outros trabalhos que usam o seu processador, ele espera enquanto uma reunião está em andamento.
 - O resultado é uma **nova versão da transcrição** chamada **Speakers found on this PC**. As palavras são as que você tinha; só os falantes são novos. Se a transcrição que você estava usando for aquela de onde ele partiu, a nova passa a ser a que está em uso, e a anterior continua em **Versões**, então você pode voltar a ela com **Usar esta transcrição**. As edições que você fez nas linhas são mantidas.
 - Nunca são alterados: as suas próprias linhas (**Você**), uma linha que você deu a outro falante, e qualquer falante que você renomeou ou vinculou a uma pessoa (ele mantém as suas linhas e o seu número).
 - Uma gravação de uma chamada é lida só na faixa do outro lado. Uma gravação mista, ou com todos em uma só faixa, é lida inteira, e uma reunião presencial é lida a partir da sala.
 - Uma reunião gravada ao vivo com um mecanismo de fala neste PC tem tempos de linha que só se aproximam do áudio. O NexQ calcula onde cada linha foi dita e só dá um falante a ela quando uma voz cobre claramente aquele trecho. Uma linha que ele não consegue situar continua como estava.
-- Se só uma voz for encontrada, nada é alterado e nenhuma versão é criada. O NexQ avisa.
-- Uma reunião que já tem falantes do seu serviço de fala, por exemplo a Deepgram, os mantém. Com **Reconhecer pessoas que nomeei** ativado, o botão diz **Comparar vozes**: o NexQ calcula a voz de cada falante a partir da gravação para poder compará-la com as pessoas que você nomeou, sem alterar a transcrição. Com ele desativado, o botão fica desativado e o texto ao passar o mouse diz para ativar essa chave.
-- Com **Reconhecer pessoas que nomeei** ativado, as vozes da nova versão são guardadas e comparadas com as pessoas que você conhece, com as mesmas regras de uma reunião ao vivo (uma correspondência próxima dá nome ao falante, uma razoável mostra **John?**, e um nome que você digitou nunca é alterado).
-- Ele começa sozinho depois de uma importação, ou depois de **Transcrever novamente** com um mecanismo sem falantes, quando a chave **Distinguir falantes** está ativada, o modelo de voz está neste PC e a transcrição não tem falantes. Desative a chave para impedir isso. Você ainda pode clicar no botão por conta própria.
+- Se só uma voz for encontrada, nada é alterado e nenhuma versão é criada.
+- Uma reunião que já tem falantes do seu serviço de fala, por exemplo a Deepgram, os mantém: a execução automática a deixa como está, e **Reconhecer pessoas** só calcula as vozes deles, sem alterar a transcrição.
+- Quando ele começa sozinho com **Reconhecer pessoas que nomeei** ativado, as vozes da nova versão são guardadas e comparadas com as pessoas que você conhece, com as mesmas regras de uma reunião ao vivo (uma correspondência próxima nomeia o falante, uma razoável mostra **John?**, e um nome que você digitou nunca é alterado).
 
 ### Reconhecer pessoas {#recognize-people}
 
@@ -214,14 +218,17 @@ Como funciona:
 
 #### Reuniões passadas e importadas {#past-and-imported-meetings}
 
-Você pode ensinar vozes ao NexQ a partir de uma reunião que já tem, não só de reuniões gravadas depois que você ativou a chave. Ele precisa da gravação salva e do modelo de voz, e tudo roda neste PC.
+Você pode ensinar vozes ao NexQ a partir de uma reunião que já tem, não só das reuniões gravadas depois de você ativar a chave. Ele precisa do modelo de voz neste PC e, a menos que as vozes da reunião já estejam guardadas, da gravação salva. Tudo roda neste PC.
 
-**Reconhecer pessoas.** Clique com o botão direito em uma reunião da lista e escolha **Reconhecer pessoas** (junto de **Resumir** e **Sugerir memória**), ou clique em **Reconhecer pessoas** na aba Falantes da reunião. Com **Reconhecer pessoas que nomeei** desativado, o item do menu fica desativado, o texto ao passar o mouse diz para ativar a chave em Configurações, e **Abrir Configurações** no mesmo menu a abre.
+**Reconhecer pessoas.** Clique em **Reconhecer pessoas** no topo da aba Falantes da reunião, ao lado da contagem de falantes (por exemplo **11 falantes, 4 com nome**, ou **Ainda não há falantes**). Você também pode escolhê-lo no menu **IA** da reunião (seção **Memória e pessoas**), ou clicar com o botão direito na reunião da lista e escolher **Reconhecer pessoas**. Com **Reconhecer pessoas que nomeei** desativado, ele fica desativado em todo lugar: a aba Falantes diz para ativar a chave em Configurações e tem um botão **Abrir Configurações**, e os menus dizem o mesmo. Com a chave ativada ele também fica desativado, e o texto ao passar o cursor diz por quê, enquanto a reunião ainda está sendo gravada ou outro trabalho de falantes está rodando nela e, quando ainda é preciso ler vozes, quando faltam o modelo de voz ou a gravação.
 
-- O NexQ calcula a voz de cada falante a partir da gravação e compara as vozes com as pessoas que você nomeou, com as mesmas regras de depois de uma reunião ao vivo: uma correspondência próxima dá nome ao falante, uma razoável mostra **John?**, e um nome que você digitou nunca é alterado. As vozes dos falantes que você já nomeou também são guardadas, então você pode ensiná-las ao NexQ.
-- Se a reunião ainda não tem falantes, o NexQ primeiro os distingue como **Encontrar falantes** faz e salva isso como uma nova transcrição em **Versões**. Se a reunião já tem as suas vozes guardadas (foi gravada com a chave ativada), a gravação não é lida de novo.
-- Ele roda em segundo plano. A aba Falantes mostra uma barra de progresso com **Cancelar**, e a lista de reuniões também mostra o trabalho. Quando termina, uma mensagem diz **2 pessoas reconhecidas em "Weekly sync"** (ou que ninguém que você nomeou foi reconhecido), com **Ver Pessoas** para abrir a lista de Pessoas. Os falantes da reunião se atualizam sozinhos.
-- Se a reunião não tem gravação, ou o modelo de voz não está neste PC, o botão fica desativado e o texto ao passar o mouse diz por quê.
+- O NexQ lê a voz de cada falante a partir da gravação. Se a reunião ainda não tem falantes, ele primeiro distingue as vozes e salva isso como uma nova transcrição chamada **Speakers found on this PC** em **Versões**, com as regras de [Falantes em uma reunião passada](#speakers-in-a-past-meeting). Uma reunião que já tem falantes, por exemplo da Deepgram, mantém a transcrição como está. Se as vozes da reunião já estão guardadas (ela foi gravada com a chave ativada), a gravação não é lida de novo. Falantes que você já nomeou também aparecem na revisão, com as pessoas cujo nome corresponde.
+- Ele roda em segundo plano. No lugar do botão, uma barra de progresso mostra a etapa (**Separando as vozes**, **Lendo as vozes 4/11**, **Comparando**) e uma porcentagem, com **Cancelar** ao lado, e a lista de reuniões também mostra o trabalho. Se ele parar com um erro, a aba Falantes diz **O reconhecimento de pessoas parou** e por quê, com **Tentar de novo** e **Remover**.
+- Quando termina, a revisão **Quem falou nesta reunião?** se abre se você estiver vendo essa reunião. Em qualquer outro lugar, uma mensagem diz **Reconhecer pessoas terminou em “Weekly sync”. Confira quem falou.** com **Revisar**, que abre a reunião e a revisão. Se não há nada para revisar, a mensagem diz **Nada para conferir em “Weekly sync”.** **Pular** fecha a revisão sem alterar nada, e **Revisar resultados**, ao lado de **Reconhecer pessoas**, a abre de novo.
+- A revisão tem uma linha por falante, primeiro o que mais falou, e uma linha como **Reconhecidas: 3 · Vozes novas: 2 · Para conferir: 1**. Cada linha pode tocar uma amostra curta da voz e pergunta **Quem é?**: uma pessoa com quem o NexQ acha que a voz se parece, com uma porcentagem, **Nova pessoa** ou **Outra pessoa**. Quando duas pessoas soam parecidas, ele diz isso e você escolhe uma. Quando um nome já pertence a alguém, ele pergunta **A mesma pessoa** ou **Outra pessoa**. Uma voz com pouca fala limpa diz isso. A sua própria voz aparece como **Você**, e os falantes que você já confirmou ficam esperando em **Já confirmados (2)**.
+- Dois falantes que soam como a mesma pessoa recebem **Juntar com Jack**: ao salvar, as linhas deles passam para esse falante e as vozes são combinadas. **Desfazer junção** reverte isso antes disso.
+- Nada é nomeado, criado ou salvo até você clicar em **Salvar nomes**, e só as linhas marcadas são salvas. Uma linha salva vincula o falante à pessoa, renomeia o falante com o nome da pessoa e ensina à pessoa a voz desta reunião; **Nova pessoa** cria a pessoa.
+- Depois de salvar, uma mensagem diz **Nomes salvos.** com **Desfazer**, que reverte as pessoas, os nomes e as vozes que a revisão acrescentou. Isso vale só para o último salvamento: é recusado depois de um salvamento mais recente, ou depois que a reunião mudou.
 
 **Renomear um falante em uma reunião que você já tem.** Com a chave ativada, o novo nome é salvo na hora. Se o falante tem uma assinatura de voz nessa reunião, uma pergunta curta aparece sob o nome, sem janela:
 
@@ -229,7 +236,7 @@ Você pode ensinar vozes ao NexQ a partir de uma reunião que já tem, não só 
 - O nome de uma pessoa que o NexQ conhece, e a voz concorda: **Atualizar a voz de Jill com esta reunião?** com **Atualizar** e **Agora não**. **Atualizar** adiciona a voz desta reunião à Jill. O NexQ guarda até 8 vozes por pessoa, e as 2 primeiras nunca são descartadas.
 - Um nome que várias pessoas dividem ainda pergunta antes **É o mesmo Jack de Weekly sync?**.
 - **Agora não** mantém o nome e não aprende nada.
-- Se o falante ainda não tem assinatura de voz nesta reunião, a pergunta é **Encontrar esta voz**, que executa **Reconhecer pessoas** para esta reunião e depois pergunta de novo.
+- Se o falante ainda não tem assinatura de voz nesta reunião, a pergunta é **Encontrar esta voz**, que executa **Reconhecer pessoas** para esta reunião e, quando termina, abre a revisão.
 
 Com a chave desativada, renomear é só renomear, e nada é perguntado nem guardado.
 

@@ -11,7 +11,7 @@ Other things fixed while writing (not back-translation misses): `after.lede4` ha
 Notes for a native reviewer:
 - `overlay.convo.a1Tr` and `a3Tr` (the translations of the two Spanish lines of the sample call) are identical to the Spanish lines, because the page language is Spanish. The Spanish lines themselves stay as the rules require.
 - Register is "tú", neutral Latin American usage of the app catalog (`este PC`, `agregar`, `Configuración`), not Peninsular `ordenador`.
-- "Find speakers" is not a string of the app catalog (the app button is "Reconocer personas"); the docs use "Buscar hablantes" and "Hablantes encontrados en este PC".
+- The old "Find speakers" and "Match voices" buttons no longer exist in the app. The docs describe Recognize people with the Spanish catalog strings of `meeting.json` `recognize.*` and `app.json` `jobs.*`; the version label stays "Speakers found on this PC" as the app stores it.
 
 ## Landing page strings
 

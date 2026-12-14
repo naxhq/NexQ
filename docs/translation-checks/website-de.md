@@ -72,7 +72,7 @@ Notes for a native reviewer: see the end of this file.
 
 - Register: formal "Sie" throughout, like the app's German catalog. Names on the app's screens (Helfen, Sagen, Kürzen, Nachfragen, Rückblick, Fragen, Wissen, Werkzeuge, Arbeitsbereich, Bibliothek, Gedächtnis, Live-Notizen, Briefing, Getrennt halten, Einmal zulassen, Ablehnen, Schnell, Gründlich) are taken from `src/i18n/locales/de/*.json`.
 - Where the English docs and the German app catalog disagree, the doc follows the catalog's wording for the control name: "Record to file" (docs say "Recording") is "In Datei aufnehmen", and the tab "STT Providers" (docs say "Speech-to-Text" or "STT") is "STT-Anbieter".
-- The strings "Sprecher finden", "Stimmen abgleichen" and "Personen anzeigen" have no German catalog match in this worktree. They are translated from the English docs and should be checked against the app once the strings exist.
+- The Recognize people passages (the action, progress steps, review dialog, messages, Undo) use the German catalog strings of `meeting.json` `recognize.*` and `app.json` `jobs.*`. The buttons "Find speakers", "Match voices" and "View People" no longer exist in the app.
 - The overlay lines `overlay.convo.a1` and `a3` stay Spanish on purpose (the sample call's foreign language); only their translations are German.
 - The banner texts are written for a visitor with a German browser on the English page.
 - No misses were found in the sample, so nothing had to be fixed after the first pass.

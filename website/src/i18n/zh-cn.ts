@@ -154,15 +154,15 @@ const faq = {
       a: '可以。在工作区的会议列表中选择“添加录音”，或把音频或视频文件拖到 NexQ 窗口上。它会成为一场带转录文本、摘要和搜索的过往会议，并在你工作时于后台运行。你可以选择电脑上的引擎或云端引擎：用电脑上的引擎，录音不会离开你的电脑；云端引擎会收到整个文件。最长可处理 6 小时的录音。之后你可以用另一个引擎重新转录，保留每一个版本，并逐词比较其中两个。',
     },
     // docs/user-guide/audio-setup.md "Speakers" (Tell speakers apart, off by default), "Recognize people" (Recognize people I've named, off by default; what is stored, and where;
-    // Forget; Deepgram Nova names the lines and the voice model only matches them), "Find speakers in a past meeting".
+    // Forget; Deepgram Nova names the lines and the voice model only matches them), "Speakers in a past meeting".
     {
       q: 'NexQ 能分辨谁在说话，并记住人吗？',
       a: '可以，靠“设置 → 说话人和人员”中的两个开关，它们默认都是关的。“区分说话人”会把对方的人标为说话人 1、说话人 2 等：Deepgram Nova 在线完成，大多数其他引擎则由一个 28 MB 的语音模型在你的电脑上完成。“识别我命名过的人”更进一步。你给一位说话人改一次名，NexQ 就会为这个人保存一份声纹，之后的会议里它可以直接叫出名字，或者给出带问号的建议名字，比如“John？”，由你确认或否定。你自己输入的名字绝不会被更改。如果你输入的名字有两个人共用，NexQ 会问你指的是哪一个，比如“和 Weekly sync 里的 Jack 是同一个人吗？”。声纹是一串数字，不是录音，也无法播放。它只保存在你的电脑上，绝不会发送给 Deepgram 或 AI 模型，导出、搜索、聊天和 MCP 服务器也都不会包含它。在“设置 → 说话人和人员 → 人物”中，你可以重命名、合并或忘记某一个人，也可以忘掉所有人。把 Deepgram 作为引擎时，Deepgram 仍会收到音频来生成转录文本，而你电脑上的语音模型只负责把它的说话人与你的人物对应起来。“识别我命名过的人”需要语音模型，因此在 Web Speech 或 Windows Speech 下不可用。匹配只是猜测，换一个房间或麦克风可能会让匹配变少。',
     },
-    // docs/user-guide/audio-setup.md "Find speakers in a past meeting"; import-recordings.md "Who transcribes it"; transcript-versions.md.
+    // docs/user-guide/audio-setup.md "Speakers in a past meeting"; import-recordings.md "Who transcribes it"; transcript-versions.md.
     {
       q: '已有的会议也能加上说话人吗？',
-      a: '可以，前提是 NexQ 还保存着它的录音。打开该会议的“说话人”选项卡，点击“查找说话人”。NexQ 会用语音模型在你的电脑上收听已保存的录音，区分各个声音，并把结果保存为名为“Speakers found on this PC”的新转录版本。文字保持不变，你自己的行和你重命名过的说话人都不会被改动，原来的版本仍在“版本”下，需要时可以找回。任何内容都不会离开你的电脑。它适用于没有说话人信息的会议、导入的录音，或用不区分说话人的引擎重新转录的会议。如果“区分说话人”已开启且语音模型已下载，导入或重新转录之后，如果转录文本里没有说话人，它会自动开始。',
+      a: '可以，前提是 NexQ 还保存着它的录音。开启“识别我命名过的人”后，打开该会议的“说话人”选项卡，点击“识别人员”。如果会议还没有说话人，NexQ 会用语音模型在你的电脑上收听已保存的录音，区分各个声音，并把结果保存为名为“Speakers found on this PC”的新转录版本。然后它会把每个声音与你命名过的人比对，核对界面“这场会议里谁说过话？”会显示它认为谁是谁。在你点击“保存名称”之前不会保存任何内容，之后还可以用“撤销”撤回。文字保持不变，你自己的行和你重命名过的说话人都不会被改动，原来的版本仍在“版本”下，需要时可以找回。任何内容都不会离开你的电脑。它适用于没有说话人信息的会议、导入的录音，或用不区分说话人的引擎重新转录的会议。如果“区分说话人”已开启且语音模型已下载，导入或重新转录之后，如果转录文本里没有说话人，说话人也会自动开始区分。',
     },
     // docs/user-guide/interview-copilot.md (question detection), docs/contributing-question-detection.md; src-tauri/resources/question-packs (en stable, the other five preview).
     {
@@ -513,7 +513,7 @@ const after = {
   lede3: 'NexQ 还会根据所说的内容为会议命名，你也可以重命名。你输入的标题绝不会被更改。会议结束时，它可以把一份副本保存到你选的文件夹，格式可以是 Markdown、SRT、WebVTT 或 JSON。',
   lede4: '来自手机或其他应用的录音也能成为会议：把文件拖到 NexQ 上，它就有了转录文本、摘要和搜索。用另一个引擎重新转录会议，每个版本都会保留，你可以逐词比较其中两个。编辑一行，原文仍在它旁边，该行有一个标记和一个还原按钮。“统计”视图会汇总你的时长、谁说了话、双方的语速，以及完成了多少行动项，这些都在你的电脑上统计。',
   lede5: '设置好 AI 模型后，NexQ 在会议结束 30 秒后开始为它写一份摘要，这段时间足够你先把这场会议设为不让 AI 使用。很短的会议和已设为不让 AI 使用的会议不会生成摘要，你也可以关闭自动摘要。开启“区分说话人”后，对方的每个声音都会在“说话人”选项卡中显示为各自独立的说话人。',
-  lede6: '已有的会议也能加上说话人。在它的“说话人”选项卡里点击“查找说话人”，NexQ 就会在你的电脑上收听已保存的录音，并把结果保存为新版本，所以第一份转录文本仍然保留。当“区分说话人”已开启、语音模型已下载而转录文本又没有说话人时，导入之后它会自动开始。开启“识别我命名过的人”后，NexQ 可以叫出它以前听过的说话人的名字，或给出建议名字（例如“John？”）供你确认。记忆建议可以从会议列表的右键菜单中开始，自动运行没有添加任何内容时，“记忆”部分会说明原因。',
+  lede6: '已有的会议也能加上说话人。开启“识别我命名过的人”后，在它的“说话人”选项卡里点击“识别人员”，NexQ 就会在你的电脑上收听已保存的录音，区分各个声音，并把结果保存为新版本，所以第一份转录文本仍然保留，然后向你显示它认为谁是谁，在你点击“保存名称”之前不会保存任何内容。当“区分说话人”已开启、语音模型已下载而转录文本又没有说话人时，导入之后说话人也会自动开始区分。NexQ 还可以叫出它以前听过的说话人的名字，或给出建议名字（例如“John？”）供你确认。记忆建议可以从会议列表的右键菜单中开始，自动运行没有添加任何内容时，“记忆”部分会说明原因。',
 
   /** The window. */
   windowLabel: '示例过往会议，与 Dana 的设计岗面试，47 分 12 秒。与上面演示相同的虚构面试。',
@@ -975,7 +975,7 @@ const privacy = {
     speakers: {
       k: '说话人',
       h: '在你的电脑上区分说话人。',
-      p: '“区分说话人”在你打开之前是关闭的。Deepgram Nova 可以自己叫出对方人员的名字。对于除 Web Speech 和 Windows Speech 之外的所有其他引擎，由一个 28 MB 的语音模型（CAM++）在你的电脑上完成，区分声音不会向任何地方发送任何内容。“仅在此电脑上”从不请在线服务区分说话人。“查找说话人”对你已有的会议做同样的事，用它已保存的录音，在你的电脑上完成。你选的语音引擎是另一回事：在线引擎仍会收到音频来生成转录文本。',
+      p: '“区分说话人”在你打开之前是关闭的。Deepgram Nova 可以自己叫出对方人员的名字。对于除 Web Speech 和 Windows Speech 之外的所有其他引擎，由一个 28 MB 的语音模型（CAM++）在你的电脑上完成，区分声音不会向任何地方发送任何内容。“仅在此电脑上”从不请在线服务区分说话人。对你已有的会议也是如此，用它已保存的录音，在你的电脑上完成。你选的语音引擎是另一回事：在线引擎仍会收到音频来生成转录文本。',
     },
     people: {
       k: '人物',
@@ -1051,7 +1051,7 @@ const releases = {
   oneLiners: {
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
     '3.9.0': '选择屏幕的一部分来读取或附加，从一个工作区创建另一个工作区，AI 不回答时会有提醒。',
-    // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Find speakers in a past meeting"),
+    // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Speakers in a past meeting"),
     // interview-copilot.md (question detection), docs/contributing-question-detection.md.
     '3.5.0': 'NexQ 能记住你命名过的人，在过往会议中查找说话人，并识别六种语言的问题。',
     // CHANGELOG.md 3.4.0 and docs/user-guide/configuration.md (Language), workspace-chat.md, audio-setup.md (Speakers), calendar.md.

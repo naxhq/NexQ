@@ -75,5 +75,5 @@ Sample: 40 landing page strings (every 17th key of the sorted flat key list of `
 ## Notes
 
 - The sample call is shown in Chinese for the "You" side and the first-person lines (the app's zh-CN catalog has no English sample), so `overlay.langs.you` is `ZH`; the two Spanish lines (`overlay.convo.a1`, `a3`) stay Spanish as the rules say.
-- "Find speakers" and "Speakers found on this PC" are not in the app's zh-CN catalog (the screens use other wording there); they are translated as 查找说话人 and 在此电脑上找到说话人, following the catalog's 说话人 for Speakers.
+- The old "Find speakers" and "Match voices" buttons no longer exist in the app. The docs describe 识别人员 with the zh-CN catalog strings of `meeting.json` `recognize.*` and `app.json` `jobs.*`; the version label stays "Speakers found on this PC" as the app stores it.
 - Where the app catalog has two spellings (说话人 and 发言人, 人物 and 人员), the landing page and docs follow the one on the screen they name: 说话人 for the Speakers tab and card, 人物 for the People section, 识别人员 for the Recognize people button, 识别我命名过的人 for its switch.
