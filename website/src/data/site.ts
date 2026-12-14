@@ -56,26 +56,26 @@ interface SttProvider {
   name: string;
   /** device: runs on your PC, no key. cloud: needs your key. cloud-nokey: runs in the cloud, no key. */
   where: SttWhere;
-  note?: string;
+
 }
 
 // The 13 speech engines, in the order the app's STT settings group them.
 export const STT_PROVIDERS: SttProvider[] = [
   // docs/user-guide/ai-providers.md STT table (Parakeet TDT row): Orukeet is a second model under Parakeet TDT (25 European languages, CC BY-SA 4.0), so no entry of its own.
-  { name: 'Parakeet', where: 'device', note: 'Includes Orukeet, a multilingual model for 25 European languages.' },
+  { name: 'Parakeet', where: 'device' },
   { name: 'Sherpa-ONNX', where: 'device' },
   // docs/user-guide/ai-providers.md STT table ("Nemotron streaming (under ORT Streaming)"): a model of this provider, so no entry of its own.
-  { name: 'ORT Streaming', where: 'device', note: 'Includes Nemotron streaming, English or 28 languages.' },
-  { name: 'Whisper.cpp', where: 'device', note: 'Transcribes recordings only, not live calls.' },
+  { name: 'ORT Streaming', where: 'device' },
+  { name: 'Whisper.cpp', where: 'device' },
   // docs/user-guide/ai-providers.md "GigaAM Streaming (Russian and English)": GigaAM v4, a local model per side, 250 MB download.
-  { name: 'GigaAM', where: 'device', note: 'Streaming Russian and English.' },
-  { name: 'Windows Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to Microsoft’s online speech service. Windows only, and only your side (the microphone).' },
-  { name: 'Web Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to a cloud service. Your side (the microphone) only.' },
+  { name: 'GigaAM', where: 'device' },
+  { name: 'Windows Speech', where: 'cloud-nokey' },
+  { name: 'Web Speech', where: 'cloud-nokey' },
   { name: 'Deepgram', where: 'cloud' },
   { name: 'Groq Whisper', where: 'cloud' },
-  { name: 'Whisper API', where: 'cloud', note: 'OpenAI, or your own OpenAI-compatible server (for example faster-whisper on your machine).' },
+  { name: 'Whisper API', where: 'cloud' },
   { name: 'Azure Speech', where: 'cloud' },
-  { name: 'Azure MAI Streaming', where: 'cloud', note: 'Live transcription with Microsoft MAI-Transcribe-2-Streaming (public preview).' },
+  { name: 'Azure MAI Streaming', where: 'cloud' },
   { name: 'Cartesia', where: 'cloud' },
 ];
 
@@ -83,7 +83,7 @@ interface LlmProvider {
   name: string;
   /** local: on your PC. cloud: your own API key. plan: your Claude or ChatGPT subscription, no key. */
   where: LlmWhere;
-  note?: string;
+
 }
 
 export const LLM_PROVIDERS: LlmProvider[] = [
@@ -94,22 +94,22 @@ export const LLM_PROVIDERS: LlmProvider[] = [
   { name: 'Google Gemini', where: 'cloud' },
   { name: 'Groq', where: 'cloud' },
   { name: 'OpenRouter', where: 'cloud' },
-  { name: 'Custom endpoint', where: 'cloud', note: 'Any OpenAI-compatible server.' },
-  { name: 'Claude subscription', where: 'plan', note: 'Your Claude Pro or Max plan, no API key.' },
+  { name: 'Custom endpoint', where: 'cloud' },
+  { name: 'Claude subscription', where: 'plan' },
   // docs/user-guide/ai-providers.md L115-116, L129; CHANGELOG.md 2.44.0
   // Antigravity (Google AI plan) is in the app but left out here: antigravity.google/terms and /docs/faq don't allow other apps (read 24 Nov 2026).
-  { name: 'Codex subscription', where: 'plan', note: 'OpenAI models through your ChatGPT plan, no API key.' },
+  { name: 'Codex subscription', where: 'plan' },
   // docs/user-guide/ai-providers.md "Use OpenCode" (L117, L132-137); CHANGELOG.md 3.2.1. No free or Zen models, sessions kept in memory only.
-  { name: 'OpenCode', where: 'plan', note: 'Beta, Windows only. Uses the provider accounts or keys you already gave OpenCode, with the models you pick. It keeps nothing of your meeting.' },
+  { name: 'OpenCode', where: 'plan' },
 ];
 
 // Live translation (src-tauri/src/translation/).
-export const TRANSLATION_PROVIDERS: { name: string; where: 'cloud' | 'device' | 'your-ai'; note?: string }[] = [
+export const TRANSLATION_PROVIDERS: { name: string; where: 'cloud' | 'device' | 'your-ai' }[] = [
   { name: 'DeepL', where: 'cloud' },
   { name: 'Google Translate', where: 'cloud' },
   { name: 'Microsoft Translator', where: 'cloud' },
-  { name: 'Your AI provider', where: 'your-ai', note: 'Uses whichever AI provider you already set up.' },
-  { name: 'OPUS-MT', where: 'device', note: 'Offline models you download once.' },
+  { name: 'Your AI provider', where: 'your-ai' },
+  { name: 'OPUS-MT', where: 'device' },
 ];
 
 /** The headline numbers, counted from the lists above so they cannot drift (the README says 13 and 10). */
