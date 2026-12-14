@@ -176,13 +176,8 @@ export const HOTKEYS: Hotkey[] = [
   { keys: ['5'], action: 'Ask', scope: 'app' },
 ];
 
-export const SCENARIOS = [
-  { id: 'interview', name: 'Interview' },
-  { id: 'meeting', name: 'Team meeting' },
-  { id: 'lecture', name: 'Lecture' },
-  { id: 'webinar', name: 'Webinar' },
-  { id: 'custom', name: 'Your own' },
-] as const;
+/** The scenarios of the "Made for" section. Their names are in the dictionary: madeFor.scenarios.<id>. */
+export const SCENARIOS = [{ id: 'interview' }, { id: 'meeting' }, { id: 'lecture' }, { id: 'webinar' }, { id: 'custom' }] as const;
 
 /**
  * Optional hand-written one-liners for the release timeline, keyed by full version

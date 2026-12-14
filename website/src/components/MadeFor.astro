@@ -22,43 +22,35 @@
  *     "Add a calendar": a secret ICS link, no sign-in, up to 5; "Privacy"; it reads only).
  */
 import { SECTION, SCENARIOS, doc } from '../data/site';
+import { i18n } from '../i18n';
 
-const DETAIL: Record<string, { text: string; href: string }> = {
-  interview: {
-    text: 'Catches each question as it is asked, then helps you answer and follow up, using the resume and notes you loaded.',
-    href: doc('interview-copilot'),
-  },
-  meeting: {
-    text: 'Tracks decisions and action items, and who said what, so you can leave with the list.',
-    href: `${doc('configuration')}#ai-scenarios`,
-  },
-  lecture: {
-    text: 'Pulls out key concepts, definitions and the questions asked, so you can follow now and review later.',
-    href: doc('lecture-assistant'),
-  },
-  webinar: {
-    text: 'Keeps the presentation’s main points and the audience Q&A while you watch.',
-    href: `${doc('configuration')}#ai-scenarios`,
-  },
-  custom: {
-    text: 'Write a scenario with your own instructions for the AI, then pick it for any meeting. New in 2.32.',
-    href: `${doc('configuration')}#ai-scenarios`,
-  },
+const { t, rich, fmt } = i18n(Astro.url);
+// The one-line text of each scenario is in the dictionary (madeFor.details); where its guide link goes is a fact.
+const HREF: Record<string, string> = {
+  interview: doc('interview-copilot'),
+  meeting: `${doc('configuration')}#ai-scenarios`,
+  lecture: doc('lecture-assistant'),
+  webinar: `${doc('configuration')}#ai-scenarios`,
+  custom: `${doc('configuration')}#ai-scenarios`,
 };
+const names = t.madeFor.scenarios as Record<string, string>;
+const details = t.madeFor.details as Record<string, string>;
+// <kbd> in a dictionary string gets the site's key style.
+const html = (s: string, vars: Record<string, string> = {}) => rich(s, vars).replace(/<kbd>/g, '<kbd class="kbd">');
 ---
 
 <section id={SECTION.madeFor} class="section" aria-labelledby="made-for-title">
   <div class="wrap">
-    <h2 id="made-for-title" class="h2 max-w-[18ch]">Made for the calls you have.</h2>
-    <p class="lede">Pick a scenario before the call. It tunes what the AI listens for and how it answers.</p>
+    <h2 id="made-for-title" class="h2 max-w-[18ch]">{t.madeFor.title}</h2>
+    <p class="lede">{t.madeFor.lede}</p>
 
     <ul class="mf" data-mf data-reveal>
       {SCENARIOS.map((s, i) => (
         <li class="mf-item" data-on={i === 0 ? '' : undefined}>
-          <button type="button" class="mf-name" aria-pressed={i === 0 ? 'true' : 'false'}>{s.name}</button>
+          <button type="button" class="mf-name" aria-pressed={i === 0 ? 'true' : 'false'}>{names[s.id]}</button>
           <div class="mf-detail">
-            <p>{DETAIL[s.id].text}</p>
-            <a class="link" href={DETAIL[s.id].href}>Read the guide<span class="sr-only"> for {s.name}</span></a>
+            <p>{details[s.id]}</p>
+            <a class="link" href={HREF[s.id]}>{t.madeFor.readGuide}<span class="sr-only"> {fmt(t.madeFor.readGuideFor, { name: names[s.id] })}</span></a>
           </div>
         </li>
       ))}
@@ -66,29 +58,17 @@ const DETAIL: Record<string, { text: string; href: string }> = {
 
     <div class="mf-detect" data-reveal>
       <div>
-        <p class="mf-label">Call detection</p>
-        <h3 class="h3 mt-3 max-w-[20ch]">Zoom, Teams, Meet, Webex and more offer to start NexQ</h3>
+        <p class="mf-label">{t.madeFor.detect.label}</p>
+        <h3 class="h3 mt-3 max-w-[20ch]">{t.madeFor.detect.title}</h3>
       </div>
       <div class="mf-detect__body">
+        <p set:html={html(t.madeFor.detect.p1)} />
+        <p>{t.madeFor.detect.p2}</p>
+        <p>{t.madeFor.detect.p3}</p>
         <p>
-          When a call app starts using your microphone, a small prompt asks if you want to begin.
-          <kbd class="kbd">Enter</kbd> starts, <kbd class="kbd">Esc</kbd> dismisses. For each app you can instead let NexQ
-          start without asking, or never ask. A “Meeting started” pill has an Undo for the first minute, and when the call
-          ends the meeting ends too, after a 30 second countdown you can cancel.
-        </p>
-        <p>
-          NexQ checks every 3 seconds by default, and never listens to audio before a meeting starts: it only reads which
-          app has the microphone open, and the titles of that app’s windows. GoTo, RingCentral, Whereby and Jitsi are detected too.
-          Slack huddles, Discord, WhatsApp, Gather and Element can be switched on. Windows only for now.
-        </p>
-        <p>
-          Add a calendar link from Google Calendar or Outlook, and a meeting you start near an event takes its title. The home
-          screen shows your next meeting with a Join button. NexQ only reads the calendar, and you sign in to nothing.
-        </p>
-        <p>
-          <a class="link" href={doc('meeting-detection')}>How call detection works</a>
+          <a class="link" href={doc('meeting-detection')}>{t.madeFor.detect.linkDetection}</a>
           <span aria-hidden="true"> · </span>
-          <a class="link" href={doc('calendar')}>Add your calendar</a>
+          <a class="link" href={doc('calendar')}>{t.madeFor.detect.linkCalendar}</a>
         </p>
       </div>
     </div>
