@@ -9,14 +9,18 @@ import Wave from './Wave.astro';
 import { CURRENT_VERSION } from '../data/releases';
 import { RELEASES_LATEST, RELEASES_URL, CONTRIBUTING, SECTION } from '../data/site';
 import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
+import { i18n } from '../i18n';
+
+const { t, rich, fmt } = i18n(Astro.url);
+const d = t.download;
 ---
 
 <section id={SECTION.download} class="section dl-sec border-t border-border" aria-labelledby="download-title">
   <div class="wrap">
-    <h2 id="download-title" class="h2">Download NexQ</h2>
+    <h2 id="download-title" class="h2">{d.title}</h2>
     <p class="lede">
-      Free and open source. Pick your system, run the installer, and start your next call with it open.
-      {INSTALLER_DOWNLOADS_LABEL && <>{INSTALLER_DOWNLOADS_LABEL} installer downloads so far.</>}
+      {d.lede}
+      {INSTALLER_DOWNLOADS_LABEL && <>{fmt(d.installerDownloads, { count: INSTALLER_DOWNLOADS_LABEL })}</>}
     </p>
 
     <div class="dl mt-10" data-dl>
@@ -26,22 +30,16 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
           <div class="dl-head">
             <Icon name="windows" class="h-7 w-7" />
             <h3 id="dl-win" class="dl-title">Windows</h3>
-            <span class="dl-here">Your system</span>
+            <span class="dl-here">{d.yourSystem}</span>
           </div>
-          <p class="dl-spec">Windows 10 and 11, x64</p>
+          <p class="dl-spec">{d.windows.spec}</p>
           <ul class="dl-list">
-            <li>
-              On the release page, pick the file that ends in <code class="dl-file">x64-setup.exe</code>. It is a per-user
-              installer, so no admin rights are needed.
-            </li>
-            <li>
-              Windows may show a SmartScreen warning, because the installer is not code-signed yet. Choose
-              <strong>More info</strong>, then <strong>Run anyway</strong>.
-            </li>
+            <li set:html={rich(d.windows.pick)} />
+            <li set:html={rich(d.windows.smartscreen)} />
           </ul>
           <a href={RELEASES_LATEST} class="btn-primary dl-btn" data-dl-btn="windows">
             <Icon name="download" class="h-[18px] w-[18px]" />
-            Download for Windows
+            {d.windows.button}
           </a>
         </article>
 
@@ -50,22 +48,21 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
           <div class="dl-head">
             <Icon name="apple" class="h-7 w-7" />
             <h3 id="dl-mac" class="dl-title">macOS</h3>
-            <span class="tag">Beta</span>
-            <span class="dl-here">Your system</span>
+            <span class="tag">{d.beta}</span>
+            <span class="dl-here">{d.yourSystem}</span>
           </div>
-          <p class="dl-spec">Apple Silicon. Intel Macs are not supported yet.</p>
+          <p class="dl-spec">{d.mac.spec}</p>
           <ul class="dl-list">
-            <li>On the release page, pick the file that ends in <code class="dl-file">.dmg</code>.</li>
+            <li set:html={rich(d.mac.pick)} />
             <li>
-              The beta is not notarized, so Gatekeeper blocks the first launch. After you drag NexQ into Applications,
-              clear the quarantine flag once:
+              {d.mac.gatekeeper}
               <code class="dl-code">xattr -cr /Applications/NexQ.app</code>
             </li>
-            <li>Allow microphone access when macOS asks.</li>
+            <li>{d.mac.microphone}</li>
           </ul>
           <a href={RELEASES_LATEST} class="btn-ghost dl-btn" data-dl-btn="mac">
             <Icon name="download" class="h-[18px] w-[18px]" />
-            Download for Mac
+            {d.mac.button}
           </a>
         </article>
 
@@ -74,28 +71,22 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
           <div class="dl-head">
             <Icon name="terminal" class="h-7 w-7" />
             <h3 id="dl-linux" class="dl-title">Linux</h3>
-            <span class="tag">Beta</span>
-            <span class="dl-here">Your system</span>
+            <span class="tag">{d.beta}</span>
+            <span class="dl-here">{d.yourSystem}</span>
           </div>
-          <p class="dl-spec">x86_64. Ubuntu 24.04+, Debian 13+, Fedora 40+ (glibc 2.39 or newer).</p>
+          <p class="dl-spec">{d.linux.spec}</p>
           <ul class="dl-list">
+            <li set:html={rich(d.linux.pick)} />
             <li>
-              On the release page, pick the <code class="dl-file">.AppImage</code>, the <code class="dl-file">.deb</code>
-              (Debian, Ubuntu) or the <code class="dl-file">.rpm</code> (Fedora, openSUSE).
-            </li>
-            <li>
-              For the AppImage, make it executable and start it:
+              {d.linux.appimageRun}
               <code class="dl-code">chmod +x NexQ_*.AppImage</code>
-              Only the AppImage updates itself. A .deb or .rpm updates when you install the newer package.
+              {d.linux.appimageUpdates}
             </li>
-            <li>
-              NexQ needs PipeWire for the other side of the call and a keyring (GNOME Keyring or KWallet) for your API keys.
-              Meeting detection and Hide from screen share are not on Linux yet.
-            </li>
+            <li>{d.linux.needs}</li>
           </ul>
           <a href={RELEASES_LATEST} class="btn-ghost dl-btn" data-dl-btn="linux">
             <Icon name="download" class="h-[18px] w-[18px]" />
-            Download for Linux
+            {d.linux.button}
           </a>
         </article>
       </div>
@@ -104,8 +95,8 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
       <div class="dl-wave-row">
         <div class="dl-wave-text">
           <p class="dl-ver">v{CURRENT_VERSION}</p>
-          <p class="dl-wave-line">Your installer shows this wave.</p>
-          <p class="dl-wave-note">It fills as NexQ installs, and the update dialog draws the same one.</p>
+          <p class="dl-wave-line">{d.waveLine}</p>
+          <p class="dl-wave-note">{d.waveNote}</p>
         </div>
         <div class="dl-wave" data-dl-wave>
           <Wave version={CURRENT_VERSION} size="lg" />
@@ -114,8 +105,8 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
     </div>
 
     <p class="dl-more">
-      <a href={RELEASES_URL} class="link">Other builds and checksums</a>
-      <a href={CONTRIBUTING} class="link">Build from source</a>
+      <a href={RELEASES_URL} class="link">{d.otherBuilds}</a>
+      <a href={CONTRIBUTING} class="link">{d.buildFromSource}</a>
     </p>
   </div>
 </section>
@@ -205,7 +196,7 @@ import { INSTALLER_DOWNLOADS_LABEL } from '../data/github';
     font-weight: 600;
     color: hsl(var(--foreground));
   }
-  .dl-file {
+  .dl-list code:not(.dl-code) {
     border-radius: 0.25rem;
     background: hsl(var(--secondary));
     padding: 0.0625rem 0.3125rem;
