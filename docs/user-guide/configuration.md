@@ -384,7 +384,7 @@ A scenario is the kind of meeting the AI assumes. It changes the instructions be
 - **Webinar**: presentation points and audience Q&A
 - **Oral Exam Practice**: a mock oral exam with practice questions, feedback on your answers and knowledge gaps
 
-Each scenario has three prompts you can read and edit: **System Prompt** (the AI's role and behavior during the meeting), **Summary Prompt** (what the summary after the meeting contains) and **Question Detection** (how questions are spotted). An edited built-in scenario is marked **Modified**, and **Reset all** puts every prompt back to NexQ's original text.
+Each scenario has three prompts you can read and edit: **System Prompt** (the AI's role and behavior during the meeting), **Summary Prompt** (what the summary after the meeting contains) and **Question Detection** (how questions are spotted). An edited built-in scenario is marked **Modified**, and **Reset all** puts every prompt of that scenario back to NexQ's original text.
 
 - **Clone**: makes an editable copy of the active scenario, so you can change its prompts without touching the original
 - **Create Custom**: starts a new scenario of your own with plain starter prompts

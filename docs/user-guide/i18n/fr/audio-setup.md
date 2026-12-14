@@ -338,7 +338,7 @@ Pour supprimer automatiquement les anciens enregistrements, voir [Conserver les 
 
 ## Bruit et qualité audio {#noise-and-audio-quality}
 
-NexQ peut s’adapter à la pièce où vous êtes. Dans **Settings > Préréglages de bruit**, la liste **Environnement sonore** règle la sensibilité de NexQ à la parole et la quantité de bruit de fond qu’il ignore. Choisissez **Bureau calme**, **Salle de classe**, **Salle de conférence** ou **Café / espace ouvert**, ou laissez **Par défaut** (aucun filtrage du bruit) si vous hésitez. Cela concerne surtout les réunions en présentiel. Voir [Préréglages de bruit](configuration.md#noise-preset) pour le détail de chacun.
+NexQ peut s’adapter à la pièce où vous êtes. Dans **Paramètres > Préréglages de bruit**, la liste **Environnement sonore** règle la sensibilité de NexQ à la parole et la quantité de bruit de fond qu’il ignore. Choisissez **Bureau calme**, **Salle de classe**, **Salle de conférence** ou **Café / espace ouvert**, ou laissez **Par défaut** (aucun filtrage du bruit) si vous hésitez. Cela concerne surtout les réunions en présentiel. Voir [Préréglages de bruit](configuration.md#noise-preset) pour le détail de chacun.
 
 ## Conseils {#tips}
 

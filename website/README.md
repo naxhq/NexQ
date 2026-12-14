@@ -123,4 +123,4 @@ Use `docs(website): ...` so a site change never bumps the app version.
 
 ## After a release
 
-The site redeploys on its own when a release changes `CHANGELOG.md`, so new versions appear in the release timeline. Everything else is written by hand. After each release, decide what else to update: the timeline one-liner (`releases.oneLiners` in `src/i18n/en.ts` and all 7 language files, see `I18N.md`) always, other sections only for prominent features or fixes. Changes you decide to hold go in `docs/website-pending.md` and are offered again with the next release.
+The site redeploys on its own when a release changes `CHANGELOG.md` (or `docs/user-guide/**` changes), so new versions appear in the release timeline. Everything else is written by hand. After each release, decide what else to update: the timeline one-liner (`releases.oneLiners` in `src/i18n/en.ts` and all 7 language files, see `I18N.md`) always, other sections only for prominent features or fixes. Changes you decide to hold go in `docs/website-pending.md` and are offered again with the next release.

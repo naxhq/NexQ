@@ -338,7 +338,7 @@ Um alte Aufnahmen automatisch zu entfernen, siehe [Aufnahmen und Transkripte auf
 
 ## Rauschen und Audioqualität {#noise-and-audio-quality}
 
-NexQ lässt sich an den Raum anpassen, in dem Sie sind. Unter **Settings > Geräusch-Voreinstellungen** legt die Liste **Geräuschumgebung** fest, wie empfindlich NexQ auf Sprache reagiert und wie viel Hintergrundgeräusch es ignoriert. Wählen Sie **Ruhiges Büro**, **Klassenzimmer**, **Konferenzsaal** oder **Café / Großraum**, oder lassen Sie **Standard** (keine Geräuschfilterung), wenn Sie unsicher sind. Es wirkt sich vor allem bei Präsenz-Meetings aus. Was jede Option bewirkt, steht unter [Geräusch-Voreinstellungen](configuration.md#noise-preset).
+NexQ lässt sich an den Raum anpassen, in dem Sie sind. Unter **Einstellungen > Geräusch-Voreinstellungen** legt die Liste **Geräuschumgebung** fest, wie empfindlich NexQ auf Sprache reagiert und wie viel Hintergrundgeräusch es ignoriert. Wählen Sie **Ruhiges Büro**, **Klassenzimmer**, **Konferenzsaal** oder **Café / Großraum**, oder lassen Sie **Standard** (keine Geräuschfilterung), wenn Sie unsicher sind. Es wirkt sich vor allem bei Präsenz-Meetings aus. Was jede Option bewirkt, steht unter [Geräusch-Voreinstellungen](configuration.md#noise-preset).
 
 ## Tipps {#tips}
 

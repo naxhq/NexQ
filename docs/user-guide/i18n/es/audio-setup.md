@@ -338,7 +338,7 @@ Para eliminar automáticamente las grabaciones antiguas, consulta [Conservar gra
 
 ## Ruido y calidad del audio {#noise-and-audio-quality}
 
-NexQ puede adaptarse a la sala en la que estás. En **Settings > Ajustes de ruido**, la lista **Entorno de ruido** define lo sensible que es NexQ a la voz y cuánto ruido de fondo ignora. Elige **Oficina tranquila**, **Aula**, **Sala de conferencias** o **Cafetería / espacio abierto**, o déjalo en **Predeterminado** (sin filtrado de ruido) si no estás seguro. Afecta sobre todo a las reuniones presenciales. Consulta [Ajustes de ruido](configuration.md#noise-preset) para ver qué hace cada uno.
+NexQ puede adaptarse a la sala en la que estás. En **Configuración > Ajustes de ruido**, la lista **Entorno de ruido** define lo sensible que es NexQ a la voz y cuánto ruido de fondo ignora. Elige **Oficina tranquila**, **Aula**, **Sala de conferencias** o **Cafetería / espacio abierto**, o déjalo en **Predeterminado** (sin filtrado de ruido) si no estás seguro. Afecta sobre todo a las reuniones presenciales. Consulta [Ajustes de ruido](configuration.md#noise-preset) para ver qué hace cada uno.
 
 ## Consejos {#tips}
 
