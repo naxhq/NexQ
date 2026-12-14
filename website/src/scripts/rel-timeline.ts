@@ -19,6 +19,12 @@ if (root) {
   const allLabel = root.querySelector<HTMLElement>('[data-rel-all-label]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const wide = matchMedia('(min-width: 768px)');
+  // The words come from the page (data-* on the section), so this file carries none. {n} and {version} are filled in here.
+  const words = {
+    showAll: root.dataset.showAll ?? '',
+    showFewer: root.dataset.showFewer ?? '',
+    waveLabel: root.dataset.waveLabel ?? '',
+  };
   let current = 0;
   let measured = false; // the section has come near the viewport, so layout reads are cheap and useful
 
@@ -34,7 +40,7 @@ if (root) {
     if (!wave) {
       wave = tabs[i].querySelector<HTMLElement>('.nx-wave')!.cloneNode(true) as HTMLElement;
       wave.classList.replace('nx-wave--sm', 'nx-wave--lg');
-      wave.setAttribute('aria-label', `Release waveform for ${tabs[i].querySelector('.rel-tab__v')!.textContent}`);
+      wave.setAttribute('aria-label', words.waveLabel.replace('{version}', tabs[i].querySelector('.rel-tab__v')!.textContent ?? ''));
       wave.style.setProperty('--progress', '1');
       stage.append(wave);
     }
@@ -60,7 +66,7 @@ if (root) {
   const setAll = (open: boolean) => {
     list.dataset.collapsed = String(!open);
     all?.setAttribute('aria-expanded', String(open));
-    if (allLabel) allLabel.textContent = open ? 'Show fewer releases' : `Show all ${tabs.length} releases`;
+    if (allLabel) allLabel.textContent = open ? words.showFewer : words.showAll.replace('{n}', String(tabs.length));
   };
 
   const select = (i: number, opts: { focus?: boolean; user?: boolean } = {}) => {
