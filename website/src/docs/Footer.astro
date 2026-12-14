@@ -1,18 +1,37 @@
 ---
-// Starlight's page footer (edit link, previous and next) followed by the site's footer links.
+// Starlight's page footer (edit link, previous and next) followed by the site's footer links. On an English page
+// that exists in other languages it also holds the language suggestion banner (components/LangBanner.astro).
 import Default from '@astrojs/starlight/components/Footer.astro';
+import { getCollection } from 'astro:content';
+import LangBanner from '../components/LangBanner.astro';
 import { REPO, RELEASES_URL, CHANGELOG, CONTRIBUTING, LICENSE, ISSUES } from '../data/site';
 import { CURRENT_VERSION } from '../data/releases';
+import { LOCALES } from '../data/docs-locales.mjs';
+import { getDict, fmt } from '../i18n';
+import { bannerTargets } from '../lib/lang';
 
+const { locale, id } = Astro.locals.starlightRoute;
+const t = getDict(locale ?? 'root').footer;
 const links = [
-  { label: 'Changelog', href: CHANGELOG },
-  { label: 'Releases', href: RELEASES_URL },
-  { label: 'GitHub', href: REPO },
-  { label: 'License MIT', href: LICENSE },
-  { label: 'Contributing', href: CONTRIBUTING },
-  { label: 'Issues', href: ISSUES },
+  { label: t.links.changelog, href: CHANGELOG },
+  { label: t.links.releases, href: RELEASES_URL },
+  { label: t.links.github, href: REPO },
+  { label: t.links.license, href: LICENSE },
+  { label: t.links.contributing, href: CONTRIBUTING },
+  { label: t.links.issues, href: ISSUES },
 ];
 const year = new Date().getFullYear();
+
+// English page: offer the languages that have this very page.
+let suggest: ReturnType<typeof bannerTargets> = [];
+if (!locale) {
+  const ids = new Set((await getCollection('docs')).map((e) => e.id));
+  const pages = LOCALES.filter((l) => l.key !== 'root' && ids.has(`${l.key}/${id}`)).map((l) => ({
+    key: l.key,
+    href: `/${l.key}/${id === 'docs/index' ? 'docs' : id}/`,
+  }));
+  suggest = bannerTargets(pages);
+}
 ---
 
 <Default />
@@ -21,10 +40,12 @@ const year = new Date().getFullYear();
     {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
   </ul>
   <p>
-    <span>© {year} Vahid Alizadeh and contributors</span>
+    <span>{fmt(t.copyright, { year })}</span>
     <span class="version">v{CURRENT_VERSION}</span>
   </p>
 </div>
+
+{suggest.length > 0 && <LangBanner targets={suggest} />}
 
 <style>
   .site-foot {

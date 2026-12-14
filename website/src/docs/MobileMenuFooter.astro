@@ -1,22 +1,29 @@
 ---
 // What the header hides on a phone: the site links, Download and the language picker, at the foot of the menu.
-import LanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro';
+import { getCollection } from 'astro:content';
+import LangMenu from '../components/LangMenu.astro';
 import { REPO, SECTION } from '../data/site';
-import { GUIDES_GROUP } from '../data/docs-nav.mjs';
-import { HEADER_LABELS } from '../data/docs-locales.mjs';
+import { headerLabels } from '../data/docs-locales.mjs';
+import { getDict, hasLocale, homeOf } from '../i18n';
+import { docsItems } from '../lib/lang';
 
-const { lang } = Astro.locals.starlightRoute;
-const t = HEADER_LABELS[lang as keyof typeof HEADER_LABELS] ?? HEADER_LABELS.en;
-const guides = (GUIDES_GROUP.translations as Record<string, string>)[lang] ?? GUIDES_GROUP.label;
+const { lang, locale, id } = Astro.locals.starlightRoute;
+const words = headerLabels(lang);
+const key = locale ?? 'root';
+const t = getDict(key);
+// The site's home in this language, if the site has one (a language with only some docs translated does not).
+const homeHref = homeOf(hasLocale(key) ? key : 'root');
+const ids = new Set((await getCollection('docs')).map((e) => e.id));
+const items = docsItems(key, ids, locale ? id.slice(locale.length + 1) : id);
 ---
 
 <div class="menu-foot">
   <ul>
-    <li><a href="/guides/">{guides}</a></li>
+    <li><a href="/guides/">{words.guides}</a></li>
     <li><a href={REPO}>GitHub</a></li>
-    <li><a class="download" href={`/#${SECTION.download}`}>{t.download}</a></li>
+    <li><a class="download" href={`${homeHref}#${SECTION.download}`}>{words.download}</a></li>
   </ul>
-  <LanguageSelect />
+  <LangMenu items={items} label={t.langPicker.label} up start />
 </div>
 
 <style>

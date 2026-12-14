@@ -6,6 +6,8 @@
  *
  * Group labels are English here. `translations` is keyed by BCP-47 lang tag.
  */
+import { HEADER_LABELS } from './docs-locales.mjs';
+
 export const DOC_GROUPS = [
   {
     label: 'Start here',
@@ -95,17 +97,43 @@ export const OVERVIEW = {
   },
 };
 
+/** The sidebar group for the guides. Its words are the header's `guides` word (HEADER_LABELS), so they never differ. */
 export const GUIDES_GROUP = {
-  label: 'Guides',
-  translations: {
-    de: 'Anleitungen',
-    es: 'Guías',
-    fr: 'Guides',
-    ja: 'ガイド',
-    'pt-BR': 'Guias',
-    ru: 'Руководства',
-    'zh-CN': '指南',
-  },
+  label: HEADER_LABELS.en.guides,
+  translations: Object.fromEntries(Object.entries(HEADER_LABELS).filter(([lang]) => lang !== 'en').map(([lang, w]) => [lang, w.guides])),
+};
+
+/**
+ * Short names for the sidebar, in English (the page titles are long: "How to Use NexQ as Your Interview Copilot").
+ * A translation gives its own in its frontmatter as `sidebarLabel` (website/I18N.md); without one the sidebar shows
+ * the translated title. A doc without an entry here shows its page title.
+ */
+export const DOC_LABELS = {
+  'getting-started': 'Getting started',
+  'audio-setup': 'Audio setup',
+  'ai-providers': 'AI providers',
+  'claude-subscription': 'Claude subscription',
+  'keyboard-shortcuts': 'Keyboard shortcuts',
+  'meeting-detection': 'Meeting detection',
+  'meeting-layout': 'Meeting layout',
+  'interview-copilot': 'Interview copilot',
+  'lecture-assistant': 'Lecture assistant',
+  'live-notes-and-brief': 'Live notes and brief',
+  'talking-points': 'Talking points',
+  calendar: 'Calendar',
+  'edit-transcripts': 'Edit transcripts',
+  'transcript-versions': 'Transcript versions',
+  'import-recordings': 'Add a recording',
+  stats: 'Stats',
+  workspaces: 'Workspaces',
+  library: 'Library',
+  'workspace-chat': 'Workspace chat',
+  memory: 'Memory',
+  'rag-context': 'Context Intelligence',
+  vocabulary: 'Vocabulary',
+  'other-ai-apps': 'Connect AI apps',
+  configuration: 'Configuration',
+  troubleshooting: 'Troubleshooting',
 };
 
 /** Every doc slug in sidebar order (the docs home is `index`, first). */

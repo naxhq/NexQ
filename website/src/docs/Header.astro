@@ -1,35 +1,43 @@
 ---
 // The docs header, built to look like the site's navbar (components/Navbar.astro): logo, Docs, Guides,
-// GitHub and the one blue Download button, plus Starlight's search and language picker.
+// GitHub and the one blue Download button, plus Starlight's search and the site's language picker.
 // Plain scoped CSS: the docs page does not load Tailwind.
 import Search from '@astrojs/starlight/components/Search.astro';
-import LanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro';
+import { getCollection } from 'astro:content';
+import LangMenu from '../components/LangMenu.astro';
 import { REPO, SECTION } from '../data/site';
-import { GUIDES_GROUP } from '../data/docs-nav.mjs';
-import { HEADER_LABELS } from '../data/docs-locales.mjs';
+import { headerLabels } from '../data/docs-locales.mjs';
+import { getDict, hasLocale, homeOf } from '../i18n';
+import { docsItems } from '../lib/lang';
 
-const { lang, locale } = Astro.locals.starlightRoute;
-const t = HEADER_LABELS[lang as keyof typeof HEADER_LABELS] ?? HEADER_LABELS.en;
-const guides = (GUIDES_GROUP.translations as Record<string, string>)[lang] ?? GUIDES_GROUP.label;
+const { lang, locale, id } = Astro.locals.starlightRoute;
+const words = headerLabels(lang);
+const key = locale ?? 'root';
+const t = getDict(key);
 const docsHref = locale ? `/${locale}/docs/` : '/docs/';
+// The site's home in this language, if the site has one (a language with only some docs translated does not).
+const homeHref = homeOf(hasLocale(key) ? key : 'root');
+const ids = new Set((await getCollection('docs')).map((e) => e.id));
+const baseId = locale ? id.slice(locale.length + 1) : id;
+const items = docsItems(key, ids, baseId);
 ---
 
 <div class="nx-header">
-  <a href="/" class="brand" aria-label="NexQ">
+  <a href={homeHref} class="brand" aria-label="NexQ">
     <img src="/img/logo-56.png" alt="" width="28" height="28" />
     <span>NexQ</span>
   </a>
 
   <nav class="links" aria-label="NexQ">
-    <a href={docsHref} aria-current="true">{t.docs}</a>
-    <a href="/guides/">{guides}</a>
+    <a href={docsHref} aria-current="true">{words.docs}</a>
+    <a href="/guides/">{words.guides}</a>
     <a href={REPO}>GitHub</a>
   </nav>
 
   <div class="tools">
     <Search />
-    <div class="lang"><LanguageSelect /></div>
-    <a class="download" href={`/#${SECTION.download}`}>{t.download}</a>
+    <div class="lang"><LangMenu items={items} label={t.langPicker.label} /></div>
+    <a class="download" href={`${homeHref}#${SECTION.download}`}>{words.download}</a>
   </div>
 </div>
 

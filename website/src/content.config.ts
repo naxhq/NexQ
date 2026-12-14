@@ -13,6 +13,8 @@ export const collections = {
         source: z.string().optional(),
         /** Hash of the English source a translation was made from (stale translations show a notice). */
         sourceHash: z.string().optional(),
+        /** Hash of the English page now (computed by the sync). A translation whose sourceHash differs is stale. */
+        englishHash: z.string().optional(),
       }),
     }),
   }),
