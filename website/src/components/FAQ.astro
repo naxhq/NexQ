@@ -1,7 +1,9 @@
 ---
 import Icon from './Icon.astro';
-import { FAQ, SECTION } from '../data/site';
-// Renders the same FAQ array that Layout.astro turns into FAQPage JSON-LD.
+import { SECTION } from '../data/site';
+import { i18n } from '../i18n';
+// Renders the same list (dictionary: faq.items) that Layout.astro turns into FAQPage JSON-LD.
+const { t, rich, docs } = i18n(Astro.url);
 // Native <details>/<summary>: works without JS, keyboard and screen reader friendly.
 ---
 
@@ -10,14 +12,12 @@ import { FAQ, SECTION } from '../data/site';
     <div class="grid gap-12 lg:grid-cols-12 lg:gap-16">
       <div class="lg:col-span-4">
         <div class="lg:sticky lg:top-[calc(var(--nav-h)+2rem)]">
-          <h2 id="faq-title" class="h2">Questions people ask first.</h2>
-          <p class="lede">
-            Anything else? The <a href="/docs/" class="link">docs</a> go deeper.
-          </p>
+          <h2 id="faq-title" class="h2">{t.faq.title}</h2>
+          <p class="lede" set:html={rich(t.faq.lede, { docs })} />
         </div>
       </div>
       <div class="faq faq-list lg:col-span-8">
-        {FAQ.map((f) => (
+        {t.faq.items.map((f) => (
           <details class="faq-item">
             <summary class="faq-q">
               <h3>{f.q}</h3>

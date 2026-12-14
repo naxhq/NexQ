@@ -29,7 +29,7 @@ import { buildContent, planHero, mmss, TIMES, T0, HERO_SECONDS } from './overlay
 import { i18n } from '../i18n';
 import './overlay/stage.css';
 import { SECTION, REPO, RELEASES_LATEST, RELEASES_URL, COUNTS, HOTKEYS, AUTO_DETECT_ENGINES } from '../data/site';
-import { CURRENT_VERSION, RELEASES, waveFor } from '../data/releases';
+import { CURRENT_VERSION, RELEASES, waveFor, oneLinerOf } from '../data/releases';
 import { STARS_LABEL } from '../data/github';
 
 const { t: dict, lang, fmt, rich, list } = i18n(Astro.url);
@@ -50,8 +50,7 @@ const plan = planHero(waveFor(CURRENT_VERSION), content.HERO_TEXT, lang);
 // The pill announces the newest release, by its one-liner (or its first item): "v2.41 · Your notes and tools, in the answer".
 const latest = RELEASES[0];
 const latestTag = `v${latest.version.split('.').slice(0, 2).join('.')}`;
-// TODO(i18n): the pill text is the English one-liner for now; releases.ts will serve it per language.
-const latestText = (latest.oneLiner ?? latest.items[0] ?? '').replace(/\.$/, '');
+const latestText = (oneLinerOf(latest, dict) ?? latest.items[0] ?? '').replace(/\.$/, '');
 
 // Beat facts that data/site.ts owns, so a change there reaches the page.
 // Beat a: a few of the engines that detect the language (all of them are in the Your AI section and the docs).

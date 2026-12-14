@@ -1,0 +1,203 @@
+---
+/**
+ * The language picker: a native disclosure (<details>) with a list of plain links, so it works without JavaScript.
+ * Each language is written in itself; the current one has aria-current. Used in the site navbar and the docs header
+ * (and the docs phone menu), so it carries its own plain CSS (the docs pages do not load Tailwind).
+ * The links are chosen by the page (src/lib/lang.ts): a language is only listed when this page exists in it.
+ */
+import type { LangItem } from '../lib/lang';
+
+interface Props {
+  items: LangItem[];
+  /** "Language", in the page's language. */
+  label: string;
+  /** Open the list upwards (for a control at the foot of a menu). */
+  up?: boolean;
+  /** Line the list up with the left edge of the button instead of the right. */
+  start?: boolean;
+  /** Only the globe until the screen is very wide (the navbar is tight in between). */
+  compact?: boolean;
+}
+const { items, label, up = false, start = false, compact = false } = Astro.props;
+const current = items.find((i) => i.current) ?? items[0];
+---
+
+{
+  items.length > 1 && (
+    <details class:list={['lang-menu', { 'lang-menu--up': up, 'lang-menu--start': start, 'lang-menu--compact': compact }]} data-lang-menu>
+      <summary>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18" />
+          <path d="M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9z" />
+        </svg>
+        <span class="lang-menu__sr">{label}: </span>
+        <span class="lang-menu__cur" lang={current.lang}>{current.label}</span>
+        <svg class="lang-menu__chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+        </svg>
+      </summary>
+      <ul aria-label={label}>
+        {items.map((i) => (
+          <li>
+            <a href={i.href} lang={i.lang} hreflang={i.lang} data-lang-key={i.key} aria-current={i.current ? 'true' : undefined}>
+              {i.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+<style is:global>
+  .lang-menu {
+    position: relative;
+  }
+  .lang-menu > summary {
+    display: inline-flex;
+    min-height: 40px;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+    transition: color 0.2s var(--ease-spring);
+    user-select: none;
+  }
+  .lang-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .lang-menu > summary:hover,
+  .lang-menu[open] > summary {
+    color: hsl(var(--foreground));
+  }
+  .lang-menu > summary:focus-visible,
+  .lang-menu a:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+  .lang-menu__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* On a phone the button is the globe alone; the name is still there for screen readers. */
+  .lang-menu__cur,
+  .lang-menu__chev {
+    display: none;
+  }
+  @media (min-width: 40rem) {
+    .lang-menu__cur,
+    .lang-menu__chev {
+      display: inline;
+    }
+  }
+  @media (max-width: 79.99rem) {
+    .lang-menu--compact > summary .lang-menu__cur,
+    .lang-menu--compact > summary .lang-menu__chev {
+      display: none;
+    }
+  }
+  .lang-menu--start > summary .lang-menu__cur,
+  .lang-menu--start > summary .lang-menu__chev {
+    display: inline;
+  }
+  .lang-menu__chev {
+    transition: transform 0.25s var(--ease-spring);
+  }
+  .lang-menu[open] .lang-menu__chev {
+    transform: rotate(180deg);
+  }
+  .lang-menu > ul {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 70;
+    min-width: 13rem;
+    margin: 0;
+    padding: 0.375rem;
+    list-style: none;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.875rem;
+    background-color: hsl(var(--card));
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+  }
+  .lang-menu--start > ul {
+    inset-inline-end: auto;
+    inset-inline-start: 0;
+  }
+  .lang-menu--up > ul {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+  .lang-menu > ul a {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-radius: 0.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.9375rem;
+    color: hsl(var(--muted-foreground));
+    text-decoration: none;
+  }
+  .lang-menu > ul a:hover {
+    background-color: hsl(var(--secondary));
+    color: hsl(var(--foreground));
+  }
+  .lang-menu > ul a[aria-current] {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
+  .lang-menu > ul a[aria-current]::after {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: hsl(var(--primary));
+  }
+  @media (forced-colors: active) {
+    .lang-menu > ul {
+      border-color: CanvasText;
+    }
+    .lang-menu > ul a[aria-current]::after {
+      background-color: Highlight;
+    }
+  }
+</style>
+
+<script>
+  // Progressive enhancement: close the list on a click elsewhere or Escape, and remember the visitor's pick
+  // (English too), so the suggestion banner on English pages never asks someone who chose English.
+  const KEY = 'nexq-lang';
+  document.querySelectorAll<HTMLDetailsElement>('[data-lang-menu]').forEach((menu) => {
+    menu.querySelectorAll<HTMLAnchorElement>('a[data-lang-key]').forEach((a) =>
+      a.addEventListener('click', () => {
+        try {
+          localStorage.setItem(KEY, a.dataset.langKey ?? '');
+        } catch {
+          /* storage may be blocked; the picker still works */
+        }
+      }),
+    );
+    menu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll<HTMLDetailsElement>('[data-lang-menu][open]').forEach((m) => {
+      if (!m.contains(e.target as Node)) m.open = false;
+    });
+  });
+</script>

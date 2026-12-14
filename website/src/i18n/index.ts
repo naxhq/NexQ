@@ -76,6 +76,7 @@ export function rich(s: string, vars: Record<string, string | number> = {}, link
       if (!(m[3] in vars)) throw new Error(`rich(): link "${m[3]}" has no URL in vars (in: ${s.slice(0, 60)})`);
       out += `<a href="${escapeHtml(String(vars[m[3]])).replace(/"/g, '&quot;')}" class="${linkClass}">`;
     } else if (m[2] === 'br') out += '<br />';
+    else if (m[2] === 'kbd') out += '<kbd class="kbd">';
     else out += `<${m[2]}>`;
   }
   const rest = s.slice(last);

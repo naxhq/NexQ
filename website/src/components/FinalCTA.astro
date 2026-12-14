@@ -6,26 +6,27 @@
 import Icon from './Icon.astro';
 import { CURRENT_VERSION } from '../data/releases';
 import { REPO, SECTION } from '../data/site';
+import { i18n } from '../i18n';
 
-const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const { t } = i18n(Astro.url);
 ---
 
 <section id="final-cta" class="section border-t border-border" aria-labelledby="final-cta-title">
   <div class="wrap">
-    <img src={`${base}img/logo-96.png`} alt="" width="56" height="56" loading="lazy" decoding="async" class="rounded-[14px]" />
-    <h2 id="final-cta-title" class="display mt-8 max-w-[14ch] text-balance">Walk into your next call prepared.</h2>
-    <p class="lede">Free, open source, and no bot joins your call. Windows, Mac and Linux.</p>
+    <img src="/img/logo-96.png" alt="" width="56" height="56" loading="lazy" decoding="async" class="rounded-[14px]" />
+    <h2 id="final-cta-title" class="display mt-8 max-w-[14ch] text-balance">{t.finalCta.title}</h2>
+    <p class="lede">{t.finalCta.lede}</p>
     <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
       <a href={`#${SECTION.download}`} class="btn-primary min-h-[52px] px-6 text-base">
         <Icon name="download" class="h-5 w-5" />
-        <span class="sm:hidden">Get it for Windows, Mac or Linux</span>
-        <span class="hidden sm:inline">Download NexQ</span>
+        <span class="sm:hidden">{t.common.getItShort}</span>
+        <span class="hidden sm:inline">{t.finalCta.download}</span>
       </a>
       <a href={REPO} class="btn-ghost min-h-[52px] px-6 text-base">
         <Icon name="github" class="h-5 w-5" />
-        Star on GitHub
+        {t.common.starOnGitHub}
       </a>
     </div>
-    <p class="mt-6 text-sm text-muted-foreground"><span class="font-mono">v{CURRENT_VERSION}</span> · MIT license</p>
+    <p class="mt-6 text-sm text-muted-foreground"><span class="font-mono">v{CURRENT_VERSION}</span> · {t.finalCta.license}</p>
   </div>
 </section>
