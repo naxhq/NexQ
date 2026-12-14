@@ -1,5 +1,5 @@
 ---
-sourceHash: b024a32f11a8
+sourceHash: f7ae66a2dddf
 sidebarLabel: はじめに
 description: NexQをインストールし、初回セットアップで音声認識とAIモデルを選んで、最初の会議を始めます。
 ---
@@ -58,9 +58,7 @@ NexQは、Windows向けのAI会議アシスタント兼リアルタイム面接�
 
 ## クイックセットアップ {#quick-setup}
 
-![設定の「全般」パネル](../../website/public/screenshots/Setting/Setting-General.png)
-
-設定を開く（歯車のアイコンをクリックするか、`Ctrl+,`を押す）と、すべての構成オプションにアクセスできます。上の画像は「全般」の設定パネルです。
+設定を開く（歯車のアイコンをクリックするか、`Ctrl+,`を押す）と、すべての構成オプションにアクセスできます。
 
 ### 音声認識（STT）プロバイダーを設定する {#configure-a-speech-to-text-provider}
 

@@ -11,6 +11,7 @@
     "sync": "node scripts/sync-docs.mjs",
     "check": "node scripts/check-i18n.mjs && astro check",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "i18n:stamp": "node scripts/check-i18n.mjs --stamp",
     "hash-doc": "node scripts/hash-doc.mjs",
     "build": "node scripts/check-i18n.mjs && astro build && npm run check:site",
     "check:site": "node scripts/check-dist.mjs && node scripts/check-anchors.mjs",

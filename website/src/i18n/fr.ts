@@ -7,9 +7,9 @@ const meta = {
   title: 'NexQ : assistant de réunion IA open source pour Windows, Mac et Linux',
   /** At most 160 characters (90 for Japanese and Chinese), checked at build time. */
   description:
-    'Assistant de réunion gratuit et open source, avec un espace par client ou cours. Il entend les deux côtés d’un appel et répond depuis vos notes. Aucun bot.',
+    'Assistant de réunion gratuit et open source, avec un espace par client ou cours. Il entend les deux côtés d’un appel et répond d’après vos notes. Aucun bot.',
   /** Alt text of the social card (og:image). */
-  ogAlt: 'Carte de partage de NexQ : le slogan « Entend les deux côtés. Répond depuis vos notes. » entre une onde sonore orange au-dessus et une verte en dessous.',
+  ogAlt: 'Carte de partage de NexQ : le slogan « Entend les deux côtés. Répond d’après vos notes. » entre une onde sonore orange au-dessus et une verte en dessous.',
 };
 
 // ─── nav ───
@@ -107,7 +107,7 @@ const faq = {
     },
     {
       q: 'Qu’est-ce qu’un espace de travail ?',
-      a: 'Un endroit nommé pour les réunions, les chats et les fichiers d’un client, d’un cours ou d’un projet. Chaque espace de travail a sa propre Bibliothèque de documents, de notes, de dossiers et d’outils, ainsi que ses propres instructions, points à aborder et mémoire. Une réunion ou un chat ne lit que son propre espace de travail, et Général ou un autre espace seulement si vous le choisissez. Garder à part coupe un espace de travail dans les deux sens. Vous commencez avec un seul espace de travail, nommé Général.',
+      a: 'Un espace qui porte un nom, pour les réunions, les chats et les fichiers d’un client, d’un cours ou d’un projet. Chaque espace de travail a sa propre Bibliothèque de documents, de notes, de dossiers et d’outils, ainsi que ses propres instructions, points à aborder et mémoire. Une réunion ou un chat ne lit que son propre espace de travail, et « Général » ou un autre espace seulement si vous le choisissez. « Garder à part » coupe un espace de travail dans les deux sens. Vous commencez avec un seul espace de travail, nommé « Général ».',
     },
     {
       q: 'Mon audio quitte-t-il mon ordinateur ?',
@@ -115,15 +115,15 @@ const faq = {
     },
     {
       q: 'Combien de temps NexQ garde-t-il mes enregistrements ?',
-      a: 'Pour toujours, sauf si vous choisissez autre chose. Dans Paramètres, Général, les enregistrements et les transcriptions ont chacun leur durée : 1 an, 3 mois, 1 mois, 1 semaine ou 1 jour. Un ancien enregistrement va dans la Corbeille, vous pouvez donc le restaurer. Une ancienne transcription est supprimée, et la réunion garde son titre, son résumé et ses notes. Le bouton Conserver d’une réunion la protège de tout cela. Avant d’enregistrer une durée plus courte, NexQ compte ce qui serait supprimé et vous demande de confirmer.',
+      a: 'Pour toujours, sauf si vous choisissez autre chose. Dans Paramètres, Général, les enregistrements et les transcriptions ont chacun leur durée : 1 an, 3 mois, 1 mois, 1 semaine ou 1 jour. Un ancien enregistrement va dans la Corbeille, vous pouvez donc le restaurer. Une ancienne transcription est supprimée, et la réunion garde son titre, son résumé et ses notes. Le bouton « Conserver » d’une réunion la protège de tout cela. Avant d’enregistrer une durée plus courte, NexQ compte ce qui serait supprimé et vous demande de confirmer.',
     },
     {
       q: 'Puis-je utiliser NexQ derrière un proxy d’entreprise ?',
-      a: 'Oui. Sous Paramètres, Général, Réseau, choisissez Système (le réglage par défaut, qui suit votre proxy Windows et les variables HTTPS_PROXY), Aucun proxy, ou Manuel avec une adresse http, https ou socks5. Cela couvre les services d’IA, de reconnaissance vocale et de traduction, le téléchargement des mises à jour et les outils d’abonnement que NexQ lance, et Tester la connexion indique si cela fonctionne. Ollama et LM Studio sur votre propre ordinateur ne l’utilisent jamais. Web Speech, Azure MAI Streaming et les notes de mise à jour suivent uniquement le réglage de proxy de Windows, et les scripts de configuration automatique de proxy (PAC, WPAD) ne sont pas pris en charge.',
+      a: 'Oui. Sous Paramètres, Général, Réseau, choisissez « Système » (le réglage par défaut, qui suit votre proxy Windows et les variables HTTPS_PROXY), « Aucun proxy » ou « Manuel » avec une adresse http, https ou socks5. Cela couvre les services d’IA, de reconnaissance vocale et de traduction, le téléchargement des mises à jour et les outils d’abonnement que NexQ lance, et le bouton « Tester la connexion » indique si cela fonctionne. Ollama et LM Studio sur votre propre ordinateur ne l’utilisent jamais. Web Speech, Azure MAI Streaming et les notes de mise à jour suivent uniquement le réglage de proxy de Windows, et les scripts de configuration automatique de proxy (PAC, WPAD) ne sont pas pris en charge.',
     },
     {
       q: 'Puis-je apprendre à NexQ les noms et les termes que j’utilise ?',
-      a: 'Oui. Ajoutez des noms, des produits et du jargon sous Paramètres, Réunion, Vocabulaire, pour toutes les réunions ou pour un seul espace de travail, ou importez un CSV. La liste va à Deepgram (Nova-3 et Flux), Groq Whisper, Whisper API et Whisper local, et à l’IA qui écrit vos réponses et vos résumés : un nom peut donc être bien orthographié dans un résumé même quand la transcription l’a mal entendu. Azure Speech, Azure MAI Streaming, Cartesia, Web Speech, Windows Speech et les modèles de streaming sur l’appareil comme Parakeet et Sherpa ne peuvent pas l’utiliser. Une liste aide la reconnaissance sans l’imposer, et un changement s’applique dès votre prochaine réunion. Une ligne en haut, Utilisé actuellement, indique ce que fait chaque côté de la liste.',
+      a: 'Oui. Ajoutez des noms, des produits et du jargon sous Paramètres, Réunion, Vocabulaire, pour toutes les réunions ou pour un seul espace de travail, ou importez un CSV. La liste va à Deepgram (Nova-3 et Flux), Groq Whisper, Whisper API et Whisper local, et à l’IA qui écrit vos réponses et vos résumés : un nom peut donc être bien orthographié dans un résumé même quand la transcription l’a mal entendu. Azure Speech, Azure MAI Streaming, Cartesia, Web Speech, Windows Speech et les modèles de streaming sur l’appareil comme Parakeet et Sherpa ne peuvent pas l’utiliser. Une liste aide la reconnaissance sans l’imposer, et un changement s’applique dès votre prochaine réunion. Une ligne en haut, « Utilisé actuellement », indique ce que chaque côté en fait.',
     },
     {
       q: 'Claude Desktop ou Cursor peuvent-ils lire mes réunions ?',
@@ -131,31 +131,31 @@ const faq = {
     },
     {
       q: 'Puis-je ajouter un enregistrement fait ailleurs ?',
-      a: 'Oui. Choisissez Ajouter un enregistrement dans la liste des réunions d’un espace de travail, ou déposez un fichier audio ou vidéo sur la fenêtre de NexQ. Il devient une réunion passée avec une transcription, un résumé et la recherche, et il se traite en arrière-plan pendant que vous travaillez. Choisissez un moteur sur votre PC ou un moteur cloud : avec un moteur sur votre PC, l’enregistrement ne le quitte jamais, et un moteur cloud reçoit le fichier entier. L’enregistrement le plus long dure 6 heures. Plus tard, vous pouvez le transcrire à nouveau avec un autre moteur, garder chaque version et comparer deux d’entre elles mot à mot.',
+      a: 'Oui. Choisissez « Ajouter un enregistrement » dans la liste des réunions d’un espace de travail, ou déposez un fichier audio ou vidéo sur la fenêtre de NexQ. Il devient une réunion passée avec une transcription, un résumé et la recherche, et il se traite en arrière-plan pendant que vous travaillez. Choisissez un moteur sur votre PC ou un moteur cloud : avec un moteur sur votre PC, l’enregistrement ne le quitte jamais, et un moteur cloud reçoit le fichier entier. Un enregistrement peut durer 6 heures au maximum. Plus tard, vous pouvez le transcrire à nouveau avec un autre moteur, garder chaque version et comparer deux d’entre elles mot à mot.',
     },
     {
       q: 'NexQ peut-il savoir qui parle et se souvenir des personnes ?',
-      a: 'Oui, avec deux interrupteurs dans Paramètres, Intervenants et personnes, tous deux désactivés tant que vous ne les activez pas. Distinguer les intervenants nomme les personnes de l’autre côté Intervenant 1, Intervenant 2 et ainsi de suite : Deepgram Nova le fait en ligne, et pour la plupart des autres moteurs un modèle vocal de 28 Mo le fait sur votre PC. Reconnaître les personnes que j’ai nommées va un cran plus loin. Renommez un intervenant une fois et NexQ garde une signature vocale de cette personne : lors d’une réunion ultérieure, il peut la nommer, ou proposer un nom suivi d’un point d’interrogation, comme Jean ?, que vous confirmez ou rejetez. Un nom que vous avez saisi n’est jamais modifié. Si vous saisissez un nom que deux personnes partagent, NexQ demande laquelle vous voulez dire, par exemple Le même Jack que dans Point hebdo ?. Une signature vocale est une liste de nombres, pas un enregistrement, et elle ne peut pas être écoutée. Elle est stockée sur votre PC uniquement. Elle n’est jamais envoyée à Deepgram ni à un modèle d’IA, et les exports, la recherche, le chat et le serveur MCP ne l’incluent jamais. Paramètres, Intervenants et personnes, Personnes permet de renommer, fusionner ou oublier une personne, ou d’oublier tout le monde. Avec Deepgram comme moteur, Deepgram reçoit toujours l’audio pour écrire la transcription, et le modèle vocal sur votre PC ne fait que rapprocher ses intervenants de vos personnes. Reconnaître les personnes a besoin du modèle vocal, il n’est donc pas disponible avec Web Speech ni Windows Speech. La correspondance est une estimation, et une autre pièce ou un autre microphone peut donner moins de correspondances.',
+      a: 'Oui, avec deux interrupteurs dans Paramètres, Intervenants et personnes, tous deux désactivés tant que vous ne les activez pas. « Distinguer les intervenants » appelle les personnes de l’autre côté « Intervenant 1 », « Intervenant 2 » et ainsi de suite : Deepgram Nova le fait en ligne, et pour la plupart des autres moteurs un modèle vocal de 28 Mo le fait sur votre PC. « Reconnaître les personnes que j’ai nommées » va un cran plus loin. Renommez un intervenant une fois et NexQ garde une signature vocale de cette personne : lors d’une réunion ultérieure, il peut la nommer, ou proposer un nom suivi d’un point d’interrogation, comme « Jean ? », que vous confirmez ou rejetez. Un nom que vous avez saisi n’est jamais modifié. Si vous saisissez un nom que deux personnes partagent, NexQ demande laquelle vous voulez dire, par exemple « Le même Jack que dans Point hebdo ? ». Une signature vocale est une liste de nombres, pas un enregistrement, et elle ne peut pas être écoutée. Elle est stockée sur votre PC uniquement. Elle n’est jamais envoyée à Deepgram ni à un modèle d’IA, et les exports, la recherche, le chat et le serveur MCP ne l’incluent jamais. Paramètres, Intervenants et personnes, « Personnes » permet de renommer, fusionner ou oublier une personne, ou d’oublier tout le monde. Avec Deepgram comme moteur, Deepgram reçoit toujours l’audio pour écrire la transcription, et le modèle vocal sur votre PC ne fait que rapprocher ses intervenants de vos personnes. « Reconnaître les personnes » a besoin du modèle vocal, il n’est donc pas disponible avec Web Speech ni Windows Speech. La correspondance est une estimation, et une autre pièce ou un autre microphone peut donner moins de correspondances.',
     },
     {
-      q: 'Puis-je avoir les intervenants d’une réunion que j’ai déjà ?',
-      a: 'Oui, si NexQ a encore son enregistrement. Avec Reconnaître les personnes que j’ai nommées activé, ouvrez l’onglet Intervenants de la réunion et appuyez sur Reconnaître les personnes. Si la réunion n’a pas encore d’intervenants, NexQ écoute l’enregistrement sauvegardé sur votre PC avec le modèle vocal, distingue les voix et enregistre le résultat comme une nouvelle version de la transcription nommée Speakers found on this PC. Il compare ensuite chaque voix aux personnes que vous avez nommées, et une vérification, Qui a parlé dans cette réunion ?, montre qui il pense être qui. Rien n’est enregistré tant que vous n’appuyez pas sur Enregistrer les noms, et Annuler le reprend ensuite. Les mots restent les mêmes, vos propres lignes et tout intervenant que vous avez renommé ne sont pas touchés, et la version précédente reste sous Versions au cas où vous la voudriez. Rien ne quitte votre PC. Cela fonctionne pour une réunion enregistrée sans intervenants, un enregistrement importé, ou une réunion que vous avez transcrite à nouveau avec un moteur qui ne distingue pas les intervenants. Si Distinguer les intervenants est activé et que le modèle vocal est téléchargé, les intervenants démarrent aussi tout seuls après un import ou un Transcrire à nouveau quand la transcription n’a pas d’intervenants.',
+      q: 'Puis-je obtenir les intervenants d’une réunion que j’ai déjà ?',
+      a: 'Oui, si NexQ a encore son enregistrement. Avec « Reconnaître les personnes que j’ai nommées » activé, ouvrez l’onglet « Intervenants » de la réunion et appuyez sur « Reconnaître les personnes ». Si la réunion n’a pas encore d’intervenants, NexQ écoute l’enregistrement sauvegardé sur votre PC avec le modèle vocal, distingue les voix et enregistre le résultat comme une nouvelle version de la transcription appelée « Speakers found on this PC ». Il compare ensuite chaque voix aux personnes que vous avez nommées, et un écran de vérification, « Qui a parlé dans cette réunion ? », montre qui est qui selon lui. Rien n’est enregistré tant que vous n’appuyez pas sur « Enregistrer les noms », et « Annuler » défait ensuite l’enregistrement. Les mots restent les mêmes, vos propres lignes et tout intervenant que vous avez renommé ne sont pas touchés, et la version précédente reste sous « Versions » au cas où vous la voudriez. Rien ne quitte votre PC. Cela fonctionne pour une réunion enregistrée sans intervenants, un enregistrement importé, ou une réunion que vous avez transcrite à nouveau avec un moteur qui ne distingue pas les intervenants. Si « Distinguer les intervenants » est activé et que le modèle vocal est téléchargé, les intervenants démarrent aussi tout seuls après un import ou un « Transcrire à nouveau » quand la transcription n’a pas d’intervenants.',
     },
     {
       q: 'NexQ repère-t-il les questions dans d’autres langues que l’anglais ?',
-      a: 'Oui. Sans point d’interrogation, NexQ reconnaît les mots interrogatifs et les tournures de question en anglais, allemand, espagnol, français, portugais brésilien et russe, et chaque côté utilise les mots de sa propre langue de transcription. Les questions en chinois et en japonais sont repérées aussi. Les cinq nouvelles listes de mots sont marquées en préversion tant que des locuteurs natifs ne les ont pas vérifiées : attendez-vous à un oubli de temps en temps. N’importe qui peut ajouter une langue : le guide du contributeur explique comment, et aucun code Rust n’est nécessaire.',
+      a: 'Oui. Sans point d’interrogation, NexQ reconnaît les mots interrogatifs et les tournures de question en anglais, allemand, espagnol, français, portugais brésilien et russe, et chaque côté utilise les mots de sa propre langue de transcription. Les questions en chinois et en japonais sont repérées aussi. Les cinq nouvelles listes de mots sont signalées comme préversion tant que des locuteurs natifs ne les ont pas vérifiées : attendez-vous à un oubli de temps en temps. N’importe qui peut ajouter une langue : le guide du contributeur explique comment, et aucun code Rust n’est nécessaire.',
     },
     {
       q: 'NexQ peut-il écouter une seule application ?',
-      a: 'Sur Windows 11 (build 20348 ou ultérieur), oui. Dans Paramètres, Audio et appareils, la carte Autres a une ligne Écouter : Son du PC, Une appli ou Micro. Avec Une appli, vous choisissez l’application d’appel que NexQ trouve seul ou n’importe quelle application de la liste, de sorte que la musique et les sons de notification restent hors de la transcription. Un navigateur est capturé en entier, avec tous ses onglets. Votre microphone n’est pas touché, et macOS ne le propose pas encore.',
+      a: 'Sur Windows 11 (build 20348 ou ultérieur), oui. Dans Paramètres, Audio et appareils, la carte « Autres » a une ligne « Écouter » : « Son du PC », « Une appli » ou « Micro ». Avec « Une appli », vous choisissez l’application d’appel que NexQ trouve seul ou n’importe quelle application de la liste, de sorte que la musique et les sons de notification restent hors de la transcription. Un navigateur est capturé en entier, avec tous ses onglets. Votre microphone n’est pas concerné, et macOS ne le propose pas encore.',
     },
     {
       q: 'NexQ existe-t-il dans ma langue ?',
-      a: 'Les écrans de NexQ existent en anglais, allemand, espagnol, français, portugais brésilien, chinois simplifié, japonais et russe. Tout sauf l’anglais est marqué Préversion : la traduction a été faite par une machine et un locuteur natif ne l’a pas encore relue, donc certaines formulations peuvent être approximatives. Choisissez-en une dans Paramètres, Général, Langue. Le changement est immédiat, sans redémarrage, et ne touche jamais une réunion en cours. Les textes de licence et de confidentialité restent en anglais. La langue que vous parlez en réunion est un réglage distinct pour chaque côté.',
+      a: 'Les écrans de NexQ existent en anglais, allemand, espagnol, français, portugais brésilien, chinois simplifié, japonais et russe. Tout sauf l’anglais est marqué « Préversion » : la traduction a été faite par une machine et un locuteur natif ne l’a pas encore relue, donc certaines formulations peuvent être approximatives. Choisissez-en une dans Paramètres, Général, Langue. Le changement est immédiat, sans redémarrage, et ne touche jamais une réunion en cours. Les textes de licence et de confidentialité restent en anglais. La langue que vous parlez en réunion est un réglage distinct pour chaque côté.',
     },
     {
       q: 'NexQ peut-il lire mon calendrier ?',
-      a: 'Oui, à partir d’un lien de calendrier secret (ICS) que vous collez, sans vous connecter à rien. Quand vous démarrez une réunion près d’un événement, la réunion prend le titre de l’événement et retient qui était invité. L’écran d’accueil affiche votre prochaine réunion avec un bouton Rejoindre pour les liens Zoom, Teams, Google Meet, Webex, GoTo, Whereby et Jitsi. Vous pouvez ajouter jusqu’à 5 calendriers. NexQ ne fait que lire : il n’envoie aucun rappel et n’écrit rien dans votre calendrier. Le lien est tenu hors de vos fichiers de paramètres et de vos journaux, et la seule chose envoyée est la requête du fichier de calendrier, à l’adresse que vous avez collée.',
+      a: 'Oui, à partir d’un lien de calendrier secret (ICS) que vous collez, sans vous connecter à rien. Quand vous démarrez une réunion près d’un événement, la réunion prend le titre de l’événement et retient qui était invité. L’écran d’accueil affiche votre prochaine réunion avec un bouton « Rejoindre » pour les liens Zoom, Teams, Google Meet, Webex, GoTo, Whereby et Jitsi. Vous pouvez ajouter jusqu’à 5 calendriers. NexQ ne fait que lire : il n’envoie aucun rappel et n’écrit rien dans votre calendrier. Le lien reste hors de vos fichiers de paramètres et de vos journaux, et la seule chose envoyée est la requête du fichier de calendrier, à l’adresse que vous avez collée.',
     },
     {
       q: 'Puis-je rendre Ctrl+M ou Ctrl+B à une autre application ?',
@@ -171,7 +171,7 @@ const faq = {
     },
     {
       q: 'Les autres peuvent-ils voir NexQ quand je partage mon écran ?',
-      a: 'Avec Masquer lors du partage d’écran activé, l’overlay reste sur votre écran et reste hors des partages d’écran, des enregistrements et des captures d’écran. Sur Windows 10 version 2004 ou ultérieure, cela fonctionne avec les outils habituels. Sur macOS 14 et ultérieur, certains enregistreurs qui utilisent ScreenCaptureKit peuvent encore capturer NexQ : faites d’abord un partage d’essai. Vérifiez que l’usage de NexQ est autorisé dans votre appel.',
+      a: 'Avec « Masquer lors du partage d’écran » activé, l’overlay reste sur votre écran et reste hors des partages d’écran, des enregistrements et des captures d’écran. Sur Windows 10 version 2004 ou ultérieure, cela fonctionne avec les outils habituels. Sur macOS 14 et ultérieur, certains enregistreurs qui utilisent ScreenCaptureKit peuvent encore capturer NexQ : faites d’abord un partage d’essai. Vérifiez que l’usage de NexQ est autorisé dans votre appel.',
     },
     {
       q: 'Quelles plateformes sont prises en charge ?',
@@ -183,11 +183,11 @@ const faq = {
     },
     {
       q: 'Puis-je utiliser mon forfait ChatGPT ?',
-      a: 'Oui, en bêta. Installez Codex, connectez-vous une fois depuis les Paramètres, puis choisissez-y des modèles Rapide et Approfondi. NexQ relit la liste actuelle de ses modèles à chaque démarrage. Sur Mac, NexQ cherche Codex dans votre PATH et dans les dossiers d’installation habituels, il le trouve donc même quand vous ouvrez NexQ depuis le Finder ou le Dock. Il tourne sans commandes, sans écriture de fichiers et sans recherche web, et ne peut atteindre que les dossiers de notes et les outils que vous ajoutez : les mêmes Sources personnelles fonctionnent donc avec vos forfaits Claude et ChatGPT. Pour Gemini, ajoutez une clé d’API Google AI Studio. Les captures d’écran et les images collées ont encore besoin de Claude.',
+      a: 'Oui, en bêta. Installez Codex, connectez-vous une fois depuis les Paramètres, puis choisissez-y des modèles « Rapide » et « Approfondi ». NexQ relit la liste actuelle de ses modèles à chaque démarrage. Sur Mac, NexQ cherche Codex dans votre PATH et dans les dossiers d’installation habituels, il le trouve donc même quand vous ouvrez NexQ depuis le Finder ou le Dock. Il tourne sans commandes, sans écriture de fichiers et sans recherche web, et ne peut atteindre que les dossiers de notes et les outils que vous ajoutez : les mêmes « Sources personnelles » fonctionnent donc avec vos forfaits Claude et ChatGPT. Pour Gemini, ajoutez une clé d’API Google AI Studio. Les captures d’écran et les images collées ont encore besoin de Claude.',
     },
     {
       q: 'Comment fonctionne l’option d’abonnement Claude ?',
-      a: 'NexQ lance l’outil officiel en ligne de commande claude sur votre PC, avec ses outils désactivés, dans un dossier privé vide. Vous vous connectez dans l’outil propre à Claude : NexQ ne voit donc jamais vos identifiants. Les seules choses qu’il peut atteindre sont les dossiers de notes et les outils que vous ajoutez sous Sources personnelles, et vous choisissez à chaque réponse de les utiliser ou non. Ce qu’il lit dans vos notes et vos outils part vers Anthropic, comme la transcription. L’utilisation compte dans votre forfait. NexQ affiche à titre d’estimation les chiffres que Claude rapporte, et bascule sur un fournisseur de secours de votre choix si Claude est indisponible.',
+      a: 'NexQ lance l’outil officiel en ligne de commande claude sur votre PC, avec ses outils désactivés, dans un dossier privé vide. Vous vous connectez dans l’outil propre à Claude : NexQ ne voit donc jamais vos identifiants. Les seules choses qu’il peut atteindre sont les dossiers de notes et les outils que vous ajoutez sous « Sources personnelles », et vous choisissez à chaque réponse de les utiliser ou non. Ce qu’il lit dans vos notes et vos outils part vers Anthropic, comme la transcription. L’utilisation compte dans votre forfait. NexQ affiche à titre d’estimation les chiffres que Claude rapporte, et bascule sur un fournisseur de secours de votre choix si Claude est indisponible.',
     },
     {
       q: 'Pourquoi Windows affiche-t-il un avertissement SmartScreen ?',
@@ -199,22 +199,22 @@ const faq = {
     },
     {
       q: 'Comment installer la bêta pour Linux ?',
-      a: 'Il vous faut Ubuntu 24.04 ou ultérieur, Debian 13 ou ultérieur, Fedora 40 ou ultérieur, ou un autre système avec glibc 2.39 ou plus récent. Sur la page des versions, choisissez l’AppImage, le .deb ou le .rpm. Pour l’AppImage, exécutez chmod +x dessus puis lancez-la. Seule l’AppImage se met à jour toute seule ; un .deb ou un .rpm se met à jour quand vous installez le paquet plus récent. NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés comme GNOME Keyring ou KWallet pour vos clés d’API. La détection des réunions, Masquer lors du partage d’écran et la capture de l’écran vers Demander ne sont pas encore disponibles sous Linux.',
+      a: 'Il vous faut Ubuntu 24.04 ou ultérieur, Debian 13 ou ultérieur, Fedora 40 ou ultérieur, ou un autre système avec glibc 2.39 ou plus récent. Sur la page des versions, choisissez l’AppImage, le .deb ou le .rpm. Pour l’AppImage, exécutez chmod +x dessus puis lancez-la. Seule l’AppImage se met à jour toute seule ; un .deb ou un .rpm se met à jour quand vous installez le paquet plus récent. NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés comme GNOME Keyring ou KWallet pour vos clés d’API. La détection des réunions, « Masquer lors du partage d’écran » et la capture d’écran vers « Demander » ne sont pas encore disponibles sous Linux.',
     },
     {
       q: 'Que deviennent mes réunions quand je passe à la 3.0 ?',
-      a: 'NexQ met à niveau sa base de données au premier démarrage et garde une copie de l’ancienne pendant 14 jours. Vos réunions, documents, dossiers et outils vont tous dans Général, et rien n’est supprimé. Si la mise à niveau ne peut pas aboutir, rien n’est modifié, NexQ continue de fonctionner avec tout dans Général, et il réessaie au démarrage suivant.',
+      a: 'NexQ met à niveau sa base de données au premier démarrage et garde une copie de l’ancienne pendant 14 jours. Vos réunions, documents, dossiers et outils vont tous dans « Général », et rien n’est supprimé. Si la mise à niveau ne peut pas aboutir, rien n’est modifié, NexQ continue de fonctionner avec tout dans « Général », et il réessaie au démarrage suivant.',
     },
     {
       q: 'Comment fonctionnent les mises à jour ?',
-      a: 'NexQ consulte les versions GitHub en arrière-plan et télécharge discrètement les nouvelles versions. Quand l’une est prête, une pastille indique les nouveautés avec un bouton Installer, ou elle s’installe à la prochaine fermeture. Elle ne s’installe jamais pendant une réunion. Vous pouvez désactiver les mises à jour automatiques ou ignorer une version dans Paramètres, À propos.',
+      a: 'NexQ consulte les versions GitHub en arrière-plan et télécharge discrètement les nouvelles versions. Quand l’une est prête, une pastille indique les nouveautés avec un bouton « Installer », ou elle s’installe à la prochaine fermeture. Elle ne s’installe jamais pendant une réunion. Vous pouvez désactiver les mises à jour automatiques ou ignorer une version dans Paramètres, À propos.',
     },
   ],
 };
 
 // ─── finalCta ───
 const finalCta = {
-  title: 'Entrez dans votre prochain appel préparé.',
+  title: 'Arrivez préparé à votre prochain appel.',
   lede: 'Gratuit, open source, et aucun bot ne rejoint votre appel. Windows, Mac et Linux.',
   download: 'Télécharger NexQ',
   /** After the version: v3.9.0 · MIT license. */
@@ -224,7 +224,7 @@ const finalCta = {
 // ─── hero ───
 const hero = {
   /** `<br>` splits the headline in two lines. */
-  title: 'Entend les deux côtés.<br>Répond depuis vos notes.',
+  title: 'Entend les deux côtés.<br>Répond d’après vos notes.',
   sub: 'Un assistant de réunion open source pour votre ordinateur. Il transcrit en direct les deux côtés d’un appel, et une touche répond à la question qui vient d’être posée. Chaque client, cours ou projet a son espace de travail pour ses réunions, ses fichiers et ses notes. Aucun bot ne rejoint l’appel. Utilisez des modèles locaux, n’importe quelle API, ou votre forfait Claude ou ChatGPT.',
   downloadWin: 'Télécharger pour Windows',
   downloadMac: 'Télécharger pour Mac',
@@ -277,8 +277,8 @@ const call = {
     title: 'La question, repérée.',
     lede: 'Une question de l’autre côté devient une carte, et un clic dessus vous donne une réponse.',
     fact1: 'Une question sans point d’interrogation est repérée en anglais, allemand, espagnol, français, portugais brésilien et russe, selon la langue de chaque côté. En chinois et en japonais aussi.',
-    fact2: 'Réponse automatique est désactivée par défaut et a besoin de Détection des questions.',
-    fact3: 'Une fois activée, NexQ répond après 1,5 seconde de silence, ou dès que Cartesia ou Deepgram Flux entendent l’interlocuteur terminer.',
+    fact2: '« Réponse automatique » est désactivée par défaut et a besoin de « Détection des questions ».',
+    fact3: 'Une fois activée, NexQ répond après 1,5 seconde de silence, ou dès que Cartesia ou Deepgram Flux entendent l’interlocuteur finir de parler.',
   },
   c: {
     hint: 'Une touche pour chaque action',
@@ -288,7 +288,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys} pose la question depuis n’importe quelle application, sans changer de fenêtre.',
     fact2: 'Le sélecteur de portée définit ce que regarde la réponse : les dernières minutes, depuis votre dernière réponse, ou tout l’appel.',
-    fact3: '{keys} vous laisse faire glisser la souris sur la partie de l’écran voulue et la place dans Demander sous Windows, et vous pouvez aussi coller des images dans Demander. Les deux demandent votre abonnement Claude. Lire le texte à l’écran fait la même chose avec le texte seul et fonctionne avec n’importe quelle IA.',
+    fact3: '{keys} vous laisse faire glisser la souris sur la partie de l’écran voulue et la place dans « Demander » sous Windows, et vous pouvez aussi coller des images dans « Demander ». Les deux nécessitent votre abonnement Claude. « Lire le texte à l’écran » fait la même chose avec le texte seul et fonctionne avec n’importe quelle IA.',
   },
   d: {
     hint: 'Connaissances et Outils, dans la réponse',
@@ -298,18 +298,18 @@ const call = {
     badge: 'Nouveau en {version} · Limité à un espace de travail',
     fact1: 'Les documents que vous chargez sont indexés en local avec une recherche vectorielle et par mots-clés, et fonctionnent avec n’importe quelle IA. Gemini peut aussi les mettre en cache.',
     fact2: 'Un dossier de notes, comme un coffre Obsidian, est en lecture seule et tenu à jour par NexQ. Les outils sont des connecteurs vers vos applications (serveurs MCP), comme un calendrier, et les outils qui semblent modifier quelque chose (ajouter, envoyer, modifier, supprimer) sont désactivés au départ.',
-    fact3: 'Les pastilles Connaissances et Outils décident de ce que peut utiliser une réponse que vous demandez. Connaissances est activé au départ et Outils désactivé. Une recherche peut ajouter quelques secondes, et les réponses automatiques ne les utilisent jamais.',
+    fact3: 'Les pastilles « Connaissances » et « Outils » décident de ce que peut utiliser une réponse que vous demandez. « Connaissances » est activé au départ et « Outils » désactivé. Une recherche peut ajouter quelques secondes, et les réponses automatiques ne les utilisent jamais.',
   },
   e: {
     hint: 'Masqué du partage, toujours sur votre écran',
     title: 'Disparu du partage.',
-    lede: 'Activez Masquer lors du partage d’écran et l’overlay reste sur votre écran mais n’apparaît ni dans ce que vous partagez, ni dans vos enregistrements, ni dans vos captures d’écran.',
+    lede: 'Activez « Masquer lors du partage d’écran » et l’overlay reste sur votre écran mais n’apparaît ni dans ce que vous partagez, ni dans vos enregistrements, ni dans vos captures d’écran.',
     /** The switch's label: the app's own setting name. */
     toggle: 'Masquer lors du partage d’écran',
     statusOn: 'Activé. L’overlay reste sur votre écran et n’apparaît pas dans ce qu’ils voient.',
     statusOff: 'Désactivé. L’overlay est dans le partage, ils le voient donc aussi.',
-    noJs: 'Avec Masquer lors du partage d’écran activé, l’overlay est dans le premier écran et pas dans le second.',
-    fact1: '{keys} l’active ou le désactive. NexQ quitte aussi la barre des tâches sous Windows (Alt+Tab le trouve encore) ainsi que le Dock et Cmd+Tab sous macOS.',
+    noJs: 'Avec « Masquer lors du partage d’écran » activé, l’overlay est dans le premier écran et pas dans le second.',
+    fact1: '{keys} l’active ou le désactive. NexQ disparaît aussi de la barre des tâches sous Windows (Alt+Tab le trouve encore), ainsi que du Dock et de Cmd+Tab sous macOS.',
     fact2: 'Sur Windows 10 version 2004 ou ultérieure, cela fonctionne avec les outils de partage d’écran habituels. Sur macOS 14 et ultérieur, certains enregistreurs fondés sur ScreenCaptureKit peuvent encore le capturer : faites d’abord un partage d’essai.',
     fact3: 'Cela garde votre écran privé : vérifiez que l’usage de NexQ est autorisé dans votre appel.',
   },
@@ -346,7 +346,7 @@ const overlay = {
   answers: {
     Assist: 'Choisissez une décision et dites pourquoi. **Nous avons livré le design system avant la refonte.** Cela a coûté deux semaines, puis chaque écran a pris des jours, pas des semaines. Terminez par ce que vous changeriez.',
     WhatToSay: 'Dites-le en deux phrases. **« Nous avons d’abord livré le design system. Cela nous a ralentis de deux semaines et fait gagner des mois. »**',
-    Shorten: '**Deux semaines de retard, des mois gagnés.** Nous avons construit le système d’abord.',
+    Shorten: '**Deux semaines de retard, des mois gagnés.** Nous avons d’abord construit le système.',
     FollowUp: 'Demandez à Dana : **« Comment l’équipe arbitre-t-elle aujourd’hui entre rapidité et cohérence ? »**',
     Recap: '**Jusqu’ici :** Dana dirige le recrutement du design. Vous avez fait les présentations. Elle a demandé votre compromis le plus difficile.',
     /** Beat c: a finished answer, mode Short. */
@@ -471,10 +471,10 @@ const after = {
   lede1: 'L’entretien avec Dana se termine à {duration}, et le travail n’est pas fini. NexQ garde l’enregistrement, avec une transcription qui le suit, et les notes que vous écririez sinon à la main.',
   /** Two links: workspace chat and memory (the guides). */
   lede2: 'Depuis la 3.0, la réunion a aussi un onglet Notes pour les notes en direct que vous avez prises, et son espace de travail s’en souvient. Posez vos questions sur toutes les réunions de l’espace de travail avec le <a:chat>chat de l’espace de travail</a>, et gardez une <a:memory>mémoire</a> qui renvoie au moment d’où elle vient.',
-  lede3: 'NexQ nomme aussi la réunion d’après ce qui s’est dit, et vous pouvez la renommer. Un titre que vous saisissez n’est jamais modifié. À la fin de la réunion, il peut enregistrer une copie dans un dossier de votre choix, en Markdown, SRT, WebVTT ou JSON.',
+  lede3: 'NexQ nomme aussi la réunion d’après ce qui s’est dit, et vous pouvez la renommer. Un titre que vous saisissez n’est jamais modifié. À la fin de la réunion, NexQ peut enregistrer une copie dans un dossier de votre choix, en Markdown, SRT, WebVTT ou JSON.',
   lede4: 'Un enregistrement de votre téléphone ou d’une autre application peut aussi devenir une réunion : déposez le fichier sur NexQ et il obtient une transcription, un résumé et la recherche. Transcrivez une réunion à nouveau avec un autre moteur et chaque version est conservée, de sorte que vous pouvez en comparer deux mot à mot. Modifiez une ligne et l’original reste à côté, avec une marque sur la ligne et un bouton pour le remettre. La vue Statistiques additionne vos heures, qui a parlé, la vitesse de parole de chaque côté et le nombre de tâches terminées, le tout calculé sur votre ordinateur.',
-  lede5: 'Avec un modèle d’IA configuré, NexQ commence à écrire un seul résumé pour une réunion 30 secondes après sa fin, ce qui laisse le temps de tenir d’abord cette réunion à l’écart de l’IA. Les réunions très courtes et celles tenues à l’écart de l’IA n’en reçoivent aucun, et vous pouvez désactiver le résumé automatique. Avec Distinguer les intervenants activé, chaque voix de l’autre côté apparaît comme un intervenant distinct dans l’onglet Intervenants.',
-  lede6: 'Une réunion que vous avez déjà peut aussi avoir ses intervenants. Avec Reconnaître les personnes que j’ai nommées activé, appuyez sur Reconnaître les personnes dans son onglet Intervenants : NexQ écoute l’enregistrement sauvegardé sur votre ordinateur, distingue les voix et enregistre le résultat comme une nouvelle version, la première transcription reste donc, puis vous montre qui il pense être qui et n’enregistre rien tant que vous n’appuyez pas sur Enregistrer les noms. Les intervenants démarrent aussi tout seuls après un import quand Distinguer les intervenants est activé, que le modèle vocal est téléchargé et que la transcription n’a pas d’intervenants. NexQ peut aussi nommer un intervenant déjà entendu, ou proposer un nom, comme Jean ?, que vous confirmez. Les suggestions de mémoire peuvent démarrer depuis le menu du clic droit de la liste des réunions, et quand une exécution automatique n’ajoute rien, la section Mémoire en donne la raison.',
+  lede5: 'Avec un modèle d’IA configuré, NexQ commence à écrire un seul résumé pour une réunion 30 secondes après sa fin, ce qui laisse le temps de tenir d’abord cette réunion à l’écart de l’IA. Les réunions très courtes et celles tenues à l’écart de l’IA n’en reçoivent aucun, et vous pouvez désactiver le résumé automatique. Avec « Distinguer les intervenants » activé, chaque voix de l’autre côté apparaît comme un intervenant distinct dans l’onglet « Intervenants ».',
+  lede6: 'Une réunion que vous avez déjà peut aussi avoir ses intervenants. Avec « Reconnaître les personnes que j’ai nommées » activé, appuyez sur « Reconnaître les personnes » dans son onglet « Intervenants » : NexQ écoute l’enregistrement sauvegardé sur votre ordinateur, distingue les voix et enregistre le résultat comme une nouvelle version, la première transcription est donc conservée, puis vous montre qui est qui selon lui et n’enregistre rien tant que vous n’appuyez pas sur « Enregistrer les noms ». Les intervenants démarrent aussi tout seuls après un import quand « Distinguer les intervenants » est activé, que le modèle vocal est téléchargé et que la transcription n’a pas d’intervenants. NexQ peut aussi nommer un intervenant déjà entendu, ou proposer un nom, comme « Jean ? », que vous confirmez. Les suggestions de mémoire peuvent démarrer depuis le menu contextuel (clic droit) de la liste des réunions, et quand une exécution automatique n’ajoute rien, la section « Mémoire » en donne la raison.',
 
   /** The window. */
   windowLabel: 'Exemple de réunion passée, Entretien de design avec Dana, 47 minutes 12 secondes. Le même entretien inventé que la démo ci-dessus.',
@@ -555,8 +555,8 @@ const after = {
   caption: 'Le même entretien inventé que la démo ci-dessus. Il n’y a pas de son ici : la tête de lecture avance vite pour que vous voyiez la transcription la suivre. Les lignes vertes marquent les changements de sujet, les points ambre marquent les signets.',
   /** The list beside the window: each item opens the tab it is about. */
   features: {
-    transcript: { title: 'Un enregistrement qui suit la transcription', text: 'Cliquez sur une ligne pour aller à ce moment. Faites glisser l’onde et la transcription défile avec vous. Les nouveaux enregistrements gardent Vous et Autres sur des pistes séparées, et se lisent comme un seul mixage.' },
-    summary: { title: 'Résumé', text: 'Écrit pour vous un instant après la fin de la réunion, une fois un fournisseur d’IA configuré. Vous pouvez aussi en générer un vous-même.' },
+    transcript: { title: 'Un enregistrement qui suit la transcription', text: 'Cliquez sur une ligne pour aller à ce moment. Faites glisser l’onde et la transcription défile avec vous. Les nouveaux enregistrements gardent « Vous » et « Autres » sur des pistes séparées, et se lisent comme un seul mixage.' },
+    summary: { title: 'Résumé', text: 'Rédigé pour vous peu après la fin de la réunion, une fois un fournisseur d’IA configuré. Vous pouvez aussi en générer un vous-même.' },
     actions: { title: 'Tâches à faire', text: 'Extraites de la conversation avec la personne concernée. Cochez-les.' },
     bookmarks: { title: 'Signets et sections par sujet', text: 'Marquez un moment vous-même ou laissez l’IA en suggérer. Les lignes vertes sur l’onde indiquent où le sujet a changé.' },
     ask: { title: 'Interroger une réunion passée', text: 'Discutez avec la réunion. Les questions et les réponses sont enregistrées avec elle.' },
@@ -570,7 +570,7 @@ const hotkeys = {
   or: 'ou',
   meeting: { action: 'Démarrer ou terminer une réunion' },
   overlay: { action: 'Basculer entre l’overlay et le tableau de bord' },
-  assistAny: { action: 'Aider depuis n’importe quelle application', note: 'Répond sans passer à NexQ.' },
+  assistAny: { action: 'Aider depuis n’importe quelle application', note: 'Obtenez la réponse sans passer à NexQ.' },
   hide: { action: 'Masquer lors du partage d’écran' },
   capture: { action: 'Capturer l’écran dans Demander', note: 'Windows uniquement, abonnement Claude uniquement.' },
   assist: { action: 'Aider' },
@@ -593,8 +593,8 @@ const workspaces = {
   lead: {
     facts: [
       'Chaque espace de travail a ses propres <strong>réunions, chats, Bibliothèque, instructions, points à aborder, mémoire et vocabulaire</strong>. Chaque espace de travail reçoit sa propre marque en forme d’onde, et chaque réunion est une barre : plus elle est haute, plus elle est longue.',
-      'Une réunion ou un chat ne lit que son propre espace de travail. Il ne lit aussi Général, ou un autre espace de travail, que lorsque vous le choisissez. <strong>Garder à part</strong> coupe un espace de travail dans les deux sens.',
-      'Vous passez de la 2.x ? Vos réunions et vos fichiers vont dans Général, et NexQ garde une copie de votre ancienne base de données pendant 14 jours.',
+      'Une réunion ou un chat ne lit que son propre espace de travail. Il ne lit « Général » ou un autre espace de travail que lorsque vous le choisissez. <strong>Garder à part</strong> coupe un espace de travail dans les deux sens.',
+      'Vous passez de la 2.x ? Vos réunions et vos fichiers vont dans « Général », et NexQ garde une copie de votre ancienne base de données pendant 14 jours.',
     ],
     link: 'Comment fonctionnent les espaces de travail',
   },
@@ -604,7 +604,7 @@ const workspaces = {
     facts: [
       'La vue du contexte montre ce que verra la prochaine réponse, avant même que vous posiez la question, et ce qu’elle a seulement parcouru.',
       'Un modèle capable d’appeler des outils cherche plus loin lui-même, avec des outils en lecture seule, et chaque étape qu’il franchit est affichée. Un forfait Claude ou ChatGPT lit lui-même vos réunions et vos dossiers. Les autres modèles reçoivent d’abord des mots de recherche supplémentaires.',
-      'Léger, Équilibré et Approfondi fixent la quantité de matière envoyée. La place suit la fenêtre du modèle et n’en prend jamais plus de 60 %.',
+      '« Léger », « Équilibré » et « Approfondi » fixent la quantité de contenu envoyée. Cette part suit la fenêtre du modèle et n’en prend jamais plus de 60 %.',
       'Un outil qui pourrait modifier quelque chose demande d’abord : <strong>Autoriser une fois</strong> ou <strong>Refuser</strong>. Il n’y a pas de « toujours autoriser ».',
     ],
     link: 'Le chat de l’espace de travail et la vue du contexte',
@@ -616,7 +616,7 @@ const workspaces = {
     facts: [
       'Il n’écoute que votre côté, sur votre PC, et ne fait aucune requête à une IA pour cela.',
       'Les lignes que vous avez dites sont cochées. <strong>Aller à</strong> propose le point où vous semblez en être, et vous cliquez dessus.',
-      'Il vaut ce que vaut la transcription de votre moteur vocal. Il compare des mots, pas du sens : gardez donc Manuel à un clic.',
+      'Il vaut ce que vaut la transcription de votre moteur vocal. Il compare des mots, pas du sens : gardez donc « Manuel » à portée de clic.',
     ],
     link: 'Les points à aborder et Ma voix',
     alt: 'La fenêtre de la réunion dans la disposition Présentateur. Les points à aborder en mode Ma voix sont cochés au fur et à mesure qu’ils sont dits, à côté de l’assistant avec ses pastilles Connaissances et Outils.',
@@ -626,7 +626,7 @@ const workspaces = {
     intro: 'Les <strong>notes en direct</strong> tiennent une page ordonnée de sujets, de décisions, de tâches et de questions. Le <strong>briefing</strong> tient une courte fiche de ce que l’espace de travail sait déjà du sujet, avec une source pour chaque fait.',
     facts: [
       'Les deux sont désactivés tant que vous ne les activez pas, et chacun tourne sur son propre modèle, avec une limite par réunion.',
-      'Le briefing entre dans vos réponses en direct tant qu’il est frais. Récapitulatif et Suivi portent aussi un court plan des notes.',
+      'Le briefing entre dans vos réponses en direct tant qu’il est récent. « Récapitulatif » et « Suivi » portent aussi un court plan des notes.',
       'Vous pouvez modifier n’importe quelle ligne de note. NexQ n’écrase jamais une ligne que vous avez modifiée ou épinglée.',
     ],
     link: 'Notes en direct et briefing',
@@ -638,13 +638,13 @@ const workspaces = {
     intro: 'La <strong>Mémoire</strong> contient des personnes, des décisions, des points ouverts, des faits et des préférences. NexQ peut les suggérer après une réunion, chacun avec un lien vers le moment d’où il vient, et rien n’est conservé tant que vous ne l’enregistrez pas.',
     facts: [
       'La <strong>Bibliothèque</strong> contient des documents, des notes, des dossiers et des outils. Un dossier est lu et tenu à jour automatiquement.',
-      'Pendant une réunion, les pastilles <strong>Connaissances</strong> et <strong>Outils</strong> décident de ce qu’une réponse peut utiliser de l’espace de travail. Connaissances est activé au départ, Outils désactivé, et une pastille désactivée garde hors de la réponse tout ce qui est de son genre.',
+      'Pendant une réunion, les pastilles <strong>Connaissances</strong> et <strong>Outils</strong> décident de ce qu’une réponse peut utiliser de l’espace de travail. « Connaissances » est activé au départ, « Outils » désactivé, et une pastille désactivée garde hors de la réponse tout ce qu’elle couvre.',
       'La recherche et l’indexation se font sur votre PC. Seul ce qu’une réponse utilise part vers le modèle que vous avez choisi.',
     ],
     linkMemory: 'Mémoire',
     linkLibrary: 'La Bibliothèque, Connaissances et Outils',
     altLibrary: 'La Bibliothèque d’un espace de travail : un contrat épinglé, une note, un questionnaire, un dossier de notes indexé avec 540 fichiers, et un outil connecté.',
-    altMemory: 'La section Mémoire d’un espace de travail : une personne, une décision, un point ouvert, un fait et une préférence, avec Suggérer après les réunions activé.',
+    altMemory: 'La section Mémoire d’un espace de travail : une personne, une décision, un point ouvert, un fait et une préférence, avec « Suggérer après les réunions » activé.',
   },
   more: 'Plus dans le guide d’utilisation : <a:layout>organiser la fenêtre de la réunion</a>, et <a:workspaces>tout ce qu’un espace de travail peut faire</a>.',
 };
@@ -674,9 +674,9 @@ const madeFor = {
   detect: {
     label: 'Détection des appels',
     title: 'Zoom, Teams, Meet, Webex et d’autres proposent de démarrer NexQ',
-    p1: 'Quand une application d’appel commence à utiliser votre microphone, une petite invite demande si vous voulez commencer. <kbd>Enter</kbd> démarre, <kbd>Esc</kbd> ferme. Pour chaque application, vous pouvez à la place laisser NexQ démarrer sans demander, ou ne jamais demander. Une pastille « Réunion démarrée » propose Annuler pendant la première minute, et quand l’appel se termine la réunion aussi, après un compte à rebours de 30 secondes que vous pouvez annuler.',
+    p1: 'Quand une application d’appel commence à utiliser votre microphone, une petite invite demande si vous voulez commencer. <kbd>Enter</kbd> démarre, <kbd>Esc</kbd> ferme. Pour chaque application, vous pouvez à la place laisser NexQ démarrer sans demander, ou ne jamais demander. Une pastille « Réunion démarrée » propose « Annuler » pendant la première minute, et quand l’appel se termine la réunion aussi, après un compte à rebours de 30 secondes que vous pouvez annuler.',
     p2: 'NexQ vérifie toutes les 3 secondes par défaut, et n’écoute jamais l’audio avant le début d’une réunion : il lit seulement quelle application a le microphone ouvert, et les titres des fenêtres de cette application. GoTo, RingCentral, Whereby et Jitsi sont détectés aussi. Les huddles Slack, Discord, WhatsApp, Gather et Element peuvent être activés. Windows uniquement pour l’instant.',
-    p3: 'Ajoutez un lien de calendrier depuis Google Agenda ou Outlook, et une réunion que vous démarrez près d’un événement prend son titre. L’écran d’accueil affiche votre prochaine réunion avec un bouton Rejoindre. NexQ ne fait que lire le calendrier, et vous ne vous connectez à rien.',
+    p3: 'Ajoutez un lien de calendrier depuis Google Agenda ou Outlook, et une réunion que vous démarrez près d’un événement prend son titre. L’écran d’accueil affiche votre prochaine réunion avec un bouton « Rejoindre ». NexQ ne fait que lire le calendrier, et vous ne vous connectez à rien.',
     linkDetection: 'Comment fonctionne la détection des appels',
     linkCalendar: 'Ajouter votre calendrier',
   },
@@ -848,8 +848,8 @@ const ai = {
     tiersNote: 'Réglages par défaut. Chaque niveau accepte n’importe quel modèle ({models}) et un effort plus élevé, au prix de réponses plus lentes.',
     spec: {
       signIn: { label: 'Connexion', text: 'Dans l’outil propre à Claude. NexQ ne voit jamais vos identifiants.' },
-      sessions: { label: 'Sessions', text: 'Prête pour chaque réunion. Après la première requête, NexQ n’envoie que la transcription nouvelle.' },
-      thinking: { label: 'Réflexion', text: 'Un interrupteur par niveau ici. Tous les autres fournisseurs ont leur propre réglage Auto, Désactivé, Faible ou Élevé.' },
+      sessions: { label: 'Sessions', text: 'Prête pour chaque réunion. Après la première requête, NexQ n’envoie que ce qui s’est ajouté à la transcription.' },
+      thinking: { label: 'Réflexion', text: 'Un interrupteur par niveau ici. Chaque autre fournisseur a son propre réglage : Auto, Désactivé, Faible ou Élevé.' },
       numbers: { label: 'Chiffres', text: 'Jetons, coût et durée réels de chaque requête, tels que Claude les rapporte. Une estimation, puisque votre forfait couvre le coût.' },
       reach: { label: 'Portée', text: 'Outils désactivés, dans un dossier privé vide. Les exceptions sont les dossiers de notes et les outils que vous ajoutez.' },
       fallback: { label: 'Secours', text: 'Si Claude est indisponible, NexQ répond avec le fournisseur que vous avez choisi, et revient dès que Claude est rétabli.' },
@@ -920,12 +920,12 @@ const privacy = {
     speakers: {
       k: 'speakers',
       h: 'Intervenants distingués sur votre PC.',
-      p: 'Distinguer les intervenants est désactivé tant que vous ne l’activez pas. Deepgram Nova peut nommer lui-même les personnes de l’autre côté. Pour tous les autres moteurs sauf Web Speech et Windows Speech, un modèle vocal de 28 Mo (CAM++) le fait sur votre PC, et distinguer les voix n’envoie rien nulle part. Uniquement sur ce PC ne demande jamais à un service en ligne de distinguer les intervenants. Pour une réunion que vous avez déjà, il en va de même à partir de son enregistrement sauvegardé, sur votre PC. Le moteur vocal que vous avez choisi est un sujet à part : un moteur en ligne reçoit toujours l’audio pour écrire la transcription.',
+      p: '« Distinguer les intervenants » est désactivé tant que vous ne l’activez pas. Deepgram Nova peut nommer lui-même les personnes de l’autre côté. Pour tous les autres moteurs sauf Web Speech et Windows Speech, un modèle vocal de 28 Mo (CAM++) le fait sur votre PC, et distinguer les voix n’envoie rien nulle part. « Uniquement sur ce PC » ne demande jamais à un service en ligne de distinguer les intervenants. Pour une réunion que vous avez déjà, il en va de même à partir de son enregistrement sauvegardé, sur votre PC. Le moteur vocal que vous avez choisi est un sujet à part : un moteur en ligne reçoit toujours l’audio pour écrire la transcription.',
     },
     people: {
       k: 'people',
       h: 'Les voix que vous nommez restent sur votre PC.',
-      p: 'Reconnaître les personnes que j’ai nommées est désactivé tant que vous ne l’activez pas. Une fois activé, NexQ garde une signature vocale de chaque personne que vous nommez, pour qu’une réunion ultérieure puisse la nommer ou proposer un nom que vous confirmez. Une signature vocale est une liste de nombres, pas un enregistrement, et elle ne peut pas être écoutée. Elle est stockée sur votre PC et n’est jamais envoyée à Deepgram, à un modèle d’IA ni à personne d’autre, et les exports, la recherche, le chat et le serveur MCP ne l’incluent jamais. Les copies de sécurité de la base de données de NexQ sur votre PC contiennent aussi les signatures. Pour oublier quelqu’un, utilisez Paramètres, Intervenants et personnes, Personnes : Oublier supprime une personne et ses signatures, et Tout oublier les supprime toutes. Supprimer une réunion supprime les signatures qu’elle contient, mais ce qu’une personne en a appris reste attaché à cette personne jusqu’à ce que vous l’oubliiez. Avec Deepgram comme moteur, Deepgram reçoit toujours l’audio pour écrire la transcription, et le modèle vocal sur votre PC ne fait que rapprocher ses intervenants de vos personnes.',
+      p: '« Reconnaître les personnes que j’ai nommées » est désactivé tant que vous ne l’activez pas. Une fois activé, NexQ garde une signature vocale de chaque personne que vous nommez, pour qu’une réunion ultérieure puisse la nommer ou proposer un nom que vous confirmez. Une signature vocale est une liste de nombres, pas un enregistrement, et elle ne peut pas être écoutée. Elle est stockée sur votre PC et n’est jamais envoyée à Deepgram, à un modèle d’IA ni à personne d’autre, et les exports, la recherche, le chat et le serveur MCP ne l’incluent jamais. Les copies de sécurité de la base de données de NexQ sur votre PC contiennent aussi les signatures. Pour oublier quelqu’un, utilisez Paramètres, Intervenants et personnes, « Personnes » : « Oublier » supprime une personne et ses signatures, et « Tout oublier » les supprime toutes. Supprimer une réunion supprime les signatures qu’elle contient, mais ce qu’une personne en a appris reste attaché à cette personne jusqu’à ce que vous l’oubliiez. Avec Deepgram comme moteur, Deepgram reçoit toujours l’audio pour écrire la transcription, et le modèle vocal sur votre PC ne fait que rapprocher ses intervenants de vos personnes.',
     },
     private: {
       k: 'private',
@@ -945,7 +945,7 @@ const privacy = {
     workspaces: {
       k: 'workspaces',
       h: 'Les espaces de travail séparent les contenus.',
-      p: 'Une réunion ou un chat ne lit que son propre espace de travail, et Général ou un autre espace de travail seulement si vous le choisissez. Garder à part coupe un espace de travail dans les deux sens. La recherche et l’indexation se font sur votre ordinateur, et seul ce qu’une réponse utilise part vers le modèle que vous avez choisi. Les notes en direct et le briefing sont désactivés tant que vous ne les activez pas, et ils envoient la transcription au modèle que vous choisissez pour eux.',
+      p: 'Une réunion ou un chat ne lit que son propre espace de travail, et « Général » ou un autre espace de travail seulement si vous le choisissez. « Garder à part » coupe un espace de travail dans les deux sens. La recherche et l’indexation se font sur votre ordinateur, et seul ce qu’une réponse utilise part vers le modèle que vous avez choisi. Les notes en direct et le briefing sont désactivés tant que vous ne les activez pas, et ils envoient la transcription au modèle que vous choisissez pour eux.',
       link: 'Comment les espaces de travail séparent les contenus',
     },
     keys: {
@@ -1007,7 +1007,7 @@ const releases = {
     '2.37.0': 'Cliquez sur l’icône de la zone de notification pour ramener NexQ.',
     '2.36.0': 'Annulation d’écho, et le mode discret quitte aussi la barre des tâches.',
     '2.35.0': 'L’installateur propre à NexQ, et un aperçu des nouveautés avant la mise à jour.',
-    '2.34.0': 'La réponse automatique répond dès que Cartesia ou Deepgram Flux entendent l’interlocuteur terminer.',
+    '2.34.0': 'La réponse automatique répond dès que Cartesia ou Deepgram Flux entendent l’interlocuteur finir de parler.',
     '2.33.0': 'La réponse automatique est désactivée par défaut, et Cartesia n’est pas facturé tant qu’un côté est coupé.',
     '2.32.0': 'La détection des questions et la réponse automatique sont désormais séparées.',
     '2.31.0': 'Cartesia ink-2 rejoint les moteurs vocaux. Les questions en chinois et en japonais sont aussi détectées.',
@@ -1017,7 +1017,7 @@ const releases = {
     '2.27.0': 'Un fichier journal tournant, et Diagnostics dans Paramètres, À propos.',
     '2.26.0': 'Sous Windows, NexQ repère les appels Zoom, Teams, Meet et Webex et propose de démarrer.',
     '2.25.0': 'macOS arrive, et NexQ peut se masquer du partage d’écran.',
-    '2.24.0': 'Un réglage de réflexion pour Claude, une utilisation précise, un sélecteur de portée de la transcription.',
+    '2.24.0': 'Un réglage de réflexion pour Claude, des chiffres d’utilisation exacts, un sélecteur de portée de la transcription.',
     '2.23.0': 'Les modèles Claude lus depuis le CLI, avec l’effort réglé par modèle.',
     '2.22.0': 'Votre abonnement Claude comme fournisseur, et des mises à jour discrètes en arrière-plan.',
   } as Record<string, string>,
@@ -1049,7 +1049,7 @@ const download = {
     pick: 'Sur la page des versions, choisissez l’<code>.AppImage</code>, le <code>.deb</code> (Debian, Ubuntu) ou le <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Pour l’AppImage, rendez-la exécutable puis lancez-la :',
     appimageUpdates: 'Seule l’AppImage se met à jour toute seule. Un .deb ou un .rpm se met à jour quand vous installez le paquet plus récent.',
-    needs: 'NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés (GNOME Keyring ou KWallet) pour vos clés d’API. La détection des réunions et Masquer lors du partage d’écran ne sont pas encore disponibles sous Linux.',
+    needs: 'NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés (GNOME Keyring ou KWallet) pour vos clés d’API. La détection des réunions et « Masquer lors du partage d’écran » ne sont pas encore disponibles sous Linux.',
     button: 'Télécharger pour Linux',
   },
   waveLine: 'Votre installateur affiche cette onde.',

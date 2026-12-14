@@ -11,14 +11,25 @@
  * The release one-liners (releases.oneLiners) are an open list: a language may translate only some versions
  * (the rest show English), but may not invent a version.
  * en.ts itself gets the same checks. A language without a file is not checked and has no pages.
+ *
+ * Staleness (a warning, never a failure): src/i18n/.en-hashes/<code>.json records a short hash of the English
+ * text of every key as it was when a translator last went through that language. The check lists the keys whose
+ * English changed (or that are new) since, so the translator knows what to re-read. `npm run i18n:stamp <code>`
+ * (= `node scripts/check-i18n.mjs --stamp <code>`) rewrites the record once the language file is up to date;
+ * it refuses to stamp a file that has problems. See I18N.md.
+ *
  * Run by `npm run build` and `npm run check`. Needs Node 22.18 or newer (it imports the .ts files directly).
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OTHER_LOCALES, descriptionLimit } from '../src/data/docs-locales.mjs';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'i18n');
+const STAMP_DIR = path.join(DIR, '.en-hashes');
+/** Most keys listed per language in a staleness warning; the count is always complete. */
+const WARN_LIST = 25;
 const NOT_LOCALES = new Set(['index', 'types', 'en']);
 /** Dictionary paths whose keys are open: a language may leave some out, but not add any. */
 const OPEN_MAPS = new Set(['releases.oneLiners']);
@@ -40,6 +51,17 @@ const tokens = (s) => ({
   vars: [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(','),
   tags: [...s.matchAll(/<\/?[a-zA-Z][^>]*>/g)].map((m) => m[0].replace(/\s+/g, '')).sort().join(' '),
 });
+
+/** Short hash of an English string, as recorded in the stamp files. */
+const hashText = (s) => crypto.createHash('sha256').update(String(s).replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
+
+const stampFile = (code) => path.join(STAMP_DIR, `${code}.json`);
+/** { key: hash } of the English strings a language file has a key for (a release one-liner only if the language has it). */
+function stampOf(flat, enFlat) {
+  const out = {};
+  for (const [p, v] of enFlat) if (typeof v === 'string' && flat.has(p)) out[p] = hashText(v);
+  return out;
+}
 
 const inOpenMap = (p) => [...OPEN_MAPS].find((m) => p.startsWith(`${m}.`));
 
@@ -93,6 +115,14 @@ function checkOne(name, dict, enFlat, key) {
 const en = await load(path.join(DIR, 'en.ts'));
 const enFlat = flatten(en);
 const summary = [];
+const warnings = [];
+const stampArg = process.argv.indexOf('--stamp');
+const stampCode = stampArg > -1 ? process.argv[stampArg + 1] : null;
+if (stampArg > -1 && !OTHER_LOCALES.includes(stampCode)) {
+  console.error(`check-i18n --stamp: give a site language (${OTHER_LOCALES.join(', ')}), for example: npm run i18n:stamp de`);
+  process.exit(1);
+}
+const flats = new Map();
 const enCount = checkOne('en.ts', en, enFlat, 'root');
 summary.push(`en ${enCount} strings`);
 
@@ -110,10 +140,44 @@ for (const file of fs.readdirSync(DIR).filter((f) => f.endsWith('.ts')).sort()) 
   }
   const n = checkOne(file, dict, enFlat, code);
   summary.push(`${code} ${n}`);
+  flats.set(code, flatten(dict));
+
+  // Staleness against the stamp (warnings only).
+  const stampPath = stampFile(code);
+  if (!fs.existsSync(stampPath)) {
+    warnings.push(`${code}: no stamp yet; after a translator checked ${file} run: npm run i18n:stamp ${code}`);
+    continue;
+  }
+  const stamped = JSON.parse(fs.readFileSync(stampPath, 'utf8'));
+  const changed = [];
+  const added = [];
+  for (const [p, v] of enFlat) {
+    if (typeof v !== 'string' || !flats.get(code).has(p)) continue;
+    if (!(p in stamped)) added.push(p);
+    else if (stamped[p] !== hashText(v)) changed.push(p);
+  }
+  if (changed.length || added.length) {
+    const list = (label, keys) => keys.length ? `\n      ${label} (${keys.length}): ${keys.slice(0, WARN_LIST).join(', ')}${keys.length > WARN_LIST ? `, and ${keys.length - WARN_LIST} more` : ''}` : '';
+    warnings.push(`${code}: English changed since the language was last stamped; re-read, then npm run i18n:stamp ${code}${list('English text changed', changed)}${list('new since the stamp', added)}`);
+  }
 }
 
 if (problems.length) {
   console.error(`check-i18n: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exit(1);
 }
+
+if (stampCode) {
+  if (!flats.has(stampCode)) {
+    console.error(`check-i18n --stamp: src/i18n/${stampCode}.ts does not exist`);
+    process.exit(1);
+  }
+  fs.mkdirSync(STAMP_DIR, { recursive: true });
+  const stamp = stampOf(flats.get(stampCode), enFlat);
+  fs.writeFileSync(stampFile(stampCode), `${JSON.stringify(stamp, null, 2)}\n`);
+  console.log(`check-i18n: stamped ${stampCode} (${Object.keys(stamp).length} keys) in src/i18n/.en-hashes/${stampCode}.json`);
+  process.exit(0);
+}
+
 console.log(`check-i18n: ok (${summary.join(', ')})`);
+if (warnings.length) console.warn(`check-i18n: ${warnings.length} warning${warnings.length === 1 ? '' : 's'} (not a failure)\n${warnings.map((w) => `  - ${w}`).join('\n')}`);

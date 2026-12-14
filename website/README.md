@@ -9,7 +9,7 @@ Deployed to https://getnexq.com/ (GitHub Pages with a custom domain, DNS on Clou
 cd website
 npm ci
 npm run dev        # http://localhost:4321/
-npx astro build    # static output in dist/
+npm run build      # i18n check, astro build, then the dist checks; static output in dist/
 npm run preview
 ```
 
@@ -26,7 +26,9 @@ src/
   scripts/                 small vanilla TS modules, one per interactive part (callDemo.ts is the demo)
   docs/                    the Starlight overrides for /docs/ (header, footer, route middleware)
   content/docs/            GENERATED from docs/user-guide/ by scripts/sync-docs.mjs, gitignored
-  data/site.ts             facts and copy lists (see below)
+  i18n/                    ALL visible copy: en.ts (the reference) and one file per language (de es fr ja pt-br ru zh-cn),
+                           including the FAQ and the release one-liners (see "Languages")
+  data/site.ts             facts only: links, counts, hotkeys, provider lists (see below)
   data/releases.ts         build-time release data
   styles/global.css        tokens, fonts, shared classes (read the comments at the top)
 ```
@@ -35,7 +37,9 @@ Each section is a `<section id=... aria-labelledby=...>`. The ids are in `SECTIO
 
 ## Languages
 
-All visible copy lives in `src/i18n/en.ts` (the reference) and one file per language next to it; components read it with `i18n(Astro.url)`. How to add a language, the hash helper and the rules: `I18N.md`. Facts stay in `data/site.ts`.
+All visible copy lives in `src/i18n/en.ts` (the reference) and one file per language next to it (FAQ, release one-liners and the sample call included); components read it with `i18n(Astro.url)`. Facts stay in `data/site.ts`. The docs have one translated markdown file per language and page, under `docs/user-guide/i18n/<code>/`. A language is public only once its files exist.
+
+`npm run check:i18n` (also the first step of `npm run build` and `npm run check`) fails on missing or extra keys, changed placeholders or markup, empty strings, em dashes and long descriptions, and only warns about translations whose English text changed since the language was last stamped. Never run `npx astro build` on its own: it skips these checks. How to add a language, update copy, stamp, the docs hash helper, the release checklist and the rules: `I18N.md`.
 
 ## Docs (/docs/)
 
@@ -68,10 +72,9 @@ scroll-jacking) from the first word to the last beat. Under 900px it is one colu
 
 ## Where facts live
 
-`src/data/site.ts` is the single source for links, provider lists, counts, hotkeys, scenarios,
-the FAQ and optional release one-liners. Every claim must be traceable to `CHANGELOG.md`,
-`README.md`, `docs/user-guide/` or the app source. The FAQ array feeds both the visible FAQ and
-the FAQPage JSON-LD, so they cannot drift apart. Meta descriptions over 160 characters fail the build.
+`src/data/site.ts` is the single source for links, provider lists, counts, hotkeys and scenarios. The words around them, the FAQ and the release one-liners are in `src/i18n/<code>.ts`. Every claim must be traceable to `CHANGELOG.md`,
+`README.md`, `docs/user-guide/` or the app source. The FAQ array (`faq.items` in each language file) feeds both the visible FAQ and
+the FAQPage JSON-LD, so they cannot drift apart. Meta descriptions over 160 characters (90 for Japanese and Chinese) fail the build.
 
 ## Releases and the waveform
 
@@ -80,8 +83,8 @@ Nothing about versions is typed by hand.
 - `CURRENT_VERSION` comes from the root `package.json`.
 - `RELEASES` is parsed from the root `CHANGELOG.md` with the app's own `parseChangelog`
   (`src/lib/releaseNotes.mjs`). It keeps versions from 2.22.0 on that have new features, drops
-  entries scoped `website`, `deps` or `release`, and lists newest first. `RELEASE_ONELINERS` in
-  `site.ts` can override a release's summary, keyed by version ("2.41.0"). A one-liner for a version newer than the
+  entries scoped `website`, `deps` or `release`, and lists newest first. `releases.oneLiners` in
+  `src/i18n/en.ts` (and each language file) can override a release's summary, keyed by version ("2.41.0"). A one-liner for a version newer than the
   newest changelog entry is allowed (it waits unused until `CHANGELOG.md` has that release), so it can be written before the release.
 - `waveFor(version)` imports the app's own `releaseWave()` (`src/lib/releaseWave.mjs`), so the site
   shows the same shape as the update dialog and the installer. Seed it with the full version
@@ -120,4 +123,4 @@ Use `docs(website): ...` so a site change never bumps the app version.
 
 ## After a release
 
-The site redeploys on its own when a release changes `CHANGELOG.md`, so new versions appear in the release timeline. Everything else is written by hand. After each release, decide what else to update: the timeline one-liner (`RELEASE_ONELINERS` in `src/data/site.ts`) always, other sections only for prominent features or fixes. Changes you decide to hold go in `docs/website-pending.md` and are offered again with the next release.
+The site redeploys on its own when a release changes `CHANGELOG.md`, so new versions appear in the release timeline. Everything else is written by hand. After each release, decide what else to update: the timeline one-liner (`releases.oneLiners` in `src/i18n/en.ts` and all 7 language files, see `I18N.md`) always, other sections only for prominent features or fixes. Changes you decide to hold go in `docs/website-pending.md` and are offered again with the next release.

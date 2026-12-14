@@ -52,9 +52,7 @@ Settings you saved in an earlier version are never changed by the setup or by an
 
 ## Quick Setup
 
-![General Settings panel](../../website/public/screenshots/Setting/Setting-General.png)
-
-Open Settings (click the gear icon or press `Ctrl+,`) to access all configuration options. The General settings panel is shown above.
+Open Settings (click the gear icon or press `Ctrl+,`) to access all configuration options.
 
 ### Configure a Speech-to-Text Provider
 

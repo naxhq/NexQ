@@ -121,7 +121,7 @@ const faq = {
     },
     {
       q: '¿Qué es un espacio de trabajo?',
-      a: 'Un lugar con nombre para las reuniones, los chats y los archivos de un cliente, una clase o un proyecto. Cada espacio de trabajo tiene su propia Biblioteca de documentos, notas, carpetas y herramientas, además de sus propias instrucciones, puntos a tratar y memoria. Una reunión o un chat lee solo su propio espacio de trabajo, y General u otro espacio solo si tú lo eliges. Mantener separado aísla un espacio de trabajo en ambos sentidos. Empiezas con un espacio de trabajo llamado General.',
+      a: 'Un lugar con nombre para las reuniones, los chats y los archivos de un cliente, una clase o un proyecto. Cada espacio de trabajo tiene su propia Biblioteca de documentos, notas, carpetas y herramientas, además de sus propias instrucciones, puntos a tratar y memoria. Una reunión o un chat lee solo su propio espacio de trabajo, y General u otro espacio solo si tú lo eliges. «Mantener separado» aísla un espacio de trabajo en ambos sentidos. Empiezas con un espacio de trabajo llamado General.',
     },
     // docs/user-guide/getting-started.md "The first-run setup" (local first, Parakeet for both sides), audio-setup.md "Speakers" (the voice model runs on this PC).
     {
@@ -136,7 +136,7 @@ const faq = {
     // docs/user-guide/configuration.md "Network and proxy" (L19-42).
     {
       q: '¿Puedo usar NexQ detrás de un proxy de empresa?',
-      a: 'Sí. En Configuración, General, Red, elige Sistema (el valor predeterminado, que sigue el proxy de Windows y las variables HTTPS_PROXY), Sin proxy, o Manual con una dirección http, https o socks5. Cubre los servicios de IA, de voz y de traducción, la descarga de actualizaciones y las herramientas de suscripción que NexQ inicia, y Probar conexión muestra si funciona. Ollama y LM Studio en tu propio PC nunca lo usan. Web Speech, Azure MAI Streaming y las notas de actualización siguen solo el ajuste de proxy de Windows, y los scripts de configuración automática del proxy (PAC, WPAD) no se admiten.',
+      a: 'Sí. En Configuración, General, Red, elige Sistema (el valor predeterminado, que sigue el proxy de Windows y las variables HTTPS_PROXY), Sin proxy, o Manual con una dirección http, https o socks5. Cubre los servicios de IA, de voz y de traducción, la descarga de actualizaciones y las herramientas de suscripción que NexQ inicia, y «Probar conexión» muestra si funciona. Ollama y LM Studio en tu propio PC nunca lo usan. Web Speech, Azure MAI Streaming y las notas de actualización siguen solo el ajuste de proxy de Windows, y los scripts de configuración automática del proxy (PAC, WPAD) no se admiten.',
     },
     // docs/user-guide/vocabulary.md "Add terms", "Which providers use it", "Not supported", "Import and export a CSV".
     {
@@ -157,12 +157,12 @@ const faq = {
     // Forget; Deepgram Nova names the lines and the voice model only matches them), "Speakers in a past meeting".
     {
       q: '¿Puede NexQ saber quién habla y recordar a las personas?',
-      a: 'Sí, con dos interruptores en Configuración, Hablantes y personas, ambos desactivados hasta que los actives. Distinguir hablantes nombra a las personas del otro lado como Hablante 1, Hablante 2 y así sucesivamente: Deepgram Nova lo hace en línea, y para la mayoría de los demás motores lo hace en tu PC un modelo de voz de 28 MB. Reconocer a las personas que he nombrado va un paso más allá. Cambia el nombre de un hablante una vez y NexQ guarda una huella de voz de esa persona, de modo que en una reunión posterior puede nombrarla o sugerir un nombre con un signo de interrogación, como ¿Juan?, para que lo confirmes o lo rechaces. Un nombre que hayas escrito tú nunca se cambia. Si escribes un nombre que comparten dos personas, NexQ te pregunta a cuál te refieres, por ejemplo ¿Es el mismo Jack de Weekly sync?. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda solo en tu PC. Nunca se envía a Deepgram ni a un modelo de IA, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. En Configuración, Hablantes y personas, Personas puedes cambiar el nombre de una persona, combinarla o hacer que se olvide, o hacer que se olvide a todos. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas. Reconocer personas necesita el modelo de voz, así que no está disponible con Web Speech ni con Windows Speech. La asociación es una estimación, y otra sala u otro micrófono pueden dar menos coincidencias.',
+      a: 'Sí, con dos interruptores en Configuración, Hablantes y personas, ambos desactivados hasta que los actives. «Distinguir hablantes» etiqueta a las personas del otro lado como Hablante 1, Hablante 2 y así sucesivamente: Deepgram Nova lo hace en línea, y para la mayoría de los demás motores lo hace en tu PC un modelo de voz de 28 MB. «Reconocer a las personas que he nombrado» va un paso más allá. Cambia el nombre de un hablante una vez y NexQ guarda una huella de voz de esa persona, de modo que en una reunión posterior puede nombrarla o sugerir un nombre con un signo de interrogación, como «¿Juan?», para que lo confirmes o lo rechaces. Un nombre que hayas escrito tú nunca se cambia. Si escribes un nombre que comparten dos personas, NexQ te pregunta a cuál te refieres, por ejemplo «¿Es el mismo Jack de Weekly sync?». Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda solo en tu PC. Nunca se envía a Deepgram ni a un modelo de IA, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. En Configuración, Hablantes y personas, «Personas» te permite cambiar el nombre de una persona, combinarla con otra, o hacer que se olvide a una sola o a todas. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas. «Reconocer personas» necesita el modelo de voz, así que no está disponible con Web Speech ni con Windows Speech. La asociación es una estimación, y otra sala u otro micrófono pueden dar menos coincidencias.',
     },
     // docs/user-guide/audio-setup.md "Speakers in a past meeting"; import-recordings.md "Who transcribes it"; transcript-versions.md.
     {
       q: '¿Puedo obtener los hablantes de una reunión que ya tengo?',
-      a: 'Sí, si NexQ todavía conserva su grabación. Con Reconocer a las personas que he nombrado activado, abre la pestaña Hablantes de la reunión y pulsa Reconocer personas. Si la reunión aún no tiene hablantes, NexQ escucha la grabación guardada en tu PC con el modelo de voz, distingue las voces y guarda el resultado como una nueva versión de la transcripción llamada Speakers found on this PC. Después compara cada voz con las personas que has nombrado, y una revisión, ¿Quién habló en esta reunión?, muestra quién cree que es quién. No se guarda nada hasta que pulsas Guardar nombres, y Deshacer lo revierte después. Las palabras siguen siendo las mismas, tus propias líneas y cualquier hablante al que hayas cambiado el nombre no se tocan, y la versión anterior se queda en Versiones por si quieres recuperarla. Nada sale de tu PC. Sirve para una reunión grabada sin hablantes, una grabación importada, o una que transcribiste de nuevo con un motor que no distingue hablantes. Si Distinguir hablantes está activado y el modelo de voz está descargado, los hablantes también se inician solos después de una importación o de Transcribir de nuevo cuando la transcripción no tiene hablantes.',
+      a: 'Sí, si NexQ todavía conserva su grabación. Con «Reconocer a las personas que he nombrado» activado, abre la pestaña Hablantes de la reunión y pulsa Reconocer personas. Si la reunión aún no tiene hablantes, NexQ escucha la grabación guardada en tu PC con el modelo de voz, distingue las voces y guarda el resultado como una nueva versión de la transcripción llamada «Speakers found on this PC». Después compara cada voz con las personas que has nombrado, y una revisión, «¿Quién habló en esta reunión?», muestra quién cree que es quién. No se guarda nada hasta que pulsas Guardar nombres, y Deshacer lo revierte después. Las palabras siguen siendo las mismas, tus propias líneas y cualquier hablante al que hayas cambiado el nombre no se tocan, y la versión anterior se queda en Versiones por si quieres recuperarla. Nada sale de tu PC. Sirve para una reunión grabada sin hablantes, una grabación importada, o una que transcribiste de nuevo con un motor que no distingue hablantes. Si «Distinguir hablantes» está activado y el modelo de voz está descargado, los hablantes también se inician solos después de una importación o de «Transcribir de nuevo» cuando la transcripción no tiene hablantes.',
     },
     // docs/user-guide/interview-copilot.md (question detection), docs/contributing-question-detection.md; src-tauri/resources/question-packs (en stable, the other five preview).
     {
@@ -172,7 +172,7 @@ const faq = {
     // docs/user-guide/audio-setup.md "Listen to: what \"Them\" hears" and "One app" (3.4.0: one Listen to row; 3.3.0: the feature).
     {
       q: '¿Puede NexQ escuchar solo una aplicación?',
-      a: 'En Windows 11 (compilación 20348 o posterior), sí. En Configuración, Audio y dispositivos, la tarjeta Otros tiene una fila Escuchar: Sonido PC, Una app o Micrófono. Con Una app eliges la aplicación de llamadas que NexQ encuentra por sí mismo o cualquier aplicación de la lista, de modo que la música y los sonidos de notificación quedan fuera de la transcripción. Un navegador se captura entero, con todas sus pestañas. Tu micrófono no se ve afectado, y macOS todavía no tiene esta función.',
+      a: 'En Windows 11 (compilación 20348 o posterior), sí. En Configuración, Audio y dispositivos, la tarjeta Otros tiene una fila Escuchar: Sonido PC, Una app o Micrófono. Con «Una app» eliges la aplicación de llamadas que NexQ encuentra por sí mismo o cualquier aplicación de la lista, de modo que la música y los sonidos de notificación quedan fuera de la transcripción. Un navegador se captura entero, con todas sus pestañas. Tu micrófono no se ve afectado, y macOS todavía no tiene esta función.',
     },
     // docs/user-guide/configuration.md "Language" (L18); Russian from CHANGELOG.md 3.4.0 and src/i18n/locales/ru/language.json (Preview), not yet in the guide.
     {
@@ -199,7 +199,7 @@ const faq = {
     },
     {
       q: '¿Pueden ver NexQ los demás cuando comparto pantalla?',
-      a: 'Con Ocultar al compartir pantalla activado, la superposición se queda en tu pantalla y no aparece en pantallas compartidas, grabaciones ni capturas. En Windows 10 versión 2004 o posterior funciona con las herramientas habituales. En macOS 14 y posteriores, algunos grabadores que usan ScreenCaptureKit todavía pueden capturar NexQ, así que haz antes una prueba de pantalla compartida. Comprueba que se permite usar NexQ en tu llamada.',
+      a: 'Con «Ocultar al compartir pantalla» activado, la superposición se queda en tu pantalla y no aparece en pantallas compartidas, grabaciones ni capturas. En Windows 10 versión 2004 o posterior funciona con las herramientas habituales. En macOS 14 y posteriores, algunos grabadores que usan ScreenCaptureKit todavía pueden capturar NexQ, así que haz antes una prueba de pantalla compartida. Comprueba que se permite usar NexQ en tu llamada.',
     },
     {
       q: '¿Qué plataformas son compatibles?',
@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: '¿Cómo instalo la versión beta para Linux?',
-      a: 'Necesitas Ubuntu 24.04 o posterior, Debian 13 o posterior, Fedora 40 o posterior, u otro sistema con glibc 2.39 o más reciente. En la página de la versión elige el AppImage, el .deb o el .rpm. Para el AppImage, ejecuta chmod +x sobre él e inícialo. Solo el AppImage se actualiza solo; un .deb o .rpm se actualiza cuando instalas el paquete más reciente. NexQ necesita PipeWire para el otro lado de la llamada y un llavero, como GNOME Keyring o KWallet, para tus claves de API. La detección de reuniones, Ocultar al compartir pantalla y la captura de pantalla en Preguntar todavía no están disponibles en Linux.',
+      a: 'Necesitas Ubuntu 24.04 o posterior, Debian 13 o posterior, Fedora 40 o posterior, u otro sistema con glibc 2.39 o más reciente. En la página de la versión elige el AppImage, el .deb o el .rpm. Para el AppImage, ejecuta chmod +x sobre él e inícialo. Solo el AppImage se actualiza solo; un .deb o .rpm se actualiza cuando instalas el paquete más reciente. NexQ necesita PipeWire para el otro lado de la llamada y un llavero, como GNOME Keyring o KWallet, para tus claves de API. La detección de reuniones, «Ocultar al compartir pantalla» y la captura de pantalla en Preguntar todavía no están disponibles en Linux.',
     },
     {
       q: '¿Qué pasa con mis reuniones cuando actualizo a la 3.0?',
@@ -320,7 +320,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys} pregunta desde cualquier aplicación, sin cambiar de ventana.',
     fact2: 'El selector de alcance define qué mira la respuesta: los últimos minutos, desde tu última respuesta o toda la llamada.',
-    fact3: '{keys} te deja arrastrar sobre la parte de la pantalla que quieras y la pone en Preguntar en Windows, y también puedes pegar imágenes en Preguntar. Ambas opciones necesitan tu suscripción a Claude. Leer texto de la pantalla hace lo mismo solo con el texto y funciona con cualquier IA.',
+    fact3: '{keys} te deja arrastrar sobre la parte de la pantalla que quieras y la pone en Preguntar en Windows, y también puedes pegar imágenes en Preguntar. Ambas opciones necesitan tu suscripción a Claude. «Leer texto de la pantalla» hace lo mismo solo con el texto y funciona con cualquier IA.',
   },
   d: {
     hint: 'Conocimiento y Herramientas, en la respuesta',
@@ -335,12 +335,12 @@ const call = {
   e: {
     hint: 'Oculta al compartir, pero visible en tu pantalla',
     title: 'Fuera de lo compartido.',
-    lede: 'Activa Ocultar al compartir pantalla y la superposición se queda en tu pantalla, pero no aparece en lo que compartes, grabas o capturas.',
+    lede: 'Activa «Ocultar al compartir pantalla» y la superposición se queda en tu pantalla, pero no aparece en lo que compartes, grabas o capturas.',
     /** The switch's label: the app's own setting name. */
     toggle: 'Ocultar al compartir pantalla',
     statusOn: 'Activado. La superposición se queda en tu pantalla y no aparece en lo que ven los demás.',
     statusOff: 'Desactivado. La superposición está en lo compartido, así que los demás también la ven.',
-    noJs: 'Con Ocultar al compartir pantalla activado, la superposición está en la primera pantalla y no en la segunda.',
+    noJs: 'Con «Ocultar al compartir pantalla» activado, la superposición está en la primera pantalla y no en la segunda.',
     fact1: '{keys} lo activa o desactiva. NexQ también desaparece de la barra de tareas en Windows (Alt+Tab aún lo encuentra) y del Dock y de Cmd+Tab en macOS.',
     fact2: 'En Windows 10 versión 2004 o posterior funciona con las herramientas habituales para compartir pantalla. En macOS 14 y posteriores, algunos grabadores basados en ScreenCaptureKit todavía pueden capturarla, así que haz antes una prueba de pantalla compartida.',
     fact3: 'Mantiene tu pantalla privada, así que comprueba que se permite usar NexQ en tu llamada.',
@@ -512,8 +512,8 @@ const after = {
   lede2: 'Desde la 3.0 la reunión también tiene una pestaña Notas con las notas en vivo que tomaste, y su espacio de trabajo la recuerda. Pregunta por todas las reuniones del espacio de trabajo con el <a:chat>chat del espacio de trabajo</a>, y guarda una <a:memory>memoria</a> que enlaza con el momento del que salió.',
   lede3: 'NexQ también pone nombre a la reunión a partir de lo que se dijo, y puedes cambiarlo. Un título que escribas tú nunca se cambia. Cuando la reunión termina, puede guardar una copia en una carpeta que elijas, como Markdown, SRT, WebVTT o JSON.',
   lede4: 'Una grabación de tu teléfono o de otra aplicación también puede convertirse en una reunión: suelta el archivo en NexQ y la grabación obtiene una transcripción, un resumen y búsqueda. Transcribe una reunión de nuevo con otro motor y se conservan todas las versiones, para que puedas comparar dos palabra por palabra. Edita una línea y el original queda a su lado, con una marca en la línea y un botón para restaurarlo. La vista Estadísticas suma tus horas, quién habló, a qué velocidad habla cada lado y cuántas tareas se completaron, todo contado en tu PC.',
-  lede5: 'Con un modelo de IA configurado, NexQ empieza a escribir un resumen de la reunión 30 segundos después de que termine, lo que deja tiempo para mantener esa reunión fuera de la IA antes. Las reuniones muy cortas, y las que se mantienen fuera de la IA, no reciben ninguno, y puedes desactivar el resumen automático. Con Distinguir hablantes activado, cada voz del otro lado aparece como un hablante propio en la pestaña Hablantes.',
-  lede6: 'Una reunión que ya tienes también puede obtener sus hablantes. Con Reconocer a las personas que he nombrado activado, pulsa Reconocer personas en su pestaña Hablantes: NexQ escucha la grabación guardada en tu PC, distingue las voces y guarda el resultado como una versión nueva, de modo que la primera transcripción se conserva, y luego te muestra quién cree que es quién y no guarda nada hasta que pulsas Guardar nombres. Los hablantes también se inician solos después de una importación cuando Distinguir hablantes está activado, el modelo de voz está descargado y la transcripción no tiene hablantes. NexQ también puede nombrar a un hablante que ya ha oído antes, o sugerir un nombre, como ¿Juan?, para que lo confirmes. Las sugerencias de memoria pueden empezar desde el menú contextual de la lista de reuniones, y cuando una ejecución automática no añade nada, la sección Memoria explica por qué.',
+  lede5: 'Con un modelo de IA configurado, NexQ empieza a escribir un resumen de la reunión 30 segundos después de que termine, lo que te da tiempo de dejar antes esa reunión fuera de la IA. Las reuniones muy cortas, y las que se mantienen fuera de la IA, no reciben ninguno, y puedes desactivar el resumen automático. Con «Distinguir hablantes» activado, cada voz del otro lado aparece como un hablante propio en la pestaña Hablantes.',
+  lede6: 'Una reunión que ya tienes también puede obtener sus hablantes. Con «Reconocer a las personas que he nombrado» activado, pulsa Reconocer personas en su pestaña Hablantes: NexQ escucha la grabación guardada en tu PC, distingue las voces y guarda el resultado como una versión nueva, de modo que la primera transcripción se conserva, y luego te muestra quién cree que es quién y no guarda nada hasta que pulsas Guardar nombres. Los hablantes también se inician solos después de una importación cuando «Distinguir hablantes» está activado, el modelo de voz está descargado y la transcripción no tiene hablantes. NexQ también puede nombrar a un hablante que ya ha oído antes, o sugerir un nombre, como «¿Juan?», para que lo confirmes. Las sugerencias de memoria pueden empezar desde el menú contextual de la lista de reuniones, y cuando una ejecución automática no añade nada, la sección Memoria explica por qué.',
 
   /** The window. */
   windowLabel: 'Reunión pasada de ejemplo, Entrevista de diseño con Dana, 47 minutos y 12 segundos. La misma entrevista inventada de la demostración anterior.',
@@ -647,7 +647,7 @@ const workspaces = {
     facts: [
       'La vista de contexto muestra lo que verá la próxima respuesta, incluso antes de preguntar, y lo que solo se buscó.',
       'Un modelo que puede llamar a herramientas busca más por sí mismo, con herramientas de solo lectura, y se muestra cada paso que da. Un plan de Claude o ChatGPT lee tus reuniones y carpetas por sí mismo. Otros modelos reciben antes palabras de búsqueda adicionales.',
-      'Ligera, Equilibrada y Profunda definen cuánto material entra. El espacio sigue la ventana del modelo y nunca ocupa más del 60 por ciento.',
+      'Ligera, Equilibrada y Profunda definen cuánto material entra. El margen sigue la ventana del modelo y nunca ocupa más del 60 por ciento de ella.',
       'Una herramienta que podría cambiar algo pregunta primero: <strong>Permitir una vez</strong> o <strong>Denegar</strong>. No existe «permitir siempre».',
     ],
     link: 'Chat del espacio de trabajo y la vista de contexto',
@@ -720,7 +720,7 @@ const madeFor = {
   detect: {
     label: 'Detección de llamadas',
     title: 'Zoom, Teams, Meet, Webex y más ofrecen iniciar NexQ',
-    p1: 'Cuando una aplicación de llamadas empieza a usar tu micrófono, un pequeño aviso te pregunta si quieres empezar. <kbd>Enter</kbd> inicia, <kbd>Esc</kbd> lo descarta. Para cada aplicación puedes hacer en cambio que NexQ empiece sin preguntar, o que nunca pregunte. Una pastilla «Reunión iniciada» tiene un Deshacer durante el primer minuto, y cuando termina la llamada también termina la reunión, tras una cuenta atrás de 30 segundos que puedes cancelar.',
+    p1: 'Cuando una aplicación de llamadas empieza a usar tu micrófono, un pequeño aviso te pregunta si quieres empezar. <kbd>Enter</kbd> inicia, <kbd>Esc</kbd> lo descarta. En cada aplicación puedes, en su lugar, hacer que NexQ empiece sin preguntar o que nunca pregunte. Una pastilla «Reunión iniciada» tiene un Deshacer durante el primer minuto, y cuando termina la llamada también termina la reunión, tras una cuenta atrás de 30 segundos que puedes cancelar.',
     p2: 'NexQ comprueba cada 3 segundos de forma predeterminada, y nunca escucha audio antes de que empiece una reunión: solo lee qué aplicación tiene el micrófono abierto y los títulos de las ventanas de esa aplicación. También se detectan GoTo, RingCentral, Whereby y Jitsi. Las llamadas de Slack, Discord, WhatsApp, Gather y Element se pueden activar. Por ahora, solo en Windows.',
     p3: 'Agrega un enlace de calendario de Google Calendar u Outlook, y una reunión que inicies cerca de un evento toma su título. La pantalla de inicio muestra tu próxima reunión con un botón Unirse. NexQ solo lee el calendario, y no inicias sesión en nada.',
     linkDetection: 'Cómo funciona la detección de llamadas',
@@ -877,7 +877,7 @@ const ai = {
     /** The big figure, as drawn (hidden from screen readers) and as read aloud. */
     statShort: '<1 s',
     statSpoken: 'Menos de 1 segundo',
-    statLabel: 'normalmente, hasta las primeras palabras, con el pensamiento desactivado (el valor Rápido predeterminado)',
+    statLabel: 'normalmente, hasta las primeras palabras, con el pensamiento desactivado (el valor predeterminado de Rápido)',
     guideLink: 'Guía de la suscripción a Claude',
     providersLink: 'Elegir proveedores',
     tableCaption: 'Valores predeterminados de los niveles Rápido y Profundo de la suscripción a Claude',
@@ -899,7 +899,7 @@ const ai = {
     tiersNote: 'Valores predeterminados. Cada nivel admite cualquier modelo ({models}) y un esfuerzo mayor, a costa de respuestas más lentas.',
     spec: {
       signIn: { label: 'Inicio de sesión', text: 'En la propia herramienta de Claude. NexQ nunca ve tus credenciales.' },
-      sessions: { label: 'Sesiones', text: 'Calientes en cada reunión. Tras la primera solicitud, NexQ envía solo la transcripción nueva.' },
+      sessions: { label: 'Sesiones', text: 'Se mantienen abiertas durante cada reunión. Tras la primera solicitud, NexQ envía solo la transcripción nueva.' },
       thinking: { label: 'Pensamiento', text: 'Un interruptor por nivel aquí. Cada uno de los demás proveedores tiene su propio Auto, Desactivado, Bajo o Alto.' },
       numbers: { label: 'Cifras', text: 'Tokens, coste y tiempo reales de cada solicitud, tal como los informa Claude. Es una estimación, porque tu plan cubre el coste.' },
       reach: { label: 'Alcance', text: 'Herramientas desactivadas, en una carpeta privada vacía. Las excepciones son las carpetas de notas y las herramientas que agregues.' },
@@ -975,12 +975,12 @@ const privacy = {
     speakers: {
       k: 'hablantes',
       h: 'Hablantes distinguidos en tu PC.',
-      p: 'Distinguir hablantes está desactivado hasta que lo actives. Deepgram Nova puede nombrar él mismo a las personas del otro lado. Para todos los demás motores, excepto Web Speech y Windows Speech, lo hace en tu PC un modelo de voz de 28 MB (CAM++), y distinguir voces no envía nada a ninguna parte. Solo en este PC nunca pide a un servicio en línea que distinga hablantes. Con una reunión que ya tienes ocurre lo mismo, a partir de su grabación guardada, en tu PC. El motor de voz que elegiste es independiente: un motor en línea sigue recibiendo el audio para escribir la transcripción.',
+      p: '«Distinguir hablantes» está desactivado hasta que lo actives. Deepgram Nova puede nombrar él mismo a las personas del otro lado. Para todos los demás motores, excepto Web Speech y Windows Speech, lo hace en tu PC un modelo de voz de 28 MB (CAM++), y distinguir voces no envía nada a ninguna parte. «Solo en este PC» nunca pide a un servicio en línea que distinga hablantes. Con una reunión que ya tienes ocurre lo mismo, a partir de su grabación guardada, en tu PC. El motor de voz que elegiste es independiente: un motor en línea sigue recibiendo el audio para escribir la transcripción.',
     },
     people: {
       k: 'personas',
       h: 'Las voces que nombras se quedan en tu PC.',
-      p: 'Reconocer a las personas que he nombrado está desactivado hasta que lo actives. Con él activado, NexQ guarda una huella de voz de cada persona a la que pones nombre, para que una reunión posterior pueda nombrarla o sugerir un nombre que tú confirmes. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda en tu PC y nunca se envía a Deepgram, a un modelo de IA ni a nadie más, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. Las copias de seguridad de la base de datos de NexQ en tu PC también contienen las huellas. Para olvidar a alguien, usa Configuración, Hablantes y personas, Personas: Olvidar quita a una persona y sus huellas, y Olvidar a todos las quita todas. Eliminar una reunión elimina las huellas que contiene, pero lo que una persona aprendió de ella se queda con esa persona hasta que la olvides. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas.',
+      p: '«Reconocer a las personas que he nombrado» está desactivado hasta que lo actives. Con él activado, NexQ guarda una huella de voz de cada persona a la que pones nombre, para que una reunión posterior pueda nombrarla o sugerir un nombre que tú confirmes. Una huella de voz es una lista de números, no una grabación, y no se puede reproducir. Se guarda en tu PC y nunca se envía a Deepgram, a un modelo de IA ni a nadie más, y las exportaciones, la búsqueda, el chat y el servidor MCP nunca la incluyen. Las copias de seguridad de la base de datos de NexQ en tu PC también contienen las huellas. Para olvidar a alguien, usa Configuración, Hablantes y personas, Personas: Olvidar quita a una persona y sus huellas, y Olvidar a todos las quita todas. Eliminar una reunión elimina las huellas que contiene, pero lo que una persona aprendió de ella se queda con esa persona hasta que la olvides. Con Deepgram como motor, Deepgram sigue recibiendo el audio para escribir la transcripción, y el modelo de voz de tu PC solo asocia a sus hablantes con tus personas.',
     },
     private: {
       k: 'privado',
@@ -1000,7 +1000,7 @@ const privacy = {
     workspaces: {
       k: 'espacios de trabajo',
       h: 'Los espacios de trabajo mantienen el material separado.',
-      p: 'Una reunión o un chat lee solo su propio espacio de trabajo, y General u otro espacio de trabajo solo cuando tú lo eliges. Mantener separado aísla un espacio de trabajo en ambos sentidos. La búsqueda y la indexación se hacen en tu PC, y solo lo que usa una respuesta va al modelo que elegiste. Las notas en vivo y el briefing están desactivados hasta que los actives, y envían la transcripción al modelo que elijas para ellos.',
+      p: 'Una reunión o un chat lee solo su propio espacio de trabajo, y General u otro espacio de trabajo solo cuando tú lo eliges. «Mantener separado» aísla un espacio de trabajo en ambos sentidos. La búsqueda y la indexación se hacen en tu PC, y solo lo que usa una respuesta va al modelo que elegiste. Las notas en vivo y el briefing están desactivados hasta que los actives, y envían la transcripción al modelo que elijas para ellos.',
       link: 'Cómo los espacios de trabajo mantienen todo separado',
     },
     keys: {
@@ -1060,7 +1060,7 @@ const releases = {
     '3.3.0': 'Agrega reuniones a partir de grabaciones, conserva todas las versiones de la transcripción, y NexQ inicia y termina las reuniones junto con tus llamadas.',
     // CHANGELOG.md 3.2.0: AI titles, auto-summary that runs, custom vocabulary, proxy support, the MCP server for other AI apps.
     // OpenCode as a CLI agent is in that entry too but is switched off in the 3.2.0 build (src/lib/cliAgents.ts:53), so it is left out.
-    '3.2.0': 'Títulos y resúmenes escritos por ti, vocabulario personalizado, compatibilidad con proxy, y otras aplicaciones de IA pueden leer tus reuniones.',
+    '3.2.0': 'Títulos y resúmenes que NexQ escribe por ti, vocabulario personalizado, compatibilidad con proxy, y otras aplicaciones de IA pueden leer tus reuniones.',
     '3.1.0': 'Elige líneas de la transcripción y pregunta solo sobre ellas.',
     '3.0.0': 'Espacios de trabajo, chat sobre tus reuniones, puntos a tratar, notas en vivo y memoria.',
     '2.45.0': 'Ayuda clara cuando Claude Code es demasiado antiguo, y una búsqueda de la CLI más segura.',
@@ -1121,7 +1121,7 @@ const download = {
     pick: 'En la página de la versión, elige el <code>.AppImage</code>, el <code>.deb</code> (Debian, Ubuntu) o el <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Para el AppImage, hazlo ejecutable e inícialo:',
     appimageUpdates: 'Solo el AppImage se actualiza solo. Un .deb o .rpm se actualiza cuando instalas el paquete más reciente.',
-    needs: 'NexQ necesita PipeWire para el otro lado de la llamada y un llavero (GNOME Keyring o KWallet) para tus claves de API. La detección de reuniones y Ocultar al compartir pantalla todavía no están disponibles en Linux.',
+    needs: 'NexQ necesita PipeWire para el otro lado de la llamada y un llavero (GNOME Keyring o KWallet) para tus claves de API. La detección de reuniones y «Ocultar al compartir pantalla» todavía no están disponibles en Linux.',
     button: 'Descargar para Linux',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

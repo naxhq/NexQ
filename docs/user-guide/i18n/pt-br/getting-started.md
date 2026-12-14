@@ -1,5 +1,5 @@
 ---
-sourceHash: b024a32f11a8
+sourceHash: f7ae66a2dddf
 sidebarLabel: Primeiros passos
 description: Instale o NexQ, faça a configuração inicial, escolha um mecanismo de fala e um modelo de IA, e inicie a sua primeira reunião.
 ---
@@ -58,9 +58,7 @@ As configurações que você salvou em uma versão anterior nunca são alteradas
 
 ## Configuração rápida {#quick-setup}
 
-![Painel de configurações Geral](../../website/public/screenshots/Setting/Setting-General.png)
-
-Abra as Configurações (clique no ícone de engrenagem ou pressione `Ctrl+,`) para acessar todas as opções de configuração. O painel Geral das configurações aparece acima.
+Abra as Configurações (clique no ícone de engrenagem ou pressione `Ctrl+,`) para acessar todas as opções de configuração.
 
 ### Configure um provedor de reconhecimento de fala {#configure-a-speech-to-text-provider}
 

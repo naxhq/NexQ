@@ -1,5 +1,5 @@
 ---
-sourceHash: b024a32f11a8
+sourceHash: f7ae66a2dddf
 sidebarLabel: 入门指南
 description: 安装 NexQ，完成首次运行设置，选择语音引擎和 AI 模型，开始你的第一场会议。
 ---
@@ -58,9 +58,7 @@ NexQ 是适用于 Windows 的 AI 会议助手和实时面试副驾驶，另有 m
 
 ## 快速设置 {#quick-setup}
 
-![常规设置面板](../../website/public/screenshots/Setting/Setting-General.png)
-
-打开设置（点击齿轮图标，或按 `Ctrl+,`）即可使用所有配置选项。上图是“常规”设置面板。
+打开设置（点击齿轮图标，或按 `Ctrl+,`）即可使用所有配置选项。
 
 ### 配置语音转文字提供商 {#configure-a-speech-to-text-provider}
 
