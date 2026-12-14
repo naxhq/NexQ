@@ -149,7 +149,7 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 
 - Recording with synced transcript playback, searchable history, and "Ask a past meeting" with the same Knowledge and Tools pills.
 - Summaries, action items, bookmarks and topic sections, and the live notes you took, editable and exportable as Markdown.
-- **Find speakers** in a meeting you already have, an imported recording or a transcript made again: NexQ listens to the saved recording on your PC and saves a new transcript version with speakers.
+- **Recognize people** on a meeting you already have, an imported recording or a transcript made again (with **Recognize people I've named** on): NexQ listens to the saved recording on your PC, saves a new transcript version with speakers when there are none, and you check who is who before any name is saved, with Undo.
 - Memory suggestions from the transcript, each linked to the moment it came from. Start one from the meeting list's right-click menu, and an automatic run that adds nothing says why.
 - Search across one workspace or all of them.
 

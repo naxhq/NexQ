@@ -173,22 +173,26 @@ The voice model is CAM++ (Apache-2.0, trained on VoxCeleb) and costs about 4% of
 - When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first told apart by mistake. A speaker you renamed is never joined to another.
 - Two people talking at once, very short answers ("yes", "right") and similar voices are the hard cases: expect a line now and then under the wrong speaker.
 - Your own microphone ("You") is never analysed in an online meeting. In an in-person meeting everyone is on the room microphone, so every voice is, and the engine used is the one set for "Them" (shown as Room).
-- Meetings you already have are not changed on their own. Use **Find speakers** (next section) to add speakers to one.
+- Meetings you already have are not changed on their own, except right after an import or **Transcribe again** (next section). To add speakers to one yourself, press **Recognize people** on it.
 
-### Find speakers in a past meeting
+### Speakers in a past meeting
 
-A meeting that was recorded without speakers, imported from a file, or transcribed again with an engine that does not tell speakers apart has everyone on the other side as one **Speaker**. Open the meeting's **Speakers** tab and press **Find speakers**. NexQ listens to the saved recording on this PC with the same voice model, tells the voices apart, and gives the lines of the other people a speaker. Nothing leaves your PC.
+A meeting that was recorded without speakers, imported from a file, or transcribed again with an engine that does not tell speakers apart has everyone on the other side as one **Speaker**. NexQ can listen to the saved recording on this PC with the same voice model, tell the voices apart, and give the lines of the other people a speaker. Nothing leaves your PC. It starts in one of two ways:
 
-- It needs the saved recording and the voice model on this PC (the **Download** button above). The button stays in place when it can't run, and its hover text says why: no recording, no voice model, the meeting is still being recorded, or another speakers job is already running for that meeting.
-- It runs in the background, one meeting at a time, and shows its progress with **Cancel** on the Speakers tab and in the jobs at the top of the meetings list. Like other jobs that use your processor, it waits while a meeting is running.
+- By itself, after an import or after **Transcribe again** with an engine that has no speakers, when the **Tell speakers apart** switch is on, the voice model is on this PC and the transcript has no speakers. Turn the switch off to stop that.
+- When you press **Recognize people** on the meeting (see [Past and imported meetings](#past-and-imported-meetings)). It needs **Recognize people I've named** on. With that switch off there is no button for this, only the automatic run.
+
+Either way:
+
+- It needs the saved recording and the voice model on this PC (the **Download** button above).
+- It runs in the background, one meeting at a time, and shows in the jobs at the top of the meetings list. Like other jobs that use your processor, it waits while a meeting is running.
 - The result is a **new transcript version** named **Speakers found on this PC**. The words are the ones you had; only the speakers are new. If the transcript you were using is the one it started from, the new one becomes the one in use, and the earlier one stays under **Versions**, so you can go back to it with **Use this transcript**. Edits you made to the lines carry over.
 - Never changed: your own lines (**You**), a line you gave to another speaker, and any speaker you renamed or linked to a person (it keeps its lines and its number).
 - A recording from a call is read on the other side's track only. A mixed recording, or one with everyone on one track, is read whole, and an in-person meeting is read from the room.
 - A meeting recorded live with a speech engine on this PC has line times that are only close to the audio. NexQ works out where each line was said and gives it a speaker only when one voice clearly covers that stretch. A line it can't place stays as it was.
-- One voice found means nothing is changed and no version is made. NexQ says so.
-- A meeting that already has speakers from its speech service, for example Deepgram, keeps them. With **Recognize people I've named** on, the button reads **Match voices**: NexQ works out each speaker's voice from the recording so it can be matched with the people you have named, without changing the transcript. With it off, the button is off and its hover text says to turn that switch on.
-- With **Recognize people I've named** on, the voices in the new version are stored and matched with the people you know, with the same rules as for a live meeting (a close match names the speaker, a fair one shows **John?**, a name you typed is never changed).
-- It starts by itself after an import, or after **Transcribe again** with an engine that has no speakers, when the **Tell speakers apart** switch is on, the voice model is on this PC and the transcript has no speakers. Turn the switch off to stop that. You can still press the button yourself.
+- One voice found means nothing is changed and no version is made.
+- A meeting that already has speakers from its speech service, for example Deepgram, keeps them: the automatic run leaves it alone, and **Recognize people** only works out their voices, without changing the transcript.
+- When it starts by itself with **Recognize people I've named** on, the voices in the new version are stored and matched with the people you know, with the same rules as for a live meeting (a close match names the speaker, a fair one shows **John?**, a name you typed is never changed).
 
 ### Recognize people
 
@@ -208,14 +212,17 @@ How it works:
 
 #### Past and imported meetings
 
-You can teach NexQ voices from a meeting you already have, not only from meetings recorded after you turned the switch on. It needs the saved recording and the voice model, and everything runs on this PC.
+You can teach NexQ voices from a meeting you already have, not only from meetings recorded after you turned the switch on. It needs the voice model on this PC and, unless the meeting's voices are already stored, its saved recording. Everything runs on this PC.
 
-**Recognize people.** Right-click a meeting in the list and choose **Recognize people** (next to **Summarize** and **Suggest memory**), or press **Recognize people** on the meeting's Speakers tab. With **Recognize people I've named** off, the menu item is off, its hover text says to turn the switch on in Settings, and **Open Settings** in the same menu opens it.
+**Recognize people.** Press **Recognize people** at the top of the meeting's Speakers tab, next to the count of its speakers (for example **11 speakers, 4 named**, or **No speakers yet**). You can also choose it in the meeting's **AI** menu (section **Memory and people**), or right-click the meeting in the list and choose **Recognize people**. With **Recognize people I've named** off it is off everywhere: the Speakers tab says to turn the switch on in Settings and has an **Open Settings** button, and the menus say the same. With the switch on it is also off, and its hover text says why, while the meeting is still being recorded or another speakers job is running on it, and, when voices still have to be read, when the voice model or the recording is missing.
 
-- NexQ works out the voice of each speaker from the recording and matches the voices with the people you have named, with the same rules as after a live meeting: a close match names the speaker, a fair one shows **John?**, and a name you typed is never changed. The voices of speakers you already named are stored too, so you can teach them to NexQ.
-- If the meeting has no speakers yet, NexQ first tells them apart as **Find speakers** does and saves that as a new transcript under **Versions**. If the meeting already has its voices stored (it was recorded with the switch on), the recording is not read again.
-- It runs in the background. The Speakers tab shows a progress bar with **Cancel**, and the meeting list shows the job too. When it is done a message says **Recognized 2 people in "Weekly sync"** (or that no one you have named was recognized), with **View People** to open the People list. The meeting's speakers update by themselves.
-- If the meeting has no recording, or the voice model is not on this PC, the button is off and its hover text says why.
+- NexQ reads the voice of each speaker from the recording. If the meeting has no speakers yet, it first tells the voices apart and saves that as a new transcript named **Speakers found on this PC** under **Versions**, with the rules of [Speakers in a past meeting](#speakers-in-a-past-meeting). A meeting that already has speakers, for example from Deepgram, keeps its transcript as it is. If the voices of the meeting are already stored (it was recorded with the switch on), the recording is not read again. Speakers you already named are in the review too, with the people whose name matches.
+- It runs in the background. In place of the button a progress bar shows the step (**Separating voices**, **Reading voices 4/11**, **Matching**) and a percentage, with **Cancel** next to it, and the meeting list shows the job too. If it stops with an error, the Speakers tab says **Recognizing people stopped** and why, with **Retry** and **Remove**.
+- When it is done, the review **Who spoke in this meeting?** opens if you are looking at that meeting. Anywhere else a message says **Recognize people is done for "Weekly sync". Check who spoke.** with **Review**, which opens the meeting and the review. If there is nothing to review, the message says **Nothing to review in "Weekly sync".** **Skip** closes the review without changing anything, and **Review results** next to **Recognize people** opens it again.
+- The review has one row per speaker, the one who talked most first, and a line such as **Recognized: 3 · New voices: 2 · To check: 1**. Each row can play a short sample of the voice and says **Who is it?**: a person NexQ thinks it sounds like, with a percentage, **New person**, or **Someone else**. When two people sound close it says so and you pick one. When a name already belongs to someone it asks **Same person** or **Different person**. A voice with too little clean speech says so. Your own voice shows as **You**, and speakers you already confirmed wait under **Already confirmed (2)**.
+- Two speakers that sound like the same person get **Merge into Jack**: when you save, their lines move to that speaker and their voices are combined. **Undo merge** takes it back before that.
+- Nothing is named, created or saved until you press **Save names**, and only the rows that are checked are saved. A saved row links the speaker to the person, renames it to the person's name and teaches the person this meeting's voice; **New person** makes the person.
+- After saving, a message says **Names saved.** with **Undo**, which takes back the people, names and voices the review added. It works for the newest save only: it is refused after a newer save, or after the meeting changed.
 
 **Renaming a speaker in a meeting you already have.** With the switch on, the new name is saved at once. If the speaker has a voice signature in that meeting, a short question appears under the name, with no window:
 
@@ -223,7 +230,7 @@ You can teach NexQ voices from a meeting you already have, not only from meeting
 - The name of a person NexQ knows, and the voice agrees: **Update Jill's voice with this meeting?** with **Update** and **Not now**. **Update** adds this meeting's voice to Jill. NexQ keeps up to 8 voices per person, and the first 2 are never dropped.
 - A name several people share still asks **Same Jack as in Weekly sync?** first.
 - **Not now** keeps the name and learns nothing.
-- If the speaker has no voice signature in this meeting yet, the question is **Find this voice**, which runs **Recognize people** for this meeting and then asks again.
+- If the speaker has no voice signature in this meeting yet, the question is **Find this voice**, which runs **Recognize people** for this meeting and, when it ends, opens the review.
 
 With the switch off, a rename is just a rename, and nothing is asked or stored.
 
