@@ -229,3 +229,8 @@ starlight-lang-select select {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 2px;
 }
+
+/* The key names of the search shortcut (set from Head.astro) are drawn by CSS, so they are not part of the button's text. */
+button[data-open-modal] kbd kbd[data-key]::before {
+  content: attr(data-key);
+}

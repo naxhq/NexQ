@@ -162,7 +162,7 @@ const faq = {
     // docs/user-guide/audio-setup.md "Find speakers in a past meeting"; import-recordings.md "Who transcribes it"; transcript-versions.md.
     {
       q: '已有的会议也能加上说话人吗？',
-      a: '可以，前提是 NexQ 还保存着它的录音。打开该会议的“说话人”选项卡，点击“查找说话人”。NexQ 会用语音模型在你的电脑上收听已保存的录音，区分各个声音，并把结果保存为名为“在此电脑上找到说话人”的新转录版本。文字保持不变，你自己的行和你重命名过的说话人都不会被改动，原来的版本仍在“版本”下，需要时可以找回。任何内容都不会离开你的电脑。它适用于没有说话人信息的会议、导入的录音，或用不区分说话人的引擎重新转录的会议。如果“区分说话人”已开启且语音模型已下载，导入或重新转录之后，如果转录文本里没有说话人，它会自动开始。',
+      a: '可以，前提是 NexQ 还保存着它的录音。打开该会议的“说话人”选项卡，点击“查找说话人”。NexQ 会用语音模型在你的电脑上收听已保存的录音，区分各个声音，并把结果保存为名为“Speakers found on this PC”的新转录版本。文字保持不变，你自己的行和你重命名过的说话人都不会被改动，原来的版本仍在“版本”下，需要时可以找回。任何内容都不会离开你的电脑。它适用于没有说话人信息的会议、导入的录音，或用不区分说话人的引擎重新转录的会议。如果“区分说话人”已开启且语音模型已下载，导入或重新转录之后，如果转录文本里没有说话人，它会自动开始。',
     },
     // docs/user-guide/interview-copilot.md (question detection), docs/contributing-question-detection.md; src-tauri/resources/question-packs (en stable, the other five preview).
     {

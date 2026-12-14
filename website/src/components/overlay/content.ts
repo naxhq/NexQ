@@ -123,11 +123,12 @@ export function buildContent(o: OverlayDict, lang = 'en') {
   ];
   const HERO_QUESTION = cv.heroQuestion;
 
-  // Beat a, 02:10. The other side speaks Spanish, you speak your language.
+  // Beat a, 02:10. The other side speaks Spanish, you speak your language. On the Spanish page they speak English (see I18N.md).
+  const themLang = /^es/i.test(lang) ? 'en' : 'es';
   const A_LINES: Line[] = [
-    { who: 'them', ts: STAMPS.a[0], lang: 'es', text: cv.a1, tr: cv.a1Tr },
+    { who: 'them', ts: STAMPS.a[0], lang: themLang, text: cv.a1, tr: cv.a1Tr },
     { who: 'you', ts: STAMPS.a[1], text: cv.a2 },
-    { who: 'them', ts: STAMPS.a[2], lang: 'es', text: cv.a3, tr: cv.a3Tr },
+    { who: 'them', ts: STAMPS.a[2], lang: themLang, text: cv.a3, tr: cv.a3Tr },
   ];
   // Beat b and c, 04:40 and 05:35.
   const B_LINES: Line[] = [

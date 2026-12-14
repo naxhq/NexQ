@@ -690,8 +690,15 @@ const ap = a.apps.spec;
     padding: 0.625rem 0;
     text-align: left;
     vertical-align: top;
-    overflow-wrap: anywhere;
+    hyphens: auto;
     border-bottom: 1px solid hsl(var(--border));
+  }
+  /* On the narrowest phones a long word may still be wider than its column: break it rather than scroll the page. */
+  @media (max-width: 21rem) {
+    .ai-tier th,
+    .ai-tier td {
+      overflow-wrap: anywhere;
+    }
   }
   .ai-tier th[scope='row'] {
     width: 6rem;

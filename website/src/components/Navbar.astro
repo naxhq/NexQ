@@ -25,7 +25,7 @@ const langItems = landingItems(key);
     <ul class="hidden items-center gap-1 lg:flex">
       {NAV.map((l) => (
         <li>
-          <a href={href(l)} class="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <a href={href(l)} class="whitespace-nowrap rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground xl:px-3">
             {label(l.id)}
           </a>
         </li>
@@ -35,10 +35,12 @@ const langItems = landingItems(key);
     <div class="flex items-center gap-2">
       <a
         href={REPO}
-        class="hidden min-h-[40px] items-center gap-2 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground md:flex"
+        class="hidden min-h-[40px] items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground md:flex"
+        title={t.common.starOnGitHub}
       >
         <Icon name="github" class="h-[18px] w-[18px]" />
-        {t.common.starOnGitHub}
+        {/* "Star on GitHub" fits the bar; the other languages' words are too long (Auf GitHub mit einem Stern markieren), so there only the icon and the count show and the words stay as the link's name. */}
+        <span class={key === 'root' ? undefined : 'sr-only'}>{t.common.starOnGitHub}</span>
         {STARS_LABEL && <span class="star-count">{STARS_LABEL}<span class="sr-only"> {t.common.stars}</span></span>}
       </a>
       <!-- Says "Download" at every width, so the wordmark always fits (the hero says "Get it for Windows, Mac or Linux"). -->

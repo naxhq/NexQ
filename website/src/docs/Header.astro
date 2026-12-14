@@ -105,6 +105,16 @@ const items = docsItems(key, ids, baseId);
   .download:hover {
     background-color: hsl(var(--primary));
   }
+  /* Long words (Português (Brasil), ダウンロード) stay on one line; the search button gives way instead. */
+  .lang,
+  .download {
+    flex: none;
+    white-space: nowrap;
+  }
+  .tools :global(site-search) {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
   @media (min-width: 50rem) {
     .lang,
     .download {

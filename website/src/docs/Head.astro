@@ -21,4 +21,12 @@ const systemFont = ['ja', 'zh-CN', 'ru'].includes(lang);
   };
   const ro = new ResizeObserver((entries) => entries.forEach((e) => update(e.target as HTMLElement)));
   tables.forEach((t) => ro.observe(t));
+
+  // The search button's shortcut hint ("Ctrl K") is a hint, not part of the button's name. A button whose visible text
+  // is longer than its accessible name ("Search") fails WCAG 2.5.3 (axe label-content-name-mismatch), so the key text
+  // moves out of the DOM text into CSS (docs.css, kbd[data-key]::before). Starlight has already put the Mac key in.
+  document.querySelectorAll<HTMLElement>('button[data-open-modal] kbd kbd').forEach((k) => {
+    k.dataset.key = k.textContent ?? '';
+    k.textContent = '';
+  });
 </script>
