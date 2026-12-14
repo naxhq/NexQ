@@ -90,7 +90,7 @@ const banner = {
 };
 
 // ─── docs ───
-// Notices on translated docs pages (src/docs/TranslationNotice.astro). The docs themselves are
+// Notices on translated docs pages (src/docs/PageTitle.astro). The docs themselves are
 // docs/user-guide/i18n/<code>/*.md; the sidebar group names are in data/docs-nav.mjs.
 const docs = {
   /** The quiet line under the title of a translated page. */
