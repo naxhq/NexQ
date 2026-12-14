@@ -16,16 +16,16 @@ NexQ can transcribe lectures in real-time, automatically detect topics and extra
 
 Open Settings (`Ctrl+,`) > Speech-to-Text:
 
-- **Web Speech API** -- recommended for lectures. It is free, handles long sessions well (2+ hours), and provides continuous real-time transcription without session limits.
-- **Groq** -- better accuracy than Web Speech API, free tier available. Good for shorter lectures or when precision matters.
-- **Deepgram** -- highest accuracy for real-time streaming. Best when you need reliable transcription of technical content.
+- **Web Speech API**: recommended for lectures. It is free, handles long sessions well (2+ hours), and provides continuous real-time transcription without session limits.
+- **Groq**: better accuracy than Web Speech API, free tier available. Good for shorter lectures or when precision matters.
+- **Deepgram**: highest accuracy for real-time streaming. Best when you need reliable transcription of technical content.
 
 ### 2. Choose Your LLM Provider
 
 Open Settings > LLM:
 
-- **Ollama** (local, free) -- works well for lecture summarization and question generation
-- **Any cloud provider** -- OpenAI, Anthropic, Groq, or Gemini all work. Choose based on your preference and budget.
+- **Ollama** (local, free): works well for lecture summarization and question generation
+- **Any cloud provider**: OpenAI, Anthropic, Groq, or Gemini all work. Choose based on your preference and budget.
 
 ### 3. Select the Lecture Scenario
 
@@ -46,7 +46,7 @@ The audio setup depends on whether the lecture is in-person or virtual.
 
 - NexQ captures system audio automatically via WASAPI loopback
 - Set the **"Them" channel** to the audio output device your meeting app uses
-- The lecturer's audio is captured through system audio -- no extra configuration needed
+- The lecturer's audio is captured through system audio: no extra configuration needed
 - Set the "You" channel to your mic if you want to capture your own questions
 
 See [Audio Setup Guide](audio-setup.md) for detailed device configuration.
@@ -92,9 +92,9 @@ NexQ listens for actionable content and extracts it automatically:
 
 Open the Launcher to access the full meeting record:
 
-1. **Browse bookmarked moments** -- jump directly to the parts you flagged as important
-2. **Navigate by topic** -- use the auto-generated topic sections to find specific content
-3. **Review action items** -- check the extracted list of homework, deadlines, and tasks
+1. **Browse bookmarked moments**: jump directly to the parts you flagged as important
+2. **Navigate by topic**: use the auto-generated topic sections to find specific content
+3. **Review action items**: check the extracted list of homework, deadlines, and tasks
 
 ### Use AI for Study
 
@@ -120,7 +120,7 @@ Suggested export filenames preserve your meeting title's Unicode text, including
 
 ## Next Steps
 
-- [Audio Setup Guide](audio-setup.md) -- Optimize mic and system audio capture
-- [Using Context Intelligence (RAG)](rag-context.md) -- Load course materials for AI context
-- [AI Providers Guide](ai-providers.md) -- Compare providers for best lecture transcription
-- [Keyboard Shortcuts](keyboard-shortcuts.md) -- Full shortcut reference
+- [Audio Setup Guide](audio-setup.md): Optimize mic and system audio capture
+- [Using Context Intelligence (RAG)](rag-context.md): Load course materials for AI context
+- [AI Providers Guide](ai-providers.md): Compare providers for best lecture transcription
+- [Keyboard Shortcuts](keyboard-shortcuts.md): Full shortcut reference

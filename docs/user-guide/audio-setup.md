@@ -6,8 +6,8 @@ NexQ uses a dual-party audio model to capture and transcribe both sides of a con
 
 NexQ captures two independent audio streams:
 
-- **"You" channel** -- your microphone, capturing your voice
-- **"Them" channel** -- system output capture (WASAPI on Windows, Core Audio taps on macOS 14.2+, PipeWire on Linux), capturing remote participants
+- **"You" channel**: your microphone, capturing your voice
+- **"Them" channel**: system output capture (WASAPI on Windows, Core Audio taps on macOS 14.2+, PipeWire on Linux), capturing remote participants
 
 Each channel has its own:
 - Audio device selection
@@ -30,14 +30,14 @@ The Audio and Devices settings panel provides controls for selecting and testing
 1. Open Settings (`Ctrl+,`) > Audio
 2. Under **"You" (Microphone)**, select your input device from the dropdown
 3. Choose the input entry for your microphone; an audio interface can also appear as a separate output entry with the same name
-4. Click **Test** to verify -- the live peak meter should respond when you speak
+4. Click **Test** to verify: the live peak meter should respond when you speak
 
 ### Choosing the Right Microphone
 
-- **Built-in laptop mic** -- works for casual use but picks up ambient noise
-- **USB headset mic** -- best for meetings. Reduces echo and background noise
-- **External USB microphone** -- best for lecture recording or quiet environments
-- **Bluetooth headset** -- works, but may introduce slight audio latency
+- **Built-in laptop mic**: works for casual use but picks up ambient noise
+- **USB headset mic**: best for meetings. Reduces echo and background noise
+- **External USB microphone**: best for lecture recording or quiet environments
+- **Bluetooth headset**: works, but may introduce slight audio latency
 
 ### Checking Microphone Levels
 
@@ -65,15 +65,15 @@ NexQ records the audio playing through your selected output device, including Zo
 
 1. Open Settings > Audio
 2. Under **"Them"**, leave **Listen to** on **PC sound** and select the output device your meeting app plays audio through
-3. Click **Test** -- the meter should respond when remote participants speak or when any audio plays through that device
+3. Click **Test**: the meter should respond when remote participants speak or when any audio plays through that device
 
 ### Which Output Device to Select
 
 Select the device that your conferencing app (Zoom, Teams, etc.) uses for audio output:
 
-- **Speakers** -- if you use external speakers (not recommended for meetings due to echo)
-- **Headphones / headset** -- the best choice. NexQ captures the audio stream even though it goes to your headphones
-- **Default output device** -- if unsure, this is usually correct
+- **Speakers**: if you use external speakers (not recommended for meetings due to echo)
+- **Headphones / headset**: the best choice. NexQ captures the audio stream even though it goes to your headphones
+- **Default output device**: if unsure, this is usually correct
 
 You can verify by playing audio through your meeting app and checking that the "Them" level meter in NexQ responds.
 
@@ -275,7 +275,7 @@ To remove old recordings automatically, see [Keeping recordings and transcripts]
 
 **Solution**:
 
-1. Verify you selected the correct **output device** in NexQ -- it must match the device your meeting app plays audio through
+1. Verify you selected the correct **output device** in NexQ: it must match the device your meeting app plays audio through
 2. Check the output used by your meeting app in **Windows Settings > System > Sound** or **macOS System Settings > Sound > Output**
 3. On macOS, check microphone and system-audio recording permissions in **System Settings > Privacy & Security**
 4. If startup fails, read the error notification; NexQ does not silently substitute the microphone for an unavailable output
@@ -312,7 +312,7 @@ To remove old recordings automatically, see [Keeping recordings and transcripts]
 1. Open Settings > Audio
 2. Review both the "You" and "Them" device selections
 3. Use the **Test** button for each device to verify which one responds to audio
-4. If you recently plugged in or unplugged audio devices, the device list may need to refresh -- close and reopen Settings
+4. If you recently plugged in or unplugged audio devices, the device list may need to refresh: close and reopen Settings
 
 ### Audio Cuts Out During Long Meetings
 
@@ -322,7 +322,7 @@ To remove old recordings automatically, see [Keeping recordings and transcripts]
 
 - Check that your system is not entering sleep mode during the meeting (Windows Settings > System > Power & Sleep)
 - For USB audio devices, disable USB selective suspend in Power Options
-- Web Speech API handles long sessions best -- consider switching to it for extended meetings
+- Web Speech API handles long sessions best: consider switching to it for extended meetings
 - If the issue persists, end and restart the meeting to reinitialize audio capture
 
 ## Noise and Audio Quality
@@ -336,12 +336,12 @@ NexQ includes noise preset configurations to optimize audio quality for transcri
 - **Always test before important meetings.** Use the Test buttons in Settings > Audio to verify both channels before starting.
 - **Use headphones for meetings.** This prevents echo and gives you cleaner "Them" channel transcription.
 - **Check device selection after plugging in new devices.** Windows may change the default device, which can affect NexQ's audio capture.
-- **For virtual meetings**, NexQ captures system audio from any app -- Zoom, Teams, Google Meet, Discord, or even a phone call played through speakers.
+- **For virtual meetings**, NexQ captures system audio from any app: Zoom, Teams, Google Meet, Discord, or even a phone call played through speakers.
 - **Muting a channel** pauses STT transcription for that source but does not stop audio capture or recording. Use this if you want to temporarily stop transcription without ending the meeting.
 
 ## Next Steps
 
-- [AI Providers Guide](ai-providers.md) -- Choose the best STT provider for your audio setup
-- [Interview Copilot Guide](interview-copilot.md) -- Optimize audio for interviews
-- [Lecture Assistant Guide](lecture-assistant.md) -- Audio setup for lecture recording
-- [Troubleshooting](troubleshooting.md) -- More solutions for audio and other issues
+- [AI Providers Guide](ai-providers.md): Choose the best STT provider for your audio setup
+- [Interview Copilot Guide](interview-copilot.md): Optimize audio for interviews
+- [Lecture Assistant Guide](lecture-assistant.md): Audio setup for lecture recording
+- [Troubleshooting](troubleshooting.md): More solutions for audio and other issues

@@ -47,7 +47,7 @@ This only appears the first time you install. Subsequent launches will not trigg
 
 **Solution**:
 
-1. Verify the correct **output device** is selected for "Them" -- this should be the device your meeting app plays audio through
+1. Verify the correct **output device** is selected for "Them": this should be the device your meeting app plays audio through
 2. Check that audio is actually playing through that device (Windows sound mixer should show activity)
 3. Open **Windows Settings > System > Sound** and confirm the correct default output device is set
 4. Some devices may not support WASAPI loopback capture. Try selecting a different output device
@@ -119,7 +119,7 @@ For a practical check, start a test meeting, speak on each configured side, veri
 **Solution**:
 
 - Web Speech API has session limits in some browser engines. Ending and restarting the meeting resets the session
-- Do not switch STT providers mid-session without stopping first -- hot-swapping the Web Speech API breaks the browser recognition session
+- Do not switch STT providers mid-session without stopping first: hot-swapping the Web Speech API breaks the browser recognition session
 - Ensure you have an active internet connection (Web Speech API may require it depending on the system)
 
 ### Cartesia Problems
@@ -182,7 +182,7 @@ For a practical check, start a test meeting, speak on each configured side, veri
 1. Verify Ollama is installed and running: open a terminal and run `ollama list`
 2. If no models appear, pull one: `ollama pull llama3.2`
 3. Ensure Ollama is serving on the default port: `http://localhost:11434`
-4. Restart NexQ after starting Ollama -- auto-detection runs on startup
+4. Restart NexQ after starting Ollama: auto-detection runs on startup
 
 ### AI Responses Slow
 
@@ -292,7 +292,7 @@ The panel says why when it is unavailable: an in-person meeting, a muted microph
 1. **Verify a meeting is active.** The overlay only appears during an active meeting. Press `Ctrl+M` to start a meeting first.
 2. Press `Ctrl+B` to toggle the overlay window
 3. The overlay may be out of reach, for example after you unplugged a monitor. Use **Settings > General > Reset window positions**, or the tray menu item **Bring windows to this screen**. Both put the dashboard and the meeting window back on one screen ([details](meeting-layout.md#where-the-windows-come-back))
-4. Check Windows taskbar for a second NexQ window entry -- the overlay might be minimized
+4. Check Windows taskbar for a second NexQ window entry: the overlay might be minimized
 5. Restart NexQ. The overlay comes back where it was saved for the monitors you have now, inside a screen. If it doesn't, use the reset in step 3
 
 ### Overlay Not Staying on Top
@@ -430,9 +430,9 @@ Glance over a log before posting it publicly: file names, device names and provi
 
 If your issue is not covered here, these guides may help:
 
-- [Audio Setup Guide](audio-setup.md) -- Detailed audio device configuration and troubleshooting
-- [AI Providers Guide](ai-providers.md) -- Provider setup, comparison, and configuration
-- [Using Context Intelligence (RAG)](rag-context.md) -- Document loading and indexing issues
-- [Workspaces](workspaces.md) -- Workspaces, the Library and the upgrade
-- [Workspace Chat](workspace-chat.md) -- Questions across meetings and files
-- [Getting Started](getting-started.md) -- Initial setup walkthrough
+- [Audio Setup Guide](audio-setup.md): Detailed audio device configuration and troubleshooting
+- [AI Providers Guide](ai-providers.md): Provider setup, comparison, and configuration
+- [Using Context Intelligence (RAG)](rag-context.md): Document loading and indexing issues
+- [Workspaces](workspaces.md): Workspaces, the Library and the upgrade
+- [Workspace Chat](workspace-chat.md): Questions across meetings and files
+- [Getting Started](getting-started.md): Initial setup walkthrough
