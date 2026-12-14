@@ -44,6 +44,8 @@ export const NAV: { label: string; href: string }[] = [
   { label: 'Your AI', href: `#${SECTION.ai}` },
   { label: 'After the call', href: `#${SECTION.after}` },
   { label: 'Privacy', href: `#${SECTION.privacy}` },
+  // A page of its own (the docs), not a section: Navbar.astro puts the base path in front.
+  { label: 'Docs', href: 'docs/' },
 ];
 
 /** Where something runs. */

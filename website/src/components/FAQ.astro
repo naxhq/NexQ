@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { FAQ, DOCS, SECTION } from '../data/site';
+import { FAQ, SECTION } from '../data/site';
 // Renders the same FAQ array that Layout.astro turns into FAQPage JSON-LD.
 // Native <details>/<summary>: works without JS, keyboard and screen reader friendly.
 ---
@@ -12,7 +12,7 @@ import { FAQ, DOCS, SECTION } from '../data/site';
         <div class="lg:sticky lg:top-[calc(var(--nav-h)+2rem)]">
           <h2 id="faq-title" class="h2">Questions people ask first.</h2>
           <p class="lede">
-            Anything else? The <a href={DOCS} class="link">user guide</a> goes deeper.
+            Anything else? The <a href="/docs/" class="link">docs</a> go deeper.
           </p>
         </div>
       </div>
