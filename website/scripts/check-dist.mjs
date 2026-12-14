@@ -3,7 +3,8 @@
  * Post-build checks on dist/. Fails (exit 1) when:
  *  - any built HTML page contains an em dash (U+2014), the repo bans them everywhere
  *  - a meta description is over 160 characters (90 on Japanese and Chinese pages)
- *  - a docs page links to a page, file or #anchor that is not in dist
+ *  - a docs page (any language) links to a page, file or #anchor that is not in dist, or still shows a heading
+ *    `{#id}`, or has two headings with the same id
  *  - a /<locale>/docs/ page is a fallback (English text, no translation in docs/user-guide/i18n/) but is not
  *    noindex, or is in the sitemap, or has hreflang alternates or a canonical
  *  - a translated docs page is noindex, or lacks a self + x-default hreflang set, or is missing from the sitemap
@@ -142,6 +143,19 @@ for (const [p, { html }] of pages) {
       const target = pages.get(hit);
       if (target && !target.ids.has(decodeURIComponent(u.hash.slice(1)))) fail(`${p}: link to ${href} has no #${u.hash.slice(1)} on the target page`);
     }
+  }
+}
+
+// 5a. Explicit heading ids (`## Text {#id}` in a translation, see sync-docs.mjs): none may be left in a heading or in the
+// table of contents, and a heading id is used once per page. The links themselves are checked above, for every language.
+for (const [p, { html }] of pages) {
+  if (!/^([a-z]{2}(-[a-z]{2})?\/)?docs\//.test(p)) continue;
+  const leak = /<(h[1-6]|a)\b[^>]*>(?:(?!<\/(?:h[1-6]|a)>)[^])*?\{#[^}]*\}/.exec(html);
+  if (leak) fail(`${p}: a heading or table-of-contents entry still shows an explicit id: ${leak[0].replace(/\s+/g, ' ').slice(-60)}`);
+  const seen = new Set();
+  for (const m of html.matchAll(/<h[1-6]\b[^>]*?\sid="([^"]+)"/g)) {
+    if (seen.has(m[1])) fail(`${p}: more than one heading has the id #${m[1]}`);
+    seen.add(m[1]);
   }
 }
 

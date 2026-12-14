@@ -15,6 +15,11 @@
  *   ../../website/public/x  -> /x                          (the screenshots are already public assets)
  *   anything else in repo   -> https://github.com/naxhq/NexQ/blob/main/<path>
  *
+ * A heading may end in an explicit id, `## Echo-Unterdrückung {#echo-cancellation}`: translations use it so the
+ * anchor stays the English one (links and the app's deep links keep working in every language). The site's markdown
+ * processor turns it into the heading's id and removes it from the text and the table of contents
+ * (`headingAttributes`, astro.config.mjs). English headings keep their GitHub-style automatic ids.
+ *
  * Links in a translated file are written exactly as in English: they resolve as if the file sat
  * in docs/user-guide/. A translation may start with its own frontmatter; `sourceHash` (the English
  * source's hash, see scripts/hash-doc.mjs), `sidebarLabel`, `title` and `description` are kept; everything else
@@ -121,6 +126,36 @@ function splitFrontmatter(text) {
 
 class SyncError extends Error {}
 
+/** An explicit heading id: lowercase ASCII words joined by hyphens (the shape of GitHub's English ids). */
+const HEADING_ID = /^#[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The `{...}` group a heading ends with, if any. */
+const HEADING_ATTR = /\s*\{([^{}]*)\}\s*$/;
+
+/**
+ * Check the explicit ids of the headings (see the header): a trailing `{...}` must be exactly `{#some-id}`
+ * (any other braces would silently become HTML attributes), and an id is used once per page.
+ */
+function checkHeadingIds(lines, rel) {
+  const seen = new Map();
+  let fence = false;
+  lines.forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence || !/^#{1,6}\s/.test(line)) return;
+    const m = HEADING_ATTR.exec(line);
+    if (!m) return;
+    const where = `${rel}: heading "${line.trim()}"`;
+    const attr = m[1].trim();
+    if (!HEADING_ID.test(attr)) {
+      throw new SyncError(`${where} ends in braces that are not an id; write {#lower-case-id} (letters, digits, hyphens) or remove them`);
+    }
+    if (seen.has(attr)) throw new SyncError(`${where} repeats the id ${attr} (also used by line ${seen.get(attr) + 1})`);
+    seen.set(attr, i);
+  });
+}
+
+/** The text of a heading line without its `{#id}`. */
+const stripHeadingId = (text) => text.replace(HEADING_ATTR, '');
+
 /** Rewrite one link target. `slugs` is the set of English doc slugs. */
 function rewriteTarget(url, ctx) {
   if (url.startsWith('#')) return url;
@@ -197,7 +232,8 @@ function convert(file, key, slugs, hashes) {
     }
   }
   if (h1 === -1 && !data.title) throw new SyncError(`${rel}: no H1 heading to use as the page title`);
-  const title = data.title || plain(lines[h1].slice(2));
+  checkHeadingIds(lines, rel);
+  const title = data.title || plain(stripHeadingId(lines[h1].slice(2)));
   const bodyLines = h1 === -1 ? lines : [...lines.slice(0, h1), ...lines.slice(h1 + 1)];
   while (bodyLines.length && bodyLines[0].trim() === '') bodyLines.shift();
 

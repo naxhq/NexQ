@@ -32,7 +32,12 @@ export default defineConfig({
   // Keep the previous HTML compression so text spacing renders exactly as before.
   compressHTML: true,
   // `--` must never turn into a dash in the docs (the site writes no em dashes at all).
-  markdown: { processor: satteri({ features: { smartPunctuation: false } }) },
+  // `headingAttributes`: a heading may end in `{#some-id}` (translations do, so every language keeps the
+  // English anchor, e.g. `## Echo-Unterdrückung {#echo-cancellation}`). Satteri then uses it as the heading's
+  // id and drops it from the text, which also feeds Starlight's table of contents. Only headings: the broader
+  // `attributes` feature would also turn `{...}` after inline text or at the end of paragraphs into attributes.
+  // sync-docs.mjs checks the ids (shape, unique per page) so a typo fails early.
+  markdown: { processor: satteri({ features: { smartPunctuation: false, headingAttributes: true } }) },
   integrations: [
     starlight({
       title: 'NexQ',
