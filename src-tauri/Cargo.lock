@@ -3427,7 +3427,7 @@ version = "3.9.0"
 dependencies = [
  "ashpd",
  "async-trait",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bzip2",
  "chrono",
  "chrono-tz",
