@@ -1,0 +1,12 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import schibstedWoff2 from '../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+
+// Same preload as the site's Layout.astro. Japanese, Chinese and Russian pages use system fonts
+// (see docs.css), so the Latin file is only a hint for the others and costs nothing there.
+const lang = Astro.locals.starlightRoute.lang;
+const systemFont = ['ja', 'zh-CN', 'ru'].includes(lang);
+---
+
+<Default />
+{!systemFont && <link rel="preload" as="font" type="font/woff2" href={schibstedWoff2} crossorigin />}

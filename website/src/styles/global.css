@@ -19,96 +19,9 @@
  * border-border, text-you ...) or the classes in the "Components" layer.
  */
 
-/* ─── Fonts (self-hosted, Latin subset) ───
- * Files come from @fontsource-variable. Layout.astro preloads the Schibsted file.
- * The "Fallback" faces are local system fonts stretched to the same metrics, so the
- * swap to the web font does not move the layout (size-adjust + ascent/descent override).
- */
-@font-face {
-  font-family: 'Schibsted Grotesk';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-@font-face {
-  font-family: 'Martian Mono';
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url('../../node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-/* Arial, scaled to Schibsted Grotesk's average glyph width. */
-@font-face {
-  font-family: 'Schibsted Grotesk Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
-  size-adjust: 104.49%;
-  ascent-override: 93.46%;
-  descent-override: 24.67%;
-  line-gap-override: 0%;
-}
-/* Courier New, scaled to Martian Mono's width. */
-@font-face {
-  font-family: 'Martian Mono Fallback';
-  src: local('Courier New'), local('Courier');
-  size-adjust: 116.67%;
-  ascent-override: 85.71%;
-  descent-override: 17.14%;
-  line-gap-override: 0%;
-}
+/* Fonts, palette tokens and the contrast preference live in tokens.css, shared with the docs (docs.css). */
+@import './tokens.css';
 
-/* ─── Tokens ───
- * Raw HSL triplets, the same names and values as the app's `.dark` theme.
- * Use them as hsl(var(--background)) or hsl(var(--border) / 0.2).
- */
-:root {
-  color-scheme: dark;
-
-  /* App palette (src/index.css .dark) */
-  --background: 222 47% 6%;
-  --foreground: 210 20% 96%;
-  --card: 222 40% 8%;
-  --card-foreground: 210 20% 96%;
-  --secondary: 220 26% 14%;
-  --muted: 220 20% 16%;
-  --muted-foreground: 215 14% 64%;
-  --border: 220 20% 18%;
-  --primary: 217 91% 60%;
-  --primary-foreground: 0 0% 100%;
-  /* Fill for the one blue button. #2563eb: white text on it passes AA (5.2:1); the app's
-     60% blue with white text does not (3.7:1). Hover uses the app's --primary. */
-  --primary-btn: 221 83% 53%;
-  --info: 199 89% 53%;
-  --highlight: 48 96% 60%;
-  --success: 160 84% 45%;
-  --warning: 38 92% 55%;
-  --destructive: 0 72% 51%;
-
-  /* Site semantics (what the colours mean in the overlay mock) */
-  --you: #22c55e;
-  --them: #f97316;
-  --translation: #fbbf24;
-  --rec: #ef4444;
-
-  /* Spring, critically damped: quick start, no overshoot, never bounce. */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --nav-h: 4rem;
-
-  /* Release wave (see Wave.astro) */
-  --wave-rest: hsl(var(--muted-foreground) / 0.35);
-  --wave-played: hsl(var(--primary));
-}
-
-/* People who ask for more contrast get lighter secondary text and stronger borders. */
-@media (prefers-contrast: more) {
-  :root {
-    --muted-foreground: 215 20% 82%;
-    --border: 220 20% 40%;
-    --wave-rest: hsl(var(--muted-foreground) / 0.6);
-  }
-}
 
 /* ─── Tailwind theme ─── */
 @theme inline {

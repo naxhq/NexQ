@@ -1,0 +1,60 @@
+---
+// What the header hides on a phone: the site links, Download and the language picker, at the foot of the menu.
+import LanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro';
+import { REPO, SECTION } from '../data/site';
+import { GUIDES_GROUP } from '../data/docs-nav.mjs';
+import { HEADER_LABELS } from '../data/docs-locales.mjs';
+
+const { lang } = Astro.locals.starlightRoute;
+const t = HEADER_LABELS[lang as keyof typeof HEADER_LABELS] ?? HEADER_LABELS.en;
+const guides = (GUIDES_GROUP.translations as Record<string, string>)[lang] ?? GUIDES_GROUP.label;
+---
+
+<div class="menu-foot">
+  <ul>
+    <li><a href="/guides/">{guides}</a></li>
+    <li><a href={REPO}>GitHub</a></li>
+    <li><a class="download" href={`/#${SECTION.download}`}>{t.download}</a></li>
+  </ul>
+  <LanguageSelect />
+</div>
+
+<style>
+  .menu-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-top: 1px solid hsl(var(--border));
+    padding: 1rem 0 1.5rem;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    color: hsl(var(--muted-foreground));
+    text-decoration: none;
+  }
+  a:hover {
+    color: hsl(var(--foreground));
+  }
+  .download {
+    border-radius: 0.75rem;
+    background-color: hsl(var(--primary-btn));
+    padding: 0 1rem;
+    font-weight: 600;
+    color: hsl(var(--primary-foreground));
+  }
+  .download:hover {
+    color: hsl(var(--primary-foreground));
+    background-color: hsl(var(--primary));
+  }
+</style>

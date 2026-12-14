@@ -8,12 +8,16 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "sync": "node scripts/sync-docs.mjs",
     "check": "astro check",
-    "build": "astro build",
+    "build": "astro build && npm run check:site",
+    "check:site": "node scripts/check-dist.mjs && node scripts/check-anchors.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.0",
     "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/starlight": "0.43.3",
     "@fontsource-variable/martian-mono": "^5.3.1",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "astro": "^7.5.0"

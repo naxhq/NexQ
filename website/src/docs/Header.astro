@@ -1,0 +1,111 @@
+---
+// The docs header, built to look like the site's navbar (components/Navbar.astro): logo, Docs, Guides,
+// GitHub and the one blue Download button, plus Starlight's search and language picker.
+// Plain scoped CSS: the docs page does not load Tailwind.
+import Search from '@astrojs/starlight/components/Search.astro';
+import LanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro';
+import { REPO, SECTION } from '../data/site';
+import { GUIDES_GROUP } from '../data/docs-nav.mjs';
+import { HEADER_LABELS } from '../data/docs-locales.mjs';
+
+const { lang, locale } = Astro.locals.starlightRoute;
+const t = HEADER_LABELS[lang as keyof typeof HEADER_LABELS] ?? HEADER_LABELS.en;
+const guides = (GUIDES_GROUP.translations as Record<string, string>)[lang] ?? GUIDES_GROUP.label;
+const docsHref = locale ? `/${locale}/docs/` : '/docs/';
+---
+
+<div class="nx-header">
+  <a href="/" class="brand" aria-label="NexQ">
+    <img src="/img/logo-56.png" alt="" width="28" height="28" />
+    <span>NexQ</span>
+  </a>
+
+  <nav class="links" aria-label="NexQ">
+    <a href={docsHref} aria-current="true">{t.docs}</a>
+    <a href="/guides/">{guides}</a>
+    <a href={REPO}>GitHub</a>
+  </nav>
+
+  <div class="tools">
+    <Search />
+    <div class="lang"><LanguageSelect /></div>
+    <a class="download" href={`/#${SECTION.download}`}>{t.download}</a>
+  </div>
+</div>
+
+<style>
+  .nx-header {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    height: 100%;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex: none;
+    color: hsl(var(--foreground));
+    text-decoration: none;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand img {
+    border-radius: 7px;
+  }
+  .links {
+    display: none;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .links a {
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+    text-decoration: none;
+    transition: color 0.2s var(--ease-spring);
+  }
+  .links a:hover,
+  .links a[aria-current] {
+    color: hsl(var(--foreground));
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-inline-start: auto;
+    min-width: 0;
+  }
+  .lang {
+    display: none;
+  }
+  .download {
+    display: none;
+    min-height: 40px;
+    align-items: center;
+    border-radius: 0.75rem;
+    background-color: hsl(var(--primary-btn));
+    padding: 0 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: hsl(var(--primary-foreground));
+    text-decoration: none;
+    transition: background-color 0.2s var(--ease-spring);
+  }
+  .download:hover {
+    background-color: hsl(var(--primary));
+  }
+  @media (min-width: 50rem) {
+    .lang,
+    .download {
+      display: flex;
+    }
+  }
+  @media (min-width: 64rem) {
+    .links {
+      display: flex;
+    }
+  }
+</style>

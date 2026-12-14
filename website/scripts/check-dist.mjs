@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/**
+ * Post-build checks on dist/. Fails (exit 1) when:
+ *  - any built HTML page contains an em dash (U+2014), the repo bans them everywhere
+ *  - a meta description is over 160 characters (90 on Japanese and Chinese pages)
+ *  - a docs page links to a page, file or #anchor that is not in dist
+ *  - a /<locale>/docs/ page is a fallback (English text, no translation in docs/user-guide/i18n/) but is not
+ *    noindex, or is in the sitemap, or has hreflang alternates or a canonical
+ *  - a translated docs page is noindex, or lacks a self + x-default hreflang set, or is missing from the sitemap
+ * Run by `npm run build` and `npm run check:site`.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { OTHER_LOCALES, LOCALES } from '../src/data/docs-locales.mjs';
+
+const WEBSITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(WEBSITE, 'dist');
+const I18N = path.resolve(WEBSITE, '..', 'docs', 'user-guide', 'i18n');
+const SITE = 'https://getnexq.com';
+
+const problems = [];
+const fail = (msg) => problems.push(msg);
+
+function walk(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+const rel = (p) => path.relative(DIST, p).split(path.sep).join('/');
+
+if (!fs.existsSync(DIST)) {
+  console.error('check-dist: dist/ not found. Run the build first.');
+  process.exit(1);
+}
+
+const files = walk(DIST);
+const htmlFiles = files.filter((f) => f.endsWith('.html'));
+const pages = new Map(); // dist-relative path -> { html, ids }
+for (const f of htmlFiles) {
+  const html = fs.readFileSync(f, 'utf8');
+  pages.set(rel(f), { html, ids: new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])) });
+}
+
+// 1. No em dashes, in any page or in the text files we generate.
+for (const f of [...htmlFiles, ...files.filter((x) => /(\.txt|\.xml)$/.test(x))]) {
+  const text = fs.readFileSync(f, 'utf8');
+  const i = text.indexOf('—');
+  if (i !== -1) fail(`em dash in ${rel(f)}: ...${text.slice(Math.max(0, i - 40), i + 40).replace(/\s+/g, ' ')}...`);
+}
+
+// 2. Meta descriptions.
+for (const [p, { html }] of pages) {
+  const m = /<meta name="description" content="([^"]*)"/.exec(html);
+  if (!m) continue;
+  const lang = /<html[^>]*\slang="([^"]+)"/.exec(html)?.[1] ?? 'en';
+  // A fallback page (noindex) shows the English text, so the English limit applies to it.
+  const fallback = /<meta name="robots" content="noindex"/.test(html);
+  const limit = /^(ja|zh)/.test(lang) && !fallback ? 90 : 160;
+  const text = m[1].replace(/&#?\w+;/g, 'x');
+  if ([...text].length > limit) fail(`description of ${p} is ${[...text].length} characters (limit ${limit})`);
+}
+
+// 3. Sitemap (all urlset files).
+const sitemapUrls = new Set();
+for (const f of files.filter((x) => /sitemap-\d+\.xml$/.test(x))) {
+  for (const m of fs.readFileSync(f, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)) sitemapUrls.add(m[1]);
+}
+if (!sitemapUrls.size) fail('no URLs found in dist/sitemap-*.xml');
+
+// 4. Docs pages per locale: fallback vs translated.
+const translated = Object.fromEntries(
+  OTHER_LOCALES.map((k) => {
+    const dir = path.join(I18N, k);
+    const slugs = fs.existsSync(dir)
+      ? fs.readdirSync(dir).filter((n) => n.endsWith('.md')).map((n) => (n.toLowerCase() === 'readme.md' ? 'index' : n.slice(0, -3)))
+      : [];
+    return [k, new Set(slugs)];
+  }),
+);
+for (const [p, { html }] of pages) {
+  const m = /^([a-z]{2}(?:-[a-z]{2})?)\/docs\/(?:(.*)\/)?index\.html$/.exec(p);
+  if (!m || !OTHER_LOCALES.includes(m[1])) continue;
+  const [, key, slug = 'index'] = m;
+  const url = `${SITE}/${key}/docs/${slug === 'index' ? '' : `${slug}/`}`;
+  const noindex = /<meta name="robots" content="noindex"/.test(html);
+  const alternates = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)"/g)].map((x) => x[1]);
+  const canonical = /<link rel="canonical"/.test(html);
+  if (translated[key].has(slug)) {
+    if (noindex) fail(`${p}: translated page is noindex`);
+    if (!canonical) fail(`${p}: translated page has no canonical`);
+    const lang = LOCALES.find((l) => l.key === key).lang;
+    if (!alternates.includes(lang) || !alternates.includes('en') || !alternates.includes('x-default')) {
+      fail(`${p}: hreflang set must include ${lang}, en and x-default (found: ${alternates.join(', ') || 'none'})`);
+    }
+    if (!sitemapUrls.has(url)) fail(`${p}: translated page is missing from the sitemap`);
+    const en = pages.get(`docs/${slug === 'index' ? '' : `${slug}/`}index.html`);
+    if (en && !/hreflang="x-default"/.test(en.html)) fail(`docs/${slug}: English page lacks hreflang x-default although ${key} translates it`);
+  } else {
+    if (!noindex) fail(`${p}: fallback page must be noindex`);
+    if (canonical) fail(`${p}: fallback page must not have a canonical`);
+    if (alternates.length) fail(`${p}: fallback page must not have hreflang alternates`);
+    if (sitemapUrls.has(url)) fail(`${p}: fallback page is in the sitemap`);
+  }
+}
+// Only fallback pages are noindex among the docs, and the English docs are always indexable.
+for (const [p, { html }] of pages) {
+  if (/^docs\//.test(p) && /name="robots" content="noindex"/.test(html)) fail(`${p}: English docs page is noindex`);
+}
+
+// 5. Links inside docs pages: the page (or file) must exist and the #anchor must be an id on it.
+function resolveInternal(href, fromPage) {
+  let u;
+  try {
+    u = new URL(href, `${SITE}/${fromPage.replace(/index\.html$/, '')}`);
+  } catch {
+    return null;
+  }
+  if (u.origin !== SITE) return null;
+  return u;
+}
+for (const [p, { html }] of pages) {
+  if (!/^([a-z]{2}(-[a-z]{2})?\/)?docs\//.test(p)) continue;
+  // The whole body: header, sidebar, content, footer.
+  const body = html.slice(html.indexOf('<body'));
+  for (const m of body.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+    const href = m[1].replace(/&amp;/g, '&');
+    if (/^(mailto:|tel:|javascript:)/.test(href)) continue;
+    const u = resolveInternal(href, p);
+    if (!u) continue;
+    const pathname = decodeURIComponent(u.pathname);
+    const candidates = [pathname.replace(/^\//, ''), `${pathname.replace(/^\/|\/$/g, '')}/index.html`, `${pathname.replace(/^\/|\/$/g, '')}.html`];
+    const hit = candidates.find((c) => c && (pages.has(c) || fs.existsSync(path.join(DIST, c))) && fs.statSync(path.join(DIST, c)).isFile());
+    if (!hit) {
+      fail(`${p}: link to ${href} does not exist in dist`);
+      continue;
+    }
+    if (u.hash && u.hash.length > 1) {
+      const target = pages.get(hit);
+      if (target && !target.ids.has(decodeURIComponent(u.hash.slice(1)))) fail(`${p}: link to ${href} has no #${u.hash.slice(1)} on the target page`);
+    }
+  }
+}
+
+// 6. The text files for AI tools exist.
+for (const f of ['llms.txt', 'llms-full.txt']) if (!fs.existsSync(path.join(DIST, f))) fail(`dist/${f} is missing`);
+if (!fs.existsSync(path.join(DIST, 'pagefind', 'pagefind.js'))) fail('dist/pagefind/ (search index) is missing');
+
+if (problems.length) {
+  console.error(`check-dist: ${problems.length} problem(s)`);
+  for (const p of problems.slice(0, 60)) console.error(`  - ${p}`);
+  if (problems.length > 60) console.error(`  ... and ${problems.length - 60} more`);
+  process.exit(1);
+}
+console.log(`check-dist: ok (${pages.size} pages, ${sitemapUrls.size} sitemap URLs)`);
