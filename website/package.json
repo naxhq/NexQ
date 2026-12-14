@@ -9,8 +9,10 @@
   "scripts": {
     "dev": "astro dev",
     "sync": "node scripts/sync-docs.mjs",
-    "check": "astro check",
-    "build": "astro build && npm run check:site",
+    "check": "node scripts/check-i18n.mjs && astro check",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "hash-doc": "node scripts/hash-doc.mjs",
+    "build": "node scripts/check-i18n.mjs && astro build && npm run check:site",
     "check:site": "node scripts/check-dist.mjs && node scripts/check-anchors.mjs",
     "preview": "astro preview"
   },

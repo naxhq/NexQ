@@ -33,12 +33,16 @@ src/
 
 Each section is a `<section id=... aria-labelledby=...>`. The ids are in `SECTION` in `site.ts`.
 
+## Languages
+
+All visible copy lives in `src/i18n/en.ts` (the reference) and one file per language next to it; components read it with `i18n(Astro.url)`. How to add a language, the hash helper and the rules: `I18N.md`. Facts stay in `data/site.ts`.
+
 ## Docs (/docs/)
 
 Astro Starlight, inside this project, built from `docs/user-guide/*.md`. That folder stays the source (plain GitHub markdown, the app links to its anchors); never edit `src/content/docs/`.
 
 - `scripts/sync-docs.mjs` copies the guide into `src/content/docs/`, adds the frontmatter (title from the H1, description from the first paragraph, `editUrl` to the real file on GitHub) and rewrites relative links. `astro.config.mjs` runs it on every load, so `npm run dev`, `check` and `build` always see the current guide. `README.md` in the folder is the docs home.
-- A new guide must be added to a group in `src/data/docs-nav.mjs` (the sync fails otherwise). That list feeds the sidebar, the page order and `llms.txt`.
+- A new guide must be added to a group in `src/data/docs-nav.mjs` (the sync fails otherwise), with a short sidebar name in `DOC_LABELS`. That list feeds the sidebar, the page order and `llms.txt`.
 - Translations go in `docs/user-guide/i18n/<code>/<same file name>.md` (codes in `src/data/docs-locales.mjs`). Write links exactly as in English. A page with no translation still builds, showing English with Starlight's notice, but is `noindex`, has no canonical or hreflang and is kept out of the sitemap (`src/docs/routeMiddleware.ts`, `isFallbackDocsPage` in `astro.config.mjs`).
 - Look: `src/styles/docs.css` maps the site's tokens (`tokens.css`, shared with `global.css`) onto Starlight's variables. Dark only. Header, footer and phone menu are overridden in `src/docs/`.
 - `npm run build` ends with `scripts/check-dist.mjs` (no em dash in any built page, meta descriptions, internal links and anchors, fallback pages noindex and out of the sitemap, hreflang) and `scripts/check-anchors.mjs` (every user-guide anchor the app links to exists). `/llms.txt` and `/llms-full.txt` are generated from the English docs.
@@ -49,8 +53,7 @@ Astro Starlight, inside this project, built from `docs/user-guide/*.md`. That fo
 one grid with a single overlay that stays pinned beside the text (CSS `position: sticky`, no
 scroll-jacking) from the first word to the last beat. Under 900px it is one column.
 
-- `components/overlay/content.ts` holds the whole sample conversation (Dana, a design hiring call):
-  hero lines, the beat lines a to e, the answers and the times each moment shows. `AfterCall.astro`
+- The words of the sample conversation (Dana, a design hiring call) are in `src/i18n/en.ts` (`overlay.convo`); `components/overlay/content.ts` holds its structure: the hero lines, the beat lines a to e, the answers and the times each moment shows. `AfterCall.astro`
   tells the same interview from the other side, so keep the two in step.
 - `scripts/callDemo.ts` is the state machine: the hero plays its opening once and holds on the question
   card, a click on Assist streams the answer, and each beat (a both sides, b question caught, c one

@@ -145,6 +145,57 @@ for (const [p, { html }] of pages) {
   }
 }
 
+// 5b. Landing pages per language: one exists for every src/i18n/<code>.ts and for nothing else; each has its own
+// <html lang>, canonical, og:locale and the same reciprocal hreflang set (every landing page + x-default).
+{
+  const I18N_SRC = path.join(WEBSITE, 'src', 'i18n');
+  const withFile = (k) => fs.existsSync(path.join(I18N_SRC, `${k}.ts`));
+  const landing = LOCALES.filter((l) => (l.key === 'root' ? true : pages.has(`${l.key}/index.html`)));
+  for (const l of LOCALES) {
+    if (l.key !== 'root' && pages.has(`${l.key}/index.html`) !== withFile(l.key)) {
+      fail(`${l.key}/index.html: ${withFile(l.key) ? 'is missing although src/i18n/' + l.key + '.ts exists' : 'is built although src/i18n/' + l.key + '.ts does not exist'}`);
+    }
+  }
+  const expected = landing.map((l) => l.lang).sort();
+  for (const l of landing) {
+    const p = l.key === 'root' ? 'index.html' : `${l.key}/index.html`;
+    const { html } = pages.get(p) ?? {};
+    if (!html) continue;
+    const url = `${SITE}/${l.key === 'root' ? '' : `${l.key}/`}`;
+    const lang = /<html[^>]*\slang="([^"]+)"/.exec(html)?.[1];
+    if (lang !== l.lang) fail(`${p}: <html lang> is "${lang}", expected "${l.lang}"`);
+    if (!html.includes(`<link rel="canonical" href="${url}"`)) fail(`${p}: canonical must be ${url}`);
+    if (!html.includes(`<meta property="og:locale" content="${l.og}"`)) fail(`${p}: og:locale must be ${l.og}`);
+    const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)];
+    if (landing.length > 1) {
+      const got = alts.map((m) => m[1]).filter((x) => x !== 'x-default').sort();
+      if (JSON.stringify(got) !== JSON.stringify(expected)) fail(`${p}: hreflang set is [${got}], expected [${expected}]`);
+      const def = alts.find((m) => m[1] === 'x-default');
+      if (!def || def[2] !== `${SITE}/`) fail(`${p}: hreflang x-default must be ${SITE}/`);
+      for (const m of alts) {
+        const target = landing.find((x) => x.lang === m[1]);
+        if (target && m[2] !== `${SITE}/${target.key === 'root' ? '' : `${target.key}/`}`) fail(`${p}: hreflang ${m[1]} points to ${m[2]}`);
+      }
+      if (!sitemapUrls.has(url)) fail(`${p}: missing from the sitemap`);
+    } else if (alts.length) {
+      fail(`${p}: has hreflang alternates but English is the only language`);
+    }
+    // The picker lists exactly the languages that have a page, each in its own language, one marked current.
+    const menu = /<details class="lang-menu[^"]*"[\s\S]*?<\/details>/.exec(html)?.[0];
+    if (landing.length > 1) {
+      if (!menu) fail(`${p}: no language picker`);
+      else {
+        const hrefs = [...menu.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]).sort();
+        const want = landing.map((x) => (x.key === 'root' ? '/' : `/${x.key}/`)).sort();
+        if (JSON.stringify(hrefs) !== JSON.stringify(want)) fail(`${p}: picker links [${hrefs}], expected [${want}]`);
+        if ((menu.match(/aria-current="true"/g) ?? []).length !== 1) fail(`${p}: picker must mark exactly one language as current`);
+      }
+    } else if (menu) {
+      fail(`${p}: language picker shown although English is the only language`);
+    }
+  }
+}
+
 // 6. The text files for AI tools exist.
 for (const f of ['llms.txt', 'llms-full.txt']) if (!fs.existsSync(path.join(DIST, f))) fail(`dist/${f} is missing`);
 if (!fs.existsSync(path.join(DIST, 'pagefind', 'pagefind.js'))) fail('dist/pagefind/ (search index) is missing');
