@@ -6,39 +6,45 @@
  */
 import Icon from './Icon.astro';
 import { COUNTS, SECTION } from '../data/site';
+import { i18n } from '../i18n';
 
+const { t, fmt } = i18n(Astro.url);
+// Vendor names are facts, not copy.
 const cols = ['NexQ', 'Otter.ai', 'Granola', 'Krisp'];
+const names = { nexq: cols[0], a: cols[1], b: cols[2], c: cols[3] };
+// A cell is true (Yes), false (No), a key of t.compare.cells (words), or a ready-made string (numbers).
 type Cell = string | boolean;
 // src: README.md "How NexQ compares". Competitor cells: each vendor's own pages, read on 24 Nov 2026.
-const rows: { label: string; values: Cell[] }[] = [
-  { label: 'Price', values: ['Free', 'Free plan, then paid', 'Free plan, then paid', 'Free trial, then paid'] },
-  { label: 'Open source', values: [true, false, false, false] },
-  { label: 'Works without a meeting bot', values: [true, 'Desktop app', true, true] },
-  { label: 'Fully local option', values: [true, false, false, 'Paid plan'] },
-  { label: 'Speech engines / AI providers', values: [`${COUNTS.stt} / ${COUNTS.llm}`, 'Fixed', 'AI from a list', 'Fixed'] },
-  { label: 'Local LLM', values: [true, false, false, false] },
-  { label: 'Your own documents as context', values: [true, 'Connectors', 'In chat', false] },
+const rows: { id: keyof typeof t.compare.rows; values: Cell[] }[] = [
+  { id: 'price', values: ['free', 'freePlan', 'freePlan', 'freeTrial'] },
+  { id: 'openSource', values: [true, false, false, false] },
+  { id: 'noBot', values: [true, 'desktopApp', true, true] },
+  { id: 'local', values: [true, false, false, 'paidPlan'] },
+  { id: 'providers', values: [`${COUNTS.stt} / ${COUNTS.llm}`, 'fixed', 'aiFromList', 'fixed'] },
+  { id: 'localLlm', values: [true, false, false, false] },
+  { id: 'documents', values: [true, 'connectors', 'inChat', false] },
 ];
+const cells = t.compare.cells as Record<string, string>;
+const word = (v: string) => cells[v] ?? v;
 ---
 
 <section id={SECTION.compare} class="section border-t border-border" aria-labelledby="compare-title">
   <div class="wrap">
     <div class="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-16">
       <div class="lg:col-span-7">
-        <h2 id="compare-title" class="h2">Your calls shouldn’t be a subscription.</h2>
+        <h2 id="compare-title" class="h2">{t.compare.title}</h2>
       </div>
       <p class="text-[0.9375rem] leading-relaxed text-muted-foreground lg:col-span-5 lg:pb-1">
-        Otter.ai, Granola and Krisp each come with their own engine. NexQ lets you pick your speech and AI providers, and
-        run all of it on your own computer.
+        {fmt(t.compare.lede, names)}
       </p>
     </div>
 
-    <div class="cmp mt-12" role="region" aria-label="Comparison of NexQ with Otter.ai, Granola and Krisp" data-cmp>
+    <div class="cmp mt-12" role="region" aria-label={fmt(t.compare.regionLabel, names)} data-cmp>
       <table class="cmp-table">
-        <caption class="cmp-caption">Checked Nov 2026</caption>
+        <caption class="cmp-caption">{t.compare.caption}</caption>
         <thead>
           <tr>
-            <th scope="col"><span class="sr-only">Feature</span></th>
+            <th scope="col"><span class="sr-only">{t.compare.featureHeader}</span></th>
             {cols.map((c, i) => (
               <th scope="col" class:list={[i === 0 && 'cmp-us']}>{c}</th>
             ))}
@@ -47,15 +53,15 @@ const rows: { label: string; values: Cell[] }[] = [
         <tbody>
           {rows.map((r) => (
             <tr>
-              <th scope="row">{r.label}</th>
+              <th scope="row">{t.compare.rows[r.id]}</th>
               {r.values.map((v, i) => (
                 <td class:list={[i === 0 && 'cmp-us', v === false && 'cmp-no']}>
                   {v === true ? (
-                    <span class="cmp-yes"><Icon name="check" class="h-4 w-4" />Yes</span>
+                    <span class="cmp-yes"><Icon name="check" class="h-4 w-4" />{t.compare.yes}</span>
                   ) : v === false ? (
-                    'No'
+                    t.compare.no
                   ) : (
-                    v
+                    word(v)
                   )}
                 </td>
               ))}
@@ -64,10 +70,7 @@ const rows: { label: string; values: Cell[] }[] = [
         </tbody>
       </table>
     </div>
-    <p class="cmp-note">
-      Competitor details are from each vendor’s own pages on 24 November 2026 and change over time, so check each vendor’s own page.
-      “Fully local option” for NexQ means choosing an on-device speech engine and a local model.
-    </p>
+    <p class="cmp-note">{t.compare.note}</p>
   </div>
 </section>
 

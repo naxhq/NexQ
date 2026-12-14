@@ -10,7 +10,7 @@ frame?.querySelector('button')?.addEventListener('click', () => {
   v.playsInline = true;
   v.preload = 'auto';
   v.poster = frame.dataset.poster!;
-  v.setAttribute('aria-label', 'NexQ demo mode, a scripted conversation. No sound.');
+  v.setAttribute('aria-label', frame.dataset.label!);
   for (const [src, type] of [[frame.dataset.webm!, 'video/webm'], [frame.dataset.mp4!, 'video/mp4']]) {
     const s = document.createElement('source');
     s.src = src;
