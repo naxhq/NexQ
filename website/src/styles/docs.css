@@ -281,3 +281,54 @@ starlight-lang-select select {
 button[data-open-modal] kbd kbd[data-key]::before {
   content: attr(data-key);
 }
+
+/* ─── Wide screens: the article and its "On this page" column sit together, centred in the space right of the
+   sidebar. Starlight gives the table of contents half of all the free space, which on a big screen leaves a
+   wide empty gap and a column that is mostly blank. Here the column has a fixed width instead, and the pair
+   shares the room evenly on both sides. Below 72rem the table of contents is the "On this page" dropdown. ─── */
+@media (min-width: 72rem) {
+  :root {
+    --docs-toc-width: 17rem;
+  }
+  div:has(> .right-sidebar-container) {
+    justify-content: center;
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    flex: 0 1 calc(var(--sl-content-width) + 2 * var(--sl-content-pad-x));
+    width: auto;
+    min-width: 0;
+    --sl-content-margin-inline: auto;
+  }
+  .right-sidebar-container {
+    flex: none;
+    margin-inline-start: 0;
+    width: var(--docs-toc-width);
+  }
+  .right-sidebar {
+    width: var(--docs-toc-width);
+  }
+  .right-sidebar-panel .sl-container {
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* ─── The page's source on GitHub: under "On this page", quiet until hovered ─── */
+.page-source {
+  margin-top: 0.5rem;
+  border-top: 1px solid hsl(var(--border));
+  padding: 0.75rem var(--sl-sidebar-pad-x) 1.5rem;
+}
+.page-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  color: hsl(var(--muted-foreground));
+  font-size: var(--sl-text-xs);
+  text-decoration: none;
+  transition: color 0.2s var(--ease-spring);
+}
+.page-source a:hover {
+  color: hsl(var(--foreground));
+}
