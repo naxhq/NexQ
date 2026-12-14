@@ -147,33 +147,29 @@ for (const p of new Set(autoDetectCases.cases.filter((c) => c.supported).map((c)
 export const AUTO_DETECT_ENGINES: string[] = AUTO_DETECT.map((e) => e.name);
 
 export interface Hotkey {
+  /** Stable name. The words for it (action, note) are in the dictionary: t.hotkeys[id]. */
+  id: 'meeting' | 'overlay' | 'assistAny' | 'hide' | 'capture' | 'assist' | 'whatToSay' | 'shorten' | 'followUp' | 'recap' | 'ask';
   /** Keys in order, for one <kbd> each. "Mod" means Ctrl on Windows and Cmd on Mac. */
   keys: string[];
-  action: string;
   /** global: works from any app. app: only while a NexQ window is focused in a meeting. */
   scope: 'global' | 'app';
-  note?: string;
 }
 
 // Verified against docs/user-guide/keyboard-shortcuts.md, src/hooks/useGlobalShortcut.ts and the
 // defaults in src/stores/configStore.ts (all CmdOrCtrl, so "Mod" below).
+// The notes: "Assist from any app" answers without switching to NexQ; "Capture the screen into Ask" is Windows only, Claude subscription only.
 export const HOTKEYS: Hotkey[] = [
-  { keys: ['Mod', 'M'], action: 'Start or end a meeting', scope: 'global' },
-  { keys: ['Mod', 'B'], action: 'Switch between overlay and dashboard', scope: 'global' },
-  { keys: ['Mod', 'Shift', 'Space'], action: 'Assist from any app', scope: 'global', note: 'Answers without switching to NexQ.' },
-  { keys: ['Mod', 'Shift', 'H'], action: 'Hide from screen share', scope: 'global' },
-  {
-    keys: ['Mod', 'Shift', 'S'],
-    action: 'Capture the screen into Ask',
-    scope: 'global',
-    note: 'Windows only, Claude subscription only.',
-  },
-  { keys: ['Space'], action: 'Assist', scope: 'app' },
-  { keys: ['1'], action: 'What to say', scope: 'app' },
-  { keys: ['2'], action: 'Shorten', scope: 'app' },
-  { keys: ['3'], action: 'Follow-up', scope: 'app' },
-  { keys: ['4'], action: 'Recap', scope: 'app' },
-  { keys: ['5'], action: 'Ask', scope: 'app' },
+  { id: 'meeting', keys: ['Mod', 'M'], scope: 'global' },
+  { id: 'overlay', keys: ['Mod', 'B'], scope: 'global' },
+  { id: 'assistAny', keys: ['Mod', 'Shift', 'Space'], scope: 'global' },
+  { id: 'hide', keys: ['Mod', 'Shift', 'H'], scope: 'global' },
+  { id: 'capture', keys: ['Mod', 'Shift', 'S'], scope: 'global' },
+  { id: 'assist', keys: ['Space'], scope: 'app' },
+  { id: 'whatToSay', keys: ['1'], scope: 'app' },
+  { id: 'shorten', keys: ['2'], scope: 'app' },
+  { id: 'followUp', keys: ['3'], scope: 'app' },
+  { id: 'recap', keys: ['4'], scope: 'app' },
+  { id: 'ask', keys: ['5'], scope: 'app' },
 ];
 
 export const SCENARIOS = [

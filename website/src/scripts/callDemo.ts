@@ -14,7 +14,7 @@
  * All text lives in the HTML (content.ts renders it), so this file only moves attributes and
  * reveals words. Without JavaScript, and under reduced motion, the HTML is already the final state.
  */
-import { HERO_SECONDS, MODES, mmss, formatDuration } from '../components/overlay/content';
+import { HERO_SECONDS, MODES_ORDER, mmss, formatDuration, splitWords, wordSep } from '../components/overlay/content';
 import { detectOS } from './os';
 
 const HERO_MS = 8000;
@@ -22,20 +22,27 @@ const HERO_MS = 8000;
 // as ResponseProgress.tsx walks them: sending until `send`, waiting until `first` (or until the thinking starts), then,
 // on the Deep tier only (Recap), thinking until `first`; writing runs from `first` and the stream ends at `total`.
 // Fast tier answers (Haiku, thinking off) never think (docs/user-guide/claude-subscription.md L22-26).
-const PHASE_TEXT: Record<string, string> = {
-  sending: 'Sending…',
-  waiting: 'Waiting for the first words…',
-  thinking: 'Thinking…',
-  writing: 'Writing…',
-};
+// The words come from the page (Hero.astro puts them, in the page's language, in `data-i18n` on the stage).
+interface Words {
+  phases: Record<string, string>;
+  seconds: string;
+  live: {
+    wait: string;
+    hold: string;
+    holdTouch: string;
+    run: string;
+    done: string;
+    doneTouch: string;
+    questionDetected: string;
+    answerSpoken: string;
+  };
+  stealthOn: string;
+  stealthOff: string;
+}
+const LANG = document.documentElement.lang || 'en';
+const SEP = wordSep(LANG);
 // A touch screen has no hover and no Space key: it taps.
 const TOUCH = matchMedia('(hover: none)').matches;
-const HINT = {
-  wait: 'Listening to the call',
-  hold: TOUCH ? 'Question caught. Tap Assist.' : 'Question caught. Click Assist or press Space.',
-  run: 'Answering',
-  done: TOUCH ? 'Try another action in the overlay.' : 'Try another action, or keys 1 to 5 in the overlay.',
-};
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -71,6 +78,14 @@ interface Span {
 }
 
 function init(stage: HTMLElement) {
+  const W: Words = JSON.parse(stage.dataset.i18n ?? '{}');
+  const HINT = {
+    wait: W.live.wait,
+    hold: TOUCH ? W.live.holdTouch : W.live.hold,
+    run: W.live.run,
+    done: TOUCH ? W.live.doneTouch : W.live.done,
+  };
+  const dur = (ms: number) => formatDuration(ms, W.seconds, LANG);
   const ovFound = stage.querySelector<HTMLElement>('#nx-overlay');
   if (!ovFound) return;
   const ov: HTMLElement = ovFound;
@@ -137,7 +152,7 @@ function init(stage: HTMLElement) {
       el,
       tx,
       tail: el.querySelector<HTMLElement>('.ov-tail')!,
-      words: (tx.textContent ?? '').trim().split(/\s+/),
+      words: splitWords(tx.textContent ?? '', LANG),
       from: Number(el.dataset.from),
       to: Number(el.dataset.to),
       shown: -1,
@@ -170,8 +185,8 @@ function init(stage: HTMLElement) {
       l.shown = shown;
       l.fin = fin;
       l.el.classList.toggle('is-on', shown > 0);
-      l.tx.textContent = l.words.slice(0, fin).join(' ');
-      l.tail.textContent = (fin > 0 && shown > fin ? ' ' : '') + l.words.slice(fin, shown).join(' ');
+      l.tx.textContent = l.words.slice(0, fin).join(SEP);
+      l.tail.textContent = (fin > 0 && shown > fin ? SEP : '') + l.words.slice(fin, shown).join(SEP);
     }
     wave?.style.setProperty('--progress', p.toFixed(3));
     renderTimer();
@@ -179,7 +194,7 @@ function init(stage: HTMLElement) {
     if (active === 'h' && ov.dataset.view !== v) {
       ov.dataset.view = v;
       if (v === 'h1') {
-        if (interacted) say(`Question detected: ${heroQuestion}`);
+        if (interacted) say(W.live.questionDetected.replace('{question}', () => heroQuestion));
         hint(HINT.hold);
       }
     }
@@ -213,7 +228,7 @@ function init(stage: HTMLElement) {
     if (doneTiming && own) doneTiming.textContent = own;
     setModeButtons(null, false);
     const text = ov.querySelector(`.ov-ans[data-answer="${mode}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
-    say(`${labelOf(mode)} answer: ${text}`);
+    say(W.live.answerSpoken.replace('{label}', () => labelOf(mode)).replace('{text}', () => text ?? ''));
     if (active === 'h') hint(HINT.done);
   }
 
@@ -257,13 +272,13 @@ function init(stage: HTMLElement) {
     if (phase !== run.phase) {
       run.phase = phase;
       ov.dataset.ans = phase;
-      if (phaseEl) phaseEl.textContent = PHASE_TEXT[phase];
+      if (phaseEl) phaseEl.textContent = W.phases[phase];
     }
     // The live counter and the label the answer ends on are the same two numbers: the counter stops at `total`.
     const tenth = Math.floor(t / 100);
     if (elapsedEl && tenth !== run.lastElapsed) {
       run.lastElapsed = tenth;
-      elapsedEl.textContent = formatDuration(t);
+      elapsedEl.textContent = dur(t);
     }
     if (phase === 'writing') {
       // The first word lands at `first`, the last at `total`.
@@ -274,7 +289,7 @@ function init(stage: HTMLElement) {
         if (caret && run.words[n - 1]) run.words[n - 1].after(caret);
       }
       if (t >= total) {
-        if (elapsedEl) elapsedEl.textContent = formatDuration(total);
+        if (elapsedEl) elapsedEl.textContent = dur(total);
         const mode = run.mode;
         run = null;
         showAnswer(mode);
@@ -466,9 +481,7 @@ function init(stage: HTMLElement) {
     ov.dataset.stealth = on ? 'on' : 'off';
     if (toggle) toggle.setAttribute('aria-pressed', String(on));
     if (statusEl)
-      statusEl.textContent = on
-        ? 'On. The overlay stays on your screen and is left out of what they see.'
-        : 'Off. The overlay is in the share, so they see it too.';
+      statusEl.textContent = on ? W.stealthOn : W.stealthOff;
   }
   let autoDone = false;
   function autoStealth() {
@@ -525,7 +538,7 @@ function init(stage: HTMLElement) {
       return;
     }
     const n = /^Digit([1-5])$/.exec(e.code);
-    const mode = e.code === 'Space' ? 'Assist' : n ? MODES[Number(n[1])].mode : null;
+    const mode = e.code === 'Space' ? 'Assist' : n ? MODES_ORDER[Number(n[1])] : null;
     if (!mode) return;
     if (target.tagName === 'BUTTON' && e.code === 'Space') return; // a focused button handles its own Space
     e.preventDefault();

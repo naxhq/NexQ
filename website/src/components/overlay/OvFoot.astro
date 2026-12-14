@@ -5,7 +5,8 @@
 // EN and ES sit in one cell and swap with CSS (overlay.css), so only the one on show is exposed to a screen reader:
 // callDemo.ts keeps `aria-hidden` in step with the moment, and `shows` is the state the markup starts in.
 import OvIcon from './OvIcon.astro';
-import { OV } from './content';
+import { buildContent } from './content';
+import { i18n } from '../../i18n';
 interface Props {
   /** The AI service chip. The still of beat a leaves it out. */
   ai?: boolean;
@@ -13,9 +14,11 @@ interface Props {
   shows?: 'en' | 'es';
 }
 const { ai = true, shows = 'en' } = Astro.props;
+const { t: dict, lang } = i18n(Astro.url);
+const { OV } = buildContent(dict.overlay, lang);
 ---
 
-<div class="ov-foot" role="group" aria-label="Services">
+<div class="ov-foot" role="group" aria-label={dict.overlay.aria.services}>
   {ai && (
     <span class="ov-side">
       <span class="ov-svc ov-svc--ai"><i class="ov-sdot"></i><OvIcon name="brain" class="ov-i ov-i--s" /><span>{OV.services.ai}</span><span class="ov-sub">{OV.services.model}</span></span>

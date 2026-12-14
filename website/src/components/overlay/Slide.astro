@@ -2,13 +2,16 @@
 // The thing being shared in the "Hide from screen share" demo: one slide with real text, drawn the
 // same in "Your screen" and "What they see" (and behind the pinned overlay). It is decoration for
 // the demo, so every pane that uses it is aria-hidden.
+import { i18n } from '../../i18n';
+const { t: dict } = i18n(Astro.url);
+const s = dict.overlay.slide;
 ---
 
 <div class="nx-slide">
-  <p class="nx-slide__t">Design system case study</p>
+  <p class="nx-slide__t">{s.title}</p>
   <ul>
-    <li>Audited 140 screens</li>
-    <li>Tokens before pages</li>
-    <li>Shipped in six weeks</li>
+    <li>{s.item1}</li>
+    <li>{s.item2}</li>
+    <li>{s.item3}</li>
   </ul>
 </div>
