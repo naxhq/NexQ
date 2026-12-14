@@ -223,3 +223,9 @@ starlight-lang-select select {
     outline: 1px solid CanvasText;
   }
 }
+
+/* A table that scrolls sideways can take focus (Head.astro), so show where the focus is. */
+.sl-markdown-content table[tabindex]:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}

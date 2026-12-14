@@ -472,7 +472,7 @@ const overlay = {
   aria: {
     group: 'サンプルの会話。NexQのオーバーレイを再現したものです',
     transcript: '文字起こし',
-    questions: '検出された質問',
+    questions: '検出された質問の一覧',
     answer: 'AIの回答',
     sourcesNext: '次の回答に使う個人ソース',
     sourcesThis: 'この回答に使った個人ソース',

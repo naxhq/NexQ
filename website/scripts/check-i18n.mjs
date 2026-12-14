@@ -75,6 +75,13 @@ function checkOne(name, dict, enFlat, key) {
     }
     if (PLAIN.some((re) => re.test(p)) && /[<>]/.test(v)) fail(name, `${p} must be plain text (it is also structured data)`);
   }
+  // The overlay's accessible names label landmarks (regions): two with the same name in a language fail axe's landmark-unique.
+  const seenAria = new Map();
+  for (const [p, v] of flat) {
+    if (!p.startsWith('overlay.aria.') || typeof v !== 'string') continue;
+    if (seenAria.has(v)) fail(name, `${p} has the same text as ${seenAria.get(v)}; the accessible names of the overlay must differ`);
+    else seenAria.set(v, p);
+  }
   const desc = dict?.meta?.description;
   if (typeof desc === 'string') {
     const limit = descriptionLimit(key);

@@ -10,3 +10,15 @@ const systemFont = ['ja', 'zh-CN', 'ru'].includes(lang);
 
 <Default />
 {!systemFont && <link rel="preload" as="font" type="font/woff2" href={schibstedWoff2} crossorigin />}
+
+<script>
+  // A table wider than the column scrolls sideways (docs.css). A keyboard user can only scroll it when it can take
+  // focus, so every table that overflows becomes focusable (and loses it again when it fits).
+  const tables = document.querySelectorAll<HTMLElement>('.sl-markdown-content table');
+  const update = (t: HTMLElement) => {
+    if (t.scrollWidth > t.clientWidth + 1) t.tabIndex = 0;
+    else t.removeAttribute('tabindex');
+  };
+  const ro = new ResizeObserver((entries) => entries.forEach((e) => update(e.target as HTMLElement)));
+  tables.forEach((t) => ro.observe(t));
+</script>

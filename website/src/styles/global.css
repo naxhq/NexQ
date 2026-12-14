@@ -437,6 +437,11 @@ html:lang(zh-CN) {
 /* Russian words are long, so the headline tracking is looser than the Latin one. */
 html:lang(ru) :is(.display, .h2, .h3) {
   letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+/* Its longest words ("подготовленным") do not fit a phone at the Latin size. */
+html:lang(ru) .display {
+  font-size: clamp(2rem, 6.5vw + 0.5rem, 5.5rem);
 }
 html:lang(ja) *,
 html:lang(zh-CN) * {
