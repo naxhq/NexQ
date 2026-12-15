@@ -1,5 +1,5 @@
 ---
-sourceHash: f7ae66a2dddf
+sourceHash: bdb4ca684e34
 sidebarLabel: Premiers pas
 description: Installez NexQ sous Windows, Mac ou Linux, suivez la configuration du premier lancement et démarrez votre première réunion avec transcription et aide de l’IA.
 ---
@@ -58,7 +58,9 @@ Les réglages que vous avez enregistrés dans une version antérieure ne sont ja
 
 ## Configuration rapide {#quick-setup}
 
-Ouvrez les Paramètres (cliquez sur l’icône d’engrenage ou appuyez sur `Ctrl+,`) pour accéder à toutes les options de configuration.
+![Panneau des paramètres généraux](../../website/public/screenshots/docs/settings-general.webp)
+
+Ouvrez les Paramètres (cliquez sur l’icône d’engrenage ou appuyez sur `Ctrl+,`) pour accéder à toutes les options de configuration. Le panneau des paramètres généraux est affiché ci-dessus.
 
 ### Configurer un fournisseur de reconnaissance vocale {#configure-a-speech-to-text-provider}
 

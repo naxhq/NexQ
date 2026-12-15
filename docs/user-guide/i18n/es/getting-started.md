@@ -1,5 +1,5 @@
 ---
-sourceHash: f7ae66a2dddf
+sourceHash: bdb4ca684e34
 sidebarLabel: Primeros pasos
 description: Instala NexQ, recorre la configuración inicial, elige el reconocimiento de voz y el modelo de IA, e inicia tu primera reunión.
 ---
@@ -58,7 +58,9 @@ Los ajustes que guardaste en una versión anterior nunca los cambia la configura
 
 ## Configuración rápida {#quick-setup}
 
-Abre Configuración (haz clic en el icono del engranaje o pulsa `Ctrl+,`) para acceder a todas las opciones.
+![Panel de configuración General](../../website/public/screenshots/docs/settings-general.webp)
+
+Abre Configuración (haz clic en el icono del engranaje o pulsa `Ctrl+,`) para acceder a todas las opciones. Arriba se muestra el panel de ajustes General.
 
 ### Configura un proveedor de reconocimiento de voz {#configure-a-speech-to-text-provider}
 

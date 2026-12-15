@@ -121,6 +121,11 @@
       "reason": "A question sent to the LLM when the image has no typed text; prompts stay English."
     },
     {
+      "file": "dev/docsStub.ts",
+      "kind": "constant",
+      "reason": "Sample device names of the browser stub used for docs screenshots; the stub ships no UI text."
+    },
+    {
       "file": "talking-points/noteTitle.ts",
       "kind": "constant",
       "match": "Untitled note",

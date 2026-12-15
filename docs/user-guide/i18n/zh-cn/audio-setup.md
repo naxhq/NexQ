@@ -1,5 +1,5 @@
 ---
-sourceHash: 32c88c91ba4b
+sourceHash: bd70a5122f03
 sidebarLabel: 音频设置
 description: 通话的两方如何被采集，如何选择麦克风和输出设备，以及如何排查常见的音频问题。
 ---
@@ -24,6 +24,8 @@ NexQ 采集两路独立的音频流：
 这样的分离确保转录干净，说话人标签准确。
 
 ## 音频设备设置 {#audio-device-settings}
+
+![音频和设备设置面板](../../website/public/screenshots/docs/settings-audio-devices.webp)
 
 “音频和设备”设置面板提供控件，用于选择和测试输入与输出设备、配置录制选项，以及实时监控音频电平。
 
@@ -336,6 +338,8 @@ NexQ 可以在实时转录文本之外，同时录制会议音频。
 - 如果问题仍然存在，请结束会议并重新开始，以重新初始化音频采集
 
 ## 噪声和音频质量 {#noise-and-audio-quality}
+
+![噪声预设设置面板](../../website/public/screenshots/docs/settings-noise-presets.webp)
 
 NexQ 可以适应你所在的房间。在 **设置 > 噪声预设** 中，**噪声环境** 列表决定 NexQ 对语音的灵敏程度，以及它忽略多少背景噪声。可选择 **安静的办公室**、**教室**、**会议厅** 或 **咖啡馆 / 开放空间**；不确定时保持 **默认**（不做噪声过滤）。它主要影响线下会议。每个选项的作用见 [噪声预设](configuration.md#noise-preset)。
 

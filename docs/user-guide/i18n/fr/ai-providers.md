@@ -1,5 +1,5 @@
 ---
-sourceHash: b9f810eabeb8
+sourceHash: 3a91f02642ad
 sidebarLabel: Fournisseurs d’IA
 description: Comparez les fournisseurs STT et LLM de NexQ, locaux ou cloud, et configurez Ollama, Whisper en local, les clés d’API et les API compatibles OpenAI.
 ---
@@ -9,6 +9,8 @@ description: Comparez les fournisseurs STT et LLM de NexQ, locaux ou cloud, et c
 NexQ utilise deux types de fournisseurs d’IA : la **reconnaissance vocale (STT)** pour la transcription et les **grands modèles de langage (LLM)** pour l’aide de l’IA. Ce guide compare tous les fournisseurs disponibles et vous aide à choisir ceux qui conviennent à votre usage.
 
 ## Comparatif des fournisseurs STT {#stt-provider-comparison}
+
+![Panneau de paramètres des fournisseurs STT](../../website/public/screenshots/docs/settings-stt-providers.webp)
 
 NexQ prend en charge 13 fournisseurs STT. Chaque canal (« Vous » et « Autres ») peut utiliser un fournisseur différent.
 
@@ -103,6 +105,8 @@ Par exemple, si vous parlez anglais et que vos interlocuteurs parlent espagnol, 
 Changer la langue d’un côté pendant une réunion redémarre brièvement la transcription, comme un changement de fournisseur : vous n’avez donc pas besoin de démarrer une nouvelle réunion. Les indications de langue sur chaque carte (par exemple, Flux ne transcrit pas l’ukrainien) suivent la langue propre à ce côté.
 
 ## Comparatif des fournisseurs LLM {#llm-provider-comparison}
+
+![Panneau de paramètres des fournisseurs LLM](../../website/public/screenshots/docs/settings-llm-providers.webp)
 
 NexQ prend en charge 12 fournisseurs LLM. Le LLM alimente toutes les fonctions d’IA : Aider, Dire, Raccourcir, Suivi, Récapitulatif, Demander, Résumé de la réunion et Tâches.
 

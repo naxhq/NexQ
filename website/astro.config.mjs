@@ -72,6 +72,7 @@ export default defineConfig({
         Footer: './src/docs/Footer.astro',
         Sidebar: './src/docs/Sidebar.astro',
         PageTitle: './src/docs/PageTitle.astro',
+        PageSidebar: './src/docs/PageSidebar.astro',
         FallbackContentNotice: './src/docs/FallbackContentNotice.astro',
         MobileMenuFooter: './src/docs/MobileMenuFooter.astro',
         // Dark only, like the site: no theme picker, and nothing that reads a stored theme.

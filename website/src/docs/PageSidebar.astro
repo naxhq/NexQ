@@ -1,0 +1,19 @@
+---
+// The right-hand column: Starlight's "On this page" followed by a quiet link to the page's source on GitHub.
+// Starlight shows the edit link only at the very bottom of the page, where readers miss it. On narrow screens
+// there is no right column (the table of contents is a dropdown), so the footer link stays the way in.
+import Default from '@astrojs/starlight/components/PageSidebar.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+const { toc, editUrl } = Astro.locals.starlightRoute;
+---
+
+<Default />
+{toc && editUrl && (
+  <div class="page-source sl-hidden lg:sl-block">
+    <a href={editUrl}>
+      <Icon name="github" size="1.1em" />
+      {Astro.locals.t('page.editLink')}
+    </a>
+  </div>
+)}

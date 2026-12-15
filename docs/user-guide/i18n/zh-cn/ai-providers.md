@@ -1,5 +1,5 @@
 ---
-sourceHash: b9f810eabeb8
+sourceHash: 3a91f02642ad
 sidebarLabel: AI 提供商
 description: 比较所有语音转文字和语言模型提供商，选出适合你的，并说明本地与云端的取舍。
 ---
@@ -9,6 +9,8 @@ description: 比较所有语音转文字和语言模型提供商，选出适合�
 NexQ 使用两类 AI 提供商：用于转录的**语音转文字（STT）**，以及用于 AI 协助的**大语言模型（LLM）**。本指南比较所有可用的提供商，帮助你为自己的用法选出合适的。
 
 ## STT 提供商对比 {#stt-provider-comparison}
+
+![STT 提供商设置面板](../../website/public/screenshots/docs/settings-stt-providers.webp)
 
 NexQ 支持 13 个 STT 提供商。每个通道（“你”和“对方”）都可以使用不同的提供商。
 
@@ -103,6 +105,8 @@ NexQ 使用的是 [Azure Speech SDK 集成](https://learn.microsoft.com/en-us/az
 在会议中更改一方的语言，会让转录短暂重启，和更换提供商一样，所以你不需要开始新会议。每张卡片上的语言提示（例如 Flux 不转录乌克兰语）跟随那一方自己的语言。
 
 ## LLM 提供商对比 {#llm-provider-comparison}
+
+![LLM 提供商设置面板](../../website/public/screenshots/docs/settings-llm-providers.webp)
 
 NexQ 支持 12 个 LLM 提供商。LLM 驱动所有 AI 功能：协助、说什么、精简、追问、回顾、提问、会议摘要和行动项。
 

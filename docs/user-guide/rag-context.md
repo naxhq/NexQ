@@ -73,6 +73,8 @@ Whichever strategy you use in **Settings > Context Strategy** (**Local RAG**, **
 
 ## Configuration
 
+![Context Strategy settings panel](../../website/public/screenshots/docs/settings-context-strategy.webp)
+
 Open Settings (`Ctrl+,`) > Context Strategy to configure RAG parameters:
 
 | Setting | Description | Default |

@@ -19,6 +19,8 @@ This separation ensures clean transcription with accurate speaker labels.
 
 ## Audio Device Settings
 
+![Audio and Devices settings panel](../../website/public/screenshots/docs/settings-audio-devices.webp)
+
 The Audio and Devices settings panel provides controls for selecting and testing both input and output devices, configuring recording options, and monitoring audio levels in real-time.
 
 ## Selecting Your Microphone
@@ -331,6 +333,8 @@ To remove old recordings automatically, see [Keeping recordings and transcripts]
 - If the issue persists, end and restart the meeting to reinitialize audio capture
 
 ## Noise and Audio Quality
+
+![Noise Preset settings panel](../../website/public/screenshots/docs/settings-noise-presets.webp)
 
 NexQ can match the room you are in. Under **Settings > Noise Presets**, the **Noise Environment** list sets how sensitive NexQ is to speech and how much background noise it ignores. Choose **Quiet Office**, **Classroom**, **Conference Hall** or **Café / Open Space**, or leave it on **Default** (no noise filtering) if you are unsure. It mainly affects in-person meetings. See [Noise Preset](configuration.md#noise-preset) for what each one does.
 

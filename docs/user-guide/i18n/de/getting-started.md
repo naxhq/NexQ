@@ -1,5 +1,5 @@
 ---
-sourceHash: f7ae66a2dddf
+sourceHash: bdb4ca684e34
 sidebarLabel: Erste Schritte
 description: NexQ installieren, die Ersteinrichtung durchlaufen, Spracherkennung und KI-Modell wählen und das erste Meeting starten.
 ---
@@ -58,7 +58,9 @@ Einstellungen, die Sie in einer früheren Version gespeichert haben, werden von 
 
 ## Schnelleinrichtung {#quick-setup}
 
-Öffnen Sie die Einstellungen (Klick auf das Zahnrad oder `Ctrl+,`), um alle Konfigurationsoptionen zu erreichen.
+![Einstellungen, Bereich „Allgemein“](../../website/public/screenshots/docs/settings-general.webp)
+
+Öffnen Sie die Einstellungen (Klick auf das Zahnrad oder `Ctrl+,`), um alle Konfigurationsoptionen zu erreichen. Oben sehen Sie den Bereich „Allgemein“.
 
 ### Spracherkennungsanbieter einrichten {#configure-a-speech-to-text-provider}
 
