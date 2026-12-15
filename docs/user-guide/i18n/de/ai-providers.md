@@ -1,5 +1,5 @@
 ---
-sourceHash: b9f810eabeb8
+sourceHash: 3a91f02642ad
 sidebarLabel: KI-Anbieter
 description: Spracherkennungs- und Sprachmodell-Anbieter im Vergleich, lokal oder in der Cloud, mit Einrichtung für Ollama, Whisper, GigaAM, Azure und API-Schlüssel.
 ---
@@ -9,6 +9,8 @@ description: Spracherkennungs- und Sprachmodell-Anbieter im Vergleich, lokal ode
 NexQ nutzt zwei Arten von KI-Anbietern: **Spracherkennung (STT)** für die Transkription und **große Sprachmodelle (LLM)** für die KI-Unterstützung. Dieser Leitfaden vergleicht alle verfügbaren Anbieter und hilft Ihnen, die passenden für Ihren Einsatz zu wählen.
 
 ## Vergleich der STT-Anbieter {#stt-provider-comparison}
+
+![Einstellungen für STT-Anbieter](../../website/public/screenshots/docs/settings-stt-providers.webp)
 
 NexQ unterstützt 13 STT-Anbieter. Jeder Kanal („Ich“ und „Andere“) kann einen anderen Anbieter nutzen.
 
@@ -103,6 +105,8 @@ Wenn Sie zum Beispiel Englisch sprechen und die anderen Spanisch, lassen Sie Ich
 Das Ändern der Sprache einer Seite während eines Meetings startet die Transkription kurz neu, genau wie das Ändern eines Anbieters, Sie müssen also kein neues Meeting starten. Die Sprachhinweise auf jeder Karte (zum Beispiel, dass Flux kein Ukrainisch transkribiert) folgen der eigenen Sprache dieser Seite.
 
 ## Vergleich der LLM-Anbieter {#llm-provider-comparison}
+
+![Einstellungen für LLM-Anbieter](../../website/public/screenshots/docs/settings-llm-providers.webp)
 
 NexQ unterstützt 12 LLM-Anbieter. Das LLM treibt alle KI-Funktionen an: Helfen, Sagen, Kürzen, Nachfragen, Rückblick, Fragen, Meeting-Zusammenfassung und Aufgaben.
 

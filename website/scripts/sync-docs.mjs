@@ -194,10 +194,10 @@ function rewriteTarget(url, ctx) {
 
 /** The output folder of a page (src/content/docs/[<key>/]docs). */
 const pageDir = (key) => path.join(OUT, ...(key === 'root' ? [] : [key]), 'docs');
-const IMAGE = /\.(png|jpe?g)$/i;
+const IMAGE = /\.(png|jpe?g|webp)$/i;
 
 /**
- * A raster screenshot from website/public becomes a copy in src/assets/docs/ with a plain name, referenced relative to
+ * A raster screenshot (PNG, JPEG, WebP) from website/public becomes a copy in src/assets/docs/ with a plain name, referenced relative to
  * the page, so Astro's image pipeline converts it to WebP and writes width and height. Anything else (a GIF, an
  * image elsewhere) goes through rewriteTarget as before.
  */

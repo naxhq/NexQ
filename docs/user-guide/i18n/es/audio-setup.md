@@ -1,5 +1,5 @@
 ---
-sourceHash: 32c88c91ba4b
+sourceHash: bd70a5122f03
 sidebarLabel: Configuración del audio
 description: Cómo captura NexQ los dos lados de una llamada, cómo elegir micrófono y salida, distinguir hablantes, grabar y resolver problemas de audio.
 ---
@@ -24,6 +24,8 @@ Cada canal tiene su propio:
 Esta separación garantiza una transcripción limpia con etiquetas de hablante precisas.
 
 ## Ajustes de los dispositivos de audio {#audio-device-settings}
+
+![Panel de configuración de Audio y dispositivos](../../website/public/screenshots/docs/settings-audio-devices.webp)
 
 El panel de ajustes de Audio y dispositivos ofrece controles para elegir y probar los dispositivos de entrada y de salida, configurar las opciones de grabación y supervisar los niveles de audio en tiempo real.
 
@@ -337,6 +339,8 @@ Para eliminar automáticamente las grabaciones antiguas, consulta [Conservar gra
 - Si el problema continúa, termina y reinicia la reunión para reinicializar la captura de audio
 
 ## Ruido y calidad del audio {#noise-and-audio-quality}
+
+![Panel de configuración de los ajustes de ruido](../../website/public/screenshots/docs/settings-noise-presets.webp)
 
 NexQ puede adaptarse a la sala en la que estás. En **Configuración > Ajustes de ruido**, la lista **Entorno de ruido** define lo sensible que es NexQ a la voz y cuánto ruido de fondo ignora. Elige **Oficina tranquila**, **Aula**, **Sala de conferencias** o **Cafetería / espacio abierto**, o déjalo en **Predeterminado** (sin filtrado de ruido) si no estás seguro. Afecta sobre todo a las reuniones presenciales. Consulta [Ajustes de ruido](configuration.md#noise-preset) para ver qué hace cada uno.
 

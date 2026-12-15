@@ -1,5 +1,5 @@
 ---
-sourceHash: b7ee1a7d3817
+sourceHash: b90100ea7272
 sidebarLabel: Atalhos de teclado
 description: Todos os atalhos de teclado do NexQ: globais, da reunião, da sobreposição, dos espaços de trabalho e dos painéis, e como alterar cada tecla.
 ---
@@ -9,6 +9,8 @@ description: Todos os atalhos de teclado do NexQ: globais, da reunião, da sobre
 O NexQ tem três tipos de atalho de teclado: **atalhos globais**, que funcionam mesmo quando o aplicativo não está em foco, **atalhos da reunião**, que funcionam durante uma reunião ativa quando a janela do NexQ está em foco, e **teclas da sobreposição** avulsas, para os painéis da sobreposição da reunião. Todos podem ser alterados em Configurações > Atalhos (o Esc, que fecha os painéis abertos, é a única exceção). As teclas das tabelas abaixo são as padrão.
 
 ## Configuração dos atalhos {#hotkey-configuration}
+
+![Painel de configurações de atalhos](../../website/public/screenshots/docs/settings-hotkeys.webp)
 
 Configurações > Atalhos é uma lista única de todos os atalhos, agrupados pelo que fazem: Reuniões, Janelas e visualização, IA e Perguntar, Privacidade e Painéis da sobreposição. Cada linha tem a ação, uma descrição curta, um rótulo de onde a tecla funciona (Qualquer app, Sobreposição, Janela da reunião ou No NexQ) e a própria tecla. A caixa de busca no alto encontra uma ação pelo nome ou pela tecla, como `ctrl+m`.
 

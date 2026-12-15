@@ -10,6 +10,8 @@ Each page also starts with a one-line summary under its title, and hovering a na
 
 ## General Settings
 
+![General Settings panel](../../website/public/screenshots/docs/settings-general.webp)
+
 The General settings panel controls app-wide behavior and preferences. Here you can configure:
 
 - **App behavior**: startup options, system tray behavior, and window preferences
@@ -125,6 +127,8 @@ Rules:
 - **Saved copies.** Files in your save-to-a-folder folder are never touched
 
 ## Speech-to-Text (STT) Providers
+
+![STT Providers settings panel](../../website/public/screenshots/docs/settings-stt-providers.webp)
 
 NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system audio) each have independent STT providers, devices, and mute controls. See the [AI Providers Guide](ai-providers.md) for a detailed comparison of all STT providers and help choosing the right one.
 
@@ -248,6 +252,8 @@ An added model shows **Yours**. Whisper, zipformer and Nemotron models are **Liv
 
 ## LLM Providers
 
+![LLM Providers settings panel](../../website/public/screenshots/docs/settings-llm-providers.webp)
+
 The LLM provider powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items. See the [AI Providers Guide](ai-providers.md) for a detailed comparison of all LLM providers, including local vs cloud tradeoffs and setup instructions.
 
 ### Ollama (Local)
@@ -318,6 +324,8 @@ Keys are scoped to your Windows user account and persist across app updates.
 
 ## Audio Device Configuration
 
+![Audio and Devices settings panel](../../website/public/screenshots/docs/settings-audio-devices.webp)
+
 See the [Audio Setup Guide](audio-setup.md) for a comprehensive guide to audio configuration, including device selection, WASAPI loopback details, and troubleshooting common audio issues.
 
 ### Microphone ("You")
@@ -337,6 +345,8 @@ Use the **Test** button next to each device to verify audio levels before starti
 Enable **Recording** to save meeting audio alongside the transcript. Recordings are stored in the app data directory and can be played back from the meeting history. New recordings keep "You" and "Them" on separate tracks inside one file, but play as one mix in NexQ. They are about 50 percent larger than before. See [Audio Setup](audio-setup.md#how-recordings-are-stored).
 
 ## Context Intelligence (RAG)
+
+![Context Strategy settings panel](../../website/public/screenshots/docs/settings-context-strategy.webp)
 
 NexQ supports loading documents (PDF, TXT, MD, DOCX) as context for AI responses. When RAG is enabled, the AI uses relevant document chunks to provide more informed answers. See [Using Context Intelligence (RAG)](rag-context.md) for a complete guide to loading documents, best practices by use case, and optimization tips.
 
@@ -366,6 +376,8 @@ Meetings, chats and files are kept in [workspaces](workspaces.md). Most workspac
 
 ## AI Actions
 
+![AI Actions settings panel](../../website/public/screenshots/docs/settings-ai-actions.webp)
+
 The AI Actions panel configures how NexQ's AI assistance behaves during meetings. Key options include:
 
 - **Action types**: enable or disable specific AI modes (Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question)
@@ -375,6 +387,8 @@ The AI Actions panel configures how NexQ's AI assistance behaves during meetings
 - **Context window**: control how much conversation history is sent to the LLM with each request
 
 ## AI Scenarios
+
+![AI Scenarios settings panel](../../website/public/screenshots/docs/settings-ai-scenarios.webp)
 
 A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, summaries and question detection. Pick one in the **Active Scenario** list (it is also shown in the start window). The built-in scenarios are:
 
@@ -394,6 +408,8 @@ Choose the scenario before you start a meeting to get the most relevant AI assis
 
 ## Confidence Display
 
+![Confidence display settings panel](../../website/public/screenshots/docs/settings-confidence.webp)
+
 The Confidence settings control how NexQ displays transcription confidence indicators. Configure:
 
 - **Highlight Low Confidence**: underline words with uncertain recognition using a dotted line and reduced opacity
@@ -402,6 +418,8 @@ The Confidence settings control how NexQ displays transcription confidence indic
 A higher threshold marks more words. The setting only changes the transcript display; it does not hide or delete text.
 
 ## Hotkeys
+
+![Hotkey settings panel](../../website/public/screenshots/docs/settings-hotkeys.webp)
 
 Settings > Hotkeys is one list of every shortcut NexQ has, grouped by what it does (Meetings, Windows and view, AI and Ask, Privacy, Overlay panels) with a search box and a **Reset all** button. Every key can be changed except `Escape`, which always closes the open panels (the developer-only demo key `Ctrl+Shift+D` is not listed).
 
@@ -417,6 +435,8 @@ See [Keyboard Shortcuts](keyboard-shortcuts.md) for the full reference and what 
 
 ## Noise Preset
 
+![Noise Preset settings panel](../../website/public/screenshots/docs/settings-noise-presets.webp)
+
 Under **Noise Presets**, the **Noise Environment** list tunes how sensitive NexQ is to speech and how much background noise it ignores. It mainly affects in-person meetings. Pick the room you are in, or leave it on **Default** (no noise filtering, the provider defaults) if you are unsure. The presets are:
 
 - **Quiet Office**: low noise, high sensitivity, catches soft speech
@@ -427,6 +447,8 @@ Under **Noise Presets**, the **Noise Environment** list tunes how sensitive NexQ
 A line under the list shows what the chosen preset sets: the speech sensitivity in percent and the noise gate in dB.
 
 ## Translation
+
+![Translation settings panel](../../website/public/screenshots/docs/settings-translation.webp)
 
 The Translation settings choose how the meeting transcript is translated as people speak. Open **Settings > Translation** for:
 

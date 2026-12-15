@@ -9,10 +9,12 @@
 //                             (meetings sent as summaries, transcripts searched) / a chat whose whole workspace fits (meetings whole)
 //   &them=pc|app|auto|mic     what Them listens to (Settings > Audio): sound from this PC, Chrome, the call app, a microphone
 //   &you=mic2                 You on the USB microphone instead of the default one
+//   &docs=1                   the clean profile for the user guide's Settings screenshots (see docsStub.ts)
 //   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
 
 import { stubForgetEveryone, stubForgetPerson, stubListPeople, stubMergePeople, stubPersonMeetings, stubRenamePerson } from "./sweepPeople";
 import { NOT_HANDLED, recognizeStoreDefaults, recognizeStub } from "./recognizeStub";
+import { docsStoreDefaults, docsStub } from "./docsStub";
 
 type Json = Record<string, unknown>;
 type Internals = {
@@ -73,14 +75,14 @@ export function sweepMeeting(id: string): Json {
 
 // Settings > Audio: the ids are the device names, as the real backend sends them.
 const SWEEP_INPUTS = [
-  { id: "Microphone Array (Realtek High Definition Audio)", name: "Microphone Array (Realtek High Definition Audio)", is_input: true, is_default: true },
-  { id: "USB Microphone (Blue Yeti)", name: "USB Microphone (Blue Yeti)", is_input: true, is_default: false },
-  { id: "Headset Microphone (WH-1000XM5 Hands-Free)", name: "Headset Microphone (WH-1000XM5 Hands-Free)", is_input: true, is_default: false },
+  { id: "Microphone Array (Realtek(R) Audio)", name: "Microphone Array (Realtek(R) Audio)", is_input: true, is_default: true },
+  { id: "Microphone (USB Audio Device)", name: "Microphone (USB Audio Device)", is_input: true, is_default: false },
+  { id: "Headset Microphone (USB Headset)", name: "Headset Microphone (USB Headset)", is_input: true, is_default: false },
 ];
 const SWEEP_OUTPUTS = [
-  { id: "Speakers (Realtek High Definition Audio)", name: "Speakers (Realtek High Definition Audio)", is_input: false, is_default: true },
-  { id: "Headphones (WH-1000XM5 Stereo)", name: "Headphones (WH-1000XM5 Stereo)", is_input: false, is_default: false },
-  { id: "CABLE Input (VB-Audio Virtual Cable)", name: "CABLE Input (VB-Audio Virtual Cable)", is_input: false, is_default: false },
+  { id: "Speakers (Realtek(R) Audio)", name: "Speakers (Realtek(R) Audio)", is_input: false, is_default: true },
+  { id: "Headphones (USB Headset)", name: "Headphones (USB Headset)", is_input: false, is_default: false },
+  { id: "Digital Output (HDMI Display)", name: "Digital Output (HDMI Display)", is_input: false, is_default: false },
 ];
 const SWEEP_APPS = [
   { exe: "zoom.exe", name: "Zoom", call_app: true, playing: false, icon: null },
@@ -195,6 +197,9 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
   // "Recognize people" (recognizeStub.ts): the fake job, the review and the people it names.
   const recognized = recognizeStub(cmd, args, new URLSearchParams(window.location.search), { emit: (e, p) => (window as unknown as { __nexqEmit?: (e: string, p: unknown) => void }).__nexqEmit?.(e, p) }, sweepMeeting);
   if (recognized !== NOT_HANDLED) return recognized;
+  // &docs=1: the clean profile for the user guide's Settings screenshots (docsStub.ts).
+  const docs = docsStub(cmd, args, new URLSearchParams(window.location.search));
+  if (docs !== NOT_HANDLED) return docs;
   switch (cmd) {
     case "plugin:store|load":
       return 1;
@@ -295,7 +300,7 @@ export function installSweepStub(): void {
   const label = params.get("label") ?? "launcher";
   const ctx = params.get("ctx");
   const state = { store: { ...SWEEP_STORE } as Record<string, unknown>, star: params.get("star") === "1", ctx: (["empty", "folders", "note", "both", "chat", "chatfull"].includes(ctx ?? "") ? ctx : null) as CtxMode | null };
-  Object.assign(state.store, recognizeStoreDefaults(params));
+  Object.assign(state.store, recognizeStoreDefaults(params), docsStoreDefaults(params));
   if (params.get("wizard") === "1") state.store.firstRunCompleted = false;
   const them = params.get("them");
   if (them || params.get("you")) {

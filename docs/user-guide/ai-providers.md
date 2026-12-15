@@ -4,6 +4,8 @@ NexQ uses two types of AI providers: **Speech-to-Text (STT)** for transcription 
 
 ## STT Provider Comparison
 
+![STT Providers settings panel](../../website/public/screenshots/docs/settings-stt-providers.webp)
+
 NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a different provider.
 
 | Provider | Type | Cost | Accuracy | Speed | Best For |
@@ -97,6 +99,8 @@ For example, if you speak English and the others speak Spanish, leave You on **D
 Changing a side's language during a meeting briefly restarts transcription, the same as changing a provider, so you don't need to start a new meeting. The language hints on each card (for example, Flux doesn't transcribe Ukrainian) follow that side's own language.
 
 ## LLM Provider Comparison
+
+![LLM Providers settings panel](../../website/public/screenshots/docs/settings-llm-providers.webp)
 
 NexQ supports 12 LLM providers. The LLM powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items.
 

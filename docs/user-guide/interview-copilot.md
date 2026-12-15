@@ -32,6 +32,8 @@ Open Settings > LLM and configure one of these:
 
 ### 3. Select the Interview Scenario
 
+![AI Scenarios settings panel](../../website/public/screenshots/docs/settings-ai-scenarios.webp)
+
 In NexQ Settings, select the **Interview** scenario. This configures the AI prompts to focus on interview-specific assistance: follow-up suggestions, answer framing, and conversational guidance.
 
 ### 4. Load Your Resume and Job Description

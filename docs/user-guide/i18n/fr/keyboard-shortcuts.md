@@ -1,5 +1,5 @@
 ---
-sourceHash: b7ee1a7d3817
+sourceHash: b90100ea7272
 sidebarLabel: Raccourcis clavier
 description: Les raccourcis clavier de NexQ : globaux, de réunion, touches de l’overlay, espaces de travail, panneaux et zone de notification, et comment les modifier.
 ---
@@ -9,6 +9,8 @@ description: Les raccourcis clavier de NexQ : globaux, de réunion, touches de 
 NexQ propose trois types de raccourcis clavier : des **raccourcis globaux** qui fonctionnent même quand l’application n’a pas le focus, des **raccourcis de réunion** qui fonctionnent pendant une réunion active quand la fenêtre de NexQ a le focus, et des **touches d’overlay** isolées pour les panneaux de l’overlay de réunion. Chacun peut être modifié dans Paramètres > Raccourcis clavier (Échap, qui ferme les panneaux ouverts, est la seule exception). Les touches des tableaux ci-dessous sont les valeurs par défaut.
 
 ## Configuration des raccourcis {#hotkey-configuration}
+
+![Panneau de paramètres Raccourcis clavier](../../website/public/screenshots/docs/settings-hotkeys.webp)
 
 Paramètres > Raccourcis clavier est une liste unique de tous les raccourcis, regroupés selon leur fonction : Réunions, Fenêtres et affichage, IA et Demander, Confidentialité et Panneaux de l’overlay. Chaque ligne indique l’action, une courte description, une étiquette précisant où la touche fonctionne (Toute application, Overlay, Fenêtre de réunion ou Dans NexQ) et la touche elle-même. La zone de recherche en haut trouve une action par son nom ou par sa touche, par exemple `ctrl+m`.
 

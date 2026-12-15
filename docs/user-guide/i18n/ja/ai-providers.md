@@ -1,5 +1,5 @@
 ---
-sourceHash: b9f810eabeb8
+sourceHash: 3a91f02642ad
 sidebarLabel: AIプロバイダー
 description: 音声認識（STT）と言語モデル（LLM）のプロバイダーを比べて、ローカルかクラウドかを選びます。
 ---
@@ -9,6 +9,8 @@ description: 音声認識（STT）と言語モデル（LLM）のプロバイダ�
 NexQは、2種類のAIプロバイダーを使います。文字起こしのための**音声認識（STT）**と、AIによるサポートのための**大規模言語モデル（LLM）**です。このガイドでは、利用できるすべてのプロバイダーを比べて、用途に合ったものを選べるようにします。
 
 ## STTプロバイダーの比較 {#stt-provider-comparison}
+
+![STTプロバイダーの設定パネル](../../website/public/screenshots/docs/settings-stt-providers.webp)
 
 NexQは、13のSTTプロバイダーに対応しています。各チャンネル（「自分」と「相手」）で、別のプロバイダーを使えます。
 
@@ -103,6 +105,8 @@ NexQが使うのは、[Azure Speech SDKの統合](https://learn.microsoft.com/en
 会議中に側の言語を変更すると、プロバイダーを変更したときと同じように、文字起こしが一瞬だけ再起動するので、新しい会議を始める必要はありません。各カードの言語に関するヒント（たとえば、Fluxはウクライナ語を文字起こししません）は、その側自身の言語に従います。
 
 ## LLMプロバイダーの比較 {#llm-provider-comparison}
+
+![LLMプロバイダーの設定パネル](../../website/public/screenshots/docs/settings-llm-providers.webp)
 
 NexQは、12のLLMプロバイダーに対応しています。LLMは、すべてのAI機能を支えます：アシスト、発言案、短くする、追加質問、振り返り、質問する、会議の要約、アクションアイテムです。
 

@@ -52,7 +52,9 @@ Settings you saved in an earlier version are never changed by the setup or by an
 
 ## Quick Setup
 
-Open Settings (click the gear icon or press `Ctrl+,`) to access all configuration options.
+![General Settings panel](../../website/public/screenshots/docs/settings-general.webp)
+
+Open Settings (click the gear icon or press `Ctrl+,`) to access all configuration options. The General settings panel is shown above.
 
 ### Configure a Speech-to-Text Provider
 
