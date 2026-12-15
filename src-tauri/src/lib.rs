@@ -853,8 +853,6 @@ pub fn run() {
             speaker_memory_commands::live_speaker_named,
             speaker_memory_commands::live_speaker_confirm,
             speaker_memory_commands::live_speaker_reject,
-            speakers_job_commands::get_speakers_info,
-            speakers_job_commands::start_find_speakers,
             speakers_job_commands::get_recognize_info,
             speakers_job_commands::start_recognize_people,
             speaker_memory_commands::list_people,

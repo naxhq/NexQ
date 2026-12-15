@@ -3070,8 +3070,8 @@ export interface SpeakersInfo {
   reason: string | null;
   reason_code?: string | null;
   reason_params?: Record<string, unknown> | null;
-  /** "find" (the lines get speakers), "voices" (the lines keep theirs; only the voices are worked out) or "recognize". */
-  mode: "find" | "voices" | "recognize";
+  /** Always "recognize". */
+  mode: "recognize";
   running_job: string | null;
 }
 
