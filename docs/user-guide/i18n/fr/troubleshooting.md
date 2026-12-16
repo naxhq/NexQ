@@ -1,5 +1,5 @@
 ---
-sourceHash: f0f58f38b4f0
+sourceHash: 95fffea782c9
 sidebarLabel: Dépannage
 description: Solutions aux problèmes courants de NexQ : installation, audio, STT, LLM, overlay, performances, données, et journaux pour un rapport de bug.
 ---
@@ -309,6 +309,7 @@ Le panneau en donne la raison quand il est indisponible : une réunion en perso
 
 - L’overlay est configuré par défaut pour rester toujours au premier plan. S’il ne reste pas au premier plan, certaines applications en plein écran peuvent contourner ce comportement
 - Essayez d’exécuter votre application de réunion en mode fenêtré plutôt qu’en plein écran
+- Sous macOS, vérifiez que **Garder NexQ au premier plan** est activé : la fenêtre de réunion flotte alors aussi au-dessus des applications en plein écran, et NexQ n’a pas d’icône dans le Dock tant qu’elle est affichée
 - Vérifiez qu’aucune autre application toujours au premier plan ne se dispute la position la plus haute
 
 **Sous Linux avec Wayland** (la valeur par défaut sur GNOME et KDE Plasma), les applications ne peuvent pas se maintenir au premier plan : Wayland ne permet pas à une application de le demander, et l’overlay passe donc derrière la fenêtre sur laquelle vous cliquez. Sous X11, il reste au premier plan. Votre bureau peut l’y maintenir à la place :

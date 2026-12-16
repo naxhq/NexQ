@@ -989,6 +989,7 @@ const releases = {
   more: 'et {n} de plus.',
   fullChangelog: 'Journal complet des modifications',
   oneLiners: {
+    '3.9.1': 'Les notes en direct restent dans la langue de la réunion, et les raccourcis acceptent les touches de symbole, fléchées et de page.',
     '3.9.0': 'Choisissez une partie de l’écran à lire ou à joindre, démarrez un espace de travail à partir d’un autre et soyez averti quand l’IA ne répond pas.',
     '3.5.0': 'NexQ peut se souvenir des personnes que vous nommez, trouver les intervenants dans des réunions passées, et repérer les questions en six langues.',
     '3.4.0': 'NexQ en huit langues, un chat qui cherche tout seul, des intervenants distingués sur votre PC, et votre calendrier.',

@@ -1,5 +1,5 @@
 ---
-sourceHash: f0f58f38b4f0
+sourceHash: 95fffea782c9
 sidebarLabel: Fehlerbehebung
 description: Lösungen für häufige NexQ-Probleme bei Installation, Audio, Spracherkennung, KI, Arbeitsbereichen und Overlay, plus Protokolle für einen Fehlerbericht sammeln.
 ---
@@ -309,6 +309,7 @@ Der Bereich sagt, warum es nicht verfügbar ist: ein Meeting vor Ort, ein stummg
 
 - Das Overlay ist standardmäßig als immer im Vordergrund konfiguriert. Bleibt es nicht oben, überschreiben das manche Vollbildanwendungen eventuell
 - Versuchen Sie, Ihre Meeting-Anwendung im Fenstermodus statt im Vollbild auszuführen
+- Prüfen Sie unter macOS, dass **NexQ im Vordergrund halten** eingeschaltet ist: Das Meeting-Fenster schwebt dann auch über Vollbild-Apps, und NexQ hat kein Dock-Symbol, solange es angezeigt wird
 - Prüfen Sie, dass keine andere Anwendung, die immer im Vordergrund bleibt, um die oberste Position konkurriert
 
 **Unter Linux mit Wayland** (der Standard bei GNOME und KDE Plasma) können Apps sich nicht selbst im Vordergrund halten: Wayland bietet einer App keine Möglichkeit, das zu verlangen, daher rutscht das Overlay hinter das Fenster, auf das Sie klicken. Unter X11 bleibt es oben. Ihr Desktop kann es stattdessen dort halten:

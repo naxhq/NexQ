@@ -1,5 +1,5 @@
 ---
-sourceHash: f0f58f38b4f0
+sourceHash: 95fffea782c9
 sidebarLabel: Solução de problemas
 description: Problemas comuns do NexQ e como resolvê-los: instalação, áudio, fala, IA, espaços de trabalho, sobreposição, dados e como coletar logs para um relatório.
 ---
@@ -309,6 +309,7 @@ O painel diz por quê quando fica indisponível: uma reunião presencial, um mic
 
 - A sobreposição vem configurada como sempre visível por padrão. Se ela não está ficando por cima, alguns aplicativos em tela cheia podem anular esse comportamento
 - Tente executar o seu aplicativo de reunião em modo janela em vez de tela cheia
+- No macOS, confira se **Manter o NexQ por cima** está ativado: a janela da reunião flutua então também sobre aplicativos em tela cheia, e o NexQ não tem ícone no Dock enquanto ela aparece
 - Confira se nenhum outro aplicativo sempre visível está disputando a posição mais alta
 
 **No Linux com Wayland** (o padrão no GNOME e no KDE Plasma), os aplicativos não conseguem se manter por cima: o Wayland não tem como um aplicativo pedir isso, então a sobreposição vai para trás da janela em que você clica. No X11 ela fica por cima. O seu desktop pode mantê-la ali em vez disso:

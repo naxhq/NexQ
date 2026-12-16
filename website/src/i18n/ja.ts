@@ -1050,6 +1050,7 @@ const releases = {
   fullChangelog: '変更履歴の全文',
   oneLiners: {
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
+    '3.9.1': 'ライブノートは会議の言語で書かれます。ショートカットに記号、矢印、ページのキーを使えます。',
     '3.9.0': '画面のテキストの読み取りや添付に使う範囲を選べます。別のワークスペースからワークスペースを始められます。AIが応答しないときは通知が出ます。',
     // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Speakers in a past meeting"),
     // interview-copilot.md (question detection), docs/contributing-question-detection.md.

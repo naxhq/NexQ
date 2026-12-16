@@ -1051,6 +1051,8 @@ const releases = {
   more: 'and {n} more.',
   fullChangelog: 'Full changelog',
   oneLiners: {
+    // CHANGELOG.md 3.9.1: more keys in the shortcut recorder, live notes language (#299).
+    '3.9.1': 'Live notes keep to the meeting’s language, and shortcuts take symbol, arrow and page keys.',
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
     '3.9.0': 'Pick a part of the screen to read or attach, start a workspace from another one, and get a heads-up when the AI isn’t answering.',
     // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Speakers in a past meeting"),

@@ -1,5 +1,5 @@
 ---
-sourceHash: f0f58f38b4f0
+sourceHash: 95fffea782c9
 sidebarLabel: Solución de problemas
 description: Problemas habituales de NexQ y cómo resolverlos: instalación, audio, reconocimiento de voz, IA, superposición, datos, y cómo reunir registros para un informe.
 ---
@@ -309,6 +309,7 @@ El panel dice por qué cuando no está disponible: una reunión presencial, un m
 
 - La superposición está configurada como siempre visible de forma predeterminada. Si no se queda encima, algunas aplicaciones a pantalla completa pueden anular este comportamiento
 - Prueba a ejecutar tu aplicación de reuniones en modo ventana en lugar de pantalla completa
+- En macOS, comprueba que **Mantener NexQ encima** esté activado: la ventana de la reunión flota entonces también sobre las aplicaciones a pantalla completa, y NexQ no tiene icono en el Dock mientras se muestra
 - Comprueba que ninguna otra aplicación siempre visible compite por la posición superior
 
 **En Linux con Wayland** (el valor predeterminado en GNOME y KDE Plasma), las aplicaciones no pueden mantenerse encima por sí mismas: Wayland no tiene forma de que una aplicación lo pida, así que la superposición se queda detrás de la ventana en la que haces clic. En X11 se queda encima. Tu escritorio puede mantenerla ahí en su lugar:

@@ -1050,6 +1050,7 @@ const releases = {
   fullChangelog: 'Vollständiges Änderungsprotokoll',
   oneLiners: {
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
+    '3.9.1': 'Live-Notizen bleiben in der Sprache des Meetings, und Tastenkürzel nehmen Symbol-, Pfeil- und Bildtasten an.',
     '3.9.0': 'Wählen Sie einen Bildschirmbereich zum Lesen oder Anhängen, starten Sie einen Arbeitsbereich aus einem anderen und erhalten Sie einen Hinweis, wenn die KI nicht antwortet.',
     // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Speakers in a past meeting"),
     // interview-copilot.md (question detection), docs/contributing-question-detection.md.

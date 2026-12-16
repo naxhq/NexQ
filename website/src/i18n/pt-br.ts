@@ -989,6 +989,7 @@ const releases = {
   more: 'e mais {n}.',
   fullChangelog: 'Histórico de mudanças completo',
   oneLiners: {
+    '3.9.1': 'As notas ao vivo seguem o idioma da reunião, e os atalhos aceitam teclas de símbolo, seta e página.',
     '3.9.0': 'Escolha uma parte da tela para ler ou anexar, comece um espaço de trabalho a partir de outro e receba um aviso quando a IA não estiver respondendo.',
     '3.5.0': 'O NexQ pode se lembrar das pessoas que você nomeia, encontrar falantes em reuniões passadas e detectar perguntas em seis idiomas.',
     '3.4.0': 'O NexQ em oito idiomas, um chat que pesquisa sozinho, falantes distinguidos no seu PC e o seu calendário.',

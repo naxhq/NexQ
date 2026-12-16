@@ -1050,6 +1050,7 @@ const releases = {
   fullChangelog: '完整更新日志',
   oneLiners: {
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
+    '3.9.1': '实时笔记使用会议的语言，快捷键支持符号键、方向键和翻页键。',
     '3.9.0': '选择屏幕的一部分来读取或附加，从一个工作区创建另一个工作区，并在 AI 不回答时收到提醒。',
     // 3.5.0, written before the release (releases.ts skips it until CHANGELOG.md has 3.5.0). docs/user-guide/audio-setup.md ("Recognize people", "Speakers in a past meeting"),
     // interview-copilot.md (question detection), docs/contributing-question-detection.md.
