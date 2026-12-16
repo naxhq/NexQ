@@ -116,7 +116,7 @@ fn host_of(url: &str) -> String {
 
 /// The name of a language as the language picker shows it ("ja" is "Japanese"); a code the picker
 /// does not list is shown as it came.
-fn language_name(code: &str) -> String {
+pub(crate) fn language_name(code: &str) -> String {
     match code {
         "en" => "English",
         "es" => "Spanish",

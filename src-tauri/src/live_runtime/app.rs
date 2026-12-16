@@ -87,6 +87,7 @@ pub fn build(app: &AppHandle, state: &AppState) -> Option<Arc<LiveRuntimes>> {
     let gate = runs.gate().clone();
     let close_runs = runs.clone();
     let live_id = live.clone();
+    let intelligence = state.intelligence.clone();
     let deps = Deps {
         db: LiveDb::new(Arc::new(database) as Arc<dyn crate::live_runtime::db::ConnProvider>).with_reader(state.readers.clone()),
         emitter: Arc::new(TauriEmitter(app.clone())),
@@ -95,6 +96,10 @@ pub fn build(app: &AppHandle, state: &AppState) -> Option<Arc<LiveRuntimes>> {
         busy: Arc::new(move || gate.is_busy()),
         live_meeting: Arc::new(move || live_id.lock().ok().and_then(|m| m.as_ref().map(|m| m.id.clone()))),
         generation: generation_seam(&runs),
+        spoken_language: Arc::new(move || {
+            let engine = intelligence.as_ref()?.lock().ok()?;
+            crate::live_notes::spoken_language(&engine.side_languages())
+        }),
         deleted: Arc::new(Mutex::new(std::collections::HashSet::new())),
         close_sessions: Arc::new(move |id: String| {
             let runs = close_runs.clone();

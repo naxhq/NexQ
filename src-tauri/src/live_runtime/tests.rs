@@ -193,6 +193,8 @@ struct H {
     conn: Arc<Mutex<Connection>>,
     /// The AI run service's scope generation (bump = the sessions restarted).
     gen: Arc<std::sync::atomic::AtomicU64>,
+    /// The language the fake meeting is transcribed in.
+    spoken: Arc<Mutex<Option<String>>>,
 }
 
 fn harness_on(conn: Arc<Mutex<Connection>>) -> H {
@@ -203,6 +205,8 @@ fn harness_on(conn: Arc<Mutex<Connection>>) -> H {
     let busy = Arc::new(AtomicBool::new(false));
     let closed = Arc::new(Mutex::new(Vec::new()));
     let gen = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let spoken: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let s2 = spoken.clone();
     let (l2, b2, c2, g2) = (live.clone(), busy.clone(), closed.clone(), gen.clone());
     let deps = Deps {
         db: LiveDb::new(conn.clone() as Arc<dyn db::ConnProvider>),
@@ -212,13 +216,14 @@ fn harness_on(conn: Arc<Mutex<Connection>>) -> H {
         busy: Arc::new(move || b2.load(Ordering::SeqCst)),
         live_meeting: Arc::new(move || l2.lock().unwrap().clone()),
         generation: Arc::new(move |_, _| g2.load(Ordering::SeqCst)),
+        spoken_language: Arc::new(move || s2.lock().unwrap().clone()),
         deleted: Arc::new(Mutex::new(std::collections::HashSet::new())),
         close_sessions: Arc::new(move |id| c2.lock().unwrap().push(id)),
         tick: Duration::from_millis(10),
         scope_check: Duration::from_millis(25),
         final_timeout: Duration::from_millis(300),
     };
-    H { rt: LiveRuntimes::new(deps), fake, events, clock, live, busy, closed, conn, gen }
+    H { rt: LiveRuntimes::new(deps), fake, events, clock, live, busy, closed, conn, gen, spoken }
 }
 
 fn harness() -> H {
@@ -315,6 +320,38 @@ async fn nothing_runs_when_off_on_silence_or_for_a_meeting_that_is_not_live() {
     // lines for a meeting nobody started notes for go nowhere
     h.rt.feed("other", "Them", "words words words", 5);
     assert_eq!(h.fake.calls.lock().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn notes_are_asked_for_in_the_transcription_language_until_one_is_picked() {
+    let h = harness();
+    h.enable_notes();
+    h.start_meeting("m1");
+    h.rt.notetaker_start("m1").unwrap();
+    // known only after the notes started: read again for every run
+    *h.spoken.lock().unwrap() = Some("English".into());
+    h.speak("m1", 120, 1_000).await;
+    until("first run", || h.fake.count(AiPurpose::Notes) == 1).await;
+    assert!(h.fake.prompts(AiPurpose::Notes)[0].contains("write notes in English"));
+
+    *h.spoken.lock().unwrap() = None;
+    h.speak("m1", 120, 120_000).await;
+    until("second run", || h.fake.count(AiPurpose::Notes) == 2).await;
+    assert!(h.fake.prompts(AiPurpose::Notes)[1].contains("the language most of the transcript lines are in"));
+
+    // the menu's choice, sent as a code, reaches the running notes as a name
+    h.rt.patch_notetaker(&json!({"language": "de"})).unwrap();
+    h.speak("m1", 120, 240_000).await;
+    until("third run", || h.fake.count(AiPurpose::Notes) == 3).await;
+    assert!(h.fake.prompts(AiPurpose::Notes)[2].contains("Write the new notes in German."));
+}
+
+#[tokio::test]
+async fn the_brief_is_asked_for_in_the_transcription_language() {
+    let h = harness();
+    *h.spoken.lock().unwrap() = Some("English".into());
+    brief_with_sheet(&h).await;
+    assert!(h.fake.prompts(AiPurpose::Brief)[0].contains("write the sheet in English"));
 }
 
 #[tokio::test]

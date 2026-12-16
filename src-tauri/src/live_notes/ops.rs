@@ -280,6 +280,8 @@ mod tests {
         assert_eq!(r.ops[1].op, OpKind::Update);
         let r = p(r#"[{"op":"add","type":"bullet","text":"a b c"}]"#);
         assert_eq!(r.mode, ParseMode::Strict);
+        // the language the model names first is not a change
+        assert_eq!(p(r#"{"lang":"English","ops":[{"op":"add","type":"bullet","text":"Budget is fixed"}]}"#).ops.len(), 1);
         let r = p(r#"{"ops":[]}"#);
         assert!(r.explicit_empty && r.ops.is_empty() && r.mode == ParseMode::Strict);
     }

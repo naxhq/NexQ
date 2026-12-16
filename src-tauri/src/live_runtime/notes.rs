@@ -9,14 +9,14 @@ use crate::live_notes::chapters::{chapters_of, ChapterTracker};
 use crate::live_notes::db::StoredNotes;
 use crate::live_notes::doc::{BlockKind, NoteDoc};
 use crate::live_notes::engine::{NotesConfig, NotesEngine, NotesSink, NotesSnapshot, NotesStatus, NotesStore, TranscriptLine};
-use crate::live_notes::prompts::{Detail, NotesPromptOptions, OutputLanguage};
+use crate::live_notes::prompts::{language_of_code, Detail, NotesPromptOptions, OutputLanguage};
 use crate::live_notes::reducer::ReduceReport;
 use crate::live_notes::trigger::{Decision, RunReason};
 use crate::live_runtime::db::LiveDb;
 use crate::live_runtime::llm::{LlmFactory, Selection, SwapLlm};
 use crate::live_runtime::settings::NotetakerSettings;
 use crate::live_runtime::state::{snapshot, RunSnapshot, StateInput};
-use crate::live_runtime::{Emitter, GenerationSeam};
+use crate::live_runtime::{Emitter, GenerationSeam, SpokenSeam};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -82,6 +82,7 @@ pub struct NotesParams {
     pub busy: Arc<dyn Fn() -> bool + Send + Sync>,
     /// The AI run service's scope generation for (meeting, is_brief).
     pub generation: GenerationSeam,
+    pub spoken_language: SpokenSeam,
     /// Called once when the actor ends (the registry forgets it, sessions close).
     pub on_exit: Arc<dyn Fn(&str) + Send + Sync>,
     pub tick: Duration,
@@ -179,14 +180,19 @@ impl NotesStore for DbStore {
     }
 }
 
-fn prompt_of(s: &NotetakerSettings) -> NotesPromptOptions {
+/// `spoken` is the language the meeting is transcribed in, when it is known.
+fn prompt_of(s: &NotetakerSettings, spoken: Option<String>) -> NotesPromptOptions {
     NotesPromptOptions {
         detail: match s.detail.as_str() {
             "brief" => Detail::Brief,
             "detailed" => Detail::Detailed,
             _ => Detail::Standard,
         },
-        language: if s.language == "meeting" { OutputLanguage::Meeting } else { OutputLanguage::Fixed(s.language.clone()) },
+        language: if s.language == "meeting" {
+            spoken.map_or(OutputLanguage::Meeting, OutputLanguage::Spoken)
+        } else {
+            OutputLanguage::Fixed(language_of_code(&s.language).unwrap_or_else(|| s.language.clone()))
+        },
         small_model: false,
     }
 }
@@ -198,7 +204,7 @@ pub fn selection_of(s: &NotetakerSettings) -> Selection {
 fn cfg_from(s: &NotetakerSettings) -> NotesConfig {
     let mut cfg = NotesConfig::default();
     cfg.trigger.cap_tokens = s.cap;
-    cfg.prompt = prompt_of(s);
+    cfg.prompt = prompt_of(s, None);
     cfg
 }
 
@@ -409,7 +415,6 @@ impl Actor {
 
     /// New settings for the next run (a run in flight finishes as it was).
     fn reconfigure(&mut self, s: NotetakerSettings) {
-        self.engine.set_prompt(prompt_of(&s));
         // a changed limit only: setting the same one again would reset Keep going's fresh allotment
         if s.cap != self.settings.cap {
             self.engine.set_cap(s.cap);
@@ -492,6 +497,10 @@ impl Actor {
         }
         let gen0 = (self.p.generation)(&self.p.meeting_id, false);
         self.swap.set_expected(Some(gen0));
+        // Read before every run: the transcription language may be picked or changed during the meeting.
+        // An update of an ended meeting does not know what that meeting was transcribed in.
+        let spoken = if self.one_shot { None } else { (self.p.spoken_language)() };
+        self.engine.set_prompt(prompt_of(&self.settings, spoken));
         let Some(prep) = self.engine.prepare(reason) else {
             // the trigger believed there were words but the engine holds none: forget the request so it cannot stick
             self.engine.resync();

@@ -62,6 +62,9 @@ impl Emitter for GuardedEmitter {
     }
 }
 
+/// The language the live meeting is transcribed in, by name ("English"); None when it is not known.
+pub type SpokenSeam = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
 /// What the app gives the runtimes.
 #[derive(Clone)]
 pub struct Deps {
@@ -75,6 +78,7 @@ pub struct Deps {
     pub live_meeting: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     /// The scope generation of the AI run service for (meeting, is_brief).
     pub generation: GenerationSeam,
+    pub spoken_language: SpokenSeam,
     /// Meetings that are gone: suggestions and saves for them are dropped.
     pub deleted: Arc<Mutex<std::collections::HashSet<String>>>,
     /// A meeting's notes and brief sessions may end.
@@ -368,6 +372,7 @@ impl LiveRuntimes {
             clock: self.deps.clock.clone(),
             busy: self.deps.busy.clone(),
             generation: self.deps.generation.clone(),
+            spoken_language: self.deps.spoken_language.clone(),
             on_exit,
             tick: self.deps.tick,
             final_timeout: self.deps.final_timeout,
@@ -495,6 +500,7 @@ impl LiveRuntimes {
             clock: self.deps.clock.clone(),
             busy: self.deps.busy.clone(),
             generation: self.deps.generation.clone(),
+            spoken_language: self.deps.spoken_language.clone(),
             on_exit,
             tick: self.deps.tick,
             final_timeout: self.deps.final_timeout,
@@ -709,6 +715,7 @@ impl LiveRuntimes {
             clock: self.deps.clock.clone(),
             busy: self.deps.busy.clone(),
             generation: self.deps.generation.clone(),
+            spoken_language: self.deps.spoken_language.clone(),
             on_exit,
             tick: self.deps.tick,
             scope_check: self.deps.scope_check,

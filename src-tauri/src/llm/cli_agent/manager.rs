@@ -98,6 +98,12 @@ impl SessionScope {
         }
     }
 
+    /// Every run of this scope carries all it needs, so a session whose instructions changed
+    /// (the notes language, the detail) is started over instead of going on with the old ones.
+    fn restarts_on_new_instructions(&self) -> bool {
+        matches!(self, SessionScope::Notes(_) | SessionScope::Brief(_))
+    }
+
     /// The chat id of a Workspace scope.
     pub fn chat_id(&self) -> Option<&str> {
         match self {
@@ -530,6 +536,8 @@ struct Entry {
     /// The approvals the session was started with (the chat's rules at spawn).
     /// A session whose chat has other rules now is replaced, never reused.
     spawned_approvals: Option<super::approval::ChatApprovals>,
+    /// The instructions the session was started with (see `SessionScope::restarts_on_new_instructions`).
+    system_prompt: String,
 }
 
 impl Entry {
@@ -747,6 +755,7 @@ impl AgentSessionManager {
                     if entry.kind == kind
                         && entry.requested == overrides
                         && entry.spawned_approvals == approvals
+                        && (!key.scope.restarts_on_new_instructions() || entry.system_prompt == init.system_prompt)
                         && !entry.draining
                         && entry.handle.is_alive()
                         && !restart_after_error(key, entry) =>
@@ -854,6 +863,7 @@ impl AgentSessionManager {
                             requested: overrides.clone(),
                             draining: false,
                             spawned_approvals: approvals.clone(),
+                            system_prompt: init.system_prompt.clone(),
                         },
                     );
                     true

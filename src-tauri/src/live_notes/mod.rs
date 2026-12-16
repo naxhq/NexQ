@@ -19,6 +19,6 @@ pub use doc::{Block, BlockKind, NoteDoc, Span, SpanKind};
 pub use engine::{NotesConfig, NotesEngine, NotesSink, NotesStatus, NotesStore, NullSink, NullStore, TranscriptLine};
 pub use migrate::migrate_notes;
 pub use ops::{parse_ops, ParseMode, ParsedOps, RawOp};
-pub use prompts::{Detail, NotesPromptOptions, OutputLanguage, NOTES_PROMPT_VERSION, NOTES_SCHEMA_VERSION};
+pub use prompts::{language_of_code, spoken_language, Detail, NotesPromptOptions, OutputLanguage, NOTES_PROMPT_VERSION, NOTES_SCHEMA_VERSION};
 pub use reducer::{apply_ops, check_invariants, ReduceCtx, ReduceLimits, ReduceReport};
 pub use trigger::{Decision, NotesTrigger, NotesTriggerConfig, RunReason};

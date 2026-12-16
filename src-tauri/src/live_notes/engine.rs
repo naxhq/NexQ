@@ -10,7 +10,7 @@
 use crate::live_common::{fmt_clock, PauseReason, estimate_tokens, speech_units_x2, Clock, LlmCall, LlmError, LlmErrorKind, LlmReply, LlmRequest, RunState};
 use crate::live_notes::doc::NoteDoc;
 use crate::live_notes::ops::{parse_ops, ParseMode};
-use crate::live_notes::prompts::{notes_system, notes_user, transcript_line, NotesPromptOptions};
+use crate::live_notes::prompts::{notes_closing, notes_system, notes_user, transcript_line, NotesPromptOptions};
 use crate::live_notes::reducer::{apply_ops, ReduceCtx, ReduceLimits, ReduceReport};
 use crate::live_notes::trigger::{Decision, NotesTrigger, NotesTriggerConfig, RunReason, Taken};
 use crate::user_error::UserError;
@@ -291,7 +291,9 @@ impl<L: LlmCall, C: Clock> NotesEngine<L, C> {
         let outline = self.doc.outline(self.cfg.outline_budget);
         let rendered: Vec<String> = lines.iter().map(|l| transcript_line(l.ms, &l.speaker, &l.text)).collect();
         let system = notes_system(&self.cfg.prompt, &self.nonce);
-        let user = notes_user(&self.nonce, &outline, &rendered, from_ms, to_ms);
+        let mut user = notes_user(&self.nonce, &outline, &rendered, from_ms, to_ms);
+        user.push('\n');
+        user.push_str(&notes_closing(&self.cfg.prompt));
         let lines_tokens: u32 = rendered.iter().map(|r| estimate_tokens(r)).sum();
         let request = LlmRequest {
             system: system.clone(),
