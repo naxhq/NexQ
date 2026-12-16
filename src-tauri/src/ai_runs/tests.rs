@@ -742,6 +742,29 @@ async fn a_chat_uses_codex_while_the_live_provider_is_claude() {
 }
 
 #[tokio::test]
+async fn notes_start_a_new_session_when_their_instructions_change_and_a_chat_does_not() {
+    let r = rig();
+    for (key, sessions) in [
+        (SessionKey::plain(SessionScope::Notes("m1".into()), Tier::Fast), 2),
+        (SessionKey::plain(SessionScope::Brief("m1".into()), Tier::Fast), 2),
+        (chat_key("c1"), 1),
+    ] {
+        let before = r.spawner.spawned.lock().unwrap().len();
+        for system in ["Write in Russian", "Write in Russian", "Write in English", "Write in English"] {
+            let mut req = cli_req("claude_cli", "haiku", None, &key, "lines");
+            req.system = system.into();
+            r.runs.run(req, None).await.unwrap();
+        }
+        let spawned = r.spawner.spawned.lock().unwrap();
+        assert_eq!(spawned.len() - before, sessions, "{key:?}");
+        if sessions == 2 {
+            assert_eq!(spawned[before + 1].0.system_prompt, "Write in English");
+            assert!(spawned[before].1.closed.load(Ordering::SeqCst), "the old session is closed");
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_live_provider_switch_leaves_a_chat_of_another_kind_open() {
     let r = rig();
     let key = chat_key("c1");

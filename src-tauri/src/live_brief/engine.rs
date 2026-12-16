@@ -234,6 +234,11 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
         self.emit_status();
     }
 
+    /// The language of the next runs.
+    pub fn set_language(&mut self, language: OutputLanguage) {
+        self.cfg.language = language;
+    }
+
     /// "Try again": forgives the failures and runs again with the current settings.
     pub fn retry(&mut self) {
         self.trigger.guard.retry();
@@ -407,7 +412,8 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
         }
         let ids: Vec<String> = sent.iter().map(|p| p.id.clone()).collect();
         self.trigger.begin_call(self.clock.now_ms(), &ids);
-        let user = brief_user_with(&self.nonce, &sent, &self.trim_memory(), &self.recent_text(), &self.instructions, &self.notes);
+        let mut user = brief_user_with(&self.nonce, &sent, &self.trim_memory(), &self.recent_text(), &self.instructions, &self.notes);
+        user.push_str(&self.cfg.language.reminder("the sheet", "conversation lines"));
         let request = LlmRequest {
             system: brief_system(&self.cfg.language, &self.nonce),
             user: user.clone(),

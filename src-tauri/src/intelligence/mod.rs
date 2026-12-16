@@ -181,6 +181,12 @@ impl IntelligenceEngine {
         };
     }
 
+    /// The transcription languages picked for the two sides ("You", then "Them"): BCP-47
+    /// codes or "auto", empty before any capture.
+    pub fn side_languages(&self) -> [&str; 2] {
+        [self.languages[0].configured.as_str(), self.languages[1].configured.as_str()]
+    }
+
     /// Note the language the speech engine reports for a side's results. It
     /// counts only while the side is on Auto-detect.
     pub fn note_reported_language(&mut self, speaker: &str, language: &str) {

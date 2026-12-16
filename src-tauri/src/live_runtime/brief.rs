@@ -13,7 +13,8 @@ use crate::live_runtime::db::{LiveDb, LiveScope};
 use crate::live_runtime::llm::{LlmFactory, Selection, SwapLlm};
 use crate::live_runtime::settings::BriefSettings;
 use crate::live_runtime::state::{snapshot, RunSnapshot, StateInput};
-use crate::live_runtime::{Emitter, GenerationSeam};
+use crate::live_runtime::{Emitter, GenerationSeam, SpokenSeam};
+use crate::live_notes::prompts::OutputLanguage;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -87,6 +88,7 @@ pub struct BriefParams {
     pub busy: Arc<dyn Fn() -> bool + Send + Sync>,
     /// The AI run service's scope generation for (meeting, is_brief).
     pub generation: GenerationSeam,
+    pub spoken_language: SpokenSeam,
     pub on_exit: Arc<dyn Fn(&str) + Send + Sync>,
     pub tick: Duration,
     /// How often the meeting's scope is looked up again.
@@ -467,6 +469,7 @@ impl Actor {
         let gen0 = (self.p.generation)(&self.p.meeting_id, true);
         self.swap.set_expected(Some(gen0));
         self.refresh_context();
+        self.engine.set_language((self.p.spoken_language)().map_or(OutputLanguage::Meeting, OutputLanguage::Spoken));
         let (_tick, prepared) = self.engine.step();
         let Some(prep) = prepared else { return true };
         // the workspace's switch is read again before every run: off (or a new scope) means this prompt is never sent
