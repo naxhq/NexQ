@@ -25,7 +25,7 @@ import { useSpeakerDetection } from "../hooks/useSpeakerDetection";
 import { useTopicDetection } from "../hooks/useTopicDetection";
 import { useTranslation } from "../hooks/useTranslation";
 import { MODE_COLORS } from "../lib/speakerColors";
-import { showLauncherWindow } from "../lib/windows";
+import { noteMeetingWindow, showLauncherWindow } from "../lib/windows";
 import { SCREENSHOT_EVENT } from "../lib/screenCapture";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useDemoStore } from "../demo/demoStore";
@@ -326,6 +326,7 @@ export function OverlayView() {
         const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
         const overlay = await WebviewWindow.getByLabel("overlay");
         await overlay?.hide();
+        await noteMeetingWindow(false);
       } catch (e) {
         console.warn("[overlay] stealth-hide fell through, overlay stays visible:", e);
       }

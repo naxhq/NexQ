@@ -1163,6 +1163,11 @@ export async function setKeepOnTop(mode: "meeting" | "all" | "off"): Promise<voi
   return invoke("set_keep_on_top", { mode });
 }
 
+/** macOS: the meeting window is about to show, or was hidden (see lib/windows.ts noteMeetingWindow). */
+export async function setMeetingWindowShown(shown: boolean): Promise<void> {
+  return invoke("set_meeting_window_shown", { shown });
+}
+
 /** Meeting detection: apply the user's settings in the backend detector. */
 export async function setMeetingDetectionConfig(config: MeetingDetectionConfig): Promise<void> {
   return invoke("set_meeting_detection_config", { config });

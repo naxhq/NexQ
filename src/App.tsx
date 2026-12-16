@@ -46,7 +46,7 @@ import type { AppView, Meeting, AudioMode, AIScenario } from "./lib/types";
 import { useDemoShortcut } from "./demo/useDemoShortcut";
 import { useDemoStore } from "./demo/demoStore";
 import { SCREENSHOT_EVENT, leaveSettingsForAsk } from "./lib/screenCapture";
-import { SHOW_MEETING_OVERLAY_EVENT, consumeQuietStart, showLauncherWindow, showMeetingOverlay, showOverlayWindow, waitForOverlayMeeting } from "./lib/windows";
+import { SHOW_MEETING_OVERLAY_EVENT, consumeQuietStart, noteMeetingWindow, showLauncherWindow, showMeetingOverlay, showOverlayWindow, waitForOverlayMeeting } from "./lib/windows";
 import type { ShowMeetingOverlayPayload } from "./lib/windows";
 import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
@@ -465,8 +465,10 @@ function App() {
         if (overlay) {
           if (willHide) {
             await overlay.hide().catch(() => {});
+            await noteMeetingWindow(false);
           } else {
             logToFile("info", "tray", "Hide Overlay toggled: showing the overlay window");
+            await noteMeetingWindow(true);
             await overlay.show().catch(() => {});
           }
         }

@@ -51,6 +51,7 @@ fn wants_on_top(mode: Mode, label: &str) -> bool {
 #[command]
 pub fn set_keep_on_top(app: AppHandle, mode: String) -> Result<(), String> {
     let mode = Mode::parse(&mode).ok_or_else(|| format!("unknown keep-on-top mode '{mode}'"))?;
+    crate::dock_icon::meeting_window_on_top(&app, wants_on_top(mode, "overlay"));
     let mut failed = Vec::new();
     for label in GOVERNED {
         let Some(window) = app.get_webview_window(label) else { continue };
@@ -69,6 +70,13 @@ pub fn set_keep_on_top(app: AppHandle, mode: String) -> Result<(), String> {
     } else {
         Err(failed.join("; "))
     }
+}
+
+/// The frontend shows (or just hid) the meeting window itself: macOS needs to know, so that the window can float over
+/// full-screen apps (see `dock_icon`).
+#[command]
+pub fn set_meeting_window_shown(app: AppHandle, shown: bool) {
+    crate::dock_icon::meeting_window_shown(&app, shown);
 }
 
 #[cfg(test)]
