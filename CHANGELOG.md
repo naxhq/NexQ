@@ -1,3 +1,25 @@
+## [3.9.1](https://github.com/naxhq/NexQ/compare/v3.9.0...v3.9.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **credentials:** explain how to unlock a locked Login keyring on Linux ([5a5eff1](https://github.com/naxhq/NexQ/commit/5a5eff10b63d2d867171555a7613552bc674b89a))
+* **credentials:** name KWallet too when the login keyring is locked ([a72b7e5](https://github.com/naxhq/NexQ/commit/a72b7e5f09ff6e7064787fbf6416b59b698cff02))
+* **hotkeys:** refuse a system-wide symbol key that the keyboard layout moves ([8388600](https://github.com/naxhq/NexQ/commit/8388600218be011df344388f599f553afa94cb29))
+* **hotkeys:** stop a key press during a key registration from freezing the app on X11 ([7a32ffc](https://github.com/naxhq/NexQ/commit/7a32ffc5e82a4c8252a60b74cbe601a5d093cffe))
+* **linux:** let WebKit's helpers end before an AppImage unmounts on quit ([d5095d9](https://github.com/naxhq/NexQ/commit/d5095d954e087a34040adf0186e65802f9254aa9))
+* **notes:** write live notes in the meeting's language and apply setting changes mid-meeting ([e62c3de](https://github.com/naxhq/NexQ/commit/e62c3de1099abc68c595b233479fbf202d7485d5))
+* **overlay:** let the meeting window float over full-screen apps on macOS ([76495ba](https://github.com/naxhq/NexQ/commit/76495ba13ac7965bb00ecc5d53b455c1d7160c34)), closes [#297](https://github.com/naxhq/NexQ/issues/297)
+* **rag:** read the saved RAG config from the same data folder it is saved to ([ba81745](https://github.com/naxhq/NexQ/commit/ba81745a270e360ff7df59d1fca9ddc08102985e))
+* **rag:** save local search settings across restarts ([705682e](https://github.com/naxhq/NexQ/commit/705682ef26030c644c03ea0ffb5eed8f10116cbe))
+* **settings:** name the active CLI agent on options it does not use ([79975d3](https://github.com/naxhq/NexQ/commit/79975d3e0e7a1eb871ae0c225c29377734185c37)), closes [#292](https://github.com/naxhq/NexQ/issues/292)
+* **speakers:** short replies no longer become speakers of their own ([9cd09b4](https://github.com/naxhq/NexQ/commit/9cd09b455c53bf32b8697cbd2a5cac00776e139c)), closes [#298](https://github.com/naxhq/NexQ/issues/298)
+
+
+### Features
+
+* **hotkeys:** accept symbol, arrow and page keys in the shortcut recorder ([8dcdba5](https://github.com/naxhq/NexQ/commit/8dcdba5039e44189ab38d9f824c0001e9bef0d05))
+* **questions:** German pack — add du-form starters and missing sie-forms ([3a1191c](https://github.com/naxhq/NexQ/commit/3a1191cde85f5a4da49097e8ee0f752c866277ae)), closes [#215](https://github.com/naxhq/NexQ/issues/215)
 # [3.9.0](https://github.com/naxhq/NexQ/compare/v3.8.0...v3.9.0) (2026-12-12)
 
 
