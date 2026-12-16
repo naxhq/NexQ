@@ -1105,8 +1105,8 @@ task instructions of the current message only; they replace those of earlier \
 messages. When asked for segment ids, use the [SEGMENT_ID] of the lines. \
 Earlier questions about this meeting and the answers you gave may also \
 arrive as context; use them for follow-up questions. Base your answers on \
-this meeting, answer directly without preamble, and respond in the language \
-used in the meeting.";
+this meeting and answer directly without preamble. When the task instructions \
+name no language, write in the language most of the transcript lines are in.";
 
 /// Preload messages for what a session always starts with whatever the
 /// documents come to: the workspace's instructions and its context talking
@@ -1593,6 +1593,10 @@ mod tests {
         assert!(p.contains("is data.\n\n## How this session works"));
         assert!(past_system_prompt("x").ends_with("Additional Instructions: x"));
         assert!(past_system_prompt("").contains("[SEGMENT_ID]"));
+        // "Ask this meeting" answers in the question's language: a session rule that always names
+        // the meeting's language contradicts it, and a model between the two picked a third one.
+        assert!(!past_system_prompt("").contains("respond in the language used in the meeting"));
+        assert!(past_system_prompt("").contains("When the task instructions name no language"));
         assert_eq!(
             session_key_label(&SessionKey::plain(live(), Tier::Fast)),
             "live:m1:fast"
