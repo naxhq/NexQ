@@ -83,7 +83,7 @@
       "precise": "Précis 0,0",
       "creative": "Créatif 1,0"
     },
-    "cliUnused": "Non utilisé avec Claude CLI"
+    "cliUnused": "Non utilisé avec {{agent}} CLI"
   },
   "context": {
     "title": "Fenêtre de contexte",

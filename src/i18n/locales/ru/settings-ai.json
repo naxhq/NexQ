@@ -83,7 +83,7 @@
       "precise": "Точно 0,0",
       "creative": "Творчески 1,0"
     },
-    "cliUnused": "Не используется с Claude CLI"
+    "cliUnused": "Не используется с {{agent}} CLI"
   },
   "context": {
     "title": "Контекстное окно",

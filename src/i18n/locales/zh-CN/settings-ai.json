@@ -83,7 +83,7 @@
       "precise": "精确 0.0",
       "creative": "创意 1.0"
     },
-    "cliUnused": "Claude CLI 不使用此项"
+    "cliUnused": "{{agent}} CLI 不使用此项"
   },
   "context": {
     "title": "上下文窗口",
