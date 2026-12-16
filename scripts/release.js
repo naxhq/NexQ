@@ -10,6 +10,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 
 const dryRun = process.argv.includes("--dry-run");
+// `npm run release -- --patch`: the owner wants a patch release although the commits would make it a bigger one.
+const forcePatch = process.argv.includes("--patch");
 
 if (dryRun) {
   console.log("=== DRY RUN MODE ===\n");
@@ -75,6 +77,15 @@ for (const line of lines) {
     bump = "minor";
     // don't break — a later commit could be BREAKING
   }
+}
+
+if (forcePatch && bump !== "patch") {
+  if (bump === "major") {
+    console.error("Release stopped: --patch can't be used with a breaking change.");
+    process.exit(1);
+  }
+  console.log(`  --patch: a patch release instead of ${bump}`);
+  bump = "patch";
 }
 
 // 3. Bump package.json version
