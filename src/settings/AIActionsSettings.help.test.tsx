@@ -80,12 +80,18 @@ describe("AI Actions settings: help on every control", () => {
     expectHelpOnEveryControl(container, {});
   });
 
-  it("with Claude CLI active (controls that do not apply are disabled)", () => {
-    useConfigStore.setState({ llmProvider: "claude_cli" });
+  it.each([
+    ["claude_cli", "Claude"],
+    ["antigravity_cli", "Antigravity"],
+    ["codex_cli", "Codex"],
+    ["opencode_cli", "OpenCode"],
+  ] as const)("with %s active, the controls that do not apply are disabled and name it", (provider, name) => {
+    useConfigStore.setState({ llmProvider: provider });
     const { container } = render(<AIActionsSettings />);
     fireEvent.click(screen.getByRole("button", { name: "Show settings for Mine" }));
     expectHelpOnEveryControl(container, {});
-    expect(screen.getAllByText("Not used with Claude CLI").length).toBeGreaterThan(0);
+    // Temperature and transcript window on the page, web search in the open action.
+    expect(screen.getAllByText(/^Not used with/).map((el) => el.textContent)).toEqual(Array(3).fill(`Not used with ${name} CLI`));
   });
 
   it("has no axe violations", async () => {

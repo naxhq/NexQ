@@ -83,7 +83,7 @@
       "precise": "正確 0.0",
       "creative": "創造的 1.0"
     },
-    "cliUnused": "Claude CLIでは使用されません"
+    "cliUnused": "{{agent}} CLIでは使用されません"
   },
   "context": {
     "title": "コンテキストウィンドウ",

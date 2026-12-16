@@ -3,7 +3,7 @@ import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
 import type { ActionConfig, InstructionPresets } from "../lib/types";
 import { ChevronDown, ChevronRight, RotateCcw, Trash2, Plus } from "lucide-react";
-import { isCliAgent } from "../lib/cliAgents";
+import { cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { useT } from "../i18n";
 import { actionDisplayName } from "../lib/actionNames";
 import { Button, IconButton, Segmented, Select, SettingRow, Switch, Tooltip } from "../ui";
@@ -49,7 +49,8 @@ export function AIActionsSettings() {
   const setCustomInstructions = useAIActionsStore((s) => s.setCustomInstructions);
   // CLI agent sessions get the transcript as deltas and run without
   // temperature or tools, so those controls don't apply.
-  const cliActive = useConfigStore((s) => isCliAgent(s.llmProvider));
+  const agentName = useConfigStore((s) => (isCliAgent(s.llmProvider) ? cliAgentName(s.llmProvider) : null));
+  const cliActive = agentName !== null;
 
   const [expandedActions, setExpandedActions] = useState<Record<string, boolean>>({});
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
@@ -123,7 +124,7 @@ export function AIActionsSettings() {
   }, [configs.instructionPresets, t]);
 
   const globalWindowMin = secsToMin(configs.globalDefaults.transcriptWindowSeconds);
-  const unusedWithCli = t("behavior.cliUnused");
+  const unusedWithCli = agentName ? t("behavior.cliUnused", { agent: agentName }) : undefined;
 
   const presetOptions = (group: "tone" | "format" | "length", values: readonly string[]) =>
     values.map((v) => ({ value: v, label: t(`style.${group}.options.${v}`) }));
@@ -257,7 +258,7 @@ export function AIActionsSettings() {
               label={t("behavior.temperature.label")}
               help={{ body: t("behavior.temperature.help"), defaultValue: "0.3" }}
               disabled={cliActive}
-              disabledReason={cliActive ? unusedWithCli : undefined}
+              disabledReason={unusedWithCli}
               layout="stacked"
             >
               {({ controlId }) => (
@@ -292,7 +293,7 @@ export function AIActionsSettings() {
               label={t("context.transcriptWindow.label")}
               help={{ body: t("context.transcriptWindow.help"), defaultValue: t("context.transcriptWindow.value", { n: 5 }) }}
               disabled={cliActive}
-              disabledReason={cliActive ? unusedWithCli : undefined}
+              disabledReason={unusedWithCli}
               layout="stacked"
             >
               {({ controlId }) => (
@@ -353,7 +354,7 @@ export function AIActionsSettings() {
                 onResetPrompt={() => resetActionPrompt(action.mode)}
                 onContextToggle={(k, v) => updateActionConfig(action.mode, { [k]: v })}
                 onOverrideChange={(k, v) => updateActionConfig(action.mode, { [k]: v })}
-                cliActive={cliActive}
+                unusedWithCli={unusedWithCli}
               />
             ))}
           </div>
@@ -379,7 +380,7 @@ export function AIActionsSettings() {
                   onResetPrompt={undefined}
                   onContextToggle={(k, v) => updateActionConfig(action.mode, { [k]: v })}
                   onOverrideChange={(k, v) => updateActionConfig(action.mode, { [k]: v })}
-                  cliActive={cliActive}
+                  unusedWithCli={unusedWithCli}
                   onDelete={() => removeCustomAction(action.mode)}
                 />
               ))}
@@ -473,8 +474,8 @@ interface ActionCardProps {
   onResetPrompt: (() => void) | undefined;
   onContextToggle: (key: string, value: boolean) => void;
   onOverrideChange: (key: string, value: number | null) => void;
-  /** Claude CLI is active: web search, transcript window and temperature don't apply. */
-  cliActive: boolean;
+  /** Set while a CLI agent is active: why web search, transcript window and temperature don't apply. */
+  unusedWithCli: string | undefined;
   onDelete?: () => void;
 }
 
@@ -490,11 +491,11 @@ function ActionCard({
   onResetPrompt,
   onContextToggle,
   onOverrideChange,
-  cliActive,
+  unusedWithCli,
   onDelete,
 }: ActionCardProps) {
   const t = useT("settings-ai");
-  const unusedWithCli = t("behavior.cliUnused");
+  const cliActive = unusedWithCli !== undefined;
   const actionName = actionDisplayName(action, t);
   const Chevron = isExpanded ? ChevronDown : ChevronRight;
   const OverrideChevron = isOverrideExpanded ? ChevronDown : ChevronRight;
@@ -618,7 +619,7 @@ function ActionCard({
                 label={t("actions.override.window.label")}
                 help={{ body: t("actions.override.window.help"), defaultValue: t("actions.override.default") }}
                 disabled={cliActive}
-                disabledReason={cliActive ? unusedWithCli : undefined}
+                disabledReason={unusedWithCli}
                 layout="stacked"
               >
                 {({ controlId }) => (
@@ -681,7 +682,7 @@ function ActionCard({
                 label={t("actions.override.temperature.label")}
                 help={{ body: t("actions.override.temperature.help"), defaultValue: t("actions.override.default") }}
                 disabled={cliActive}
-                disabledReason={cliActive ? unusedWithCli : undefined}
+                disabledReason={unusedWithCli}
                 layout="stacked"
               >
                 {({ controlId }) => (

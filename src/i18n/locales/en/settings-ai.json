@@ -83,7 +83,7 @@
       "precise": "Precise 0.0",
       "creative": "Creative 1.0"
     },
-    "cliUnused": "Not used with Claude CLI"
+    "cliUnused": "Not used with {{agent}} CLI"
   },
   "context": {
     "title": "Context Window",
