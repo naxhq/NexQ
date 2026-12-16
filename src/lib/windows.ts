@@ -5,6 +5,18 @@
  * drifting away from the actual native windows.
  */
 import { logToFile } from "./logger";
+import { isMacPlatform } from "./shortcutLabel";
+
+/**
+ * macOS: say that the meeting window is about to show, or goes away. It can only
+ * float over a full-screen call while NexQ has no Dock icon, so the backend
+ * takes the icon away before the window shows and puts it back after.
+ */
+export async function noteMeetingWindow(shown: boolean): Promise<void> {
+  if (!isMacPlatform()) return;
+  const { setMeetingWindowShown } = await import("./ipc");
+  await setMeetingWindowShown(shown).catch(() => {});
+}
 
 /** Show the launcher window and hide the overlay (whichever window asks). */
 export async function showLauncherWindow(): Promise<void> {
@@ -12,6 +24,7 @@ export async function showLauncherWindow(): Promise<void> {
   const launcher = await WebviewWindow.getByLabel("launcher");
   const overlay = await WebviewWindow.getByLabel("overlay");
 
+  await noteMeetingWindow(false);
   if (launcher) {
     await launcher.show().catch(() => {});
     await launcher.unminimize().catch(() => {});
@@ -44,6 +57,7 @@ export async function showOverlayWindow(): Promise<void> {
     await launcher?.hide().catch(() => {});
   }
   if (overlay) {
+    await noteMeetingWindow(true);
     await overlay.show().catch(() => {});
     await overlay.unminimize().catch(() => {});
     await overlay.setFocus().catch(() => {});

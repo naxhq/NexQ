@@ -402,26 +402,11 @@ fn track_visibility<R: Runtime>(_window: &Window<R>) {}
 #[cfg(target_os = "macos")]
 fn sync_macos(app: &AppHandle) {
     let on = stealth_enabled();
-    if let Err(e) = app.set_dock_visibility(!on) {
-        log::warn!("Stealth mode: couldn't change the Dock icon: {e}");
-    }
+    crate::dock_icon::sync(app);
     if let Some(overlay) = app.get_webview_window("overlay") {
         if let Err(e) = overlay.set_resizable(!on) {
             log::warn!("Stealth mode: couldn't change overlay resizing: {e}");
         }
-    }
-    // tao skips a Dock hide that comes within 1 s of a Dock show (it works
-    // around a macOS bug that leaves duplicate Dock icons), so turning
-    // stealth off and quickly on again would leave the icon up. Hide it again
-    // once that second has passed.
-    if on {
-        let app = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(1100));
-            if stealth_enabled() {
-                let _ = app.set_dock_visibility(false);
-            }
-        });
     }
 }
 
@@ -430,8 +415,9 @@ fn sync_macos(_app: &AppHandle) {}
 
 /// macOS: let the overlay float over full-screen apps. A meeting in full
 /// screen gets its own Space, which other apps' windows don't join by
-/// default, so the overlay vanished there. Not tied to stealth. Windows needs
-/// nothing: always-on-top already covers full-screen apps.
+/// default, so the overlay vanished there. Not tied to stealth. It only works
+/// while NexQ has no Dock icon (`dock_icon`). Windows needs nothing:
+/// always-on-top already covers full-screen apps.
 #[cfg(target_os = "macos")]
 pub fn float_over_full_screen<R: Runtime>(window: &Window<R>) {
     let target = window.clone();

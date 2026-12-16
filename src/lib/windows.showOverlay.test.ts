@@ -8,8 +8,12 @@ const overlay = {
   show: vi.fn(async () => { calls.push("overlay.show"); }),
   unminimize: vi.fn(async () => { calls.push("overlay.unminimize"); }),
   setFocus: vi.fn(async () => { calls.push("overlay.setFocus"); }),
+  hide: vi.fn(async () => { calls.push("overlay.hide"); }),
 };
 const launcher = {
+  show: vi.fn(async () => { calls.push("launcher.show"); }),
+  unminimize: vi.fn(async () => {}),
+  setFocus: vi.fn(async () => {}),
   hide: vi.fn(async () => { calls.push("launcher.hide"); }),
 };
 
@@ -24,6 +28,12 @@ vi.mock("../stores/configStore", () => ({
   useConfigStore: { getState: () => ({ stealthMode: getStealth() }) },
 }));
 
+const isMac = vi.fn(() => false);
+vi.mock("./shortcutLabel", () => ({ isMacPlatform: () => isMac() }));
+vi.mock("./ipc", () => ({
+  setMeetingWindowShown: async (shown: boolean) => { calls.push(`shown:${shown}`); },
+}));
+
 vi.mock("./logger", () => ({ logToFile: () => {} }));
 
 beforeEach(() => {
@@ -33,6 +43,7 @@ beforeEach(() => {
   overlay.setFocus.mockClear();
   launcher.hide.mockClear();
   getStealth.mockReturnValue(false);
+  isMac.mockReturnValue(false);
 });
 
 afterEach(() => {
@@ -65,5 +76,29 @@ describe("showOverlayWindow", () => {
     const { showOverlayWindow } = await import("./windows");
     await showOverlayWindow();
     expect(launcher.hide).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the Dock icon on macOS (#297)", () => {
+  it("goes before the meeting window shows, so the window can float over a full-screen call", async () => {
+    isMac.mockReturnValue(true);
+    const { showOverlayWindow } = await import("./windows");
+    await showOverlayWindow();
+    expect(calls.indexOf("shown:true")).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf("shown:true")).toBeLessThan(calls.indexOf("overlay.show"));
+  });
+
+  it("comes back with the dashboard", async () => {
+    isMac.mockReturnValue(true);
+    const { showLauncherWindow } = await import("./windows");
+    await showLauncherWindow();
+    expect(calls).toEqual(["shown:false", "launcher.show", "overlay.hide"]);
+  });
+
+  it("is not touched on other systems", async () => {
+    const { showLauncherWindow, showOverlayWindow } = await import("./windows");
+    await showOverlayWindow();
+    await showLauncherWindow();
+    expect(calls.filter((c) => c.startsWith("shown:"))).toEqual([]);
   });
 });

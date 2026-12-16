@@ -17,6 +17,7 @@ pub mod context;
 pub mod credentials;
 pub mod db;
 pub mod diarize;
+mod dock_icon;
 pub mod import;
 pub mod intelligence;
 pub mod jobs;
@@ -136,6 +137,7 @@ use commands::workspace_commands;
 
 /// Show the launcher window and hide the overlay window.
 pub(crate) fn show_launcher(app: &tauri::AppHandle) {
+    dock_icon::meeting_window_shown(app, false);
     if let Some(launcher) = app.get_webview_window("launcher") {
         let _ = launcher.show();
         let _ = launcher.unminimize();
@@ -148,6 +150,7 @@ pub(crate) fn show_launcher(app: &tauri::AppHandle) {
 
 /// Show the overlay window and hide the launcher window.
 fn show_overlay(app: &tauri::AppHandle) {
+    dock_icon::meeting_window_shown(app, true);
     if let Some(overlay) = app.get_webview_window("overlay") {
         let _ = overlay.show();
         let _ = overlay.set_focus();
@@ -168,6 +171,7 @@ fn show_for_second_launch(app: &tauri::AppHandle) {
         show_launcher(app);
         return;
     }
+    dock_icon::meeting_window_shown(app, true);
     if let Some(overlay) = app.get_webview_window("overlay") {
         let _ = overlay.show();
         let _ = overlay.unminimize();
@@ -177,6 +181,7 @@ fn show_for_second_launch(app: &tauri::AppHandle) {
 
 /// Hide all windows (minimize to tray).
 fn hide_all(app: &tauri::AppHandle) {
+    dock_icon::meeting_window_shown(app, false);
     if let Some(launcher) = app.get_webview_window("launcher") {
         let _ = launcher.hide();
     }
@@ -1017,6 +1022,7 @@ pub fn run() {
             global_shortcut_commands::hold_global_shortcut,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
+            keep_on_top_commands::set_meeting_window_shown,
             log_commands::get_log_info,
             log_commands::set_verbose_logging,
             log_commands::open_log_folder,

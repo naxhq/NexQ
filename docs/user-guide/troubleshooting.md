@@ -303,6 +303,7 @@ The panel says why when it is unavailable: an in-person meeting, a muted microph
 
 - The overlay is configured as always-on-top by default. If it is not staying on top, some full-screen applications may override this behavior
 - Try running your meeting application in windowed mode instead of full-screen
+- On macOS, check that **Keep NexQ on top** is on: the meeting window then floats over full-screen apps too, and NexQ has no Dock icon while it shows
 - Check that no other always-on-top application is competing for the topmost position
 
 **On Linux with Wayland** (the default on GNOME and KDE Plasma), apps can't keep themselves on top: Wayland has no way for an app to ask for it, so the overlay goes behind the window you click. On X11 it stays on top. Your desktop can keep it there instead:
