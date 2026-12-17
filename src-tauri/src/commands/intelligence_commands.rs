@@ -1212,7 +1212,10 @@ pub async fn generate_assist(
         // Presets alone: in a Claude session the custom text is in the session prompt.
         let presets = compose_instructions(&all_configs.instruction_presets, "");
 
-        let question = engine.last_detected_question().cloned();
+        // The live meeting's question belongs to a live answer only.
+        let question = live_question_allowed(&mode, past_meeting_id.as_deref())
+            .then(|| engine.last_detected_question().cloned())
+            .flatten();
         let cancel = guard.cancel_token();
 
         (guard, question, cancel, (action_cfg, global_defaults), composed, presets)
@@ -1223,31 +1226,8 @@ pub async fn generate_assist(
     // Compute include_question early for effective_question logic
     let include_question = action_cfg.as_ref().map(|c| c.include_detected_question).unwrap_or(true);
 
-    // Construct effective question for the Detected Question prompt section.
-    // custom_question (user-typed or user-clicked) is ALWAYS used if provided — it's explicit input.
-    // Auto-detected questions are only used when include_detected_question is true.
-    // Picked transcript lines are the explicit target: no detected question next to them.
-    let effective_question = if has_selection {
-        None
-    } else if let Some(ref cq) = custom_question {
-        // User explicitly provided a question (Ask mode typed text, or clicked a specific question)
-        Some(crate::intelligence::question_detector::DetectedQuestion {
-            text: cq.clone(),
-            confidence: 1.0,
-            timestamp_ms: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as u64,
-            source: "user-selected".to_string(),
-            speaker_tag: None,
-        })
-    } else if include_question {
-        // No custom question — use auto-detected question if the action's toggle allows it
-        last_question
-    } else {
-        // Action has include_detected_question=false and no custom question
-        None
-    };
+    // The question for the Detected Question prompt section (see `effective_question`).
+    let effective_question = effective_question(has_selection, custom_question.as_deref(), include_question, last_question);
 
     // Resolve per-action settings
     // Read default top-K from RagConfig (Context Strategy) — single source of truth
@@ -1438,10 +1418,12 @@ pub async fn generate_assist(
         }
     };
 
-    // Prepend speaker context from active scenario (if set) before transcript
+    // Prepend the live meeting's speaker context (if set) before the transcript: never a past meeting's.
     if let Ok(scenario) = state.active_scenario.read() {
-        if !scenario.speaker_context.is_empty() && !transcript_text.is_empty() {
-            transcript_text = format!("{}\n\n{}", scenario.speaker_context, transcript_text);
+        if let Some(context) = live_speaker_context(past_meeting_id.as_deref(), &scenario.speaker_context) {
+            if !transcript_text.is_empty() {
+                transcript_text = format!("{}\n\n{}", context, transcript_text);
+            }
         }
     }
 
@@ -1834,6 +1816,48 @@ pub async fn get_action_configs(
         .map_err(UserError::internal)
 }
 
+/// Whether the live meeting's last detected question may go into a request. It belongs to a live answer:
+/// never to a request about a past meeting (it is another meeting's), nor to an action that works on a whole
+/// meeting (a summary, the extractions, a question about it), which has the whole transcript to go by.
+fn live_question_allowed(mode: &str, past_meeting_id: Option<&str>) -> bool {
+    past_meeting_id.filter(|id| !id.is_empty()).is_none()
+        && crate::intelligence::prompt_templates::whole_meeting_prompt(mode).is_none()
+}
+
+/// The live meeting's speaker context, for a live request only: a past meeting's transcript has its own speakers.
+fn live_speaker_context<'a>(past_meeting_id: Option<&str>, context: &'a str) -> Option<&'a str> {
+    (past_meeting_id.filter(|id| !id.is_empty()).is_none() && !context.is_empty()).then_some(context)
+}
+
+/// The question a request is about. What the user typed or clicked is always used (it is explicit); picked
+/// transcript lines are the target on their own; the auto-detected one (already limited to live requests, see
+/// `live_question_allowed`) only when the action's toggle allows it.
+fn effective_question(
+    has_selection: bool,
+    custom_question: Option<&str>,
+    include_question: bool,
+    last_question: Option<crate::intelligence::question_detector::DetectedQuestion>,
+) -> Option<crate::intelligence::question_detector::DetectedQuestion> {
+    if has_selection {
+        None
+    } else if let Some(cq) = custom_question {
+        Some(crate::intelligence::question_detector::DetectedQuestion {
+            text: cq.to_string(),
+            confidence: 1.0,
+            timestamp_ms: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as u64,
+            source: "user-selected".to_string(),
+            speaker_tag: None,
+        })
+    } else if include_question {
+        last_question
+    } else {
+        None
+    }
+}
+
 /// The base system prompt of a stateless request: the action's own, else the template of a
 /// whole-meeting action, else the live scenario's, else the mode's template. The scenario outlives
 /// its meeting, so without the second step a summary made after one got the scenario's prompt,
@@ -1908,6 +1932,57 @@ mod tests {
         assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "SCENARIO"), "MINE");
         assert_eq!(base_system_prompt("Assist", None, "SCENARIO"), "SCENARIO");
         assert_eq!(base_system_prompt("Assist", None, ""), p::ASSIST_PROMPT);
+    }
+
+    fn live_question() -> crate::intelligence::question_detector::DetectedQuestion {
+        crate::intelligence::question_detector::DetectedQuestion {
+            text: "What is the budget?".into(),
+            confidence: 0.9,
+            timestamp_ms: 1,
+            source: "Them".into(),
+            speaker_tag: None,
+        }
+    }
+
+    /// A summary of a past meeting was asked with the question of the meeting running now.
+    #[test]
+    fn the_live_question_never_reaches_a_past_meeting_or_a_whole_meeting_action() {
+        // a live answer may use it
+        for mode in ["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "AskQuestion", "custom_1"] {
+            assert!(live_question_allowed(mode, None), "{mode}");
+            assert!(live_question_allowed(mode, Some("")), "{mode}");
+        }
+        // a past meeting never
+        for mode in ["Assist", "AskQuestion", "MeetingSummary", "MeetingAsk"] {
+            assert!(!live_question_allowed(mode, Some("m1")), "{mode}");
+        }
+        // a whole-meeting action never, live or not
+        for mode in ["MeetingSummary", "ActionItemsExtraction", "BookmarkSuggestions", "MeetingAsk"] {
+            assert!(!live_question_allowed(mode, None), "{mode}");
+        }
+    }
+
+    /// Both routes and the retrieval read the question from here.
+    #[test]
+    fn an_answer_to_a_summary_of_a_past_meeting_has_no_detected_question() {
+        let gate = |mode: &str, past: Option<&str>| live_question_allowed(mode, past).then(live_question);
+        assert!(effective_question(false, None, true, gate("MeetingSummary", Some("m1"))).is_none());
+        assert!(effective_question(false, None, true, gate("MeetingSummary", None)).is_none());
+        // a live answer keeps it, unless the action's toggle or picked lines say otherwise
+        assert_eq!(effective_question(false, None, true, gate("Assist", None)).map(|q| q.text), Some("What is the budget?".into()));
+        assert!(effective_question(false, None, false, gate("Assist", None)).is_none());
+        assert!(effective_question(true, None, true, gate("Assist", None)).is_none());
+        // what the person typed is always used, in a chat about a past meeting too
+        let typed = effective_question(false, Some("who owns it?"), false, gate("MeetingAsk", Some("m1"))).unwrap();
+        assert_eq!((typed.text.as_str(), typed.source.as_str()), ("who owns it?", "user-selected"));
+    }
+
+    #[test]
+    fn the_live_speaker_context_is_only_for_a_live_request() {
+        assert_eq!(live_speaker_context(None, "Speakers: Ann"), Some("Speakers: Ann"));
+        assert_eq!(live_speaker_context(Some(""), "Speakers: Ann"), Some("Speakers: Ann"));
+        assert_eq!(live_speaker_context(Some("m1"), "Speakers: Ann"), None);
+        assert_eq!(live_speaker_context(None, ""), None);
     }
 
     #[test]
