@@ -17,7 +17,26 @@ import { skipYouStt } from "../lib/audioMode";
 import { isAutoDetectRefusal, joinSentences, localizedRefusalSentences } from "../lib/captureWarnings";
 import { captureKey, languageOnlyChange, overrideKey, type AppliedAudioConfig } from "../lib/audioConfigKeys";
 import { useCaptureSyncStore } from "../stores/captureSyncStore";
+import { freezeJoins } from "../lib/lineSpeaker";
+import { onSTTConnectionStatus } from "../lib/events";
+import { chooseSpeakerMethod } from "../lib/speakerMethod";
+import type { MeetingAudioConfig } from "../lib/types";
 import { getLiveAudioConfig, useLiveAudioConfig } from "../stores/liveAudioConfig";
+
+/**
+ * How voices are told apart on the Them / Room side with this setup (the engine's own way, this PC's voice model,
+ * or not at all). When it changes during a meeting the speaker numbers start again.
+ */
+function themSpeakerMethodKind(cfg: MeetingAudioConfig): string {
+  const config = useConfigStore.getState();
+  return chooseSpeakerMethod({
+    enabled: config.speakers.enabled,
+    localOnly: config.speakers.localOnly,
+    provider: cfg.them.stt_provider,
+    deepgramModel: config.deepgramConfig.model,
+    modelReady: config.speakerModelReady,
+  }).kind;
+}
 
 export function useAudioConfigSync() {
   const isRecording = useMeetingStore((s) => s.isRecording);
@@ -31,6 +50,8 @@ export function useAudioConfigSync() {
   // The config and shared language behind appliedConfigRef, to tell a one-side language change
   // (restarts only that side's speech-to-text) from anything else (restarts the capture).
   const appliedSnapshotRef = useRef<AppliedAudioConfig | null>(null);
+  // How the running capture tells voices apart on the Them side. undefined: not known (a swap failed halfway).
+  const appliedSpeakerKindRef = useRef<string | null | undefined>(null);
   // What we've already scheduled a restart for — prevents duplicate debounces
   const pendingConfigRef = useRef<string | null>(null);
   // Guard against concurrent restart attempts
@@ -54,6 +75,7 @@ export function useAudioConfigSync() {
     if (appliedConfigRef.current === null) {
       appliedConfigRef.current = configKey;
       appliedSnapshotRef.current = { cfg: meetingAudioConfig, shared: sttLanguage };
+      appliedSpeakerKindRef.current = themSpeakerMethodKind(meetingAudioConfig);
       pendingConfigRef.current = configKey;
       settle(meetingAudioConfig, sttLanguage);
       return;
@@ -147,6 +169,13 @@ export function useAudioConfigSync() {
         appliedConfigRef.current = latestKey;
         appliedSnapshotRef.current = { cfg: latestConfig, shared: latestShared };
         pendingConfigRef.current = latestKey;
+        // The speaker numbers of the Them side start again when it is told apart another way (or in a way nobody knows,
+        // after a failed swap), and with every new connection of an engine that does it itself. This PC's own voices go
+        // on. What was joined must not catch the new "Speaker 2": both windows freeze their joins.
+        const speakerKind = themSpeakerMethodKind(latestConfig);
+        const themRestarted = !(swapped && side === "you");
+        if (appliedSpeakerKindRef.current !== speakerKind || (speakerKind === "provider" && themRestarted)) freezeJoins();
+        appliedSpeakerKindRef.current = speakerKind;
         log("info", "config", swapped
           ? `Language change complete — ${side} STT restarted`
           : "Hot-swap complete — new STT pipeline active");
@@ -161,6 +190,7 @@ export function useAudioConfigSync() {
         if (!refused) {
           appliedConfigRef.current = undefined;
           appliedSnapshotRef.current = null;
+          appliedSpeakerKindRef.current = undefined;
         }
         pendingConfigRef.current = null;
         const warning = refused
@@ -184,11 +214,33 @@ export function useAudioConfigSync() {
     }, 300);
   }, [isRecording, meetingAudioConfig, sttLanguage, retryTick]);
 
+  // An engine that tells voices apart itself also starts its numbers again when it reconnects on its own (the network
+  // dropped): the first lines of the new connection must not be caught by a join made on the old one.
+  useEffect(() => {
+    if (!isRecording) return;
+    let lost = false;
+    let stopped = false;
+    const listening = onSTTConnectionStatus((event) => {
+      if (stopped || event.party === "You") return;
+      if (event.status === "reconnecting") lost = true;
+      else if (event.status === "connected" && lost) {
+        lost = false;
+        if (appliedSpeakerKindRef.current === "provider") freezeJoins();
+      }
+    });
+    listening.catch(() => {});
+    return () => {
+      stopped = true;
+      listening.then((stop) => stop()).catch(() => {});
+    };
+  }, [isRecording]);
+
   // Reset when meeting ends
   useEffect(() => {
     if (!isRecording) {
       appliedConfigRef.current = null;
       appliedSnapshotRef.current = null;
+      appliedSpeakerKindRef.current = null;
       pendingConfigRef.current = null;
       useCaptureSyncStore.getState().setSettledOverrideKey(null);
       restartingRef.current = false;

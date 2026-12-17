@@ -52,7 +52,7 @@
     "help": {
       "bookmark": "标记这一行，方便你稍后在“书签”中再次找到它。按 B 可为最新的一行添加书签。",
       "removeBookmark": "取消这一行的书签。",
-      "changeSpeaker": "只为这一行选择另一个人。"
+      "changeSpeaker": "为这一行或此人的所有行选择另一个人。"
     },
     "changeSpeaker": "更换说话人"
   },
@@ -483,7 +483,8 @@
     "nameThis": "为这位说话人命名",
     "placeholder": "例如：张教授",
     "save": "保存",
-    "actuallyThis": "其实这是…"
+    "actuallyThis": "其实这是…",
+    "actuallyHelp": "把{{name}}的所有行移动到{{target}}，包括{{name}}之后说的话。可以从其中任何一行撤销。"
   },
   "liveNames": {
     "maybe": "{{name}}？",
@@ -517,15 +518,27 @@
   },
   "lineSpeaker": {
     "title": "更换说话人",
-    "onlyThisLineIs": "仅这一行是：",
-    "pickHelp": "只把这一行改为{{name}}。其他行保持不变。",
+    "onlyThisLineIs": "移动到：",
+    "pickHelp": "为这一行选择{{name}}。接下来你可以选择：只改这一行，或改这个人的所有行。",
+    "pickHelpNow": "只把这一行改为{{name}}。其他行保持不变。",
+    "moveTo": "移动到{{name}}：",
+    "moveOnlyHelp": "只把这一行移动到{{target}}。其他行保持不变。",
+    "moveAll": "{{name}}的所有行",
+    "moveAllHelp": "把{{name}}的所有行移动到{{target}}，包括{{name}}之后说的话。可以撤销。",
+    "moveAllNote": "包括{{name}}之后说的话。可以撤销。",
+    "back": "返回",
+    "backHelp": "回到人员列表。",
     "nameLabel": "姓名",
     "renameAll": "在所有行重命名",
     "renameAllHelp": "在本次会议的所有行中重命名{{name}}。",
+    "renameAllJoinHelp": "{{target}}已在本次会议中。不会产生两个同名的人，而是把{{name}}的所有行（包括之后的行）移到{{target}}。可以撤销。",
     "onlyThisLine": "仅这一行",
     "onlyThisLineHelp": "把这一行改为框中的名字。其他行保持不变。",
     "everywhereNote": "“在所有行重命名”会更改{{name}}的所有行。",
+    "joinNote": "{{target}}已在本次会议中。{{name}}的所有行都会移到{{target}}。",
     "undo": "撤销（改回{{name}}）",
-    "undoHelp": "把检测到的说话人放回这一行。"
+    "undoHelp": "把检测到的说话人放回这一行。",
+    "undoAll": "撤销所有行（改回{{name}}）",
+    "undoAllHelp": "撤销这次移动：这些行改回{{name}}，之后说的话也一样。"
   }
 }

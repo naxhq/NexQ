@@ -18,6 +18,7 @@ use std::time::Duration;
 use super::cluster::OnlineConfig;
 use super::embedder::SpeakerEmbedder;
 use super::fusion::{deepgram_index, tag_for_cluster, Fusion};
+use super::joins::{self, Joins};
 use super::live_names::{LiveEvent, LiveNames, LiveOutcome, LivePerson};
 use super::pipeline::{Diarizer, LabelledUtterance};
 use super::timeline::{Entry, Timeline};
@@ -147,6 +148,8 @@ pub struct LiveDiarizer {
     other_speech: Arc<Mutex<Vec<(u64, u64)>>>,
     /// Lines (by id) the user gave to someone during the meeting: nothing moves them afterwards.
     by_hand: Mutex<HashSet<String>>,
+    /// Speakers the user said are another one (`S2` -> `S1`): the pass after the meeting must not undo it.
+    joins: Mutex<Joins>,
     /// The engine changed during the meeting from or to one that names speakers itself: this worker heard only a part,
     /// and the numbers before and after do not mean the same people.
     after_switch: bool,
@@ -183,7 +186,7 @@ impl LiveDiarizer {
             log::warn!("Speaker detection could not start its thread: {error}");
             state.store(FAILED, Ordering::SeqCst);
         }
-        Self { tx, timeline, state, dropped, history, embed_only: false, names, other_speech: Arc::new(Mutex::new(Vec::new())), by_hand: Mutex::default(), after_switch: false }
+        Self { tx, timeline, state, dropped, history, embed_only: false, names, other_speech: Arc::new(Mutex::new(Vec::new())), by_hand: Mutex::default(), joins: Mutex::default(), after_switch: false }
     }
 
     /// The matcher that names people during the meeting, when speaker memory is on.
@@ -213,6 +216,16 @@ impl LiveDiarizer {
     /// The lines noted by [`set_lines_by_hand`](Self::set_lines_by_hand).
     pub fn lines_by_hand(&self) -> HashSet<String> {
         self.by_hand.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The user said all lines of speaker `from` are `into` (a tag: `S1`, `X1`), or took that back (`None`).
+    pub fn set_speaker_joined(&self, from: &str, into: Option<&str>) {
+        joins::set(&mut self.joins.lock().unwrap_or_else(|e| e.into_inner()), from, into);
+    }
+
+    /// The joins noted by [`set_speaker_joined`](Self::set_speaker_joined).
+    pub fn joins(&self) -> Joins {
+        self.joins.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Marks the worker as started by a change of engine during the meeting (see the field).
@@ -500,7 +513,7 @@ pub(crate) fn lagging_labeler_for_test(settled_ms: u64, local_engine: bool) -> L
         embed_only: false,
         names: None,
         other_speech: Arc::new(Mutex::new(Vec::new())),
-        by_hand: Mutex::default(), after_switch: false,
+        by_hand: Mutex::default(), joins: Mutex::default(), after_switch: false,
     };
     LineLabeler::new(Arc::new(diarizer), false).for_local_engine(local_engine)
 }
@@ -585,7 +598,7 @@ mod tests {
             timeline.push(Entry { start_ms, end_ms, speaker });
         }
         timeline.set_settled(u64::MAX);
-        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())), embed_only, names: None, other_speech: Arc::new(Mutex::new(Vec::new())), by_hand: Mutex::default(), after_switch: false };
+        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())), embed_only, names: None, other_speech: Arc::new(Mutex::new(Vec::new())), by_hand: Mutex::default(), joins: Mutex::default(), after_switch: false };
         LineLabeler::new(Arc::new(diarizer), false)
     }
 

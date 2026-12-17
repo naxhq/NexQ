@@ -1,5 +1,5 @@
 ---
-sourceHash: 3bbce43ccdee
+sourceHash: c621a5baf158
 sidebarLabel: Configuración del audio
 description: Cómo captura NexQ los dos lados de una llamada, cómo elegir micrófono y salida, distinguir hablantes, grabar y resolver problemas de audio.
 ---
@@ -176,7 +176,7 @@ Una configuración sin motor de voz guardado (una instalación nueva, o una anti
 El modelo de voz es CAM++ (Apache-2.0, entrenado con VoxCeleb) y cuesta aproximadamente el 4 % de un núcleo. Se ejecuta en tu PC: no sale ningún audio de él. No se puede usar con Web Speech ni con Windows Speech, que escuchan fuera de NexQ; la línea lo indica.
 
 - Cambia el nombre de un hablante en una línea de la transcripción. El nombre se mantiene durante toda la reunión.
-- Si una sola línea está bajo la persona equivocada, haz clic en su etiqueta de hablante (o haz clic derecho en la línea y elige **Cambiar hablante**) y luego en la persona correcta: solo se mueve esa línea, y se queda ahí cuando se le añaden más palabras. Escribe un nombre y pulsa **Solo esta línea** para dar la línea a la persona con ese nombre, o a una persona nueva; **Renombrar en todas** (o Enter) cambia el nombre de la persona en todas las líneas, y **Deshacer** vuelve a poner al hablante detectado. La reunión guardada y la IA usan la persona que elegiste. Las líneas de **Tú** y **Sala** no se pueden cambiar.
+- Si una línea está bajo la persona equivocada, haz clic en su etiqueta de hablante (o haz clic derecho en la línea y elige **Cambiar hablante**) y luego en la persona correcta. NexQ pregunta entonces qué mover: **Solo esta línea** o **Todas las líneas de Hablante 2**. Todas las líneas incluye lo que esa persona diga después, así que si cada línea de «Hablante 2» es en realidad de Alice, un solo paso las corrige todas. Si escribes el nombre de alguien que ya está en la reunión y pulsas **Renombrar en todas** (o Enter), también se mueven todas las líneas, en lugar de crear dos personas con el mismo nombre. Para mover solo una línea, también a una persona nueva, escribe el nombre y pulsa **Solo esta línea**. **Deshacer** vuelve a poner al hablante detectado en esa línea, y **Deshacer para todas las líneas** revierte todo el cambio. Si cambias el motor de voz o su idioma durante la reunión, o se corta la conexión con Deepgram, los números de hablante pueden empezar de nuevo: las líneas ya movidas se quedan donde están, pero las nuevas ya no se mueven. La reunión guardada y la IA usan la persona que elegiste. Las líneas de **Tú** y **Sala** no se pueden cambiar.
 - Cuando termina la reunión, NexQ examina la reunión entera una vez más y une los hablantes que al principio distinguió por error. Un hablante al que cambiaste el nombre nunca se une a otro.
 - Dos personas hablando a la vez, las respuestas muy cortas («sí», «claro») y las voces parecidas son los casos difíciles: espera una línea de vez en cuando bajo el hablante equivocado.
 - Tu propio micrófono («Tú») nunca se analiza en una reunión en línea. En una reunión presencial todos están en el micrófono de la sala, así que se analizan todas las voces, y el motor usado es el definido para «Otros» (mostrado como Sala).

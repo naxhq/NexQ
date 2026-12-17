@@ -10,7 +10,7 @@
 import { useMemo } from "react";
 import type { TFunction } from "i18next";
 import type { SpeakerIdentity } from "./types";
-import { effectiveSpeakerKey } from "./speakerLabels";
+import { effectiveSpeakerKey, joinedTargetKey } from "./speakerLabels";
 import { speakerDisplayName, FIXED_SPEAKER_NAMES } from "./displayNames";
 import { sameQuestion } from "./autoAnswer";
 import { useSpeakerStore } from "../stores/speakerStore";
@@ -59,8 +59,10 @@ function sideOf(key: string): "remote" | "room" | null {
 }
 
 /** The asker for `key` now, or null when the card should say nothing extra (see the rule above). */
-export function resolveAsker(key: string | null | undefined, speakers: Record<string, SpeakerIdentity>): Asker | null {
-  if (!key) return null;
+export function resolveAsker(asked: string | null | undefined, speakers: Record<string, SpeakerIdentity>): Asker | null {
+  if (!asked) return null;
+  // A question by someone whose lines were all moved to another person is that person's.
+  const key = joinedTargetKey(asked, speakers);
   const speaker = speakers[key];
   const name = speaker?.display_name.trim();
   if (!speaker || !name) return null;
@@ -68,7 +70,7 @@ export function resolveAsker(key: string | null | undefined, speakers: Record<st
   if (!isDefaultName(key, name)) return { key, name, named: true, color };
   const side = sideOf(key);
   if (!side) return null;
-  const people = Object.keys(speakers).filter((k) => sideOf(k) === side).length;
+  const people = Object.keys(speakers).filter((k) => sideOf(k) === side && !speakers[k].joined_into).length;
   return people >= 2 ? { key, name, named: false, color } : null;
 }
 

@@ -41,7 +41,12 @@ interface SpeakerState {
   /** "John?" rejected: it is not offered again for this voice. */
   rejectSuggestion: (speakerId: string) => void;
   dismissNaming: () => void;
-  mergeSpeaker: (fromId: string, intoId: string) => void;
+  /**
+   * All lines of `fromId` moved to `intoId` (or taken back, with `null`). A speaker joined away is hidden from
+   * the lists (`getAllSpeakers`, `getRemoteSpeakers`, the people a line can go to, the naming card, the count) and
+   * not saved with the meeting, but kept with its name and colour so Undo brings it back. Nothing else changes.
+   */
+  setJoined: (fromId: string, intoId: string | null) => void;
   /** Add words / talk time; `newSegment` (default true) also counts a segment. */
   updateStats: (speakerId: string, wordCount: number, durationMs: number, newSegment?: boolean) => void;
 
@@ -279,29 +284,16 @@ export const useSpeakerStore = create<SpeakerState>((set, get) => ({
     set({ pendingNaming: null });
   },
 
-  mergeSpeaker: (fromId, intoId) => {
+  setJoined: (fromId, intoId) => {
     set((s) => {
-      const source = s.speakers[fromId];
-      const target = s.speakers[intoId];
-      if (!source || !target) return s;
-
-      // Transfer stats from source into target
-      const mergedStats = {
-        segment_count: target.stats.segment_count + source.stats.segment_count,
-        word_count: target.stats.word_count + source.stats.word_count,
-        talk_time_ms: target.stats.talk_time_ms + source.stats.talk_time_ms,
-        last_spoke_ms: Math.max(target.stats.last_spoke_ms, source.stats.last_spoke_ms),
-      };
-
-      // Remove source, update target stats
-      const { [fromId]: _removed, ...remainingSpeakers } = s.speakers;
+      const existing = s.speakers[fromId];
+      if (!existing || fromId === intoId) return s;
+      if ((existing.joined_into ?? null) === intoId) return s;
+      const { joined_into: _was, ...rest } = existing;
       return {
-        speakers: {
-          ...remainingSpeakers,
-          [intoId]: { ...target, stats: mergedStats },
-        },
-        speakerOrder: s.speakerOrder.filter((id) => id !== fromId),
-        pendingNaming: s.pendingNaming === fromId ? null : s.pendingNaming,
+        speakers: { ...s.speakers, [fromId]: intoId ? { ...rest, joined_into: intoId } : rest },
+        // A card asking about a speaker that is joined away has nothing left to ask.
+        pendingNaming: intoId && s.pendingNaming === fromId ? null : s.pendingNaming,
       };
     });
   },
@@ -345,12 +337,12 @@ export const useSpeakerStore = create<SpeakerState>((set, get) => ({
   getAllSpeakers: () => {
     const { speakers, speakerOrder } = get();
     return speakerOrder
-      .filter((id) => id in speakers)
+      .filter((id) => id in speakers && !speakers[id].joined_into)
       .map((id) => speakers[id]);
   },
 
   getRemoteSpeakers: () => {
-    return Object.values(get().speakers).filter((s) => s.source === "remote_tag");
+    return Object.values(get().speakers).filter((s) => s.source === "remote_tag" && !s.joined_into);
   },
 
   reset: () => {

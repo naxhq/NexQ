@@ -54,7 +54,7 @@
     "help": {
       "bookmark": "Marque cette ligne pour que vous puissiez la retrouver dans Signets. Appuyez sur B pour marquer la dernière ligne.",
       "removeBookmark": "Retire le signet de cette ligne.",
-      "changeSpeaker": "Choisit une autre personne pour cette ligne seulement."
+      "changeSpeaker": "Choisit une autre personne pour cette ligne, ou pour toutes les lignes de cette personne."
     },
     "changeSpeaker": "Changer d'intervenant"
   },
@@ -495,7 +495,8 @@
     "nameThis": "Nommer cet intervenant",
     "placeholder": "p. ex. Professeur Martin",
     "save": "Enregistrer",
-    "actuallyThis": "En fait, c'est…"
+    "actuallyThis": "En fait, c'est…",
+    "actuallyHelp": "Déplace toutes les lignes de {{name}} vers {{target}}, y compris ce que {{name}} dira plus tard. Vous pouvez annuler depuis n'importe laquelle de ces lignes."
   },
   "liveNames": {
     "maybe": "{{name}} ?",
@@ -531,15 +532,27 @@
   },
   "lineSpeaker": {
     "title": "Changer d'intervenant",
-    "onlyThisLineIs": "Cette ligne seulement est de :",
-    "pickHelp": "Donne uniquement cette ligne à {{name}}. Les autres lignes ne changent pas.",
+    "onlyThisLineIs": "Déplacer vers :",
+    "pickHelp": "Choisit {{name}} pour cette ligne. Ensuite, vous décidez : cette ligne seulement, ou toutes les lignes de cette personne.",
+    "pickHelpNow": "Donne uniquement cette ligne à {{name}}. Les autres lignes ne changent pas.",
+    "moveTo": "Déplacer vers {{name}} :",
+    "moveOnlyHelp": "Déplace uniquement cette ligne vers {{target}}. Les autres lignes ne changent pas.",
+    "moveAll": "Toutes les lignes de {{name}}",
+    "moveAllHelp": "Déplace chaque ligne de {{name}} vers {{target}}, y compris ce que {{name}} dira plus tard. Vous pouvez annuler.",
+    "moveAllNote": "Comprend ce que {{name}} dira plus tard. Vous pouvez annuler.",
+    "back": "Retour",
+    "backHelp": "Revient à la liste des personnes.",
     "nameLabel": "Nom",
     "renameAll": "Renommer partout",
     "renameAllHelp": "Renomme {{name}} sur toutes les lignes de cette réunion.",
+    "renameAllJoinHelp": "{{target}} est déjà dans cette réunion. Déplace chaque ligne de {{name}} vers {{target}}, y compris les suivantes, au lieu de créer deux personnes au même nom. Vous pouvez annuler.",
     "onlyThisLine": "Cette ligne seulement",
     "onlyThisLineHelp": "Donne cette ligne au nom saisi. Les autres lignes ne changent pas.",
     "everywhereNote": "Renommer partout change toutes les lignes de {{name}}.",
+    "joinNote": "{{target}} est déjà dans cette réunion. Toutes les lignes de {{name}} passent à {{target}}.",
     "undo": "Annuler (retour à {{name}})",
-    "undoHelp": "Remet sur cette ligne l'intervenant détecté."
+    "undoHelp": "Remet sur cette ligne l'intervenant détecté.",
+    "undoAll": "Annuler pour toutes les lignes (retour à {{name}})",
+    "undoAllHelp": "Annule le déplacement : les lignes retournent à {{name}}, ainsi que ce qui sera dit plus tard."
   }
 }

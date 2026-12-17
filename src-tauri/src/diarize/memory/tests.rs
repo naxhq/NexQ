@@ -1819,3 +1819,11 @@ fn forgetting_a_meeting_a_person_or_everyone_removes_the_review_records_too() {
     forget_everyone(&conn).unwrap();
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM meeting_speaker_voice"), 0);
 }
+
+#[test]
+fn a_merge_never_touches_what_was_decided_about_a_person_made_by_hand() {
+    // `them:X1` ends in the number of the first live speaker, which is merged into the third here.
+    let live = LiveOutcome { typed: vec!["them:X1".into(), "them:S1".into()].into_iter().collect(), ..Default::default() };
+    let typed: Vec<String> = remap_live(&live, &[(0, 2)], false).typed.into_iter().collect();
+    assert_eq!(typed, ["them:X1", "them:S3"]);
+}

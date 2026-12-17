@@ -1,5 +1,5 @@
 ---
-sourceHash: 3bbce43ccdee
+sourceHash: c621a5baf158
 sidebarLabel: Configuração de áudio
 description: Como o NexQ captura os dois lados de uma chamada, como escolher dispositivos, ouvir só um aplicativo, distinguir falantes e resolver problemas de áudio.
 ---
@@ -176,7 +176,7 @@ Uma configuração sem mecanismo de fala salvo (uma instalação nova, ou uma an
 O modelo de voz é o CAM++ (Apache-2.0, treinado com a VoxCeleb) e custa cerca de 4% de um núcleo. Ele roda no seu PC: nenhum áudio sai dele. Não pode ser usado com o Web Speech nem com o Windows Speech, que escutam fora do NexQ; a linha diz isso.
 
 - Renomeie um falante em uma linha da transcrição. O nome vale para a reunião inteira.
-- Se uma única linha está na pessoa errada, clique no rótulo do falante dela (ou clique com o botão direito na linha e escolha **Mudar o falante**) e depois na pessoa certa: só essa linha muda, e ela continua ali quando mais palavras entram nela. Digite um nome e clique em **Só esta linha** para dar a linha à pessoa com esse nome, ou a uma pessoa nova; **Renomear em todas** (ou Enter) renomeia a pessoa em todas as linhas, e **Desfazer** põe de volta o falante detectado. A reunião salva e a IA usam a pessoa que você escolheu. As linhas de **Você** e **Sala** não podem ser alteradas.
+- Se uma linha está na pessoa errada, clique no rótulo do falante dela (ou clique com o botão direito na linha e escolha **Mudar o falante**) e depois na pessoa certa. O NexQ então pergunta o que mover: **Só esta linha** ou **Todas as linhas de Falante 2**. Todas as linhas inclui o que essa pessoa disser depois, então, se cada linha de "Falante 2" é na verdade da Alice, um único passo corrige todas. Se você digitar o nome de alguém que já está na reunião e clicar em **Renomear em todas** (ou pressionar Enter), todas as linhas também são movidas, em vez de criar duas pessoas com o mesmo nome. Para mover só uma linha, inclusive para uma pessoa nova, digite o nome e clique em **Só esta linha**. **Desfazer** põe de volta o falante detectado nessa linha, e **Desfazer para todas as linhas** desfaz a mudança inteira. Se você trocar o mecanismo de fala ou o idioma dele durante a reunião, ou se a conexão com o Deepgram cair, os números dos falantes podem recomeçar: as linhas já movidas ficam onde estão, mas as novas não são mais movidas. A reunião salva e a IA usam a pessoa que você escolheu. As linhas de **Você** e **Sala** não podem ser alteradas.
 - Quando a reunião termina, o NexQ olha a reunião inteira mais uma vez e junta falantes que ele distinguiu por engano no início. Um falante que você renomeou nunca é juntado a outro.
 - Duas pessoas falando ao mesmo tempo, respostas muito curtas ("sim", "certo") e vozes parecidas são os casos difíceis: espere uma linha ou outra sob o falante errado.
 - O seu próprio microfone ("Você") nunca é analisado em uma reunião online. Em uma reunião presencial todos estão no microfone da sala, então toda voz é analisada, e o mecanismo usado é o definido para "Outros" (mostrado como Sala).

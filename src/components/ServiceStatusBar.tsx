@@ -181,7 +181,8 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
   // Active state
   const isRecording = useMeetingStore((s) => s.isRecording);
   const audioMode = useMeetingStore((s) => s.audioMode);
-  const speakerOrder = useSpeakerStore((s) => s.speakerOrder);
+  // People shown: one joined into another is not counted.
+  const speakerCount = useSpeakerStore((s) => s.speakerOrder.filter((id) => !s.speakers[id]?.joined_into).length);
   const isStreaming = useStreamStore((s) => s.isStreaming);
   const streamProvider = useStreamStore((s) => s.currentProvider);
   const streamModel = useStreamStore((s) => s.currentModel);
@@ -370,7 +371,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
           </div>
           {isRecording && compact && <SideLanguagePicker side="them" />}
           <span className="text-xs text-muted-foreground/60">
-            {speakerOrder.length > 0 ? t("statusBar.speakersDetected", { count: speakerOrder.length }) : ""}
+            {speakerCount > 0 ? t("statusBar.speakersDetected", { count: speakerCount }) : ""}
           </span>
         </div>
       ) : (

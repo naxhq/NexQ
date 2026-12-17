@@ -5,8 +5,8 @@
 import { useEffect, useRef } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { onTranscriptUpdate, onTranscriptFinal, onLineSpeakerChanged } from "../lib/events";
-import { applyLineSpeakerEvent } from "../lib/lineSpeaker";
-import { useTranscriptStore } from "../stores/transcriptStore";
+import { applyLineSpeakerEvent, syncJoinMark, tellJoinedFinal } from "../lib/lineSpeaker";
+import { shownSpeakerFor, useTranscriptStore } from "../stores/transcriptStore";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useConfigStore } from "../stores/configStore";
 import { countedWords } from "../lib/countedWords";
@@ -71,9 +71,12 @@ export function processSpeaker(
     }
   } else if (segment.speaker_id) {
     // Diarized segment from Deepgram — use the speaker_id directly. A line given to another
-    // person by hand keeps counting under that person as it grows.
+    // person by hand, or one joined into another person, keeps counting under that person as it grows
+    // (and later lines of a joined person count for the person they were joined into).
     speakerId = segment.speaker_id;
-    countedId = useTranscriptStore.getState().speakerOverrides[segment.id]?.to.speaker_id ?? null;
+    const detected = segment.speaker_tag === undefined ? { speaker_id: speakerId } : { speaker_id: speakerId, speaker_tag: segment.speaker_tag };
+    const shown = shownSpeakerFor(segment.id, detected).speaker_id;
+    countedId = shown === speakerId ? null : shown;
   } else {
     // In-person mode interim without diarization data
     const config = useConfigStore.getState();
@@ -102,6 +105,9 @@ export function processSpeaker(
 
   // Skip registration and stats for pending segments
   if (speakerId !== "__pending") {
+    // A speaker that was joined into another person is hidden while the join holds it, and shows again when it
+    // does not (a new line of it after the numbering restarted).
+    syncJoinMark(isInPerson ? speakerId : segment.speaker_tag && speakerId === "them" ? `them:${segment.speaker_tag}` : speakerId);
     const statsId = countedId ?? speakerId;
     if (!speakerStore.getSpeaker(statsId)) {
       speakerStore.addSpeaker(statsId);
@@ -207,6 +213,8 @@ export function useTranscript() {
           // Use updateInterimSegment so it replaces the interim with same id,
           // or appends if no interim existed (e.g., very short utterance)
           updateRef.current(enriched);
+          // A later line that a join moved: the backend hears it is by hand, like the lines the join moved at once.
+          tellJoinedFinal(enriched.id);
         }
       );
 

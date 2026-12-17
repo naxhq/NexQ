@@ -319,6 +319,14 @@ export async function setLinesByHand(ids: string[], byHand: boolean): Promise<vo
 }
 
 /**
+ * Tells the backend all lines of the person tagged `fromTag` now belong to the person tagged `intoTag`
+ * ("S2", "X1"), including what they say later; `null` takes that back. Only the window where the user acted calls it.
+ */
+export async function setSpeakerJoined(fromTag: string, intoTag: string | null): Promise<void> {
+  return invoke("set_speaker_joined", { fromTag, intoTag });
+}
+
+/**
  * Waits for the after-meeting speaker pass of a meeting (a few seconds at most, at once when there is
  * nothing to do). `true` when saved speakers or lines changed, so a screen showing the meeting reloads it.
  */

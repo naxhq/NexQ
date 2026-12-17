@@ -222,6 +222,11 @@ export interface SpeakerIdentity {
   live_suggestion?: LivePersonRef;
   /** Overlay only: the user named this speaker, so no match touches it. */
   typed?: boolean;
+  /**
+   * Frontend only, never saved: all lines of this speaker were moved to the person with this speaker-store
+   * id ("Actually this is Alice"). A speaker joined away is hidden from every list but kept, so Undo brings it back.
+   */
+  joined_into?: string;
 }
 
 /** A person speaker memory matched with a live speaker. */
@@ -1774,6 +1779,17 @@ export interface LineSpeakerChangedEvent {
   to: { speaker_id: string; speaker_tag?: string } | null;
   /** A person made for these lines, for a window that does not know it yet. */
   person?: { id: string; name: string; color: string; source: "remote_tag" | "diarization" };
+  /**
+   * All lines of one person were moved to another ("All lines of Speaker 2"), or that was taken back
+   * (`undone`). The other window holds the same join. `ids` is empty and `to` null for it.
+   */
+  join?: {
+    from: { speaker_id: string; speaker_tag?: string };
+    to: { speaker_id: string; speaker_tag?: string };
+    undone?: boolean;
+  };
+  /** The engine on the Them side changed how voices are told apart: joins stop catching new lines. */
+  freeze?: boolean;
 }
 
 /** Frontend-only event: a window finished `endMeetingFlow`. */

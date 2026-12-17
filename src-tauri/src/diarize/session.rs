@@ -115,6 +115,7 @@ pub fn start_for_meeting(app: &AppHandle, in_person: bool, engine_names: bool) -
     // Unless the engine changed from or to one that names speakers itself: that takes another kind of worker.
     let embed_only = mode == Mode::EmbedOnly;
     let mut by_hand = std::collections::HashSet::new();
+    let mut joins = super::joins::Joins::new();
     let mut after_switch = false;
     if let Ok(mut slot) = state.live_diarizer.lock() {
         match slot.as_ref() {
@@ -123,6 +124,10 @@ pub fn start_for_meeting(app: &AppHandle, in_person: bool, engine_names: bool) -
                 if *id == meeting_id {
                     by_hand = stale.lines_by_hand();
                     after_switch = stale.is_after_switch() || stale.is_embed_only() != embed_only;
+                    // After a change of engine the numbers mean other people: a join does not carry over.
+                    if !after_switch {
+                        joins = stale.joins();
+                    }
                 }
                 stale.finish();
             }
@@ -154,6 +159,9 @@ pub fn start_for_meeting(app: &AppHandle, in_person: bool, engine_names: bool) -
         .after_switch(after_switch),
     );
     diarizer.set_lines_by_hand(by_hand, true);
+    for (from, into) in &joins {
+        diarizer.set_speaker_joined(from, Some(into));
+    }
     if let Ok(mut slot) = state.live_diarizer.lock() {
         *slot = Some((meeting_id, diarizer.clone()));
     }
@@ -257,7 +265,14 @@ pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
         }
         let history = them.as_ref().map(|d| d.take_history()).unwrap_or_default();
         let by_hand = them.as_ref().map(|d| d.lines_by_hand()).unwrap_or_default();
+        let joins = them.as_ref().map(|d| d.joins()).unwrap_or_default();
+        // What a speaker the user joined into another was given on screen is not kept: it has no row any more.
         let live = them.as_ref().and_then(|d| d.names().map(|n| n.outcome())).unwrap_or_default();
+        let live = super::joins::drop_joined(&live, &joins);
+        // The local voices are read as the user said: a joined speaker is the one it was joined into. (Deepgram's
+        // history names nobody: its lines carry the joins already.)
+        let history = if embed_only { history } else { super::joins::apply_to_history(history, &joins) };
+        let chosen = super::joins::chosen_clusters(&joins);
         let you_history = you.as_ref().map(|d| d.take_history()).unwrap_or_default();
         let remote_speech = you.as_ref().map(|d| d.take_other_speech()).unwrap_or_default();
         let state = app.state::<AppState>();
@@ -282,7 +297,7 @@ pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
         if !merges.is_empty() {
             let Some(db) = state.database.as_ref() else { return false };
             let applied = match db.lock() {
-                Ok(db) => post::apply_merges(db.connection(), &meeting_id, &merges, &by_hand),
+                Ok(db) => post::apply_merges(db.connection(), &meeting_id, &merges, &by_hand, &chosen),
                 Err(_) => return false,
             };
             match applied {
