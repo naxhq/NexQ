@@ -72,6 +72,19 @@ pub struct AllActionConfigs {
     pub actions: HashMap<String, ActionConfig>,
 }
 
+impl AllActionConfigs {
+    /// Saved settings carry the built-in prompts as they were when they were saved. One nobody
+    /// edited gets today's text, or a fix to a prompt never reaches people with saved settings.
+    pub fn refresh_default_prompts(&mut self) {
+        let defaults = Self::default();
+        for (mode, action) in self.actions.iter_mut().filter(|(_, a)| a.is_built_in && a.is_default_prompt) {
+            if let Some(current) = defaults.actions.get(mode) {
+                action.system_prompt = current.system_prompt.clone();
+            }
+        }
+    }
+}
+
 impl Default for AllActionConfigs {
     fn default() -> Self {
         let mut actions = HashMap::new();
@@ -269,6 +282,23 @@ mod tests {
         let defaults = GlobalDefaults::default();
         assert!(defaults.question_detection);
         assert!(!defaults.auto_trigger);
+    }
+
+    #[test]
+    fn a_saved_default_prompt_gets_todays_text_and_an_edited_one_stays() {
+        let mut configs = AllActionConfigs::default();
+        for mode in ["Recap", "Assist", "ActionItemsExtraction"] {
+            configs.actions.get_mut(mode).unwrap().system_prompt = "saved long ago".into();
+        }
+        configs.actions.get_mut("Assist").unwrap().is_default_prompt = false;
+        let mut custom = configs.actions["Recap"].clone();
+        custom.is_built_in = false;
+        configs.actions.insert("custom_1".into(), custom);
+        configs.refresh_default_prompts();
+        assert_eq!(configs.actions["Recap"].system_prompt, prompt_templates::RECAP_PROMPT);
+        assert_eq!(configs.actions["ActionItemsExtraction"].system_prompt, prompt_templates::ACTION_ITEMS_EXTRACTION_PROMPT);
+        assert_eq!(configs.actions["Assist"].system_prompt, "saved long ago");
+        assert_eq!(configs.actions["custom_1"].system_prompt, "saved long ago");
     }
 
     /// Configs saved before the setting existed: Auto-Answer off used to hide

@@ -23,10 +23,17 @@ async function getStore(): Promise<Store> {
 /** Saved settings with any setting or built-in action added since they were saved. */
 function withDefaults(saved: AllActionConfigs): AllActionConfigs {
   const defaults = createDefaultConfigs();
+  // A built-in prompt nobody edited follows today's text, not the one it was saved with.
+  const actions = Object.fromEntries(
+    Object.entries(saved.actions ?? {}).map(([mode, action]) => {
+      const current = defaults.actions[mode];
+      return [mode, current && action.isBuiltIn && action.isDefaultPrompt ? { ...action, systemPrompt: current.systemPrompt } : action];
+    }),
+  );
   return {
     ...defaults,
     ...saved,
-    actions: { ...defaults.actions, ...saved.actions },
+    actions: { ...defaults.actions, ...actions },
     globalDefaults: { ...defaults.globalDefaults, ...saved.globalDefaults },
   };
 }
@@ -46,34 +53,39 @@ function fingerprint(value: unknown): string {
 const ownSaves: string[] = [];
 const OWN_SAVES_KEPT = 20;
 
-// Default prompt templates (mirror of Rust prompt_templates.rs)
+// Default prompt templates: the same text as Rust's prompt_templates.rs (a test compares them)
 const DEFAULT_PROMPTS: Record<string, string> = {
   Assist:
     "You are an AI meeting assistant. A question has been detected in the meeting. " +
     "Based on the transcript, uploaded documents, and available context, provide a clear, " +
     "accurate, and actionable response. Focus on directly addressing the detected question. " +
-    "Be concise but thorough.",
+    "Be concise but thorough. " +
+    "IMPORTANT: Respond in the same language used in the conversation transcript.",
   WhatToSay:
     "You are a real-time response coach. Based on the recent conversation, suggest exactly " +
     "what the user should say next. Write in first person as if the user would speak it directly. " +
     "Be professional, specific, and natural-sounding. " +
-    "Do not include any preamble, explanation, or alternatives — output only the words to speak.",
+    "Do not include any preamble, explanation, or alternatives — output only the words to speak. " +
+    "IMPORTANT: Respond in the same language used in the conversation transcript.",
   Shorten:
     "Condense the following into a brief, clear response that could be spoken in under 30 seconds. " +
     "Preserve the core message and key points. Remove filler, redundancy, and secondary details. " +
-    "Output only the shortened version — no commentary or explanation.",
+    "Output only the shortened version — no commentary or explanation. " +
+    "IMPORTANT: Respond in the same language used in the conversation transcript.",
   FollowUp:
     "Based on the meeting conversation, suggest 2-3 thoughtful follow-up questions the user could " +
     "ask the other participants. Each question should demonstrate active listening, deepen the " +
     "discussion, or clarify important points. Format as a numbered list. " +
-    "Make them specific to what was discussed, not generic.",
+    "Make them specific to what was discussed, not generic. " +
+    "IMPORTANT: Respond in the same language used in the conversation transcript.",
   Recap:
-    "Provide a structured summary of the meeting so far. Include:\\n" +
-    "- Key topics discussed\\n" +
-    "- Decisions made\\n" +
-    "- Action items and owners (if mentioned)\\n" +
-    "- Outstanding questions or unresolved points\\n" +
-    "Use bullet points for scannability. Be factual and concise — do not add interpretation.",
+    "Provide a structured summary of the meeting so far. Include:\n" +
+    "- Key topics discussed\n" +
+    "- Decisions made\n" +
+    "- Action items and owners (if mentioned)\n" +
+    "- Outstanding questions or unresolved points\n" +
+    "Use bullet points for scannability. Be factual and concise — do not add interpretation. " +
+    "IMPORTANT: Respond in the same language used in the conversation transcript, headings included.",
   AskQuestion:
     "The user has a specific question about the meeting or uploaded documents. Answer directly " +
     "and helpfully based on all available context — transcript, documents, and meeting history. " +

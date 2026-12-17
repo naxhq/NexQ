@@ -1447,20 +1447,9 @@ pub async fn generate_assist(
         .filter(|l| l.starts_with("["))
         .count();
 
-    // Resolve base system prompt: per-action config > active scenario > hardcoded template.
     // Active scenario is set by the frontend at meeting start based on the selected AI scenario.
-    let base_system_prompt = action_cfg
-        .as_ref()
-        .map(|c| c.system_prompt.clone())
-        .unwrap_or_else(|| {
-            // Check if the active scenario has a system prompt set
-            let scenario_prompt = state.active_scenario.read().ok().and_then(|s| {
-                if s.system_prompt.is_empty() { None } else { Some(s.system_prompt.clone()) }
-            });
-            scenario_prompt.unwrap_or_else(|| {
-                crate::intelligence::prompt_templates::get_system_prompt(&mode).to_string()
-            })
-        });
+    let scenario_prompt = state.active_scenario.read().map(|s| s.system_prompt.clone()).unwrap_or_default();
+    let base_system_prompt = base_system_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt);
 
     // Append composed instructions (tone + format + length + custom text) to system prompt.
     // These are behavioral directives that belong in the system context, not as reference materials.
@@ -1840,6 +1829,19 @@ pub async fn get_action_configs(
         .map_err(UserError::internal)
 }
 
+/// The base system prompt of a stateless request: the action's own, else the template of a
+/// whole-meeting action, else the live scenario's, else the mode's template. The scenario outlives
+/// its meeting, so without the second step a summary made after one got the scenario's prompt,
+/// which says nothing about a summary or its language (#306).
+fn base_system_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str) -> String {
+    use crate::intelligence::prompt_templates::{get_system_prompt, whole_meeting_prompt};
+    action_prompt
+        .or_else(|| whole_meeting_prompt(mode))
+        .or((!scenario_prompt.is_empty()).then_some(scenario_prompt))
+        .unwrap_or_else(|| get_system_prompt(mode))
+        .to_string()
+}
+
 /// The meeting-view actions (summary, action items, bookmark suggestions)
 /// cover the whole meeting unless their action sets a window; other actions
 /// fall back to the global window.
@@ -1877,6 +1879,18 @@ mod tests {
         assert_eq!(private_assist_gate(&state, Some("open"), true, false), Ok(()));
         assert_eq!(private_assist_gate(&state, Some(""), false, false), Ok(()));
         assert_eq!(private_assist_gate(&state, None, false, false), Ok(()));
+    }
+
+    /// A summary made right after a live meeting was asked for with the scenario's prompt.
+    #[test]
+    fn the_live_scenario_never_replaces_the_prompt_of_a_whole_meeting_action() {
+        use crate::intelligence::prompt_templates as p;
+        assert_eq!(base_system_prompt("MeetingSummary", None, "SCENARIO"), p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(base_system_prompt("ActionItemsExtraction", None, "SCENARIO"), p::ACTION_ITEMS_EXTRACTION_PROMPT);
+        assert_eq!(base_system_prompt("MeetingAsk", None, "SCENARIO"), p::MEETING_ASK_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "SCENARIO"), "MINE");
+        assert_eq!(base_system_prompt("Assist", None, "SCENARIO"), "SCENARIO");
+        assert_eq!(base_system_prompt("Assist", None, ""), p::ASSIST_PROMPT);
     }
 
     #[test]
