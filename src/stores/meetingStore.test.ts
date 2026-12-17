@@ -21,7 +21,6 @@ const boardReview = {
   description: "Custom scenario",
   system_prompt: "Board system prompt",
   summary_prompt: "Board summary prompt",
-  question_detection_prompt: "Board question prompt",
   is_custom: true,
 };
 
@@ -97,7 +96,6 @@ describe("startMeetingFlow's scenario", () => {
 
     expect(calls.get("set_active_scenario")).toEqual({
       systemPrompt: "Board system prompt",
-      questionDetectionPrompt: "Board question prompt",
     });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "custom_1" });
     await vi.waitFor(() => {

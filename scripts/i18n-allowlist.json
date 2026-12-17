@@ -203,7 +203,7 @@
     {
       "file": "lib/scenarios.ts",
       "kind": "prose",
-      "reason": "The built-in scenario prompts (system, summary, question detection) are sent to the LLM; prompts stay English. The scenario names and descriptions are in the catalog."
+      "reason": "The built-in scenario prompts (system and summary) are sent to the LLM; prompts stay English. The scenario names and descriptions are in the catalog."
     },
     {
       "file": "meeting-prompt/MeetingPrompt.tsx",
@@ -216,12 +216,6 @@
       "kind": "prose",
       "match": "Local Only (Parakeet)",
       "reason": "The saved id of a preset (`preset_name`), kept so a saved choice still matches. Its shown name is in the audio catalog."
-    },
-    {
-      "file": "settings/ScenarioSettings.tsx",
-      "kind": "prose",
-      "match": "Detect questions from participants",
-      "reason": "The starter question-detection prompt of a new custom scenario, sent to the LLM; prompts stay English."
     },
     {
       "file": "stores/configStore.ts",

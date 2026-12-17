@@ -27,6 +27,15 @@ async function persistValue(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** The prompts a scenario has (a saved config of an older version may hold a "question_detection_prompt" too: it is ignored). */
+export const SCENARIO_PROMPT_FIELDS = ["system_prompt", "summary_prompt"] as const;
+export type ScenarioPromptField = (typeof SCENARIO_PROMPT_FIELDS)[number];
+
+/** A built-in scenario the person has edited: one of its prompts is overridden. A leftover field of an older version does not count. */
+export function isScenarioModified(overrides: Partial<ScenarioTemplate> | undefined): boolean {
+  return !!overrides && SCENARIO_PROMPT_FIELDS.some((field) => field in overrides);
+}
+
 interface ScenarioState {
   activeScenarioId: AIScenario;
   customScenarios: ScenarioTemplate[];
@@ -39,7 +48,7 @@ interface ScenarioState {
   resolveScenario: (id: AIScenario) => AIScenario;
   updatePrompt: (
     scenarioId: string,
-    field: keyof Pick<ScenarioTemplate, "system_prompt" | "summary_prompt" | "question_detection_prompt">,
+    field: ScenarioPromptField,
     value: string
   ) => void;
   resetScenarioOverrides: (scenarioId: string) => void;

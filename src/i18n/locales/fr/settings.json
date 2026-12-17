@@ -564,7 +564,7 @@
     "active": {
       "label": "Scénario actif",
       "description": "Détermine comment l'IA interprète le contexte de la réunion",
-      "help": "Le type de réunion que l'IA suppose. Il change les instructions qui guident les réponses en direct, les résumés et la détection des questions."
+      "help": "Le type de réunion que l'IA suppose. Il change les instructions qui guident les réponses en direct. Le résumé d'une réunion est rédigé avec le scénario avec lequel cette réunion a eu lieu."
     },
     "clone": {
       "label": "Dupliquer",
@@ -610,12 +610,7 @@
       "summary_prompt": {
         "label": "Prompt de résumé",
         "description": "Structure et angle des résumés d'après-réunion",
-        "help": "Détermine ce que contient le résumé après la réunion et comment il est présenté."
-      },
-      "question_detection_prompt": {
-        "label": "Détection des questions",
-        "description": "Règles pour détecter les questions dans la transcription et les hiérarchiser",
-        "help": "Les règles que l'IA suit pour repérer les questions dans la conversation et décider lesquelles comptent."
+        "help": "Détermine ce que contient le résumé d'une réunion et comment il est présenté. Il est utilisé la prochaine fois qu'un résumé est généré, avec le scénario de la réunion concernée et non celui choisi maintenant. Le résumé est rédigé dans la langue de la transcription, titres compris."
       }
     }
   },

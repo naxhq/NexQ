@@ -564,7 +564,7 @@
     "active": {
       "label": "Active Scenario",
       "description": "Shapes how the AI interprets the meeting context",
-      "help": "The kind of meeting the AI assumes. It changes the instructions behind live answers, summaries and question detection."
+      "help": "The kind of meeting the AI assumes. It changes the instructions behind live answers. A meeting's summary is written with the scenario that meeting was held with."
     },
     "clone": {
       "label": "Clone",
@@ -610,12 +610,7 @@
       "summary_prompt": {
         "label": "Summary Prompt",
         "description": "Structure and focus for post-meeting summaries",
-        "help": "Decides what the summary after the meeting contains and how it is laid out."
-      },
-      "question_detection_prompt": {
-        "label": "Question Detection",
-        "description": "Rules for detecting and prioritizing questions from transcript",
-        "help": "Rules the AI follows to spot questions in the conversation and decide which ones matter."
+        "help": "Decides what the summary of a meeting contains and how it is laid out. It is used the next time a summary is made, with the scenario that meeting was held with, not the one picked now. The summary is written in the language of the transcript, headings included."
       }
     }
   },

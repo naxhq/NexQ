@@ -1,7 +1,7 @@
 // AI Scenario settings: manage built-in and custom scenarios with prompt editing.
 
 import { useState, useCallback } from "react";
-import { useScenarioStore } from "../stores/scenarioStore";
+import { SCENARIO_PROMPT_FIELDS, isScenarioModified, useScenarioStore, type ScenarioPromptField } from "../stores/scenarioStore";
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
 import type { AIScenario, ScenarioTemplate } from "../lib/types";
 import { ChevronDown, ChevronRight, RotateCcw, Plus, Copy, Trash2, Edit2, Check, X } from "lucide-react";
@@ -9,9 +9,7 @@ import { useT } from "../i18n";
 import { Button, IconButton, Select, SettingRow, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 
-type PromptKey = keyof Pick<ScenarioTemplate, "system_prompt" | "summary_prompt" | "question_detection_prompt">;
-
-const PROMPT_FIELDS: PromptKey[] = ["system_prompt", "summary_prompt", "question_detection_prompt"];
+type PromptKey = ScenarioPromptField;
 
 /** A built-in scenario's name and description in the current language (custom ones are the person's own words). */
 function useScenarioText() {
@@ -231,7 +229,7 @@ export function ScenarioSettings() {
     return field in overrides;
   }
 
-  const hasAnyOverride = Object.keys(overrides).length > 0;
+  const hasAnyOverride = isScenarioModified(overrides);
 
   const handleCreateCustom = useCallback(
     (name: string) => {
@@ -241,7 +239,6 @@ export function ScenarioSettings() {
         description: t("scenarios.custom.description"),
         system_prompt: "You are an AI meeting assistant.",
         summary_prompt: "Summarize this meeting with key points and action items.",
-        question_detection_prompt: "Detect questions from participants that need follow-up.",
         is_custom: true,
       };
       createCustomScenario(newScenario);
@@ -359,7 +356,7 @@ export function ScenarioSettings() {
       </SettingsSection>
 
       <SettingsSection title={t("scenarios.prompts.title")}>
-        {PROMPT_FIELDS.map((field) => (
+        {SCENARIO_PROMPT_FIELDS.map((field) => (
           <PromptCard
             key={field}
             field={field}

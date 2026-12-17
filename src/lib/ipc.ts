@@ -737,11 +737,8 @@ export async function updateMeetingMode(meetingId: string, audioMode: string, ai
 
 // == IPC: Scenario-Aware Intelligence ==
 
-export async function setActiveScenario(
-  systemPrompt: string,
-  questionDetectionPrompt: string
-): Promise<void> {
-  return invoke("set_active_scenario", { systemPrompt, questionDetectionPrompt });
+export async function setActiveScenario(systemPrompt: string): Promise<void> {
+  return invoke("set_active_scenario", { systemPrompt });
 }
 
 export async function updateSpeakerContext(speakerContext: string): Promise<void> {

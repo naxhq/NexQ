@@ -301,7 +301,6 @@ export interface ScenarioTemplate {
   description: string;
   system_prompt: string;
   summary_prompt: string;
-  question_detection_prompt: string;
   is_custom: boolean;
 }
 

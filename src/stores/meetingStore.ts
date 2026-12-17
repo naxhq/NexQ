@@ -275,10 +275,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           // Push scenario prompts to Rust backend for scenario-aware intelligence
           const template = useScenarioStore.getState().getActiveTemplate();
           const { setActiveScenario } = await import("../lib/ipc");
-          await setActiveScenario(
-            template.system_prompt,
-            template.question_detection_prompt
-          );
+          await setActiveScenario(template.system_prompt);
         } catch { /* non-critical */ }
 
         // 0b. Flush ALL meeting-scoped state up-front, before the speaker store is

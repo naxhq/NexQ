@@ -1770,13 +1770,11 @@ pub async fn update_action_configs(
 #[command]
 pub async fn set_active_scenario(
     system_prompt: String,
-    question_detection_prompt: String,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
         .map_err(|_| UserError::busy())?;
     scenario.system_prompt = system_prompt;
-    scenario.question_detection_prompt = question_detection_prompt;
     log::info!("Active scenario updated (system_prompt len={})", scenario.system_prompt.len());
     Ok(())
 }

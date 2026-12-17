@@ -23,7 +23,6 @@ export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
 - the decisions made: any concrete decisions or agreements reached
 - the action items: a markdown table (with | separators) with the columns task, owner, and deadline or timeline
 - the open questions: unresolved points that need follow-up`,
-    question_detection_prompt: `Detect questions from any speaker in the conversation. Surface unanswered questions — those asked but not addressed by another speaker. Prioritize questions that seem to require follow-up or action.`,
     is_custom: false,
   },
   {
@@ -45,7 +44,6 @@ export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
 - definitions: important terms and their definitions as explained by the lecturer
 - examples: key examples used to illustrate the concepts
 - questions and answers: the questions asked by audience members and the lecturer's responses`,
-    question_detection_prompt: `Focus on detecting questions from audience members (non-primary speakers) directed at the lecturer. Also detect rhetorical questions from the lecturer that introduce new concepts.`,
     is_custom: false,
   },
   {
@@ -66,7 +64,6 @@ export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
 - the questions and answers: for each question, the question asked, a summary of the response, and any follow-up or notable observations
 - the key themes: major topics or skills discussed
 - assessment notes: objective observations about the conversation flow`,
-    question_detection_prompt: `Detect interview questions — focus on questions from the interviewer to the candidate. Flag questions that were asked but not fully answered, or that warrant follow-up.`,
     is_custom: false,
   },
   {
@@ -86,7 +83,6 @@ export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
 - the presentation outline: the key points in presentation order, with timestamps
 - the key takeaways: actionable insights for attendees
 - the Q&A session: the audience questions and the presenter's responses`,
-    question_detection_prompt: `Detect audience questions during Q&A segments. Also detect presenter questions that are rhetorical or meant to engage the audience.`,
     is_custom: false,
   },
   {
@@ -116,7 +112,6 @@ Always respond in the same language the examiner is using.`,
 - the student's performance: for each question, the examiner's question, whether the student answered it (fully, partly or not at all), the key points the student covered correctly, and the gaps (what was missing or incorrect)
 - topics to review: concepts where the student struggled or gave incomplete answers
 - the overall assessment: a brief, honest evaluation of the session`,
-    question_detection_prompt: `Detect questions from the professor/examiner directed at the student. Prioritize direct evaluation questions ("explain X", "what is Y", "how does Z work", "why did..."). Also flag follow-up probing questions. Ignore rhetorical or clarifying statements that are not actual questions requiring an answer.`,
     is_custom: false,
   },
 ];

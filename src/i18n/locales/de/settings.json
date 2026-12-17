@@ -564,7 +564,7 @@
     "active": {
       "label": "Aktives Szenario",
       "description": "Bestimmt, wie die KI den Meeting-Kontext deutet",
-      "help": "Die Art von Meeting, von der die KI ausgeht. Sie ändert die Anweisungen hinter Live-Antworten, Zusammenfassungen und der Fragenerkennung."
+      "help": "Die Art von Meeting, von der die KI ausgeht. Sie ändert die Anweisungen hinter Live-Antworten. Die Zusammenfassung eines Meetings entsteht mit dem Szenario, mit dem dieses Meeting gehalten wurde."
     },
     "clone": {
       "label": "Duplizieren",
@@ -610,12 +610,7 @@
       "summary_prompt": {
         "label": "Zusammenfassungsprompt",
         "description": "Struktur und Schwerpunkt der Zusammenfassungen nach dem Meeting",
-        "help": "Bestimmt, was die Zusammenfassung nach dem Meeting enthält und wie sie aufgebaut ist."
-      },
-      "question_detection_prompt": {
-        "label": "Fragenerkennung",
-        "description": "Regeln zum Erkennen und Priorisieren von Fragen aus dem Transkript",
-        "help": "Regeln, denen die KI folgt, um Fragen im Gespräch zu erkennen und zu entscheiden, welche wichtig sind."
+        "help": "Bestimmt, was die Zusammenfassung eines Meetings enthält und wie sie aufgebaut ist. Sie wird verwendet, wenn das nächste Mal eine Zusammenfassung erstellt wird, und zwar mit dem Szenario, mit dem das Meeting gehalten wurde, nicht mit dem jetzt gewählten. Die Zusammenfassung wird in der Sprache des Transkripts geschrieben, Überschriften eingeschlossen."
       }
     }
   },

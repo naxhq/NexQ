@@ -23,7 +23,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
   }),
 }));
 
-import { scenarioLabel, useScenarioStore, watchSavedScenarios } from "./scenarioStore";
+import { isScenarioModified, scenarioLabel, useScenarioStore, watchSavedScenarios } from "./scenarioStore";
 import type { ScenarioTemplate } from "../lib/types";
 
 const custom = (id: string, name: string, system_prompt = "Prompt") =>
@@ -128,5 +128,22 @@ describe("updateCustomScenario", () => {
     expect(activeScenarioId).toBe("custom_1");
     await vi.waitFor(() => expect(disk.writes).toEqual(["customScenarios"]));
     expect(disk.saved.customScenarios).toEqual(customScenarios);
+  });
+});
+
+describe("a config saved before the Question Detection prompt was removed", () => {
+  it("loads, and its leftover field is no edit of the scenario", async () => {
+    disk.saved = {
+      customScenarios: [{ ...boardReview, summary_prompt: "S", question_detection_prompt: "Q" }],
+      scenarioOverrides: { lecture: { question_detection_prompt: "Mine" }, interview: { question_detection_prompt: "Mine", summary_prompt: "Edited" } },
+    };
+    await useScenarioStore.getState().loadScenarioConfig();
+    const { customScenarios, scenarioOverrides } = useScenarioStore.getState();
+    expect(customScenarios).toHaveLength(1);
+    expect(isScenarioModified(scenarioOverrides.lecture)).toBe(false);
+    expect(isScenarioModified(scenarioOverrides.interview)).toBe(true);
+    expect(isScenarioModified(scenarioOverrides.webinar)).toBe(false);
+    expect(isScenarioModified({ system_prompt: "x" })).toBe(true);
+    expect(isScenarioModified({})).toBe(false);
   });
 });

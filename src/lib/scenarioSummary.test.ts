@@ -39,8 +39,8 @@ describe("the summary prompt of a meeting's scenario", () => {
 
   it("reads an old saved config: extra fields (the removed question prompt) change nothing", () => {
     const old = { id: "custom_1", name: "Old", summary_prompt: "Write notes.", question_detection_prompt: "Detect it.", system_prompt: "S", is_custom: true };
-    expect(scenarioSummaryPrompt("custom_1", [old], { webinar: { question_detection_prompt: "x" } as Partial<ScenarioTemplate> })).toBe("Write notes.");
-    expect(scenarioSummaryPrompt("webinar", [], { webinar: { question_detection_prompt: "x" } as Partial<ScenarioTemplate> })).toBe(getScenarioById("webinar")!.summary_prompt.trim());
+    expect(scenarioSummaryPrompt("custom_1", [old], { webinar: { question_detection_prompt: "x" } as unknown as Partial<ScenarioTemplate> })).toBe("Write notes.");
+    expect(scenarioSummaryPrompt("webinar", [], { webinar: { question_detection_prompt: "x" } as unknown as Partial<ScenarioTemplate> })).toBe(getScenarioById("webinar")!.summary_prompt.trim());
   });
 
   it("swaps an old built-in text kept word for word by a clone (or an unchanged edit) for the current one", () => {

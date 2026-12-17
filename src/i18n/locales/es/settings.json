@@ -564,7 +564,7 @@
     "active": {
       "label": "Escenario activo",
       "description": "Determina cómo interpreta la IA el contexto de la reunión",
-      "help": "El tipo de reunión que asume la IA. Cambia las instrucciones que hay detrás de las respuestas en vivo, los resúmenes y la detección de preguntas."
+      "help": "El tipo de reunión que asume la IA. Cambia las instrucciones que hay detrás de las respuestas en vivo. El resumen de una reunión se escribe con el escenario con el que se celebró esa reunión."
     },
     "clone": {
       "label": "Duplicar",
@@ -610,12 +610,7 @@
       "summary_prompt": {
         "label": "Prompt del resumen",
         "description": "Estructura y enfoque de los resúmenes posteriores a la reunión",
-        "help": "Decide qué contiene el resumen posterior a la reunión y cómo se organiza."
-      },
-      "question_detection_prompt": {
-        "label": "Detección de preguntas",
-        "description": "Reglas para detectar y priorizar las preguntas de la transcripción",
-        "help": "Reglas que sigue la IA para detectar preguntas en la conversación y decidir cuáles importan."
+        "help": "Decide qué contiene el resumen de una reunión y cómo se organiza. Se usa la próxima vez que se genere un resumen, con el escenario con el que se celebró esa reunión, no con el que está elegido ahora. El resumen se escribe en el idioma de la transcripción, títulos incluidos."
       }
     }
   },
