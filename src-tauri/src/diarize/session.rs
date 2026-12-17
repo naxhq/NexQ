@@ -20,6 +20,26 @@ use crate::stt::local_engines::model_registry::{SPEAKER_ENGINE, SPEAKER_MODEL_ID
 /// A meeting's id and its speaker worker.
 pub type MeetingDiarizer = (String, Arc<LiveDiarizer>);
 
+/// What the pass after a meeting does with the voices of the other side.
+#[derive(Debug, PartialEq, Eq)]
+struct Steps {
+    /// Merge live speakers of this PC that were one person.
+    merge: bool,
+    /// Check each of Deepgram's lines by voice (they are not merged by local cluster numbers).
+    check_lines: bool,
+    /// Learn the voices, for speaker memory.
+    remember: bool,
+}
+
+impl Steps {
+    /// `after_switch`: the engine changed during the meeting. "S2" before and after it are not the same person then, so
+    /// nothing is merged, moved or learned.
+    fn of(embed_only: bool, after_switch: bool, heard: bool, memory_on: bool) -> Self {
+        let usable = heard && !after_switch;
+        Self { merge: usable && !embed_only, check_lines: usable && embed_only, remember: usable && memory_on }
+    }
+}
+
 /// How long the pass after the meeting waits for the worker to label the last utterance.
 const FINISH_WAIT: Duration = Duration::from_secs(15);
 
@@ -111,8 +131,9 @@ pub fn start_for_meeting(app: &AppHandle, in_person: bool, engine_names: bool) -
         *slot = None;
     }
     let announce = app.clone();
-    // With "Recognize people I've named" on, people are also named while the meeting runs.
-    let names = state.speaker_memory.load(Ordering::Relaxed).then(|| names_hook(app, &meeting_id, in_person, embed_only));
+    // With "Recognize people I've named" on, people are also named while the meeting runs. Not after a change of engine:
+    // the numbers start again, and one may carry the name of who had it before.
+    let names = (state.speaker_memory.load(Ordering::Relaxed) && !after_switch).then(|| names_hook(app, &meeting_id, in_person, embed_only));
     let diarizer = Arc::new(
         LiveDiarizer::start_with(
             model,
@@ -236,8 +257,6 @@ pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
         }
         let history = them.as_ref().map(|d| d.take_history()).unwrap_or_default();
         let by_hand = them.as_ref().map(|d| d.lines_by_hand()).unwrap_or_default();
-        // Numbers from before and after a change of engine are not the same people: nothing is merged or moved then.
-        let after_switch = them.as_ref().is_some_and(|d| d.is_after_switch());
         let live = them.as_ref().and_then(|d| d.names().map(|n| n.outcome())).unwrap_or_default();
         let you_history = you.as_ref().map(|d| d.take_history()).unwrap_or_default();
         let remote_speech = you.as_ref().map(|d| d.take_other_speech()).unwrap_or_default();
@@ -248,15 +267,14 @@ pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
         }
         // Speaker memory is read now, at the end: turned off during the meeting, nothing is kept.
         let memory_on = state.speaker_memory.load(Ordering::Relaxed);
-        // Deepgram's lines are not merged by local cluster numbers: they are checked one by one, below.
-        let (look, mut history) = if embed_only || after_switch || history.is_empty() {
-            (post::SecondLook::default(), history)
-        } else {
+        let steps = Steps::of(embed_only, them.as_ref().is_some_and(|d| d.is_after_switch()), !history.is_empty(), memory_on);
+        let (look, mut history) = if steps.merge {
             tokio::task::spawn_blocking(move || (post::second_look(&history, RefineConfig::default()), history)).await.unwrap_or_default()
+        } else {
+            (post::SecondLook::default(), history)
         };
         let merges = look.merges;
-        let check_lines = embed_only && !after_switch && !history.is_empty();
-        if merges.is_empty() && !check_lines && !memory_on {
+        if merges.is_empty() && !steps.check_lines && !memory_on {
             return false;
         }
         let mut changed = false;
@@ -277,7 +295,7 @@ pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
                 Err(error) => log::warn!("Speaker detection: could not update the saved speakers: {error}"),
             }
         }
-        if check_lines {
+        if steps.check_lines {
             // Before speaker memory: it learns each voice from the lines it is given.
             let (job_app, job_meeting) = (app.clone(), meeting_id.clone());
             let (moved, back) = tokio::task::spawn_blocking(move || (check_voices(&job_app, &job_meeting, &history, &by_hand), history)).await.unwrap_or_default();
@@ -293,7 +311,7 @@ pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
                 history[at].embedding = None;
             }
         }
-        if memory_on && !history.is_empty() {
+        if steps.remember {
             let (job_app, job_meeting) = (app.clone(), meeting_id.clone());
             let remembered = tokio::task::spawn_blocking(move || remember(&job_app, &job_meeting, &history, embed_only, &done, &live)).await.unwrap_or(false);
             changed |= remembered;
@@ -389,6 +407,16 @@ mod tests {
     fn speaker_memory_alone_collects_voiceprints_without_labelling() {
         assert_eq!(mode_for(false, true, false), Some(Mode::EmbedOnly));
         assert_eq!(mode_for(true, true, false), Some(Mode::Labelling), "local labelling also collects what memory needs");
+    }
+
+    #[test]
+    fn after_a_change_of_engine_nothing_is_merged_moved_or_learned() {
+        for embed_only in [false, true] {
+            assert_eq!(Steps::of(embed_only, true, true, true), Steps { merge: false, check_lines: false, remember: false });
+        }
+        assert_eq!(Steps::of(false, false, true, true), Steps { merge: true, check_lines: false, remember: true });
+        assert_eq!(Steps::of(true, false, true, false), Steps { merge: false, check_lines: true, remember: false });
+        assert_eq!(Steps::of(true, false, false, true), Steps { merge: false, check_lines: false, remember: false }, "nothing was heard");
     }
 
     #[test]

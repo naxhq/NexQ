@@ -1196,6 +1196,18 @@ mod tests {
     }
 
     #[test]
+    fn a_line_given_to_another_speaker_is_read_again() {
+        let mut conn = mem_db();
+        add_meeting(&conn, "m1", "Call", "2026-01-02T10:00:00Z", None, &[("Them", "The platypus budget is fine.", 0)]);
+        conn.execute("UPDATE transcript_segments SET speaker_tag = 'S1'", []).unwrap();
+        run(&mut conn, &MeetingsOnly);
+        conn.execute("UPDATE transcript_segments SET speaker_tag = 'S2'", []).unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 0, "the text is the same");
+        store::reread_meeting(&conn, "m1").unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+    }
+
+    #[test]
     fn indexes_meetings_idempotently_and_reindexes_on_change() {
         let mut conn = mem_db();
         add_meeting(&conn, "m1", "Pricing call", "2026-01-02T10:00:00Z", None, &[

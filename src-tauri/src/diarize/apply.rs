@@ -186,8 +186,12 @@ fn voice_snaps(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<Voic
 
 // ---------------------------------------------------------------- applying
 
-/// The diarization tag of a speaker key: `them:S3` and `speaker_2` are both "S3".
+/// The diarization tag of a speaker key: `them:S3` and `speaker_2` are both "S3", and `manual_X1` (a person the user
+/// made for a line, in person) is "X1".
 fn tag_of_key(key: &str) -> Option<String> {
+    if let Some(tag) = key.strip_prefix("manual_") {
+        return Some(tag.to_string());
+    }
     match key.strip_prefix("them:") {
         Some(tag) => Some(tag.to_string()),
         None => key.strip_prefix("speaker_")?.parse::<u32>().ok().map(|n| format!("S{}", n + 1)),
@@ -562,4 +566,17 @@ fn undo_in(conn: &Connection, meeting_id: &str, undo: &UndoPayload) -> rusqlite:
         conn.execute("UPDATE transcript_segments SET speaker_id = ?2, speaker_tag = ?3 WHERE id = ?1", params![line.id, line.speaker_id, line.speaker_tag])?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tag_of_key;
+
+    #[test]
+    fn every_kind_of_speaker_key_has_its_tag() {
+        for (key, tag) in [("them:S3", "S3"), ("speaker_2", "S3"), ("them:X1", "X1"), ("manual_X1", "X1")] {
+            assert_eq!(tag_of_key(key).as_deref(), Some(tag), "{key}");
+        }
+        assert_eq!(tag_of_key("room"), None);
+    }
 }
