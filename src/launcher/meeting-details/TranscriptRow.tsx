@@ -8,6 +8,24 @@ import { ActionTip } from "./ActionTip";
 import type { TranslationResult, TranslationDisplayMode } from "../../lib/types";
 import type { MergedSegment } from "../../lib/mergeSegments";
 import { diffWords } from "../../lib/wordDiff";
+import type { MovePerson } from "../../lib/pastLineSpeaker";
+import { PastLineSpeakerPopover } from "./PastLineSpeakerPopover";
+
+/** Giving the lines of a saved meeting to another person of that meeting (see `lib/pastLineSpeaker.ts`). */
+export interface RowSpeakerTools {
+  /** The people of the meeting lines can be given to. */
+  people: () => MovePerson[];
+  /** The row is a line of the other side (the user's own lines cannot be given away). */
+  canGive: (row: MergedSegment) => boolean;
+  /** The person the row is under now (null: no speaker of its own). */
+  personOf: (row: MergedSegment) => string | null;
+  /** How many lines a person has now (null: the lines without a speaker). */
+  countOf: (key: string | null) => number;
+  /** Gives the lines of this row to the person. */
+  moveRow: (row: MergedSegment, target: string) => void;
+  /** Gives all lines of a person (null: those without a speaker) to another. */
+  moveAll: (from: string | null, target: string) => void;
+}
 
 /** What a row of a saved meeting can do to its transcript (the original is never lost). */
 export interface RowEditing {
@@ -19,6 +37,8 @@ export interface RowEditing {
   onHide: (row: MergedSegment) => void;
   /** Put the original back. */
   onRestore: (row: MergedSegment) => void;
+  /** Who said the line: give it, or all lines of its speaker, to another person of the meeting. */
+  speakers?: RowSpeakerTools;
 }
 
 export interface TranscriptRowProps {
@@ -61,6 +81,10 @@ export interface TranscriptRowProps {
   onRetranslate?: (id: string, text: string) => void;
   /** Saved meetings only: edit, hide and restore lines. */
   editing?: RowEditing;
+  /** The "who said this?" popover of this row is open (it can also be opened from the row's menu). */
+  speakerPickerOpen?: boolean;
+  /** Opens or closes the "who said this?" popover of a row. */
+  onSpeakerPicker?: (id: string, open: boolean) => void;
 }
 
 function TranscriptRowImpl({
@@ -95,10 +119,15 @@ function TranscriptRowImpl({
   onTranslate,
   onRetranslate,
   editing,
+  speakerPickerOpen = false,
+  onSpeakerPicker,
 }: TranscriptRowProps) {
   const t = useT("meetingTranscript");
   const mode = useIsLight() ? "light" : "dark";
   const [editingText, setEditingText] = useState(false);
+  // The speaker label's rename box, opened from the "who said this?" popover.
+  const [renaming, setRenaming] = useState(false);
+  const speakerBtnRef = useRef<HTMLButtonElement | null>(null);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const setRef = useCallback(
     (el: HTMLDivElement | null) => {
@@ -138,6 +167,10 @@ function TranscriptRowImpl({
   }
 
   const shownText = showingOriginal ? segment.originalText : segment.text;
+  // A line of the other side can be given to another person of the meeting (not while the original is shown).
+  const tools = editing?.speakers;
+  const canChangeSpeaker = !!tools && !showingOriginal && !segment.removed && tools.canGive(segment);
+  const changed = segment.edited || segment.moved;
   const startEditing = editing && !segment.removed ? () => setEditingText(true) : undefined;
 
   return (
@@ -176,8 +209,51 @@ function TranscriptRowImpl({
         <BookmarkIcon className="mt-1 h-2.5 w-2.5 shrink-0 fill-primary text-primary opacity-60" />
       )}
 
-      {/* Speaker — a remote person's name can be set (click) */}
-      {renameKey && onRenameSpeaker ? (
+      {/* Speaker — a line of the other side opens "who said this?"; else a remote person's name can be set (click) */}
+      {canChangeSpeaker && tools ? (
+        <>
+          {renaming && renameKey && onRenameSpeaker ? (
+            <SpeakerNameEditor
+              speakerKey={renameKey}
+              label={speakerLabel}
+              colorClass={speakerColorClass}
+              colorHex={speakerColorHex}
+              onRename={onRenameSpeaker}
+              startOpen
+              onDone={() => setRenaming(false)}
+            />
+          ) : (
+            <ActionTip name={t("pastSpeaker.changeSpeaker")} effect={t("pastSpeaker.labelHelp")}>
+              <button
+                ref={speakerBtnRef}
+                type="button"
+                data-testid="change-speaker"
+                aria-haspopup="dialog"
+                aria-expanded={speakerPickerOpen}
+                aria-label={t("pastSpeaker.labelAria", { name: speakerLabel })}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSpeakerPicker?.(segment.id, !speakerPickerOpen);
+                }}
+                className={`ui-focus ui-r-md shrink-0 cursor-pointer rounded pt-0.5 text-xs font-bold decoration-dotted underline-offset-2 hover:underline ${speakerColorClass}`}
+                style={speakerColorHex ? { color: readableOn(speakerColorHex, mode) } : undefined}
+              >
+                {speakerLabel}
+              </button>
+            </ActionTip>
+          )}
+          {speakerPickerOpen && (
+            <SpeakerPicker
+              tools={tools}
+              row={segment}
+              anchorRef={speakerBtnRef}
+              speakerLabel={speakerLabel}
+              onClose={() => onSpeakerPicker?.(segment.id, false)}
+              onRename={renameKey && onRenameSpeaker ? () => setRenaming(true) : undefined}
+            />
+          )}
+        </>
+      ) : renameKey && onRenameSpeaker ? (
         <SpeakerNameEditor
           speakerKey={renameKey}
           label={speakerLabel}
@@ -297,7 +373,7 @@ function TranscriptRowImpl({
                   <Pencil className="h-3 w-3" aria-hidden="true" />
                 </RowAction>
               )}
-              {segment.edited && (
+              {changed && (
                 <RowAction label={t("row.restoreLine")} help={t("help.restoreLine")} onClick={() => editing.onRestore(segment)}>
                   <Undo2 className="h-3 w-3" aria-hidden="true" />
                 </RowAction>
@@ -478,6 +554,41 @@ function LineEditor({
   );
 }
 
+// ── Who said this line (a saved meeting) ──
+
+function SpeakerPicker({
+  tools,
+  row,
+  anchorRef,
+  speakerLabel,
+  onClose,
+  onRename,
+}: {
+  tools: RowSpeakerTools;
+  row: MergedSegment;
+  anchorRef: React.RefObject<Element | null>;
+  speakerLabel: string;
+  onClose: () => void;
+  onRename?: () => void;
+}) {
+  const current = tools.personOf(row);
+  return (
+    <PastLineSpeakerPopover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      people={tools.people().filter((p) => p.key !== current)}
+      currentKey={current}
+      currentName={speakerLabel}
+      totalCount={tools.countOf(current)}
+      rowCount={row.removed ? 0 : row.mergedCount}
+      onMoveRow={(target) => tools.moveRow(row, target)}
+      onMoveAll={(target) => tools.moveAll(current, target)}
+      onRename={onRename}
+    />
+  );
+}
+
 // ── Remote speaker name (click to rename) ──
 
 function SpeakerNameEditor({
@@ -486,16 +597,22 @@ function SpeakerNameEditor({
   colorClass,
   colorHex,
   onRename,
+  startOpen = false,
+  onDone,
 }: {
   speakerKey: string;
   label: string;
   colorClass: string;
   colorHex?: string;
   onRename: (speakerKey: string, name: string) => void;
+  /** Starts with the name box open (the "who said this?" popover's Rename). */
+  startOpen?: boolean;
+  /** The box was closed (saved or left). */
+  onDone?: () => void;
 }) {
   const t = useT("meetingTranscript");
   const mode = useIsLight() ? "light" : "dark";
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startOpen);
   const [value, setValue] = useState(label);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const cancelledRef = useRef(false);
@@ -509,6 +626,7 @@ function SpeakerNameEditor({
     if (!cancelledRef.current && trimmed && trimmed !== label) onRename(speakerKey, trimmed);
     cancelledRef.current = false;
     setEditing(false);
+    onDone?.();
   };
 
   if (editing) {
@@ -526,6 +644,7 @@ function SpeakerNameEditor({
           if (e.key === "Escape") {
             cancelledRef.current = true;
             setEditing(false);
+            onDone?.();
           }
         }}
         className="shrink-0 w-24 rounded bg-foreground/5 border border-input px-1 py-0 text-xs font-bold outline-none focus:border-ring"

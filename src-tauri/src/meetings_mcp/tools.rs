@@ -373,16 +373,19 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
     let start_ms = crate::live_common::parse_start_ms(&started);
     let names = transcript::speaker_names(conn, &id);
 
+    // The numbers saved while the meeting ran, moved by the lines the user gave to another person since.
+    let moved = transcript::moved_totals(conn, &id);
     let speakers: Vec<Value> = conn
         .prepare("SELECT speaker_id, display_name, source, segment_count, word_count, talk_time_ms FROM meeting_speakers WHERE meeting_id = ?1")
         .and_then(|mut s| {
             s.query_map([&id], |r| {
+                let (lines, words, talk) = moved.get(&r.get::<_, String>(0)?).copied().unwrap_or_default();
                 Ok(json!({
                     "name": r.get::<_, String>(1)?,
                     "source": r.get::<_, String>(2)?,
-                    "lines": r.get::<_, Option<i64>>(3)?,
-                    "words": r.get::<_, Option<i64>>(4)?,
-                    "talk_seconds": r.get::<_, Option<i64>>(5)?.map(|ms| ms / 1000),
+                    "lines": r.get::<_, Option<i64>>(3)?.map(|n| (n + lines).max(0)),
+                    "words": r.get::<_, Option<i64>>(4)?.map(|n| (n + words).max(0)),
+                    "talk_seconds": r.get::<_, Option<i64>>(5)?.map(|ms| (ms + talk).max(0) / 1000),
                 }))
             })
             .map(|rows| rows.flatten().collect())

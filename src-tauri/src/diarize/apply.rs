@@ -109,6 +109,13 @@ struct LineSnap {
     speaker_tag: Option<String>,
 }
 
+/// A line the user gave to a speaker by hand, as it was before a merge moved it with the speaker.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+struct KeySnap {
+    id: String,
+    key: String,
+}
+
 /// The state before an apply, as far as it changed.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 struct UndoPayload {
@@ -120,6 +127,9 @@ struct UndoPayload {
     meeting_prints: Vec<MeetingPrintSnap>,
     voices: Vec<VoiceSnap>,
     lines: Vec<LineSnap>,
+    /// Lines given to a merged speaker by hand: they went with it (the key they hold was theirs before).
+    #[serde(default)]
+    keys: Vec<KeySnap>,
     /// The people whose voices the apply looked at (to read them again for `check`).
     #[serde(default)]
     people: Vec<String>,
@@ -217,7 +227,7 @@ fn retag_lines(conn: &Connection, meeting_id: &str, from: &str, into: &str, in_p
     let lines: Vec<LineSnap> = {
         let mut stmt = conn.prepare(
             "SELECT id, speaker_id, speaker_tag FROM transcript_segments
-             WHERE meeting_id = ?1 AND version_id = ?3 AND speaker_tag = ?2 AND edited_speaker IS NULL AND speaker <> 'User' AND COALESCE(speaker_id, '') <> 'you'",
+             WHERE meeting_id = ?1 AND version_id = ?3 AND speaker_tag = ?2 AND edited_speaker IS NULL AND edited_speaker_key IS NULL AND speaker <> 'User' AND COALESCE(speaker_id, '') <> 'you'",
         )?;
         let rows = stmt.query_map(params![meeting_id, from_tag, version], |r| Ok(LineSnap { id: r.get(0)?, speaker_id: r.get(1)?, speaker_tag: r.get(2)? }))?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
@@ -228,6 +238,20 @@ fn retag_lines(conn: &Connection, meeting_id: &str, from: &str, into: &str, in_p
     }
     let known: HashSet<String> = undo.lines.iter().map(|l| l.id.clone()).collect();
     undo.lines.extend(lines.into_iter().filter(|l| !known.contains(&l.id)));
+    // A line the user gave to `from` by hand is a line of `from`: when the two become one person, it goes with them
+    // (the line itself, and what it was saved with, are not touched).
+    let given: Vec<String> = {
+        let mut stmt = conn.prepare("SELECT id FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?3 AND edited_speaker_key = ?2")?;
+        let rows = stmt.query_map(params![meeting_id, from, version], |r| r.get::<_, String>(0))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    let known: HashSet<String> = undo.keys.iter().map(|k| k.id.clone()).collect();
+    for id in given {
+        conn.execute("UPDATE transcript_segments SET edited_speaker_key = ?2 WHERE id = ?1", params![id, into])?;
+        if !known.contains(&id) {
+            undo.keys.push(KeySnap { id, key: from.to_string() });
+        }
+    }
     Ok(())
 }
 
@@ -433,12 +457,12 @@ fn checksum(conn: &Connection, meeting_id: &str, undo: &UndoPayload) -> rusqlite
     }
     {
         let mut stmt = conn.prepare(
-            "SELECT id, COALESCE(speaker_id, ''), COALESCE(speaker_tag, ''), edited_speaker IS NOT NULL FROM transcript_segments WHERE meeting_id = ?1 ORDER BY id",
+            "SELECT id, COALESCE(speaker_id, ''), COALESCE(speaker_tag, ''), edited_speaker IS NOT NULL, COALESCE(edited_speaker_key, '') FROM transcript_segments WHERE meeting_id = ?1 ORDER BY id",
         )?;
-        let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?)))?;
+        let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?)))?;
         for row in rows {
-            let (id, speaker_id, tag, edited) = row?;
-            put("line", format!("{id}|{speaker_id}|{tag}|{edited}").as_bytes());
+            let (id, speaker_id, tag, edited, key) = row?;
+            put("line", format!("{id}|{speaker_id}|{tag}|{edited}|{key}").as_bytes());
         }
     }
     let watched: BTreeSet<i64> = undo.added_prints.iter().copied().chain(undo.changed_prints.iter().chain(&undo.removed_prints).map(|p| p.id)).collect();
@@ -564,6 +588,9 @@ fn undo_in(conn: &Connection, meeting_id: &str, undo: &UndoPayload) -> rusqlite:
     }
     for line in &undo.lines {
         conn.execute("UPDATE transcript_segments SET speaker_id = ?2, speaker_tag = ?3 WHERE id = ?1", params![line.id, line.speaker_id, line.speaker_tag])?;
+    }
+    for line in &undo.keys {
+        conn.execute("UPDATE transcript_segments SET edited_speaker_key = ?2 WHERE id = ?1", params![line.id, line.key])?;
     }
     Ok(())
 }

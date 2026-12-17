@@ -160,7 +160,7 @@ pub struct Line {
     pub speaker_id: Option<String>,
     pub tag: Option<String>,
     pub timestamp_ms: i64,
-    /// The person gave this line another speaker.
+    /// The person gave this line another speaker (a side, or another person of the meeting): it is left alone.
     pub edited_speaker: bool,
     pub hidden: bool,
 }
@@ -311,10 +311,14 @@ pub fn load_facts(conn: &Connection, meeting_id: &str, base: Option<&str>) -> Re
 
     let mut stmt = conn
         .prepare(
-            "SELECT id, COALESCE(edited_text, text), speaker, speaker_id, speaker_tag, timestamp_ms, edited_speaker IS NOT NULL, hidden
-             FROM transcript_segments
-             WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 AND TRIM(COALESCE(edited_text, text)) != ''
-             ORDER BY timestamp_ms, id",
+            &format!(
+                "SELECT id, COALESCE(edited_text, text), speaker, speaker_id, speaker_tag, timestamp_ms, {}, hidden
+                 FROM transcript_segments
+                 WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 AND TRIM(COALESCE(edited_text, text)) != ''
+                 ORDER BY timestamp_ms, id",
+                // given another speaker by hand: a side, or a person of the meeting
+                crate::db::transcript::hand_set_sql("")
+            ),
         )
         .map_err(UserError::db_read)?;
     let lines = stmt

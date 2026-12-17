@@ -14,7 +14,7 @@ vi.mock("../stores/toastStore", () => ({ showToast: vi.fn() }));
 import { REINDEX_AFTER_MS, applyChanges, changesForText, countEdits, useTranscriptEditing } from "./useTranscriptEditing";
 import { mergeConsecutiveSegments, type MergedSegment } from "../lib/mergeSegments";
 import { showToast } from "../stores/toastStore";
-import type { TranscriptEditStatus, TranscriptSegment } from "../lib/types";
+import type { SpeakerIdentity, TranscriptEditStatus, TranscriptSegment } from "../lib/types";
 
 const seg = (id: string, text: string, ts: number, extra: Partial<TranscriptSegment> = {}): TranscriptSegment => ({
   id,
@@ -29,10 +29,10 @@ const seg = (id: string, text: string, ts: number, extra: Partial<TranscriptSegm
 
 const status = (over: Partial<TranscriptEditStatus> = {}): TranscriptEditStatus => ({ active_version_id: "v1", edited_count: 0, hidden_count: 0, changed_at: null, summary_at: null, summary_stale: false, ...over });
 
-function setup(initial: TranscriptSegment[], enabled = true) {
+function setup(initial: TranscriptSegment[], enabled = true, speakers?: SpeakerIdentity[]) {
   return renderHook(() => {
     const [transcript, setTranscript] = useState(initial);
-    const editing = useTranscriptEditing({ meetingId: "m1", transcript, setTranscript, enabled, active: true });
+    const editing = useTranscriptEditing({ meetingId: "m1", transcript, setTranscript, enabled, active: true, speakers });
     const rows = mergeConsecutiveSegments(transcript);
     return { transcript, editing, rows };
   });
@@ -66,7 +66,7 @@ describe("editing a saved transcript", () => {
     act(() => result.current.editing.rowEditing!.onSave(rowOf(result.current.rows, "a"), "the plan"));
     expect(result.current.transcript[0]).toMatchObject({ text: "teh plan", edited_text: "the plan" });
     await flush();
-    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledWith("m1", [{ segment_id: "a", edit: { edited_text: "the plan", hidden: false, edited_speaker: null } }]);
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledWith("m1", [{ segment_id: "a", edit: { edited_text: "the plan", hidden: false, edited_speaker: null, edited_speaker_key: null } }]);
     expect(result.current.rows[0].text).toBe("the plan");
     expect(result.current.rows[0].originalText).toBe("teh plan");
     expect(result.current.editing.counts).toEqual({ edited: 1, removed: 0 });
@@ -99,8 +99,8 @@ describe("editing a saved transcript", () => {
   it("writes a row made of several lines into the first and empties the others", () => {
     const rows = mergeConsecutiveSegments([seg("a", "so", 0), seg("b", "we ship", 1_000)]);
     expect(changesForText(rows[0], [seg("a", "so", 0), seg("b", "we ship", 1_000)], "so we ship Friday")).toEqual([
-      { segment_id: "a", edit: { edited_text: "so we ship Friday", hidden: false, edited_speaker: null } },
-      { segment_id: "b", edit: { edited_text: "", hidden: false, edited_speaker: null } },
+      { segment_id: "a", edit: { edited_text: "so we ship Friday", hidden: false, edited_speaker: null, edited_speaker_key: null } },
+      { segment_id: "b", edit: { edited_text: "", hidden: false, edited_speaker: null, edited_speaker_key: null } },
     ]);
   });
 
@@ -120,7 +120,7 @@ describe("hiding and restoring lines", () => {
     await flush();
     act(() => result.current.editing.rowEditing!.onHide(rowOf(result.current.rows, "b")));
     await flush();
-    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "b", edit: { edited_text: null, hidden: true, edited_speaker: null } }]);
+    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "b", edit: { edited_text: null, hidden: true, edited_speaker: null, edited_speaker_key: null } }]);
     expect(rowOf(result.current.rows, "b").removed).toBe(true);
     expect(result.current.editing.counts).toEqual({ edited: 0, removed: 1 });
 
@@ -243,5 +243,147 @@ describe("the helpers", () => {
     const next = applyChanges(LINES, [{ segment_id: "b", edit: { edited_text: "now", hidden: false, edited_speaker: null } }]);
     expect(next[1].edited_text).toBe("now");
     expect(next[0]).toBe(LINES[0]);
+  });
+});
+
+describe("giving lines to another person of a saved meeting", () => {
+  const you = seg("y", "I will send it", 0, { speaker: "User", speaker_id: "you" });
+  const s1 = (id: string, ts: number, extra: Partial<TranscriptSegment> = {}) => seg(id, `s1 says ${id}`, ts, { speaker_tag: "S1", ...extra });
+  const s2 = (id: string, ts: number, extra: Partial<TranscriptSegment> = {}) => seg(id, `s2 says ${id}`, ts, { speaker_tag: "S2", ...extra });
+  const none = (id: string, ts: number, extra: Partial<TranscriptSegment> = {}) => seg(id, `nobody says ${id}`, ts, extra);
+  const PEOPLE: TranscriptSegment[] = [you, s1("a", 10_000), s2("b", 20_000), s1("c", 30_000), none("d", 40_000), s2("e", 50_000), none("f", 60_000)];
+  const tools = (result: { current: ReturnType<typeof setup>["result"]["current"] }) => result.current.editing.rowEditing!.speakers!;
+
+  it("gives only this line: its own saved speaker stays, the line reads as the person it was given to", async () => {
+    const { result } = setup(PEOPLE);
+    await flush();
+    act(() => tools(result).moveRow(rowOf(result.current.rows, "a"), "them:S2"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledTimes(1);
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledWith("m1", [{ segment_id: "a", edit: { edited_text: null, hidden: false, edited_speaker: null, edited_speaker_key: "them:S2" } }]);
+    const line = result.current.transcript.find((l) => l.id === "a")!;
+    expect(line).toMatchObject({ speaker_tag: "S1", speaker_id: "them", edited_speaker_key: "them:S2" });
+    expect(result.current.transcript.find((l) => l.id === "c")!.edited_speaker_key ?? null).toBeNull();
+    expect(result.current.editing.counts.edited).toBe(1);
+  });
+
+  it("gives all lines of a speaker in one call, and no line of anyone else", async () => {
+    const { result } = setup(PEOPLE);
+    await flush();
+    expect(tools(result).countOf("them:S1")).toBe(2);
+    act(() => tools(result).moveAll("them:S1", "them:S2"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledTimes(1);
+    const sent = ipc.setTranscriptLineEdits.mock.calls[0][1] as { segment_id: string; edit: { edited_speaker_key: string } }[];
+    expect(sent.map((c) => c.segment_id)).toEqual(["a", "c"]);
+    expect(sent.every((c) => c.edit.edited_speaker_key === "them:S2")).toBe(true);
+    expect(tools(result).countOf("them:S1")).toBe(0);
+    expect(tools(result).countOf("them:S2")).toBe(4);
+  });
+
+  it("gives all lines without a speaker, and counts them", async () => {
+    const { result } = setup(PEOPLE);
+    await flush();
+    expect(tools(result).countOf(null)).toBe(2);
+    expect(tools(result).personOf(rowOf(result.current.rows, "d"))).toBeNull();
+    act(() => tools(result).moveAll(null, "them:S1"));
+    await flush();
+    const sent = ipc.setTranscriptLineEdits.mock.calls[0][1] as { segment_id: string }[];
+    expect(sent.map((c) => c.segment_id)).toEqual(["d", "f"]);
+    expect(tools(result).countOf(null)).toBe(0);
+    expect(tools(result).countOf("them:S1")).toBe(4);
+  });
+
+  it("keeps an edited text, and a removed line stays removed, when its line is given to someone", async () => {
+    const lines = [s1("a", 0, { edited_text: "S one says A" }), s1("c", 10_000, { hidden: true }), s2("b", 20_000)];
+    const { result } = setup(lines);
+    await flush();
+    expect(tools(result).countOf("them:S1")).toBe(1);
+    act(() => tools(result).moveAll("them:S1", "them:S2"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledWith("m1", [
+      { segment_id: "a", edit: { edited_text: "S one says A", hidden: false, edited_speaker: null, edited_speaker_key: "them:S2" } },
+      { segment_id: "c", edit: { edited_text: null, hidden: true, edited_speaker: null, edited_speaker_key: "them:S2" } },
+    ]);
+    expect(result.current.transcript.find((l) => l.id === "a")).toMatchObject({ edited_text: "S one says A", edited_speaker_key: "them:S2" });
+  });
+
+  it("leaves a line already with that person alone, and giving it back to its own speaker drops the move", async () => {
+    const { result } = setup(PEOPLE);
+    await flush();
+    act(() => tools(result).moveRow(rowOf(result.current.rows, "b"), "them:S2"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).not.toHaveBeenCalled();
+    act(() => tools(result).moveRow(rowOf(result.current.rows, "a"), "them:S2"));
+    await flush();
+    act(() => tools(result).moveRow(rowOf(result.current.rows, "a"), "them:S1"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "a", edit: null }]);
+  });
+
+  it("one Undo takes the whole move back", async () => {
+    const { result } = setup(PEOPLE);
+    await flush();
+    act(() => tools(result).moveAll("them:S1", "them:S2"));
+    await flush();
+    expect(result.current.editing.canUndo).toBe(true);
+    act(() => result.current.editing.undo());
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledTimes(2);
+    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [
+      { segment_id: "a", edit: null },
+      { segment_id: "c", edit: null },
+    ]);
+    expect(result.current.transcript.every((l) => (l.edited_speaker_key ?? null) === null)).toBe(true);
+    expect(tools(result).countOf("them:S1")).toBe(2);
+    expect(result.current.editing.canUndo).toBe(false);
+  });
+
+  it("does not offer the lines of You, and never moves them with a speaker", async () => {
+    const { result } = setup(PEOPLE);
+    await flush();
+    expect(tools(result).canGive(rowOf(result.current.rows, "y"))).toBe(false);
+    expect(tools(result).canGive(rowOf(result.current.rows, "a"))).toBe(true);
+    act(() => tools(result).moveRow(rowOf(result.current.rows, "y"), "them:S2"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).not.toHaveBeenCalled();
+    expect(tools(result).people().map((p) => p.key)).toEqual(["them:S1", "them:S2"]);
+  });
+
+  it("names the people from the meeting's saved speakers, else a default", async () => {
+    const saved: SpeakerIdentity[] = [{ id: "them:S2", display_name: "Erin", source: "remote_tag", color: "#112233", stats: { segment_count: 0, word_count: 0, talk_time_ms: 0, last_spoke_ms: 0 } }];
+    const { result } = setup(PEOPLE, true, saved);
+    await flush();
+    expect(tools(result).people()).toEqual([
+      expect.objectContaining({ key: "them:S1", name: "Speaker 1", count: 2 }),
+      expect.objectContaining({ key: "them:S2", name: "Erin", color: "#112233", count: 2 }),
+    ]);
+  });
+
+  it("a text edit that goes back to the original keeps the line with its new person", async () => {
+    const lines = [s1("a", 0, { edited_text: "changed", edited_speaker_key: "them:S2" }), s2("b", 10_000)];
+    const { result } = setup(lines);
+    await flush();
+    act(() => result.current.editing.rowEditing!.onSave(rowOf(result.current.rows, "a"), "s1 says a"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "a", edit: { edited_text: null, hidden: false, edited_speaker: null, edited_speaker_key: "them:S2" } }]);
+  });
+
+  it("moves 900 lines in one call and one step", async () => {
+    const lines: TranscriptSegment[] = [you];
+    for (let i = 0; i < 920; i++) lines.push(none(`n${i}`, 1000 + i * 5000));
+    lines.push(s1("x", 10_000_000));
+    const { result } = setup(lines);
+    await flush();
+    expect(tools(result).countOf(null)).toBe(920);
+    act(() => tools(result).moveAll(null, "them:S1"));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledTimes(1);
+    expect((ipc.setTranscriptLineEdits.mock.calls[0][1] as unknown[]).length).toBe(920);
+    act(() => result.current.editing.undo());
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenCalledTimes(2);
+    expect((ipc.setTranscriptLineEdits.mock.calls[1][1] as unknown[]).length).toBe(920);
+    expect(tools(result).countOf(null)).toBe(920);
   });
 });

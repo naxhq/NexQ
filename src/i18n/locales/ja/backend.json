@@ -782,6 +782,7 @@
     "lastTryInterrupted": "前回の試行は中断されました。先にやり直すか、削除してください。",
     "lineNotInMeeting": "その行は、この会議に含まれていません。",
     "lineOldVersion": "その行は、会議で使われなくなった文字起こしのものです。",
+    "speakerNotChangeable": "他の参加者に割り当てられるのは、相手側の発言だけです。",
     "noRecording": "この会議には、もう一度文字起こしできる録音がありません。",
     "pickLanguage": "会議の言語を選択してください。",
     "providerCannotTake": "そのプロバイダーは録音を処理できません。別のプロバイダーを選択してください。",

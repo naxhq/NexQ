@@ -17,6 +17,7 @@ function props(overrides: Partial<TranscriptRowProps> = {}): TranscriptRowProps 
       originalIds: ["s1"],
       originalText: "We ship on Friday",
       edited: false,
+      moved: false,
       removed: false,
     },
     index: 0,

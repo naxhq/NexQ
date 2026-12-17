@@ -77,3 +77,22 @@ describe("export filenames", () => {
     expect(writeTextFile).toHaveBeenCalledWith("/exports/项目讨论.md", "Meeting notes");
   });
 });
+
+describe("export of a line given to another person", () => {
+  it("goes by the person it was given to", () => {
+    const meeting = {
+      id: "m-1",
+      title: "Call",
+      start_time: "2026-10-19T13:00:00Z",
+      ai_interactions: [],
+      speakers: [{ id: "them:S2", display_name: "Erin", source: "remote_tag" }],
+      transcript: [
+        { id: "a", text: "Hello there", speaker: "Them", speaker_id: "them", speaker_tag: "S1", timestamp_ms: 0, is_final: true, confidence: 1, edited_speaker_key: "them:S2" },
+        { id: "b", text: "And me", speaker: "Them", speaker_id: "them", speaker_tag: "S1", timestamp_ms: 5000, is_final: true, confidence: 1 },
+      ],
+    } as unknown as Meeting;
+    const md = exportToMarkdown(meeting);
+    expect(md).toContain("Erin");
+    expect(md).toContain("Speaker 1");
+  });
+});

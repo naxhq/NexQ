@@ -45,7 +45,7 @@ export function transcriptBubbles(segments: TranscriptSegment[], selectedIds: re
     if (last && selected.has(last[0].id) === selected.has(segment.id)) last.push(segment);
     else runs.push([segment]);
   }
-  return [...runs.flatMap(mergeConsecutiveSegments), ...interims];
+  return [...runs.flatMap((run) => mergeConsecutiveSegments(run)), ...interims];
 }
 
 /** How many bubbles the picked lines make up, as the user counts them. */

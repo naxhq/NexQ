@@ -782,6 +782,7 @@
     "lastTryInterrupted": "Der letzte Versuch wurde unterbrochen. Wiederholen Sie ihn oder entfernen Sie ihn zuerst.",
     "lineNotInMeeting": "Diese Zeile gehört nicht zu diesem Meeting.",
     "lineOldVersion": "Diese Zeile gehört zu einem Transkript, das das Meeting nicht mehr verwendet.",
+    "speakerNotChangeable": "Nur eine Zeile der Gegenseite kann einer anderen Person dieses Meetings zugewiesen werden.",
     "noRecording": "Dieses Meeting hat keine Aufnahme, die sich erneut transkribieren ließe.",
     "pickLanguage": "Wählen Sie die Sprache des Meetings.",
     "providerCannotTake": "Dieser Anbieter kann keine Aufnahme verarbeiten. Wählen Sie einen anderen.",

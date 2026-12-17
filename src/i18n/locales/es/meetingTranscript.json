@@ -179,7 +179,7 @@
     "versions": "Abre todas las transcripciones que ha tenido esta reunión. Cambia entre ellas, compáralas o transcribe la grabación de nuevo.",
     "regenerate": "Vuelve a escribir el resumen a partir de la transcripción tal como está ahora. No se reescribe nada hasta que lo pulses.",
     "editLine": "Cambia las palabras de esta línea. Enter guarda, Esc cancela y el original siempre se conserva.",
-    "restoreLine": "Descarta tu edición y devuelve lo que se dijo en esta línea.",
+    "restoreLine": "Descarta tu edición o el cambio de hablante y devuelve a esta línea lo que se dijo y quién lo dijo.",
     "removeLine": "Oculta esta línea de la transcripción. Se conserva y se puede restaurar.",
     "bookmarkAdd": "Marca esta línea para que la encuentres de nuevo en Marcadores.",
     "bookmarkRemove": "Quita el marcador de esta línea. Su nota se va con él.",
@@ -192,5 +192,27 @@
     "clearSearch": "Borra la búsqueda y sus resaltados.",
     "retranscribe": "Transcribe una vez más la grabación guardada y conserva el resultado como una transcripción nueva. La actual se queda hasta que cambies.",
     "compare": "Abre esta transcripción y la que está en uso una junto a otra, alineadas por tiempo, con las palabras que difieren marcadas."
+  },
+  "pastSpeaker": {
+    "title": "Cambiar hablante",
+    "changeSpeaker": "Cambiar hablante",
+    "labelHelp": "Abre una lista de las personas de esta reunión. Da esta línea, o todas las líneas de este hablante, a otra persona. Se conserva tu original y puedes deshacerlo.",
+    "labelAria": "Hablante: {{name}}. Cambiar quién dijo esta línea",
+    "moveToList": "¿Quién dijo esta línea?",
+    "pickHelp": "Elige a {{name}} para esta línea. Después eliges: solo esta línea, o todas las líneas de este hablante.",
+    "pickHelpNow": "Da esta línea a {{name}}. Las demás líneas no cambian.",
+    "moveTo": "Mover a {{name}}:",
+    "onlyThisLine": "Solo esta línea",
+    "onlyHelp": "Da solo esta línea a {{target}}. Las demás líneas no cambian. Puedes deshacerlo.",
+    "all": "Todas las líneas de {{name}} ({{count}})",
+    "allHelp": "Da las {{count}} líneas de {{name}} a {{target}} en un solo paso. Puedes deshacerlo con Deshacer.",
+    "allNone": "Todas las líneas sin hablante ({{count}})",
+    "allNoneHelp": "Da las {{count}} líneas sin hablante a {{target}} en un solo paso. Puedes deshacerlo con Deshacer.",
+    "undoNote": "Un solo paso: Deshacer o Restaurar todas las ediciones lo revierte.",
+    "back": "Atrás",
+    "backHelp": "Vuelve a la lista de personas.",
+    "noOthers": "No hay otra persona en esta reunión a quien dar la línea.",
+    "rename": "Renombrar a {{name}}",
+    "renameHelp": "Da un nombre nuevo a {{name}}. Todas las líneas del mismo hablante lo siguen."
   }
 }

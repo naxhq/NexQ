@@ -782,6 +782,7 @@
     "lastTryInterrupted": "The last try was interrupted. Retry or remove it first.",
     "lineNotInMeeting": "That line is not part of this meeting.",
     "lineOldVersion": "That line belongs to a transcript the meeting no longer uses.",
+    "speakerNotChangeable": "Only a line from the other side can be given to another person of the meeting.",
     "noRecording": "This meeting has no recording to transcribe again.",
     "pickLanguage": "Pick the language of the meeting.",
     "providerCannotTake": "That provider can't take a recording. Pick another one.",

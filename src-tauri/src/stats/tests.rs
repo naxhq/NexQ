@@ -670,3 +670,16 @@ fn the_home_card_carries_the_twelve_weeks_for_its_sparkline() {
     assert_eq!(empty.weeks.len(), SPARKLINE_WEEKS);
     assert!(!empty.any);
 }
+
+#[test]
+fn a_line_given_to_another_person_of_the_other_side_is_still_them() {
+    let c = memory_db();
+    meeting(&c, "m1", "general", "2026-12-01T10:00:00Z", Some(600));
+    lines(&c, "m1", &[("User", 40, 0), ("Them", 40, 20_000), ("Them", 40, 40_000), ("User", 40, 60_000)]);
+    let before = stats(&c, "all", Period::Month);
+    c.execute("UPDATE transcript_segments SET speaker_id = 'them', speaker_tag = 'S9' WHERE id = 'm1-l1'", []).unwrap();
+    c.execute("UPDATE transcript_segments SET edited_speaker_key = 'them:S8' WHERE id = 'm1-l1'", []).unwrap();
+    let after = stats(&c, "all", Period::Month);
+    assert_eq!((after.talk.you_words, after.talk.them_words, after.talk.other_words), (before.talk.you_words, before.talk.them_words, 0));
+    assert_eq!(after.turns.them_turns, before.turns.them_turns);
+}

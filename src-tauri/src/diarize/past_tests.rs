@@ -299,6 +299,35 @@ fn lines_of_you_and_lines_the_person_gave_another_speaker_are_never_touched() {
 }
 
 #[test]
+fn a_line_the_person_gave_to_another_person_of_the_meeting_is_left_alone_and_carries_over() {
+    let host = FakeHost::new(mixed(two_voice_audio()), false);
+    let base = meeting(&host, "given", "import", "online", &four_lines(None));
+    // The person gave b1 to the speaker "them:S1".
+    host.db.lock().unwrap().execute("UPDATE transcript_segments SET edited_speaker_key = 'them:S1' WHERE id = 'b1'", []).unwrap();
+    {
+        let conn = host.db.lock().unwrap();
+        let facts = load_facts(&conn, "m1", Some(&base)).unwrap();
+        let ids: Vec<&str> = facts.candidates().iter().map(|l| l.id.as_str()).collect();
+        assert!(!ids.contains(&"b1") && ids.contains(&"b2"), "{ids:?}");
+        assert!(facts.lines.iter().find(|l| l.id == "b1").unwrap().edited_speaker, "it counts as set by hand");
+    }
+    run(&host).unwrap();
+    let found = new_version(&host);
+    let conn = host.db.lock().unwrap();
+    let get = |id: &str| -> (Option<String>, Option<String>) {
+        conn.query_row(
+            "SELECT speaker_tag, edited_speaker_key FROM transcript_segments WHERE version_id = ?1 AND timestamp_ms = (SELECT timestamp_ms FROM transcript_segments WHERE id = ?2)",
+            params![found.id, id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap()
+    };
+    assert_eq!(get("b1"), (None, s("them:S1")), "no voice put a speaker on it, and the person's choice carried over");
+    assert!(get("b2").0.is_some(), "the lines nobody touched were still told apart");
+    assert_eq!(get("b2").1, None);
+}
+
+#[test]
 fn a_speaker_the_person_named_keeps_its_lines_and_its_number() {
     let host = FakeHost::new(mixed(two_voice_audio()), false);
     // A live meeting with a local engine: nothing tagged except what the person named Alice (S1).

@@ -9,6 +9,9 @@ type FinalSegment = Pick<AssistTranscriptSegment, "text" | "speaker" | "timestam
   /** A saved line's edit (see `transcriptText.ts`). */
   edited_text?: string | null;
   hidden?: boolean;
+  /** A saved line's speaker edits: a side set by hand, or the person of the meeting it was given to. */
+  edited_speaker?: string | null;
+  edited_speaker_key?: string | null;
 };
 
 /**

@@ -16,7 +16,6 @@
 //! words in a meeting for that meeting to count.
 
 use crate::db::transcript::{text_sql_for, visible_sql_for};
-use crate::db::transcript_versions;
 use crate::live_common::{base_ms, parse_start_ms, rel_ms};
 use crate::user_error::UserError;
 use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, Offset, Timelike, Utc};
@@ -695,7 +694,7 @@ pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZ
     let sql = format!(
         "SELECT {speaker}, {text}, ts.timestamp_ms FROM transcript_segments ts
          WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible} AND TRIM({text}) != ''",
-        speaker = if transcript_versions::present(conn) { "COALESCE(ts.edited_speaker, ts.speaker)" } else { "ts.speaker" },
+        speaker = crate::db::transcript::speaker_sql_for(conn, "ts"),
         text = text_sql_for(conn, "ts"),
         visible = visible_sql_for(conn, "ts"),
     );

@@ -67,6 +67,11 @@ export interface TranscriptSegment {
   /** A speaker label replacing `speaker` (and its tag). */
   edited_speaker?: string | null;
   /**
+   * Saved meetings: the line was given to this person of the meeting (their speaker key, as in `meeting_speakers`:
+   * `them:S8`, `speaker_1`). `speaker_id` and `speaker_tag` stay as saved; read the line with `lineIdentity`.
+   */
+  edited_speaker_key?: string | null;
+  /**
    * Frontend only (never saved): while interim words extend a final line,
    * this is the displayed text. AI requests may snapshot it as interim;
    * `text` keeps the finalized words for persistence.
@@ -3072,6 +3077,8 @@ export interface TranscriptLineEdit {
   edited_text?: string | null;
   hidden?: boolean;
   edited_speaker?: string | null;
+  /** The person of the meeting the line was given to (see `TranscriptSegment.edited_speaker_key`). */
+  edited_speaker_key?: string | null;
 }
 
 /** Mirrors `EditStatus` in src-tauri/src/db/transcript_edits.rs. */

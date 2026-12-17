@@ -19,7 +19,7 @@ import { showToast } from "../../stores/toastStore";
 import { useConfigStore } from "../../stores/configStore";
 import { ColorPickerButton } from "../../components/ColorPickerButton";
 import { TranscriptRow, type RowEditing } from "./TranscriptRow";
-import { remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
+import { lineIdentity, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
 import { remoteSpeakerDisplayName, speakerDisplayName, speakerSideDisplayLabel } from "../../lib/displayNames";
 import i18n, { useT } from "../../i18n";
 import { Tooltip, TooltipBubble, type Anchor } from "../../ui";
@@ -101,6 +101,11 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
   }, [searchInputRef]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; segmentIndex: number } | null>(null);
+  // The row whose "who said this?" popover is open (from its speaker label or its menu).
+  const [speakerPickerId, setSpeakerPickerId] = useState<string | null>(null);
+  const handleSpeakerPicker = useCallback((id: string, open: boolean) => {
+    setSpeakerPickerId((current) => (open ? id : current === id ? null : current));
+  }, []);
   const [noteEdit, setNoteEdit] = useState<{ bookmarkId: string; note: string } | null>(null);
   const noteInputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -220,36 +225,41 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
   }, [mergedSegments]);
 
   // A tagged line from the other side of an online call goes by its person
-  // (named via the `them:<tag>` speaker, else "Speaker N").
+  // (named via the `them:<tag>` speaker, else "Speaker N"). A line given to another person of the meeting goes by
+  // that person; "Show original" reads the line as it was saved.
+  const showingOriginal = !!editing?.showOriginal;
   const resolveSpeakerLabel = (seg: TranscriptSegment): string => {
-    const remoteKey = remoteKeyOf(seg);
-    if (remoteKey && seg.speaker_tag) {
+    const { speaker, speaker_id, speaker_tag } = lineIdentity(seg, showingOriginal);
+    const remoteKey = remoteKeyOf(seg, showingOriginal);
+    if (remoteKey && speaker_tag) {
       const named = speakerMap?.get(remoteKey);
-      return named ? speakerDisplayName(named.display_name, t, named.id) : remoteSpeakerDisplayName(seg.speaker_tag, t);
+      return named ? speakerDisplayName(named.display_name, t, named.id) : remoteSpeakerDisplayName(speaker_tag, t);
     }
-    if (speakerMap && seg.speaker_id) {
-      const s = speakerMap.get(seg.speaker_id);
+    if (speakerMap && speaker_id) {
+      const s = speakerMap.get(speaker_id);
       if (s) return speakerDisplayName(s.display_name, t, s.id);
     }
-    return speakerSideDisplayLabel(seg.speaker, t);
+    return speakerSideDisplayLabel(speaker, t);
   };
 
   const resolveSpeakerColorClass = (seg: TranscriptSegment): string => {
-    if (remoteKeyOf(seg)) return ""; // per-person inline color
-    if (speakerMap && seg.speaker_id) {
-      const s = speakerMap.get(seg.speaker_id);
+    const { speaker, speaker_id } = lineIdentity(seg, showingOriginal);
+    if (remoteKeyOf(seg, showingOriginal)) return ""; // per-person inline color
+    if (speakerMap && speaker_id) {
+      const s = speakerMap.get(speaker_id);
       if (s?.color) return ""; // use inline style instead
     }
-    return getSpeakerColor(seg.speaker);
+    return getSpeakerColor(speaker);
   };
 
   const resolveSpeakerColorHex = (seg: TranscriptSegment): string | undefined => {
-    const remoteKey = remoteKeyOf(seg);
-    if (remoteKey && seg.speaker_tag) {
-      return speakerMap?.get(remoteKey)?.color ?? remoteSpeakerColor(seg.speaker_tag);
+    const { speaker_id, speaker_tag } = lineIdentity(seg, showingOriginal);
+    const remoteKey = remoteKeyOf(seg, showingOriginal);
+    if (remoteKey && speaker_tag) {
+      return speakerMap?.get(remoteKey)?.color ?? remoteSpeakerColor(speaker_tag);
     }
-    if (speakerMap && seg.speaker_id) {
-      const s = speakerMap.get(seg.speaker_id);
+    if (speakerMap && speaker_id) {
+      const s = speakerMap.get(speaker_id);
       if (s?.color) return s.color;
     }
     return undefined;
@@ -527,7 +537,7 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
                   speakerLabel={resolveSpeakerLabel(segment)}
                   speakerColorClass={resolveSpeakerColorClass(segment)}
                   speakerColorHex={resolveSpeakerColorHex(segment)}
-                  renameKey={onRenameSpeaker ? remoteKeyOf(segment) ?? undefined : undefined}
+                  renameKey={onRenameSpeaker ? remoteKeyOf(segment, showingOriginal) ?? undefined : undefined}
                   onRenameSpeaker={onRenameSpeaker}
                   transcriptFontSize={transcriptFontSize}
                   transcriptTextColor={transcriptTextColor}
@@ -540,6 +550,8 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
                   onTranslate={translationsEnabled ? onTranslateSegment : undefined}
                   onRetranslate={translationsEnabled ? onRetranslateSegment : undefined}
                   editing={editing}
+                  speakerPickerOpen={speakerPickerId === segment.id}
+                  onSpeakerPicker={handleSpeakerPicker}
                 />
               );
             })}
@@ -556,6 +568,11 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
           onBookmark={() => handleToggleBookmark(mergedSegments[contextMenu.segmentIndex])}
           onAddNote={() => handleAddNote(mergedSegments[contextMenu.segmentIndex])}
           onCopy={() => handleCopyText(mergedSegments[contextMenu.segmentIndex].text)}
+          onChangeSpeaker={
+            editing?.speakers && !showingOriginal && !mergedSegments[contextMenu.segmentIndex].removed && editing.speakers.canGive(mergedSegments[contextMenu.segmentIndex])
+              ? () => setSpeakerPickerId(mergedSegments[contextMenu.segmentIndex].id)
+              : undefined
+          }
           onClose={() => setContextMenu(null)}
         />
       )}
