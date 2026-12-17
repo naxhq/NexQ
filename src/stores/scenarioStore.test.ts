@@ -131,6 +131,37 @@ describe("updateCustomScenario", () => {
   });
 });
 
+describe("resetScenarioPrompt", () => {
+  it("removes that one prompt's override, keeps the other, and saves", async () => {
+    useScenarioStore.setState({
+      scenarioOverrides: { lecture: { system_prompt: "Mine", summary_prompt: "Mine too" }, interview: { summary_prompt: "Other" } },
+    });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    const { scenarioOverrides } = useScenarioStore.getState();
+    expect(scenarioOverrides.lecture).toEqual({ system_prompt: "Mine" });
+    expect(scenarioOverrides.interview).toEqual({ summary_prompt: "Other" });
+    await vi.waitFor(() => expect(disk.saved.scenarioOverrides).toEqual(scenarioOverrides));
+  });
+
+  it("deletes the scenario's entry when no prompt override is left", async () => {
+    useScenarioStore.setState({ scenarioOverrides: { lecture: { summary_prompt: "Mine" } } });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    expect(useScenarioStore.getState().scenarioOverrides).toEqual({});
+    // a leftover field of an older version is not an override
+    useScenarioStore.setState({ scenarioOverrides: { lecture: { summary_prompt: "Mine", question_detection_prompt: "old" } as never } });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    expect(useScenarioStore.getState().scenarioOverrides).toEqual({});
+    await vi.waitFor(() => expect(disk.saved.scenarioOverrides).toEqual({}));
+  });
+
+  it("does nothing for a prompt that was not overridden", () => {
+    useScenarioStore.setState({ scenarioOverrides: { lecture: { system_prompt: "Mine" } } });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    useScenarioStore.getState().resetScenarioPrompt("webinar", "summary_prompt");
+    expect(useScenarioStore.getState().scenarioOverrides).toEqual({ lecture: { system_prompt: "Mine" } });
+  });
+});
+
 describe("a config saved before the Question Detection prompt was removed", () => {
   it("loads, and its leftover field is no edit of the scenario", async () => {
     disk.saved = {

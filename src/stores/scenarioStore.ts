@@ -52,6 +52,8 @@ interface ScenarioState {
     value: string
   ) => void;
   resetScenarioOverrides: (scenarioId: string) => void;
+  /** Puts one prompt of a built-in scenario back to the original; its other edits stay. */
+  resetScenarioPrompt: (scenarioId: string, field: ScenarioPromptField) => void;
   createCustomScenario: (template: ScenarioTemplate) => void;
   updateCustomScenario: (template: ScenarioTemplate) => void;
   deleteCustomScenario: (id: string) => void;
@@ -110,6 +112,20 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
     set((s) => {
       const updated = { ...s.scenarioOverrides };
       delete updated[scenarioId];
+      persistValue("scenarioOverrides", updated);
+      return { scenarioOverrides: updated };
+    });
+  },
+
+  resetScenarioPrompt: (scenarioId, field) => {
+    set((s) => {
+      const existing = s.scenarioOverrides[scenarioId];
+      if (!existing || !(field in existing)) return s;
+      const { [field]: _removed, ...rest } = existing;
+      const updated = { ...s.scenarioOverrides };
+      // Nothing of the person's is left (a leftover field of an older version is not an edit): no entry.
+      if (isScenarioModified(rest)) updated[scenarioId] = rest;
+      else delete updated[scenarioId];
       persistValue("scenarioOverrides", updated);
       return { scenarioOverrides: updated };
     });

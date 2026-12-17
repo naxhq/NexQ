@@ -198,6 +198,7 @@ export function ScenarioSettings() {
   const setActiveScenario = useScenarioStore((s) => s.setActiveScenario);
   const updatePrompt = useScenarioStore((s) => s.updatePrompt);
   const resetScenarioOverrides = useScenarioStore((s) => s.resetScenarioOverrides);
+  const resetScenarioPrompt = useScenarioStore((s) => s.resetScenarioPrompt);
   const createCustomScenario = useScenarioStore((s) => s.createCustomScenario);
   const updateCustomScenario = useScenarioStore((s) => s.updateCustomScenario);
   const deleteCustomScenario = useScenarioStore((s) => s.deleteCustomScenario);
@@ -358,7 +359,8 @@ export function ScenarioSettings() {
       <SettingsSection title={t("scenarios.prompts.title")}>
         {SCENARIO_PROMPT_FIELDS.map((field) => (
           <PromptCard
-            key={field}
+            // A card belongs to one prompt of one scenario: picking another scenario drops an unsaved draft.
+            key={`${activeScenarioId}:${field}`}
             field={field}
             value={getFieldValue(field)}
             defaultValue={getDefaultValue(field)}
@@ -371,19 +373,7 @@ export function ScenarioSettings() {
               }
             }}
             onReset={() => {
-              if (!currentTemplate.is_custom) {
-                // Remove this specific override
-                const state = useScenarioStore.getState();
-                const existing = { ...state.scenarioOverrides[activeScenarioId] };
-                delete existing[field];
-                if (Object.keys(existing).length === 0) {
-                  resetScenarioOverrides(activeScenarioId);
-                } else {
-                  updatePrompt(activeScenarioId, field, getDefaultValue(field) ?? "");
-                  // Immediately re-reset since updatePrompt would re-add it: use resetOverrides instead
-                  resetScenarioOverrides(activeScenarioId);
-                }
-              }
+              if (!currentTemplate.is_custom) resetScenarioPrompt(activeScenarioId, field);
             }}
           />
         ))}
