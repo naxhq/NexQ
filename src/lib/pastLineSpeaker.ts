@@ -36,7 +36,8 @@ export function canGiveLine(seg: Pick<TranscriptSegment, "speaker" | "speaker_id
 export function personKeyOf(seg: TranscriptSegment, original = false): string | null {
   const { speaker_id, speaker_tag } = lineIdentity(seg, original);
   const id = speaker_id ?? "them";
-  if (id === "them") return speaker_tag ? remoteSpeakerId(speaker_tag) : null;
+  // A transcript made again from one track gives "unknown" to a line it found no speaker for: no speaker of its own.
+  if (id === "them" || id === "unknown") return speaker_tag ? remoteSpeakerId(speaker_tag) : null;
   return id;
 }
 
@@ -77,6 +78,25 @@ export function countOfPerson(transcript: readonly TranscriptSegment[], key: str
     if (!seg.hidden && canGiveLine(seg) && personKeyOf(seg) === key) n++;
   }
   return n;
+}
+
+/**
+ * The speakers (keys) of the other side whose lines were all given to others by hand: a line was saved under the
+ * key, a person moved it away, and no visible line reads as the key now. A speaker with no line saved under it
+ * (a voice print on a meeting whose lines carry no tags) is never here.
+ */
+export function speakersEmptiedByMoves(transcript: readonly TranscriptSegment[]): Set<string> {
+  const movedAway = new Set<string>();
+  const readAs = new Set<string>();
+  for (const seg of transcript) {
+    if (!seg.is_final || seg.speaker === "User") continue;
+    const own = canGiveLine({ speaker: seg.speaker, speaker_id: seg.speaker_id, edited_speaker: undefined }) ? personKeyOf(seg, true) : null;
+    const now = personKeyOf(seg);
+    if (own && now !== own) movedAway.add(own);
+    if (!seg.hidden && canGiveLine(seg) && now) readAs.add(now);
+  }
+  for (const key of readAs) movedAway.delete(key);
+  return movedAway;
 }
 
 /** A person of the meeting that lines can be given to. */

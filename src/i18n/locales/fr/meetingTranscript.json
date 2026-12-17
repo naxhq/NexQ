@@ -35,6 +35,9 @@
     "tipEditedTo": "Modifiée en : {{text}}",
     "tipOriginal": "Original : {{text}}",
     "editedMark": "modifiée",
+    "movedMark": "déplacée",
+    "movedHover": "Ligne donnée à une autre personne. Survolez pour voir sous quel nom elle était enregistrée.",
+    "tipMovedFrom": "Enregistrée sous {{name}}.",
     "translating": "Traduction…",
     "translateTo": "Traduire en {{lang}}",
     "retranslateTo": "Traduire à nouveau en {{lang}}",
@@ -196,7 +199,7 @@
   "pastSpeaker": {
     "title": "Changer d'intervenant",
     "changeSpeaker": "Changer d'intervenant",
-    "labelHelp": "Ouvre la liste des personnes de cette réunion. Donnez cette ligne, ou toutes les lignes de cet interlocuteur, à une autre personne. Votre original est conservé et vous pouvez annuler.",
+    "labelHelp": "Ouvre la liste des personnes de cette réunion. Donnez cette ligne, ou toutes les lignes de cet interlocuteur, à une autre personne, ou renommez cet interlocuteur. Votre original est conservé et vous pouvez annuler.",
     "labelAria": "Interlocuteur : {{name}}. Changer qui a dit cette ligne",
     "moveToList": "Qui a dit cette ligne ?",
     "pickHelp": "Choisit {{name}} pour cette ligne. Vous choisissez ensuite : seulement cette ligne, ou toutes les lignes de cet interlocuteur.",

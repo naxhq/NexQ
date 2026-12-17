@@ -27,6 +27,9 @@
     "tipEditedTo": "編集後：{{text}}",
     "tipOriginal": "元のテキスト：{{text}}",
     "editedMark": "編集済み",
+    "movedMark": "移動済み",
+    "movedHover": "別の人に割り当てた行です。ポイントすると、保存時の話者を表示します。",
+    "tipMovedFrom": "保存時の話者：{{name}}",
     "translating": "翻訳しています…",
     "translateTo": "{{lang}}に翻訳",
     "retranslateTo": "{{lang}}に再翻訳",
@@ -182,7 +185,7 @@
   "pastSpeaker": {
     "title": "話者を変更",
     "changeSpeaker": "話者を変更",
-    "labelHelp": "この会議の参加者の一覧を開きます。この行、またはこの話者のすべての行を別の人に割り当てます。元の内容は保たれ、元に戻せます。",
+    "labelHelp": "この会議の参加者の一覧を開きます。この行、またはこの話者のすべての行を別の人に割り当てるか、この話者の名前を変更できます。元の内容は保たれ、元に戻せます。",
     "labelAria": "話者：{{name}}。この行の発言者を変更",
     "moveToList": "この行を話したのは誰ですか？",
     "pickHelp": "この行に{{name}}を選びます。次に、この行だけか、この話者のすべての行かを選びます。",

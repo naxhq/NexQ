@@ -295,12 +295,12 @@ fn past_transcript(transcript: &serde_json::Value, names: &HashMap<String, Strin
             if text.is_empty() {
                 return None;
             }
-            let speaker = item.get("speaker").and_then(|v| v.as_str()).unwrap_or("Unknown");
+            // Who the line reads as: the person it was given to, else its own (the same rule as every reader).
+            let (speaker, speaker_id, tag) = crate::db::transcript::identity_of(item);
+            let (speaker, speaker_id, tag) = (speaker.as_str(), speaker_id.as_deref(), tag.as_deref());
             // A diarized remote line ("Them" + tag "S1") is labelled with the
             // tag's name ("Erin", else "Speaker 1"); its speaker_id ("them")
             // would only say "Them". In-person lines keep their speaker_id name.
-            let tag = item.get("speaker_tag").and_then(|v| v.as_str()).filter(|t| !t.is_empty());
-            let speaker_id = item.get("speaker_id").and_then(|v| v.as_str());
             let named = tag
                 .and_then(|t| names.get(&meetings::remote_speaker_id(t)))
                 .or_else(|| {
@@ -309,7 +309,13 @@ fn past_transcript(transcript: &serde_json::Value, names: &HashMap<String, Strin
                         .and_then(|id| names.get(id))
                 })
                 .or_else(|| if tag.is_none() { names.get(speaker) } else { None });
-            let label = match (named, tag) {
+            // A line given to a person of the meeting goes by that person's saved name, whatever the key looks like.
+            let given = item
+                .get("edited_speaker_key")
+                .and_then(|v| v.as_str())
+                .filter(|k| !k.is_empty())
+                .and_then(|k| names.get(k).cloned());
+            let label = match (given.as_ref().or(named), tag) {
                 (Some(name), _) => name.clone(),
                 (None, Some(t)) => meetings::default_remote_speaker_name(t),
                 (None, None) => routing::speaker_label(speaker).to_string(),
@@ -601,6 +607,21 @@ pub(crate) fn restart_chat_sessions(app: &AppHandle, chat_ids: Vec<String>) {
         for scope in &scopes {
             sessions.close_retired_graceful(scope, crate::llm::cli_agent::manager::DRAIN_TIMEOUT).await;
         }
+    });
+}
+
+/// The saved transcript of a meeting changed (a line edited, given to another person, a version switched):
+/// the Claude session of its past view holds the old one, so it leaves its key at once and the next request
+/// starts a new one from the transcript as it reads now. A turn in flight finishes on the old session, which
+/// closes after it: nothing streaming is cut. Its stored record is stale by generation and is built again.
+pub(crate) fn past_transcript_changed(state: &AppState, meeting_id: &str) {
+    let scope = SessionScope::Past(meeting_id.to_string());
+    if state.agent_sessions.detach_scope(&scope) == 0 {
+        return;
+    }
+    let sessions = state.agent_sessions.clone();
+    tauri::async_runtime::spawn(async move {
+        sessions.close_retired_graceful(&scope, crate::llm::cli_agent::manager::DRAIN_TIMEOUT).await;
     });
 }
 
@@ -1618,6 +1639,19 @@ mod tests {
         let names: HashMap<String, String> = [("speaker_0".to_string(), "Dana".to_string())].into_iter().collect();
         let labels: Vec<String> = past_transcript(&transcript, &names, 0).into_iter().map(|s| s.speaker).collect();
         assert_eq!(labels, vec!["You", "Speaker 1", "Speaker 2", "Them", "Dana"]);
+    }
+
+    #[test]
+    fn past_transcript_names_a_line_by_the_person_it_was_given_to() {
+        let transcript = serde_json::json!([
+            {"id": "a", "text": "Hello", "speaker": "Them", "speaker_id": "them", "speaker_tag": "S1", "timestamp_ms": 1_000, "is_final": true, "edited_speaker_key": "them:S2"},
+            {"id": "b", "text": "No speaker", "speaker": "Them", "speaker_id": "them", "timestamp_ms": 2_000, "is_final": true, "edited_speaker_key": "them:S1"},
+            {"id": "c", "text": "Room", "speaker": "Them", "speaker_id": "them", "timestamp_ms": 3_000, "is_final": true, "edited_speaker_key": "speaker_0"},
+            {"id": "d", "text": "By hand", "speaker": "Them", "speaker_id": "them", "speaker_tag": "S1", "timestamp_ms": 4_000, "is_final": true, "edited_speaker": "Interviewer"}
+        ]);
+        let names: HashMap<String, String> = [("them:S1", "Erin"), ("them:S2", "Quinn"), ("speaker_0", "Dana")].into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let labels: Vec<String> = past_transcript(&transcript, &names, 0).into_iter().map(|s| s.speaker).collect();
+        assert_eq!(labels, vec!["Quinn", "Erin", "Dana", "Interviewer"]);
     }
 
     #[test]

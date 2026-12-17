@@ -22,6 +22,13 @@ describe("who a saved line belongs to", () => {
     expect(personKeyOf(seg("a", { speaker_tag: "S3", edited_speaker_key: "them:S9" }), true)).toBe("them:S3");
   });
 
+  it("treats a line a one-track transcript found no speaker for as a line without a speaker", () => {
+    const unknown = seg("u", { speaker: "Unknown", speaker_id: "unknown" });
+    expect(personKeyOf(unknown)).toBeNull();
+    expect(peopleOfMeeting([unknown, seg("a", { speaker_tag: "S1" })], []).map((p) => p.key)).toEqual(["them:S1"]);
+    expect(countOfPerson([unknown, seg("b")], null)).toBe(2);
+  });
+
   it("is not offered for your own lines, the room or lines still waiting", () => {
     expect(canGiveLine(seg("a", { speaker: "User", speaker_id: "you" }))).toBe(false);
     expect(canGiveLine(seg("a", { speaker_id: "room" }))).toBe(false);

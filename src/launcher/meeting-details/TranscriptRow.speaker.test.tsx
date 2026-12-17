@@ -22,7 +22,7 @@ function tools(over: Partial<RowSpeakerTools> = {}): RowSpeakerTools {
 }
 
 function editing(speakers?: RowSpeakerTools, over: Partial<RowEditing> = {}): RowEditing {
-  return { showOriginal: false, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), speakers, ...over };
+  return { showOriginal: false, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), onUnhide: vi.fn(), speakers, ...over };
 }
 
 function baseProps(over: Partial<TranscriptRowProps> = {}): TranscriptRowProps {
@@ -179,6 +179,24 @@ describe("who said this line, in a saved meeting", () => {
     render(<Host over={{ editing: e, segment: moved }} />);
     fireEvent.click(screen.getByRole("button", { name: "Restore the original of this line" }));
     expect(e.onRestore).toHaveBeenCalled();
+  });
+
+  it("marks a line given to another person, and the mark says who it was saved under", () => {
+    const moved = { ...baseProps().segment, moved: true } as TranscriptRowProps["segment"];
+    const { rerender } = render(<Host over={{ editing: editing(tools()), segment: moved, savedSpeakerLabel: "Speaker 2" }} />);
+    expect(screen.getByTestId("edited-marker").getAttribute("aria-label")).toContain("Saved under Speaker 2");
+    // not while the original is shown, and not for a line that was not given away
+    rerender(<Host over={{ editing: editing(tools(), { showOriginal: true }), segment: moved, savedSpeakerLabel: "Speaker 2" }} />);
+    expect(screen.queryByTestId("edited-marker")).toBeNull();
+    rerender(<Host over={{ editing: editing(tools()), savedSpeakerLabel: "Speaker 2" }} />);
+    expect(screen.queryByTestId("edited-marker")).toBeNull();
+  });
+
+  it("shows no speaker button when the meeting has nobody else to give the line to", () => {
+    render(<Host over={{ editing: editing(tools({ canGive: () => false })) }} />);
+    expect(screen.queryByRole("button", { name: /Change who said this line/ })).toBeNull();
+    // the label stays a plain name (renamable by the usual box)
+    expect(screen.getByText("Speaker 1")).toBeTruthy();
   });
 
   it("opens from the row's menu through the open flag, and a click inside never seeks", () => {

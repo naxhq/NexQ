@@ -98,51 +98,64 @@ fn key_tag_sql(k: &str) -> String {
 /// The SQL expression for the speaker id a line of table alias `alias` reads as: the target person's when it was
 /// given to one, none when its speaker was replaced by hand, else its own. `own` is the SQL for the id the line
 /// was saved with (`NULL` for a database that has none).
-fn speaker_id_expr(alias: &str, own: &str, edits: bool) -> String {
+fn speaker_id_expr(alias: &str, own: &str, edits: bool, keyed: bool) -> String {
     if !edits {
         return own.to_string();
     }
+    let hand = col(alias, "edited_speaker");
+    if !keyed {
+        return format!("CASE WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END");
+    }
     let key = col(alias, "edited_speaker_key");
-    format!("CASE WHEN {key} IS NOT NULL THEN {} WHEN {} IS NOT NULL THEN NULL ELSE {own} END", key_id_sql(&key), col(alias, "edited_speaker"))
+    format!("CASE WHEN {key} IS NOT NULL THEN {} WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END", key_id_sql(&key))
 }
 
 /// The tag a line reads as; the same rule as [`speaker_id_expr`].
-fn speaker_tag_expr(alias: &str, own: &str, edits: bool) -> String {
+fn speaker_tag_expr(alias: &str, own: &str, edits: bool, keyed: bool) -> String {
     if !edits {
         return own.to_string();
     }
+    let hand = col(alias, "edited_speaker");
+    if !keyed {
+        return format!("CASE WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END");
+    }
     let key = col(alias, "edited_speaker_key");
-    format!("CASE WHEN {key} IS NOT NULL THEN {} WHEN {} IS NOT NULL THEN NULL ELSE {own} END", key_tag_sql(&key), col(alias, "edited_speaker"))
+    format!("CASE WHEN {key} IS NOT NULL THEN {} WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END", key_tag_sql(&key))
 }
 
 /// The SQL expressions for the speaker id and the tag the line of table alias `alias` reads as, decided by the
 /// database of `conn` itself (an old database without those columns reads `NULL`).
 pub fn speaker_id_sql_for(conn: &Connection, alias: &str) -> String {
     let own = if has_column(conn, "speaker_id") { col(alias, "speaker_id") } else { "NULL".to_string() };
-    speaker_id_expr(alias, &own, transcript_versions::present(conn))
+    speaker_id_expr(alias, &own, transcript_versions::present(conn), transcript_versions::keyed(conn))
 }
 
 /// See [`speaker_id_sql_for`].
 pub fn speaker_tag_sql_for(conn: &Connection, alias: &str) -> String {
     let own = if has_column(conn, "speaker_tag") { col(alias, "speaker_tag") } else { "NULL".to_string() };
-    speaker_tag_expr(alias, &own, transcript_versions::present(conn))
+    speaker_tag_expr(alias, &own, transcript_versions::present(conn), transcript_versions::keyed(conn))
 }
 
 /// The SQL condition that says a line was given its speaker by hand (a side, or a person of the meeting): the
-/// after-meeting voice pass and merges leave it alone. Only for a database that has versions and edits.
-pub fn hand_set_sql(alias: &str) -> String {
-    format!("({} IS NOT NULL OR {} IS NOT NULL)", col(alias, "edited_speaker"), col(alias, "edited_speaker_key"))
+/// after-meeting voice pass and merges leave it alone. Only for a database that has versions and edits; the key
+/// is named only when the database has its column.
+pub fn hand_set_sql(conn: &Connection, alias: &str) -> String {
+    if transcript_versions::keyed(conn) {
+        format!("({} IS NOT NULL OR {} IS NOT NULL)", col(alias, "edited_speaker"), col(alias, "edited_speaker_key"))
+    } else {
+        format!("({} IS NOT NULL)", col(alias, "edited_speaker"))
+    }
 }
 
 /// The SQL condition that says a line has any edit: new text, removed, or another speaker. Only for a database
 /// that has versions and edits.
-pub fn edited_sql(alias: &str) -> String {
-    format!("({} IS NOT NULL OR {} = 1 OR {})", col(alias, "edited_text"), col(alias, "hidden"), hand_set_sql(alias))
+pub fn edited_sql(conn: &Connection, alias: &str) -> String {
+    format!("({} IS NOT NULL OR {} = 1 OR {})", col(alias, "edited_text"), col(alias, "hidden"), hand_set_sql(conn, alias))
 }
 
 /// The SQL condition that says a line's text or speaker was changed (a removed line is counted apart).
-pub fn changed_sql(alias: &str) -> String {
-    format!("({} IS NOT NULL OR {})", col(alias, "edited_text"), hand_set_sql(alias))
+pub fn changed_sql(conn: &Connection, alias: &str) -> String {
+    format!("({} IS NOT NULL OR {})", col(alias, "edited_text"), hand_set_sql(conn, alias))
 }
 
 /// The SQL condition that says the line of table alias `alias` counts: it is
@@ -171,6 +184,22 @@ pub fn effective_text_of(line: &serde_json::Value) -> Option<&str> {
         Some(edited) => Some(edited),
         None => line.get("text")?.as_str(),
     }
+}
+
+/// Who a saved line (as JSON, the shape `get_meeting` returns) reads as: its speaker (the side), speaker id and
+/// tag. The same rule as the SQL readers: the person it was given to (`edited_speaker_key`), else none when a
+/// side was set by hand, else its own. For the readers that hold the JSON of a meeting and not its rows.
+pub fn identity_of(line: &serde_json::Value) -> (String, Option<String>, Option<String>) {
+    let text = |name: &str| line.get(name).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
+    let side = text("speaker").unwrap_or_else(|| "Unknown".to_string());
+    if let Some(key) = text("edited_speaker_key") {
+        let (id, tag) = key_parts(&key);
+        return (text("edited_speaker").unwrap_or(side), Some(id), tag);
+    }
+    if let Some(hand) = text("edited_speaker") {
+        return (hand, None, None);
+    }
+    (side, text("speaker_id"), text("speaker_tag"))
 }
 
 /// A saved final line as the readers see it.
@@ -204,7 +233,7 @@ pub fn change_stamp(conn: &Connection, meeting_id: &str) -> i64 {
         .unwrap_or(true);
     let edits: (i64, Option<String>) = conn
         .query_row(
-            &format!("SELECT COUNT(*), MAX(edited_at) FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND {}", edited_sql("")),
+            &format!("SELECT COUNT(*), MAX(edited_at) FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND {}", edited_sql(conn, "")),
             params![meeting_id, active],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
@@ -258,7 +287,7 @@ pub fn final_lines(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<
 /// talk time is the one the Speakers tab makes from a line (200 ms a word).
 pub fn moved_totals(conn: &Connection, meeting_id: &str) -> std::collections::HashMap<String, (i64, i64, i64)> {
     let mut totals: std::collections::HashMap<String, (i64, i64, i64)> = std::collections::HashMap::new();
-    if !transcript_versions::present(conn) {
+    if !transcript_versions::keyed(conn) {
         return totals;
     }
     let sql = format!(
@@ -273,7 +302,8 @@ pub fn moved_totals(conn: &Connection, meeting_id: &str) -> std::collections::Ha
         let words = text.split_whitespace().count() as i64;
         let from = match (id.as_deref(), tag) {
             (None, Some(tag)) | (Some("them"), Some(tag)) => Some(super::meetings::remote_speaker_id(&tag)),
-            (Some(id), _) if !id.is_empty() && id != "them" => Some(id.to_string()),
+            // "unknown": a line a transcript made again found no speaker for
+            (Some(id), _) if !id.is_empty() && id != "them" && id != "unknown" => Some(id.to_string()),
             _ => None,
         };
         if let Some(from) = from.filter(|f| *f != to) {
@@ -518,8 +548,8 @@ mod tests {
     #[test]
     fn the_sql_that_reads_a_key_agrees_with_key_parts_for_every_kind_of_key() {
         let conn = Connection::open_in_memory().unwrap();
-        let id = speaker_id_expr("", "speaker_id", true);
-        let tag = speaker_tag_expr("", "speaker_tag", true);
+        let id = speaker_id_expr("", "speaker_id", true, true);
+        let tag = speaker_tag_expr("", "speaker_tag", true, true);
         let sql = format!("SELECT {id}, {tag} FROM (SELECT ?1 AS edited_speaker_key, NULL AS edited_speaker, 'own' AS speaker_id, 'S1' AS speaker_tag)");
         for key in ["them:S8", "them:X2", "speaker_0", "speaker_1", "speaker_12", "manual_X1", "speaker_", "speaker_x", "0", "someone"] {
             let (want_id, want_tag) = key_parts(key);

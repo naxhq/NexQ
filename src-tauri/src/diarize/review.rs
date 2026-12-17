@@ -178,6 +178,39 @@ pub fn remote_keys(facts: &Facts) -> BTreeSet<String> {
     facts.remote().filter_map(|l| l.tag.as_deref().and_then(|t| facts.key_of(t))).collect()
 }
 
+/// The speaker keys whose lines were all taken away by hand: some line was saved under the key and then given
+/// to another person (or side), and no visible line of the other side reads as the key now. Such a voice has no
+/// one left to be named: it is not offered, and a decision for it is ignored (saving would teach its stored voice
+/// to a person for lines that are no longer theirs). A key with no line saved under it (a print on a meeting
+/// whose lines carry no tags) is not here.
+pub fn emptied_by_moves(facts: &Facts) -> BTreeSet<String> {
+    let mut moved_away: BTreeSet<String> = BTreeSet::new();
+    let mut read_as: HashSet<String> = HashSet::new();
+    for l in facts.lines.iter().filter(|l| l.is_remote()) {
+        let own = l.tag.as_deref().and_then(|t| facts.key_of(t));
+        let by_hand = l.edited_speaker || l.moved_to.is_some();
+        if by_hand {
+            if let Some(own) = own {
+                moved_away.insert(own);
+            }
+        }
+        if l.hidden {
+            continue;
+        }
+        let reads = match (&l.moved_to, l.edited_speaker) {
+            (Some(to), _) => Some(to.clone()),
+            (None, true) => None,
+            (None, false) => own_key(facts, l),
+        };
+        read_as.extend(reads);
+    }
+    moved_away.into_iter().filter(|k| !read_as.contains(k)).collect()
+}
+
+fn own_key(facts: &Facts, l: &past::Line) -> Option<String> {
+    l.tag.as_deref().and_then(|t| facts.key_of(t))
+}
+
 /// What to read. A voice is read when it has no print and no recorded reason, when its transcript changed
 /// since it was read, or when the way voices are read changed ([`METHOD_CLEAN`]). A print with no record is
 /// kept when it came from the meeting itself (a voice read while the meeting ran is from exact audio); one
@@ -356,6 +389,10 @@ pub fn build(conn: &Connection, meeting_id: &str) -> Result<RecognizeReview, Use
     let mut keys: BTreeSet<String> = remote_keys(&facts);
     keys.extend(rows.keys().filter(|k| memory::is_voice_key(k) && prints.contains_key(*k)).cloned());
     keys.extend(prints.keys().cloned());
+    // A speaker whose lines were all given to others is not offered (its stored print is of those lines).
+    for key in emptied_by_moves(&facts) {
+        keys.remove(&key);
+    }
 
     let mut speakers = Vec::new();
     for key in &keys {

@@ -1319,6 +1319,40 @@ fn the_review_gives_each_speaker_a_verdict_with_the_best_two_people() {
 }
 
 #[test]
+fn a_speaker_whose_lines_were_all_given_to_others_is_not_offered_and_its_decision_is_ignored() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 6), ("l3", "S2", 11)]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 0.0);
+    assert!(review::build(&conn, "m1").unwrap().speakers.iter().any(|s| s.speaker_id == "them:S2"));
+    // S2's two lines are given to S1 by hand.
+    conn.execute("UPDATE transcript_segments SET edited_speaker_key = 'them:S1' WHERE id IN ('l2', 'l3')", []).unwrap();
+    let r = review::build(&conn, "m1").unwrap();
+    assert!(r.speakers.iter().all(|s| s.speaker_id != "them:S2"), "nobody reads as S2 any more");
+    assert!(r.speakers.iter().any(|s| s.speaker_id == "them:S1"));
+    // A decision for it teaches nothing and names nobody.
+    apply::apply(&conn, "m1", &[decide("them:S2", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    let linked: Option<String> = conn.query_row("SELECT person_id FROM meeting_speakers WHERE meeting_id = 'm1' AND speaker_id = 'them:S2'", [], |r| r.get(0)).unwrap();
+    assert_eq!(linked, None);
+    // One line given back (or a hidden one) is not enough to drop nor to keep: a visible line reads as it again.
+    conn.execute("UPDATE transcript_segments SET edited_speaker_key = NULL WHERE id = 'l3'", []).unwrap();
+    assert!(review::build(&conn, "m1").unwrap().speakers.iter().any(|s| s.speaker_id == "them:S2"));
+}
+
+#[test]
+fn a_print_on_a_meeting_whose_lines_carry_no_tags_is_still_offered() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1)]);
+    conn.execute("UPDATE transcript_segments SET speaker_tag = NULL WHERE id = 'l1'", []).unwrap();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    let r = review::build(&conn, "m1").unwrap();
+    assert!(r.speakers.iter().any(|s| s.speaker_id == "them:S1"), "no line was moved away from it");
+}
+
+#[test]
 fn the_review_never_compares_a_meeting_with_the_voices_it_taught() {
     let conn = db();
     // Ana learned her only voice from this very meeting: it must not make her "100 percent" for it.

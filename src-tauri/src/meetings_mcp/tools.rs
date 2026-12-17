@@ -545,6 +545,41 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn a_database_not_upgraded_to_step_29_still_reads_edits_hidden_lines_and_the_active_version() {
+        // The MCP server opens the file read-only and never migrates: right after an install it may meet a
+        // database from before step 29. It must not fall back to the raw view for other AI apps.
+        let conn = memory_db();
+        conn.execute("ALTER TABLE transcript_segments DROP COLUMN edited_speaker_key", []).unwrap();
+        assert!(crate::db::transcript_versions::present(&conn) && !crate::db::transcript_versions::keyed(&conn));
+        let sales = new_ws(&conn, "Sales", false, false);
+        meeting(&conn, "m1", "Call", "2026-03-01T10:00:00Z", &sales, None);
+        conn.execute_batch(
+            "INSERT INTO transcript_versions (id, meeting_id, label, source, created_at, status, is_active) VALUES ('v1', 'm1', 'Live', 'live', 't1', 'ready', 1);
+             INSERT INTO transcript_versions (id, meeting_id, label, source, created_at, status, is_active) VALUES ('v2', 'm1', 'Again', 'retranscribe', 't2', 'ready', 0);
+             INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, created_at, version_id, edited_text) VALUES ('a', 'm1', 'teh plan', 'Them', 1000, 1, 't', 'v1', 'the plan');
+             INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, created_at, version_id, hidden) VALUES ('b', 'm1', 'the secret password', 'Them', 2000, 1, 't', 'v1', 1);
+             INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, created_at, version_id) VALUES ('c', 'm1', 'see you', 'User', 3000, 1, 't', 'v1');
+             INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, created_at, version_id) VALUES ('d', 'm1', 'from the other version', 'Them', 4000, 1, 't', 'v2');",
+        )
+        .unwrap();
+        let out = get_transcript(&conn, &all(), &json!({ "id": "m1" })).unwrap();
+        let texts: Vec<&str> = out["lines"].as_array().unwrap().iter().map(|l| l["text"].as_str().unwrap()).collect();
+        assert_eq!(texts, ["the plan", "see you"], "edited text, no hidden line, the active version only");
+        assert_eq!(out["total_lines"], 2);
+        // the other readers of the same file do not name the missing column either
+        assert!(get_meeting(&conn, &all(), &json!({ "id": "m1" })).is_ok());
+        assert_eq!(crate::db::transcript::final_lines(&conn, "m1").unwrap().len(), 2);
+        assert!(crate::db::transcript::moved_totals(&conn, "m1").is_empty());
+        assert_eq!(crate::db::transcript_versions::list(&conn, "m1").unwrap().len(), 2);
+        // writing a key cannot work without the column: a clean error, and no text edit is lost by it
+        let given = crate::db::transcript_edits::LineEdit { edited_speaker_key: Some("them:S2".into()), ..Default::default() };
+        assert!(crate::db::transcript_edits::set(&conn, "m1", "a", Some(&given)).is_err());
+        let text = crate::db::transcript_edits::LineEdit { edited_text: Some("the final plan".into()), ..Default::default() };
+        crate::db::transcript_edits::set(&conn, "m1", "a", Some(&text)).unwrap();
+        assert_eq!(crate::db::transcript_edits::restore_all(&conn, "m1").unwrap(), 2, "the edited line and the hidden one");
+    }
+
     /// Three meetings in two workspaces.
     fn fixture() -> (Connection, String, String) {
         let conn = memory_db();

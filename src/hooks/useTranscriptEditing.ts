@@ -212,6 +212,7 @@ export function useTranscriptEditing({ meetingId, transcript, setTranscript, ena
     [apply],
   );
 
+  // Puts the original back: the text and the speaker of the lines.
   const onRestore = useCallback(
     (row: MergedSegment) => {
       void apply(row.originalIds.map((id) => ({ segment_id: id, edit: null })), true);
@@ -219,14 +220,37 @@ export function useTranscriptEditing({ meetingId, transcript, setTranscript, ena
     [apply],
   );
 
+  // Brings a removed line back and nothing else: its edited text, and the person it was given to, stay.
+  const onUnhide = useCallback(
+    (row: MergedSegment) => {
+      void apply(
+        row.originalIds.map((id) => {
+          const own = transcriptRef.current.find((s) => s.id === id);
+          const edit = { edited_text: own?.edited_text ?? null, hidden: false, ...speakerPart(own) };
+          return { segment_id: id, edit: edit.edited_text == null && edit.edited_speaker == null && edit.edited_speaker_key == null ? null : edit };
+        }),
+        true,
+      );
+    },
+    [apply],
+  );
+
   // Giving lines to another person of the meeting: each is an edit of its own saved line, all sent as one step
   // (one transaction, one Undo). An edited text or a removed state on a moved line stays.
+  // Who lines can be given to, worked out once per change of the transcript and not once per row.
+  const peopleKeysRef = useRef<string[]>([]);
+  peopleKeysRef.current = useMemo(
+    () => (enabled ? peopleOfMeeting(transcript, speakers).map((p) => p.key) : []),
+    [enabled, transcript, speakers],
+  );
+
   const speakerTools = useMemo<RowSpeakerTools | undefined>(
     () =>
       enabled
         ? {
             people: () => peopleOfMeeting(transcriptRef.current, speakersRef.current),
-            canGive: (row) => canGiveLine(row),
+            // A line of the other side, and somebody else to give it to: with nobody, the label only renames.
+            canGive: (row) => canGiveLine(row) && peopleKeysRef.current.some((k) => k !== personKeyOf(row)),
             personOf: (row) => personKeyOf(row),
             countOf: (key) => countOfPerson(transcriptRef.current, key),
             moveRow: (row, target) => void apply(planMove(transcriptRef.current, row.originalIds, target), true),
@@ -273,8 +297,8 @@ export function useTranscriptEditing({ meetingId, transcript, setTranscript, ena
   }, [enabled, active, undo]);
 
   const rowEditing = useMemo<RowEditing | undefined>(
-    () => (enabled ? { showOriginal, onSave, onHide, onRestore, speakers: speakerTools } : undefined),
-    [enabled, showOriginal, onSave, onHide, onRestore, speakerTools],
+    () => (enabled ? { showOriginal, onSave, onHide, onRestore, onUnhide, speakers: speakerTools } : undefined),
+    [enabled, showOriginal, onSave, onHide, onRestore, onUnhide, speakerTools],
   );
   const counts = useMemo(() => countEdits(transcript), [transcript]);
 

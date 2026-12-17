@@ -31,6 +31,9 @@
     "tipEditedTo": "Bearbeitet zu: {{text}}",
     "tipOriginal": "Original: {{text}}",
     "editedMark": "bearbeitet",
+    "movedMark": "verschoben",
+    "movedHover": "Einer anderen Person zugewiesene Zeile. Zeigen Sie darauf, um zu sehen, unter wem sie gespeichert wurde.",
+    "tipMovedFrom": "Gespeichert unter {{name}}.",
     "translating": "Wird übersetzt…",
     "translateTo": "Nach {{lang}} übersetzen",
     "retranslateTo": "Erneut nach {{lang}} übersetzen",
@@ -189,7 +192,7 @@
   "pastSpeaker": {
     "title": "Sprecher ändern",
     "changeSpeaker": "Sprecher ändern",
-    "labelHelp": "Öffnet eine Liste der Personen dieses Meetings. Geben Sie diese Zeile oder alle Zeilen dieses Sprechers einer anderen Person. Ihr Original bleibt erhalten, und Sie können es rückgängig machen.",
+    "labelHelp": "Öffnet eine Liste der Personen dieses Meetings. Geben Sie diese Zeile oder alle Zeilen dieses Sprechers einer anderen Person, oder benennen Sie diesen Sprecher um. Ihr Original bleibt erhalten, und Sie können es rückgängig machen.",
     "labelAria": "Sprecher: {{name}}. Ändern, wer diese Zeile gesagt hat",
     "moveToList": "Wer hat diese Zeile gesagt?",
     "pickHelp": "Wählt {{name}} für diese Zeile. Danach wählen Sie: nur diese Zeile oder alle Zeilen dieses Sprechers.",

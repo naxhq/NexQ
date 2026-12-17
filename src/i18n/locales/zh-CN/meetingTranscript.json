@@ -27,6 +27,9 @@
     "tipEditedTo": "已编辑为：{{text}}",
     "tipOriginal": "原文：{{text}}",
     "editedMark": "已编辑",
+    "movedMark": "已移动",
+    "movedHover": "已分配给另一个人的行。悬停可查看它原本保存在谁名下。",
+    "tipMovedFrom": "原本保存在：{{name}}",
     "translating": "正在翻译…",
     "translateTo": "翻译为 {{lang}}",
     "retranslateTo": "重新翻译为 {{lang}}",
@@ -182,7 +185,7 @@
   "pastSpeaker": {
     "title": "更换说话人",
     "changeSpeaker": "更换说话人",
-    "labelHelp": "打开本次会议的人员列表。可把这一行，或这位说话人的所有行，分配给另一个人。原文会保留，并且可以撤销。",
+    "labelHelp": "打开本次会议的人员列表。可把这一行，或这位说话人的所有行，分配给另一个人，也可以重命名这位说话人。原文会保留，并且可以撤销。",
     "labelAria": "说话人：{{name}}。更改这一行的说话人",
     "moveToList": "这一行是谁说的？",
     "pickHelp": "为这一行选择{{name}}。接下来选择：只改这一行，或这位说话人的所有行。",

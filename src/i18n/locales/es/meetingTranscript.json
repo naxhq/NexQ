@@ -35,6 +35,9 @@
     "tipEditedTo": "Texto editado: {{text}}",
     "tipOriginal": "Original: {{text}}",
     "editedMark": "editada",
+    "movedMark": "movida",
+    "movedHover": "Línea dada a otra persona. Pasa el cursor para ver con quién se guardó.",
+    "tipMovedFrom": "Guardada con {{name}}.",
     "translating": "Traduciendo…",
     "translateTo": "Traducir a {{lang}}",
     "retranslateTo": "Volver a traducir a {{lang}}",
@@ -196,7 +199,7 @@
   "pastSpeaker": {
     "title": "Cambiar hablante",
     "changeSpeaker": "Cambiar hablante",
-    "labelHelp": "Abre una lista de las personas de esta reunión. Da esta línea, o todas las líneas de este hablante, a otra persona. Se conserva tu original y puedes deshacerlo.",
+    "labelHelp": "Abre una lista de las personas de esta reunión. Da esta línea, o todas las líneas de este hablante, a otra persona, o renombra a este hablante. Se conserva tu original y puedes deshacerlo.",
     "labelAria": "Hablante: {{name}}. Cambiar quién dijo esta línea",
     "moveToList": "¿Quién dijo esta línea?",
     "pickHelp": "Elige a {{name}} para esta línea. Después eliges: solo esta línea, o todas las líneas de este hablante.",

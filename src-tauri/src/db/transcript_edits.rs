@@ -55,7 +55,8 @@ fn not_ready() -> UserError {
 
 /// The line's current edit.
 pub fn get(conn: &Connection, segment_id: &str) -> rusqlite::Result<Option<LineEdit>> {
-    conn.query_row("SELECT edited_text, hidden, edited_speaker, edited_speaker_key FROM transcript_segments WHERE id = ?1", params![segment_id], |r| {
+    let key = if transcript_versions::keyed(conn) { "edited_speaker_key" } else { "NULL" };
+    conn.query_row(&format!("SELECT edited_text, hidden, edited_speaker, {key} FROM transcript_segments WHERE id = ?1"), params![segment_id], |r| {
         Ok(LineEdit { edited_text: r.get(0)?, hidden: r.get::<_, i64>(1)? != 0, edited_speaker: r.get(2)?, edited_speaker_key: r.get(3)? })
     })
     .optional()
@@ -88,18 +89,28 @@ pub fn set(conn: &Connection, meeting_id: &str, segment_id: &str, edit: Option<&
         edited_speaker_key: e.edited_speaker_key.as_ref().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
     });
     // Only a line of the other side can be given to a person of the meeting, and only to a person, not a side.
+    // A database not upgraded yet has no column for it: nothing is written, and the person is told.
+    let keyed = transcript_versions::keyed(conn);
+    if !keyed && cleaned.as_ref().is_some_and(|e| e.edited_speaker_key.is_some()) {
+        return Err(not_ready());
+    }
     if let Some(key) = cleaned.as_ref().and_then(|e| e.edited_speaker_key.as_deref()) {
         let yours = side == "User" || matches!(own_id.as_deref(), Some("you") | Some("room") | Some("__pending"));
         if yours || SIDES.contains(&key) || key.chars().count() > 80 || key.chars().any(char::is_control) {
             return Err(UserError::new("transcript.speakerNotChangeable"));
         }
     }
+    let clear_key = if keyed { ", edited_speaker_key = NULL" } else { "" };
     match cleaned.filter(|e| !e.is_empty()) {
-        Some(e) => conn.execute(
+        Some(e) if keyed => conn.execute(
             "UPDATE transcript_segments SET edited_text = ?2, hidden = ?3, edited_speaker = ?4, edited_speaker_key = ?5, edited_at = ?6 WHERE id = ?1",
             params![segment_id, e.edited_text, e.hidden as i64, e.edited_speaker, e.edited_speaker_key, chrono::Utc::now().to_rfc3339()],
         ),
-        None => conn.execute("UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL, edited_speaker_key = NULL, edited_at = NULL WHERE id = ?1", params![segment_id]),
+        Some(e) => conn.execute(
+            "UPDATE transcript_segments SET edited_text = ?2, hidden = ?3, edited_speaker = ?4, edited_at = ?5 WHERE id = ?1",
+            params![segment_id, e.edited_text, e.hidden as i64, e.edited_speaker, chrono::Utc::now().to_rfc3339()],
+        ),
+        None => conn.execute(&format!("UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL{clear_key}, edited_at = NULL WHERE id = ?1"), params![segment_id]),
     }
     .map_err(UserError::db_write)?;
     touch(conn, meeting_id).map_err(UserError::db_write)?;
@@ -112,11 +123,12 @@ pub fn restore_all(conn: &Connection, meeting_id: &str) -> Result<usize, UserErr
         return Err(not_ready());
     }
     let Some(version) = transcript_versions::active_id(conn, meeting_id) else { return Ok(0) };
+    let clear_key = if transcript_versions::keyed(conn) { ", edited_speaker_key = NULL" } else { "" };
     let n = conn.execute(
         &format!(
-            "UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL, edited_speaker_key = NULL, edited_at = NULL
+            "UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL{clear_key}, edited_at = NULL
              WHERE meeting_id = ?1 AND version_id = ?2 AND {}",
-            transcript::edited_sql("")
+            transcript::edited_sql(conn, "")
         ),
         params![meeting_id, version],
     )
@@ -138,7 +150,7 @@ pub fn status(conn: &Connection, meeting_id: &str) -> Result<EditStatus, UserErr
             "SELECT COALESCE(SUM(CASE WHEN {} THEN 1 ELSE 0 END), 0),
                     COALESCE(SUM(CASE WHEN hidden = 1 THEN 1 ELSE 0 END), 0)
              FROM transcript_segments WHERE meeting_id = ?1 AND version_id IS ?2 AND is_final = 1",
-            transcript::changed_sql("")
+            transcript::changed_sql(conn, "")
         ),
         params![meeting_id, active],
         |r| Ok((r.get(0)?, r.get(1)?)),

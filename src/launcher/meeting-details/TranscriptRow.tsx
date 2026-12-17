@@ -35,8 +35,10 @@ export interface RowEditing {
   onSave: (row: MergedSegment, text: string) => void;
   /** Take the row out of the transcript (it stays, collapsed, and can be restored). */
   onHide: (row: MergedSegment) => void;
-  /** Put the original back. */
+  /** Put the original back: the text and the speaker of the lines. */
   onRestore: (row: MergedSegment) => void;
+  /** Bring a removed row back and nothing else: an edited text and a person it was given to stay. */
+  onUnhide: (row: MergedSegment) => void;
   /** Who said the line: give it, or all lines of its speaker, to another person of the meeting. */
   speakers?: RowSpeakerTools;
 }
@@ -83,6 +85,8 @@ export interface TranscriptRowProps {
   editing?: RowEditing;
   /** The "who said this?" popover of this row is open (it can also be opened from the row's menu). */
   speakerPickerOpen?: boolean;
+  /** For a row given to another person: the name it was saved under (shown when the mark is hovered). */
+  savedSpeakerLabel?: string;
   /** Opens or closes the "who said this?" popover of a row. */
   onSpeakerPicker?: (id: string, open: boolean) => void;
 }
@@ -120,6 +124,7 @@ function TranscriptRowImpl({
   onRetranslate,
   editing,
   speakerPickerOpen = false,
+  savedSpeakerLabel,
   onSpeakerPicker,
 }: TranscriptRowProps) {
   const t = useT("meetingTranscript");
@@ -156,7 +161,7 @@ function TranscriptRowImpl({
         <span aria-hidden="true">·</span>
         <button
           type="button"
-          onClick={() => editing.onRestore(segment)}
+          onClick={() => editing.onUnhide(segment)}
           className="ui-focus ui-r-md rounded-md px-1.5 py-0.5 font-medium text-foreground underline underline-offset-2 hover:bg-accent"
         >
           {t("row.restore")}
@@ -307,6 +312,13 @@ function TranscriptRowImpl({
                 label={showingOriginal ? t("row.editedHoverEdited") : t("row.editedHoverOriginal")}
               />
             )}
+            {editing && segment.moved && !segment.removed && !showingOriginal && savedSpeakerLabel && (
+              <EditedMarker
+                tip={t("row.tipMovedFrom", { name: savedSpeakerLabel })}
+                label={t("row.movedHover")}
+                mark={t("row.movedMark")}
+              />
+            )}
           </>
         )}
 
@@ -440,7 +452,7 @@ function RowChip({ children }: { children: React.ReactNode }) {
 }
 
 /** The small mark after an edited line; the original is in its tooltip (and read out by a screen reader). */
-function EditedMarker({ tip, label }: { tip: string; label: string }) {
+function EditedMarker({ tip, label, mark }: { tip: string; label: string; mark?: string }) {
   const t = useT("meetingTranscript");
   return (
     <Tooltip content={<span className="whitespace-pre-wrap">{tip}</span>}>
@@ -452,7 +464,7 @@ function EditedMarker({ tip, label }: { tip: string; label: string }) {
         className="ui-focus ui-r-md ml-1.5 inline-flex items-center gap-0.5 rounded-md px-1 py-px align-middle text-[10px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
-        {t("row.editedMark")}
+        {mark ?? t("row.editedMark")}
       </button>
     </Tooltip>
   );

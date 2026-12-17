@@ -369,6 +369,34 @@ describe("giving lines to another person of a saved meeting", () => {
     expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "a", edit: { edited_text: null, hidden: false, edited_speaker: null, edited_speaker_key: "them:S2" } }]);
   });
 
+  it("restoring a removed line only brings it back: its edited text and its new person stay", async () => {
+    const lines = [s1("a", 0), s1("c", 10_000, { edited_text: "S one says C", edited_speaker_key: "them:S2", hidden: true }), s2("b", 20_000)];
+    const { result } = setup(lines);
+    await flush();
+    const row = rowOf(result.current.rows, "c");
+    act(() => result.current.editing.rowEditing!.onUnhide(row));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "c", edit: { edited_text: "S one says C", hidden: false, edited_speaker: null, edited_speaker_key: "them:S2" } }]);
+    expect(result.current.transcript.find((l) => l.id === "c")).toMatchObject({ hidden: false, edited_text: "S one says C", edited_speaker_key: "them:S2" });
+    // the row's own "restore the original" still puts everything back
+    act(() => result.current.editing.rowEditing!.onRestore(rowOf(result.current.rows, "c")));
+    await flush();
+    expect(ipc.setTranscriptLineEdits).toHaveBeenLastCalledWith("m1", [{ segment_id: "c", edit: null }]);
+  });
+
+  it("offers a line to be given away only when somebody else has lines", async () => {
+    const { result } = setup([you, s1("a", 10_000), s1("c", 30_000)]);
+    await flush();
+    expect(tools(result).canGive(rowOf(result.current.rows, "a"))).toBe(false);
+    const both = setup([you, s1("a", 10_000), s2("b", 20_000)]);
+    await flush();
+    expect(tools(both.result).canGive(rowOf(both.result.current.rows, "a"))).toBe(true);
+    // nobody has a speaker (diarization off): nothing to give to
+    const none2 = setup([you, none("d", 40_000), none("f", 60_000)]);
+    await flush();
+    expect(tools(none2.result).canGive(rowOf(none2.result.current.rows, "d"))).toBe(false);
+  });
+
   it("moves 900 lines in one call and one step", async () => {
     const lines: TranscriptSegment[] = [you];
     for (let i = 0; i < 920; i++) lines.push(none(`n${i}`, 1000 + i * 5000));

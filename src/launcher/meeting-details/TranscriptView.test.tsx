@@ -245,7 +245,7 @@ describe("TranscriptView who said this line (saved meeting)", () => {
           search={search}
           meetingStartTime={MEETING_START}
           meetingId="m1"
-          editing={{ showOriginal, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), speakers: tools }}
+          editing={{ showOriginal, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), onUnhide: vi.fn(), speakers: tools }}
         />
       </div>,
     );

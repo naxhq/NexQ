@@ -8,6 +8,7 @@ import { showToast } from "../stores/toastStore";
 import i18n from "../i18n";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { defaultRemoteSpeakerName, lineIdentity, remoteKeyOf } from "./speakerLabels";
+import { speakersEmptiedByMoves } from "./pastLineSpeaker";
 import { meetingBase, relMs } from "./time";
 import { effectiveSegments, effectiveText } from "./transcriptText";
 import { meetingAiPrivateNow } from "./meetingPrivacy";
@@ -294,8 +295,11 @@ export function exportMeetingMinutes(meeting: Meeting): string {
   if (meeting.duration_seconds) {
     md += `**Duration:** ${formatDurationLong(meeting.duration_seconds * 1000)}\n`;
   }
-  if (meeting.speakers && meeting.speakers.length > 0) {
-    md += `**Attendees:** ${meeting.speakers.map((s) => s.display_name).join(", ")}\n`;
+  // A speaker whose lines were all given to others by hand did not speak any more: not an attendee.
+  const emptied = speakersEmptiedByMoves(meeting.transcript ?? []);
+  const attendees = (meeting.speakers ?? []).filter((s) => !emptied.has(s.id));
+  if (attendees.length > 0) {
+    md += `**Attendees:** ${attendees.map((s) => s.display_name).join(", ")}\n`;
   }
   md += "\n";
 

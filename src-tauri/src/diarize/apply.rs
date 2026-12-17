@@ -225,10 +225,11 @@ fn retag_lines(conn: &Connection, meeting_id: &str, from: &str, into: &str, in_p
     let (Some(from_tag), Some(into_tag)) = (tag_of_key(from), tag_of_key(into)) else { return Ok(()) };
     let Some(version) = crate::db::transcript_versions::active_id(conn, meeting_id) else { return Ok(()) };
     let lines: Vec<LineSnap> = {
-        let mut stmt = conn.prepare(
+        let mut stmt = conn.prepare(&format!(
             "SELECT id, speaker_id, speaker_tag FROM transcript_segments
-             WHERE meeting_id = ?1 AND version_id = ?3 AND speaker_tag = ?2 AND edited_speaker IS NULL AND edited_speaker_key IS NULL AND speaker <> 'User' AND COALESCE(speaker_id, '') <> 'you'",
-        )?;
+             WHERE meeting_id = ?1 AND version_id = ?3 AND speaker_tag = ?2 AND NOT {} AND speaker <> 'User' AND COALESCE(speaker_id, '') <> 'you'",
+            crate::db::transcript::hand_set_sql(conn, "")
+        ))?;
         let rows = stmt.query_map(params![meeting_id, from_tag, version], |r| Ok(LineSnap { id: r.get(0)?, speaker_id: r.get(1)?, speaker_tag: r.get(2)? }))?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
@@ -240,10 +241,12 @@ fn retag_lines(conn: &Connection, meeting_id: &str, from: &str, into: &str, in_p
     undo.lines.extend(lines.into_iter().filter(|l| !known.contains(&l.id)));
     // A line the user gave to `from` by hand is a line of `from`: when the two become one person, it goes with them
     // (the line itself, and what it was saved with, are not touched).
-    let given: Vec<String> = {
+    let given: Vec<String> = if crate::db::transcript_versions::keyed(conn) {
         let mut stmt = conn.prepare("SELECT id FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?3 AND edited_speaker_key = ?2")?;
         let rows = stmt.query_map(params![meeting_id, from, version], |r| r.get::<_, String>(0))?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
+    } else {
+        Vec::new()
     };
     let known: HashSet<String> = undo.keys.iter().map(|k| k.id.clone()).collect();
     for id in given {
@@ -338,6 +341,8 @@ fn apply_in(conn: &Connection, meeting_id: &str, decisions: &[ReviewDecision], i
         voices: voice_snaps(conn, meeting_id)?,
         ..Default::default()
     };
+    // A speaker whose lines were all given to others by hand has nobody left to name: its decisions are ignored.
+    let emptied = super::past::load_facts(conn, meeting_id, None).map(|f| review::emptied_by_moves(&f)).unwrap_or_default();
     let names_before: HashMap<String, String> = rows_before.iter().map(|r| (r.speaker_id.clone(), r.display_name.clone())).collect();
     let mut applied = Applied::default();
 
@@ -355,7 +360,7 @@ fn apply_in(conn: &Connection, meeting_id: &str, decisions: &[ReviewDecision], i
                 break;
             }
         }
-        if from == into || from == YOU_ID || into == YOU_ID || merged_into.contains_key(from) || !speaker_exists(conn, meeting_id, from)? || !speaker_exists(conn, meeting_id, into)? {
+        if emptied.contains(from) || emptied.contains(into) || from == into || from == YOU_ID || into == YOU_ID || merged_into.contains_key(from) || !speaker_exists(conn, meeting_id, from)? || !speaker_exists(conn, meeting_id, into)? {
             continue;
         }
         merge_speaker(conn, meeting_id, from, into, in_person, &mut undo)?;
@@ -367,7 +372,7 @@ fn apply_in(conn: &Connection, meeting_id: &str, decisions: &[ReviewDecision], i
     let mut linked = 0usize;
     for d in decisions {
         let key = d.speaker_id.as_str();
-        if merged_into.contains_key(key) || key == YOU_ID || !speaker_exists(conn, meeting_id, key)? {
+        if emptied.contains(key) || merged_into.contains_key(key) || key == YOU_ID || !speaker_exists(conn, meeting_id, key)? {
             continue;
         }
         let person: Option<(Person, bool)> = match &d.action {
@@ -456,9 +461,10 @@ fn checksum(conn: &Connection, meeting_id: &str, undo: &UndoPayload) -> rusqlite
         put("mps", &(print.seconds as f64).to_le_bytes());
     }
     {
-        let mut stmt = conn.prepare(
-            "SELECT id, COALESCE(speaker_id, ''), COALESCE(speaker_tag, ''), edited_speaker IS NOT NULL, COALESCE(edited_speaker_key, '') FROM transcript_segments WHERE meeting_id = ?1 ORDER BY id",
-        )?;
+        let key = if crate::db::transcript_versions::keyed(conn) { "COALESCE(edited_speaker_key, '')" } else { "''" };
+        let mut stmt = conn.prepare(&format!(
+            "SELECT id, COALESCE(speaker_id, ''), COALESCE(speaker_tag, ''), edited_speaker IS NOT NULL, {key} FROM transcript_segments WHERE meeting_id = ?1 ORDER BY id"
+        ))?;
         let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?)))?;
         for row in rows {
             let (id, speaker_id, tag, edited, key) = row?;
@@ -589,7 +595,7 @@ fn undo_in(conn: &Connection, meeting_id: &str, undo: &UndoPayload) -> rusqlite:
     for line in &undo.lines {
         conn.execute("UPDATE transcript_segments SET speaker_id = ?2, speaker_tag = ?3 WHERE id = ?1", params![line.id, line.speaker_id, line.speaker_tag])?;
     }
-    for line in &undo.keys {
+    for line in undo.keys.iter().filter(|_| crate::db::transcript_versions::keyed(conn)) {
         conn.execute("UPDATE transcript_segments SET edited_speaker_key = ?2 WHERE id = ?1", params![line.id, line.key])?;
     }
     Ok(())

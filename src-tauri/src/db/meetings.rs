@@ -691,9 +691,12 @@ fn list_transcript_segments(
 ) -> Result<Vec<TranscriptSegment>, DatabaseError> {
     // The active version's lines, hidden ones too (the editor shows them as removed), with their edits.
     let edits = super::transcript_versions::present(conn);
+    // A database not upgraded to step 29 has no key: its lines read as saved, with every other edit.
+    let key = if super::transcript_versions::keyed(conn) { "edited_speaker_key" } else { "NULL" };
+    let edit_cols = format!("edited_text, edited_at, hidden, edited_speaker, {key}");
     let (extra, filter) = if edits {
         (
-            "edited_text, edited_at, hidden, edited_speaker, edited_speaker_key",
+            edit_cols.as_str(),
             "AND (version_id IS NULL OR version_id = (SELECT v.id FROM transcript_versions v WHERE v.meeting_id = transcript_segments.meeting_id AND v.is_active = 1))",
         )
     } else {

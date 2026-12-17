@@ -228,9 +228,9 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
   // (named via the `them:<tag>` speaker, else "Speaker N"). A line given to another person of the meeting goes by
   // that person; "Show original" reads the line as it was saved.
   const showingOriginal = !!editing?.showOriginal;
-  const resolveSpeakerLabel = (seg: TranscriptSegment): string => {
-    const { speaker, speaker_id, speaker_tag } = lineIdentity(seg, showingOriginal);
-    const remoteKey = remoteKeyOf(seg, showingOriginal);
+  const resolveSpeakerLabel = (seg: TranscriptSegment, original = showingOriginal): string => {
+    const { speaker, speaker_id, speaker_tag } = lineIdentity(seg, original);
+    const remoteKey = remoteKeyOf(seg, original);
     if (remoteKey && speaker_tag) {
       const named = speakerMap?.get(remoteKey);
       return named ? speakerDisplayName(named.display_name, t, named.id) : remoteSpeakerDisplayName(speaker_tag, t);
@@ -551,6 +551,7 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
                   onRetranslate={translationsEnabled ? onRetranslateSegment : undefined}
                   editing={editing}
                   speakerPickerOpen={speakerPickerId === segment.id}
+                  savedSpeakerLabel={segment.moved && !showingOriginal ? resolveSpeakerLabel(segment, true) : undefined}
                   onSpeakerPicker={handleSpeakerPicker}
                 />
               );

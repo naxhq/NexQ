@@ -35,6 +35,9 @@
     "tipEditedTo": "Editada para: {{text}}",
     "tipOriginal": "Original: {{text}}",
     "editedMark": "editada",
+    "movedMark": "movida",
+    "movedHover": "Linha atribuída a outra pessoa. Passe o mouse para ver com quem foi salva.",
+    "tipMovedFrom": "Salva com {{name}}.",
     "translating": "Traduzindo…",
     "translateTo": "Traduzir para {{lang}}",
     "retranslateTo": "Traduzir de novo para {{lang}}",
@@ -196,7 +199,7 @@
   "pastSpeaker": {
     "title": "Mudar o falante",
     "changeSpeaker": "Mudar o falante",
-    "labelHelp": "Abre a lista das pessoas desta reunião. Atribua esta linha, ou todas as linhas deste falante, a outra pessoa. O original é mantido e você pode desfazer.",
+    "labelHelp": "Abre a lista das pessoas desta reunião. Atribua esta linha, ou todas as linhas deste falante, a outra pessoa, ou renomeie este falante. O original é mantido e você pode desfazer.",
     "labelAria": "Falante: {{name}}. Alterar quem disse esta linha",
     "moveToList": "Quem disse esta linha?",
     "pickHelp": "Escolhe {{name}} para esta linha. Depois você escolhe: só esta linha, ou todas as linhas deste falante.",

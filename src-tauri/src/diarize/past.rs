@@ -162,6 +162,8 @@ pub struct Line {
     pub timestamp_ms: i64,
     /// The person gave this line another speaker (a side, or another person of the meeting): it is left alone.
     pub edited_speaker: bool,
+    /// The person of the meeting it was given to (`them:S8`, `speaker_1`), when it was given to one.
+    pub moved_to: Option<String>,
     pub hidden: bool,
 }
 
@@ -312,12 +314,14 @@ pub fn load_facts(conn: &Connection, meeting_id: &str, base: Option<&str>) -> Re
     let mut stmt = conn
         .prepare(
             &format!(
-                "SELECT id, COALESCE(edited_text, text), speaker, speaker_id, speaker_tag, timestamp_ms, {}, hidden
+                "SELECT id, COALESCE(edited_text, text), speaker, speaker_id, speaker_tag, timestamp_ms, {}, hidden, {}
                  FROM transcript_segments
                  WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 AND TRIM(COALESCE(edited_text, text)) != ''
                  ORDER BY timestamp_ms, id",
                 // given another speaker by hand: a side, or a person of the meeting
-                crate::db::transcript::hand_set_sql("")
+                crate::db::transcript::hand_set_sql(conn, ""),
+                // a database not upgraded to step 29 has no column for it
+                if transcript_versions::keyed(conn) { "edited_speaker_key" } else { "NULL" }
             ),
         )
         .map_err(UserError::db_read)?;
@@ -332,6 +336,7 @@ pub fn load_facts(conn: &Connection, meeting_id: &str, base: Option<&str>) -> Re
                 timestamp_ms: r.get(5)?,
                 edited_speaker: r.get::<_, i64>(6)? != 0,
                 hidden: r.get::<_, i64>(7)? != 0,
+                moved_to: r.get(8)?,
             })
         })
         .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())

@@ -31,6 +31,9 @@
     "tipEditedTo": "Edited to: {{text}}",
     "tipOriginal": "Original: {{text}}",
     "editedMark": "edited",
+    "movedMark": "moved",
+    "movedHover": "Given to another person. Hover for who it was saved under.",
+    "tipMovedFrom": "Saved under {{name}}.",
     "translating": "Translating…",
     "translateTo": "Translate to {{lang}}",
     "retranslateTo": "Retranslate to {{lang}}",
@@ -189,7 +192,7 @@
   "pastSpeaker": {
     "title": "Change speaker",
     "changeSpeaker": "Change speaker",
-    "labelHelp": "Opens a list of the people in this meeting. Give this line, or all lines of this speaker, to another person. Your original is kept and you can undo it.",
+    "labelHelp": "Opens a list of the people in this meeting. Give this line, or all lines of this speaker, to another person, or rename this speaker. Your original is kept and you can undo it.",
     "labelAria": "Speaker: {{name}}. Change who said this line",
     "moveToList": "Who said this line?",
     "pickHelp": "Choose {{name}} for this line. Next you pick: only this line, or all lines of this speaker.",
