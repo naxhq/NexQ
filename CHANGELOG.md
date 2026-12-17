@@ -1,3 +1,12 @@
+## [3.9.3](https://github.com/naxhq/NexQ/compare/v3.9.2...v3.9.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **overlay:** change the speaker of one line without renaming the others ([5998519](https://github.com/naxhq/NexQ/commit/599851907b2ca1897742d95d5e5b2aaaa0f62c38))
+* **speakers:** a small cluster that sounds like a bigger voice is that voice, not a person ([#298](https://github.com/naxhq/NexQ/issues/298)) ([15086ba](https://github.com/naxhq/NexQ/commit/15086baaa8953a6f073852f53a7759a4588d0456))
+* **speakers:** check who said each line once the meeting is saved ([#298](https://github.com/naxhq/NexQ/issues/298)) ([7a7ece2](https://github.com/naxhq/NexQ/commit/7a7ece23cd8261c2574770505cb6440081da4017))
+* **speakers:** learn no voice after the engine changed during a meeting ([84e4658](https://github.com/naxhq/NexQ/commit/84e46583451a40f34fca6537216701a936b2cda1))
 ## [3.9.2](https://github.com/naxhq/NexQ/compare/v3.9.1...v3.9.2) (2026-12-16)
 
 
