@@ -495,7 +495,8 @@ impl IntelligenceEngine {
     }
 
     /// Set action configs (called from IPC when frontend syncs).
-    pub fn set_action_configs(&mut self, configs: AllActionConfigs) {
+    pub fn set_action_configs(&mut self, mut configs: AllActionConfigs) {
+        configs.refresh_default_prompts();
         self.action_configs = configs;
     }
 

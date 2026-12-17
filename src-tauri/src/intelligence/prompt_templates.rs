@@ -18,6 +18,13 @@ pub fn get_system_prompt(mode: &str) -> &'static str {
     }
 }
 
+/// The template of an action that works on a whole meeting and has nothing to do with the live
+/// scenario: a summary, the extractions, a question about a past meeting. The scenario's prompt
+/// must never stand in for it, or the model is not told what to write.
+pub fn whole_meeting_prompt(mode: &str) -> Option<&'static str> {
+    matches!(mode, "MeetingSummary" | "ActionItemsExtraction" | "BookmarkSuggestions" | "MeetingAsk").then(|| get_system_prompt(mode))
+}
+
 pub const ASSIST_PROMPT: &str = "\
 You are an AI meeting assistant. A question has been detected in the meeting. \
 Based on the transcript, uploaded documents, and available context, provide a clear, \
@@ -51,34 +58,27 @@ Provide a structured summary of the meeting so far. Include:\n\
 - Decisions made\n\
 - Action items and owners (if mentioned)\n\
 - Outstanding questions or unresolved points\n\
-Use bullet points for scannability. Be factual and concise — do not add interpretation.";
+Use bullet points for scannability. Be factual and concise — do not add interpretation. \
+IMPORTANT: Respond in the same language used in the conversation transcript, headings included.";
 
+/// The sections are described, not spelled out as headers: a model copies an English header it is
+/// shown, even when it is told to write in the transcript's language (#306).
 pub const MEETING_SUMMARY_PROMPT: &str = "\
 Generate a comprehensive meeting summary from the full transcript provided.\n\
 \n\
+IMPORTANT: Write everything in the same language used in the conversation transcript: the section headers and the table's column names too. The language of these instructions does not matter.\n\
+\n\
 IMPORTANT formatting rules:\n\
-- Use plain ## for section headers (e.g. ## Overview). Never wrap headers in bold (**) markers.\n\
+- Use plain ## for section headers. Never wrap headers in bold (**) markers, and do not number them.\n\
+- Start every header and column name with a capital letter.\n\
 - Use bullet points (- item) for lists.\n\
-- Use a markdown table (with | separators) for Action Items.\n\
 \n\
-Structure the summary exactly as:\n\
-\n\
-## Overview\n\
-A 1-2 sentence high-level description of what the meeting covered.\n\
-\n\
-## Key Discussion Points\n\
-- Bullet points of the main topics discussed\n\
-\n\
-## Decisions Made\n\
-- Any concrete decisions or agreements reached\n\
-\n\
-## Action Items\n\
-| Task | Owner | Deadline / Timeline |\n\
-|------|-------|---------------------|\n\
-| Description of task | Person responsible | When it is due |\n\
-\n\
-## Open Questions\n\
-- Unresolved points that need follow-up\n\
+Write these five sections in this order, each under a short ## header worded in the transcript's language:\n\
+- an overview: a 1-2 sentence high-level description of what the meeting covered\n\
+- the key discussion points: bullet points of the main topics discussed\n\
+- the decisions made: any concrete decisions or agreements reached\n\
+- the action items: a markdown table (with | separators) with the columns task, owner, and deadline or timeline\n\
+- the open questions: unresolved points that need follow-up\n\
 \n\
 Be factual, concise, and base everything strictly on the transcript. Do not add speculation or interpretation.";
 
@@ -98,7 +98,7 @@ Be generous — if something sounds like it could be a task or follow-up, includ
 Do NOT include any thinking, explanation, or preamble. Output ONLY a JSON array.\n\
 \n\
 Each element must have these fields:\n\
-- \"text\": string - Clear, concise description of the action item\n\
+- \"text\": string - Clear, concise description of the action item, in the same language used in the transcript\n\
 - \"assignee_speaker_id\": string or null - speaker_id of the responsible person, or null\n\
 - \"timestamp_ms\": number - Use 0 if unknown\n\
 \n\
@@ -116,7 +116,7 @@ no headers, no bullet points, no explanation. Start with [ and end with ].\n\
 \n\
 Each element must have exactly these fields:\n\
 - \"segment_id\": string — the exact [BRACKET_ID] from the transcript line\n\
-- \"note\": string — brief description (10-20 words) of why this moment matters\n\
+- \"note\": string — brief description (10-20 words) of why this moment matters, in the same language used in the transcript\n\
 \n\
 Return 5-8 of the most important moments.\n\
 \n\
@@ -139,6 +139,29 @@ IMPORTANT: Respond in the same language as the user's question.";
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A model that follows an English prompt to the letter answers in English unless it is told
+    /// not to, headings included (#306).
+    #[test]
+    fn every_prompt_that_writes_about_the_transcript_names_its_language() {
+        for mode in ["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "MeetingSummary", "ActionItemsExtraction", "BookmarkSuggestions"] {
+            assert!(get_system_prompt(mode).contains("in the same language used in the"), "{mode}");
+        }
+        assert!(RECAP_PROMPT.contains("headings included"));
+        assert!(MEETING_SUMMARY_PROMPT.contains("the section headers and the table's column names too"));
+        // An English header written out is copied as it is.
+        assert!(!MEETING_SUMMARY_PROMPT.lines().any(|l| l.starts_with('#') || l.starts_with('|')));
+    }
+
+    #[test]
+    fn whole_meeting_actions_keep_their_own_prompt() {
+        assert_eq!(whole_meeting_prompt("MeetingSummary"), Some(MEETING_SUMMARY_PROMPT));
+        assert_eq!(whole_meeting_prompt("ActionItemsExtraction"), Some(ACTION_ITEMS_EXTRACTION_PROMPT));
+        assert_eq!(whole_meeting_prompt("BookmarkSuggestions"), Some(BOOKMARK_SUGGESTIONS_PROMPT));
+        assert_eq!(whole_meeting_prompt("MeetingAsk"), Some(MEETING_ASK_PROMPT));
+        assert_eq!(whole_meeting_prompt("Assist"), None);
+        assert_eq!(whole_meeting_prompt("custom_1"), None);
+    }
 
     /// Thinking is a per-provider setting now; a prompt must not switch it itself.
     #[test]
