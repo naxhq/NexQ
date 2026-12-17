@@ -41,6 +41,9 @@ pub struct PendingRecording {
 pub struct ActiveScenario {
     pub system_prompt: String,
     pub speaker_context: String,
+    /// The unedited built-in Team Meeting: its prompt is kept (a Claude session uses it) but not put
+    /// above the action's prompt in a stateless answer.
+    pub standard_team_meeting: bool,
 }
 
 /// Central application state managed by Tauri.

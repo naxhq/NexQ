@@ -109,3 +109,38 @@ describe("starting a meeting never changes the Active Scenario of Settings", () 
     expect(disk.writes).not.toContain("activeScenarioId");
   });
 });
+
+describe("the flag for the unedited Team Meeting (its prompt is not put above the task of a stateless answer)", () => {
+  const flag = (b: ReturnType<typeof backend>) => b.called("set_active_scenario")[0]?.args.standardTeamMeeting;
+
+  it("is set for the built-in Team Meeting as it ships", async () => {
+    const b = backend();
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    expect(flag(b)).toBe(true);
+    expect(startedWith(b).prompt).toBe(getScenarioById("team_meeting")!.system_prompt);
+  });
+
+  it("is not set once its System Prompt is edited, nor for another scenario or a clone of it", async () => {
+    useScenarioStore.setState({ scenarioOverrides: { team_meeting: { system_prompt: "My own role" } } });
+    let b = backend();
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    expect(flag(b)).toBe(false);
+    expect(startedWith(b).prompt).toBe("My own role");
+    useMeetingStore.setState({ activeMeeting: null });
+    useScenarioStore.setState({ scenarioOverrides: {}, customScenarios: [{ ...getScenarioById("team_meeting")!, id: "custom_2", is_custom: true }] });
+    b = backend();
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_2");
+    expect(flag(b)).toBe(false);
+    useMeetingStore.setState({ activeMeeting: null });
+    b = backend();
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "interview");
+    expect(flag(b)).toBe(false);
+  });
+
+  it("is set when an edit of another prompt of Team Meeting leaves its System Prompt alone", async () => {
+    useScenarioStore.setState({ scenarioOverrides: { team_meeting: { summary_prompt: "Board memo" } } });
+    const b = backend();
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
+    expect(flag(b)).toBe(true);
+  });
+});

@@ -737,8 +737,12 @@ export async function updateMeetingMode(meetingId: string, audioMode: string, ai
 
 // == IPC: Scenario-Aware Intelligence ==
 
-export async function setActiveScenario(systemPrompt: string): Promise<void> {
-  return invoke("set_active_scenario", { systemPrompt });
+/**
+ * `standardTeamMeeting`: the unedited built-in Team Meeting. Its prompt is still stored (a Claude session uses it),
+ * but a stateless answer does not put it above the action's prompt.
+ */
+export async function setActiveScenario(systemPrompt: string, standardTeamMeeting = false): Promise<void> {
+  return invoke("set_active_scenario", { systemPrompt, standardTeamMeeting });
 }
 
 export async function updateSpeakerContext(speakerContext: string): Promise<void> {

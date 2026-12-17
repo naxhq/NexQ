@@ -1436,8 +1436,13 @@ pub async fn generate_assist(
         .count();
 
     // Active scenario is set by the frontend at meeting start based on the selected AI scenario.
-    let scenario_prompt = state.active_scenario.read().map(|s| s.system_prompt.clone()).unwrap_or_default();
-    let base_system_prompt = base_system_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt, scenario_summary.as_deref());
+    // It is the live meeting's: a past meeting's request uses none of it.
+    let (scenario_prompt, compose_scenario) = state
+        .active_scenario
+        .read()
+        .map(|s| live_scenario(past_meeting_id.as_deref(), &s.system_prompt, s.standard_team_meeting))
+        .unwrap_or_default();
+    let base_system_prompt = stateless_base_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt, scenario_summary.as_deref(), compose_scenario);
 
     // Append composed instructions (tone + format + length + custom text) to system prompt.
     // These are behavioral directives that belong in the system context, not as reference materials.
@@ -1770,11 +1775,15 @@ pub async fn update_action_configs(
 #[command]
 pub async fn set_active_scenario(
     system_prompt: String,
+    standard_team_meeting: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
         .map_err(|_| UserError::busy())?;
     scenario.system_prompt = system_prompt;
+    // Decided by the frontend, which knows the built-in text and the person's edits: the unedited built-in Team
+    // Meeting is not put above the action's prompt in a stateless answer. Anything else is.
+    scenario.standard_team_meeting = standard_team_meeting.unwrap_or(false);
     log::info!("Active scenario updated (system_prompt len={})", scenario.system_prompt.len());
     Ok(())
 }
@@ -1869,6 +1878,36 @@ fn base_system_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: 
         .to_string()
 }
 
+/// The live scenario a request may use: its prompt, and whether it goes above the action's prompt.
+/// A past meeting's request uses none (the live scenario outlives its meeting, and is not that meeting's).
+/// The unedited built-in Team Meeting is not composed, so answers do not change for people who never touched
+/// scenarios; its prompt is still kept for the Claude session and the fallback of an action with no prompt.
+fn live_scenario(past_meeting_id: Option<&str>, prompt: &str, standard_team_meeting: bool) -> (String, bool) {
+    if past_meeting_id.filter(|id| !id.is_empty()).is_some() {
+        return (String::new(), false);
+    }
+    (prompt.to_string(), !standard_team_meeting)
+}
+
+/// The base system prompt of a stateless request. On top of `base_system_prompt`: a live answer puts the
+/// scenario's prompt (what kind of meeting this is) above the action's own prompt (the task), as a Claude
+/// session already does with its system prompt. Never for a whole-meeting action, never without a scenario
+/// prompt, and not when the action has no prompt of its own (the scenario's prompt then already is it).
+fn stateless_base_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str, scenario_summary: Option<&str>, compose: bool) -> String {
+    let base = base_system_prompt(mode, action_prompt, scenario_prompt, scenario_summary);
+    let scenario = scenario_prompt.trim();
+    if !compose
+        || scenario.is_empty()
+        || crate::intelligence::prompt_templates::whole_meeting_prompt(mode).is_some()
+        || base == scenario_prompt
+    {
+        return base;
+    }
+    format!(
+        "{scenario_prompt}\n\n## Your task now\n{base}\n\nThe text above \"Your task now\" says what kind of meeting this is. The task decides what to write and how long it is."
+    )
+}
+
 /// What a Claude session is told to do: the action's own prompt, else the summary prompt of the
 /// meeting's scenario (a summary only), else the mode's template. The same order as `base_system_prompt`.
 fn session_task_prompt(mode: &str, action_prompt: Option<&str>, scenario_summary: Option<&str>) -> String {
@@ -1956,6 +1995,64 @@ mod tests {
         // another mode never composes it, so nothing changes for it
         let other = p::scenario_summary_prompt("Assist", Some("Write study notes."));
         assert_eq!(base_system_prompt("Assist", None, "LIVE", other.as_deref()), "LIVE");
+    }
+
+    const TASK: &str = "Answer the question in two sentences.";
+
+    /// The scenario says what kind of meeting this is; the action's own prompt stays the task.
+    #[test]
+    fn a_live_answer_on_the_stateless_route_gets_the_scenario_prompt_above_the_task() {
+        let p = stateless_base_prompt("Assist", Some(TASK), "You help in a lecture.", None, true);
+        assert_eq!(
+            p,
+            format!(
+                "You help in a lecture.\n\n## Your task now\n{TASK}\n\nThe text above \"Your task now\" says what kind of meeting this is. The task decides what to write and how long it is."
+            )
+        );
+        // a custom action composes too
+        assert!(stateless_base_prompt("custom_1", Some(TASK), "You help in a lecture.", None, true).starts_with("You help in a lecture."));
+    }
+
+    #[test]
+    fn nothing_is_composed_without_a_scenario_prompt_or_when_the_scenario_is_the_standard_one() {
+        // missing or blank: the action prompt alone, as before
+        assert_eq!(stateless_base_prompt("Assist", Some(TASK), "", None, true), TASK);
+        assert_eq!(stateless_base_prompt("Assist", Some(TASK), " \n\t ", None, true), TASK);
+        // the unedited built-in Team Meeting: the action prompt alone
+        assert_eq!(stateless_base_prompt("Assist", Some(TASK), "You help in a team meeting.", None, false), TASK);
+        // an action with no prompt of its own and no scenario: the mode's template
+        assert_eq!(stateless_base_prompt("Assist", None, "", None, true), crate::intelligence::prompt_templates::ASSIST_PROMPT);
+    }
+
+    #[test]
+    fn a_whole_meeting_action_is_never_composed() {
+        use crate::intelligence::prompt_templates as p;
+        for mode in ["MeetingSummary", "ActionItemsExtraction", "BookmarkSuggestions", "MeetingAsk"] {
+            assert_eq!(stateless_base_prompt(mode, Some(TASK), "SCENARIO", None, true), TASK, "{mode}");
+        }
+        assert_eq!(stateless_base_prompt("MeetingSummary", None, "SCENARIO", None, true), p::MEETING_SUMMARY_PROMPT);
+        let summary = p::scenario_summary_prompt("MeetingSummary", Some("Write study notes.")).unwrap();
+        assert_eq!(stateless_base_prompt("MeetingSummary", None, "SCENARIO", Some(&summary), true), summary);
+    }
+
+    /// An action with no prompt of its own already is the scenario's prompt: it is not said twice.
+    #[test]
+    fn the_scenario_prompt_is_not_repeated_when_it_already_is_the_prompt() {
+        assert_eq!(stateless_base_prompt("Assist", None, "SCENARIO", None, true), "SCENARIO");
+    }
+
+    /// The live scenario outlives its meeting: a past meeting's request never uses it, composed or as the fallback.
+    #[test]
+    fn a_past_meeting_never_gets_the_live_scenario() {
+        assert_eq!(live_scenario(None, "LIVE", false), ("LIVE".to_string(), true));
+        assert_eq!(live_scenario(Some(""), "LIVE", false), ("LIVE".to_string(), true));
+        assert_eq!(live_scenario(Some("m-7"), "LIVE", false), (String::new(), false));
+        // the standard Team Meeting keeps the prompt for a fallback, but never composes
+        assert_eq!(live_scenario(None, "LIVE", true), ("LIVE".to_string(), false));
+        // so a past meeting's action with no config of its own gets the mode's template
+        let (prompt, compose) = live_scenario(Some("m-7"), "LIVE", false);
+        assert_eq!(stateless_base_prompt("Assist", None, &prompt, None, compose), crate::intelligence::prompt_templates::ASSIST_PROMPT);
+        assert_eq!(stateless_base_prompt("custom_1", Some(TASK), &prompt, None, compose), TASK);
     }
 
     /// The Claude session route: the same order.

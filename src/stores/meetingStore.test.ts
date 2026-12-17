@@ -96,6 +96,7 @@ describe("startMeetingFlow's scenario", () => {
 
     expect(calls.get("set_active_scenario")).toEqual({
       systemPrompt: "Board system prompt",
+      standardTeamMeeting: false,
     });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "custom_1" });
     await vi.waitFor(() => {
@@ -106,7 +107,7 @@ describe("startMeetingFlow's scenario", () => {
   it("runs as Team Meeting when its custom scenario was deleted", async () => {
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_1");
 
-    expect(calls.get("set_active_scenario")).toMatchObject({ systemPrompt: BUILT_IN_SCENARIOS[0].system_prompt });
+    expect(calls.get("set_active_scenario")).toMatchObject({ systemPrompt: BUILT_IN_SCENARIOS[0].system_prompt, standardTeamMeeting: true });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "team_meeting" });
     expect(useMeetingStore.getState().aiScenario).toBe("team_meeting");
   });
