@@ -153,6 +153,12 @@
       "reason": "The old built-in summary prompts, word for word as older versions saved them; never shown, only compared with a scenario's saved text."
     },
     {
+      "file": "lib/legacyScenarioPrompts.ts",
+      "kind": "constant",
+      "match": "Summarize this meeting with key points",
+      "reason": "The starter summary text of old custom scenarios, word for word as they saved it; never shown, only compared with a scenario's saved text."
+    },
+    {
       "file": "settings/PromptPreviewDialog.tsx",
       "kind": "prose",
       "reason": "Previews the prompt text that is sent to the LLM, which stays English."
