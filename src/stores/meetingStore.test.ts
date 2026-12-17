@@ -126,6 +126,15 @@ describe("startMeetingFlow's scenario", () => {
     });
   });
 
+  it("keeps the scenario's name for both windows: in the store and in the start payload", async () => {
+    saved.config.customScenarios = [boardReview];
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_1");
+    expect(useMeetingStore.getState().aiScenarioName).toBe("Board review");
+    await vi.waitFor(() => {
+      expect(calls.get("plugin:event|emit")).toMatchObject({ payload: { aiScenario: "custom_1", aiScenarioName: "Board review" } });
+    });
+  });
+
   it("runs as Team Meeting when its custom scenario was deleted", async () => {
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_1");
 

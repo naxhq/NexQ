@@ -68,6 +68,8 @@ interface MeetingState {
   // Active meeting mode / scenario
   audioMode: AudioMode;
   aiScenario: AIScenario;
+  /** The scenario's name when the meeting started: a custom scenario deleted while it runs keeps its chip. */
+  aiScenarioName: string | null;
   /**
    * In person: the microphone that records the room for this meeting, whatever Them listens to in
    * online calls (see `liveAudioConfig`). Never saved to the config. Null online and between meetings.
@@ -148,6 +150,7 @@ export function endedMeetingState() {
     audioMode: "online" as AudioMode,
     roomMic: null,
     aiScenario: "team_meeting" as AIScenario,
+    aiScenarioName: null,
     overlayMeetingId: null,
   };
 }
@@ -180,6 +183,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   audioMode: "online",
   roomMic: null,
   aiScenario: "team_meeting",
+  aiScenarioName: null,
   activeBorrowed: [],
   setActiveBorrowed: (ids) => set({ activeBorrowed: ids }),
   overlayHidden: false,
@@ -292,6 +296,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           }),
         );
 
+        let scenarioName: string | null = null;
         // 0. Push the meeting's scenario prompt to the Rust backend for scenario-aware intelligence.
         // Before start_meeting: a Claude CLI live session starts there with the scenario prompt as its system
         // prompt. The meeting's scenario is looked up by its own id: starting never changes (or saves) the
@@ -299,6 +304,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         try {
           const { customScenarios, scenarioOverrides } = useScenarioStore.getState();
           const template = scenarioTemplateById(resolvedScenario, customScenarios, scenarioOverrides);
+          scenarioName = template.name;
           const { setActiveScenario } = await import("../lib/ipc");
           // The unedited built-in Team Meeting changes no answer: its prompt is not put above the action's own.
           const standard = resolvedScenario === "team_meeting" && template.system_prompt.trim() === getScenarioById("team_meeting")?.system_prompt.trim();
@@ -342,7 +348,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         }
 
         // 1b. Store mode/scenario (and the room microphone) in state and persist to DB
-        set({ audioMode: resolvedMode, aiScenario: resolvedScenario, roomMic });
+        set({ audioMode: resolvedMode, aiScenario: resolvedScenario, aiScenarioName: scenarioName, roomMic });
         try {
           const { updateMeetingMode } = await import("../lib/ipc");
           await updateMeetingMode(meeting.id, resolvedMode, resolvedScenario);
@@ -429,6 +435,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             meeting,
             audioMode: resolvedMode,
             aiScenario: resolvedScenario,
+            aiScenarioName: scenarioName,
             roomMic,
             workspaceId: meeting.workspace_id ?? options?.workspaceId ?? defaultWorkspaceOf(workspaces).id,
             borrowed,

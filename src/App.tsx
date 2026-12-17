@@ -329,10 +329,10 @@ function App() {
   useEffect(() => {
     if (windowLabel !== "overlay") return;
     let unlisten: (() => void) | undefined;
-    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; roomMic?: string | null; workspaceId?: string; borrowed?: string[] }>(
+    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; aiScenarioName?: string | null; roomMic?: string | null; workspaceId?: string; borrowed?: string[] }>(
       "nexq:meeting_started",
       async (e) => {
-        const { meeting, audioMode, aiScenario, roomMic, borrowed } = e.payload;
+        const { meeting, audioMode, aiScenario, aiScenarioName, roomMic, borrowed } = e.payload;
         const startedAt = Date.now();
         // Reset ALL per-meeting stores in THIS (overlay) window first. Each Tauri
         // webview has its own Zustand instances, so the launcher clearing its
@@ -354,6 +354,7 @@ function App() {
           currentView: "overlay",
           audioMode,
           aiScenario,
+          aiScenarioName: aiScenarioName ?? null,
           roomMic: roomMic ?? null,
           isRecording: true,
           meetingStartTime: startedAt,

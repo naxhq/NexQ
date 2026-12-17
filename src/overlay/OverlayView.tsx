@@ -103,7 +103,14 @@ export function OverlayView() {
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
   // The running meeting's scenario, by its own id: the Active Scenario of Settings is only the default of the next start.
   const meetingScenario = useMeetingStore((s) => s.aiScenario);
-  const scenarioName = useScenarioStore((s) => scenarioTemplateById(meetingScenario, s.customScenarios, s.scenarioOverrides).name);
+  // A custom scenario deleted while the meeting runs keeps its chip: the name it started with (its prompt stays in the
+  // backend, where the answers read it).
+  const startedName = useMeetingStore((s) => s.aiScenarioName);
+  const scenarioName = useScenarioStore((s) => {
+    const live = scenarioTemplateById(meetingScenario, s.customScenarios, s.scenarioOverrides);
+    const gone = live.id !== meetingScenario;
+    return gone && startedName ? startedName : live.name;
+  });
   const meetingId = activeMeeting?.id ?? "";
   const isLight = useIsLight();
   const overlayOpacity = useConfigStore((s) => s.overlayOpacity);

@@ -181,6 +181,16 @@ describe("the overlay window when a meeting starts in the launcher", () => {
     expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
   });
 
+  it("takes the scenario's name from the start, for a chip that outlives a deleted scenario", async () => {
+    await launchOverlayOn("team_meeting");
+    await act(async () => {
+      await listeners.get("nexq:meeting_started")?.({
+        payload: { meeting: { id: "meeting-1", title: "Standup" }, audioMode: "online", aiScenario: "custom_1", aiScenarioName: "Board review" },
+      });
+    });
+    expect(useMeetingStore.getState().aiScenarioName).toBe("Board review");
+  });
+
   it("shows the overlay when the show request lands before the meeting event", async () => {
     await launchOverlayOn("team_meeting");
     windowCalls.showLauncherWindow.mockClear();
