@@ -82,6 +82,40 @@ Write these five sections in this order, each under a short ## header worded in 
 \n\
 Be factual, concise, and base everything strictly on the transcript. Do not add speculation or interpretation.";
 
+/// Most characters of a scenario's summary text that are taken (the rest is cut), so a pasted document
+/// cannot crowd out the transcript.
+pub const SCENARIO_SUMMARY_MAX_CHARS: usize = 6000;
+
+/// The summary prompt for a meeting held with a scenario: the scenario's text says what to write, NexQ's
+/// fixed rules go around it. Only for a summary, and only when the text is not blank (otherwise the
+/// standard `MEETING_SUMMARY_PROMPT` stands). Old saved texts spell English "## Attendees" headings, and a
+/// model copies a heading it is shown (#306), so the language rule, which comes last, has them translated;
+/// a language the text asks for by name still wins.
+pub fn scenario_summary_prompt(mode: &str, text: Option<&str>) -> Option<String> {
+    if mode != "MeetingSummary" {
+        return None;
+    }
+    let text = text?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let text: String = text.chars().take(SCENARIO_SUMMARY_MAX_CHARS).collect();
+    let text = text.trim_end();
+    Some(format!(
+        "Generate a meeting summary from the full transcript provided. What it should contain and how it is laid out:\n\
+\n\
+{text}\n\
+\n\
+IMPORTANT formatting rules:\n\
+- Use plain ## for section headers. Never wrap headers in bold (**) markers, and do not number them.\n\
+- Start every header and column name with a capital letter.\n\
+- Use bullet points (- item) for lists.\n\
+- Base everything strictly on the transcript. Do not add speculation or interpretation.\n\
+\n\
+IMPORTANT: Write everything in the same language used in the conversation transcript: the section headers and any table's column names too. If the text above shows headers or column names in another language, translate them. Only a language the text above asks for by name wins over this. The language of these instructions does not matter."
+    ))
+}
+
 pub const ACTION_ITEMS_EXTRACTION_PROMPT: &str = "\
 You are an AI assistant that extracts action items from meeting transcripts.\n\
 \n\
@@ -151,6 +185,55 @@ mod tests {
         assert!(MEETING_SUMMARY_PROMPT.contains("the section headers and the table's column names too"));
         // An English header written out is copied as it is.
         assert!(!MEETING_SUMMARY_PROMPT.lines().any(|l| l.starts_with('#') || l.starts_with('|')));
+    }
+
+    #[test]
+    fn a_scenarios_summary_text_is_wrapped_in_the_fixed_rules() {
+        let text = "Summarize this lecture as study notes.\n- the key topics\n- definitions";
+        let p = scenario_summary_prompt("MeetingSummary", Some(&format!("  {text}\n\n "))).unwrap();
+        assert!(p.contains(text));
+        assert!(!p.contains(&format!("{text}\n\n \n")), "the text is trimmed");
+        assert!(p.contains("plain ## for section headers"));
+        assert!(p.contains("Never wrap headers in bold"));
+        // the rules of the standard prompt that keep a lowercase description from becoming "## overview"
+        assert!(p.contains("Start every header and column name with a capital letter."));
+        assert!(p.contains("Use bullet points (- item) for lists."));
+        assert!(p.contains("strictly on the transcript"));
+        // the language rule is the last thing the model reads, and it covers headings the text spells out
+        let last = p.lines().last().unwrap();
+        assert!(last.starts_with("IMPORTANT: Write everything in the same language used in the conversation transcript"));
+        assert!(last.contains("the section headers and any table's column names too"));
+        assert!(last.contains("shows headers or column names in another language, translate them"));
+        assert!(last.contains("asks for by name wins"));
+        assert!(p.find(text).unwrap() < p.find("IMPORTANT: Write everything").unwrap());
+    }
+
+    /// An old saved text holds a literal English heading (#306): it is given as it is and told to be translated.
+    #[test]
+    fn an_old_text_with_english_headings_is_still_translated() {
+        let old = "Summarize this meeting with the following structure:\n## Attendees\nList all speakers.";
+        let p = scenario_summary_prompt("MeetingSummary", Some(old)).unwrap();
+        assert!(p.contains("## Attendees"));
+        assert!(p.lines().last().unwrap().contains("translate them"));
+    }
+
+    #[test]
+    fn only_a_summary_with_some_text_takes_a_scenarios_prompt() {
+        assert!(scenario_summary_prompt("MeetingSummary", None).is_none());
+        assert!(scenario_summary_prompt("MeetingSummary", Some("")).is_none());
+        assert!(scenario_summary_prompt("MeetingSummary", Some(" \n\t ")).is_none());
+        for mode in ["Assist", "Recap", "ActionItemsExtraction", "BookmarkSuggestions", "MeetingAsk", "custom_1"] {
+            assert!(scenario_summary_prompt(mode, Some("Summarize it.")).is_none(), "{mode}");
+        }
+    }
+
+    #[test]
+    fn a_long_text_is_cut_by_characters_not_bytes() {
+        let long = "\u{e9}".repeat(SCENARIO_SUMMARY_MAX_CHARS + 500);
+        let p = scenario_summary_prompt("MeetingSummary", Some(&long)).unwrap();
+        assert_eq!(p.matches('\u{e9}').count(), SCENARIO_SUMMARY_MAX_CHARS);
+        let short = scenario_summary_prompt("MeetingSummary", Some("\u{65e5}\u{672c}")).unwrap();
+        assert!(short.contains("\u{65e5}\u{672c}"));
     }
 
     #[test]

@@ -8,6 +8,7 @@ import {
 import { generateAssist, updateMeetingSummary } from "../lib/ipc";
 import { assistSegments } from "../lib/assistSegments";
 import { useMeetingStore, pastMeetingIdFor } from "../stores/meetingStore";
+import { summaryPromptForMeeting } from "../stores/scenarioStore";
 import type { Meeting, PrivateRunOptions } from "../lib/types";
 
 export interface SummaryGenerationState {
@@ -114,6 +115,8 @@ export function useSummaryGeneration(
         transcriptSegments: segments,
         pastMeetingId: pastMeetingIdFor(meeting),
         confirmPrivate: opts?.confirmPrivate === true,
+        // The summary prompt of the scenario this meeting was held with, not the one picked now.
+        summaryPrompt: summaryPromptForMeeting(meeting.ai_scenario),
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

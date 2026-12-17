@@ -116,7 +116,15 @@ export async function generateSummaryText(meeting: Meeting, timeoutMs = SUMMARY_
         finish(null);
       }));
       const segments = assistSegments(meeting.transcript.filter((s) => s.is_final), false, meeting.speakers);
-      await generateAssist("MeetingSummary", undefined, { requestId, transcriptSegments: segments, pastMeetingId: meeting.id, background: true });
+      // The summary prompt of the scenario this meeting was held with.
+      const { summaryPromptForMeeting } = await import("../stores/scenarioStore");
+      await generateAssist("MeetingSummary", undefined, {
+        requestId,
+        transcriptSegments: segments,
+        pastMeetingId: meeting.id,
+        background: true,
+        summaryPrompt: summaryPromptForMeeting(meeting.ai_scenario),
+      });
     })().catch((err) => {
       console.warn("[autoSummary] could not start:", err);
       failures.set(meeting.id, err instanceof Error ? err.message : String(err));

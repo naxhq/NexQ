@@ -484,6 +484,7 @@ export async function generateAssist(
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
     ...(opts.background ? { background: true } : {}),
+    ...(mode === "MeetingSummary" && opts.summaryPrompt?.trim() ? { summaryPrompt: opts.summaryPrompt } : {}),
     ...(opts.confirmPrivate ? { confirmPrivate: true } : {}),
     ...(askedBy ? { askedBy } : {}),
   });
@@ -738,10 +739,9 @@ export async function updateMeetingMode(meetingId: string, audioMode: string, ai
 
 export async function setActiveScenario(
   systemPrompt: string,
-  summaryPrompt: string,
   questionDetectionPrompt: string
 ): Promise<void> {
-  return invoke("set_active_scenario", { systemPrompt, summaryPrompt, questionDetectionPrompt });
+  return invoke("set_active_scenario", { systemPrompt, questionDetectionPrompt });
 }
 
 export async function updateSpeakerContext(speakerContext: string): Promise<void> {

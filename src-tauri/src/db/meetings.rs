@@ -44,6 +44,9 @@ pub struct Meeting {
     /// The workspace the meeting is filed in.
     #[serde(default = "general_workspace")]
     pub workspace_id: String,
+    /// The scenario the meeting was held with (its summary is written with that scenario's prompt).
+    #[serde(default = "default_scenario")]
+    pub ai_scenario: String,
     /// How the recording keeps the two sides: "mixed" or "split". Only sent
     /// for meetings that have a recording.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -65,6 +68,10 @@ pub struct Meeting {
 
 fn general_workspace() -> String {
     "general".to_string()
+}
+
+fn default_scenario() -> String {
+    "team_meeting".to_string()
 }
 
 /// Response struct that maps MeetingSpeaker back to frontend SpeakerIdentity format.
@@ -266,6 +273,7 @@ pub fn create_meeting(conn: &Connection, title: &str) -> Result<Meeting, Databas
         waveform_path: None,
         recording_offset_ms: None,
         workspace_id: general_workspace(),
+        ai_scenario: default_scenario(),
         recording_layout: None,
         keep_forever: false,
         ai_private: false,
@@ -310,6 +318,7 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
                 waveform_path: row.get(11)?,
                 recording_offset_ms: row.get(12)?,
                 workspace_id: general_workspace(),
+                ai_scenario: default_scenario(),
                 recording_layout: None,
                 keep_forever: false,
                 ai_private: false,
@@ -331,6 +340,9 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
         if let Ok(home) = conn.query_row("SELECT workspace_id FROM meetings WHERE id = ?1", params![id], |row| row.get(0)) {
             meeting.workspace_id = home;
         }
+    }
+    if let Ok(scenario) = conn.query_row("SELECT ai_scenario FROM meetings WHERE id = ?1", params![id], |row| row.get::<_, String>(0)) {
+        meeting.ai_scenario = scenario;
     }
     if meeting.recording_path.is_some() {
         meeting.recording_layout = Some(recording_layout(conn, id).as_str().to_string());
@@ -1212,6 +1224,19 @@ mod tests {
         assert_eq!(meeting.recording_layout.as_deref(), Some("mixed"));
         conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('n', 'No audio', '2026-01-02T10:00:00Z')", []).unwrap();
         assert_eq!(get_meeting(&conn, "n").unwrap().recording_layout, None, "no recording, no layout");
+    }
+
+    /// The summary of a finished meeting is written with the prompt of its own scenario, so the meeting
+    /// carries the scenario it was held with.
+    #[test]
+    fn a_meeting_is_served_with_the_scenario_it_was_held_with() {
+        let conn = db();
+        let meeting = create_meeting(&conn, "Sync").unwrap();
+        assert_eq!(get_meeting(&conn, &meeting.id).unwrap().ai_scenario, "team_meeting");
+        conn.execute("UPDATE meetings SET ai_scenario = 'custom_17' WHERE id = ?1", params![meeting.id]).unwrap();
+        let served = get_meeting(&conn, &meeting.id).unwrap();
+        assert_eq!(served.ai_scenario, "custom_17");
+        assert_eq!(serde_json::to_value(&served).unwrap()["ai_scenario"], "custom_17");
     }
 
     #[test]

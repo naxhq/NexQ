@@ -277,7 +277,6 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           const { setActiveScenario } = await import("../lib/ipc");
           await setActiveScenario(
             template.system_prompt,
-            template.summary_prompt,
             template.question_detection_prompt
           );
         } catch { /* non-critical */ }

@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { load, Store } from "@tauri-apps/plugin-store";
 import type { AIScenario, ScenarioTemplate } from "../lib/types";
 import { BUILT_IN_SCENARIOS, getScenarioById } from "../lib/scenarios";
+import { scenarioSummaryPrompt } from "../lib/scenarioSummary";
 import i18n from "../i18n";
 
 const STORE_FILE = "config.json";
@@ -200,6 +201,15 @@ export async function watchSavedScenarios(): Promise<() => void> {
     }),
   ]);
   return () => stop.forEach((fn) => fn());
+}
+
+/**
+ * The summary prompt of the scenario a meeting was held with, as the scenarios are now (read when the summary
+ * starts). Undefined when there is none to use: the standard summary then.
+ */
+export function summaryPromptForMeeting(aiScenario: string | null | undefined): string | undefined {
+  const { customScenarios, scenarioOverrides } = useScenarioStore.getState();
+  return scenarioSummaryPrompt(aiScenario, customScenarios, scenarioOverrides);
 }
 
 /** The scenarios a meeting can use, in the order the pickers list them. */

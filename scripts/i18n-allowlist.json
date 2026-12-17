@@ -148,6 +148,11 @@
       "reason": "The instruction of the add-my-take preset, sent to the LLM; prompts stay English. A test keeps it equal to the backend's."
     },
     {
+      "file": "lib/legacyScenarioPrompts.ts",
+      "kind": "prose",
+      "reason": "The old built-in summary prompts, word for word as older versions saved them; never shown, only compared with a scenario's saved text."
+    },
+    {
       "file": "settings/PromptPreviewDialog.tsx",
       "kind": "prose",
       "reason": "Previews the prompt text that is sent to the LLM, which stays English."

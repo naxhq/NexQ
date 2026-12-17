@@ -40,7 +40,6 @@ pub struct PendingRecording {
 #[derive(Default)]
 pub struct ActiveScenario {
     pub system_prompt: String,
-    pub summary_prompt: String,
     pub question_detection_prompt: String,
     pub speaker_context: String,
 }

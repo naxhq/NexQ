@@ -97,7 +97,6 @@ describe("startMeetingFlow's scenario", () => {
 
     expect(calls.get("set_active_scenario")).toEqual({
       systemPrompt: "Board system prompt",
-      summaryPrompt: "Board summary prompt",
       questionDetectionPrompt: "Board question prompt",
     });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "custom_1" });

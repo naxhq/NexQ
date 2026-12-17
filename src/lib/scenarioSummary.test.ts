@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { scenarioSummaryPrompt } from "./scenarioSummary";
+import { BUILT_IN_SCENARIOS, getScenarioById } from "./scenarios";
+import { LEGACY_BUILT_IN_SUMMARY_PROMPTS } from "./legacyScenarioPrompts";
+import type { ScenarioTemplate } from "./types";
+import promptTemplates from "../../src-tauri/src/intelligence/prompt_templates.rs?raw";
+
+const custom = (id: string, summary_prompt: string) => ({ id, summary_prompt });
+
+describe("the summary prompt of a meeting's scenario", () => {
+  it("is a custom scenario's own text, by its id", () => {
+    const list = [custom("custom_1", "  Write a board memo.\n"), custom("custom_2", "Other")];
+    expect(scenarioSummaryPrompt("custom_1", list, {})).toBe("Write a board memo.");
+    expect(scenarioSummaryPrompt("custom_2", list, {})).toBe("Other");
+  });
+
+  it("is a built-in scenario's text, with the person's edit on top", () => {
+    expect(scenarioSummaryPrompt("lecture", [], {})).toBe(getScenarioById("lecture")!.summary_prompt.trim());
+    expect(scenarioSummaryPrompt("lecture", [], { lecture: { summary_prompt: "My notes format" } })).toBe("My notes format");
+    // an edit of another prompt of the scenario leaves the summary prompt alone
+    expect(scenarioSummaryPrompt("lecture", [], { lecture: { system_prompt: "Mine" } })).toBe(getScenarioById("lecture")!.summary_prompt.trim());
+  });
+
+  it("is nothing for a deleted custom scenario, an unknown or missing id (the standard summary)", () => {
+    const list = [custom("custom_1", "Write a board memo.")];
+    expect(scenarioSummaryPrompt("custom_9", list, {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("custom", list, {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("nope", list, {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("", list, {})).toBeUndefined();
+    expect(scenarioSummaryPrompt(undefined, list, {})).toBeUndefined();
+    expect(scenarioSummaryPrompt(null, list, {})).toBeUndefined();
+  });
+
+  it("is nothing for a blank prompt, a custom one and an edited built-in one alike", () => {
+    expect(scenarioSummaryPrompt("custom_1", [custom("custom_1", " \n ")], {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("custom_1", [custom("custom_1", undefined as unknown as string)], {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("interview", [], { interview: { summary_prompt: "  " } })).toBeUndefined();
+  });
+
+  it("reads an old saved config: extra fields (the removed question prompt) change nothing", () => {
+    const old = { id: "custom_1", name: "Old", summary_prompt: "Write notes.", question_detection_prompt: "Detect it.", system_prompt: "S", is_custom: true };
+    expect(scenarioSummaryPrompt("custom_1", [old], { webinar: { question_detection_prompt: "x" } as Partial<ScenarioTemplate> })).toBe("Write notes.");
+    expect(scenarioSummaryPrompt("webinar", [], { webinar: { question_detection_prompt: "x" } as Partial<ScenarioTemplate> })).toBe(getScenarioById("webinar")!.summary_prompt.trim());
+  });
+
+  it("swaps an old built-in text kept word for word by a clone (or an unchanged edit) for the current one", () => {
+    for (const [id, old] of Object.entries(LEGACY_BUILT_IN_SUMMARY_PROMPTS)) {
+      const current = getScenarioById(id)!.summary_prompt.trim();
+      expect(old.trim()).not.toBe(current);
+      expect(scenarioSummaryPrompt("custom_7", [custom("custom_7", old)], {})).toBe(current);
+      // with the edges the settings box may add
+      expect(scenarioSummaryPrompt("custom_7", [custom("custom_7", `\n${old}\n `)], {})).toBe(current);
+      expect(scenarioSummaryPrompt(id, [], { [id]: { summary_prompt: old } })).toBe(current);
+    }
+    // a text that only starts like an old one is the person's own
+    const own = `${LEGACY_BUILT_IN_SUMMARY_PROMPTS.team_meeting}\n\n## Risks\nList the risks.`;
+    expect(scenarioSummaryPrompt("custom_7", [custom("custom_7", own)], {})).toBe(own);
+  });
+});
+
+describe("the built-in summary prompts", () => {
+  it("describe their sections instead of spelling English headers (a model copies a header it is shown, #306)", () => {
+    for (const s of BUILT_IN_SCENARIOS) {
+      const lines = s.summary_prompt.split("\n");
+      expect(lines.filter((l) => /^\s*(#|\|)/.test(l)), s.id).toEqual([]);
+      expect(s.summary_prompt, s.id).not.toContain("**");
+      expect(s.summary_prompt, s.id).toContain("transcript's language");
+    }
+  });
+
+  it("keep the sections they had, and Team Meeting the five of the standard summary with the action table", () => {
+    const text = (id: string) => getScenarioById(id)!.summary_prompt;
+    const team = text("team_meeting");
+    for (const part of ["overview", "key discussion points", "decisions", "action items", "open questions"]) expect(team).toContain(part);
+    expect(team).toContain("markdown table");
+    expect(team).toContain("task, owner, and deadline or timeline");
+    expect(team.match(/^- /gm)).toHaveLength(5);
+    expect(text("lecture").match(/^- /gm)).toHaveLength(4);
+    expect(text("interview").match(/^- /gm)).toHaveLength(3);
+    expect(text("webinar").match(/^- /gm)).toHaveLength(3);
+    expect(text("oral_exam").match(/^- /gm)).toHaveLength(4);
+  });
+});
+
+describe("Team Meeting, the default scenario", () => {
+  it("describes the five sections of the standard summary word for word, so an ordinary summary does not change", () => {
+    const sections = getScenarioById("team_meeting")!.summary_prompt.split("\n").filter((l) => l.startsWith("- "));
+    expect(sections).toHaveLength(5);
+    for (const line of sections) expect(promptTemplates, line).toContain(line);
+  });
+});

@@ -1150,9 +1150,13 @@ pub async fn generate_assist(
     background: Option<bool>,
     confirm_private: Option<bool>,
     asked_by: Option<String>,
+    summary_prompt: Option<String>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
+    // The summary prompt of the scenario the meeting was held with (a summary only, see `scenario_summary_prompt`).
+    // An action config of the user's own for the summary comes before it.
+    let scenario_summary = crate::intelligence::prompt_templates::scenario_summary_prompt(&mode, summary_prompt.as_deref());
     // An automatic summary of a finished meeting runs beside the user's own
     // questions: it does not take the foreground slot, so none of them is refused.
     let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
@@ -1276,10 +1280,7 @@ pub async fn generate_assist(
     if let Route::ClaudeSession(key) = &route {
         // The action's own prompt (or the mode template) and presets travel in
         // the user message; the scenario prompt is the session's system prompt.
-        let action_prompt = action_cfg
-            .as_ref()
-            .map(|c| c.system_prompt.clone())
-            .unwrap_or_else(|| crate::intelligence::prompt_templates::get_system_prompt(&mode).to_string());
+        let action_prompt = session_task_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), scenario_summary.as_deref());
         let task_instructions = if include_instructions && !presets.is_empty() {
             format!("{}\n\n{}", action_prompt, presets)
         } else {
@@ -1436,7 +1437,7 @@ pub async fn generate_assist(
 
     // Active scenario is set by the frontend at meeting start based on the selected AI scenario.
     let scenario_prompt = state.active_scenario.read().map(|s| s.system_prompt.clone()).unwrap_or_default();
-    let base_system_prompt = base_system_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt);
+    let base_system_prompt = base_system_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt, scenario_summary.as_deref());
 
     // Append composed instructions (tone + format + length + custom text) to system prompt.
     // These are behavioral directives that belong in the system context, not as reference materials.
@@ -1769,17 +1770,14 @@ pub async fn update_action_configs(
 #[command]
 pub async fn set_active_scenario(
     system_prompt: String,
-    summary_prompt: String,
     question_detection_prompt: String,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
         .map_err(|_| UserError::busy())?;
     scenario.system_prompt = system_prompt;
-    scenario.summary_prompt = summary_prompt;
     scenario.question_detection_prompt = question_detection_prompt;
-    log::info!("Active scenario updated (system_prompt len={}, summary_prompt len={})",
-        scenario.system_prompt.len(), scenario.summary_prompt.len());
+    log::info!("Active scenario updated (system_prompt len={})", scenario.system_prompt.len());
     Ok(())
 }
 
@@ -1858,16 +1856,27 @@ fn effective_question(
     }
 }
 
-/// The base system prompt of a stateless request: the action's own, else the template of a
-/// whole-meeting action, else the live scenario's, else the mode's template. The scenario outlives
-/// its meeting, so without the second step a summary made after one got the scenario's prompt,
-/// which says nothing about a summary or its language (#306).
-fn base_system_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str) -> String {
+/// The base system prompt of a stateless request: the action's own, else the summary prompt of the
+/// meeting's scenario (a summary only), else the template of a whole-meeting action, else the live
+/// scenario's, else the mode's template. The live scenario outlives its meeting, so without the
+/// third step a summary made after one got the scenario's prompt, which says nothing about a summary
+/// or its language (#306).
+fn base_system_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str, scenario_summary: Option<&str>) -> String {
     use crate::intelligence::prompt_templates::{get_system_prompt, whole_meeting_prompt};
     action_prompt
+        .or(scenario_summary)
         .or_else(|| whole_meeting_prompt(mode))
         .or((!scenario_prompt.is_empty()).then_some(scenario_prompt))
         .unwrap_or_else(|| get_system_prompt(mode))
+        .to_string()
+}
+
+/// What a Claude session is told to do: the action's own prompt, else the summary prompt of the
+/// meeting's scenario (a summary only), else the mode's template. The same order as `base_system_prompt`.
+fn session_task_prompt(mode: &str, action_prompt: Option<&str>, scenario_summary: Option<&str>) -> String {
+    action_prompt
+        .or(scenario_summary)
+        .unwrap_or_else(|| crate::intelligence::prompt_templates::get_system_prompt(mode))
         .to_string()
 }
 
@@ -1926,12 +1935,40 @@ mod tests {
     #[test]
     fn the_live_scenario_never_replaces_the_prompt_of_a_whole_meeting_action() {
         use crate::intelligence::prompt_templates as p;
-        assert_eq!(base_system_prompt("MeetingSummary", None, "SCENARIO"), p::MEETING_SUMMARY_PROMPT);
-        assert_eq!(base_system_prompt("ActionItemsExtraction", None, "SCENARIO"), p::ACTION_ITEMS_EXTRACTION_PROMPT);
-        assert_eq!(base_system_prompt("MeetingAsk", None, "SCENARIO"), p::MEETING_ASK_PROMPT);
-        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "SCENARIO"), "MINE");
-        assert_eq!(base_system_prompt("Assist", None, "SCENARIO"), "SCENARIO");
-        assert_eq!(base_system_prompt("Assist", None, ""), p::ASSIST_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", None, "SCENARIO", None), p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(base_system_prompt("ActionItemsExtraction", None, "SCENARIO", None), p::ACTION_ITEMS_EXTRACTION_PROMPT);
+        assert_eq!(base_system_prompt("MeetingAsk", None, "SCENARIO", None), p::MEETING_ASK_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "SCENARIO", None), "MINE");
+        assert_eq!(base_system_prompt("Assist", None, "SCENARIO", None), "SCENARIO");
+        assert_eq!(base_system_prompt("Assist", None, "", None), p::ASSIST_PROMPT);
+    }
+
+    /// The stateless route: the summary prompt of the meeting's scenario is used, an action config of the
+    /// user's own comes first, and no scenario text ever reaches another mode.
+    #[test]
+    fn the_stateless_route_writes_a_summary_with_the_meetings_scenario_prompt() {
+        use crate::intelligence::prompt_templates as p;
+        let composed = p::scenario_summary_prompt("MeetingSummary", Some("Write study notes.")).unwrap();
+        assert_eq!(base_system_prompt("MeetingSummary", None, "LIVE", Some(&composed)), composed);
+        assert_ne!(composed, p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "LIVE", Some(&composed)), "MINE");
+        // a blank or missing scenario text is the standard summary
+        let blank = p::scenario_summary_prompt("MeetingSummary", Some("  "));
+        assert_eq!(base_system_prompt("MeetingSummary", None, "LIVE", blank.as_deref()), p::MEETING_SUMMARY_PROMPT);
+        // another mode never composes it, so nothing changes for it
+        let other = p::scenario_summary_prompt("Assist", Some("Write study notes."));
+        assert_eq!(base_system_prompt("Assist", None, "LIVE", other.as_deref()), "LIVE");
+    }
+
+    /// The Claude session route: the same order.
+    #[test]
+    fn the_session_route_writes_a_summary_with_the_meetings_scenario_prompt() {
+        use crate::intelligence::prompt_templates as p;
+        let composed = p::scenario_summary_prompt("MeetingSummary", Some("Write study notes.")).unwrap();
+        assert_eq!(session_task_prompt("MeetingSummary", None, Some(&composed)), composed);
+        assert_eq!(session_task_prompt("MeetingSummary", Some("MINE"), Some(&composed)), "MINE");
+        assert_eq!(session_task_prompt("MeetingSummary", None, None), p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(session_task_prompt("Assist", None, None), p::ASSIST_PROMPT);
     }
 
     fn live_question() -> crate::intelligence::question_detector::DetectedQuestion {

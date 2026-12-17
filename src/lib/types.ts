@@ -1244,6 +1244,12 @@ export interface GenerateAssistOptions {
    */
   background?: boolean;
   /**
+   * The summary prompt of the scenario the meeting was held with. Honoured only for `MeetingSummary`: the
+   * backend writes the summary as it describes (plain headings, the transcript's language), and ignores it when
+   * blank. Leave it out for the standard summary.
+   */
+  summaryPrompt?: string;
+  /**
    * The person said yes in the window that asked about a meeting kept out of AI. The backend refuses a request
    * about a private `pastMeetingId` without it (and refuses it in the background even with it).
    */
