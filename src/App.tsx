@@ -417,9 +417,16 @@ function App() {
     listen("tray_start_meeting", () => {
       // Never a second meeting: one is running or starting (the tray shows Start only while idle).
       const meetings = useMeetingStore.getState();
-      if ((meetings.activeMeeting && !useDemoStore.getState().isDemoActive) || meetings.meetingStarting) return;
+      if (meetings.activeMeeting && !useDemoStore.getState().isDemoActive) {
+        showMeetingOverlay().catch(() => {});
+        return;
+      }
+      if (meetings.meetingStarting) return;
+      // The windows stay as they are until the meeting runs (then the launcher swaps them). When the start fails,
+      // the reason is shown here, so this window must be the one in front.
       meetings.startMeetingFlow().catch((err) => {
         console.error("[App] Tray start meeting failed:", err);
+        showLauncherWindow().catch(() => {});
         // A side that needs setup was already told, with a button to its settings.
         if (err instanceof SttSetupBlockedError) return;
         showToast(err instanceof Error ? err.message : i18n.t("app:app.couldntStartMeeting"), "error");

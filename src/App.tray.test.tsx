@@ -18,9 +18,13 @@ vi.mock("@tauri-apps/api/event", async (importOriginal) => ({
 
 const reset = vi.hoisted(() => ({ resetWindowPositions: vi.fn(() => Promise.resolve(true)) }));
 vi.mock("./lib/windowReset", async (importOriginal) => ({ ...(await importOriginal<typeof import("./lib/windowReset")>()), ...reset }));
+const windowCalls = vi.hoisted(() => ({
+  showLauncherWindow: vi.fn(() => Promise.resolve()),
+  showMeetingOverlay: vi.fn(() => Promise.resolve()),
+}));
 vi.mock("./lib/windows", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./lib/windows")>()),
-  showLauncherWindow: () => Promise.resolve(),
+  ...windowCalls,
   showOverlayWindow: () => Promise.resolve(),
 }));
 
@@ -59,6 +63,8 @@ beforeEach(() => {
   subs.lateUnlisten = false;
   startMeetingFlow.mockReset().mockResolvedValue(undefined);
   reset.resetWindowPositions.mockClear();
+  windowCalls.showLauncherWindow.mockClear();
+  windowCalls.showMeetingOverlay.mockClear();
   useToastStore.setState({ toasts: [] });
   useMeetingStore.setState({ startMeetingFlow, activeMeeting: null, meetingStarting: false, currentView: "launcher" });
 });
@@ -184,6 +190,37 @@ describe("Start Meeting from the tray", () => {
     useMeetingStore.setState({ activeMeeting: null, meetingStarting: true });
     await click("tray_start_meeting");
     expect(startMeetingFlow).not.toHaveBeenCalled();
+  });
+
+  it("puts the meeting window in front when a meeting already runs, and moves nothing while one is starting", async () => {
+    await openAs("launcher");
+    useMeetingStore.setState({ activeMeeting: { id: "m-1", title: "Running" } as never });
+    await click("tray_start_meeting");
+    expect(windowCalls.showMeetingOverlay).toHaveBeenCalledTimes(1);
+    expect(windowCalls.showLauncherWindow).not.toHaveBeenCalled();
+    windowCalls.showMeetingOverlay.mockClear();
+    useMeetingStore.setState({ activeMeeting: null, meetingStarting: true });
+    await click("tray_start_meeting");
+    expect(windowCalls.showMeetingOverlay).not.toHaveBeenCalled();
+    expect(windowCalls.showLauncherWindow).not.toHaveBeenCalled();
+  });
+
+  it("brings the launcher to the front when the start fails, so the reason is seen (a setup problem too)", async () => {
+    await openAs("launcher");
+    startMeetingFlow.mockRejectedValueOnce(new Error("Database is locked"));
+    await click("tray_start_meeting");
+    await vi.waitFor(() => expect(windowCalls.showLauncherWindow).toHaveBeenCalledTimes(1));
+    startMeetingFlow.mockRejectedValueOnce(new SttSetupBlockedError({}, "online"));
+    await click("tray_start_meeting");
+    await vi.waitFor(() => expect(windowCalls.showLauncherWindow).toHaveBeenCalledTimes(2));
+  });
+
+  it("leaves the windows as they are when the start succeeds (the launcher swaps them once the meeting runs)", async () => {
+    await openAs("launcher");
+    await click("tray_start_meeting");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(windowCalls.showLauncherWindow).not.toHaveBeenCalled();
+    expect(windowCalls.showMeetingOverlay).not.toHaveBeenCalled();
   });
 
   it("says why a start failed, but not again for a setup problem the start already reported", async () => {
