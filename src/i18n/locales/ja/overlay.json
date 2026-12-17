@@ -52,7 +52,7 @@
     "help": {
       "bookmark": "この行に印を付け、「ブックマーク」から見つけられるようにします。Bキーを押すと、最新の行をブックマークします。",
       "removeBookmark": "この行からブックマークを外します。",
-      "changeSpeaker": "この行だけ別の人にします。"
+      "changeSpeaker": "この行、またはこの人のすべての行を別の人にします。"
     },
     "changeSpeaker": "話者を変更"
   },
@@ -483,7 +483,8 @@
     "nameThis": "この話者に名前を付ける",
     "placeholder": "例：山田教授",
     "save": "保存",
-    "actuallyThis": "実際は次の人です…"
+    "actuallyThis": "実際は次の人です…",
+    "actuallyHelp": "{{name}}のすべての行を{{target}}に移動します。{{name}}がこのあと話す内容も含みます。移動した行のどれからでも元に戻せます。"
   },
   "liveNames": {
     "maybe": "{{name}}？",
@@ -517,15 +518,27 @@
   },
   "lineSpeaker": {
     "title": "話者を変更",
-    "onlyThisLineIs": "この行だけ：",
-    "pickHelp": "この行だけを{{name}}にします。ほかの行はそのままです。",
+    "onlyThisLineIs": "移動先：",
+    "pickHelp": "この行の移動先に{{name}}を選びます。次に、この行だけか、この人のすべての行かを選びます。",
+    "pickHelpNow": "この行だけを{{name}}にします。ほかの行はそのままです。",
+    "moveTo": "{{name}}に移動：",
+    "moveOnlyHelp": "この行だけを{{target}}に移動します。ほかの行はそのままです。",
+    "moveAll": "{{name}}のすべての行",
+    "moveAllHelp": "{{name}}のすべての行を{{target}}に移動します。{{name}}がこのあと話す内容も含みます。元に戻せます。",
+    "moveAllNote": "{{name}}がこのあと話す内容も含みます。元に戻せます。",
+    "back": "戻る",
+    "backHelp": "人の一覧に戻ります。",
     "nameLabel": "名前",
     "renameAll": "すべての行で名前を変更",
     "renameAllHelp": "この会議のすべての行で{{name}}の名前を変更します。",
+    "renameAllJoinHelp": "{{target}}はすでにこの会議にいます。同じ名前の人を2人作らずに、{{name}}のすべての行（このあとの行も）を{{target}}に移動します。元に戻せます。",
     "onlyThisLine": "この行だけ",
     "onlyThisLineHelp": "この行を、入力した名前の人にします。ほかの行はそのままです。",
     "everywhereNote": "「すべての行で名前を変更」は、{{name}}のすべての行を変えます。",
+    "joinNote": "{{target}}はすでにこの会議にいます。{{name}}のすべての行が{{target}}に移ります。",
     "undo": "元に戻す（{{name}}に戻す）",
-    "undoHelp": "この行に、検出された話者を戻します。"
+    "undoHelp": "この行に、検出された話者を戻します。",
+    "undoAll": "すべての行を元に戻す（{{name}}に戻す）",
+    "undoAllHelp": "移動を取り消します。行は{{name}}に戻り、このあとの発言も同じです。"
   }
 }

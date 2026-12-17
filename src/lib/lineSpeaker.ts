@@ -12,9 +12,9 @@
 
 import type { SpeakerIdentity, TranscriptSegment, LineSpeakerChangedEvent } from "./types";
 import { useSpeakerStore } from "../stores/speakerStore";
-import { useTranscriptStore, type LineSpeaker } from "../stores/transcriptStore";
+import { joinChain, joinKey, lineSpeakerOf, useTranscriptStore, type LineSpeaker } from "../stores/transcriptStore";
 import { emitLineSpeakerChanged } from "./events";
-import { setLinesByHand } from "./ipc";
+import { setLinesByHand, setSpeakerJoined } from "./ipc";
 import { countedWords } from "./countedWords";
 import { REMOTE_SPEAKER_COLORS, SPEAKER_COLORS } from "./speakerColors";
 import { remoteKeyOf, remoteSpeakerId } from "./speakerLabels";
@@ -86,6 +86,8 @@ export function peopleForKind(
 ): LinePerson[] {
   const people: LinePerson[] = [];
   for (const s of Object.values(speakers)) {
+    // A person all of whose lines went to someone else is not a choice any more (Undo brings it back).
+    if (s.joined_into) continue;
     if (kind === "remote") {
       if (s.source !== "remote_tag" || !s.id.startsWith("them:")) continue;
       people.push({ key: s.id, name: s.display_name, color: s.color ?? REMOTE_SPEAKER_COLORS[0], to: { speaker_id: "them", speaker_tag: s.id.slice("them:".length) } });
@@ -148,14 +150,53 @@ export function movedIds(ids: string[]): string[] {
   return ids.filter((id) => overrides[id]);
 }
 
-/** Moves the words and lines counted for these lines from one in-person speaker to the other (online all remote talk counts for "them"). */
-function moveCounted(ids: string[], pairs: (id: string) => [string, string] | null): void {
+/** The speaker-store key of a line's speaker: `them:S2` for a tagged line of the other side, else its speaker id. */
+export function speakerKeyOfLine(speaker: LineSpeaker): string {
+  return speaker.speaker_id === "them" && speaker.speaker_tag ? remoteSpeakerId(speaker.speaker_tag) : speaker.speaker_id;
+}
+
+/** Who a person's lines are detected as, from a key (`them:S2`, `speaker_1`): what a join of that person is keyed by. */
+function lineSpeakerOfKey(key: string, segments: TranscriptSegment[]): LineSpeaker {
+  if (key.startsWith("them:")) return { speaker_id: "them", speaker_tag: key.slice("them:".length) };
+  // A line of the person as the pipeline said it (no correction, no join) tells the tag it really carries.
+  const { speakerOverrides, joinedDetected } = useTranscriptStore.getState();
+  const own = segments.find((s) => s.speaker_id === key && !speakerOverrides[s.id] && !joinedDetected[s.id]);
+  if (own) return lineSpeakerOf(own);
+  const tag = tagOfPerson(key, segments);
+  return tag ? { speaker_id: key, speaker_tag: tag } : { speaker_id: key };
+}
+
+/** Who every stored line is shown as, by id: taken before and after a change to see which lines moved. */
+function shownSpeakers(): Map<string, LineSpeaker> {
+  return new Map(useTranscriptStore.getState().segments.map((s) => [s.id, lineSpeakerOf(s)]));
+}
+
+/** The ids of the lines whose shown speaker is not what `before` says. */
+function movedSince(before: Map<string, LineSpeaker>): string[] {
+  const moved: string[] = [];
+  for (const s of useTranscriptStore.getState().segments) {
+    const was = before.get(s.id);
+    if (!was) continue;
+    const now = lineSpeakerOf(s);
+    if (was.speaker_id !== now.speaker_id || (was.speaker_tag ?? "") !== (now.speaker_tag ?? "")) moved.push(s.id);
+  }
+  return moved;
+}
+
+/**
+ * Moves the words and lines counted for lines that changed person, from the person each had to the one each
+ * has now (online all remote talk counts for "them", so nothing moves). Each window counts by itself.
+ */
+function moveCountedSince(before: Map<string, LineSpeaker>, moved: string[]): void {
+  const now = new Map(useTranscriptStore.getState().segments.map((s) => [s.id, s.speaker_id]));
   const store = useSpeakerStore.getState();
-  for (const id of ids) {
-    const pair = pairs(id);
+  for (const id of moved) {
+    const from = before.get(id)?.speaker_id;
+    const to = now.get(id);
     const words = countedWords.get(id);
-    if (!pair || words === undefined) continue;
-    store.moveStats(pair[0], pair[1], words, 1);
+    if (!from || !to || words === undefined) continue;
+    if (from === "them" || to === "them" || from === "__pending" || to === "__pending") continue;
+    store.moveStats(from, to, words, 1);
   }
 }
 
@@ -172,23 +213,58 @@ function tellBackend(ids: string[], byHand: boolean): void {
   setLinesByHand(ids, byHand).catch(() => {});
 }
 
+/** A line is by hand when it has a correction of its own, or a join moved it (the join is the user's choice too). */
+function byHandNow(id: string): boolean {
+  const { speakerOverrides, joinedDetected } = useTranscriptStore.getState();
+  return !!speakerOverrides[id] || !!joinedDetected[id];
+}
+
+/**
+ * Speakers that came back to being shown (a line has them, and no join holds them any more) lose their
+ * "joined away" mark. Without it a line put back on one by Undo would sit under a speaker no list shows.
+ */
+function revealJoinedInUse(): void {
+  const store = useSpeakerStore.getState();
+  const hidden = Object.values(store.speakers).filter((s) => s.joined_into);
+  if (hidden.length === 0) return;
+  const { segments, speakerJoins } = useTranscriptStore.getState();
+  const held = new Set(Object.values(speakerJoins).map((j) => speakerKeyOfLine(j.from)));
+  for (const s of hidden) {
+    if (held.has(s.id)) continue;
+    if (segments.some((line) => speakerKeyOfLine(lineSpeakerOf(line)) === s.id)) store.setJoined(s.id, null);
+  }
+}
+
+/**
+ * A speaker arrives on a line (or is seen again): it carries the "joined away" mark while a join holds it, and
+ * not otherwise (the numbering restarted after a join was frozen: it is a new person, so it shows again).
+ */
+export function syncJoinMark(key: string): void {
+  const store = useSpeakerStore.getState();
+  const speaker = store.speakers[key];
+  if (!speaker) return;
+  const join = Object.values(useTranscriptStore.getState().speakerJoins).find((j) => speakerKeyOfLine(j.from) === key);
+  if (join) {
+    const into = speakerKeyOfLine(join.to);
+    if (speaker.joined_into !== into) store.setJoined(key, into);
+  } else if (speaker.joined_into) {
+    store.setJoined(key, null);
+  }
+}
+
 /**
  * Give these lines, and only these, to `to`. `person` is a person made for them (stored first, and sent to
  * the other window). Only this window's stats move; the other window gets the lines.
  */
 export function giveLinesToPerson(ids: string[], to: LineSpeaker, person?: ManualPerson): void {
   if (person) useSpeakerStore.getState().addManualPerson(person);
-  const transcript = useTranscriptStore.getState();
-  const current = (id: string) => transcript.segments.find((s) => s.id === id)?.speaker_id;
-  moveCounted(ids, (id) => {
-    const from = current(id);
-    return from && from !== "them" && from !== "__pending" && to.speaker_id !== "them" ? [from, to.speaker_id] : null;
-  });
-  transcript.setLineSpeaker(ids, to);
-  // A line given back the person it was detected as is no longer by hand.
-  const overrides = useTranscriptStore.getState().speakerOverrides;
-  tellBackend(ids.filter((id) => overrides[id]), true);
-  tellBackend(ids.filter((id) => !overrides[id]), false);
+  const before = shownSpeakers();
+  useTranscriptStore.getState().setLineSpeaker(ids, to);
+  moveCountedSince(before, movedSince(before));
+  // A line given back the person it was detected as is no longer by hand (unless a join still moves it).
+  tellBackend(ids.filter(byHandNow), true);
+  tellBackend(ids.filter((id) => !byHandNow(id)), false);
+  revealJoinedInUse();
   notify({ ids, to, person });
 }
 
@@ -197,24 +273,132 @@ export function undoLinesSpeaker(ids: string[]): void {
   const transcript = useTranscriptStore.getState();
   const moved = movedIds(ids);
   if (moved.length === 0) return;
-  const overrides = transcript.speakerOverrides;
-  moveCounted(moved, (id) => {
-    const from = overrides[id].to.speaker_id;
-    const back = overrides[id].detected.speaker_id;
-    return from !== "them" && back !== "them" && back !== "__pending" ? [from, back] : null;
-  });
+  const before = shownSpeakers();
   transcript.undoLineSpeaker(moved);
-  tellBackend(moved, false);
+  moveCountedSince(before, movedSince(before));
+  tellBackend(moved.filter(byHandNow), true);
+  tellBackend(moved.filter((id) => !byHandNow(id)), false);
+  revealJoinedInUse();
   notify({ ids: moved, to: null });
+}
+
+/** The join that holds `fromKey` (its person's lines go to another person), if any. */
+function joinOfKey(fromKey: string): { from: LineSpeaker; to: LineSpeaker } | null {
+  return Object.values(useTranscriptStore.getState().speakerJoins).find((j) => speakerKeyOfLine(j.from) === fromKey) ?? null;
+}
+
+/** The keys (of `joinKey`) of the joins made in this window: only this window tells the backend about the later lines. */
+const joinsMadeHere = new Set<string>();
+/** The later lines the backend was told are by hand because of a join, so a growing line is told once. */
+const toldJoinedLines = new Set<string>();
+
+/**
+ * All lines of the person `fromKey`, and what they say later, go to `into` ("Actually this is Alice").
+ * The person joined away is hidden (not deleted) so Undo can bring it back. Stats move to the other person.
+ */
+export function joinPerson(fromKey: string, into: LinePerson): void {
+  if (fromKey === into.key) return;
+  const transcript = useTranscriptStore.getState();
+  const from = lineSpeakerOfKey(fromKey, transcript.segments);
+  const before = shownSpeakers();
+  transcript.joinSpeaker(from, into.to);
+  if (!(joinKey(from) in useTranscriptStore.getState().speakerJoins)) return; // refused: it would go round in a circle
+  const moved = movedSince(before);
+  moveCountedSince(before, moved);
+  useSpeakerStore.getState().setJoined(fromKey, into.key);
+  joinsMadeHere.add(joinKey(from));
+  tellBackend(moved, true);
+  if (from.speaker_tag && into.to.speaker_tag) setSpeakerJoined(from.speaker_tag, into.to.speaker_tag).catch(() => {});
+  notify({ ids: [], to: null, join: { from, to: into.to } });
+}
+
+/** Take back the join of `fromKey`: its person shows again and its lines come back to it. */
+export function undoJoinPerson(fromKey: string): void {
+  const join = joinOfKey(fromKey);
+  if (!join) return;
+  const transcript = useTranscriptStore.getState();
+  const before = shownSpeakers();
+  transcript.undoJoin(join.from);
+  const moved = movedSince(before);
+  moveCountedSince(before, moved);
+  useSpeakerStore.getState().setJoined(fromKey, null);
+  joinsMadeHere.delete(joinKey(join.from));
+  for (const id of moved) toldJoinedLines.delete(id);
+  // Lines with a correction of their own, or still moved by an earlier join of a chain, stay by hand.
+  tellBackend(moved.filter((id) => !byHandNow(id)), false);
+  if (join.from.speaker_tag) setSpeakerJoined(join.from.speaker_tag, null).catch(() => {});
+  notify({ ids: [], to: null, join: { from: join.from, to: join.to, undone: true } });
+}
+
+/**
+ * A final line that arrived later and was moved by a join made in this window: the backend is told it is by
+ * hand, like the lines the join moved at once. Fire and forget, once per line.
+ */
+export function tellJoinedFinal(id: string): void {
+  const { speakerOverrides, joinedDetected, speakerJoins } = useTranscriptStore.getState();
+  if (Object.keys(speakerJoins).length === 0) {
+    // No join is held any more (a new meeting, a cleared transcript): none was made here either.
+    joinsMadeHere.clear();
+    toldJoinedLines.clear();
+    return;
+  }
+  const detected = joinedDetected[id];
+  if (!detected || speakerOverrides[id] || toldJoinedLines.has(id)) return;
+  // The first join of the chain is the one this window made, or a later link of it.
+  if (!joinChain(detected, speakerJoins).some((j) => joinsMadeHere.has(joinKey(j.from)))) return;
+  toldJoinedLines.add(id);
+  tellBackend([id], true);
+}
+
+/** Joins stop catching new lines here (a chain of them, kept as the lines show it); nothing is told to anyone. */
+function freezeJoinsHere(): void {
+  joinsMadeHere.clear();
+  const transcript = useTranscriptStore.getState();
+  if (Object.keys(transcript.speakerJoins).length === 0) return;
+  transcript.freezeJoins();
+}
+
+/**
+ * The engine behind the other side changed how voices are told apart, so its speaker numbers start again:
+ * a join must not catch the new "Speaker 2". Lines already joined keep who they show (they become corrections
+ * of their own), the joins are cleared, and a person that was joined away shows again once a new line has it.
+ * Both windows do this: this one at once, the other through the event.
+ */
+export function freezeJoins(): void {
+  const joins = Object.values(useTranscriptStore.getState().speakerJoins);
+  if (joins.length === 0) return;
+  // The backend forgets them too: what is decided about the new "Speaker 2" is about a new person.
+  for (const { from } of joins) if (from.speaker_tag) setSpeakerJoined(from.speaker_tag, null).catch(() => {});
+  freezeJoinsHere();
+  notify({ ids: [], to: null, freeze: true });
+}
+
+/** The other window's join, held here the same way: the lines move, this window's stats follow, nothing echoes back. */
+function applyJoinEvent(join: NonNullable<LineSpeakerChangedEvent["join"]>): void {
+  const transcript = useTranscriptStore.getState();
+  const before = shownSpeakers();
+  const fromKey = speakerKeyOfLine(join.from);
+  if (join.undone) {
+    transcript.undoJoin(join.from);
+    useSpeakerStore.getState().setJoined(fromKey, null);
+  } else {
+    transcript.joinSpeaker(join.from, join.to);
+    if (!(joinKey(join.from) in useTranscriptStore.getState().speakerJoins)) return;
+    useSpeakerStore.getState().setJoined(fromKey, speakerKeyOfLine(join.to));
+  }
+  moveCountedSince(before, movedSince(before));
 }
 
 /** The other window's change to lines: held here the same way (no stats move here, no echo back). */
 export function applyLineSpeakerEvent(event: LineSpeakerChangedEvent): void {
   if (event.origin === WINDOW_INSTANCE) return;
+  if (event.freeze) return freezeJoinsHere();
+  if (event.join) return applyJoinEvent(event.join);
   if (event.person) useSpeakerStore.getState().addManualPerson(event.person);
   const transcript = useTranscriptStore.getState();
   if (event.to) transcript.setLineSpeaker(event.ids, event.to);
   else transcript.undoLineSpeaker(event.ids);
+  revealJoinedInUse();
 }
 
 /** Whether a person made by hand still has a line (one nobody was left with is not saved with the meeting). */

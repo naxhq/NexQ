@@ -79,8 +79,13 @@ fn is_named(conn: &Connection, meeting_id: &str, cluster: usize) -> bool {
     })
 }
 
-/// The same merges, with a named speaker as the one that stays, also when an unnamed double said more.
-fn into_named(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)]) -> Vec<(usize, usize)> {
+/// Whether the user chose live speaker `cluster`: gave it a name, or joined other speakers into it (`chosen`).
+fn is_chosen(conn: &Connection, meeting_id: &str, cluster: usize, chosen: &HashSet<usize>) -> bool {
+    chosen.contains(&cluster) || is_named(conn, meeting_id, cluster)
+}
+
+/// The same merges, with a chosen speaker as the one that stays, also when an unchosen double said more.
+fn into_named(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)], chosen: &HashSet<usize>) -> Vec<(usize, usize)> {
     let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for &(from, into) in merges {
         groups.entry(into).or_default().push(from);
@@ -88,8 +93,8 @@ fn into_named(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)]) ->
     let mut out = Vec::new();
     for (into, mut members) in groups {
         let mut target = into;
-        if !is_named(conn, meeting_id, into) {
-            if let Some(at) = members.iter().position(|from| is_named(conn, meeting_id, *from)) {
+        if !is_chosen(conn, meeting_id, into, chosen) {
+            if let Some(at) = members.iter().position(|from| is_chosen(conn, meeting_id, *from, chosen)) {
                 target = std::mem::replace(&mut members[at], into);
             }
         }
@@ -99,15 +104,16 @@ fn into_named(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)]) ->
     out
 }
 
-/// Applies merges to a saved meeting, except to the lines the user gave to someone (`by_hand`, ids). Returns the merges that were made.
-pub fn apply_merges(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)], by_hand: &HashSet<String>) -> Result<Vec<(usize, usize)>, String> {
+/// Applies merges to a saved meeting, except to the lines the user gave to someone (`by_hand`, ids). A speaker the user
+/// joined others into (`chosen`) stays like a named one. Returns the merges that were made.
+pub fn apply_merges(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)], by_hand: &HashSet<String>, chosen: &HashSet<usize>) -> Result<Vec<(usize, usize)>, String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     let mut done = Vec::new();
-    for (from, into) in into_named(&tx, meeting_id, merges) {
+    for (from, into) in into_named(&tx, meeting_id, merges, chosen) {
         let (old_tag, new_tag) = (tag_for_cluster(from), tag_for_cluster(into));
         let keys: Vec<String> = [Some(remote_speaker_id(&old_tag)), diarized_speaker_id(&old_tag)].into_iter().flatten().collect();
-        // A person the user named stays: only "Speaker N" is merged away.
-        if is_named(&tx, meeting_id, from) {
+        // A person the user named or joined others into stays: only "Speaker N" is merged away.
+        if is_chosen(&tx, meeting_id, from, chosen) {
             continue;
         }
         let new_in_person_id = diarized_speaker_id(&new_tag);
@@ -232,7 +238,7 @@ mod tests {
         line(&conn, "b", "Them", "them", Some("S3"));
         line(&conn, "c", "User", "you", None);
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them:S3', 'Speaker 3', 'remote_tag')", []).unwrap();
-        let done = apply_merges(&conn, "m", &[(2, 0)], &HashSet::new()).unwrap();
+        let done = apply_merges(&conn, "m", &[(2, 0)], &HashSet::new(), &HashSet::new()).unwrap();
         assert_eq!(done, vec![(2, 0)]);
         assert_eq!(tag_of(&conn, "b").as_deref(), Some("S1"));
         assert_eq!(tag_of(&conn, "a").as_deref(), Some("S1"));
@@ -249,7 +255,7 @@ mod tests {
         for (id, key, name) in [("x", "them:S1", "Sam"), ("y", "them:S2", "Erin")] {
             conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES (?1, 'm', ?2, ?3, 'remote_tag')", [id, key, name]).unwrap();
         }
-        assert!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap().is_empty());
+        assert!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new(), &HashSet::new()).unwrap().is_empty());
         assert_eq!(tag_of(&conn, "b").as_deref(), Some("S2"));
     }
 
@@ -259,7 +265,7 @@ mod tests {
         line(&conn, "a", "Them", "them", Some("S1"));
         line(&conn, "b", "Them", "them", Some("S2"));
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them:S2', 'Erin', 'remote_tag')", []).unwrap();
-        assert_eq!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap(), vec![(0, 1)]);
+        assert_eq!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new(), &HashSet::new()).unwrap(), vec![(0, 1)]);
         assert_eq!(tag_of(&conn, "a").as_deref(), Some("S2"));
     }
 
@@ -270,11 +276,45 @@ mod tests {
         line(&conn, "b", "Them", "them", Some("S2"));
         line(&conn, "c", "Them", "them", Some("S2"));
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them:S2', 'Speaker 2', 'remote_tag')", []).unwrap();
-        apply_merges(&conn, "m", &[(1, 0)], &HashSet::from(["b".to_string()])).unwrap();
+        apply_merges(&conn, "m", &[(1, 0)], &HashSet::from(["b".to_string()]), &HashSet::new()).unwrap();
         assert_eq!(tag_of(&conn, "b").as_deref(), Some("S2"));
         assert_eq!(tag_of(&conn, "c").as_deref(), Some("S1"));
         let rows: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_speakers WHERE speaker_id = 'them:S2'", [], |r| r.get(0)).unwrap();
         assert_eq!(rows, 1, "they still have a line");
+    }
+
+    /// S1 has its own line `a` and the lines `b` the user joined into it (saved as S1, by hand); S3 has `c`.
+    fn joined_meeting() -> Connection {
+        let conn = db();
+        for (id, tag) in [("a", "S1"), ("b", "S1"), ("c", "S3")] {
+            line(&conn, id, "Them", "them", Some(tag));
+        }
+        conn
+    }
+
+    #[test]
+    fn a_speaker_others_were_joined_into_stays_when_the_voices_say_it_is_the_same_as_another() {
+        let by_hand = HashSet::from(["b".to_string()]);
+        let chosen = HashSet::from([0]);
+        // S3 said more, so the voices ask for S1 to go into S3: S1 is the one that stays.
+        let conn = joined_meeting();
+        assert_eq!(apply_merges(&conn, "m", &[(0, 2)], &by_hand, &chosen).unwrap(), vec![(2, 0)]);
+        assert_eq!((tag_of(&conn, "a").as_deref(), tag_of(&conn, "b").as_deref(), tag_of(&conn, "c").as_deref()), (Some("S1"), Some("S1"), Some("S1")));
+        // The other way round, S3 goes into S1 as it was asked.
+        let conn = joined_meeting();
+        assert_eq!(apply_merges(&conn, "m", &[(2, 0)], &by_hand, &chosen).unwrap(), vec![(2, 0)]);
+        assert_eq!(tag_of(&conn, "c").as_deref(), Some("S1"));
+        assert_eq!(tag_of(&conn, "b").as_deref(), Some("S1"));
+    }
+
+    #[test]
+    fn two_speakers_others_were_joined_into_are_never_merged() {
+        let chosen = HashSet::from([0, 2]);
+        for merge in [(2, 0), (0, 2)] {
+            let conn = joined_meeting();
+            assert!(apply_merges(&conn, "m", &[merge], &HashSet::from(["b".to_string()]), &chosen).unwrap().is_empty());
+            assert_eq!((tag_of(&conn, "a").as_deref(), tag_of(&conn, "c").as_deref()), (Some("S1"), Some("S3")));
+        }
     }
 
     #[test]
@@ -282,7 +322,7 @@ mod tests {
         let conn = db();
         line(&conn, "a", "Them", "speaker_0", Some("S1"));
         line(&conn, "b", "Them", "speaker_1", Some("S2"));
-        apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap();
+        apply_merges(&conn, "m", &[(1, 0)], &HashSet::new(), &HashSet::new()).unwrap();
         let id: String = conn.query_row("SELECT speaker_id FROM transcript_segments WHERE id = 'b'", [], |r| r.get(0)).unwrap();
         assert_eq!((id.as_str(), tag_of(&conn, "b").as_deref()), ("speaker_0", Some("S1")));
     }
@@ -293,7 +333,7 @@ mod tests {
         line(&conn, "a", "Them", "them", None);
         line(&conn, "b", "Them", "them", None);
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them', 'Them', 'fixed')", []).unwrap();
-        assert!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap().is_empty());
+        assert!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new(), &HashSet::new()).unwrap().is_empty());
         assert_eq!((tag_of(&conn, "a"), tag_of(&conn, "b")), (None, None));
         let rows: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_speakers", [], |r| r.get(0)).unwrap();
         assert_eq!(rows, 1);
@@ -310,7 +350,7 @@ mod tests {
             [],
         )
         .unwrap();
-        apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap();
+        apply_merges(&conn, "m", &[(1, 0)], &HashSet::new(), &HashSet::new()).unwrap();
         let other: String = conn.query_row("SELECT speaker_tag FROM transcript_segments WHERE id = 'z'", [], |r| r.get(0)).unwrap();
         assert_eq!(other, "S2");
     }

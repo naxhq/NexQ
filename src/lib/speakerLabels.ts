@@ -90,3 +90,19 @@ export function assistSpeakerLabel(
   const key = remoteKeyOf(seg) ?? seg.speaker_id;
   return (key && nameOf(key)) || defaultRemoteSpeakerName(seg.speaker_tag);
 }
+
+/**
+ * The person `key` is shown as: itself, or, when all its lines were moved to another person (`joined_into`),
+ * that person, and so on down the chain (a loop stops where it came round).
+ */
+export function joinedTargetKey(key: string, speakers: Record<string, SpeakerIdentity>): string {
+  let current = key;
+  const seen = new Set<string>();
+  while (!seen.has(current)) {
+    seen.add(current);
+    const next = speakers[current]?.joined_into;
+    if (!next || !(next in speakers)) break;
+    current = next;
+  }
+  return current;
+}

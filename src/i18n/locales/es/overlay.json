@@ -54,7 +54,7 @@
     "help": {
       "bookmark": "Marca esta línea para que la encuentres de nuevo en Marcadores. Pulsa B para marcar la última línea.",
       "removeBookmark": "Quita el marcador de esta línea.",
-      "changeSpeaker": "Elige a otra persona solo para esta línea."
+      "changeSpeaker": "Elige a otra persona para esta línea o para todas las líneas de esta persona."
     },
     "changeSpeaker": "Cambiar hablante"
   },
@@ -495,7 +495,8 @@
     "nameThis": "Poner nombre a este hablante",
     "placeholder": "p. ej., Marta Gómez",
     "save": "Guardar",
-    "actuallyThis": "En realidad es…"
+    "actuallyThis": "En realidad es…",
+    "actuallyHelp": "Mueve todas las líneas de {{name}} a {{target}}, también lo que {{name}} diga después. Puedes deshacerlo desde cualquiera de esas líneas."
   },
   "liveNames": {
     "maybe": "¿{{name}}?",
@@ -531,15 +532,27 @@
   },
   "lineSpeaker": {
     "title": "Cambiar hablante",
-    "onlyThisLineIs": "Solo esta línea es de:",
-    "pickHelp": "Pasa solo esta línea a {{name}}. Las demás líneas no cambian.",
+    "onlyThisLineIs": "Mover a:",
+    "pickHelp": "Elige a {{name}} para esta línea. Después decides: solo esta línea o todas las líneas de esta persona.",
+    "pickHelpNow": "Pasa solo esta línea a {{name}}. Las demás líneas no cambian.",
+    "moveTo": "Mover a {{name}}:",
+    "moveOnlyHelp": "Mueve solo esta línea a {{target}}. Las demás líneas no cambian.",
+    "moveAll": "Todas las líneas de {{name}}",
+    "moveAllHelp": "Mueve todas las líneas de {{name}} a {{target}}, también lo que {{name}} diga después. Puedes deshacerlo.",
+    "moveAllNote": "Incluye lo que {{name}} diga después. Puedes deshacerlo.",
+    "back": "Atrás",
+    "backHelp": "Vuelve a la lista de personas.",
     "nameLabel": "Nombre",
     "renameAll": "Renombrar en todas",
     "renameAllHelp": "Cambia el nombre de {{name}} en todas las líneas de esta reunión.",
+    "renameAllJoinHelp": "{{target}} ya está en esta reunión. Mueve todas las líneas de {{name}} a {{target}}, también las posteriores, en vez de crear dos personas con el mismo nombre. Puedes deshacerlo.",
     "onlyThisLine": "Solo esta línea",
     "onlyThisLineHelp": "Da esta línea al nombre del cuadro. Las demás líneas no cambian.",
     "everywhereNote": "Renombrar en todas cambia todas las líneas de {{name}}.",
+    "joinNote": "{{target}} ya está en esta reunión. Todas las líneas de {{name}} pasan a {{target}}.",
     "undo": "Deshacer (volver a {{name}})",
-    "undoHelp": "Vuelve a poner en esta línea al hablante detectado."
+    "undoHelp": "Vuelve a poner en esta línea al hablante detectado.",
+    "undoAll": "Deshacer para todas las líneas (volver a {{name}})",
+    "undoAllHelp": "Deshace el cambio: las líneas vuelven a {{name}}, y también lo que digan después."
   }
 }

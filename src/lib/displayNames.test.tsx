@@ -161,11 +161,14 @@ describe("the speaker stats and the naming banner", () => {
 
   it("names the detected speaker and the merge targets in the UI language", async () => {
     await setLanguage("de");
+    useSpeakerStore.getState().addSpeaker("1");
     useSpeakerStore.setState({ pendingNaming: "0" });
     render(<SpeakerNamingBanner />);
     expect(screen.getByText("Sprecher 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Ich/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Andere/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sprecher 2" })).toBeInTheDocument();
+    // Only people told apart by voice: the lines of "You" and "Them" have no Undo.
+    expect(screen.queryByRole("button", { name: /Ich/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Andere/ })).toBeNull();
   });
 });
 

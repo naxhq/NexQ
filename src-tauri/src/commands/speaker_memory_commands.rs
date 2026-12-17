@@ -80,6 +80,18 @@ pub async fn set_lines_by_hand(ids: Vec<String>, by_hand: bool, state: State<'_,
     Ok(())
 }
 
+/// The user said all lines of speaker `from_tag` (`S2`) are `into_tag` (`S1`, or `X1`, a person made by hand), or took
+/// that back (`None`): the pass after the meeting must not undo any of it. Anything that is not such a tag is ignored.
+#[command]
+pub async fn set_speaker_joined(from_tag: String, into_tag: Option<String>, state: State<'_, AppState>) -> Result<(), UserError> {
+    if let Ok(slot) = state.live_diarizer.lock() {
+        if let Some((_, diarizer)) = slot.as_ref() {
+            diarizer.set_speaker_joined(&from_tag, into_tag.as_deref());
+        }
+    }
+    Ok(())
+}
+
 /// Every window has saved the meeting that ended: look at its speakers once more. Returns when that is done, with
 /// whether a saved line or speaker changed.
 #[command]

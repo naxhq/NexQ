@@ -115,6 +115,10 @@ pub fn plan(lines: &[Line], history: &[LabelledUtterance], named: &HashSet<Strin
     let mut pairs: Vec<((usize, &str), u64)> = weight.into_iter().collect();
     pairs.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let mut tag_of: HashMap<usize, String> = HashMap::new();
+    // A voice the user gave to one tag by hand (most of its time) belongs to it, and that blocks the tag for nobody:
+    // two voices joined into one speaker both keep that tag.
+    let by_hand = tags_by_hand(lines, &person_of);
+    tag_of.extend(by_hand.iter().map(|(person, tag)| (*person, tag.to_string())));
     let mut taken: HashSet<String> = HashSet::new();
     for ((person, tag), _) in pairs {
         if !tag_of.contains_key(&person) && !taken.contains(tag) {
@@ -122,6 +126,7 @@ pub fn plan(lines: &[Line], history: &[LabelledUtterance], named: &HashSet<Strin
             taken.insert(tag.to_string());
         }
     }
+    taken.extend(by_hand.values().map(|tag| tag.to_string()));
     // A voice Deepgram never told apart gets a number of its own, after all the others.
     let next = lines.iter().map(|l| &l.tag).chain(named).filter_map(|t| t.strip_prefix('S')?.parse::<u32>().ok()).max().unwrap_or(0) + 1;
     let mut without: Vec<usize> = person_of.iter().flatten().copied().filter(|p| !tag_of.contains_key(p)).collect();
@@ -154,6 +159,22 @@ pub fn plan(lines: &[Line], history: &[LabelledUtterance], named: &HashSet<Strin
             (*tag != line.tag).then(|| (line.id.clone(), tag.clone()))
         })
         .collect()
+}
+
+/// The tag each person's voice belongs to because the user gave more than half of its line time to it by hand.
+fn tags_by_hand<'a>(lines: &'a [Line], person_of: &[Option<usize>]) -> HashMap<usize, &'a str> {
+    let mut total: HashMap<usize, u64> = HashMap::new();
+    let mut given: BTreeMap<(usize, &str), u64> = BTreeMap::new();
+    for (line, person) in lines.iter().zip(person_of) {
+        let Some(person) = person else { continue };
+        let ms = line.end_ms.saturating_sub(line.start_ms).max(1);
+        *total.entry(*person).or_default() += ms;
+        if line.by_hand {
+            *given.entry((*person, line.tag.as_str())).or_default() += ms;
+        }
+    }
+    // More than half of a voice's time can only be on one tag.
+    given.into_iter().filter(|((person, _), ms)| ms * 2 > total[person]).map(|((person, tag), _)| (person, tag)).collect()
 }
 
 fn best(scores: &[f32]) -> Option<usize> {
@@ -324,6 +345,56 @@ mod tests {
         lines.push(Line { id: "quiet".into(), start_ms: 100_000, end_ms: 100_200, tag: "S2".into(), by_hand: false });
         let plan = plan(&lines, &history, &HashSet::new(), RefineConfig::default());
         assert!(plan.iter().all(|(id, _)| id != "quiet"));
+    }
+
+    /// Speaker 2 was joined into Speaker 1 by hand: S1's own voice (0), the joined voice (1, every line by hand, tagged
+    /// S1) and a third speaker S3 (2). `first`, `joined`: how many lines of voice 0 and 1.
+    fn joined(first: usize, joined: usize) -> (Vec<Line>, Vec<LabelledUtterance>) {
+        let mut turns: Vec<(&str, usize)> = Vec::new();
+        for i in 0..first.max(joined) {
+            if i < first {
+                turns.push(("S1", 0));
+            }
+            if i < joined {
+                turns.push(("S1", 1));
+            }
+            turns.push(("S3", 2));
+        }
+        let (mut lines, history) = meeting(&turns);
+        for (line, (_, voice)) in lines.iter_mut().zip(&turns) {
+            line.by_hand = *voice == 1;
+        }
+        (lines, history)
+    }
+
+    #[test]
+    fn two_voices_joined_into_one_speaker_by_hand_both_keep_its_tag() {
+        // Either voice may be the one that said more: nobody gets a new number, no line wanders off.
+        for (first, second) in [(5, 4), (4, 5), (3, 8), (8, 3)] {
+            let (lines, history) = joined(first, second);
+            assert!(plan(&lines, &history, &HashSet::new(), RefineConfig::default()).is_empty(), "{first} and {second} lines");
+        }
+    }
+
+    #[test]
+    fn the_voice_given_to_a_tag_by_hand_takes_it_without_blocking_it_for_the_other() {
+        let (lines, _) = joined(4, 5);
+        let person_of: Vec<Option<usize>> = lines.iter().map(|l| Some(if l.by_hand { 1 } else { 0 })).collect();
+        assert_eq!(tags_by_hand(&lines, &person_of), HashMap::from([(1, "S1")]));
+        // Less than half of its time by hand: the normal rule decides.
+        let mut some = lines.clone();
+        some.iter_mut().filter(|l| l.by_hand).take(3).for_each(|l| l.by_hand = false);
+        assert!(tags_by_hand(&some, &person_of).is_empty());
+    }
+
+    #[test]
+    fn without_a_hand_given_tag_the_other_voice_still_gets_a_number_of_its_own() {
+        // The same meeting, the user did nothing by hand: the voice that said less is another speaker.
+        let (mut lines, history) = joined(4, 5);
+        lines.iter_mut().for_each(|l| l.by_hand = false);
+        let moved = plan(&lines, &history, &HashSet::new(), RefineConfig::default());
+        assert_eq!(moved.len(), 4);
+        assert!(moved.iter().all(|(_, tag)| tag == "S4"));
     }
 
     fn check_meeting(conn: &Connection, history: &[LabelledUtterance], by_hand: &HashSet<String>) -> usize {

@@ -857,6 +857,7 @@ pub fn run() {
             speaker_memory_commands::set_speaker_memory,
             speaker_memory_commands::live_speaker_named,
             speaker_memory_commands::set_lines_by_hand,
+            speaker_memory_commands::set_speaker_joined,
             speaker_memory_commands::finish_meeting_speakers,
             speaker_memory_commands::live_speaker_confirm,
             speaker_memory_commands::live_speaker_reject,

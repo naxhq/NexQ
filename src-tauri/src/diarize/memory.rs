@@ -1025,6 +1025,10 @@ fn remap_live(live: &LiveOutcome, merges: &[(usize, usize)], in_person: bool) ->
     }
     let merged_into: HashMap<usize, usize> = merges.iter().copied().collect();
     let map = |key: &String| -> String {
+        // A person the user made (`X1`) is no live speaker: no merge is about them.
+        if super::joins::tag_of_key(key).is_some_and(|tag| tag.starts_with('X')) {
+            return key.clone();
+        }
         let cluster = tag_number(key);
         match merged_into.get(&cluster).and_then(|into| speaker_key(&tag_for_cluster(*into), in_person)) {
             Some(mapped) => mapped,

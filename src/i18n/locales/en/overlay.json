@@ -53,7 +53,7 @@
     "help": {
       "bookmark": "Marks this line so you can find it again in Bookmarks. Press B to bookmark the latest line.",
       "removeBookmark": "Takes the bookmark off this line.",
-      "changeSpeaker": "Picks another person for just this line."
+      "changeSpeaker": "Picks another person for this line, or for all lines of this person."
     },
     "changeSpeaker": "Change speaker"
   },
@@ -489,7 +489,8 @@
     "nameThis": "Name this speaker",
     "placeholder": "e.g. Professor Smith",
     "save": "Save",
-    "actuallyThis": "Actually this is…"
+    "actuallyThis": "Actually this is…",
+    "actuallyHelp": "Moves all lines of {{name}} to {{target}}, including what {{name}} says later. You can undo it from any of those lines."
   },
   "liveNames": {
     "maybe": "{{name}}?",
@@ -524,15 +525,27 @@
   },
   "lineSpeaker": {
     "title": "Change speaker",
-    "onlyThisLineIs": "Only this line is:",
-    "pickHelp": "Moves only this line to {{name}}. Other lines stay as they are.",
+    "onlyThisLineIs": "Move to:",
+    "pickHelp": "Choose {{name}} for this line. Next you pick: only this line, or all lines of this person.",
+    "pickHelpNow": "Moves only this line to {{name}}. Other lines stay as they are.",
+    "moveTo": "Move to {{name}}:",
+    "moveOnlyHelp": "Moves only this line to {{target}}. Other lines stay as they are.",
+    "moveAll": "All lines of {{name}}",
+    "moveAllHelp": "Moves every line of {{name}} to {{target}}, including what {{name}} says later. You can undo it.",
+    "moveAllNote": "Includes what {{name}} says later. You can undo it.",
+    "back": "Back",
+    "backHelp": "Goes back to the list of people.",
     "nameLabel": "Name",
     "renameAll": "Rename everywhere",
     "renameAllHelp": "Renames {{name}} on every line of this meeting.",
+    "renameAllJoinHelp": "{{target}} is already in this meeting. Moves every line of {{name}} to {{target}}, including later ones, instead of making two people with one name. You can undo it.",
     "onlyThisLine": "Only this line",
     "onlyThisLineHelp": "Gives this line to the name in the box. Other lines stay as they are.",
     "everywhereNote": "Rename everywhere changes all lines of {{name}}.",
+    "joinNote": "{{target}} is already in this meeting. All lines of {{name}} move to {{target}}.",
     "undo": "Undo (back to {{name}})",
-    "undoHelp": "Puts the detected speaker back on this line."
+    "undoHelp": "Puts the detected speaker back on this line.",
+    "undoAll": "Undo for all lines (back to {{name}})",
+    "undoAllHelp": "Takes the move back: the lines go back to {{name}}, and so does what they say later."
   }
 }

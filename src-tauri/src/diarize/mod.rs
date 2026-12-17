@@ -22,6 +22,7 @@ mod eval_fusion;
 mod eval_memory;
 pub mod fbank;
 pub mod fusion;
+pub mod joins;
 pub mod live;
 pub mod live_names;
 pub mod memory;

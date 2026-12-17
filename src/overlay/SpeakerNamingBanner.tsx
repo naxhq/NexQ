@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
+import { joinPerson, peopleForKind, type LinePerson } from "../lib/lineSpeaker";
 import { UserPlus, X } from "lucide-react";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
@@ -17,7 +18,8 @@ function SuggestionCard() {
   const t = useT("overlay");
   const speakers = useSpeakerStore((s) => s.speakers);
   const [closed, setClosed] = useState<Set<string>>(new Set());
-  const asked = Object.values(speakers).find((s) => s.live_suggestion && !closed.has(`${s.id}:${s.live_suggestion.id}`));
+  // A speaker all of whose lines went to another person is not asked about.
+  const asked = Object.values(speakers).find((s) => s.live_suggestion && !s.joined_into && !closed.has(`${s.id}:${s.live_suggestion.id}`));
   if (!asked?.live_suggestion) return null;
   const suggestion = asked.live_suggestion;
   const key = `${asked.id}:${suggestion.id}`;
@@ -67,10 +69,9 @@ function NamingCard() {
   const pendingNaming = useSpeakerStore((s) => s.pendingNaming);
   const renameSpeaker = useSpeakerStore((s) => s.renameSpeaker);
   const dismissNaming = useSpeakerStore((s) => s.dismissNaming);
-  const mergeSpeaker = useSpeakerStore((s) => s.mergeSpeaker);
   const speakers = useSpeakerStore((s) => s.speakers);
   const speakerOrder = useSpeakerStore((s) => s.speakerOrder);
-  const reassignSpeaker = useTranscriptStore((s) => s.reassignSpeaker);
+  const segments = useTranscriptStore((s) => s.segments);
 
   const [name, setName] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -113,10 +114,10 @@ function NamingCard() {
   const pendingSpeaker = speakers[pendingNaming];
   const defaultName = speakerDisplayName(pendingSpeaker?.display_name ?? pendingNaming, t, pendingNaming);
 
-  // Existing speakers available for merge (exclude the pending speaker itself)
-  const mergeTargets = speakerOrder
-    .filter((id) => id !== pendingNaming && id in speakers)
-    .map((id) => speakers[id]);
+  // The people this speaker's lines can go to ("Actually this is..."): not itself, not anyone already joined away, and
+  // only people told apart by voice or added by hand (the lines of "Room" or "You" have no popover to undo it from).
+  const people = peopleForKind("person", speakers, segments);
+  const mergeTargets = speakerOrder.flatMap((id) => people.filter((p) => p.key === id && id !== pendingNaming));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,12 +131,12 @@ function NamingCard() {
     }
   };
 
-  const handleMerge = (targetId: string) => {
+  // All lines of this speaker, and what it says later, go to the person picked. The speaker is hidden, not deleted,
+  // so the line popover's Undo can bring it back.
+  const handleMerge = (target: LinePerson) => {
     const current = pendingRef.current;
     if (!current) return;
-    // Order matters: reassign segments FIRST, then remove the speaker
-    reassignSpeaker(current, targetId);
-    mergeSpeaker(current, targetId);
+    joinPerson(current, target);
   };
 
   return (
@@ -192,20 +193,21 @@ function NamingCard() {
               {t("speakerNaming.actuallyThis")}
             </div>
             <div className="flex flex-wrap gap-1">
-              {mergeTargets.map((target) => (
-                <button
-                  key={target.id}
-                  type="button"
-                  onClick={() => handleMerge(target.id)}
-                  className="flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-muted-foreground/70 hover:bg-white/[0.08] hover:text-foreground/80 transition-colors cursor-pointer"
-                >
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: target.color ?? "#6b7280" }}
-                  />
-                  {speakerDisplayName(target.display_name, t, target.id)}
-                </button>
-              ))}
+              {mergeTargets.map((target) => {
+                const targetName = speakerDisplayName(target.name, t, target.key);
+                return (
+                  <Tooltip key={target.key} content={t("speakerNaming.actuallyHelp", { name: defaultName, target: targetName })}>
+                    <button
+                      type="button"
+                      onClick={() => handleMerge(target)}
+                      className="flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs text-muted-foreground/70 hover:bg-white/[0.08] hover:text-foreground/80 transition-colors cursor-pointer"
+                    >
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: target.color ?? "#6b7280" }} />
+                      {targetName}
+                    </button>
+                  </Tooltip>
+                );
+              })}
             </div>
           </div>
         )}

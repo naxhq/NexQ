@@ -9,6 +9,7 @@ import { BackendError } from "../lib/backendMessage";
 import { setLanguage } from "../i18n";
 import { useAudioConfigSync } from "./useAudioConfigSync";
 
+const listeners = vi.hoisted(() => new Map<string, (e: { payload: unknown }) => void>());
 vi.mock("../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/ipc")>()),
   startCapturePerParty: vi.fn(),
@@ -18,6 +19,10 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
 vi.mock("@tauri-apps/api/event", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tauri-apps/api/event")>()),
   emit: vi.fn(async () => {}),
+  listen: vi.fn(async (name: string, handler: (e: { payload: unknown }) => void) => {
+    listeners.set(name, handler);
+    return () => listeners.delete(name);
+  }),
 }));
 
 // What Rust sends back for a refused swap: a code and the side (the text is only its English fallback).
@@ -307,4 +312,108 @@ it("words a refusal for both sides, in the order Rust gave them, each with its o
   } finally {
     await setLanguage("en");
   }
+});
+
+// Joins ("All lines of Speaker 2 are Alice") hold while the speaker numbers do. A Them side told apart another way
+// (the engine's own way, or this PC's voice model) numbers people again, so the joins freeze after the swap.
+import { useTranscriptStore } from "../stores/transcriptStore";
+
+function joinedTranscript() {
+  const store = useTranscriptStore.getState();
+  store.clearSegments();
+  store.appendSegment({ id: "a", text: "hi", speaker: "Them", speaker_id: "them", speaker_tag: "S2", timestamp_ms: 1, is_final: true, confidence: 1 });
+  store.joinSpeaker({ speaker_id: "them", speaker_tag: "S2" }, { speaker_id: "them", speaker_tag: "S1" });
+}
+
+function speakersOn() {
+  useConfigStore.setState({
+    speakers: { ...useConfigStore.getState().speakers, enabled: true, localOnly: false },
+    speakerModelReady: true,
+  });
+}
+
+it("freezes the joins when the Them side changes how voices are told apart", async () => {
+  vi.mocked(startCapturePerParty).mockResolvedValue(undefined);
+  speakersOn();
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  expect(Object.keys(useTranscriptStore.getState().speakerJoins)).toHaveLength(1);
+
+  // Deepgram tells people apart itself; Groq Whisper has this PC do it.
+  await change({ ...config, them: { ...config.them, stt_provider: "groq_whisper" } });
+  expect(startCapturePerParty).toHaveBeenCalledTimes(1);
+  const state = useTranscriptStore.getState();
+  expect(state.speakerJoins).toEqual({});
+  expect(state.segments[0].speaker_tag).toBe("S1");
+  expect(state.speakerOverrides.a.to.speaker_tag).toBe("S1");
+});
+
+it("freezes the joins when Deepgram's Them side is connected again: it numbers people from the start", async () => {
+  vi.mocked(startCapturePerParty).mockResolvedValue(undefined);
+  speakersOn();
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  await change({ ...config, them: { ...config.them, language: "es-ES" } });
+  expect(useTranscriptStore.getState().speakerJoins).toEqual({});
+  expect(useTranscriptStore.getState().segments[0].speaker_tag).toBe("S1");
+});
+
+it("keeps the joins when this PC tells people apart and goes on doing so", async () => {
+  vi.mocked(startCapturePerParty).mockResolvedValue(undefined);
+  speakersOn();
+  useConfigStore.setState({ speakers: { ...useConfigStore.getState().speakers, localOnly: true } });
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  await change(changed);
+  expect(startCapturePerParty).toHaveBeenCalledTimes(1);
+  expect(Object.keys(useTranscriptStore.getState().speakerJoins)).toHaveLength(1);
+});
+
+const status = (party: string, value: string) =>
+  act(() => listeners.get("stt_connection_status")!({ payload: { provider: "deepgram", party, status: value } }));
+const joinCount = () => Object.keys(useTranscriptStore.getState().speakerJoins).length;
+
+it("freezes the joins when Deepgram's Them side reconnects by itself, not when You does", async () => {
+  speakersOn();
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  status("You", "reconnecting");
+  status("You", "connected");
+  status("Them", "connected"); // the first connection of the meeting
+  expect(joinCount()).toBe(1);
+  // Lines of the old connection can still arrive until the new one is there.
+  status("Them", "reconnecting");
+  expect(joinCount()).toBe(1);
+  status("Them", "connected");
+  expect(joinCount()).toBe(0);
+  expect(useTranscriptStore.getState().segments[0].speaker_tag).toBe("S1");
+});
+
+it("keeps the joins over a reconnect when this PC tells people apart", async () => {
+  speakersOn();
+  useConfigStore.setState({ speakers: { ...useConfigStore.getState().speakers, localOnly: true } });
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  status("Them", "reconnecting");
+  status("Them", "connected");
+  expect(joinCount()).toBe(1);
+});
+
+it("keeps the joins when only the You side's language changes", async () => {
+  speakersOn();
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  await change({ ...config, you: { ...config.you, language: "es-ES" } });
+  expect(setPartyLanguage).toHaveBeenCalledTimes(1);
+  expect(startCapturePerParty).not.toHaveBeenCalled();
+  expect(joinCount()).toBe(1);
+});
+
+it("keeps the joins when the swap fails", async () => {
+  vi.mocked(startCapturePerParty).mockRejectedValueOnce(REFUSAL);
+  speakersOn();
+  renderHook(() => useAudioConfigSync());
+  joinedTranscript();
+  await change({ ...config, them: { ...config.them, stt_provider: "groq_whisper" } });
+  expect(Object.keys(useTranscriptStore.getState().speakerJoins)).toHaveLength(1);
 });

@@ -53,7 +53,7 @@
     "help": {
       "bookmark": "Markiert diese Zeile, damit Sie sie unter Lesezeichen wiederfinden. Drücken Sie B, um die neueste Zeile mit einem Lesezeichen zu versehen.",
       "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile.",
-      "changeSpeaker": "Wählt für nur diese Zeile eine andere Person."
+      "changeSpeaker": "Wählt eine andere Person für diese Zeile oder für alle Zeilen dieser Person."
     },
     "changeSpeaker": "Sprecher ändern"
   },
@@ -489,7 +489,8 @@
     "nameThis": "Diesen Sprecher benennen",
     "placeholder": "z. B. Professor Schmidt",
     "save": "Speichern",
-    "actuallyThis": "Eigentlich ist das…"
+    "actuallyThis": "Eigentlich ist das…",
+    "actuallyHelp": "Verschiebt alle Zeilen von {{name}} zu {{target}}, auch das, was {{name}} später sagt. Sie können es über jede dieser Zeilen rückgängig machen."
   },
   "liveNames": {
     "maybe": "{{name}}?",
@@ -524,15 +525,27 @@
   },
   "lineSpeaker": {
     "title": "Sprecher ändern",
-    "onlyThisLineIs": "Nur diese Zeile ist von:",
-    "pickHelp": "Gibt nur diese Zeile an {{name}}. Die anderen Zeilen bleiben, wie sie sind.",
+    "onlyThisLineIs": "Verschieben zu:",
+    "pickHelp": "Wählt {{name}} für diese Zeile. Danach entscheiden Sie: nur diese Zeile oder alle Zeilen dieser Person.",
+    "pickHelpNow": "Gibt nur diese Zeile an {{name}}. Die anderen Zeilen bleiben, wie sie sind.",
+    "moveTo": "Zu {{name}} verschieben:",
+    "moveOnlyHelp": "Verschiebt nur diese Zeile zu {{target}}. Die anderen Zeilen bleiben, wie sie sind.",
+    "moveAll": "Alle Zeilen von {{name}}",
+    "moveAllHelp": "Verschiebt jede Zeile von {{name}} zu {{target}}, auch das, was {{name}} später sagt. Sie können es rückgängig machen.",
+    "moveAllNote": "Enthält, was {{name}} später sagt. Sie können es rückgängig machen.",
+    "back": "Zurück",
+    "backHelp": "Geht zurück zur Liste der Personen.",
     "nameLabel": "Name",
     "renameAll": "Überall umbenennen",
     "renameAllHelp": "Benennt {{name}} in allen Zeilen dieses Meetings um.",
+    "renameAllJoinHelp": "{{target}} ist schon in diesem Meeting. Verschiebt jede Zeile von {{name}} zu {{target}}, auch spätere, statt zwei Personen mit demselben Namen zu erzeugen. Sie können es rückgängig machen.",
     "onlyThisLine": "Nur diese Zeile",
     "onlyThisLineHelp": "Gibt diese Zeile an den Namen im Feld. Die anderen Zeilen bleiben, wie sie sind.",
     "everywhereNote": "Überall umbenennen ändert alle Zeilen von {{name}}.",
+    "joinNote": "{{target}} ist schon in diesem Meeting. Alle Zeilen von {{name}} wandern zu {{target}}.",
     "undo": "Rückgängig (zurück zu {{name}})",
-    "undoHelp": "Setzt für diese Zeile wieder den erkannten Sprecher ein."
+    "undoHelp": "Setzt für diese Zeile wieder den erkannten Sprecher ein.",
+    "undoAll": "Für alle Zeilen rückgängig (zurück zu {{name}})",
+    "undoAllHelp": "Nimmt die Verschiebung zurück: Die Zeilen gehen zurück zu {{name}}, ebenso das, was später gesagt wird."
   }
 }
