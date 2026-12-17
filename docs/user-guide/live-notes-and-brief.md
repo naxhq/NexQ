@@ -156,14 +156,15 @@ The brief is turned on **per workspace**, and that is its only switch. In the **
 
 A short sheet that follows the conversation:
 
-- A card with the **topic** being discussed, and how old the sheet is (for example "12 s ago")
-- Up to **6 facts** from your workspace, under **From your workspace**. Each fact has a color and an icon for where it comes from: a past meeting (blue), a document (violet), a file in your folder (amber) or a talking point (green). Amounts, dates and percentages are in bold, and so is a short lead before a colon.
+- **Now discussing**: the topic being discussed, and how old the sheet is (for example "12 s ago"). Under it, one line with the point to remember, when there is one.
+- Up to **3 facts** from your workspace. Each fact has a color and an icon for where it comes from: a past meeting (blue), a document (violet), a file in your folder (amber) or a talking point (green). Amounts, dates and percentages are in bold, and so is a short lead before a colon.
 - Under each fact, a **source chip**. Click it to open where the fact came from, in the main window:
   - a **meeting** opens at the moment that was cited (the chip shows the time, like 1:05)
   - a **document** opens the Library with its row marked
   - a **file in a folder** shows that file, with a button to open its folder
   - a **talking point** opens it in the talking points editor
-- **Earlier points**, folded away
+- **Ask about this**, to ask the assistant about the topic with its facts, and **Pin**, to keep the topic at the top and open after the talk moves on
+- **Earlier topics**: each topic that is over, folded into one line. Click it to open it. The last 30 are kept for the meeting.
 
 Nothing is cut off on screen: a long fact, topic or source name wraps onto more lines, and the sheet keeps the whole text. Only a text of about 1,000 characters or more is cut, and it then ends with an ellipsis (...); hovering it says so, and its source has the rest. (Live answers are given a shorter form of each line, so the length of what you see does not change what they cost.) Hover a source chip to see its full name, what it is and what a click does.
 
@@ -171,39 +172,39 @@ A source NexQ did not keep the origin of is shown as a plain dashed label, not a
 
 Opening a source brings up the main window and hides the meeting window; the **Return to meeting** button at the top of the main window brings the meeting back. With **Hide from screen share** on during a meeting, the main window is never shown from the brief: the source is made ready there, you get a message, and you can open it after the meeting.
 
-If the sheet is too old for answers, a **Refresh** button appears right under the topic.
+If the sheet is too old for answers, its age says so on hover and the **Refresh** button at the top stands out.
 
-If nothing in the workspace matches, the sheet says "Nothing in the workspace matches this topic."
+If nothing in the workspace matches, the panel says "Nothing in your workspace on this yet".
 
-A fact only appears if it cites a passage that was really sent to the model, and if its names and numbers are in that passage. When the topic changes, the old sheet is hidden at once ("The old sheet is hidden so answers do not use it") and a new one is prepared.
+A fact only appears if it cites a passage that was really sent to the model, and if its names and numbers are in that passage. When the topic changes, the old sheet is hidden at once ("The old sheet is hidden so answers do not use it.") and a new one is prepared.
 
 **Live answers use it.** Every live answer carries the newest sheet when it is less than 4 minutes old and belongs to the current workspace setup. Answers never wait for it. The panel says **Answers use this brief while it is fresh**, or **Too old for answers. Refresh to use it again.** If you change what the meeting uses, the sheet is cleared.
 
 ### How it works
 
 1. About every 30 seconds of speech, NexQ searches the workspace **on your PC**. This is a keyword search over the workspace's past meetings, documents, folders in its Library ([Folders](workspaces.md#folder-text-search)), talking points marked as AI context and saved memory. It makes no model call.
-2. It asks the model for a new sheet only when half of the top passages changed, the topic changed, or you click **Refresh**, and never more often than every 45 seconds. It sends about 2,500 tokens of passages, the recent transcript and your saved memory.
+2. It asks the model for a new sheet only when half of the top passages changed, the topic changed, or you click **Refresh**, and never more often than every 45 seconds. It sends about 2,500 tokens of passages, the recent transcript, your saved memory, the workspace's instructions and the meeting's live notes, if there are any.
 3. The model writes the sheet in at most 350 tokens.
 
-**Pause** and **Resume** pause and continue it, and **Refresh** makes a new sheet now (dimmed while one is being made). If it stopped, **Start the brief again** starts it. A button that can't do anything right now isn't shown. The state is said in words: **Off**, **Waiting for speech**, **On** (with "next update in 12 s" between calls), **Checking the workspace** (a call is running), **Paused** or **Stopped**. While there is no sheet yet, the panel says **Listening for the topic**.
+**Pause** and **Resume** pause and continue it, and **Refresh** makes a new sheet now (dimmed while one is being made). If it stopped, **Start again** starts it. A button that can't do anything right now isn't shown. The state is said in words: **Off**, **Waiting for speech**, **On** (with "next update in 12 s" between calls), **Checking the workspace** (a call is running), **Paused** or **Stopped**. While there is no sheet yet, the panel says **Nothing to show yet**.
 
 ### Model and the limit
 
 **Model and limit** in the panel's **...** menu, or **Settings > Live Notes and Brief**, set the model (**Automatic** names the model it uses, by the [same rule as the notes](#model-detail-and-language)) and the **Limit per meeting**: 30k, 60k, 120k (the default) or 240k tokens. A new limit applies at once. A brief uses roughly 60k tokens an hour of conversation, so the default covers about two hours.
 
-When the limit is reached, the brief pauses and asks **Keep the brief going?** with **Keep going** (adds the same amount) or **Stop**. If the model fails it says **The brief stopped** or **The brief paused** with the reason, and offers **Change model** and, when it can, **Try again**. It never switches to another provider on its own.
+When the limit is reached, the brief pauses and says **Token limit reached**, with **Keep going** (adds the same amount) or **Stop**. If the model fails, the panel gives the reason and offers **Change model** and, when it can, **Try again**. It never switches to another provider on its own.
 
 The brief can't be exported, since it is only there for the live moment.
 
 ### What the brief sends
 
-The recent transcript, the passages found in the workspace for this topic and your saved memory go to the model you chose for the brief. Only the meeting's own workspace, and what it also uses, is searched. The brief never opens files on its own. Files that look like secrets (names like `.env`, `*.key`, or containing `credential`, `secret`, `token` or `password`) are not indexed in the first place.
+The recent transcript, the passages found in the workspace for this topic, your saved memory, the workspace's instructions and the meeting's live notes go to the model you chose for the brief. Only the meeting's own workspace, and what it also uses, is searched. The brief never opens files on its own. Files that look like secrets (names like `.env`, `*.key`, or containing `credential`, `secret`, `token` or `password`) are not indexed in the first place.
 
 ## Privacy at a glance
 
 | | Notes | Brief |
 |---|-------|-------|
-| Sends to the model | The transcript lines and the notes so far | The transcript, passages from the workspace, saved memory |
+| Sends to the model | The transcript lines and the notes so far | The transcript, passages from the workspace, saved memory, the workspace's instructions, the live notes |
 | Reads the workspace | **Never** | Yes, only the meeting's workspace and what it uses |
 | Runs | On the model you pick, with your key or plan | The same |
 | Off by default | Yes | Yes |

@@ -106,7 +106,7 @@ The **Library** panel lists what the AI can use in this workspace. Each row show
 
 ### Add documents
 
-Click **Add** at the top of the Library, or use **Choose files** under the list. You can also drop files on the window. NexQ reads PDF, text, Markdown, Word and Excel (`.xlsx`) files. A file you add here belongs to this workspace. **Paste text** saves what you paste as a Markdown document.
+Click **Add** at the top of the Library, or use **Choose files** under the list. You can also drop files on the window. NexQ reads PDF, text, Markdown, Word and Excel (`.xlsx`) files. A file you add here belongs to this workspace. **Paste text as a note** saves what you paste as a Markdown document.
 
 If you use the local knowledge base (see [Using Context Intelligence](rag-context.md)), new documents are indexed for it automatically.
 
@@ -120,7 +120,7 @@ Choose **Add > Tool (MCP server)** and follow the form. The server joins the lib
 
 ### Reuse something you already added
 
-Everything exists once in the **library**, and workspaces point to it. To use a file, folder or tool in another workspace, choose **Add > Files, folders and tools in the library**, tick what you want and click **Add**. Nothing is copied.
+Everything exists once in the **library**, and workspaces point to it. To use a file, folder or tool in another workspace, choose **Add > From the library: files, notes, folders, tools**, tick what you want and click **Add**. Nothing is copied.
 
 ### What you can do with a row
 
@@ -215,7 +215,7 @@ When a meeting leaves a workspace, that workspace forgets what it learned from i
 
 ## Files, folders and tools in no workspace
 
-NexQ only fills General once, at the upgrade. After that, a document, folder or tool that reaches the library without being filed anywhere is listed as **not in any workspace** in **Add > Files, folders and tools in the library**, and no meeting or chat uses it. Add it to a workspace from that list. Things you add from a workspace, or from Settings, are filed together with the add (from Settings they go to the default workspace).
+NexQ only fills General once, at the upgrade. After that, a document, folder or tool that reaches the library without being filed anywhere is listed as **not in any workspace** in **Add > From the library: files, notes, folders, tools**, and no meeting or chat uses it. Add it to a workspace from that list. Things you add from a workspace, or from Settings, are filed together with the add (from Settings they go to the default workspace).
 
 ## Start from another workspace
 
