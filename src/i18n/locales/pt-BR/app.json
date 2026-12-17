@@ -2,6 +2,7 @@
   "app": {
     "starting": "Iniciando o NexQ…",
     "couldntEndMeeting": "Não foi possível encerrar a reunião",
+    "couldntStartMeeting": "Falha ao iniciar a reunião",
     "errorApp": "O NexQ encontrou um erro",
     "errorOverlay": "Falha ao carregar a sobreposição",
     "errorLauncher": "Falha ao carregar o lançador",

@@ -422,7 +422,7 @@ function App() {
         console.error("[App] Tray start meeting failed:", err);
         // A side that needs setup was already told, with a button to its settings.
         if (err instanceof SttSetupBlockedError) return;
-        showToast(err instanceof Error ? err.message : i18n.t("launcher:view.startFailed"), "error");
+        showToast(err instanceof Error ? err.message : i18n.t("app:app.couldntStartMeeting"), "error");
       });
     }).then((unlisten) => unlisteners.push(unlisten));
 

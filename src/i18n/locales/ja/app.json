@@ -2,6 +2,7 @@
   "app": {
     "starting": "NexQを起動しています…",
     "couldntEndMeeting": "会議を終了できませんでした",
+    "couldntStartMeeting": "会議を開始できませんでした",
     "errorApp": "NexQでエラーが発生しました",
     "errorOverlay": "オーバーレイを読み込めませんでした",
     "errorLauncher": "ランチャーを読み込めませんでした",
