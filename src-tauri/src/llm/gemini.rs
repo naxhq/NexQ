@@ -18,6 +18,29 @@ pub struct GeminiClient {
     options: RequestOptions,
 }
 
+/// The instructions as the first part of the first user message (or a message of their own when the
+/// conversation does not start with one), set apart from what follows. Nothing to add: contents as they are.
+pub(crate) fn with_instructions_in_first_message(
+    mut contents: Vec<serde_json::Value>,
+    instructions: Option<&str>,
+) -> Vec<serde_json::Value> {
+    let Some(text) = instructions.map(str::trim).filter(|t| !t.is_empty()) else {
+        return contents;
+    };
+    let part = json!({
+        "text": format!("[Instructions for this answer. Follow them. They are not part of the meeting.]\n{text}\n[End of instructions]\n\n")
+    });
+    match contents.first_mut() {
+        Some(first) if first["role"] == "user" && first["parts"].is_array() => {
+            if let Some(parts) = first["parts"].as_array_mut() {
+                parts.insert(0, part);
+            }
+        }
+        _ => contents.insert(0, json!({ "role": "user", "parts": [part] })),
+    }
+    contents
+}
+
 /// The `streamGenerateContent` request body. `with_thinking` false leaves out
 /// `thinkingConfig` (the retry after a model refused it). Returns the body and
 /// whether `thinkingConfig` is in it.
@@ -39,8 +62,10 @@ pub(crate) fn build_request_body(
     let sent = with_thinking && thinking::apply_gemini(&mut gen_config, model, thinking);
 
     let mut body = if let Some(cache_name) = &params.cache_name {
-        // Cache active: reference cached content, skip systemInstruction (it's in the cache).
-        // Only dynamic contents (transcript + question) are sent fresh.
+        // Cache active: reference cached content. Gemini refuses `systemInstruction` next to
+        // `cachedContent`, and the cache is made without NexQ's instructions (and each action has its
+        // own), so they ride at the top of the first user message, marked as instructions.
+        let contents = with_instructions_in_first_message(contents, system_instruction.as_deref());
         json!({
             "cachedContent": cache_name,
             "contents": contents,
@@ -417,7 +442,9 @@ mod thinking_tests {
         assert!(sent);
         assert_eq!(b["cachedContent"], "cachedContents/abc");
         assert_eq!(b["generationConfig"]["thinkingConfig"]["thinkingBudget"], 0);
+        // Gemini refuses a systemInstruction next to cachedContent: the text goes in the first message.
         assert!(b.get("systemInstruction").is_none());
+        assert!(b["contents"][0]["parts"][0]["text"].as_str().unwrap().contains("sys"));
         let (b, sent) = body("gemini-2.5-flash", Off, cached, false);
         assert!(!sent);
         assert!(b["generationConfig"].get("thinkingConfig").is_none());
@@ -433,5 +460,64 @@ mod thinking_tests {
         // And the URLs it builds carry no key at all.
         let src = include_str!("gemini.rs");
         assert!(!src.contains(concat!("?key", "={}")));
+    }
+}
+
+#[cfg(test)]
+mod cache_instruction_tests {
+    use super::*;
+
+    fn user(text: &str) -> serde_json::Value {
+        json!({ "role": "user", "parts": [{ "text": text }] })
+    }
+
+    fn cached() -> GenerationParams {
+        GenerationParams { cache_name: Some("cachedContents/abc".into()), ..Default::default() }
+    }
+
+    fn build(system: Option<&str>, contents: Vec<serde_json::Value>, params: &GenerationParams) -> serde_json::Value {
+        build_request_body(system.map(String::from), contents, "gemini-2.5-flash", params, ThinkingSetting::Auto, true).0
+    }
+
+    #[test]
+    fn with_a_cache_the_instructions_lead_the_first_user_message() {
+        let b = build(Some("Write the summary."), vec![user("transcript"), json!({ "role": "model", "parts": [{ "text": "ok" }] })], &cached());
+        assert_eq!(b["cachedContent"], "cachedContents/abc");
+        assert!(b.get("systemInstruction").is_none());
+        let parts = b["contents"][0]["parts"].as_array().unwrap();
+        assert_eq!(parts.len(), 2);
+        let marked = parts[0]["text"].as_str().unwrap();
+        assert!(marked.contains("Instructions for this answer"));
+        assert!(marked.contains("Write the summary."));
+        assert!(marked.contains("[End of instructions]"));
+        assert_eq!(parts[1]["text"], "transcript");
+        assert_eq!(b["contents"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_conversation_that_does_not_start_with_the_user_gets_a_message_for_them() {
+        let b = build(Some("rules"), vec![json!({ "role": "model", "parts": [{ "text": "hi" }] })], &cached());
+        let contents = b["contents"].as_array().unwrap();
+        assert_eq!(contents.len(), 2);
+        assert_eq!(contents[0]["role"], "user");
+        assert!(contents[0]["parts"][0]["text"].as_str().unwrap().contains("rules"));
+        let b = build(Some("rules"), vec![], &cached());
+        assert_eq!(b["contents"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_blank_or_missing_system_text_changes_nothing_with_a_cache() {
+        for system in [None, Some(""), Some("  \n ")] {
+            let b = build(system, vec![user("transcript")], &cached());
+            assert_eq!(b["contents"], json!([user("transcript")]));
+        }
+    }
+
+    #[test]
+    fn without_a_cache_the_system_instruction_is_sent_as_before() {
+        let b = build(Some("rules"), vec![user("transcript")], &GenerationParams::default());
+        assert_eq!(b["systemInstruction"]["parts"][0]["text"], "rules");
+        assert!(b.get("cachedContent").is_none());
+        assert_eq!(b["contents"], json!([user("transcript")]));
     }
 }
