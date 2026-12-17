@@ -37,7 +37,7 @@
     },
     "perspective": {
       "label": "Perspective",
-      "help": "Factual only keeps answers to what is in the transcript and your documents. Add my take appends a short \"My Take\" section with the AI's own view.",
+      "help": "Factual only keeps answers to what is in the transcript and your documents. Add my take appends a short section with the AI's own view, headed in the answer's language.",
       "default": "Factual only",
       "options": {
         "factual": "Factual only",
@@ -54,7 +54,7 @@
       "brief": "Brief responses.",
       "standard": "Standard length responses.",
       "detailed": "Detailed responses.",
-      "opinion": "Adds a 'My Take' section with the AI's own analysis."
+      "opinion": "Adds a short section with the AI's own analysis, headed in the answer's language."
     },
     "instructions": {
       "label": "Additional Instructions",

@@ -37,7 +37,7 @@
     },
     "perspective": {
       "label": "Perspectiva",
-      "help": "Solo hechos limita las respuestas a lo que hay en la transcripción y en tus documentos. Agregar mi opinión añade una breve sección \"Mi opinión\" con el punto de vista de la propia IA.",
+      "help": "Solo hechos limita las respuestas a lo que hay en la transcripción y en tus documentos. Agregar mi opinión añade una breve sección con el punto de vista de la propia IA, con un título en el idioma de la respuesta.",
       "default": "Solo hechos",
       "options": {
         "factual": "Solo hechos",
@@ -54,7 +54,7 @@
       "brief": "Respuestas breves.",
       "standard": "Respuestas de extensión estándar.",
       "detailed": "Respuestas detalladas.",
-      "opinion": "Agrega una sección 'Mi opinión' con el análisis propio de la IA."
+      "opinion": "Agrega una breve sección con el análisis propio de la IA, con un título en el idioma de la respuesta."
     },
     "instructions": {
       "label": "Instrucciones adicionales",
