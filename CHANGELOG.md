@@ -1,3 +1,9 @@
+## [3.9.4](https://github.com/naxhq/NexQ/compare/v3.9.3...v3.9.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* **overlay:** move all lines of a speaker to another person in one step ([e105d64](https://github.com/naxhq/NexQ/commit/e105d643b37fe6fb7c82b346ff653da9acdc2892))
 ## [3.9.3](https://github.com/naxhq/NexQ/compare/v3.9.2...v3.9.3) (2026-12-17)
 
 
