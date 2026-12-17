@@ -24,6 +24,11 @@ use crate::llm::{create_provider, ProviderConfig, ProviderType};
 use crate::rag;
 use crate::state::AppState;
 
+/// The "add my take" preset. Kept word for word with `OPINION_INSTRUCTION` in aiActionsStore.ts (a test
+/// compares them). It names no heading: a model copies an English heading it is shown, so the section
+/// is asked for in the answer's own language.
+pub(crate) const OPINION_INSTRUCTION: &str = "After answering based on the provided context, add a short section under its own ## heading, worded in the same language as your answer, that says it is your own view. Put your own analysis, interpretation or recommendation there, clearly separated from the factual answer above.";
+
 /// Compose instruction presets + custom text into a single string.
 /// Mirrors the frontend's `composeInstructions()` in aiActionsStore.ts.
 pub(crate) fn compose_instructions(presets: &InstructionPresets, custom: &str) -> String {
@@ -51,7 +56,7 @@ pub(crate) fn compose_instructions(presets: &InstructionPresets, custom: &str) -
         parts.push(text);
     }
     if presets.opinion.as_deref() == Some("add") {
-        parts.push("After answering based on the provided context, add a short section '## My Take' with your own analysis, interpretation, or recommendation — clearly separated from the factual answer above.".to_string());
+        parts.push(OPINION_INSTRUCTION.to_string());
     }
     let prefix = parts.join(" ");
     if !prefix.is_empty() && !custom.is_empty() {
@@ -1853,6 +1858,18 @@ fn default_window_seconds(mode: &str, action_window: Option<u64>, global_window:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A model copies an English heading it is shown (#306): the opinion section is asked for in the
+    /// answer's language, and nothing reads a heading back.
+    #[test]
+    fn the_opinion_preset_names_no_english_heading() {
+        let presets = InstructionPresets { opinion: Some("add".into()), ..Default::default() };
+        let text = compose_instructions(&presets, "");
+        assert_eq!(text, OPINION_INSTRUCTION);
+        assert!(!text.contains("My Take"));
+        assert!(text.contains("same language as your answer"));
+        assert!(!text.contains('\u{2014}'));
+    }
 
     #[test]
     fn an_empty_model_is_only_ready_for_a_cli_agent() {
