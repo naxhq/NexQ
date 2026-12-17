@@ -27,8 +27,8 @@ export function effectiveSegments<T extends HasTranscriptText>(segments: readonl
 }
 
 /** The line has been changed: its text, or hidden. */
-export function isEdited(segment: HasTranscriptText & { edited_speaker?: string | null }): boolean {
-  return segment.edited_text != null || !!segment.hidden || segment.edited_speaker != null;
+export function isEdited(segment: HasTranscriptText & { edited_speaker?: string | null; edited_speaker_key?: string | null }): boolean {
+  return segment.edited_text != null || !!segment.hidden || segment.edited_speaker != null || segment.edited_speaker_key != null;
 }
 
 /** The speaker a saved line reads as. */

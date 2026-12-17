@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { exportToMarkdown, saveExportFile } from "./export";
+import { exportMeetingMinutes, exportToMarkdown, saveExportFile } from "./export";
 import { useScenarioStore } from "../stores/scenarioStore";
 import type { Meeting, ScenarioTemplate } from "./types";
 
@@ -75,5 +75,46 @@ describe("export filenames", () => {
     vi.mocked(save).mockResolvedValue("/exports/项目讨论.md");
     expect(await exportTitle("项目讨论")).toBe(true);
     expect(writeTextFile).toHaveBeenCalledWith("/exports/项目讨论.md", "Meeting notes");
+  });
+});
+
+describe("export of a line given to another person", () => {
+  it("goes by the person it was given to", () => {
+    const meeting = {
+      id: "m-1",
+      title: "Call",
+      start_time: "2026-10-19T13:00:00Z",
+      ai_interactions: [],
+      speakers: [{ id: "them:S2", display_name: "Erin", source: "remote_tag" }],
+      transcript: [
+        { id: "a", text: "Hello there", speaker: "Them", speaker_id: "them", speaker_tag: "S1", timestamp_ms: 0, is_final: true, confidence: 1, edited_speaker_key: "them:S2" },
+        { id: "b", text: "And me", speaker: "Them", speaker_id: "them", speaker_tag: "S1", timestamp_ms: 5000, is_final: true, confidence: 1 },
+      ],
+    } as unknown as Meeting;
+    const md = exportToMarkdown(meeting);
+    expect(md).toContain("Erin");
+    expect(md).toContain("Speaker 1");
+  });
+});
+
+describe("minutes' attendees when lines were given to others", () => {
+  const line = (id: string, tag: string, extra: Record<string, unknown> = {}) => ({ id, text: id, speaker: "Them", speaker_id: "them", speaker_tag: tag, timestamp_ms: 1000, is_final: true, confidence: 1, ...extra });
+  const speaker = (id: string, name: string) => ({ id, display_name: name, source: "remote_tag" });
+  const minutes = (transcript: unknown[], speakers: unknown[]) =>
+    exportMeetingMinutes({ id: "m", title: "T", start_time: "2026-10-19T13:00:00Z", transcript, speakers, ai_interactions: [] } as unknown as Meeting);
+
+  it("leaves out a speaker whose lines were all given away, and keeps everyone else", () => {
+    const md = minutes(
+      [line("a", "S1"), line("b", "S2", { edited_speaker_key: "them:S1" }), line("c", "S3")],
+      [speaker("them:S1", "Ana"), speaker("them:S2", "Bo"), speaker("them:S3", "Cy")],
+    );
+    expect(md).toContain("**Attendees:** Ana, Cy");
+  });
+
+  it("keeps a speaker who still has a line, and the saved speakers of a transcript with no tags", () => {
+    const some = minutes([line("a", "S1"), line("b", "S2", { edited_speaker_key: "them:S1" }), line("c", "S2")], [speaker("them:S1", "Ana"), speaker("them:S2", "Bo")]);
+    expect(some).toContain("**Attendees:** Ana, Bo");
+    const untagged = minutes([{ id: "a", text: "a", speaker: "Them", speaker_id: "them", timestamp_ms: 1, is_final: true, confidence: 1 }], [speaker("them:S1", "Ana")]);
+    expect(untagged).toContain("**Attendees:** Ana");
   });
 });

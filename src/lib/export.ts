@@ -7,7 +7,8 @@ import { formatTimestamp, formatDurationLong, getSpeakerLabel, getModeLabel } fr
 import { showToast } from "../stores/toastStore";
 import i18n from "../i18n";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
-import { defaultRemoteSpeakerName, remoteKeyOf } from "./speakerLabels";
+import { defaultRemoteSpeakerName, lineIdentity, remoteKeyOf } from "./speakerLabels";
+import { speakersEmptiedByMoves } from "./pastLineSpeaker";
 import { meetingBase, relMs } from "./time";
 import { effectiveSegments, effectiveText } from "./transcriptText";
 import { meetingAiPrivateNow } from "./meetingPrivacy";
@@ -42,16 +43,18 @@ function resolveSpeaker(
   speakerMap: Map<string, SpeakerIdentity> | null
 ): string {
   // A speaker the user wrote on the line replaces the one the line had.
-  if (seg.edited_speaker) return seg.edited_speaker;
+  if (seg.edited_speaker && !seg.edited_speaker_key) return seg.edited_speaker;
+  // A line given to another person of the meeting goes by that person.
+  const { speaker, speaker_id, speaker_tag } = lineIdentity(seg);
   const remoteKey = remoteKeyOf(seg);
-  if (remoteKey && seg.speaker_tag) {
-    return speakerMap?.get(remoteKey)?.display_name ?? defaultRemoteSpeakerName(seg.speaker_tag);
+  if (remoteKey && speaker_tag) {
+    return speakerMap?.get(remoteKey)?.display_name ?? defaultRemoteSpeakerName(speaker_tag);
   }
-  if (speakerMap && seg.speaker_id) {
-    const s = speakerMap.get(seg.speaker_id);
+  if (speakerMap && speaker_id) {
+    const s = speakerMap.get(speaker_id);
     if (s) return s.display_name;
   }
-  return getSpeakerLabel(seg.speaker);
+  return getSpeakerLabel(speaker);
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -292,8 +295,11 @@ export function exportMeetingMinutes(meeting: Meeting): string {
   if (meeting.duration_seconds) {
     md += `**Duration:** ${formatDurationLong(meeting.duration_seconds * 1000)}\n`;
   }
-  if (meeting.speakers && meeting.speakers.length > 0) {
-    md += `**Attendees:** ${meeting.speakers.map((s) => s.display_name).join(", ")}\n`;
+  // A speaker whose lines were all given to others by hand did not speak any more: not an attendee.
+  const emptied = speakersEmptiedByMoves(meeting.transcript ?? []);
+  const attendees = (meeting.speakers ?? []).filter((s) => !emptied.has(s.id));
+  if (attendees.length > 0) {
+    md += `**Attendees:** ${attendees.map((s) => s.display_name).join(", ")}\n`;
   }
   md += "\n";
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: c621a5baf158
+sourceHash: ce84095e1123
 sidebarLabel: Configuración del audio
 description: Cómo captura NexQ los dos lados de una llamada, cómo elegir micrófono y salida, distinguir hablantes, grabar y resolver problemas de audio.
 ---
@@ -200,6 +200,7 @@ En ambos casos:
 - Si se encuentra una sola voz, no se cambia nada y no se crea ninguna versión.
 - Una reunión que ya tiene hablantes de su servicio de voz, por ejemplo Deepgram, los conserva: la ejecución automática la deja como está, y **Reconocer personas** solo calcula sus voces, sin cambiar la transcripción.
 - Cuando se inicia por sí solo con **Reconocer a las personas que he nombrado** activado, las voces de la nueva versión se guardan y se comparan con las personas que conoces, con las mismas reglas que en una reunión en vivo (una coincidencia cercana nombra al hablante, una aceptable muestra **¿Juan?**, y un nombre que escribiste nunca se cambia).
+- Para cambiar tú mismo quién dijo una línea, haz clic en el nombre del hablante en una línea del otro lado (o haz clic derecho en la línea y elige **Cambiar hablante**) y luego en la persona correcta de esta reunión. NexQ pregunta qué darle: **Solo esta línea** o **Todas las líneas de Hablante 2 (9)**, con el número de líneas. Una línea sin ningún hablante ofrece **Todas las líneas sin hablante (97)**, así que una reunión transcrita de nuevo con un motor que no distingue hablantes se arregla en un solo paso, siempre que la reunión ya tenga una persona con líneas a la que dárselas. Si ninguna línea tiene hablante (por ejemplo, con la detección de hablantes desactivada), no hay nadie entre quien elegir y no se ofrece **Cambiar hablante**. El cambio se guarda junto a la línea original como cualquier otra edición, así que las palabras que editaste se conservan, y **Deshacer** o **Restaurar todas las ediciones** lo revierte. Un hablante que se queda sin líneas desaparece de la transcripción y de la pestaña **Hablantes**, y los números de ahí siguen a las líneas. **Reconocer personas** deja estas líneas donde las pusiste. Las líneas de **Tú** no se pueden cambiar, y no se ofrece mientras **Mostrar original** está activado. Para cambiar el nombre de la persona, usa **Renombrar a Hablante 2** en el mismo cuadro.
 
 ### Reconocer personas {#recognize-people}
 

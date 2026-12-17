@@ -1,5 +1,5 @@
 ---
-sourceHash: c621a5baf158
+sourceHash: ce84095e1123
 sidebarLabel: Audio-Einrichtung
 description: Wie NexQ beide Seiten eines Gesprächs aufnimmt, wie Sie Geräte wählen, Sprecher unterscheiden und Personen wiedererkennen, und was bei Audioproblemen hilft.
 ---
@@ -200,6 +200,7 @@ In beiden Fällen:
 - Wird nur eine Stimme gefunden, ändert sich nichts, und es entsteht keine Version.
 - Ein Meeting, das schon Sprecher von seinem Spracherkennungsdienst hat, zum Beispiel Deepgram, behält sie: Der automatische Lauf lässt es in Ruhe, und **Personen erkennen** ermittelt nur ihre Stimmen, ohne das Transkript zu ändern.
 - Startet es von selbst bei eingeschaltetem **Von mir benannte Personen erkennen**, werden die Stimmen in der neuen Version gespeichert und mit den Personen abgeglichen, die Sie kennen, nach denselben Regeln wie bei einem Live-Meeting (eine nahe Übereinstimmung benennt den Sprecher, eine mittlere zeigt **John?**, ein Name, den Sie eingegeben haben, wird nie geändert).
+- Um selbst zu ändern, wer eine Zeile gesagt hat, klicken Sie bei einer Zeile der Gegenseite auf den Namen des Sprechers (oder klicken Sie mit der rechten Maustaste auf die Zeile und wählen Sie **Sprecher ändern**) und dann auf die richtige Person dieses Meetings. NexQ fragt, was sie bekommen soll: **Nur diese Zeile** oder **Alle Zeilen von Sprecher 2 (9)**, mit der Anzahl der Zeilen. Bei einer Zeile ganz ohne Sprecher steht dort **Alle Zeilen ohne Sprecher (97)**. So lässt sich ein Meeting, das mit einer Engine ohne Sprechertrennung erneut transkribiert wurde, in einem Schritt korrigieren, sofern das Meeting schon eine Person mit Zeilen hat, der Sie sie geben können. Hat keine Zeile einen Sprecher (etwa bei ausgeschalteter Sprechererkennung), gibt es niemanden zur Auswahl, und **Sprecher ändern** wird nicht angeboten. Die Änderung wird wie jede andere Bearbeitung neben der Originalzeile gespeichert, Ihre bearbeiteten Wörter bleiben also erhalten, und **Rückgängig** oder **Alle Bearbeitungen wiederherstellen** nimmt sie zurück. Ein Sprecher ohne Zeilen verschwindet aus dem Transkript und aus dem Tab **Sprecher**, und die Zahlen dort folgen den Zeilen. **Personen erkennen** lässt diese Zeilen, wo Sie sie hingesetzt haben. Zeilen von **Ich** lassen sich nicht ändern, und bei eingeschaltetem **Original anzeigen** wird es nicht angeboten. Um stattdessen die Person umzubenennen, nutzen Sie **Sprecher 2 umbenennen** im selben Feld.
 
 ### Personen erkennen {#recognize-people}
 

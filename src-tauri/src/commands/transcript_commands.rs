@@ -30,6 +30,8 @@ pub(crate) fn reindex(state: &AppState, meeting_id: &str) {
         log::warn!("transcript: the live search chunks of {meeting_id} were not cleared: {e}");
     }
     crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, meeting_id);
+    // An open past-meeting session of the Claude CLI holds the old transcript.
+    super::meeting_commands::past_transcript_changed(state, meeting_id);
 }
 
 /// The transcripts the meeting has, newest first (the active one is marked).

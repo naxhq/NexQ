@@ -76,6 +76,8 @@ export function countSpeechWords(text: string): number {
 type TitleSegment = Pick<TranscriptSegment, "id" | "text" | "speaker" | "timestamp_ms" | "is_final"> & {
   speaker_id?: string;
   speaker_tag?: string;
+  edited_speaker?: string | null;
+  edited_speaker_key?: string | null;
 };
 
 /** "You: ..." / "Them: ..." lines of the final segments, cut to a size that can be sent. */

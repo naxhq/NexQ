@@ -782,6 +782,7 @@
     "lastTryInterrupted": "La dernière tentative a été interrompue. Réessayez ou supprimez-la d'abord.",
     "lineNotInMeeting": "Cette ligne ne fait pas partie de cette réunion.",
     "lineOldVersion": "Cette ligne appartient à une transcription que la réunion n'utilise plus.",
+    "speakerNotChangeable": "Seule une ligne de l'autre côté peut être attribuée à une autre personne de la réunion.",
     "noRecording": "Cette réunion n'a aucun enregistrement à transcrire à nouveau.",
     "pickLanguage": "Choisissez la langue de la réunion.",
     "providerCannotTake": "Ce fournisseur ne peut pas traiter un enregistrement. Choisissez-en un autre.",

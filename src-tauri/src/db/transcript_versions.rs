@@ -8,7 +8,8 @@
 //! of the app reads is only ever the active version (`db::transcript`).
 //!
 //! Migration step 23 makes the tables and gives every existing meeting one
-//! version, in one idempotent step.
+//! version, in one idempotent step. Step 29 adds `edited_speaker_key` (a line given to another
+//! person of the meeting).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -50,9 +51,17 @@ fn table_exists(conn: &Connection, table: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Whether `conn`'s database has the version tables and the edit columns.
+/// Whether `conn`'s database has the version tables and the edit columns. Without them an upgrade did not
+/// finish. A database that is not upgraded yet (the MCP server opens it read-only and never migrates) still
+/// reads edits, hidden lines and the active version: only the column of step 29 may be missing, see [`keyed`].
 pub fn present(conn: &Connection) -> bool {
     table_exists(conn, "transcript_versions") && column_exists(conn, "transcript_segments", "version_id") && column_exists(conn, "transcript_segments", "edited_text")
+}
+
+/// Whether lines can be given to another person of the meeting here: [`present`], and the column of step 29.
+/// Every SQL that names `edited_speaker_key` asks this first.
+pub fn keyed(conn: &Connection) -> bool {
+    present(conn) && column_exists(conn, "transcript_segments", "edited_speaker_key")
 }
 
 /// Called wherever a connection is opened: remembers that the database has versions.
@@ -60,6 +69,17 @@ pub fn mark_if_present(conn: &Connection) {
     if !ready() && present(conn) {
         READY.store(true, Ordering::Relaxed);
     }
+}
+
+/// Migration step 29: a line can be given to another person of the meeting. The column holds the target's
+/// `meeting_speakers.speaker_id`; the line's own speaker, id and tag are never written. Additive: an old row
+/// has no key and reads as before.
+pub fn migrate_speaker_key(conn: &Connection) -> rusqlite::Result<()> {
+    // A database whose step 23 did not finish has no table to add to: nothing to do until it does.
+    if !table_exists(conn, "transcript_segments") {
+        return Ok(());
+    }
+    add_column_if_missing(conn, "transcript_segments", "edited_speaker_key", "TEXT")
 }
 
 /// Migration step 23: versions, edits, and a "Live" version for every meeting.
@@ -161,7 +181,7 @@ pub fn list(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<Version
         v.line_count = lines.len() as i64;
         v.word_count = lines.iter().map(|l| l.text.split_whitespace().count() as i64).sum();
         v.edited_count = conn.query_row(
-            "SELECT COUNT(*) FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 AND (edited_text IS NOT NULL OR hidden = 1 OR edited_speaker IS NOT NULL)",
+            &format!("SELECT COUNT(*) FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 AND {}", super::transcript::edited_sql(conn, "")),
             params![meeting_id, v.id],
             |r| r.get(0),
         )?;
@@ -284,29 +304,40 @@ pub fn add_copy(conn: &Connection, new: &NewVersion<'_>, base_version_id: &str, 
         params![id, new.meeting_id, new.label, new.provider, new.model, new.language, now, activate as i64],
     )
     .map_err(failed)?;
+    // A database not upgraded to step 29 has no key to copy.
+    let key_col = if keyed(conn) { "edited_speaker_key" } else { "NULL" };
     let mut stmt = conn
-        .prepare(
-            "SELECT id, text, speaker, speaker_id, speaker_tag, timestamp_ms, confidence, edited_text, edited_at, hidden, edited_speaker
-             FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 ORDER BY timestamp_ms, id",
-        )
+        .prepare(&format!(
+            "SELECT id, text, speaker, speaker_id, speaker_tag, timestamp_ms, confidence, edited_text, edited_at, hidden, edited_speaker, {key_col}
+             FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 ORDER BY timestamp_ms, id"
+        ))
         .map_err(failed)?;
-    type Row = (String, String, String, Option<String>, Option<String>, i64, f64, Option<String>, Option<String>, i64, Option<String>);
+    let has_key = keyed(conn);
+    type Row = (String, String, String, Option<String>, Option<String>, i64, f64, Option<String>, Option<String>, i64, Option<String>, Option<String>);
     let rows: Vec<Row> = stmt
         .query_map(params![new.meeting_id, base_version_id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?))
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?))
         })
         .and_then(|rows| rows.collect())
         .map_err(failed)?;
-    for (old_id, text, speaker, speaker_id, tag, ts, confidence, edited_text, edited_at, hidden, edited_speaker) in rows {
+    for (old_id, text, speaker, speaker_id, tag, ts, confidence, edited_text, edited_at, hidden, edited_speaker, edited_speaker_key) in rows {
         let (speaker_id, tag) = match retag.get(&old_id) {
             Some(r) => (r.speaker_id.clone().or(speaker_id), Some(r.tag.clone())),
             None => (speaker_id, tag),
         };
-        conn.execute(
-            "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, speaker_tag, timestamp_ms, is_final, confidence, created_at, version_id, edited_text, edited_at, hidden, edited_speaker)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
-            params![Uuid::new_v4().to_string(), new.meeting_id, text, speaker, speaker_id, tag, ts, confidence, now, id, edited_text, edited_at, hidden, edited_speaker],
-        )
+        if has_key {
+            conn.execute(
+                "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, speaker_tag, timestamp_ms, is_final, confidence, created_at, version_id, edited_text, edited_at, hidden, edited_speaker, edited_speaker_key)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                params![Uuid::new_v4().to_string(), new.meeting_id, text, speaker, speaker_id, tag, ts, confidence, now, id, edited_text, edited_at, hidden, edited_speaker, edited_speaker_key],
+            )
+        } else {
+            conn.execute(
+                "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, speaker_tag, timestamp_ms, is_final, confidence, created_at, version_id, edited_text, edited_at, hidden, edited_speaker)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                params![Uuid::new_v4().to_string(), new.meeting_id, text, speaker, speaker_id, tag, ts, confidence, now, id, edited_text, edited_at, hidden, edited_speaker],
+            )
+        }
         .map_err(failed)?;
     }
     Ok(id)
@@ -364,13 +395,16 @@ pub struct VersionLine {
 /// The lines of one version (not only the active one) as they read with their edits:
 /// final, not hidden, not empty, in time order.
 pub fn lines_of(conn: &Connection, meeting_id: &str, version_id: &str) -> rusqlite::Result<Vec<VersionLine>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, COALESCE(edited_speaker, speaker), CASE WHEN edited_speaker IS NULL THEN speaker_id END, CASE WHEN edited_speaker IS NULL THEN speaker_tag END,
-                COALESCE(edited_text, text), timestamp_ms
-         FROM transcript_segments
-         WHERE meeting_id = ?1 AND version_id = ?2 AND is_final = 1 AND hidden = 0 AND TRIM(COALESCE(edited_text, text)) != ''
-         ORDER BY timestamp_ms, id",
-    )?;
+    use super::transcript::{speaker_id_sql_for, speaker_sql_for, speaker_tag_sql_for};
+    let mut stmt = conn.prepare(&format!(
+        "SELECT ts.id, {speaker}, {sid}, {tag}, COALESCE(ts.edited_text, ts.text), ts.timestamp_ms
+         FROM transcript_segments ts
+         WHERE ts.meeting_id = ?1 AND ts.version_id = ?2 AND ts.is_final = 1 AND ts.hidden = 0 AND TRIM(COALESCE(ts.edited_text, ts.text)) != ''
+         ORDER BY ts.timestamp_ms, ts.id",
+        speaker = speaker_sql_for(conn, "ts"),
+        sid = speaker_id_sql_for(conn, "ts"),
+        tag = speaker_tag_sql_for(conn, "ts"),
+    ))?;
     let rows = stmt.query_map(params![meeting_id, version_id], |r| {
         Ok(VersionLine { id: r.get(0)?, speaker: r.get(1)?, speaker_id: r.get(2)?, speaker_tag: r.get(3)?, text: r.get(4)?, timestamp_ms: r.get(5)? })
     })?;
@@ -533,5 +567,43 @@ mod tests {
         mark_imported(&conn, "a").unwrap();
         let v = &list(&conn, "a").unwrap()[0];
         assert_eq!((v.source.as_str(), v.label.as_str()), ("import", "Imported"));
+    }
+
+    #[test]
+    fn a_database_already_on_step_28_gets_the_key_column_and_every_old_line_reads_as_before() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::db::migrations::run(&conn).unwrap();
+        let upto_28: Vec<Step> = STEPS.iter().filter(|s| s.version <= 28).map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
+        run_steps(&conn, None, &upto_28).unwrap();
+        assert!(!column_exists(&conn, "transcript_segments", "edited_speaker_key"));
+        assert!(present(&conn), "edits, hidden lines and versions are read without the column of step 29");
+        assert!(!keyed(&conn), "only a line given to a person needs it");
+        meeting(&conn, "a", "live");
+        // the old database has its version (made by step 23 when the meeting was saved)
+        conn.execute("INSERT INTO transcript_versions (id, meeting_id, label, source, created_at, status, is_active) VALUES ('v1', 'a', 'Live', 'live', 't', 'ready', 1)", []).unwrap();
+        for (id, speaker_id, tag, text) in [("s1", "them", "S9", "hello"), ("s2", "them", "S1", "world")] {
+            conn.execute(
+                "INSERT INTO transcript_segments (id, meeting_id, text, speaker, speaker_id, speaker_tag, timestamp_ms, is_final, created_at, version_id, edited_text, edited_speaker)
+                 SELECT ?1, 'a', ?2, 'Them', ?3, ?4, 1, 1, 't', v.id, CASE WHEN ?1 = 's2' THEN 'World' END, CASE WHEN ?1 = 's2' THEN 'Them' END FROM transcript_versions v WHERE v.meeting_id = 'a'",
+                params![id, text, speaker_id, tag],
+            )
+            .unwrap();
+        }
+        let before: Vec<(String, Option<String>, Option<String>, String)> =
+            conn.prepare("SELECT speaker, speaker_id, speaker_tag, COALESCE(edited_text, text) FROM transcript_segments ORDER BY id").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap().collect::<Result<_, _>>().unwrap();
+        // the upgrade runs the one step that is left, twice over harmlessly
+        run_steps(&conn, None, STEPS).unwrap();
+        run_steps(&conn, None, STEPS).unwrap();
+        assert!(column_exists(&conn, "transcript_segments", "edited_speaker_key"));
+        assert!(present(&conn) && keyed(&conn));
+        let after: Vec<(String, Option<String>, Option<String>, String)> =
+            conn.prepare("SELECT speaker, speaker_id, speaker_tag, COALESCE(edited_text, text) FROM transcript_segments ORDER BY id").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap().collect::<Result<_, _>>().unwrap();
+        assert_eq!(before, after, "nothing of an old row was touched");
+        let keys: i64 = conn.query_row("SELECT COUNT(*) FROM transcript_segments WHERE edited_speaker_key IS NOT NULL", [], |r| r.get(0)).unwrap();
+        assert_eq!(keys, 0);
+        // an old row reads exactly as before: its own id and tag, and a side edited by hand still drops them
+        let lines = crate::db::transcript::final_lines(&conn, "a").unwrap();
+        assert_eq!((lines[0].speaker_id.as_deref(), lines[0].speaker_tag.as_deref()), (Some("them"), Some("S9")));
+        assert_eq!((lines[1].speaker_id.as_deref(), lines[1].speaker_tag.as_deref(), lines[1].text.as_str()), (None, None, "World"));
     }
 }

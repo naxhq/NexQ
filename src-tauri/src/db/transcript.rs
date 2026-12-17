@@ -5,9 +5,13 @@
 //! does not use it.
 //!
 //! A line reads as its edited text when it has one, else its original `text`;
-//! a hidden line is left out; an edited speaker replaces the speaker. Only the
-//! meeting's active transcript version counts (`db::transcript_versions`).
-//! Mirrors `src/lib/transcriptText.ts`.
+//! a hidden line is left out; an edited speaker replaces the speaker. A line given
+//! to another person of the meeting (`edited_speaker_key`, the target's
+//! `meeting_speakers.speaker_id`: "them:S8", "speaker_1") reads as that person's:
+//! its speaker id and tag are the target's, while the original `speaker`, `speaker_id`
+//! and `speaker_tag` stay in the table untouched. Only the meeting's active
+//! transcript version counts (`db::transcript_versions`).
+//! Mirrors `src/lib/transcriptText.ts` and `src/lib/speakerLabels.ts`.
 
 use rusqlite::{params, Connection};
 
@@ -37,13 +41,121 @@ pub fn text_sql(alias: &str) -> String {
     text_expr(alias, transcript_versions::ready())
 }
 
-/// The SQL expression for the speaker of the line of table alias `alias`.
+/// The SQL expression for the speaker (the side: "User", "Them") of the line of table alias `alias`.
 pub fn speaker_sql(alias: &str) -> String {
-    if transcript_versions::ready() {
+    speaker_expr(alias, transcript_versions::ready())
+}
+
+fn speaker_expr(alias: &str, edits: bool) -> String {
+    if edits {
         format!("COALESCE({alias}.edited_speaker, {alias}.speaker)")
     } else {
         format!("{alias}.speaker")
     }
+}
+
+/// [`speaker_sql`] decided by the database of `conn` itself.
+pub fn speaker_sql_for(conn: &Connection, alias: &str) -> String {
+    speaker_expr(alias, transcript_versions::present(conn))
+}
+
+/// What a person's key ("them:S8", "speaker_1", "manual_X1") means on a line: the speaker id and the tag the
+/// line carries when it reads as that person's. An online remote voice is `them` with its tag; a diarized
+/// person is its own id (its tag follows from the number: `speaker_1` is "S2"). Mirrors `lineIdentity` in
+/// `src/lib/speakerLabels.ts` and [`key_id_sql`] / [`key_tag_sql`].
+pub fn key_parts(key: &str) -> (String, Option<String>) {
+    if let Some(tag) = key.strip_prefix("them:") {
+        return ("them".to_string(), Some(tag.to_string()));
+    }
+    if let Some(tag) = key.strip_prefix("manual_") {
+        return (key.to_string(), Some(tag.to_string()));
+    }
+    let tag = key.strip_prefix("speaker_").filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())).and_then(|n| n.parse::<u64>().ok()).map(|n| format!("S{}", n + 1));
+    (key.to_string(), tag)
+}
+
+fn col(alias: &str, name: &str) -> String {
+    if alias.is_empty() {
+        name.to_string()
+    } else {
+        format!("{alias}.{name}")
+    }
+}
+
+fn key_id_sql(k: &str) -> String {
+    format!("CASE WHEN substr({k}, 1, 5) = 'them:' THEN 'them' ELSE {k} END")
+}
+
+fn key_tag_sql(k: &str) -> String {
+    format!(
+        "CASE WHEN substr({k}, 1, 5) = 'them:' THEN substr({k}, 6)
+              WHEN substr({k}, 1, 7) = 'manual_' THEN substr({k}, 8)
+              WHEN substr({k}, 1, 8) = 'speaker_' AND length({k}) > 8 AND substr({k}, 9) NOT GLOB '*[^0-9]*' THEN 'S' || (CAST(substr({k}, 9) AS INTEGER) + 1)
+         END"
+    )
+}
+
+/// The SQL expression for the speaker id a line of table alias `alias` reads as: the target person's when it was
+/// given to one, none when its speaker was replaced by hand, else its own. `own` is the SQL for the id the line
+/// was saved with (`NULL` for a database that has none).
+fn speaker_id_expr(alias: &str, own: &str, edits: bool, keyed: bool) -> String {
+    if !edits {
+        return own.to_string();
+    }
+    let hand = col(alias, "edited_speaker");
+    if !keyed {
+        return format!("CASE WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END");
+    }
+    let key = col(alias, "edited_speaker_key");
+    format!("CASE WHEN {key} IS NOT NULL THEN {} WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END", key_id_sql(&key))
+}
+
+/// The tag a line reads as; the same rule as [`speaker_id_expr`].
+fn speaker_tag_expr(alias: &str, own: &str, edits: bool, keyed: bool) -> String {
+    if !edits {
+        return own.to_string();
+    }
+    let hand = col(alias, "edited_speaker");
+    if !keyed {
+        return format!("CASE WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END");
+    }
+    let key = col(alias, "edited_speaker_key");
+    format!("CASE WHEN {key} IS NOT NULL THEN {} WHEN {hand} IS NOT NULL THEN NULL ELSE {own} END", key_tag_sql(&key))
+}
+
+/// The SQL expressions for the speaker id and the tag the line of table alias `alias` reads as, decided by the
+/// database of `conn` itself (an old database without those columns reads `NULL`).
+pub fn speaker_id_sql_for(conn: &Connection, alias: &str) -> String {
+    let own = if has_column(conn, "speaker_id") { col(alias, "speaker_id") } else { "NULL".to_string() };
+    speaker_id_expr(alias, &own, transcript_versions::present(conn), transcript_versions::keyed(conn))
+}
+
+/// See [`speaker_id_sql_for`].
+pub fn speaker_tag_sql_for(conn: &Connection, alias: &str) -> String {
+    let own = if has_column(conn, "speaker_tag") { col(alias, "speaker_tag") } else { "NULL".to_string() };
+    speaker_tag_expr(alias, &own, transcript_versions::present(conn), transcript_versions::keyed(conn))
+}
+
+/// The SQL condition that says a line was given its speaker by hand (a side, or a person of the meeting): the
+/// after-meeting voice pass and merges leave it alone. Only for a database that has versions and edits; the key
+/// is named only when the database has its column.
+pub fn hand_set_sql(conn: &Connection, alias: &str) -> String {
+    if transcript_versions::keyed(conn) {
+        format!("({} IS NOT NULL OR {} IS NOT NULL)", col(alias, "edited_speaker"), col(alias, "edited_speaker_key"))
+    } else {
+        format!("({} IS NOT NULL)", col(alias, "edited_speaker"))
+    }
+}
+
+/// The SQL condition that says a line has any edit: new text, removed, or another speaker. Only for a database
+/// that has versions and edits.
+pub fn edited_sql(conn: &Connection, alias: &str) -> String {
+    format!("({} IS NOT NULL OR {} = 1 OR {})", col(alias, "edited_text"), col(alias, "hidden"), hand_set_sql(conn, alias))
+}
+
+/// The SQL condition that says a line's text or speaker was changed (a removed line is counted apart).
+pub fn changed_sql(conn: &Connection, alias: &str) -> String {
+    format!("({} IS NOT NULL OR {})", col(alias, "edited_text"), hand_set_sql(conn, alias))
 }
 
 /// The SQL condition that says the line of table alias `alias` counts: it is
@@ -72,6 +184,22 @@ pub fn effective_text_of(line: &serde_json::Value) -> Option<&str> {
         Some(edited) => Some(edited),
         None => line.get("text")?.as_str(),
     }
+}
+
+/// Who a saved line (as JSON, the shape `get_meeting` returns) reads as: its speaker (the side), speaker id and
+/// tag. The same rule as the SQL readers: the person it was given to (`edited_speaker_key`), else none when a
+/// side was set by hand, else its own. For the readers that hold the JSON of a meeting and not its rows.
+pub fn identity_of(line: &serde_json::Value) -> (String, Option<String>, Option<String>) {
+    let text = |name: &str| line.get(name).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
+    let side = text("speaker").unwrap_or_else(|| "Unknown".to_string());
+    if let Some(key) = text("edited_speaker_key") {
+        let (id, tag) = key_parts(&key);
+        return (text("edited_speaker").unwrap_or(side), Some(id), tag);
+    }
+    if let Some(hand) = text("edited_speaker") {
+        return (hand, None, None);
+    }
+    (side, text("speaker_id"), text("speaker_tag"))
 }
 
 /// A saved final line as the readers see it.
@@ -105,7 +233,7 @@ pub fn change_stamp(conn: &Connection, meeting_id: &str) -> i64 {
         .unwrap_or(true);
     let edits: (i64, Option<String>) = conn
         .query_row(
-            "SELECT COUNT(*), MAX(edited_at) FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND (edited_text IS NOT NULL OR hidden = 1 OR edited_speaker IS NOT NULL)",
+            &format!("SELECT COUNT(*), MAX(edited_at) FROM transcript_segments WHERE meeting_id = ?1 AND version_id = ?2 AND {}", edited_sql(conn, "")),
             params![meeting_id, active],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
@@ -127,21 +255,9 @@ pub fn change_stamp(conn: &Connection, meeting_id: &str) -> i64 {
 /// reads as. Empty when the meeting has none.
 pub fn final_lines(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<EffectiveLine>> {
     let edits = transcript_versions::present(conn);
-    let tag = if !has_column(conn, "speaker_tag") {
-        "NULL".to_string()
-    } else if edits {
-        "CASE WHEN ts.edited_speaker IS NULL THEN ts.speaker_tag END".to_string()
-    } else {
-        "ts.speaker_tag".to_string()
-    };
-    let sid = if !has_column(conn, "speaker_id") {
-        "NULL".to_string()
-    } else if edits {
-        "CASE WHEN ts.edited_speaker IS NULL THEN ts.speaker_id END".to_string()
-    } else {
-        "ts.speaker_id".to_string()
-    };
-    let speaker = if edits { "COALESCE(ts.edited_speaker, ts.speaker)" } else { "ts.speaker" };
+    let tag = speaker_tag_sql_for(conn, "ts");
+    let sid = speaker_id_sql_for(conn, "ts");
+    let speaker = speaker_expr("ts", edits);
     let sql = format!(
         "SELECT ts.id, {speaker}, {sid}, {tag}, {text}, ts.timestamp_ms
          FROM transcript_segments ts
@@ -164,6 +280,42 @@ pub fn final_lines(conn: &Connection, meeting_id: &str) -> rusqlite::Result<Vec<
     rows.collect()
 }
 
+/// How the lines given to another person of the meeting move the per-speaker numbers saved with it
+/// (`meeting_speakers.segment_count`, `word_count`, `talk_time_ms`, counted while the meeting ran): for each
+/// speaker key, the lines, words and milliseconds of talk to add (negative: to take away). The saved numbers
+/// are never rewritten, so taking a move back (Undo, "Restore all edits") needs nothing here. The estimate of
+/// talk time is the one the Speakers tab makes from a line (200 ms a word).
+pub fn moved_totals(conn: &Connection, meeting_id: &str) -> std::collections::HashMap<String, (i64, i64, i64)> {
+    let mut totals: std::collections::HashMap<String, (i64, i64, i64)> = std::collections::HashMap::new();
+    if !transcript_versions::keyed(conn) {
+        return totals;
+    }
+    let sql = format!(
+        "SELECT ts.speaker_id, ts.speaker_tag, ts.edited_speaker_key, {text} FROM transcript_segments ts
+         WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND ts.edited_speaker_key IS NOT NULL AND {visible}",
+        text = text_expr("ts", true),
+        visible = visible_expr("ts", true),
+    );
+    let Ok(mut stmt) = conn.prepare(&sql) else { return totals };
+    let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?)));
+    for (id, tag, to, text) in rows.into_iter().flatten().flatten() {
+        let words = text.split_whitespace().count() as i64;
+        let from = match (id.as_deref(), tag) {
+            (None, Some(tag)) | (Some("them"), Some(tag)) => Some(super::meetings::remote_speaker_id(&tag)),
+            // "unknown": a line a transcript made again found no speaker for
+            (Some(id), _) if !id.is_empty() && id != "them" && id != "unknown" => Some(id.to_string()),
+            _ => None,
+        };
+        if let Some(from) = from.filter(|f| *f != to) {
+            let e = totals.entry(from).or_default();
+            *e = (e.0 - 1, e.1 - words, e.2 - words * 200);
+        }
+        let e = totals.entry(to).or_default();
+        *e = (e.0 + 1, e.1 + words, e.2 + words * 200);
+    }
+    totals
+}
+
 /// The saved names of a meeting's speakers: `meeting_speakers.speaker_id` ("you", "them:S1",
 /// "speaker_0") to the display name the person chose or NexQ gave ("Erin", "Speaker 1").
 /// Names only: nothing of a voice is read here.
@@ -174,6 +326,12 @@ pub fn speaker_names(conn: &Connection, meeting_id: &str) -> SpeakerNames {
     stmt.query_map([meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
         .map(|rows| rows.flatten().filter(|(_, n)| !n.trim().is_empty()).collect())
         .unwrap_or_default()
+}
+
+/// A [`SpeakerNames`] from pairs (for tests of the readers).
+#[cfg(test)]
+pub fn speaker_names_of(pairs: &[(&str, &str)]) -> SpeakerNames {
+    pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
 /// A name as one short line for a prompt: no line breaks or control characters.
@@ -385,5 +543,24 @@ mod tests {
         assert_ne!(names_stamp(&names(&[("you", "Vahid")])), 0);
         // a diarized in-person speaker is always a name the line would not have without it
         assert_ne!(names_stamp(&names(&[("speaker_0", "Speaker 1")])), 0);
+    }
+
+    #[test]
+    fn the_sql_that_reads_a_key_agrees_with_key_parts_for_every_kind_of_key() {
+        let conn = Connection::open_in_memory().unwrap();
+        let id = speaker_id_expr("", "speaker_id", true, true);
+        let tag = speaker_tag_expr("", "speaker_tag", true, true);
+        let sql = format!("SELECT {id}, {tag} FROM (SELECT ?1 AS edited_speaker_key, NULL AS edited_speaker, 'own' AS speaker_id, 'S1' AS speaker_tag)");
+        for key in ["them:S8", "them:X2", "speaker_0", "speaker_1", "speaker_12", "manual_X1", "speaker_", "speaker_x", "0", "someone"] {
+            let (want_id, want_tag) = key_parts(key);
+            let got: (Option<String>, Option<String>) = conn.query_row(&sql, [key], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+            assert_eq!(got, (Some(want_id), want_tag), "{key}");
+        }
+        // no key: the line's own speaker, or none when a side was set by hand
+        let own = |edited: Option<&str>| -> (Option<String>, Option<String>) {
+            conn.query_row(&format!("SELECT {id}, {tag} FROM (SELECT NULL AS edited_speaker_key, ?1 AS edited_speaker, 'own' AS speaker_id, 'S1' AS speaker_tag)"), [edited], |r| Ok((r.get(0)?, r.get(1)?))).unwrap()
+        };
+        assert_eq!(own(None), (Some("own".into()), Some("S1".into())));
+        assert_eq!(own(Some("User")), (None, None));
     }
 }

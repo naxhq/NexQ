@@ -197,6 +197,10 @@ pub struct TranscriptSegment {
     pub hidden: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edited_speaker: Option<String>,
+    /// The line was given to this person of the meeting (their `meeting_speakers.speaker_id`); `speaker_id` and
+    /// `speaker_tag` stay as saved, and what reads the line sees the person's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited_speaker_key: Option<String>,
 }
 
 /// The `meeting_speakers` id under which a remote speaker tag's name is
@@ -687,13 +691,16 @@ fn list_transcript_segments(
 ) -> Result<Vec<TranscriptSegment>, DatabaseError> {
     // The active version's lines, hidden ones too (the editor shows them as removed), with their edits.
     let edits = super::transcript_versions::present(conn);
+    // A database not upgraded to step 29 has no key: its lines read as saved, with every other edit.
+    let key = if super::transcript_versions::keyed(conn) { "edited_speaker_key" } else { "NULL" };
+    let edit_cols = format!("edited_text, edited_at, hidden, edited_speaker, {key}");
     let (extra, filter) = if edits {
         (
-            "edited_text, edited_at, hidden, edited_speaker",
+            edit_cols.as_str(),
             "AND (version_id IS NULL OR version_id = (SELECT v.id FROM transcript_versions v WHERE v.meeting_id = transcript_segments.meeting_id AND v.is_active = 1))",
         )
     } else {
-        ("NULL, NULL, 0, NULL", "")
+        ("NULL, NULL, 0, NULL, NULL", "")
     };
     let mut stmt = conn.prepare(&format!(
         "SELECT id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, {extra}
@@ -718,6 +725,7 @@ fn list_transcript_segments(
             edited_at: row.get(11)?,
             hidden: row.get::<_, i64>(12)? != 0,
             edited_speaker: row.get(13)?,
+            edited_speaker_key: row.get(14)?,
         })
     })?;
 

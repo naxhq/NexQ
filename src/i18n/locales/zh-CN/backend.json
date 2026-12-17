@@ -782,6 +782,7 @@
     "lastTryInterrupted": "上一次尝试被中断了。请先重试或将其移除。",
     "lineNotInMeeting": "该行不属于这场会议。",
     "lineOldVersion": "该行属于这场会议已不再使用的转录文本。",
+    "speakerNotChangeable": "只有对方的发言才能分配给会议中的其他人。",
     "noRecording": "这场会议没有可重新转录的录音。",
     "pickLanguage": "请选择会议所用的语言。",
     "providerCannotTake": "该提供商无法处理录音。请选择其他提供商。",

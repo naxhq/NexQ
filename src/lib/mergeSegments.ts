@@ -1,5 +1,6 @@
 import type { TranscriptSegment } from "./types";
 import { effectiveText } from "./transcriptText";
+import { lineIdentity } from "./speakerLabels";
 
 export interface MergedSegment extends TranscriptSegment {
   mergedCount: number;
@@ -11,6 +12,8 @@ export interface MergedSegment extends TranscriptSegment {
   originalText: string;
   /** A line of the row has been changed (text or speaker). */
   edited: boolean;
+  /** A line of the row was given to another person of the meeting (what the row shows is that person). */
+  moved: boolean;
   /** Nothing of the row counts: its lines are hidden, or were edited down to nothing. */
   removed: boolean;
 }
@@ -18,9 +21,10 @@ export interface MergedSegment extends TranscriptSegment {
 const MERGE_GAP_MS = 3000;
 const MERGE_MAX_CHARS = 300;
 
-function speakerKey(seg: TranscriptSegment): string {
-  // Remote people share speaker "them" but differ by speaker tag.
-  return `${seg.edited_speaker ?? seg.speaker_id ?? seg.speaker}|${seg.edited_speaker ? "" : seg.speaker_tag ?? ""}`;
+function speakerKey(seg: TranscriptSegment, original: boolean): string {
+  // Remote people share speaker "them" but differ by speaker tag. A line given to another person goes with that person.
+  const { speaker, speaker_id, speaker_tag } = lineIdentity(seg, original);
+  return `${speaker_id ?? speaker}|${speaker_tag ?? ""}`;
 }
 
 function joinText(a: string, b: string): string {
@@ -39,6 +43,7 @@ function rowOf(seg: TranscriptSegment): MergedSegment {
     originalIds: [seg.id],
     originalText: seg.text.trim(),
     edited: seg.edited_text != null || seg.edited_speaker != null,
+    moved: seg.edited_speaker_key != null,
     removed: !!seg.hidden || text === "",
   };
 }
@@ -49,7 +54,8 @@ function rowOf(seg: TranscriptSegment): MergedSegment {
  * as (edits applied); a hidden line is a row of its own, so it can be shown as
  * removed and brought back.
  */
-export function mergeConsecutiveSegments(segments: TranscriptSegment[]): MergedSegment[] {
+export function mergeConsecutiveSegments(segments: TranscriptSegment[], options: { original?: boolean } = {}): MergedSegment[] {
+  const original = !!options.original;
   if (segments.length === 0) return [];
 
   const result: MergedSegment[] = [];
@@ -58,7 +64,7 @@ export function mergeConsecutiveSegments(segments: TranscriptSegment[]): MergedS
   for (let i = 1; i < segments.length; i++) {
     const seg = segments[i];
     const gap = seg.timestamp_ms - current.timestamp_ms;
-    const sameKey = speakerKey(seg) === speakerKey(current);
+    const sameKey = speakerKey(seg, original) === speakerKey(current, original);
     const mine = effectiveText(seg);
     const wouldExceedLength = (current.text + " " + mine.trim()).length > MERGE_MAX_CHARS;
 
@@ -76,6 +82,7 @@ export function mergeConsecutiveSegments(segments: TranscriptSegment[]): MergedS
         originalIds: [...current.originalIds, seg.id],
         originalText: joinText(current.originalText, seg.text),
         edited: current.edited || seg.edited_text != null || seg.edited_speaker != null,
+        moved: current.moved || seg.edited_speaker_key != null,
         removed: current.removed && effectiveText(seg).trim() === "",
       };
     } else {

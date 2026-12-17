@@ -5,7 +5,7 @@
 // meeting_speakers under `them:<tag>`.
 
 import { REMOTE_SPEAKER_COLORS } from "./speakerColors";
-import type { SpeakerIdentity } from "./types";
+import type { Speaker, SpeakerIdentity } from "./types";
 
 /** Speaker-store / meeting_speakers id under which a remote tag's name is kept. */
 export function remoteSpeakerId(tag: string): string {
@@ -47,10 +47,48 @@ export function withSpeakerName(
   ];
 }
 
-interface SpeakerFields {
+/** What a line says about who spoke it: as saved, and the edits a saved meeting may have put on it. */
+export interface SpeakerFields {
   speaker: string;
   speaker_id?: string;
   speaker_tag?: string;
+  /** Saved meetings: a side set by hand; the line then has no person of its own. */
+  edited_speaker?: string | null;
+  /** Saved meetings: the line was given to this person of the meeting (their speaker key: `them:S8`, `speaker_1`). */
+  edited_speaker_key?: string | null;
+}
+
+/** The speaker, speaker id and tag a line reads as. */
+export interface LineIdentity {
+  speaker: Speaker;
+  speaker_id?: string;
+  speaker_tag?: string;
+}
+
+/**
+ * What a person's key means on a line: the speaker id and tag the line carries when it reads as that person's.
+ * A remote voice is `them` with its tag; a diarized person is its own id (`speaker_1` is the tag "S2").
+ * Mirrors `key_parts` in `src-tauri/src/db/transcript.rs`.
+ */
+export function keyParts(key: string): { speaker_id: string; speaker_tag?: string } {
+  if (key.startsWith("them:")) return { speaker_id: "them", speaker_tag: key.slice("them:".length) };
+  if (key.startsWith("manual_")) return { speaker_id: key, speaker_tag: key.slice("manual_".length) };
+  const n = /^speaker_(\d+)$/.exec(key);
+  return n ? { speaker_id: key, speaker_tag: `S${Number(n[1]) + 1}` } : { speaker_id: key };
+}
+
+/**
+ * The speaker, speaker id and tag a saved line reads as: the person it was given to, else its own. A side set by
+ * hand drops the id and the tag. The line itself is never rewritten; `original` reads it as it was saved.
+ * Mirrors the readers in `db::transcript`.
+ */
+export function lineIdentity(seg: SpeakerFields, original = false): LineIdentity {
+  const own = { speaker: seg.speaker as Speaker, speaker_id: seg.speaker_id, speaker_tag: seg.speaker_tag };
+  if (original) return own;
+  const side = (seg.edited_speaker || seg.speaker) as Speaker;
+  if (seg.edited_speaker_key) return { speaker: side, ...keyParts(seg.edited_speaker_key) };
+  if (seg.edited_speaker) return { speaker: side };
+  return own;
 }
 
 /**
@@ -58,10 +96,11 @@ interface SpeakerFields {
  * an online call, or null (untagged, or an in-person line whose diarized
  * speaker_id names the person itself).
  */
-export function remoteKeyOf(seg: SpeakerFields): string | null {
-  if (!seg.speaker_tag || seg.speaker === "User") return null;
-  const id = seg.speaker_id ?? "them";
-  return id === "them" ? remoteSpeakerId(seg.speaker_tag) : null;
+export function remoteKeyOf(seg: SpeakerFields, original = false): string | null {
+  const { speaker, speaker_id, speaker_tag } = lineIdentity(seg, original);
+  if (!speaker_tag || speaker === "User") return null;
+  const id = speaker_id ?? "them";
+  return id === "them" ? remoteSpeakerId(speaker_tag) : null;
 }
 
 /**
@@ -71,10 +110,11 @@ export function remoteKeyOf(seg: SpeakerFields): string | null {
 export function effectiveSpeakerKey(seg: SpeakerFields): string {
   const remote = remoteKeyOf(seg);
   if (remote) return remote;
-  if (seg.speaker_id) return seg.speaker_id;
-  if (seg.speaker === "User") return "you";
-  if (seg.speaker === "Them") return "them";
-  return seg.speaker;
+  const { speaker, speaker_id } = lineIdentity(seg);
+  if (speaker_id) return speaker_id;
+  if (speaker === "User") return "you";
+  if (speaker === "Them") return "them";
+  return speaker;
 }
 
 /**
@@ -86,9 +126,10 @@ export function assistSpeakerLabel(
   seg: SpeakerFields,
   nameOf: (speakerKey: string) => string | undefined,
 ): string {
-  if (!seg.speaker_tag || seg.speaker === "User") return seg.speaker;
-  const key = remoteKeyOf(seg) ?? seg.speaker_id;
-  return (key && nameOf(key)) || defaultRemoteSpeakerName(seg.speaker_tag);
+  const { speaker, speaker_id, speaker_tag } = lineIdentity(seg);
+  if (!speaker_tag || speaker === "User") return speaker;
+  const key = remoteKeyOf(seg) ?? speaker_id;
+  return (key && nameOf(key)) || defaultRemoteSpeakerName(speaker_tag);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { Profiler } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TranscriptView } from "./TranscriptView";
 import { mergeConsecutiveSegments } from "../../lib/mergeSegments";
@@ -219,5 +219,56 @@ describe("TranscriptView elapsed times", () => {
   it("falls back to the first stamp when the meeting has no start", () => {
     const text = renderAt([MEETING_START, MEETING_START + 5000], undefined);
     expect(text).toContain("0:05");
+  });
+});
+
+describe("TranscriptView who said this line (saved meeting)", () => {
+  const lines: TranscriptSegment[] = [
+    { id: "u1", text: "My own line", speaker: "User", speaker_id: "you", timestamp_ms: MEETING_START, is_final: true, confidence: 1 },
+    { id: "t1", text: "We ship Friday", speaker: "Them", speaker_id: "them", speaker_tag: "S1", timestamp_ms: MEETING_START + 10_000, is_final: true, confidence: 1 },
+    { id: "t2", text: "Not sure", speaker: "Them", speaker_id: "them", speaker_tag: "S2", timestamp_ms: MEETING_START + 20_000, is_final: true, confidence: 1, edited_speaker_key: "them:S1" },
+  ];
+  const tools = {
+    people: () => [{ key: "them:S2", name: "Speaker 2", color: "#222222", count: 1 }],
+    canGive: (r: { speaker: string }) => r.speaker !== "User",
+    personOf: () => "them:S1",
+    countOf: () => 2,
+    moveRow: vi.fn(),
+    moveAll: vi.fn(),
+  };
+  const view = (showOriginal = false) =>
+    render(
+      <div style={{ height: VIEWPORT_HEIGHT }}>
+        <TranscriptView
+          segments={lines}
+          mergedSegments={mergeConsecutiveSegments(lines, { original: showOriginal })}
+          search={search}
+          meetingStartTime={MEETING_START}
+          meetingId="m1"
+          editing={{ showOriginal, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), onUnhide: vi.fn(), speakers: tools }}
+        />
+      </div>,
+    );
+
+  it("labels a line given to another person by that person, and the original as it was saved", () => {
+    const { unmount } = view();
+    // t2 was given to Speaker 1: both lines read as Speaker 1, and nobody is Speaker 2
+    expect(screen.getAllByTestId("transcript-row").filter((r) => r.textContent?.includes("Speaker 1"))).toHaveLength(2);
+    expect(screen.queryByText("Speaker 2")).toBeNull();
+    unmount();
+    view(true);
+    expect(screen.getByText("Speaker 1")).toBeTruthy();
+    expect(screen.getByText("Speaker 2")).toBeTruthy();
+  });
+
+  it("opens the popover from the row's menu, for the other side only", () => {
+    view();
+    const rows = screen.getAllByTestId("transcript-row");
+    fireEvent.contextMenu(rows[0]);
+    expect(screen.queryByText("Change speaker")).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.contextMenu(rows[1]);
+    fireEvent.click(screen.getByText("Change speaker"));
+    expect(screen.getByTestId("past-line-speaker-popover")).toBeTruthy();
   });
 });

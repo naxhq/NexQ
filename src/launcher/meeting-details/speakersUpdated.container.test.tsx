@@ -7,12 +7,16 @@ vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () 
 vi.mock("./TranscriptView", () => ({
   TranscriptView: (p: {
     segments: Array<{ id: string; text: string; edited_text?: string | null; speaker_id?: string; speaker_tag?: string }>;
-    editing?: { onSave: (row: { originalIds: string[]; text: string; originalText: string }, text: string) => void };
+    editing?: {
+      onSave: (row: { originalIds: string[]; text: string; originalText: string }, text: string) => void;
+      speakers?: { people: () => Array<{ key: string; name: string }> };
+    };
   }) => (
     <div>
       {p.segments.map((s) => (
         <div key={s.id} data-testid={`line-${s.id}`}>{`${s.speaker_id}|${s.speaker_tag ?? ""}|${s.edited_text ?? s.text}`}</div>
       ))}
+      <div data-testid="people">{p.editing?.speakers?.people().map((x) => `${x.key}=${x.name}`).join(",")}</div>
       <button onClick={() => p.editing?.onSave({ originalIds: ["a"], text: "text a", originalText: "text a" }, "my own words")}>edit a</button>
     </div>
   ),
@@ -93,5 +97,18 @@ describe("meeting_speakers_updated on an open meeting", () => {
     await emit("meeting_speakers_updated", { meeting_id: "other" });
     await new Promise((r) => setTimeout(r, 30));
     expect(backend.called("get_meeting").length).toBe(reads);
+  });
+});
+
+describe("who a line can be given to", () => {
+  it("offers the people under the names saved with the meeting", async () => {
+    mockBackend({
+      get_meeting: meeting([line("a", "S8"), line("b", "S9")], [{ id: "them:S8", display_name: "Erin", source: "diarization", color: "#e0a030" }]),
+      get_recording_info: null,
+      get_transcript_edit_status: { active_version_id: "live", edited_count: 0, hidden_count: 0, changed_at: null, summary_at: null, summary_stale: false },
+      list_transcript_versions: [],
+    });
+    render(<MeetingDetails meetingId="m1" onBack={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("people").textContent).toBe("them:S8=Erin,them:S9=Speaker 9"));
   });
 });

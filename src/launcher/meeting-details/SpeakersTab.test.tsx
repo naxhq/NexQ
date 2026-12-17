@@ -424,3 +424,33 @@ describe("SpeakersTab speaker memory", () => {
     expect(ipc.getMeetingPeople).not.toHaveBeenCalled();
   });
 });
+
+describe("SpeakersTab after lines were given to another person", () => {
+  const tagged = (id: string, tag: string, extra: Partial<TranscriptSegment> = {}) =>
+    seg({ id, speaker: "Them", speaker_id: "them", speaker_tag: tag, text: "one two three", timestamp_ms: T0 + Number(id.replace(/\D/g, "")) * 5_000, ...extra });
+  const retranscribed = {
+    ...meeting,
+    transcript: [
+      tagged("1", "S9", { edited_speaker_key: "them:S1" }),
+      tagged("2", "S9", { edited_speaker_key: "them:S1" }),
+      tagged("3", "S1"),
+      // no speaker at all, given to Speaker 2
+      seg({ id: "4", speaker: "Them", speaker_id: "them", text: "four five", timestamp_ms: T0 + 20_000, edited_speaker_key: "them:S2" }),
+    ],
+    speakers: [
+      person("them:S1", "Speaker 1", "remote_tag"),
+      person("them:S2", "Speaker 2", "remote_tag"),
+      person("them:S9", "Speaker 9", "remote_tag"),
+    ],
+  } as unknown as Meeting;
+
+  it("counts the lines for the person they were given to, and a person left with no lines is not listed", () => {
+    render(<SpeakersTab meeting={retranscribed} persist={false} />);
+    expect(screen.getByRole("button", { name: "Rename Speaker 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rename Speaker 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rename Speaker 9" })).toBeNull();
+    // Speaker 1 has three lines now (two given to them, one of their own); Speaker 2 has the one without a speaker.
+    expect(screen.getByText("3 segments")).toBeInTheDocument();
+    expect(screen.getByText("1 segment")).toBeInTheDocument();
+  });
+});

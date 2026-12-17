@@ -95,7 +95,7 @@ fn the_step_adds_the_tables_and_the_columns_and_can_run_twice() {
     }
     migrate(&conn).unwrap();
     migrate(&conn).unwrap();
-    assert_eq!(workspace_migrations::STEPS.last().map(|s| (s.version, s.name)), Some((28, "speaker_review")));
+    assert_eq!(workspace_migrations::STEPS.last().map(|s| (s.version, s.name)), Some((29, "line_speaker_key")));
 }
 
 #[test]
@@ -115,9 +115,9 @@ fn an_upgrade_from_v26_keeps_the_speakers_and_makes_the_pre_upgrade_copy() {
     workspace_migrations::run_steps(&conn, Some(&path), workspace_migrations::STEPS).unwrap();
     assert!(table_exists(&conn, "people") && table_exists(&conn, "voiceprints"));
     assert_eq!(row(&conn, "old", "them:S1"), Some(("Erin".into(), None, None)), "the old name stays, no link");
-    assert!(dir.join("nexq-before-v28.db").exists(), "the copy made before the upgrade");
+    assert!(dir.join("nexq-before-v29.db").exists(), "the copy made before the upgrade");
     // The copy is the database as it was: no speaker memory tables in it.
-    let copy = Connection::open(dir.join("nexq-before-v28.db")).unwrap();
+    let copy = Connection::open(dir.join("nexq-before-v29.db")).unwrap();
     assert!(!table_exists(&copy, "people"));
     drop(copy);
     drop(conn);
@@ -1319,6 +1319,40 @@ fn the_review_gives_each_speaker_a_verdict_with_the_best_two_people() {
 }
 
 #[test]
+fn a_speaker_whose_lines_were_all_given_to_others_is_not_offered_and_its_decision_is_ignored() {
+    let conn = db();
+    let ana = known_person(&conn, "Ana", 0.0, "m0");
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 6), ("l3", "S2", 11)]);
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 0.0);
+    assert!(review::build(&conn, "m1").unwrap().speakers.iter().any(|s| s.speaker_id == "them:S2"));
+    // S2's two lines are given to S1 by hand.
+    conn.execute("UPDATE transcript_segments SET edited_speaker_key = 'them:S1' WHERE id IN ('l2', 'l3')", []).unwrap();
+    let r = review::build(&conn, "m1").unwrap();
+    assert!(r.speakers.iter().all(|s| s.speaker_id != "them:S2"), "nobody reads as S2 any more");
+    assert!(r.speakers.iter().any(|s| s.speaker_id == "them:S1"));
+    // A decision for it teaches nothing and names nobody.
+    apply::apply(&conn, "m1", &[decide("them:S2", Action::Person { person_id: ana.id.clone() })]).unwrap();
+    let linked: Option<String> = conn.query_row("SELECT person_id FROM meeting_speakers WHERE meeting_id = 'm1' AND speaker_id = 'them:S2'", [], |r| r.get(0)).unwrap();
+    assert_eq!(linked, None);
+    // One line given back (or a hidden one) is not enough to drop nor to keep: a visible line reads as it again.
+    conn.execute("UPDATE transcript_segments SET edited_speaker_key = NULL WHERE id = 'l3'", []).unwrap();
+    assert!(review::build(&conn, "m1").unwrap().speakers.iter().any(|s| s.speaker_id == "them:S2"));
+}
+
+#[test]
+fn a_print_on_a_meeting_whose_lines_carry_no_tags_is_still_offered() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1)]);
+    conn.execute("UPDATE transcript_segments SET speaker_tag = NULL WHERE id = 'l1'", []).unwrap();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    let r = review::build(&conn, "m1").unwrap();
+    assert!(r.speakers.iter().any(|s| s.speaker_id == "them:S1"), "no line was moved away from it");
+}
+
+#[test]
 fn the_review_never_compares_a_meeting_with_the_voices_it_taught() {
     let conn = db();
     // Ana learned her only voice from this very meeting: it must not make her "100 percent" for it.
@@ -1676,6 +1710,38 @@ fn a_name_that_looks_like_a_known_person_does_not_show_a_percentage_for_somebody
 }
 
 #[test]
+fn a_merge_leaves_the_lines_the_person_gave_to_another_person_where_they_are() {
+    let conn = db();
+    save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
+    tagged_lines_in(&conn, "m1", &[("l1", "S1", 1), ("l2", "S2", 2), ("l3", "S2", 3), ("l4", "S1", 4)]);
+    // l3 is a line of S2 that the person gave to S1 by hand; l4 is one of S1 that they gave to S2.
+    conn.execute("UPDATE transcript_segments SET edited_speaker_key = 'them:S1' WHERE id = 'l3'", []).unwrap();
+    conn.execute("UPDATE transcript_segments SET edited_speaker_key = 'them:S2' WHERE id = 'l4'", []).unwrap();
+    put_print(&conn, "m1", "them:S1", 0.0);
+    put_print(&conn, "m1", "them:S2", 12.0);
+    let done = apply::apply(&conn, "m1", &[decide("them:S2", Action::MergeSpeaker { into_speaker_id: "them:S1".into() })]).unwrap();
+    assert_eq!(done.merged, 1);
+    let tags: Vec<(String, String)> = {
+        let mut stmt = conn.prepare("SELECT id, speaker_tag FROM transcript_segments WHERE meeting_id = 'm1' ORDER BY id").unwrap();
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().collect::<Result<_, _>>().unwrap()
+    };
+    assert_eq!(tags, [("l1".into(), "S1".into()), ("l2".into(), "S1".into()), ("l3".into(), "S2".into()), ("l4".into(), "S1".into())], "only the lines nobody moved by hand were retagged");
+    // the line given to the merged speaker goes with them (S2 is one person with S1 now), the one given to S1 stays
+    let read = crate::db::transcript::final_lines(&conn, "m1").unwrap();
+    assert_eq!(read.iter().map(|l| l.speaker_tag.clone().unwrap()).collect::<Vec<_>>(), ["S1", "S1", "S1", "S1"], "nobody reads as the speaker that is gone");
+    let keys = |conn: &rusqlite::Connection| -> Vec<Option<String>> {
+        let mut stmt = conn.prepare("SELECT edited_speaker_key FROM transcript_segments WHERE meeting_id = 'm1' ORDER BY id").unwrap();
+        stmt.query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap()
+    };
+    assert_eq!(keys(&conn), [None, None, Some("them:S1".into()), Some("them:S1".into())]);
+    // undo gives every line back as it was, including who each was given to
+    assert!(apply::undo(&conn, "m1", &done.undo_id).unwrap());
+    assert_eq!(keys(&conn), [None, None, Some("them:S1".into()), Some("them:S2".into())]);
+    let read = crate::db::transcript::final_lines(&conn, "m1").unwrap();
+    assert_eq!(read.iter().map(|l| l.speaker_tag.clone().unwrap()).collect::<Vec<_>>(), ["S1", "S2", "S1", "S2"]);
+}
+
+#[test]
 fn a_merge_then_a_name_gives_the_person_the_combined_voice() {
     let conn = db();
     save_off(&conn, "m1", &[("them:S1", "Speaker 1"), ("them:S2", "Speaker 2")]);
@@ -1799,7 +1865,7 @@ fn a_database_from_before_the_review_keeps_its_data_and_gets_the_new_tables() {
     assert_eq!(info.confidence_parts.samples, 1);
     tagged_lines_in(&conn, "old", &[("l1", "S1", 1)]);
     assert!(review::build(&conn, "old").is_ok());
-    assert!(dir.join("nexq-before-v28.db").exists(), "the copy made before the upgrade");
+    assert!(dir.join("nexq-before-v29.db").exists(), "the copy made before the upgrade");
     drop(conn);
     let _ = std::fs::remove_dir_all(dir);
 }

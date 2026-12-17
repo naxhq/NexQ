@@ -1,5 +1,5 @@
 ---
-sourceHash: c621a5baf158
+sourceHash: ce84095e1123
 sidebarLabel: Configuração de áudio
 description: Como o NexQ captura os dois lados de uma chamada, como escolher dispositivos, ouvir só um aplicativo, distinguir falantes e resolver problemas de áudio.
 ---
@@ -200,6 +200,7 @@ Nos dois casos:
 - Se só uma voz for encontrada, nada é alterado e nenhuma versão é criada.
 - Uma reunião que já tem falantes do seu serviço de fala, por exemplo a Deepgram, os mantém: a execução automática a deixa como está, e **Reconhecer pessoas** só calcula as vozes deles, sem alterar a transcrição.
 - Quando ele começa sozinho com **Reconhecer pessoas que nomeei** ativado, as vozes da nova versão são guardadas e comparadas com as pessoas que você conhece, com as mesmas regras de uma reunião ao vivo (uma correspondência próxima nomeia o falante, uma razoável mostra **John?**, e um nome que você digitou nunca é alterado).
+- Para mudar você mesmo quem disse uma linha, clique no nome do falante em uma linha do outro lado (ou clique com o botão direito na linha e escolha **Mudar o falante**) e depois na pessoa certa desta reunião. O NexQ pergunta o que dar a ela: **Só esta linha** ou **Todas as linhas de Falante 2 (9)**, com o número de linhas. Uma linha sem nenhum falante oferece **Todas as linhas sem falante (97)**, então uma reunião transcrita de novo com um mecanismo que não distingue falantes se corrige em um só passo, desde que a reunião já tenha uma pessoa com linhas para receber essas linhas. Se nenhuma linha tiver falante (por exemplo, com a detecção de falantes desativada), não há ninguém para escolher e **Mudar o falante** não é oferecido. A mudança é salva ao lado da linha original como qualquer outra edição, então as palavras que você editou ficam, e **Desfazer** ou **Restaurar todas as edições** a desfaz. Um falante que fica sem linhas some da transcrição e da aba **Falantes**, e os números dali acompanham as linhas. **Reconhecer pessoas** deixa essas linhas onde você as colocou. As linhas de **Você** não podem ser mudadas, e a opção não aparece enquanto **Mostrar original** está ativado. Para renomear a pessoa, use **Renomear Falante 2** na mesma caixa.
 
 ### Reconhecer pessoas {#recognize-people}
 

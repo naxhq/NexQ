@@ -24,7 +24,7 @@ const live: TranscriptVersion = {
 
 function editing(over: Partial<TranscriptEditing> = {}): TranscriptEditing {
   return {
-    rowEditing: { showOriginal: false, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn() },
+    rowEditing: { showOriginal: false, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), onUnhide: vi.fn() },
     showOriginal: false,
     setShowOriginal: vi.fn(),
     status: null,

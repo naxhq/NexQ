@@ -17,6 +17,7 @@ function props(overrides: Partial<TranscriptRowProps> = {}): TranscriptRowProps 
       originalIds: ["s1"],
       originalText: "We ship on Friday",
       edited: false,
+      moved: false,
       removed: false,
     },
     index: 0,
@@ -73,7 +74,7 @@ describe("TranscriptRow remote speaker name", () => {
 });
 
 function editing(over: Partial<RowEditing> = {}): RowEditing {
-  return { showOriginal: false, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), ...over };
+  return { showOriginal: false, onSave: vi.fn(), onHide: vi.fn(), onRestore: vi.fn(), onUnhide: vi.fn(), ...over };
 }
 
 function row(over: Record<string, unknown>) {
@@ -167,7 +168,9 @@ describe("TranscriptRow editing", () => {
     expect(screen.getByTestId("transcript-row-removed").textContent).toContain("1 line removed");
     expect(screen.queryByText("We ship on Friday")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Restore/ }));
-    expect(e.onRestore).toHaveBeenCalledTimes(1);
+    // bringing a removed line back is not "restore the original": its edits stay
+    expect(e.onUnhide).toHaveBeenCalledTimes(1);
+    expect(e.onRestore).not.toHaveBeenCalled();
   });
 
   it("says how many lines were removed when a row held several", () => {

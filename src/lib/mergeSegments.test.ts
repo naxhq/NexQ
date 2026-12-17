@@ -52,3 +52,26 @@ describe("mergeConsecutiveSegments", () => {
     });
   });
 });
+
+describe("lines given to another person", () => {
+  it("merge with that person's lines, not with the person they were saved under", () => {
+    const merged = mergeConsecutiveSegments([
+      seg("a", 0, { speaker_tag: "S1" }),
+      seg("b", 1_000, { speaker_tag: "S1", edited_speaker_key: "them:S2" }),
+      seg("c", 2_000, { speaker_tag: "S2" }),
+    ]);
+    expect(merged.map((m) => m.originalIds)).toEqual([["a"], ["b", "c"]]);
+    expect(merged[1].moved).toBe(true);
+    expect(merged[0].moved).toBe(false);
+    // a line moved is not an edit of its text
+    expect(merged[1].edited).toBe(false);
+  });
+
+  it("read as they were saved while the original is shown", () => {
+    const merged = mergeConsecutiveSegments(
+      [seg("a", 0, { speaker_tag: "S1" }), seg("b", 1_000, { speaker_tag: "S1", edited_speaker_key: "them:S2" })],
+      { original: true },
+    );
+    expect(merged.map((m) => m.originalIds)).toEqual([["a", "b"]]);
+  });
+});

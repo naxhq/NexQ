@@ -7,7 +7,7 @@ import { SpeakerTimeline } from "./SpeakerTimeline";
 import i18n, { useT, formatNumber, formatDate } from "../../i18n";
 import { Button, IconButton, Tooltip } from "../../ui";
 import { FIXED_SPEAKER_NAMES, remoteSpeakerDisplayName, speakerDisplayName } from "../../lib/displayNames";
-import { defaultRemoteSpeakerName, effectiveSpeakerKey, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
+import { defaultRemoteSpeakerName, effectiveSpeakerKey, lineIdentity, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
 import {
   getMeetingPeople,
   renameSpeakerAs,
@@ -308,8 +308,10 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename, people, prompt, onC
 function syntheticSpeakersFromTranscript(meeting: Meeting): SpeakerIdentity[] {
   const counts: Record<string, { segments: number; words: number; talkMs: number; speaker: string; tag?: string }> = {};
   for (const seg of effectiveSegments(meeting.transcript)) {
+    // The person a line reads as: a line given to another person of the meeting counts for that person.
     const key = effectiveSpeakerKey(seg);
-    if (!counts[key]) counts[key] = { segments: 0, words: 0, talkMs: 0, speaker: seg.speaker, tag: remoteKeyOf(seg) ? seg.speaker_tag : undefined };
+    const identity = lineIdentity(seg);
+    if (!counts[key]) counts[key] = { segments: 0, words: 0, talkMs: 0, speaker: identity.speaker, tag: remoteKeyOf(seg) ? identity.speaker_tag : undefined };
     counts[key].segments++;
     const wordCount = effectiveText(seg).split(/\s+/).filter(Boolean).length;
     counts[key].words += wordCount;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  keyParts,
+  lineIdentity,
   assistSpeakerLabel,
   defaultRemoteSpeakerName,
   effectiveSpeakerKey,
@@ -54,5 +56,37 @@ describe("effectiveSpeakerKey", () => {
     expect(effectiveSpeakerKey({ speaker: "User" })).toBe("you");
     expect(effectiveSpeakerKey({ speaker: "Them" })).toBe("them");
     expect(effectiveSpeakerKey({ speaker: "Room" })).toBe("Room");
+  });
+});
+
+describe("a line given to another person of a saved meeting", () => {
+  const line = { speaker: "Them", speaker_id: "them", speaker_tag: "S1" };
+
+  it("reads a key like the backend does", () => {
+    expect(keyParts("them:S8")).toEqual({ speaker_id: "them", speaker_tag: "S8" });
+    expect(keyParts("speaker_1")).toEqual({ speaker_id: "speaker_1", speaker_tag: "S2" });
+    expect(keyParts("manual_ab")).toEqual({ speaker_id: "manual_ab", speaker_tag: "ab" });
+  });
+
+  it("reads as the person it was given to, and as it was saved when asked", () => {
+    const moved = { ...line, edited_speaker_key: "them:S8" };
+    expect(lineIdentity(moved)).toEqual({ speaker: "Them", speaker_id: "them", speaker_tag: "S8" });
+    expect(lineIdentity(moved, true)).toEqual({ speaker: "Them", speaker_id: "them", speaker_tag: "S1" });
+    expect(remoteKeyOf(moved)).toBe("them:S8");
+    expect(remoteKeyOf(moved, true)).toBe("them:S1");
+    expect(effectiveSpeakerKey(moved)).toBe("them:S8");
+    expect(effectiveSpeakerKey({ speaker: "Them" , edited_speaker_key: "them:S8" })).toBe("them:S8");
+    expect(effectiveSpeakerKey({ speaker: "Them", speaker_id: "them", edited_speaker_key: "speaker_1" })).toBe("speaker_1");
+  });
+
+  it("a side set by hand drops the person, and a key wins over it", () => {
+    expect(lineIdentity({ ...line, edited_speaker: "Them" })).toEqual({ speaker: "Them" });
+    expect(lineIdentity({ ...line, edited_speaker: "Them", edited_speaker_key: "them:S2" })).toEqual({ speaker: "Them", speaker_id: "them", speaker_tag: "S2" });
+  });
+
+  it("labels the AI context by the person it was given to", () => {
+    const nameOf = (key: string) => (key === "them:S8" ? "Erin" : undefined);
+    expect(assistSpeakerLabel({ ...line, edited_speaker_key: "them:S8" }, nameOf)).toBe("Erin");
+    expect(assistSpeakerLabel({ ...line, edited_speaker_key: "them:S9" }, nameOf)).toBe("Speaker 9");
   });
 });

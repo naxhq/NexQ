@@ -47,6 +47,7 @@ pub fn migrate(conn: &mut Connection) {
     migrate_search(&tx).unwrap();
     // the version and edit columns the transcript readers use
     crate::db::transcript_versions::migrate(&tx).unwrap();
+    crate::db::transcript_versions::migrate_speaker_key(&tx).unwrap();
     tx.commit().unwrap();
 }
 
