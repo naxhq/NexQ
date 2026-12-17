@@ -14,7 +14,7 @@ function currentText(text: string): string {
 /**
  * The summary prompt of a meeting's scenario: a custom scenario by id, else a built-in one with the person's
  * edits on top. Nothing (so the standard summary) for a missing, unknown or deleted scenario and for a blank
- * prompt. Saved settings are read, never rewritten.
+ * prompt, and for the unedited built-in Team Meeting text (the standard summary). Saved settings are read, never rewritten.
  */
 export function scenarioSummaryPrompt(
   scenarioId: string | null | undefined,
@@ -34,5 +34,9 @@ export function scenarioSummaryPrompt(
   }
   if (typeof text !== "string") return undefined;
   const trimmed = text.trim();
-  return trimmed ? currentText(trimmed) : undefined;
+  if (!trimmed) return undefined;
+  const resolved = currentText(trimmed);
+  // The built-in Team Meeting text is the standard summary: the standard prompt itself is sent, as it was before scenarios.
+  if (resolved === getScenarioById("team_meeting")?.summary_prompt.trim()) return undefined;
+  return resolved;
 }

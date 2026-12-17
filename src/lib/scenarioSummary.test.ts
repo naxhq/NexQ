@@ -45,8 +45,9 @@ describe("the summary prompt of a meeting's scenario", () => {
 
   it("swaps an old built-in text kept word for word by a clone (or an unchanged edit) for the current one", () => {
     for (const [id, old] of Object.entries(LEGACY_BUILT_IN_SUMMARY_PROMPTS)) {
-      const current = getScenarioById(id)!.summary_prompt.trim();
-      expect(old.trim()).not.toBe(current);
+      // Team Meeting's current text is the standard summary: nothing is sent for it
+      const current = id === "team_meeting" ? undefined : getScenarioById(id)!.summary_prompt.trim();
+      expect(old.trim()).not.toBe(getScenarioById(id)!.summary_prompt.trim());
       expect(scenarioSummaryPrompt("custom_7", [custom("custom_7", old)], {})).toBe(current);
       // with the edges the settings box may add
       expect(scenarioSummaryPrompt("custom_7", [custom("custom_7", `\n${old}\n `)], {})).toBe(current);
@@ -55,6 +56,28 @@ describe("the summary prompt of a meeting's scenario", () => {
     // a text that only starts like an old one is the person's own
     const own = `${LEGACY_BUILT_IN_SUMMARY_PROMPTS.team_meeting}\n\n## Risks\nList the risks.`;
     expect(scenarioSummaryPrompt("custom_7", [custom("custom_7", own)], {})).toBe(own);
+  });
+});
+
+describe("an unedited Team Meeting", () => {
+  const team = () => getScenarioById("team_meeting")!.summary_prompt;
+
+  it("sends nothing, so the summary is the standard prompt exactly as before scenarios", () => {
+    expect(scenarioSummaryPrompt("team_meeting", [], {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { system_prompt: "Mine" } })).toBeUndefined();
+    expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { summary_prompt: `\n${team()} \n` } })).toBeUndefined();
+  });
+
+  it("sends nothing when an old Team Meeting text (saved by an edit or a clone) maps to the current one", () => {
+    const old = LEGACY_BUILT_IN_SUMMARY_PROMPTS.team_meeting;
+    expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { summary_prompt: old } })).toBeUndefined();
+    expect(scenarioSummaryPrompt("custom_3", [custom("custom_3", old)], {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("custom_3", [custom("custom_3", team())], {})).toBeUndefined();
+  });
+
+  it("still sends its own text once it is edited", () => {
+    expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { summary_prompt: `${team()}\n- risks` } })).toBe(`${team().trim()}\n- risks`);
+    expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { summary_prompt: "Board memo" } })).toBe("Board memo");
   });
 });
 
