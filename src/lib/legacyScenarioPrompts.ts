@@ -66,3 +66,9 @@ Concepts where the student struggled or gave incomplete answers.
 ## Overall Assessment
 Brief honest evaluation of the session.`,
 };
+
+/**
+ * The summary text a new custom scenario was given until the summary used it. Nobody wrote it, and it had no effect,
+ * so it counts as no text of one's own (the standard summary), not as a two-part layout. Do not edit this string.
+ */
+export const LEGACY_CUSTOM_SUMMARY_STARTER = "Summarize this meeting with key points and action items.";

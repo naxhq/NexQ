@@ -1,7 +1,7 @@
 // Which summary prompt a finished meeting's summary is written with: the one of the meeting's own scenario.
 import type { ScenarioTemplate } from "./types";
 import { getScenarioById } from "./scenarios";
-import { LEGACY_BUILT_IN_SUMMARY_PROMPTS } from "./legacyScenarioPrompts";
+import { LEGACY_BUILT_IN_SUMMARY_PROMPTS, LEGACY_CUSTOM_SUMMARY_STARTER } from "./legacyScenarioPrompts";
 
 /** An old built-in text, word for word (a clone made before the summary used it), becomes the current text of its scenario. */
 function currentText(text: string): string {
@@ -34,7 +34,8 @@ export function scenarioSummaryPrompt(
   }
   if (typeof text !== "string") return undefined;
   const trimmed = text.trim();
-  if (!trimmed) return undefined;
+  // The starter of old new custom scenarios was nobody's own text: the standard summary.
+  if (!trimmed || trimmed === LEGACY_CUSTOM_SUMMARY_STARTER) return undefined;
   const resolved = currentText(trimmed);
   // The built-in Team Meeting text is the standard summary: the standard prompt itself is sent, as it was before scenarios.
   if (resolved === getScenarioById("team_meeting")?.summary_prompt.trim()) return undefined;

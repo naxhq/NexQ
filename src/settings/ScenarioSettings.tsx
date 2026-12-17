@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { SCENARIO_PROMPT_FIELDS, isScenarioModified, useScenarioStore, type ScenarioPromptField } from "../stores/scenarioStore";
-import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
+import { BUILT_IN_SCENARIOS, getScenarioById } from "../lib/scenarios";
 import type { AIScenario, ScenarioTemplate } from "../lib/types";
 import { ChevronDown, ChevronRight, RotateCcw, Plus, Copy, Trash2, Edit2, Check, X } from "lucide-react";
 import { useT } from "../i18n";
@@ -238,7 +238,7 @@ export function ScenarioSettings() {
         name,
         description: t("scenarios.custom.description"),
         system_prompt: "You are an AI meeting assistant.",
-        summary_prompt: "Summarize this meeting with key points and action items.",
+        summary_prompt: getScenarioById("team_meeting")?.summary_prompt ?? "",
         is_custom: true,
       };
       createCustomScenario(newScenario);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scenarioSummaryPrompt } from "./scenarioSummary";
 import { BUILT_IN_SCENARIOS, getScenarioById } from "./scenarios";
-import { LEGACY_BUILT_IN_SUMMARY_PROMPTS } from "./legacyScenarioPrompts";
+import { LEGACY_BUILT_IN_SUMMARY_PROMPTS, LEGACY_CUSTOM_SUMMARY_STARTER } from "./legacyScenarioPrompts";
 import type { ScenarioTemplate } from "./types";
 import promptTemplates from "../../src-tauri/src/intelligence/prompt_templates.rs?raw";
 
@@ -78,6 +78,20 @@ describe("an unedited Team Meeting", () => {
   it("still sends its own text once it is edited", () => {
     expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { summary_prompt: `${team()}\n- risks` } })).toBe(`${team().trim()}\n- risks`);
     expect(scenarioSummaryPrompt("team_meeting", [], { team_meeting: { summary_prompt: "Board memo" } })).toBe("Board memo");
+  });
+});
+
+describe("the starter text old custom scenarios were created with", () => {
+  it("is no text of one's own: the standard summary (it never had an effect before)", () => {
+    expect(LEGACY_CUSTOM_SUMMARY_STARTER).toBe("Summarize this meeting with key points and action items.");
+    expect(scenarioSummaryPrompt("custom_4", [custom("custom_4", LEGACY_CUSTOM_SUMMARY_STARTER)], {})).toBeUndefined();
+    expect(scenarioSummaryPrompt("custom_4", [custom("custom_4", `\n  ${LEGACY_CUSTOM_SUMMARY_STARTER} \n`)], {})).toBeUndefined();
+  });
+
+  it("is the person's own once changed even a little", () => {
+    const own = `${LEGACY_CUSTOM_SUMMARY_STARTER} Mention risks.`;
+    expect(scenarioSummaryPrompt("custom_4", [custom("custom_4", own)], {})).toBe(own);
+    expect(scenarioSummaryPrompt("custom_4", [custom("custom_4", LEGACY_CUSTOM_SUMMARY_STARTER.toLowerCase())], {})).toBe(LEGACY_CUSTOM_SUMMARY_STARTER.toLowerCase());
   });
 });
 
