@@ -68,6 +68,25 @@ pub async fn live_speaker_named(speaker_id: String, name: String, state: State<'
     Ok(())
 }
 
+/// The user gave these transcript lines to someone during the meeting (`by_hand`), or took that back: the pass after
+/// the meeting leaves them alone.
+#[command]
+pub async fn set_lines_by_hand(ids: Vec<String>, by_hand: bool, state: State<'_, AppState>) -> Result<(), UserError> {
+    if let Ok(slot) = state.live_diarizer.lock() {
+        if let Some((_, diarizer)) = slot.as_ref() {
+            diarizer.set_lines_by_hand(ids, by_hand);
+        }
+    }
+    Ok(())
+}
+
+/// Every window has saved the meeting that ended: look at its speakers once more. Returns when that is done, with
+/// whether a saved line or speaker changed.
+#[command]
+pub async fn finish_meeting_speakers(meeting_id: String, app: tauri::AppHandle) -> Result<bool, UserError> {
+    Ok(crate::diarize::session::finish_meeting(&app, &meeting_id).await)
+}
+
 /// The user accepted "John?" on a live speaker. It is kept for the pass after the meeting, which links the person.
 #[command]
 pub async fn live_speaker_confirm(speaker_id: String, person_id: String, state: State<'_, AppState>) -> Result<(), UserError> {

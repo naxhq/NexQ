@@ -10,91 +10,130 @@
 //! of the audio, so it is left alone (the live labels stay). A speaker the user
 //! has already renamed is never merged away.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashSet};
 
 use rusqlite::{params, Connection};
 
-use super::cluster::{recluster, Observation, RefineConfig};
+use super::cluster::RefineConfig;
 use super::fusion::tag_for_cluster;
+use super::offline::label_utterances;
 use super::pipeline::LabelledUtterance;
 use crate::db::meetings::{default_remote_speaker_name, remote_speaker_id};
 use crate::stt::provider::diarized_speaker_id;
 
-/// A live speaker needs this much speech to be moved at all.
-const MIN_SPEAKER_SECONDS: f32 = 3.0;
-/// Share of a live speaker's speech that must land in one offline group.
-const MIN_HOME_SHARE: f32 = 0.6;
+/// Share of a live speaker's speech that must be one person's for the speaker to become that person.
+const MIN_HOME_SHARE: f32 = 0.5;
 
-/// `(from, into)` pairs of live cluster indices: `from` is the same person as
-/// `into` (the lower index).
-pub fn plan_merges(history: &[LabelledUtterance], config: RefineConfig) -> Vec<(usize, usize)> {
-    let labelled: Vec<&LabelledUtterance> = history.iter().filter(|u| u.embedding.is_some() && u.speaker.is_some()).collect();
-    if labelled.len() < 2 {
-        return Vec::new();
+/// What the second look found.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SecondLook {
+    /// `(from, into)` pairs of live cluster indices: `from` is the same person as `into`.
+    pub merges: Vec<(usize, usize)>,
+    /// Positions in the history of clips that only went to the nearest voice: not to be learned as that voice.
+    pub borrowed: Vec<usize>,
+}
+
+/// Decides who the people of the meeting are with the same rules as "Find speakers" ([`label_utterances`]), and sends
+/// every live speaker to the person most of its speech belongs to. The live speaker who said the most keeps its number.
+///
+/// Live, one odd clip is enough to start a speaker. The old pass clustered the same way again and so found those
+/// speakers again: on 26 recordings, clean and at call quality, it left all 183 false live speakers, and this leaves 11.
+pub fn second_look(history: &[LabelledUtterance], config: RefineConfig) -> SecondLook {
+    let at: Vec<usize> = (0..history.len()).filter(|&i| history[i].embedding.is_some() && history[i].speaker.is_some()).collect();
+    if at.len() < 2 {
+        return SecondLook::default();
     }
-    let observations: Vec<Observation> = labelled
-        .iter()
-        .map(|u| Observation { embedding: u.embedding.clone().unwrap_or_default(), seconds: u.seconds })
-        .collect();
-    let offline = recluster(&observations, config);
-    // Seconds of each live speaker inside each offline group.
-    let mut overlap: HashMap<usize, HashMap<usize, f32>> = HashMap::new();
-    for (u, group) in labelled.iter().zip(&offline) {
-        if let Some(live) = u.speaker {
-            *overlap.entry(live).or_default().entry(*group).or_insert(0.0) += u.seconds;
+    let clips: Vec<LabelledUtterance> = at.iter().map(|&i| history[i].clone()).collect();
+    let found = label_utterances(&clips, config);
+    // Seconds of each live speaker that belong to each person.
+    let mut speech: BTreeMap<usize, BTreeMap<usize, f32>> = BTreeMap::new();
+    for (clip, person) in clips.iter().zip(&found.labels) {
+        if let (Some(live), Some(person)) = (clip.speaker, person) {
+            *speech.entry(live).or_default().entry(*person).or_insert(0.0) += clip.seconds;
         }
     }
-    let mut home_of: HashMap<usize, Vec<usize>> = HashMap::new();
-    for (live, groups) in &overlap {
-        let total: f32 = groups.values().sum();
-        let Some((group, seconds)) = groups.iter().max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0))) else { continue };
-        if total >= MIN_SPEAKER_SECONDS && *seconds / total >= MIN_HOME_SHARE {
-            home_of.entry(*group).or_default().push(*live);
+    let mut members: BTreeMap<usize, Vec<(usize, f32)>> = BTreeMap::new();
+    for (live, people) in &speech {
+        let total: f32 = people.values().sum();
+        let Some((person, seconds)) = people.iter().max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0))) else { continue };
+        if *seconds >= total * MIN_HOME_SHARE {
+            members.entry(*person).or_default().push((*live, total));
         }
     }
     let mut merges = Vec::new();
-    for members in home_of.values_mut() {
-        members.sort_unstable();
-        if let Some((&target, rest)) = members.split_first() {
-            merges.extend(rest.iter().map(|&from| (from, target)));
-        }
+    for live in members.values() {
+        let Some((target, _)) = live.iter().max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0))) else { continue };
+        merges.extend(live.iter().filter(|(from, _)| from != target).map(|(from, _)| (*from, *target)));
     }
     merges.sort_unstable();
-    merges
+    let borrowed = at.iter().zip(&found.own).filter(|(_, own)| own.is_none()).map(|(i, _)| *i).collect();
+    SecondLook { merges, borrowed }
 }
 
-/// Applies merges to a saved meeting. Returns the merges that were made.
-pub fn apply_merges(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)]) -> Result<Vec<(usize, usize)>, String> {
+/// Whether the user gave live speaker `cluster` a name.
+fn is_named(conn: &Connection, meeting_id: &str, cluster: usize) -> bool {
+    let tag = tag_for_cluster(cluster);
+    [Some(remote_speaker_id(&tag)), diarized_speaker_id(&tag)].into_iter().flatten().any(|key| {
+        conn.query_row("SELECT display_name FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, key], |row| row.get::<_, String>(0))
+            .is_ok_and(|name| name != default_remote_speaker_name(&tag))
+    })
+}
+
+/// The same merges, with a named speaker as the one that stays, also when an unnamed double said more.
+fn into_named(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for &(from, into) in merges {
+        groups.entry(into).or_default().push(from);
+    }
+    let mut out = Vec::new();
+    for (into, mut members) in groups {
+        let mut target = into;
+        if !is_named(conn, meeting_id, into) {
+            if let Some(at) = members.iter().position(|from| is_named(conn, meeting_id, *from)) {
+                target = std::mem::replace(&mut members[at], into);
+            }
+        }
+        out.extend(members.into_iter().map(|from| (from, target)));
+    }
+    out.sort_unstable();
+    out
+}
+
+/// Applies merges to a saved meeting, except to the lines the user gave to someone (`by_hand`, ids). Returns the merges that were made.
+pub fn apply_merges(conn: &Connection, meeting_id: &str, merges: &[(usize, usize)], by_hand: &HashSet<String>) -> Result<Vec<(usize, usize)>, String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     let mut done = Vec::new();
-    for &(from, into) in merges {
+    for (from, into) in into_named(&tx, meeting_id, merges) {
         let (old_tag, new_tag) = (tag_for_cluster(from), tag_for_cluster(into));
         let keys: Vec<String> = [Some(remote_speaker_id(&old_tag)), diarized_speaker_id(&old_tag)].into_iter().flatten().collect();
         // A person the user named stays: only "Speaker N" is merged away.
-        let renamed = keys.iter().any(|key| {
-            tx.query_row(
-                "SELECT display_name FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2",
-                params![meeting_id, key],
-                |row| row.get::<_, String>(0),
-            )
-            .map(|name| name != default_remote_speaker_name(&old_tag))
-            .unwrap_or(false)
-        });
-        if renamed {
+        if is_named(&tx, meeting_id, from) {
             continue;
         }
         let new_in_person_id = diarized_speaker_id(&new_tag);
         let old_in_person_id = diarized_speaker_id(&old_tag);
-        let moved = tx
-            .execute(
-                "UPDATE transcript_segments
-                 SET speaker_tag = ?3,
-                     speaker_id = CASE WHEN speaker_id = ?4 THEN ?5 ELSE speaker_id END
-                 WHERE meeting_id = ?1 AND speaker_tag = ?2 AND speaker <> 'User'",
-                params![meeting_id, old_tag, new_tag, old_in_person_id, new_in_person_id],
-            )
+        let mut lines = tx
+            .prepare("SELECT id FROM transcript_segments WHERE meeting_id = ?1 AND speaker_tag = ?2 AND speaker <> 'User'")
             .map_err(|e| e.to_string())?;
-        for key in &keys {
+        let ids: Vec<String> = lines
+            .query_map(params![meeting_id, old_tag], |row| row.get(0))
+            .and_then(|rows| rows.collect())
+            .map_err(|e| e.to_string())?;
+        // A line the user gave to this speaker stays theirs, and so does the speaker then.
+        let (stay, go): (Vec<&String>, Vec<&String>) = ids.iter().partition(|id| by_hand.contains(*id));
+        let mut moved = 0;
+        for id in go {
+            moved += tx
+                .execute(
+                    "UPDATE transcript_segments
+                     SET speaker_tag = ?3,
+                         speaker_id = CASE WHEN speaker_id = ?4 THEN ?5 ELSE speaker_id END
+                     WHERE meeting_id = ?1 AND id = ?2",
+                    params![meeting_id, id, new_tag, old_in_person_id, new_in_person_id],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+        for key in keys.iter().filter(|_| stay.is_empty()) {
             tx.execute("DELETE FROM meeting_speakers WHERE meeting_id = ?1 AND speaker_id = ?2", params![meeting_id, key])
                 .map_err(|e| e.to_string())?;
         }
@@ -124,35 +163,46 @@ mod tests {
     }
 
     #[test]
-    fn two_live_speakers_that_sound_alike_are_merged_into_the_lower_one() {
+    fn two_live_speakers_that_sound_alike_are_merged() {
         // Live split one person (0 and 2) and kept another (1).
         let history = vec![
             utt(0, 0.0, 3.0, 0),
             utt(1, 90.0, 3.0, 4_000),
             utt(2, 12.0, 3.0, 8_000),
-            utt(0, 4.0, 2.0, 12_000),
+            utt(0, 4.0, 3.0, 12_000),
             utt(2, 8.0, 2.5, 15_000),
             utt(1, 88.0, 2.0, 18_000),
         ];
-        assert_eq!(plan_merges(&history, RefineConfig::default()), vec![(2, 0)]);
+        assert_eq!(second_look(&history, RefineConfig::default()).merges, vec![(2, 0)]);
     }
 
     #[test]
     fn distinct_speakers_are_left_alone() {
         let history = vec![utt(0, 0.0, 3.0, 0), utt(1, 90.0, 3.0, 4_000), utt(0, 3.0, 3.0, 8_000), utt(1, 91.0, 3.0, 12_000)];
-        assert!(plan_merges(&history, RefineConfig::default()).is_empty());
+        assert!(second_look(&history, RefineConfig::default()).merges.is_empty());
     }
 
     #[test]
-    fn a_speaker_with_little_speech_is_not_moved() {
-        let history = vec![utt(0, 0.0, 4.0, 0), utt(1, 5.0, 1.0, 5_000), utt(0, 2.0, 4.0, 7_000)];
-        assert!(plan_merges(&history, RefineConfig::default()).is_empty(), "speaker 1 has 1 s");
+    fn a_live_speaker_made_of_one_odd_clip_joins_the_voice_it_is_closest_to() {
+        // The live clusterer gave one clip of 3 s, far from everyone, a speaker of its own (2).
+        let mut history: Vec<LabelledUtterance> = (0..20).map(|i| utt(i % 2, 90.0 * (i % 2) as f32 + (i % 5) as f32, 3.0, i as u64 * 4_000)).collect();
+        history.push(LabelledUtterance { embedding: Some(vec![0.3, 0.1, 0.95]), ..utt(2, 0.0, 3.0, 90_000) });
+        let look = second_look(&history, RefineConfig::default());
+        assert_eq!(look.merges, vec![(2, 0)]);
+        assert_eq!(look.borrowed, vec![20], "its clip is not learned as that person's voice");
+    }
+
+    #[test]
+    fn the_speaker_who_said_the_most_keeps_its_number() {
+        let mut history: Vec<LabelledUtterance> = (0..8).map(|i| utt(1, i as f32, 3.0, 10_000 + i * 4_000)).collect();
+        history.insert(0, utt(0, 10.0, 1.5, 0));
+        assert_eq!(second_look(&history, RefineConfig::default()).merges, vec![(0, 1)]);
     }
 
     #[test]
     fn nothing_or_one_utterance_plans_nothing() {
-        assert!(plan_merges(&[], RefineConfig::default()).is_empty());
-        assert!(plan_merges(&[utt(0, 0.0, 3.0, 0)], RefineConfig::default()).is_empty());
+        assert!(second_look(&[], RefineConfig::default()).merges.is_empty());
+        assert!(second_look(&[utt(0, 0.0, 3.0, 0)], RefineConfig::default()).merges.is_empty());
     }
 
     fn db() -> Connection {
@@ -182,7 +232,7 @@ mod tests {
         line(&conn, "b", "Them", "them", Some("S3"));
         line(&conn, "c", "User", "you", None);
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them:S3', 'Speaker 3', 'remote_tag')", []).unwrap();
-        let done = apply_merges(&conn, "m", &[(2, 0)]).unwrap();
+        let done = apply_merges(&conn, "m", &[(2, 0)], &HashSet::new()).unwrap();
         assert_eq!(done, vec![(2, 0)]);
         assert_eq!(tag_of(&conn, "b").as_deref(), Some("S1"));
         assert_eq!(tag_of(&conn, "a").as_deref(), Some("S1"));
@@ -192,13 +242,39 @@ mod tests {
     }
 
     #[test]
-    fn a_renamed_speaker_is_never_merged_away() {
+    fn two_named_speakers_are_never_merged() {
+        let conn = db();
+        line(&conn, "a", "Them", "them", Some("S1"));
+        line(&conn, "b", "Them", "them", Some("S2"));
+        for (id, key, name) in [("x", "them:S1", "Sam"), ("y", "them:S2", "Erin")] {
+            conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES (?1, 'm', ?2, ?3, 'remote_tag')", [id, key, name]).unwrap();
+        }
+        assert!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap().is_empty());
+        assert_eq!(tag_of(&conn, "b").as_deref(), Some("S2"));
+    }
+
+    #[test]
+    fn a_named_speaker_takes_in_an_unnamed_double_that_said_more() {
         let conn = db();
         line(&conn, "a", "Them", "them", Some("S1"));
         line(&conn, "b", "Them", "them", Some("S2"));
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them:S2', 'Erin', 'remote_tag')", []).unwrap();
-        assert!(apply_merges(&conn, "m", &[(1, 0)]).unwrap().is_empty());
+        assert_eq!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap(), vec![(0, 1)]);
+        assert_eq!(tag_of(&conn, "a").as_deref(), Some("S2"));
+    }
+
+    #[test]
+    fn a_line_the_user_gave_to_a_speaker_is_not_merged_away() {
+        let conn = db();
+        line(&conn, "a", "Them", "them", Some("S1"));
+        line(&conn, "b", "Them", "them", Some("S2"));
+        line(&conn, "c", "Them", "them", Some("S2"));
+        conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them:S2', 'Speaker 2', 'remote_tag')", []).unwrap();
+        apply_merges(&conn, "m", &[(1, 0)], &HashSet::from(["b".to_string()])).unwrap();
         assert_eq!(tag_of(&conn, "b").as_deref(), Some("S2"));
+        assert_eq!(tag_of(&conn, "c").as_deref(), Some("S1"));
+        let rows: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_speakers WHERE speaker_id = 'them:S2'", [], |r| r.get(0)).unwrap();
+        assert_eq!(rows, 1, "they still have a line");
     }
 
     #[test]
@@ -206,7 +282,7 @@ mod tests {
         let conn = db();
         line(&conn, "a", "Them", "speaker_0", Some("S1"));
         line(&conn, "b", "Them", "speaker_1", Some("S2"));
-        apply_merges(&conn, "m", &[(1, 0)]).unwrap();
+        apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap();
         let id: String = conn.query_row("SELECT speaker_id FROM transcript_segments WHERE id = 'b'", [], |r| r.get(0)).unwrap();
         assert_eq!((id.as_str(), tag_of(&conn, "b").as_deref()), ("speaker_0", Some("S1")));
     }
@@ -217,7 +293,7 @@ mod tests {
         line(&conn, "a", "Them", "them", None);
         line(&conn, "b", "Them", "them", None);
         conn.execute("INSERT INTO meeting_speakers (id, meeting_id, speaker_id, display_name, source) VALUES ('x', 'm', 'them', 'Them', 'fixed')", []).unwrap();
-        assert!(apply_merges(&conn, "m", &[(1, 0)]).unwrap().is_empty());
+        assert!(apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap().is_empty());
         assert_eq!((tag_of(&conn, "a"), tag_of(&conn, "b")), (None, None));
         let rows: i64 = conn.query_row("SELECT COUNT(*) FROM meeting_speakers", [], |r| r.get(0)).unwrap();
         assert_eq!(rows, 1);
@@ -234,7 +310,7 @@ mod tests {
             [],
         )
         .unwrap();
-        apply_merges(&conn, "m", &[(1, 0)]).unwrap();
+        apply_merges(&conn, "m", &[(1, 0)], &HashSet::new()).unwrap();
         let other: String = conn.query_row("SELECT speaker_tag FROM transcript_segments WHERE id = 'z'", [], |r| r.get(0)).unwrap();
         assert_eq!(other, "S2");
     }

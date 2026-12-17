@@ -1548,11 +1548,17 @@ pub async fn start_capture_per_party(
 
     // "Tell speakers apart on this PC": a worker beside the meeting that names
     // who is talking on the remote side (or the room, in person).
-    let local_diarizer = if them_stt_provider.is_some() { crate::diarize::session::start_for_meeting(&app, skip_you_stt) } else { None };
+    let local_diarizer = if them_stt_provider.is_some() {
+        let dg = get_deepgram_config(&app.state::<AppState>());
+        let engine_names = them.stt_provider == "deepgram" && dg.diarize && !crate::stt::deepgram_flux::is_flux_model(&dg.model);
+        crate::diarize::session::start_for_meeting(&app, skip_you_stt, engine_names)
+    } else {
+        None
+    };
     // The microphone of an online meeting teaches speaker memory the user's own voice (collects voiceprints only).
     let you_diarizer = if !skip_you_stt && you_stt_provider.is_some() { crate::diarize::session::start_you_for_meeting(&app) } else { None };
     let them_engine_is_local = crate::jobs::store::is_local_live_engine(Some(them.stt_provider.as_str()));
-    // A worker that only collects voiceprints for speaker memory (Deepgram names the lines) gets no
+    // A worker that only collects voiceprints (Deepgram names the lines) gets no
     // labeler: it still hears the audio below, but never touches a line.
     let line_labeler = local_diarizer.clone().filter(|d| !d.is_embed_only()).map(|d| {
         Arc::new(crate::diarize::live::LineLabeler::new(d, skip_you_stt).for_local_engine(them_engine_is_local))

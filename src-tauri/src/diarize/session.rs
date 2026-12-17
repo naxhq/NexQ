@@ -2,7 +2,7 @@
 //! and the pass after the meeting.
 
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,6 +13,7 @@ use super::live::{LiveDiarizer, NamesHook};
 use super::live_names::{LiveEvent, LiveNames, LiveOutcome};
 use super::memory;
 use super::post;
+use super::voice_check;
 use crate::state::AppState;
 use crate::stt::local_engines::model_registry::{SPEAKER_ENGINE, SPEAKER_MODEL_ID};
 
@@ -21,6 +22,9 @@ pub type MeetingDiarizer = (String, Arc<LiveDiarizer>);
 
 /// How long the pass after the meeting waits for the worker to label the last utterance.
 const FINISH_WAIT: Duration = Duration::from_secs(15);
+
+/// How long the pass after the meeting waits for the windows to have saved it (they report within about 10 s).
+const SAVE_WAIT: Duration = Duration::from_secs(30);
 
 /// Where the speaker model is, once downloaded.
 pub fn model_path(state: &AppState) -> Option<PathBuf> {
@@ -34,17 +38,18 @@ pub fn model_path(state: &AppState) -> Option<PathBuf> {
 pub enum Mode {
     /// Names the lines of the remote side (and, with speaker memory on, also collects voiceprints).
     Labelling,
-    /// Deepgram names the lines; the worker only collects voiceprints for speaker memory.
+    /// Deepgram names the lines; the worker only collects voiceprints, to check those names after the meeting
+    /// and for speaker memory.
     EmbedOnly,
 }
 
-/// The mode the two settings give a meeting, or none when the worker is not needed.
-/// With speaker memory off this is the old rule: a worker exactly when speakers are told apart on this PC.
-pub fn mode_for(labelling: bool, speaker_memory: bool) -> Option<Mode> {
-    match (labelling, speaker_memory) {
-        (true, _) => Some(Mode::Labelling),
-        (false, true) => Some(Mode::EmbedOnly),
-        (false, false) => None,
+/// The mode a meeting gets, or none when the worker is not needed: `labelling` when speakers are told apart on this
+/// PC, `engine_names` when the side's engine (Deepgram) does it.
+pub fn mode_for(labelling: bool, speaker_memory: bool, engine_names: bool) -> Option<Mode> {
+    if labelling {
+        Some(Mode::Labelling)
+    } else {
+        (speaker_memory || engine_names).then_some(Mode::EmbedOnly)
     }
 }
 
@@ -75,9 +80,10 @@ fn names_hook(app: &AppHandle, meeting_id: &str, in_person: bool, by_tags: bool)
 
 /// Starts the worker for a meeting that is beginning, when the setting is on
 /// and the model is there. The choice holds for the whole meeting. `in_person`: the audio is the room's.
-pub fn start_for_meeting(app: &AppHandle, in_person: bool) -> Option<Arc<LiveDiarizer>> {
+/// `engine_names`: the side's engine tells speakers apart itself.
+pub fn start_for_meeting(app: &AppHandle, in_person: bool, engine_names: bool) -> Option<Arc<LiveDiarizer>> {
     let state = app.state::<AppState>();
-    let mode = mode_for(state.local_diarization.load(Ordering::Relaxed), state.speaker_memory.load(Ordering::Relaxed))?;
+    let mode = mode_for(state.local_diarization.load(Ordering::Relaxed), state.speaker_memory.load(Ordering::Relaxed), engine_names)?;
     let Some(model) = model_path(&state) else {
         if mode == Mode::Labelling {
             crate::stt::emit_stt_debug(app, "warn", "diarize", "Tell speakers apart on this PC is on, but its speaker model is not downloaded: speakers are not told apart.");
@@ -86,16 +92,25 @@ pub fn start_for_meeting(app: &AppHandle, in_person: bool) -> Option<Arc<LiveDia
     };
     // The meeting's own worker keeps running across a hot-swap of the capture.
     let meeting_id = state.live_meeting.lock().ok().and_then(|m| m.as_ref().map(|m| m.id.clone())).unwrap_or_default();
+    // Unless the engine changed from or to one that names speakers itself: that takes another kind of worker.
+    let embed_only = mode == Mode::EmbedOnly;
+    let mut by_hand = std::collections::HashSet::new();
+    let mut after_switch = false;
     if let Ok(mut slot) = state.live_diarizer.lock() {
         match slot.as_ref() {
-            Some((id, running)) if *id == meeting_id && running.is_alive() => return Some(running.clone()),
-            Some((_, stale)) => stale.finish(),
+            Some((id, running)) if *id == meeting_id && running.is_alive() && running.is_embed_only() == embed_only => return Some(running.clone()),
+            Some((id, stale)) => {
+                if *id == meeting_id {
+                    by_hand = stale.lines_by_hand();
+                    after_switch = stale.is_after_switch() || stale.is_embed_only() != embed_only;
+                }
+                stale.finish();
+            }
             None => {}
         }
         *slot = None;
     }
     let announce = app.clone();
-    let embed_only = mode == Mode::EmbedOnly;
     // With "Recognize people I've named" on, people are also named while the meeting runs.
     let names = state.speaker_memory.load(Ordering::Relaxed).then(|| names_hook(app, &meeting_id, in_person, embed_only));
     let diarizer = Arc::new(
@@ -114,8 +129,10 @@ pub fn start_for_meeting(app: &AppHandle, in_person: bool) -> Option<Arc<LiveDia
             }),
             names,
         )
-        .embed_only(embed_only),
+        .embed_only(embed_only)
+        .after_switch(after_switch),
     );
+    diarizer.set_lines_by_hand(by_hand, true);
     if let Ok(mut slot) = state.live_diarizer.lock() {
         *slot = Some((meeting_id, diarizer.clone()));
     }
@@ -154,22 +171,38 @@ async fn wait_finished(diarizer: &LiveDiarizer, deadline: std::time::Instant) {
     }
 }
 
-/// After the meeting: gives the worker a moment to finish, clusters the
-/// meeting's voiceprints once more, and merges live speakers that were one
-/// person. Runs in the background; never while another meeting is live.
-/// With speaker memory on it also stores the voiceprints, names the speakers, and learns the user's own
-/// voice from the microphone of an online meeting.
-pub fn after_meeting(app: &AppHandle, meeting_id: &str) {
+/// The workers of a meeting that ended, until its windows have saved its lines and speakers.
+pub struct EndedMeeting {
+    meeting_id: String,
+    them: Option<Arc<LiveDiarizer>>,
+    you: Option<Arc<LiveDiarizer>>,
+    _unsaved: Unsaved,
+}
+
+/// Counts as a recording still being saved while it lives, so an update waits for the pass instead of cutting it off.
+struct Unsaved(Arc<AtomicUsize>);
+
+impl Unsaved {
+    fn new(jobs: Arc<AtomicUsize>) -> Self {
+        jobs.fetch_add(1, Ordering::SeqCst);
+        Self(jobs)
+    }
+}
+
+impl Drop for Unsaved {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// The meeting ended: its workers label their last utterance and stop. What they heard is looked at by
+/// [`finish_meeting`], which the launcher asks for once every window has saved its lines and speaker names (a save
+/// that came after it would undo its work). Without that call it runs by itself after [`SAVE_WAIT`].
+pub fn meeting_ended(app: &AppHandle, meeting_id: &str) {
     let state = app.state::<AppState>();
-    let taken = match state.live_diarizer.lock() {
-        Ok(mut slot) => slot.take(),
-        Err(_) => None,
-    };
-    let you_taken = match state.live_you_diarizer.lock() {
-        Ok(mut slot) => slot.take(),
-        Err(_) => None,
-    };
-    // The workers label their last utterance and stop. A leftover of another meeting is finished and forgotten.
+    let taken = state.live_diarizer.lock().ok().and_then(|mut slot| slot.take());
+    let you_taken = state.live_you_diarizer.lock().ok().and_then(|mut slot| slot.take());
+    // A leftover of another meeting is finished and forgotten.
     for (_, worker) in taken.iter().chain(you_taken.iter()) {
         worker.finish();
     }
@@ -178,42 +211,61 @@ pub fn after_meeting(app: &AppHandle, meeting_id: &str) {
     if them.is_none() && you.is_none() {
         return;
     }
-    let app = app.clone();
-    let meeting_id = meeting_id.to_string();
-    let embed_only = them.as_ref().is_some_and(|d| d.is_embed_only());
+    if let Ok(mut slot) = state.ended_meeting.lock() {
+        *slot = Some(EndedMeeting { meeting_id: meeting_id.to_string(), them, you, _unsaved: Unsaved::new(state.recording_jobs.clone()) });
+    }
+    let (app, meeting_id) = (app.clone(), meeting_id.to_string());
     tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(SAVE_WAIT).await;
+        finish_meeting(&app, &meeting_id).await;
+    });
+}
+
+/// The pass after the meeting, once: clusters the meeting's voiceprints once more, and merges live speakers that were
+/// one person or, where Deepgram named the lines, checks each line by voice. Never while another meeting is live.
+/// With speaker memory on it also stores the voiceprints, names the speakers, and learns the user's own
+/// voice from the microphone of an online meeting. True when a saved line or speaker changed.
+pub async fn finish_meeting(app: &AppHandle, meeting_id: &str) -> bool {
+    let ended = app.state::<AppState>().ended_meeting.lock().ok().and_then(|mut slot| slot.take_if(|e| e.meeting_id == meeting_id));
+    let Some(EndedMeeting { meeting_id, them, you, _unsaved }) = ended else { return false };
+    let embed_only = them.as_ref().is_some_and(|d| d.is_embed_only());
+    {
         let deadline = std::time::Instant::now() + FINISH_WAIT;
         for worker in them.iter().chain(you.iter()) {
             wait_finished(worker, deadline).await;
         }
         let history = them.as_ref().map(|d| d.take_history()).unwrap_or_default();
+        let by_hand = them.as_ref().map(|d| d.lines_by_hand()).unwrap_or_default();
+        // Numbers from before and after a change of engine are not the same people: nothing is merged or moved then.
+        let after_switch = them.as_ref().is_some_and(|d| d.is_after_switch());
         let live = them.as_ref().and_then(|d| d.names().map(|n| n.outcome())).unwrap_or_default();
         let you_history = you.as_ref().map(|d| d.take_history()).unwrap_or_default();
         let remote_speech = you.as_ref().map(|d| d.take_other_speech()).unwrap_or_default();
         let state = app.state::<AppState>();
         if (history.is_empty() && you_history.is_empty()) || state.meeting_active.load(Ordering::SeqCst) {
             // A new meeting has begun: its capture owns the CPU now.
-            return;
+            return false;
         }
         // Speaker memory is read now, at the end: turned off during the meeting, nothing is kept.
         let memory_on = state.speaker_memory.load(Ordering::Relaxed);
-        // A worker that only collected voiceprints never merges: the saved lines carry Deepgram's tags,
-        // and a merge would write local cluster numbers over them.
-        let (merges, history) = if embed_only || history.is_empty() {
-            (Vec::new(), history)
+        // Deepgram's lines are not merged by local cluster numbers: they are checked one by one, below.
+        let (look, mut history) = if embed_only || after_switch || history.is_empty() {
+            (post::SecondLook::default(), history)
         } else {
-            tokio::task::spawn_blocking(move || (post::plan_merges(&history, RefineConfig::default()), history)).await.unwrap_or_default()
+            tokio::task::spawn_blocking(move || (post::second_look(&history, RefineConfig::default()), history)).await.unwrap_or_default()
         };
-        if merges.is_empty() && !memory_on {
-            return;
+        let merges = look.merges;
+        let check_lines = embed_only && !after_switch && !history.is_empty();
+        if merges.is_empty() && !check_lines && !memory_on {
+            return false;
         }
         let mut changed = false;
         let mut done = Vec::new();
         if !merges.is_empty() {
-            let Some(db) = state.database.as_ref() else { return };
+            let Some(db) = state.database.as_ref() else { return false };
             let applied = match db.lock() {
-                Ok(db) => post::apply_merges(db.connection(), &meeting_id, &merges),
-                Err(_) => return,
+                Ok(db) => post::apply_merges(db.connection(), &meeting_id, &merges, &by_hand),
+                Err(_) => return false,
             };
             match applied {
                 Ok(merged) if !merged.is_empty() => {
@@ -223,6 +275,22 @@ pub fn after_meeting(app: &AppHandle, meeting_id: &str) {
                 }
                 Ok(_) => {}
                 Err(error) => log::warn!("Speaker detection: could not update the saved speakers: {error}"),
+            }
+        }
+        if check_lines {
+            // Before speaker memory: it learns each voice from the lines it is given.
+            let (job_app, job_meeting) = (app.clone(), meeting_id.clone());
+            let (moved, back) = tokio::task::spawn_blocking(move || (check_voices(&job_app, &job_meeting, &history, &by_hand), history)).await.unwrap_or_default();
+            history = back;
+            if moved > 0 {
+                log::info!("Speaker detection: after the meeting, {moved} line(s) of {meeting_id} went to the person whose voice it is");
+                changed = true;
+            }
+        }
+        // A clip that only went to the nearest voice is not that person's voice: speaker memory must not learn it.
+        for at in look.borrowed {
+            if done.iter().any(|(from, _)| history[at].speaker == Some(*from)) {
+                history[at].embedding = None;
             }
         }
         if memory_on && !history.is_empty() {
@@ -238,9 +306,43 @@ pub fn after_meeting(app: &AppHandle, meeting_id: &str) {
             }
         }
         if changed {
+            // The search index may have read the lines already: it compares their text, not their speakers.
+            if let Some(Ok(db)) = state.database.as_ref().map(|db| db.lock()) {
+                let _ = crate::workspace_search::store::reread_meeting(db.connection(), &meeting_id);
+            }
+            crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
             let _ = app.emit("meeting_speakers_updated", serde_json::json!({ "meeting_id": meeting_id }));
         }
-    });
+        changed
+    }
+}
+
+/// The check of Deepgram's lines against the voices (see [`voice_check`]). Returns how many lines moved.
+fn check_voices(app: &AppHandle, meeting_id: &str, history: &[super::pipeline::LabelledUtterance], by_hand: &std::collections::HashSet<String>) -> usize {
+    let state = app.state::<AppState>();
+    let Some(db) = state.database.as_ref() else { return 0 };
+    // Comparing the voices of a long meeting takes a while: the database is not held meanwhile.
+    let saved = match db.lock().map(|db| voice_check::load(db.connection(), meeting_id, by_hand)) {
+        Ok(Ok(saved)) => saved,
+        Ok(Err(error)) => {
+            log::warn!("Speaker detection: could not read the lines of {meeting_id}: {error}");
+            return 0;
+        }
+        Err(_) => return 0,
+    };
+    let moves = voice_check::plan(&saved.lines, history, &saved.named, RefineConfig::default());
+    if moves.is_empty() {
+        return 0;
+    }
+    let applied = db.lock().map(|db| voice_check::apply(db.connection(), meeting_id, &saved, &moves)).ok();
+    match applied {
+        Some(Ok(moved)) => moved,
+        Some(Err(error)) => {
+            log::warn!("Speaker detection: could not save the checked speakers of {meeting_id}: {error}");
+            0
+        }
+        None => 0,
+    }
 }
 
 /// Speaker memory's part of the pass after the meeting: stores the voiceprint of each speaker and
@@ -279,13 +381,19 @@ mod tests {
 
     #[test]
     fn with_speaker_memory_off_the_worker_runs_exactly_when_speakers_are_told_apart_on_this_pc() {
-        assert_eq!(mode_for(true, false), Some(Mode::Labelling));
-        assert_eq!(mode_for(false, false), None, "off and off: no worker, as before speaker memory");
+        assert_eq!(mode_for(true, false, false), Some(Mode::Labelling));
+        assert_eq!(mode_for(false, false, false), None, "nobody tells speakers apart: no worker");
     }
 
     #[test]
     fn speaker_memory_alone_collects_voiceprints_without_labelling() {
-        assert_eq!(mode_for(false, true), Some(Mode::EmbedOnly));
-        assert_eq!(mode_for(true, true), Some(Mode::Labelling), "local labelling also collects what memory needs");
+        assert_eq!(mode_for(false, true, false), Some(Mode::EmbedOnly));
+        assert_eq!(mode_for(true, true, false), Some(Mode::Labelling), "local labelling also collects what memory needs");
+    }
+
+    #[test]
+    fn lines_named_by_deepgram_get_a_worker_to_check_them_afterwards() {
+        assert_eq!(mode_for(false, false, true), Some(Mode::EmbedOnly));
+        assert_eq!(mode_for(true, false, true), Some(Mode::Labelling));
     }
 }

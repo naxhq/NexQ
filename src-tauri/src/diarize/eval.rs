@@ -369,7 +369,7 @@ pub(crate) mod real {
     pub(crate) fn merged_labels(utts:&[LabelledUtterance], live: &[Option<usize>], threshold: f32) -> Vec<Option<usize>> {
         let history: Vec<LabelledUtterance> =
             utts.iter().zip(live).map(|(u, l)| LabelledUtterance { speaker: *l, ..u.clone() }).collect();
-        let merges = crate::diarize::post::plan_merges(&history, RefineConfig { merge_threshold: threshold, ..RefineConfig::default() });
+        let merges = crate::diarize::post::second_look(&history, RefineConfig { merge_threshold: threshold, ..RefineConfig::default() }).merges;
         live.iter().map(|l| l.map(|l| merges.iter().find(|(from, _)| *from == l).map_or(l, |(_, into)| *into))).collect()
     }
 
@@ -618,7 +618,7 @@ pub(crate) mod real {
                     OLD_GAP_PLACEMENT.store(false, Ordering::Relaxed);
                     let live: Vec<Option<usize>> = utts.iter().map(|u| u.speaker).collect();
                     let live_der = score(&reference, &hypothesis(&utts, &live), seconds, 0.25, false);
-                    let merges = crate::diarize::post::plan_merges(&utts, RefineConfig::default());
+                    let merges = crate::diarize::post::second_look(&utts, RefineConfig::default()).merges;
                     let merged: Vec<Option<usize>> =
                         live.iter().map(|l| l.map(|l| merges.iter().find(|(from, _)| *from == l).map_or(l, |(_, into)| *into))).collect();
                     let merged_der = score(&reference, &hypothesis(&utts, &merged), seconds, 0.25, false);
