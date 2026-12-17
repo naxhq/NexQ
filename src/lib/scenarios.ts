@@ -40,7 +40,7 @@ export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
 - Track when new topics are introduced
 - Focus on educational content that would be useful for study notes`,
     summary_prompt: `Summarize this lecture as study notes. Write these four sections in this order, each under a short header worded in the transcript's language:
-- the key topics: the major topics covered, with timestamps
+- the key topics: the major topics covered, each with the time it began where the transcript lines show times
 - definitions: important terms and their definitions as explained by the lecturer
 - examples: key examples used to illustrate the concepts
 - questions and answers: the questions asked by audience members and the lecturer's responses`,
@@ -80,7 +80,7 @@ export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
 - Note any polls, demonstrations, or interactive elements mentioned
 - Extract actionable takeaways for attendees`,
     summary_prompt: `Summarize this webinar. Write these three sections in this order, each under a short header worded in the transcript's language:
-- the presentation outline: the key points in presentation order, with timestamps
+- the presentation outline: the key points in presentation order, each with its time where the transcript lines show times
 - the key takeaways: actionable insights for attendees
 - the Q&A session: the audience questions and the presenter's responses`,
     is_custom: false,

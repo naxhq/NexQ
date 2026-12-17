@@ -89,3 +89,20 @@ describe("Team Meeting, the default scenario", () => {
     for (const line of sections) expect(promptTemplates, line).toContain(line);
   });
 });
+
+describe("times in a summary", () => {
+  it("are asked for only where the transcript lines show them (the stateless route sends lines without times)", () => {
+    for (const id of ["lecture", "webinar"]) {
+      const text = getScenarioById(id)!.summary_prompt;
+      expect(text, id).toContain("where the transcript lines show times");
+      // no bare request for timestamps
+      expect(text, id).not.toMatch(/with timestamps/i);
+    }
+  });
+
+  it("are not asked for by a layout that did not ask (no other built-in mentions times)", () => {
+    for (const id of ["team_meeting", "interview", "oral_exam"]) {
+      expect(getScenarioById(id)!.summary_prompt, id).not.toMatch(/timestamp|times?\b/i);
+    }
+  });
+});

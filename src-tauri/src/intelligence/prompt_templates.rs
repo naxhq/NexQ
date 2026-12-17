@@ -112,6 +112,7 @@ IMPORTANT formatting rules:\n\
 - Start every header and column name with a capital letter.\n\
 - Use bullet points (- item) for lists.\n\
 - Base everything strictly on the transcript. Do not add speculation or interpretation.\n\
+- If the text above asks for times, give a time only where the transcript lines show it. Never estimate or invent one.\n\
 \n\
 IMPORTANT language rule, in this order:\n\
 1. If the text above asks for a certain language (for example \"answer in English\"), write everything in that language, whatever the transcript's language is.\n\
@@ -221,6 +222,19 @@ mod tests {
         let p = scenario_summary_prompt("MeetingSummary", Some(old)).unwrap();
         assert!(p.contains("## Attendees"));
         assert!(p.lines().last().unwrap().contains("Translate headers"));
+    }
+
+    /// The stateless route can send lines without times: a time is never made up, and the rule adds none to a layout
+    /// that did not ask. It sits before the language rule, which stays last.
+    #[test]
+    fn a_scenarios_summary_never_invents_a_time() {
+        let p = scenario_summary_prompt("MeetingSummary", Some("- the key topics")).unwrap();
+        let rule = "- If the text above asks for times, give a time only where the transcript lines show it. Never estimate or invent one.";
+        let at = p.find(rule).expect("the time rule");
+        assert!(at > p.find("- Base everything strictly on the transcript.").unwrap());
+        assert!(at < p.find("IMPORTANT language rule, in this order:").unwrap());
+        assert_eq!(p.matches(rule).count(), 1);
+        assert!(p.lines().last().unwrap().starts_with("2. Otherwise write everything"));
     }
 
     #[test]
