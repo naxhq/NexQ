@@ -32,9 +32,9 @@ import { SttSetupBlockedError } from "./lib/sttSetup";
 const TRAY = ["tray_start_meeting", "tray_bring_windows", "tray_open_settings", "tray_stop_meeting", "tray_toggle_mic", "tray_toggle_system", "tray_toggle_stealth"];
 const active = (name: string) => subs.list.filter((s) => s.name === name && s.active);
 /** What a click on the tray menu does: the event reaches every window that listens. */
-const click = async (name: string) => {
+const click = async (name: string, payload: unknown = null) => {
   await act(async () => {
-    await Promise.all(active(name).map((s) => s.handler({ payload: null })));
+    await Promise.all(active(name).map((s) => s.handler({ payload })));
   });
 };
 
@@ -126,6 +126,40 @@ describe("a tray click reaches the window that owns the action, once", () => {
     view.unmount();
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     for (const name of TRAY) expect(active(name), name).toHaveLength(0);
+  });
+});
+
+describe("the launcher when the meeting window ended the meeting", () => {
+  it("forgets everything of the meeting, so the next quick start is an ordinary one", async () => {
+    await openAs("launcher");
+    useMeetingStore.setState({
+      activeMeeting: { id: "m-1", title: "Room" } as never,
+      activeBorrowed: ["docs"],
+      isRecording: true,
+      meetingStartTime: 5,
+      elapsedMs: 9,
+      lastPersistedIndex: 3,
+      audioMode: "in_person",
+      roomMic: "room-mic",
+      aiScenario: "interview",
+      overlayMeetingId: "m-1",
+      currentView: "overlay",
+    });
+    await click("nexq:meeting_ended", { window: "overlay", meetingId: "m-1" });
+    const s = useMeetingStore.getState();
+    expect(s).toMatchObject({
+      activeMeeting: null,
+      activeBorrowed: [],
+      isRecording: false,
+      meetingStartTime: null,
+      elapsedMs: 0,
+      lastPersistedIndex: 0,
+      audioMode: "online",
+      roomMic: null,
+      aiScenario: "team_meeting",
+      overlayMeetingId: null,
+      currentView: "launcher",
+    });
   });
 });
 

@@ -132,6 +132,26 @@ interface MeetingState {
 // Overlapping starts keep the flag up until the last one settles.
 let startingFlows = 0;
 
+/**
+ * What a window keeps of a meeting that is over, back to what it was before any: the normal end and the launcher's
+ * "the meeting window ended it" share it. A quick start (Ctrl+M, tray) falls back to the mode in the store, so a
+ * field left behind (an in-person room, its microphone, the scenario) would be the next meeting's.
+ */
+export function endedMeetingState() {
+  return {
+    activeMeeting: null,
+    activeBorrowed: [] as string[],
+    isRecording: false,
+    meetingStartTime: null,
+    elapsedMs: 0,
+    lastPersistedIndex: 0,
+    audioMode: "online" as AudioMode,
+    roomMic: null,
+    aiScenario: "team_meeting" as AIScenario,
+    overlayMeetingId: null,
+  };
+}
+
 /** Fire the AI check for a meeting that just started. Never throws, and never runs in the overlay window. */
 async function checkAiInBackground(meetingId: string, isOpen: () => boolean): Promise<void> {
   try {
@@ -670,18 +690,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     } catch { /* non-critical */ }
 
     // 8. Clear active state
-    set({
-      activeMeeting: null,
-      activeBorrowed: [],
-      isRecording: false,
-      meetingStartTime: null,
-      elapsedMs: 0,
-      lastPersistedIndex: 0,
-      audioMode: "online",
-      roomMic: null,
-      aiScenario: "team_meeting",
-      overlayMeetingId: null,
-    });
+    set(endedMeetingState());
 
     // 9. Reload recent meetings
     await get().loadRecentMeetings();

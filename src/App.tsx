@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useCallback, useState, useRef } from "react";
-import { ROOM_MIC_EVENT, useMeetingStore } from "./stores/meetingStore";
+import { ROOM_MIC_EVENT, endedMeetingState, useMeetingStore } from "./stores/meetingStore";
 import { useConfigStore } from "./stores/configStore";
 import { useAIActionsStore, watchSavedActionConfigs } from "./stores/aiActionsStore";
 import { useSourcesStore } from "./stores/sourcesStore";
@@ -232,13 +232,7 @@ function App() {
     if (windowLabel !== "launcher") return;
     let unlisten: (() => void) | undefined;
     listen("nexq:meeting_ended", () => {
-      useMeetingStore.setState({
-        currentView: "launcher",
-        activeMeeting: null,
-        isRecording: false,
-        meetingStartTime: null,
-        elapsedMs: 0,
-      });
+      useMeetingStore.setState({ ...endedMeetingState(), currentView: "launcher" });
       useMeetingStore.getState().loadRecentMeetings().catch(() => {});
       showLauncherWindow().catch(() => {});
     }).then((fn) => { unlisten = fn; });

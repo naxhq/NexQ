@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
-import { useMeetingStore } from "./meetingStore";
+import { endedMeetingState, useMeetingStore } from "./meetingStore";
 import { useScenarioStore } from "./scenarioStore";
 import { useConfigStore } from "./configStore";
 
@@ -86,6 +86,28 @@ describe("the background AI check of a starting meeting", () => {
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
     await vi.waitFor(() => expect(calls.has("check_meeting_ai")).toBe(true));
     expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
+  });
+});
+
+describe("the mode of a start after a meeting ended", () => {
+  it("is online for a quick start, and an explicit choice still counts", async () => {
+    useMeetingStore.setState({ ...endedMeetingState(), audioMode: "in_person", roomMic: "room-mic" });
+    useMeetingStore.setState({ ...endedMeetingState() });
+    await useMeetingStore.getState().startMeetingFlow("Standup");
+    expect(useMeetingStore.getState().audioMode).toBe("online");
+    expect(calls.get("update_meeting_mode")).toMatchObject({ audioMode: "online" });
+    useMeetingStore.setState({ ...endedMeetingState() });
+    await useMeetingStore.getState().startMeetingFlow("Standup", "in_person");
+    expect(calls.get("update_meeting_mode")).toMatchObject({ audioMode: "in_person" });
+  });
+
+  it("is what the normal end leaves, field for field", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Standup", "in_person", "interview");
+    await useMeetingStore.getState().endMeetingFlow();
+    const after = useMeetingStore.getState();
+    for (const [key, value] of Object.entries(endedMeetingState())) {
+      expect(after[key as keyof typeof after], key).toEqual(value);
+    }
   });
 });
 
