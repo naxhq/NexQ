@@ -79,7 +79,7 @@ interface Options {
   /** The transcript tab is showing (Ctrl+Z only works there). */
   active: boolean;
   /** The meeting's saved speakers: the names and colors of the people lines can be given to. */
-  speakers?: SpeakerIdentity[];
+  speakers: SpeakerIdentity[] | undefined;
 }
 
 export interface TranscriptEditing {

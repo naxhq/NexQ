@@ -282,6 +282,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     setTranscript,
     enabled: canEditTranscript,
     active: activeTab === "transcript",
+    speakers: meeting?.speakers,
   });
   const [versions, setVersions] = useState<TranscriptVersion[]>([]);
   const [versionsOpen, setVersionsOpen] = useState(false);
