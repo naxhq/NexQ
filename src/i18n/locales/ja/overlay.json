@@ -51,8 +51,10 @@
     "copyText": "テキストをコピー",
     "help": {
       "bookmark": "この行に印を付け、「ブックマーク」から見つけられるようにします。Bキーを押すと、最新の行をブックマークします。",
-      "removeBookmark": "この行からブックマークを外します。"
-    }
+      "removeBookmark": "この行からブックマークを外します。",
+      "changeSpeaker": "この行だけ別の人にします。"
+    },
+    "changeSpeaker": "話者を変更"
   },
   "contextScope": {
     "option": {
@@ -434,14 +436,15 @@
   },
   "transcriptLine": {
     "selectLine": "{{time}}の{{speaker}}の行を選択",
-    "clickToRename": "クリックして名前を変更",
+    "clickToRename": "話者の変更または名前の変更",
     "confidence": "信頼度：{{percent}}%",
     "translating": "翻訳しています…",
     "bookmarkLine": "{{time}}の{{speaker}}の行をブックマーク",
     "removeBookmarkLine": "{{time}}の{{speaker}}のブックマークを外す",
     "help": {
       "bookmark": "この行をブックマークに保存して、後で見つけられるようにします。Bキーを押すと、最新の行をブックマークします。",
-      "removeBookmark": "この行からブックマークを外します。"
+      "removeBookmark": "この行からブックマークを外します。",
+      "changeSpeaker": "この行の話者を変えるか、この人の名前をすべての行で変更します。"
     }
   },
   "statusBar": {
@@ -511,5 +514,18 @@
     "muted": "ミュート中",
     "level": "音声レベル：{{who}}",
     "levels": "音声レベル"
+  },
+  "lineSpeaker": {
+    "title": "話者を変更",
+    "onlyThisLineIs": "この行だけ：",
+    "pickHelp": "この行だけを{{name}}にします。ほかの行はそのままです。",
+    "nameLabel": "名前",
+    "renameAll": "すべての行で名前を変更",
+    "renameAllHelp": "この会議のすべての行で{{name}}の名前を変更します。",
+    "onlyThisLine": "この行だけ",
+    "onlyThisLineHelp": "この行を、入力した名前の人にします。ほかの行はそのままです。",
+    "everywhereNote": "「すべての行で名前を変更」は、{{name}}のすべての行を変えます。",
+    "undo": "元に戻す（{{name}}に戻す）",
+    "undoHelp": "この行に、検出された話者を戻します。"
   }
 }

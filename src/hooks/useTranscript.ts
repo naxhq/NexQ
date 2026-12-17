@@ -4,10 +4,12 @@
 
 import { useEffect, useRef } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { onTranscriptUpdate, onTranscriptFinal } from "../lib/events";
+import { onTranscriptUpdate, onTranscriptFinal, onLineSpeakerChanged } from "../lib/events";
+import { applyLineSpeakerEvent } from "../lib/lineSpeaker";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useConfigStore } from "../stores/configStore";
+import { countedWords } from "../lib/countedWords";
 import { chooseSpeakerMethod, methodNamesSpeakers } from "../lib/speakerMethod";
 import type { TranscriptSegment, TranscriptUpdateEvent } from "../lib/types";
 
@@ -31,9 +33,6 @@ function devLog(msg: string) {
  * - Update speaker stats on final segments
  * - Return enriched segment with speaker_id set, or null to discard
  */
-/** Words already counted in speaker stats, per final segment id. */
-const countedWords = new Map<string, number>();
-
 function currentIsInPerson(): boolean {
   try {
     if (_meetingStoreRef) {
@@ -55,7 +54,11 @@ export function processSpeaker(
     return null;
   }
 
+  // `speakerId` is who the pipeline says the line is (it goes into the segment, together with the
+  // detected `speaker_tag`: the store reads that pair as `detected`). `countedId` is who the line counts
+  // for in the stats: the person it was given to by hand, if any.
   let speakerId: string;
+  let countedId: string | null = null;
 
   if (!isInPerson) {
     // Online: the parties are fixed You / Them. A diarized remote line keeps
@@ -67,8 +70,10 @@ export function processSpeaker(
       speakerStore.ensureRemoteSpeaker(segment.speaker_tag);
     }
   } else if (segment.speaker_id) {
-    // Diarized segment from Deepgram — use the speaker_id directly
+    // Diarized segment from Deepgram — use the speaker_id directly. A line given to another
+    // person by hand keeps counting under that person as it grows.
     speakerId = segment.speaker_id;
+    countedId = useTranscriptStore.getState().speakerOverrides[segment.id]?.to.speaker_id ?? null;
   } else {
     // In-person mode interim without diarization data
     const config = useConfigStore.getState();
@@ -97,8 +102,9 @@ export function processSpeaker(
 
   // Skip registration and stats for pending segments
   if (speakerId !== "__pending") {
-    if (!speakerStore.getSpeaker(speakerId)) {
-      speakerStore.addSpeaker(speakerId);
+    const statsId = countedId ?? speakerId;
+    if (!speakerStore.getSpeaker(statsId)) {
+      speakerStore.addSpeaker(statsId);
     }
     if (segment.is_final) {
       // A line that grows is re-sent as a final under the same id: count
@@ -107,9 +113,9 @@ export function processSpeaker(
       const counted = countedWords.get(segment.id);
       countedWords.set(segment.id, wordCount);
       if (counted === undefined) {
-        speakerStore.updateStats(speakerId, wordCount, 0);
+        speakerStore.updateStats(statsId, wordCount, 0);
       } else if (wordCount > counted) {
-        speakerStore.updateStats(speakerId, wordCount - counted, 0, false);
+        speakerStore.updateStats(statsId, wordCount - counted, 0, false);
       }
     }
   }
@@ -154,6 +160,22 @@ export function useTranscript() {
       STALE_INTERIM_CHECK_MS
     );
     return () => clearInterval(timer);
+  }, []);
+
+  // A line given to another person in the other window.
+  useEffect(() => {
+    let off: UnlistenFn | null = null;
+    let mounted = true;
+    onLineSpeakerChanged(applyLineSpeakerEvent)
+      .then((un) => {
+        if (mounted) off = un;
+        else un();
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+      off?.();
+    };
   }, []);
 
   useEffect(() => {

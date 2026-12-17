@@ -23,6 +23,7 @@ import { useMeetingExternalUpdates } from "../../hooks/useMeetingExternalUpdates
 import { useAudioKeyboardShortcuts } from "../../hooks/useAudioKeyboardShortcuts";
 import { exportMeetingAsMarkdown } from "../../lib/export";
 import { mergeConsecutiveSegments } from "../../lib/mergeSegments";
+import { mergeLineSpeakers } from "../../lib/mergeLineSpeakers";
 import { useDemoStore } from "../../demo/demoStore";
 import { useTranscriptStore } from "../../stores/transcriptStore";
 import { useBookmarkStore } from "../../stores/bookmarkStore";
@@ -580,8 +581,10 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     return () => { cancelled = true; unlisten?.(); };
   }, [meetingId, handleTitleChanged]);
 
-  // Speaker memory named or suggested a person (after the meeting, or from a rename elsewhere): the open
-  // meeting's speakers follow, so the Speakers and Transcript tabs show the new names and colors.
+  // Speaker memory named or suggested a person, or the after-meeting voice pass moved lines to another
+  // person (or a rename elsewhere): the open meeting's speakers and the speaker of each line follow, so the
+  // Speakers and Transcript tabs show the new names, colors and lines. Only the speakers are taken: the
+  // text, the user's own edits, the open rows and the scroll position stay as they are.
   useEffect(() => {
     if (isDemoActive) return;
     let unlisten: (() => void) | undefined;
@@ -589,7 +592,13 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     onMeetingSpeakersUpdated((e) => {
       if (e.meeting_id && e.meeting_id !== meetingId) return;
       getMeeting(meetingId)
-        .then((fresh) => setMeeting((prev) => (prev && prev.id === fresh.id ? { ...prev, speakers: fresh.speakers } : prev)))
+        .then((fresh) =>
+          setMeeting((prev) =>
+            prev && prev.id === fresh.id
+              ? { ...prev, speakers: fresh.speakers, transcript: mergeLineSpeakers(prev.transcript, fresh.transcript) }
+              : prev,
+          ),
+        )
         .catch(() => {});
     })
       .then((fn) => { if (cancelled) fn(); else unlisten = fn; })

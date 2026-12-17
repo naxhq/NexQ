@@ -22,6 +22,15 @@ interface SpeakerState {
   ensureRemoteSpeaker: (tag: string) => void;
   renameSpeaker: (speakerId: string, newName: string) => void;
   /**
+   * A person made by hand for single lines (not a voice anyone detected). Named as the user typed it, so no
+   * match touches it, and the backend is not told (no voice of its own). A remote one (`them:X1`) is found by
+   * `getRemoteSpeakers`, an in-person one by `getAllSpeakers`: both are saved with the meeting's speakers.
+   * Already there: nothing changes.
+   */
+  addManualPerson: (person: { id: string; name: string; color: string; source: "remote_tag" | "diarization" }) => void;
+  /** Move the words and lines counted for `fromId` to `toId` (a line given to another person). Never below zero. */
+  moveStats: (fromId: string, toId: string, words: number, lines: number) => void;
+  /**
    * Speaker memory (the backend) matched a live speaker with a person you named before. A match names the
    * speaker like a rename would, but is marked as a match (`live_match`), so it is saved as a match and never
    * as a name you typed. A speaker you named yourself is left alone.
@@ -165,6 +174,41 @@ export const useSpeakerStore = create<SpeakerState>((set, get) => ({
       };
     });
     if (exists) tellBackendIfRecognizing((ipc) => ipc.liveSpeakerNamed(speakerId, newName));
+  },
+
+  addManualPerson: ({ id, name, color, source }) => {
+    if (id in get().speakers) return;
+    const speaker: SpeakerIdentity = { ...makeSpeaker(id, name, source, color), typed: true };
+    set((s) => ({
+      speakers: { ...s.speakers, [id]: speaker },
+      speakerOrder: source === "diarization" ? [...s.speakerOrder, id] : s.speakerOrder,
+    }));
+  },
+
+  moveStats: (fromId, toId, words, lines) => {
+    if (fromId === toId) return;
+    set((s) => {
+      const from = s.speakers[fromId];
+      const to = s.speakers[toId];
+      if (!from || !to) return s;
+      return {
+        speakers: {
+          ...s.speakers,
+          [fromId]: {
+            ...from,
+            stats: {
+              ...from.stats,
+              segment_count: Math.max(0, from.stats.segment_count - lines),
+              word_count: Math.max(0, from.stats.word_count - words),
+            },
+          },
+          [toId]: {
+            ...to,
+            stats: { ...to.stats, segment_count: to.stats.segment_count + lines, word_count: to.stats.word_count + words },
+          },
+        },
+      };
+    });
   },
 
   applyMatch: (event) => {

@@ -115,12 +115,19 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
     };
   }, []);
 
-  // Auto-scroll to bottom when new segments arrive (if autoScroll is on)
+  // Auto-scroll to bottom when new segments arrive (if autoScroll is on). It waits while the "Who said
+  // this line?" popover is open, so the line does not scroll away, and catches up when it closes.
+  const speakerPopoverOpen = useTranscriptStore((s) => s.speakerPopoverOpen);
   useEffect(() => {
+    if (speakerPopoverOpen) {
+      cancelAnimationFrame(scrollAnimRef.current);
+      isAnimatingRef.current = false;
+      return;
+    }
     if (autoScroll && segments.length > 0) {
       scrollToBottom();
     }
-  }, [segments, autoScroll, scrollToBottom]);
+  }, [segments, autoScroll, scrollToBottom, speakerPopoverOpen]);
 
   // Cancel programmatic animation when user manually scrolls (wheel/touch)
   const cancelScrollAnimation = useCallback(() => {
@@ -135,6 +142,8 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   // Ignores scroll events during programmatic animation to prevent false triggers.
   const handleScroll = useCallback(() => {
     if (isAnimatingRef.current) return;
+    // A scroll left over from the animation the popover stopped is not the user's: keep following afterwards.
+    if (useTranscriptStore.getState().speakerPopoverOpen) return;
     const el = scrollRef.current;
     if (!el) return;
 

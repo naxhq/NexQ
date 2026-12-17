@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useKeepInWindow } from "../ui/portal";
-import { Bookmark, BookmarkX, MessageSquarePlus, Copy } from "lucide-react";
+import { Bookmark, BookmarkX, MessageSquarePlus, Copy, UserPen } from "lucide-react";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
 
@@ -11,11 +11,13 @@ interface TranscriptContextMenuProps {
   onBookmark: () => void;
   onAddNote: () => void;
   onCopy: () => void;
+  /** Open "Who said this line?" for the line (not offered for lines whose speaker cannot be changed). */
+  onChangeSpeaker?: () => void;
   onClose: () => void;
 }
 
 export function TranscriptContextMenu({
-  x, y, isBookmarked, onBookmark, onAddNote, onCopy, onClose,
+  x, y, isBookmarked, onBookmark, onAddNote, onCopy, onChangeSpeaker, onClose,
 }: TranscriptContextMenuProps) {
   const t = useT("overlay");
   const ref = useRef<HTMLDivElement>(null);
@@ -64,6 +66,14 @@ export function TranscriptContextMenu({
       help: undefined,
       onClick: () => { onAddNote(); onClose(); },
     },
+    ...(onChangeSpeaker
+      ? [{
+          icon: <UserPen className="h-3.5 w-3.5" />,
+          label: t("transcriptMenu.changeSpeaker"),
+          help: t("transcriptMenu.help.changeSpeaker"),
+          onClick: () => { onClose(); onChangeSpeaker(); },
+        }]
+      : []),
     {
       icon: <Copy className="h-3.5 w-3.5" />,
       label: t("transcriptMenu.copyText"),

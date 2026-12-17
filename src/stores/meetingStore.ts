@@ -571,7 +571,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         const { useSpeakerStore } = await import("./speakerStore");
         // Remote speaker tags too, so their names (e.g. "Erin") persist.
         const speakerState = useSpeakerStore.getState();
-        const speakers = [...speakerState.getAllSpeakers(), ...speakerState.getRemoteSpeakers()];
+        const { speakersToSave } = await import("../lib/lineSpeaker");
+        // A person made for single lines that no line has any more is left out.
+        const speakers = speakersToSave(
+          [...speakerState.getAllSpeakers(), ...speakerState.getRemoteSpeakers()],
+          useTranscriptStore.getState().segments,
+        );
         if (speakers.length > 0) {
           const { saveMeetingSpeakers } = await import("../lib/ipc");
           const transformed = speakers.map((s) => {

@@ -13,6 +13,7 @@ import type {
   DbIntegrityFinding,
   RetentionTotals,
   SpeakerPersonMatchedEvent,
+  LineSpeakerChangedEvent,
 } from "./types";
 import type {
   PortalShortcuts,
@@ -419,6 +420,17 @@ export function onWindowMeetingEnded(
   handler: (event: WindowMeetingEndedEvent) => void
 ): Promise<UnlistenFn> {
   return listen<WindowMeetingEndedEvent>("nexq:meeting_ended", (e) => handler(e.payload));
+}
+
+/** A window gave transcript lines to another person (or took it back): the other window keeps its own transcript and saves it. */
+export function emitLineSpeakerChanged(event: LineSpeakerChangedEvent): Promise<void> {
+  return emit("nexq:line_speaker_changed", event);
+}
+
+export function onLineSpeakerChanged(
+  handler: (event: LineSpeakerChangedEvent) => void
+): Promise<UnlistenFn> {
+  return listen<LineSpeakerChangedEvent>("nexq:line_speaker_changed", (e) => handler(e.payload));
 }
 
 /** Overlay -> launcher: the overlay has the meeting and will persist its data. */

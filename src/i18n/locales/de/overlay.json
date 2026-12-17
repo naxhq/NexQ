@@ -52,8 +52,10 @@
     "copyText": "Text kopieren",
     "help": {
       "bookmark": "Markiert diese Zeile, damit Sie sie unter Lesezeichen wiederfinden. Drücken Sie B, um die neueste Zeile mit einem Lesezeichen zu versehen.",
-      "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile."
-    }
+      "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile.",
+      "changeSpeaker": "Wählt für nur diese Zeile eine andere Person."
+    },
+    "changeSpeaker": "Sprecher ändern"
   },
   "contextScope": {
     "option": {
@@ -439,14 +441,15 @@
   },
   "transcriptLine": {
     "selectLine": "Zeile von {{speaker}} um {{time}} auswählen",
-    "clickToRename": "Zum Umbenennen klicken",
+    "clickToRename": "Sprecher ändern oder umbenennen",
     "confidence": "Sicherheit: {{percent}} %",
     "translating": "Wird übersetzt…",
     "bookmarkLine": "Lesezeichen für diese Zeile von {{speaker}} um {{time}} setzen",
     "removeBookmarkLine": "Lesezeichen von {{speaker}} um {{time}} entfernen",
     "help": {
       "bookmark": "Speichert diese Zeile in Ihren Lesezeichen, damit Sie sie wiederfinden. Drücken Sie B, um die neueste Zeile mit einem Lesezeichen zu versehen.",
-      "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile."
+      "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile.",
+      "changeSpeaker": "Ändert, wer diese Zeile gesagt hat, oder benennt diese Person in allen Zeilen um."
     }
   },
   "statusBar": {
@@ -518,5 +521,18 @@
     "muted": "Stummgeschaltet",
     "level": "Audiopegel: {{who}}",
     "levels": "Audiopegel"
+  },
+  "lineSpeaker": {
+    "title": "Sprecher ändern",
+    "onlyThisLineIs": "Nur diese Zeile ist von:",
+    "pickHelp": "Gibt nur diese Zeile an {{name}}. Die anderen Zeilen bleiben, wie sie sind.",
+    "nameLabel": "Name",
+    "renameAll": "Überall umbenennen",
+    "renameAllHelp": "Benennt {{name}} in allen Zeilen dieses Meetings um.",
+    "onlyThisLine": "Nur diese Zeile",
+    "onlyThisLineHelp": "Gibt diese Zeile an den Namen im Feld. Die anderen Zeilen bleiben, wie sie sind.",
+    "everywhereNote": "Überall umbenennen ändert alle Zeilen von {{name}}.",
+    "undo": "Rückgängig (zurück zu {{name}})",
+    "undoHelp": "Setzt für diese Zeile wieder den erkannten Sprecher ein."
   }
 }

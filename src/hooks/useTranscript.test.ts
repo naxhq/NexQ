@@ -1,15 +1,21 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const lineHandlers = vi.hoisted(() => ({ current: null as null | ((e: LineSpeakerChangedEvent) => void) }));
 vi.mock("../lib/events", () => ({
   onTranscriptUpdate: () => Promise.resolve(() => {}),
   onTranscriptFinal: () => Promise.resolve(() => {}),
+  onLineSpeakerChanged: (handler: (e: LineSpeakerChangedEvent) => void) => {
+    lineHandlers.current = handler;
+    return Promise.resolve(() => {});
+  },
+  emitLineSpeakerChanged: () => Promise.resolve(),
 }));
 
 import { processSpeaker, useTranscript } from "./useTranscript";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { INTERIM_LIFETIME_MS, useTranscriptStore } from "../stores/transcriptStore";
-import type { TranscriptSegment } from "../lib/types";
+import type { LineSpeakerChangedEvent, TranscriptSegment } from "../lib/types";
 
 function them(id: string, text: string, extra: Partial<TranscriptSegment> = {}): TranscriptSegment {
   return { id, text, speaker: "Them", timestamp_ms: 1, is_final: true, confidence: 1, ...extra };
@@ -25,6 +31,30 @@ describe("useTranscript", () => {
     expect(useTranscriptStore.getState().segments).toEqual([]);
     unmount();
     vi.useRealTimers();
+  });
+});
+
+describe("useTranscript: a line given to another person in the other window", () => {
+  it("is held here, with its new person, so a save from this window writes the corrected speaker", async () => {
+    useTranscriptStore.getState().clearSegments();
+    useSpeakerStore.getState().initForOnline();
+    useTranscriptStore.getState().appendSegment(them("a", "We ship", { speaker_id: "them", speaker_tag: "S1" }));
+    const { unmount } = renderHook(() => useTranscript());
+    await vi.waitFor(() => expect(lineHandlers.current).not.toBeNull());
+    lineHandlers.current!({
+      origin: "overlay-window",
+      ids: ["a"],
+      to: { speaker_id: "them", speaker_tag: "X1" },
+      person: { id: "them:X1", name: "Dana", color: "#86b7dc", source: "remote_tag" },
+    });
+    expect(useTranscriptStore.getState().segments[0].speaker_tag).toBe("X1");
+    expect(useSpeakerStore.getState().speakers["them:X1"].display_name).toBe("Dana");
+    // The line grows after that: it stays with Dana.
+    useTranscriptStore.getState().updateInterimSegment(them("a", "We ship on Friday", { speaker_id: "them", speaker_tag: "S1" }));
+    expect(useTranscriptStore.getState().segments[0]).toMatchObject({ text: "We ship on Friday", speaker_tag: "X1" });
+    lineHandlers.current!({ origin: "overlay-window", ids: ["a"], to: null });
+    expect(useTranscriptStore.getState().segments[0].speaker_tag).toBe("S1");
+    unmount();
   });
 });
 

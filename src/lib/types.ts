@@ -1760,6 +1760,22 @@ export interface OverlayMeetingReadyEvent {
   meetingId: string;
 }
 
+/**
+ * Frontend-only event (`nexq:line_speaker_changed`, never sent to Rust): one window gave transcript lines to
+ * another person by hand, or took that back. The other window keeps its own transcript and saves it too,
+ * so it must hold the same speakers before it writes anything.
+ */
+export interface LineSpeakerChangedEvent {
+  /** The window that made the change (it ignores its own echo). */
+  origin: string;
+  /** The segment ids of the lines (a bubble can hold several). */
+  ids: string[];
+  /** The speaker the lines were given, or null: the detected speaker is put back. */
+  to: { speaker_id: string; speaker_tag?: string } | null;
+  /** A person made for these lines, for a window that does not know it yet. */
+  person?: { id: string; name: string; color: string; source: "remote_tag" | "diarization" };
+}
+
 /** Frontend-only event: a window finished `endMeetingFlow`. */
 export interface WindowMeetingEndedEvent {
   window: string;
