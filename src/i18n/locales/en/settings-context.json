@@ -168,7 +168,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Upload your context documents to Gemini's servers once. Each query skips local embedding, about 3-5 s faster per response on CPU-only machines. An answer with web search on cannot use the cache, so it searches your documents locally instead.",
+    "description": "Upload your context documents to Gemini's servers once. Each query skips local embedding, about 3-5 s faster per response on CPU-only machines. An answer with web search on cannot use the cache: it gets your documents as plain text instead, the first 32,000 characters (6,000 for short answers), and the rest is left out.",
     "active": "Active · expires {{time}}",
     "created": "Cache created, {{tokens}} tokens cached",
     "cleared": "Gemini cache cleared",

@@ -564,7 +564,7 @@
     "active": {
       "label": "Scénario actif",
       "description": "Détermine comment l'IA interprète le contexte de la réunion",
-      "help": "Le type de réunion que l'IA suppose. Il change les instructions qui guident les réponses en direct. Le résumé d'une réunion est rédigé avec le scénario avec lequel cette réunion a eu lieu."
+      "help": "Le type de réunion que l'IA suppose. Il change les instructions qui guident les réponses en direct. La prochaine réunion démarre avec ce scénario, sauf si vous ou son espace de travail en choisissez un autre, et une réunion en cours garde le sien. Le résumé d'une réunion est rédigé avec le scénario avec lequel cette réunion a eu lieu."
     },
     "clone": {
       "label": "Dupliquer",
@@ -585,7 +585,7 @@
     "form": {
       "cloneLabel": "Dupliquer le scénario sous le nom :",
       "createLabel": "Nom du nouveau scénario :",
-      "cloneHelp": "Le nom de la copie. Vous pourrez la renommer plus tard en modifiant le scénario personnalisé.",
+      "cloneHelp": "Le nom de la copie. Il ne pourra pas être modifié plus tard.",
       "createHelp": "Le nom affiché dans la liste des scénarios et dans la fenêtre de démarrage.",
       "placeholder": "p. ex. Appel commercial, Réunion en tête-à-tête",
       "clone": "Dupliquer",
@@ -596,7 +596,7 @@
       "title": "Prompts",
       "resetHelp": "Remet ce prompt sur le texte d'origine de NexQ.",
       "resetAria": "Rétablir {{prompt}} par défaut",
-      "editHelp": "Ouvre ce prompt pour le modifier. Les changements s'appliquent à la prochaine réponse.",
+      "editHelp": "Ouvre ce prompt pour le modifier. Un changement du prompt système s'applique dès la prochaine réunion, un changement du prompt de résumé au prochain résumé.",
       "editAria": "Modifier {{prompt}}",
       "showHelp": "Affiche le texte actuel de ce prompt.",
       "hideHelp": "Masque le texte de ce prompt.",

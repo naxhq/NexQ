@@ -564,7 +564,7 @@
     "active": {
       "label": "Active Scenario",
       "description": "Shapes how the AI interprets the meeting context",
-      "help": "The kind of meeting the AI assumes. It changes the instructions behind live answers. A meeting's summary is written with the scenario that meeting was held with."
+      "help": "The kind of meeting the AI assumes. It changes the instructions behind live answers. The next meeting starts with this scenario unless you or its workspace choose another one, and a running meeting keeps its own. A meeting's summary is written with the scenario that meeting was held with."
     },
     "clone": {
       "label": "Clone",
@@ -585,7 +585,7 @@
     "form": {
       "cloneLabel": "Clone scenario as:",
       "createLabel": "New scenario name:",
-      "cloneHelp": "The name of the copy. You can rename it later by editing the custom scenario.",
+      "cloneHelp": "The name of the copy. It cannot be changed later.",
       "createHelp": "The name shown in the scenario list and in the start window.",
       "placeholder": "e.g. Sales Call, 1:1 Meeting",
       "clone": "Clone",
@@ -596,7 +596,7 @@
       "title": "Prompts",
       "resetHelp": "Puts this prompt back to NexQ's original text.",
       "resetAria": "Reset {{prompt}} to default",
-      "editHelp": "Opens this prompt for editing. Changes apply to the next answer.",
+      "editHelp": "Opens this prompt for editing. A System Prompt change applies from the next meeting, a Summary Prompt change to the next summary.",
       "editAria": "Edit {{prompt}}",
       "showHelp": "Shows the current text of this prompt.",
       "hideHelp": "Hides the text of this prompt.",

@@ -564,7 +564,7 @@
     "active": {
       "label": "Aktives Szenario",
       "description": "Bestimmt, wie die KI den Meeting-Kontext deutet",
-      "help": "Die Art von Meeting, von der die KI ausgeht. Sie ändert die Anweisungen hinter Live-Antworten. Die Zusammenfassung eines Meetings entsteht mit dem Szenario, mit dem dieses Meeting gehalten wurde."
+      "help": "Die Art von Meeting, von der die KI ausgeht. Sie ändert die Anweisungen hinter Live-Antworten. Das nächste Meeting startet mit diesem Szenario, sofern Sie oder sein Arbeitsbereich kein anderes wählen; ein laufendes Meeting behält sein eigenes. Die Zusammenfassung eines Meetings entsteht mit dem Szenario, mit dem dieses Meeting gehalten wurde."
     },
     "clone": {
       "label": "Duplizieren",
@@ -585,7 +585,7 @@
     "form": {
       "cloneLabel": "Szenario duplizieren als:",
       "createLabel": "Name des neuen Szenarios:",
-      "cloneHelp": "Der Name der Kopie. Sie können sie später durch Bearbeiten des benutzerdefinierten Szenarios umbenennen.",
+      "cloneHelp": "Der Name der Kopie. Er lässt sich später nicht mehr ändern.",
       "createHelp": "Der Name, der in der Szenarioliste und im Startfenster angezeigt wird.",
       "placeholder": "z. B. Verkaufsgespräch, Einzelgespräch",
       "clone": "Duplizieren",
@@ -596,7 +596,7 @@
       "title": "Prompts",
       "resetHelp": "Setzt diesen Prompt auf den ursprünglichen Text von NexQ zurück.",
       "resetAria": "{{prompt}} auf Standard zurücksetzen",
-      "editHelp": "Öffnet diesen Prompt zum Bearbeiten. Änderungen gelten für die nächste Antwort.",
+      "editHelp": "Öffnet diesen Prompt zum Bearbeiten. Eine Änderung am System-Prompt gilt ab dem nächsten Meeting, eine Änderung am Zusammenfassungs-Prompt für die nächste Zusammenfassung.",
       "editAria": "{{prompt}} bearbeiten",
       "showHelp": "Zeigt den aktuellen Text dieses Prompts.",
       "hideHelp": "Verbirgt den Text dieses Prompts.",
