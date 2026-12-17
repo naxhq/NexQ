@@ -89,8 +89,9 @@ pub const SCENARIO_SUMMARY_MAX_CHARS: usize = 6000;
 /// The summary prompt for a meeting held with a scenario: the scenario's text says what to write, NexQ's
 /// fixed rules go around it. Only for a summary, and only when the text is not blank (otherwise the
 /// standard `MEETING_SUMMARY_PROMPT` stands). Old saved texts spell English "## Attendees" headings, and a
-/// model copies a heading it is shown (#306), so the language rule, which comes last, has them translated;
-/// a language the text asks for by name still wins.
+/// model copies a heading it is shown (#306), so the language rule, which comes last, has them translated.
+/// A language the text asks for wins, and is named first in the rule: as a closing exception the model
+/// ignored it.
 pub fn scenario_summary_prompt(mode: &str, text: Option<&str>) -> Option<String> {
     if mode != "MeetingSummary" {
         return None;
@@ -112,7 +113,9 @@ IMPORTANT formatting rules:\n\
 - Use bullet points (- item) for lists.\n\
 - Base everything strictly on the transcript. Do not add speculation or interpretation.\n\
 \n\
-IMPORTANT: Write everything in the same language used in the conversation transcript: the section headers and any table's column names too. If the text above shows headers or column names in another language, translate them. Only a language the text above asks for by name wins over this. The language of these instructions does not matter."
+IMPORTANT language rule, in this order:\n\
+1. If the text above asks for a certain language (for example \"answer in English\"), write everything in that language, whatever the transcript's language is.\n\
+2. Otherwise write everything in the same language used in the conversation transcript, the section headers and any table's column names too. Translate headers or column names the text above shows in another language. The language these instructions are written in is not a request for that language."
     ))
 }
 
@@ -199,13 +202,16 @@ mod tests {
         assert!(p.contains("Start every header and column name with a capital letter."));
         assert!(p.contains("Use bullet points (- item) for lists."));
         assert!(p.contains("strictly on the transcript"));
-        // the language rule is the last thing the model reads, and it covers headings the text spells out
-        let last = p.lines().last().unwrap();
-        assert!(last.starts_with("IMPORTANT: Write everything in the same language used in the conversation transcript"));
-        assert!(last.contains("the section headers and any table's column names too"));
-        assert!(last.contains("shows headers or column names in another language, translate them"));
-        assert!(last.contains("asks for by name wins"));
-        assert!(p.find(text).unwrap() < p.find("IMPORTANT: Write everything").unwrap());
+        // the language rule is the last thing the model reads: a language the text asks for comes first, then
+        // the transcript's, headings the text spells out included
+        let rule = p.find("IMPORTANT language rule, in this order:").unwrap();
+        assert!(p.find(text).unwrap() < rule);
+        let asked = p.find("1. If the text above asks for a certain language").unwrap();
+        let spoken = p.find("2. Otherwise write everything in the same language used in the conversation transcript").unwrap();
+        assert!(rule < asked && asked < spoken);
+        assert_eq!(p[spoken..].lines().count(), 1);
+        assert!(p[spoken..].contains("the section headers and any table's column names too"));
+        assert!(p[spoken..].contains("Translate headers or column names"));
     }
 
     /// An old saved text holds a literal English heading (#306): it is given as it is and told to be translated.
@@ -214,7 +220,7 @@ mod tests {
         let old = "Summarize this meeting with the following structure:\n## Attendees\nList all speakers.";
         let p = scenario_summary_prompt("MeetingSummary", Some(old)).unwrap();
         assert!(p.contains("## Attendees"));
-        assert!(p.lines().last().unwrap().contains("translate them"));
+        assert!(p.lines().last().unwrap().contains("Translate headers"));
     }
 
     #[test]
