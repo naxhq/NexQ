@@ -72,7 +72,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
     rememberedSetup?.audioMode ?? "online"
   );
   const [pickedScenario, setScenario] = useState<AIScenario>(
-    pickScenario({ workspaceDefault: home?.default_scenario, remembered: rememberedSetup?.scenario })
+    pickScenario({ workspaceDefault: home?.default_scenario, remembered: rememberedSetup?.scenario, startAs: useScenarioStore.getState().activeScenarioId })
   );
   const scenarios = useMeetingScenarios();
   const scenario = useScenarioStore((s) => s.resolveScenario(pickedScenario));
@@ -107,7 +107,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
     setHomeId(start.id);
     setBorrowed([]);
     setScenarioPicked(false);
-    setScenario(pickScenario({ workspaceDefault: start.default_scenario, remembered: rememberedSetup?.scenario }));
+    setScenario(pickScenario({ workspaceDefault: start.default_scenario, remembered: rememberedSetup?.scenario, startAs: useScenarioStore.getState().activeScenarioId }));
     setRemember(hasRemembered);
     setIsExpanded(!hasRemembered);
     setShowScenarioPicker(false);
@@ -153,7 +153,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
           return b !== id && !!other && !borrowBlocker(next, other);
         })
       );
-      if (!scenarioPicked) setScenario(pickScenario({ workspaceDefault: next?.default_scenario, remembered: rememberedSetup?.scenario }));
+      if (!scenarioPicked) setScenario(pickScenario({ workspaceDefault: next?.default_scenario, remembered: rememberedSetup?.scenario, startAs: useScenarioStore.getState().activeScenarioId }));
     },
     [scenarioPicked, rememberedSetup]
   );

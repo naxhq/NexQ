@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   useConfigStore.setState({ rememberedMeetingSetup: null });
-  useScenarioStore.setState({ customScenarios: [] });
+  useScenarioStore.setState({ customScenarios: [], activeScenarioId: "team_meeting" });
 });
 
 describe("MeetingSetupModal scenarios", () => {
@@ -61,6 +61,34 @@ describe("MeetingSetupModal scenarios", () => {
     render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
     expect(screen.getByText("Team Meeting")).toBeInTheDocument();
     expect(screen.queryByText("custom_deleted")).toBeNull();
+    start();
+    expect(onStart).toHaveBeenCalledWith("online", "team_meeting", { workspaceId: "general", borrowed: [] });
+  });
+});
+
+describe("MeetingSetupModal and the Active Scenario of Settings", () => {
+  it("offers the scenario picked in Settings when nothing else decides, and starts with it", () => {
+    useScenarioStore.setState({ activeScenarioId: "lecture" });
+    const onStart = vi.fn();
+    render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
+    expect(screen.getByText("Lecture")).toBeInTheDocument();
+    start();
+    expect(onStart).toHaveBeenCalledWith("online", "lecture", { workspaceId: "general", borrowed: [] });
+  });
+
+  it("offers a remembered scenario before it", () => {
+    useScenarioStore.setState({ activeScenarioId: "lecture" });
+    remember("webinar");
+    const onStart = vi.fn();
+    render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
+    start();
+    expect(onStart).toHaveBeenCalledWith("online", "webinar", { workspaceId: "general", borrowed: [] });
+  });
+
+  it("falls back to Team Meeting when the picked custom scenario was deleted", () => {
+    useScenarioStore.setState({ activeScenarioId: "custom_deleted" });
+    const onStart = vi.fn();
+    render(<MeetingSetupModal open onStart={onStart} onCancel={() => {}} />);
     start();
     expect(onStart).toHaveBeenCalledWith("online", "team_meeting", { workspaceId: "general", borrowed: [] });
   });

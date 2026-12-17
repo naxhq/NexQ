@@ -36,6 +36,24 @@ export function isScenarioModified(overrides: Partial<ScenarioTemplate> | undefi
   return !!overrides && SCENARIO_PROMPT_FIELDS.some((field) => field in overrides);
 }
 
+/**
+ * The scenario with this id as the person has it: a custom one, else a built-in one with their edits on top,
+ * else Team Meeting (a deleted custom scenario). The scenario of a meeting is looked up by its own id with this,
+ * never through the Active Scenario of Settings.
+ */
+export function scenarioTemplateById(
+  id: string | null | undefined,
+  customScenarios: readonly ScenarioTemplate[],
+  scenarioOverrides: Readonly<Record<string, Partial<ScenarioTemplate> | undefined>>,
+): ScenarioTemplate {
+  const custom = customScenarios.find((s) => s.id === id);
+  if (custom) return custom;
+  const builtIn = id ? getScenarioById(id) : undefined;
+  if (!builtIn) return BUILT_IN_SCENARIOS[0];
+  const overrides = scenarioOverrides[builtIn.id];
+  return overrides ? { ...builtIn, ...overrides } : builtIn;
+}
+
 interface ScenarioState {
   activeScenarioId: AIScenario;
   customScenarios: ScenarioTemplate[];
@@ -75,22 +93,7 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
 
   getActiveTemplate: () => {
     const { activeScenarioId, customScenarios, scenarioOverrides } = get();
-
-    // Check custom scenarios first
-    const custom = customScenarios.find((s) => s.id === activeScenarioId);
-    if (custom) return custom;
-
-    // Fall back to built-in merged with overrides
-    const builtIn = getScenarioById(activeScenarioId);
-    if (!builtIn) {
-      // Fallback to team_meeting if active scenario not found
-      return BUILT_IN_SCENARIOS[0];
-    }
-
-    const overrides = scenarioOverrides[activeScenarioId];
-    if (!overrides) return builtIn;
-
-    return { ...builtIn, ...overrides };
+    return scenarioTemplateById(activeScenarioId, customScenarios, scenarioOverrides);
   },
 
   resolveScenario: (id) =>

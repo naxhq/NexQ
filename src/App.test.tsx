@@ -174,6 +174,13 @@ describe("the overlay window when a meeting starts in the launcher", () => {
     expect(windowCalls.showLauncherWindow).not.toHaveBeenCalled();
   });
 
+  it("keeps the Active Scenario of Settings: the meeting's own scenario is the meeting's, not the pick", async () => {
+    await launchOverlayOn("lecture");
+    await launcherStartsMeeting("interview");
+    expect(useMeetingStore.getState().aiScenario).toBe("interview");
+    expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
+  });
+
   it("shows the overlay when the show request lands before the meeting event", async () => {
     await launchOverlayOn("team_meeting");
     windowCalls.showLauncherWindow.mockClear();

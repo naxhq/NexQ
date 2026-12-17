@@ -390,7 +390,7 @@ The AI Actions panel configures how NexQ's AI assistance behaves during meetings
 
 ![AI Scenarios settings panel](../../website/public/screenshots/docs/settings-ai-scenarios.webp)
 
-A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, and the summary of a meeting is written with the scenario that meeting was held with. A scenario does not change how questions are detected: that works the same in every scenario. Pick one in the **Active Scenario** list (it is also shown in the start window). The built-in scenarios are:
+A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, and the summary of a meeting is written with the scenario that meeting was held with. A scenario does not change how questions are detected: that works the same in every scenario. Pick one in the **Active Scenario** list (it is also shown in the start window). It is the scenario a new meeting starts with when a workspace or the start window does not decide otherwise (`Ctrl+M` and the tray use it), and starting a meeting as another scenario never changes it. The built-in scenarios are:
 
 - **Team Meeting** (the default): tracks decisions, action items and who said what
 - **Lecture**: key concepts, definitions and audience questions

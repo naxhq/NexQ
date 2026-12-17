@@ -350,10 +350,9 @@ function App() {
         } catch (err) {
           console.warn("[App] Failed to reset meeting stores in overlay:", err);
         }
-        // This window read the scenarios at startup; the launcher may have changed
-        // them since, and only it saves the meeting's scenario as the active one.
+        // This window read the scenarios at startup; the launcher may have changed them since. The meeting's
+        // scenario is `aiScenario` below; the Active Scenario of Settings (the default of the next start) is left alone.
         await useScenarioStore.getState().loadScenarioConfig();
-        useScenarioStore.setState({ activeScenarioId: aiScenario });
         useMeetingStore.setState({
           activeMeeting: meeting,
           activeBorrowed: borrowed ?? [],

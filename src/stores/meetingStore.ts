@@ -248,32 +248,36 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           }
           useToastStore.getState().dismissByKey("stt-needs-setup");
         }
-        // An explicit pick beats the workspace's scenario, which beats the current/remembered one.
+        // The scenarios as they are now: a custom one can come from another window's list, or be gone by now, and
+        // the Active Scenario of Settings may have been changed there. Read before the pick below.
+        const { useScenarioStore, scenarioTemplateById } = await import("./scenarioStore");
+        try {
+          await useScenarioStore.getState().loadScenarioConfig();
+        } catch { /* non-critical */ }
+        // What the person picked for this meeting beats the workspace's scenario, which beats the start window's
+        // remembered one, which beats the Active Scenario of Settings (then Team Meeting).
         const workspaces = useWorkspaceStore.getState().workspaces;
         const asked = options?.workspaceId ? workspaceById(workspaces, options.workspaceId) : defaultWorkspaceOf(workspaces);
         // A workspace asked for that is archived or gone is never swapped for another: the backend starts
         // the meeting filed nowhere (no workspace material) and says so. Its scenario and borrows do not apply.
         const home = asked && !asked.archived ? asked : undefined;
         if (options?.workspaceId && !home) options = { ...options, borrowed: [] };
-        let resolvedScenario: AIScenario = pickScenario({
-          explicit: scenario,
-          workspaceDefault: home?.default_scenario,
-          startAs: get().aiScenario,
-        });
+        const resolvedScenario: AIScenario = useScenarioStore.getState().resolveScenario(
+          pickScenario({
+            explicit: scenario,
+            workspaceDefault: home?.default_scenario,
+            remembered: useConfigStore.getState().rememberedMeetingSetup?.scenario,
+            startAs: useScenarioStore.getState().activeScenarioId,
+          }),
+        );
 
-        // 0. Set active scenario in scenarioStore + push prompts to Rust backend.
-        // Before start_meeting: a Claude CLI live session starts there with the
-        // scenario prompt as its system prompt.
+        // 0. Push the meeting's scenario prompt to the Rust backend for scenario-aware intelligence.
+        // Before start_meeting: a Claude CLI live session starts there with the scenario prompt as its system
+        // prompt. The meeting's scenario is looked up by its own id: starting never changes (or saves) the
+        // Active Scenario of Settings, so one Interview start is not the default of every later start.
         try {
-          const { useScenarioStore } = await import("./scenarioStore");
-          const scenarios = useScenarioStore.getState();
-          // A custom scenario can come from another window's list, or be gone by now.
-          await scenarios.loadScenarioConfig();
-          resolvedScenario = scenarios.resolveScenario(resolvedScenario);
-          scenarios.setActiveScenario(resolvedScenario);
-
-          // Push scenario prompts to Rust backend for scenario-aware intelligence
-          const template = useScenarioStore.getState().getActiveTemplate();
+          const { customScenarios, scenarioOverrides } = useScenarioStore.getState();
+          const template = scenarioTemplateById(resolvedScenario, customScenarios, scenarioOverrides);
           const { setActiveScenario } = await import("../lib/ipc");
           await setActiveScenario(template.system_prompt);
         } catch { /* non-critical */ }
