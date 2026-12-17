@@ -1,5 +1,5 @@
 ---
-sourceHash: bd70a5122f03
+sourceHash: 3bbce43ccdee
 sidebarLabel: Configuração de áudio
 description: Como o NexQ captura os dois lados de uma chamada, como escolher dispositivos, ouvir só um aplicativo, distinguir falantes e resolver problemas de áudio.
 ---
@@ -167,15 +167,16 @@ Sob a chave, **Como** escolhe quem faz o trabalho:
 - **Melhor disponível**: a Deepgram faz isso quando "Outros" (ou a Sala) usa a Deepgram Nova. Para todos os outros mecanismos, incluindo o Deepgram Flux, o Groq e os mecanismos locais, o próprio modelo de voz do NexQ neste PC faz isso.
 - **Somente neste PC**: nunca pede a um serviço online; o modelo de voz neste PC faz isso para todos os mecanismos.
 
-Quando a Deepgram faz isso, uma linha é cortada onde o falante dela muda. Como em uma gravação importada, uma única palavra ou uma frase de menos de meio segundo dentro da frase de alguém fica na linha dessa pessoa.
+Quando a Deepgram faz isso, uma linha é cortada onde o falante dela muda. Como em uma gravação importada, uma única palavra ou uma frase de menos de meio segundo dentro da frase de alguém fica na linha dessa pessoa. Durante uma reunião, até três palavras atribuídas a outra pessoa no meio de uma frase também voltam para essa linha assim que a primeira pessoa continua.
 
-Uma linha embaixo diz o que acontece agora com "Outros", por exemplo **Outros: o Deepgram distingue os falantes**, **Outros: este PC** ou **Requer o modelo de voz de 28 MB** com um botão **Baixar**. Ativar a chave para um lado que este PC atende baixa o modelo uma vez. Os dois nunca são combinados em um lado, então o resultado da própria Deepgram nunca é alterado. Se o NexQ não conseguir verificar se o modelo de voz está no seu PC, a linha diz isso e um botão **Tentar novamente** pergunta de novo (ele não baixa nada).
+Uma linha embaixo diz o que acontece agora com "Outros", por exemplo **Outros: o Deepgram distingue os falantes**, **Outros: este PC** ou **Requer o modelo de voz de 28 MB** com um botão **Baixar**. Ativar a chave para um lado que este PC atende baixa o modelo uma vez. Durante uma reunião, só um dos dois dá nome às linhas de um lado. Quando é a Deepgram e o modelo de voz também está neste PC, o NexQ escuta as vozes enquanto isso e verifica os falantes da Deepgram uma vez, logo depois da reunião: uma linha que soa como outra pessoa da reunião passa para essa pessoa, e um falante feito só de palavras de outras pessoas desaparece. Uma linha que você mesmo deu a alguém fica como está, assim como todo nome que você digitou. Com uma única voz nesse lado, nada é verificado. Trocar, durante a reunião, para um mecanismo cujos falantes são distinguidos de outra forma recomeça os números dos falantes: nesse caso nada é verificado, e nenhuma voz dessa reunião é aprendida para o outro lado. Se o NexQ não conseguir verificar se o modelo de voz está no seu PC, a linha diz isso e um botão **Tentar novamente** pergunta de novo (ele não baixa nada).
 
 Uma configuração sem mecanismo de fala salvo (uma instalação nova, ou uma antiga que nunca escolheu) começa neste PC: Parakeet nos dois lados, mostrado como **Requer configuração** até você baixar o modelo ou escolher outro mecanismo. O NexQ nunca começa no Web Speech nem em um mecanismo online que você não escolheu.
 
 O modelo de voz é o CAM++ (Apache-2.0, treinado com a VoxCeleb) e custa cerca de 4% de um núcleo. Ele roda no seu PC: nenhum áudio sai dele. Não pode ser usado com o Web Speech nem com o Windows Speech, que escutam fora do NexQ; a linha diz isso.
 
 - Renomeie um falante em uma linha da transcrição. O nome vale para a reunião inteira.
+- Se uma única linha está na pessoa errada, clique no rótulo do falante dela (ou clique com o botão direito na linha e escolha **Mudar o falante**) e depois na pessoa certa: só essa linha muda, e ela continua ali quando mais palavras entram nela. Digite um nome e clique em **Só esta linha** para dar a linha à pessoa com esse nome, ou a uma pessoa nova; **Renomear em todas** (ou Enter) renomeia a pessoa em todas as linhas, e **Desfazer** põe de volta o falante detectado. A reunião salva e a IA usam a pessoa que você escolheu. As linhas de **Você** e **Sala** não podem ser alteradas.
 - Quando a reunião termina, o NexQ olha a reunião inteira mais uma vez e junta falantes que ele distinguiu por engano no início. Um falante que você renomeou nunca é juntado a outro.
 - Duas pessoas falando ao mesmo tempo, respostas muito curtas ("sim", "certo") e vozes parecidas são os casos difíceis: espere uma linha ou outra sob o falante errado.
 - O seu próprio microfone ("Você") nunca é analisado em uma reunião online. Em uma reunião presencial todos estão no microfone da sala, então toda voz é analisada, e o mecanismo usado é o definido para "Outros" (mostrado como Sala).
@@ -202,7 +203,7 @@ Nos dois casos:
 
 ### Reconhecer pessoas {#recognize-people}
 
-Sob a chave **Distinguir falantes** há uma segunda, **Reconhecer pessoas que nomeei** (desativada por padrão). Ativada, o NexQ lembra a voz de cada pessoa que você nomeia, e assim as reuniões seguintes dão o nome dessa pessoa para você. Ela precisa do modelo de voz neste PC (as Configurações mostram **Requer o modelo de voz de 28 MB** e um botão **Baixar** até ele estar lá) e de um mecanismo que o NexQ escute, então não está disponível com o Web Speech nem com o Windows Speech. Também funciona quando a Deepgram Nova nomeia as linhas: o modelo de voz então só escuta as vozes e nunca altera os rótulos da Deepgram.
+Sob a chave **Distinguir falantes** há uma segunda, **Reconhecer pessoas que nomeei** (desativada por padrão). Ativada, o NexQ lembra a voz de cada pessoa que você nomeia, e assim as reuniões seguintes dão o nome dessa pessoa para você. Ela precisa do modelo de voz neste PC (as Configurações mostram **Requer o modelo de voz de 28 MB** e um botão **Baixar** até ele estar lá) e de um mecanismo que o NexQ escute, então não está disponível com o Web Speech nem com o Windows Speech. Também funciona quando a Deepgram Nova nomeia as linhas: durante a reunião, o modelo de voz então só escuta as vozes.
 
 Como funciona:
 

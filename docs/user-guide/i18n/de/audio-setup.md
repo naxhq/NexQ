@@ -1,5 +1,5 @@
 ---
-sourceHash: bd70a5122f03
+sourceHash: 3bbce43ccdee
 sidebarLabel: Audio-Einrichtung
 description: Wie NexQ beide Seiten eines Gesprächs aufnimmt, wie Sie Geräte wählen, Sprecher unterscheiden und Personen wiedererkennen, und was bei Audioproblemen hilft.
 ---
@@ -167,15 +167,16 @@ Unter dem Schalter bestimmt **Wie**, wer die Arbeit macht:
 - **Beste verfügbare Option**: Deepgram übernimmt es, wenn „Andere“ (oder der Raum) Deepgram Nova nutzt. Bei jeder anderen Engine, auch Deepgram Flux, Groq und den lokalen Engines, übernimmt es das eigene Stimmmodell von NexQ auf diesem PC.
 - **Nur auf diesem PC**: fragt nie einen Onlinedienst; das Stimmmodell auf diesem PC übernimmt es für jede Engine.
 
-Wenn Deepgram es übernimmt, wird eine Zeile dort getrennt, wo sein Sprecher wechselt. Wie bei einer importierten Aufnahme bleibt ein einzelnes Wort oder eine Wendung unter einer halben Sekunde mitten im Satz einer Person in deren Zeile.
+Wenn Deepgram es übernimmt, wird eine Zeile dort getrennt, wo sein Sprecher wechselt. Wie bei einer importierten Aufnahme bleibt ein einzelnes Wort oder eine Wendung unter einer halben Sekunde mitten im Satz einer Person in deren Zeile. Während eines Meetings gehen auch bis zu drei Wörter, die mitten im Satz jemand anderem zugeordnet wurden, in diese Zeile zurück, sobald die erste Person weiterspricht.
 
-Eine Zeile darunter sagt, was für „Andere“ gerade passiert, zum Beispiel **Andere: Deepgram unterscheidet Sprecher**, **Andere: dieser PC** oder **Benötigt das Stimmmodell (28 MB)** mit einer Schaltfläche **Herunterladen**. Wenn Sie den Schalter für eine Seite einschalten, die dieser PC übernimmt, wird das Modell einmal heruntergeladen. Die beiden werden auf einer Seite nie kombiniert, sodass das eigene Ergebnis von Deepgram nie verändert wird. Kann NexQ nicht prüfen, ob das Stimmmodell auf Ihrem PC liegt, sagt die Zeile das, und eine Schaltfläche **Erneut versuchen** fragt noch einmal (sie lädt nichts herunter).
+Eine Zeile darunter sagt, was für „Andere“ gerade passiert, zum Beispiel **Andere: Deepgram unterscheidet Sprecher**, **Andere: dieser PC** oder **Benötigt das Stimmmodell (28 MB)** mit einer Schaltfläche **Herunterladen**. Wenn Sie den Schalter für eine Seite einschalten, die dieser PC übernimmt, wird das Modell einmal heruntergeladen. Während eines Meetings benennt nur eines der beiden die Zeilen einer Seite. Wenn Deepgram es übernimmt und das Stimmmodell ebenfalls auf diesem PC liegt, hört NexQ währenddessen auf die Stimmen und prüft die Sprecher von Deepgram einmal, direkt nach dem Meeting: Eine Zeile, die nach einer anderen Person aus dem Meeting klingt, geht an diese Person, und ein Sprecher, der nur aus den Wörtern anderer besteht, verschwindet. Eine Zeile, die Sie selbst jemandem gegeben haben, bleibt, ebenso jeder Name, den Sie eingegeben haben. Gibt es auf dieser Seite nur eine Stimme, wird nichts geprüft. Wenn Sie während des Meetings zu einer Engine wechseln, deren Sprecher auf andere Weise unterschieden werden, beginnen die Sprechernummern von vorn: Dann wird nichts geprüft, und für die andere Seite wird keine Stimme aus diesem Meeting gelernt. Kann NexQ nicht prüfen, ob das Stimmmodell auf Ihrem PC liegt, sagt die Zeile das, und eine Schaltfläche **Erneut versuchen** fragt noch einmal (sie lädt nichts herunter).
 
 Eine Einrichtung ohne gespeicherte Spracherkennung (eine neue Installation oder eine alte, die nie eine gewählt hat) startet auf diesem PC: Parakeet auf beiden Seiten, angezeigt als **Einrichtung erforderlich**, bis Sie das Modell herunterladen oder eine andere Engine wählen. NexQ startet nie mit Web Speech oder einer Online-Engine, die Sie nicht gewählt haben.
 
 Das Stimmmodell ist CAM++ (Apache-2.0, trainiert mit VoxCeleb) und braucht etwa 4 % eines Kerns. Es läuft auf Ihrem PC: Kein Audio verlässt ihn. Es kann nicht mit Web Speech oder Windows Speech genutzt werden, die außerhalb von NexQ zuhören; die Zeile sagt das.
 
 - Benennen Sie einen Sprecher in einer Transkriptzeile um. Der Name gilt für das ganze Meeting.
+- Steht eine einzelne Zeile unter der falschen Person, klicken Sie auf ihre Sprecherbezeichnung (oder klicken Sie mit der rechten Maustaste auf die Zeile und wählen Sie **Sprecher ändern**) und dann auf die richtige Person: Nur diese Zeile wechselt, und sie bleibt dort, wenn weitere Wörter hinzukommen. Geben Sie einen Namen ein und klicken Sie auf **Nur diese Zeile**, um die Zeile der Person mit diesem Namen oder einer neuen Person zu geben; **Überall umbenennen** (oder Enter) benennt die Person in allen Zeilen um, und **Rückgängig** setzt wieder den erkannten Sprecher ein. Das gespeicherte Meeting und die KI verwenden die Person, die Sie gewählt haben. Zeilen von **Ich** und **Raum** können nicht geändert werden.
 - Wenn das Meeting endet, sieht NexQ sich das ganze Meeting noch einmal an und führt Sprecher zusammen, die es zuerst fälschlich getrennt hat. Ein Sprecher, den Sie umbenannt haben, wird nie mit einem anderen zusammengeführt.
 - Zwei Personen, die gleichzeitig sprechen, sehr kurze Antworten („ja“, „genau“) und ähnliche Stimmen sind die schwierigen Fälle: Rechnen Sie damit, dass hin und wieder eine Zeile unter dem falschen Sprecher steht.
 - Ihr eigenes Mikrofon („Ich“) wird in einem Online-Meeting nie analysiert. In einem Meeting vor Ort sind alle auf dem Raummikrofon, daher wird jede Stimme analysiert, und es wird die Engine genutzt, die für „Andere“ eingestellt ist (angezeigt als Raum).
@@ -202,7 +203,7 @@ In beiden Fällen:
 
 ### Personen erkennen {#recognize-people}
 
-Unter dem Schalter **Sprecher unterscheiden** gibt es einen zweiten, **Von mir benannte Personen erkennen** (standardmäßig aus). Ist er an, merkt sich NexQ die Stimme jeder Person, die Sie benennen, sodass spätere Meetings diese Person für Sie benennen. Er braucht das Stimmmodell auf diesem PC (die Einstellungen zeigen **Benötigt das Stimmmodell (28 MB)** und eine Schaltfläche **Herunterladen**, bis es da ist) und eine Engine, auf die NexQ hört, ist also mit Web Speech oder Windows Speech nicht verfügbar. Er funktioniert auch, wenn Deepgram Nova die Zeilen benennt: Das Stimmmodell hört dann nur auf Stimmen und ändert nie die Beschriftungen von Deepgram.
+Unter dem Schalter **Sprecher unterscheiden** gibt es einen zweiten, **Von mir benannte Personen erkennen** (standardmäßig aus). Ist er an, merkt sich NexQ die Stimme jeder Person, die Sie benennen, sodass spätere Meetings diese Person für Sie benennen. Er braucht das Stimmmodell auf diesem PC (die Einstellungen zeigen **Benötigt das Stimmmodell (28 MB)** und eine Schaltfläche **Herunterladen**, bis es da ist) und eine Engine, auf die NexQ hört, ist also mit Web Speech oder Windows Speech nicht verfügbar. Er funktioniert auch, wenn Deepgram Nova die Zeilen benennt: Während des Meetings hört das Stimmmodell dann nur auf Stimmen.
 
 So funktioniert es:
 
