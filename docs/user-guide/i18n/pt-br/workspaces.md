@@ -1,5 +1,5 @@
 ---
-sourceHash: 65419e5ae6f7
+sourceHash: 0bbb95a4922a
 sidebarLabel: Espaços de trabalho
 description: Espaços de trabalho do NexQ: um lugar para as reuniões, chats e arquivos de cada trabalho, cliente ou curso. Crie, duplique, arquive e controle o que a IA lê.
 ---
@@ -94,7 +94,10 @@ O cenário vem do primeiro destes que se aplicar:
 
 1. O que você escolheu para esta reunião
 2. O **Inicia como** do espaço de trabalho
-3. O seu de costume: o cenário que você usou por último, ou **Iniciar como** nas configurações de detecção de chamadas quando uma chamada começa a partir do aviso de detecção
+3. O seu de costume: o cenário que você lembrou com **Lembrar estas configurações para a próxima vez**, ou **Iniciar como** nas configurações de detecção de chamadas quando uma chamada começa a partir do aviso de detecção
+4. O **Cenário ativo** nas Configurações, em Cenários de IA (Reunião de equipe até você escolher outro). É com ele que o `Ctrl+M` e a bandeja iniciam quando nada acima se aplica
+
+Iniciar uma reunião nunca muda o **Cenário ativo**: uma reunião iniciada como Entrevista não faz da Entrevista o padrão da próxima.
 
 Nada muda o cenário de uma reunião que já está em andamento.
 
