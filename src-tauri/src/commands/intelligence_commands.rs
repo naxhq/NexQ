@@ -385,6 +385,13 @@ fn knowledge_wanted(library: bool, cache_active: bool, include_rag: bool, mode: 
     library && !cache_active && (include_rag || is_answer_mode(mode))
 }
 
+/// The Gemini context cache a request uses, if any: only on Gemini, with the Knowledge pill on, and never with web
+/// search on (Gemini refuses `tools` next to `cachedContent`). Without the cache the library comes through
+/// retrieval, as it does when no cache exists.
+fn gemini_cache_for_request(is_gemini: bool, library: bool, web_search: bool, found: Option<String>) -> Option<String> {
+    if is_gemini && library && !web_search { found } else { None }
+}
+
 /// How many excerpts an answer in `mode` brings in at most.
 fn knowledge_top_k(mode: &str, top_k: usize) -> usize {
     if is_small_mode(mode) { top_k.min(SMALL_MODE_TOP_K) } else { top_k }
@@ -1468,18 +1475,20 @@ pub async fn generate_assist(
 
     // Check for active Gemini context cache — only applies when Gemini is the provider
     // and only for a request whose scope is the one the cache was built from.
-    let active_cache_name = if provider_type == Some(ProviderType::Gemini) && plan.library {
-        // One lock: the name and the scope it was built for are read together.
-        let fingerprint = scoped.scope.fingerprint();
-        state.gemini_cache
-            .lock()
-            .ok()
-            .and_then(|slot| slot.as_ref().and_then(|c| c.name_for(&fingerprint).map(str::to_string)))
-    } else {
-        None
-    };
-
     let enable_web_search = action_cfg.as_ref().map(|c| c.web_search).unwrap_or(false);
+    let active_cache_name = gemini_cache_for_request(
+        provider_type == Some(ProviderType::Gemini),
+        plan.library,
+        enable_web_search,
+        {
+            // One lock: the name and the scope it was built for are read together.
+            let fingerprint = scoped.scope.fingerprint();
+            state.gemini_cache
+                .lock()
+                .ok()
+                .and_then(|slot| slot.as_ref().and_then(|c| c.name_for(&fingerprint).map(str::to_string)))
+        },
+    );
 
     let params = GenerationParams {
         temperature: Some(temperature),
@@ -1995,6 +2004,24 @@ mod tests {
         // another mode never composes it, so nothing changes for it
         let other = p::scenario_summary_prompt("Assist", Some("Write study notes."));
         assert_eq!(base_system_prompt("Assist", None, "LIVE", other.as_deref()), "LIVE");
+    }
+
+    /// Gemini refuses tools next to cachedContent, so an answer with web search on goes without the cache and the
+    /// library comes through retrieval, as it does with no cache at all.
+    #[test]
+    fn an_answer_with_web_search_never_uses_the_gemini_cache() {
+        let found = || Some("cachedContents/abc".to_string());
+        assert_eq!(gemini_cache_for_request(true, true, false, found()), Some("cachedContents/abc".to_string()));
+        assert_eq!(gemini_cache_for_request(true, true, true, found()), None);
+        // not Gemini, or the Knowledge pill off: no cache either way
+        assert_eq!(gemini_cache_for_request(false, true, false, found()), None);
+        assert_eq!(gemini_cache_for_request(true, false, false, found()), None);
+        assert_eq!(gemini_cache_for_request(true, true, false, None), None);
+        // without the cache the Knowledge is retrieved, whatever the action's own RAG switch says for an answer
+        let cache = gemini_cache_for_request(true, true, true, found());
+        assert!(knowledge_wanted(true, cache.is_some(), false, "Assist"));
+        assert!(knowledge_wanted(true, cache.is_some(), true, "custom_1"));
+        assert!(!knowledge_wanted(true, true, true, "Assist"), "with the cache the documents are in it");
     }
 
     const TASK: &str = "Answer the question in two sentences.";

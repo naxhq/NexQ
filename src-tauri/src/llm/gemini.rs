@@ -84,7 +84,8 @@ pub(crate) fn build_request_body(
         b
     };
 
-    if params.enable_web_search {
+    // Gemini refuses `tools` next to `cachedContent`, just as it refuses `systemInstruction`.
+    if params.enable_web_search && params.cache_name.is_none() {
         body["tools"] = json!([{ "google_search": {} }]);
     }
     (body, sent)
@@ -492,6 +493,18 @@ mod cache_instruction_tests {
         assert!(marked.contains("[End of instructions]"));
         assert_eq!(parts[1]["text"], "transcript");
         assert_eq!(b["contents"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn tools_are_never_written_next_to_a_cache() {
+        let web = |cache: Option<&str>| GenerationParams { enable_web_search: true, cache_name: cache.map(String::from), ..Default::default() };
+        let b = build(Some("rules"), vec![user("hi")], &web(Some("cachedContents/abc")));
+        assert_eq!(b["cachedContent"], "cachedContents/abc");
+        assert!(b.get("tools").is_none());
+        // with no cache the search is still asked for
+        let b = build(Some("rules"), vec![user("hi")], &web(None));
+        assert_eq!(b["tools"][0]["google_search"], json!({}));
+        assert!(b.get("cachedContent").is_none());
     }
 
     #[test]

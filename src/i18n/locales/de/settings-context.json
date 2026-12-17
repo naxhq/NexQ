@@ -12,7 +12,7 @@
     },
     "geminiCache": {
       "title": "Gemini Context Cache",
-      "description": "Dokumente einmal in Gemini zwischenspeichern, lokales Einbetten ganz überspringen"
+      "description": "Dokumente einmal in Gemini zwischenspeichern und lokales Einbetten überspringen, außer bei Antworten mit Websuche"
     }
   },
   "presets": {
@@ -168,7 +168,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding ganz, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort.",
+    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort. Eine Antwort mit Websuche kann den Cache nicht nutzen und durchsucht Ihre Dokumente stattdessen lokal.",
     "active": "Aktiv · läuft um {{time}} ab",
     "created": "Cache erstellt, {{tokens}} Tokens zwischengespeichert",
     "cleared": "Gemini-Cache geleert",
@@ -186,7 +186,7 @@
     },
     "create": {
       "label": "Kontextdokumente zwischenspeichern",
-      "description": "Einmal hochladen, damit jede Frage die lokale Suche überspringt.",
+      "description": "Einmal hochladen, damit Fragen die lokale Suche überspringen, außer Antworten mit Websuche.",
       "button": "Cache aus Kontextdokumenten erstellen",
       "help": "Lädt Ihre Kontextdokumente einmal auf die Server von Google hoch. Sie verlassen diesen PC, verwenden Sie es also nur für Dokumente, die Sie bedenkenlos senden können."
     },

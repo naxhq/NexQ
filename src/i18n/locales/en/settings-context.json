@@ -12,7 +12,7 @@
     },
     "geminiCache": {
       "title": "Gemini Context Cache",
-      "description": "Cache docs in Gemini once, skip local embedding entirely"
+      "description": "Cache docs in Gemini once and skip local embedding, except for answers with web search on"
     }
   },
   "presets": {
@@ -168,7 +168,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Upload your context documents to Gemini's servers once. Each query skips local embedding entirely, about 3-5 s faster per response on CPU-only machines.",
+    "description": "Upload your context documents to Gemini's servers once. Each query skips local embedding, about 3-5 s faster per response on CPU-only machines. An answer with web search on cannot use the cache, so it searches your documents locally instead.",
     "active": "Active · expires {{time}}",
     "created": "Cache created, {{tokens}} tokens cached",
     "cleared": "Gemini cache cleared",
@@ -186,7 +186,7 @@
     },
     "create": {
       "label": "Cache your context docs",
-      "description": "Upload them once so every question skips local search.",
+      "description": "Upload them once so questions skip local search, except answers with web search on.",
       "button": "Create Cache from Context Docs",
       "help": "Uploads your context documents to Google's servers once. They leave this PC, so use it only for documents you are happy to send."
     },
