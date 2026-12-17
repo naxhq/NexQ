@@ -8,6 +8,13 @@ import i18n from "../i18n";
 
 const STORE_FILE = "config.json";
 
+/**
+ * The saved key of the Active Scenario of Settings. It is not "activeScenarioId": up to v3.9.5 every meeting start wrote
+ * its scenario there, so after an update that key holds the last meeting's scenario, not a pick. It is never read or
+ * written any more; a config with only the old key means Team Meeting until a scenario is picked.
+ */
+const PICK_KEY = "defaultScenarioId";
+
 // Lazy singleton for Tauri plugin-store (shared with configStore)
 let storeInstance: Store | null = null;
 
@@ -88,7 +95,7 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
 
   setActiveScenario: (id) => {
     set({ activeScenarioId: id });
-    persistValue("activeScenarioId", id);
+    persistValue(PICK_KEY, id);
   },
 
   getActiveTemplate: () => {
@@ -157,7 +164,7 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
       // If deleting active scenario, fall back to team_meeting
       const activeId = s.activeScenarioId === id ? "team_meeting" : s.activeScenarioId;
       if (activeId !== s.activeScenarioId) {
-        persistValue("activeScenarioId", activeId);
+        persistValue(PICK_KEY, activeId);
       }
       return { customScenarios: updated, activeScenarioId: activeId };
     });
@@ -195,7 +202,7 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
     try {
       const store = await getStore();
 
-      const activeScenarioId = await store.get<AIScenario>("activeScenarioId");
+      const activeScenarioId = await store.get<AIScenario>(PICK_KEY);
       const customScenarios = await store.get<ScenarioTemplate[]>("customScenarios");
       const scenarioOverrides = await store.get<Record<string, Partial<ScenarioTemplate>>>("scenarioOverrides");
 
@@ -215,8 +222,9 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
 
 /**
  * Cross-window sync: when another window saves scenarios, update this window's
- * copy, so an edit here can't overwrite them with old ones. The active scenario
- * stays per window: the overlay's is the running meeting's.
+ * copy, so an edit here can't overwrite them with old ones. The pick (Active Scenario of Settings) is followed
+ * in every window: it is only the default of the next start, never the running meeting's scenario (that is the
+ * meeting's own `aiScenario`), so a pick made in the meeting window's Settings reaches the launcher.
  */
 export async function watchSavedScenarios(): Promise<() => void> {
   const store = await getStore();
@@ -226,6 +234,9 @@ export async function watchSavedScenarios(): Promise<() => void> {
     }),
     store.onKeyChange<ScenarioState["scenarioOverrides"]>("scenarioOverrides", (value) => {
       useScenarioStore.setState({ scenarioOverrides: value ?? {} });
+    }),
+    store.onKeyChange<AIScenario>(PICK_KEY, (value) => {
+      useScenarioStore.setState({ activeScenarioId: value ?? "team_meeting" });
     }),
   ]);
   return () => stop.forEach((fn) => fn());

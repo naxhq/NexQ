@@ -52,7 +52,7 @@ describe("a meeting started without a pick uses the Active Scenario of Settings"
   });
 
   it("reads the pick Settings saved, though this window has not loaded it yet", async () => {
-    disk.saved.activeScenarioId = "webinar";
+    disk.saved.defaultScenarioId = "webinar";
     const b = backend();
     await useMeetingStore.getState().startMeetingFlow("Standup", "online");
     expect(startedWith(b).scenario).toBe("webinar");
@@ -85,14 +85,14 @@ describe("a meeting started without a pick uses the Active Scenario of Settings"
 
 describe("starting a meeting never changes the Active Scenario of Settings", () => {
   it("leaves the pick on Lecture after an explicit Interview start, and across a reload", async () => {
-    disk.saved.activeScenarioId = "lecture";
+    disk.saved.defaultScenarioId = "lecture";
     useScenarioStore.setState({ activeScenarioId: "lecture" });
     const b = backend();
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "interview");
     expect(startedWith(b)).toEqual({ scenario: "interview", prompt: getScenarioById("interview")!.system_prompt });
     expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
-    expect(disk.writes).not.toContain("activeScenarioId");
-    expect(disk.saved.activeScenarioId).toBe("lecture");
+    expect(disk.writes).not.toContain("defaultScenarioId");
+    expect(disk.saved.defaultScenarioId).toBe("lecture");
     // a reload reads the saved pick
     useScenarioStore.setState({ activeScenarioId: "team_meeting" });
     await useScenarioStore.getState().loadScenarioConfig();
@@ -106,7 +106,7 @@ describe("starting a meeting never changes the Active Scenario of Settings", () 
     await useMeetingStore.getState().startMeetingFlow("Standup", "online");
     expect(startedWith(b).scenario).toBe("interview");
     expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
-    expect(disk.writes).not.toContain("activeScenarioId");
+    expect(disk.writes).not.toContain("defaultScenarioId");
   });
 });
 

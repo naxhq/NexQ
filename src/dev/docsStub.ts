@@ -91,7 +91,7 @@ export function docsStoreDefaults(params: URLSearchParams): Record<string, unkno
     noisePreset: "quiet_office",
     confidenceThreshold: 0.7,
     confidenceHighlightEnabled: true,
-    activeScenarioId: "interview",
+    defaultScenarioId: "interview",
     meetingAudioConfig: {
       you: { role: "You", device_id: DOCS_MIC, is_input_device: true, stt_provider: "parakeet_tdt" },
       them: { role: "Them", device_id: DOCS_SPEAKERS, is_input_device: false, stt_provider: "parakeet_tdt" },

@@ -40,7 +40,7 @@ const realLoadScenarioConfig = useScenarioStore.getState().loadScenarioConfig;
 const OVERLAY_VIEW_LOAD_MS = 4_000;
 
 async function launchOverlayOn(activeScenarioId: AIScenario) {
-  savedConfig = { firstRunCompleted: true, activeScenarioId };
+  savedConfig = { firstRunCompleted: true, defaultScenarioId: activeScenarioId };
   render(<App />);
   await vi.waitFor(() => {
     expect(useScenarioStore.getState().activeScenarioId).toBe(activeScenarioId);
