@@ -123,13 +123,12 @@ pub fn plan(lines: &[Line], history: &[LabelledUtterance], named: &HashSet<Strin
         }
     }
     // A voice Deepgram never told apart gets a number of its own, after all the others.
-    let mut next = lines.iter().map(|l| &l.tag).chain(named).filter_map(|t| t.strip_prefix('S')?.parse::<u32>().ok()).max().unwrap_or(0) + 1;
+    let next = lines.iter().map(|l| &l.tag).chain(named).filter_map(|t| t.strip_prefix('S')?.parse::<u32>().ok()).max().unwrap_or(0) + 1;
     let mut without: Vec<usize> = person_of.iter().flatten().copied().filter(|p| !tag_of.contains_key(p)).collect();
     without.sort_unstable();
     without.dedup();
-    for person in without {
-        tag_of.insert(person, format!("S{next}"));
-        next += 1;
+    for (number, person) in (next..).zip(without) {
+        tag_of.insert(person, format!("S{number}"));
     }
 
     // Nobody's voice is known for some labels. Such a label holds leftovers of the others, or a person who spoke too
