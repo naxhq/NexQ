@@ -1,3 +1,12 @@
+## [3.9.5](https://github.com/naxhq/NexQ/compare/v3.9.4...v3.9.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* **meetings:** change who said a line in a saved meeting ([25a9cd3](https://github.com/naxhq/NexQ/commit/25a9cd3d72d349509d4143024e6d739e192e036d)), closes [#298](https://github.com/naxhq/NexQ/issues/298)
+* **meetings:** review fixes for changing who said a line in a saved meeting ([4eff8dc](https://github.com/naxhq/NexQ/commit/4eff8dc960d344b5e3deb333aaeaa961330975b6))
+* **meetings:** show the saved names when choosing who said a line ([674f2c7](https://github.com/naxhq/NexQ/commit/674f2c7129ce66c059b1a726caf0cfd55273e460))
+* **summary:** write summaries in the language of the meeting ([a128f24](https://github.com/naxhq/NexQ/commit/a128f24a1f99b478b389442800e26e5e2b096d1f)), closes [#306](https://github.com/naxhq/NexQ/issues/306)
 ## [3.9.4](https://github.com/naxhq/NexQ/compare/v3.9.3...v3.9.4) (2026-12-17)
 
 
