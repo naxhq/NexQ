@@ -12,7 +12,7 @@
     },
     "geminiCache": {
       "title": "Gemini Context Cache",
-      "description": "Dokumente einmal in Gemini zwischenspeichern und lokales Einbetten überspringen, außer bei Antworten mit Websuche"
+      "description": "Dokumente einmal in Gemini zwischenspeichern und lokales Einbetten überspringen, außer bei Antworten mit Websuche, die den Cache nicht nutzen können"
     }
   },
   "presets": {
@@ -168,7 +168,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort. Eine Antwort mit Websuche kann den Cache nicht nutzen: Sie erhält Ihre Dokumente stattdessen als Klartext, die ersten 32.000 Zeichen (6.000 bei kurzen Antworten); der Rest bleibt weg.",
+    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort. Eine Antwort mit Websuche kann den Cache nicht nutzen und arbeitet, als gäbe es keinen: Sie erhält, was die lokale Suche in Ihren Dokumenten findet, oder, wenn nichts indiziert ist, Ihre Dokumente als Klartext, die ersten 32.000 Zeichen (6.000 bei kurzen Antworten). Der Rest bleibt weg.",
     "active": "Aktiv · läuft um {{time}} ab",
     "created": "Cache erstellt, {{tokens}} Tokens zwischengespeichert",
     "cleared": "Gemini-Cache geleert",
@@ -186,7 +186,7 @@
     },
     "create": {
       "label": "Kontextdokumente zwischenspeichern",
-      "description": "Einmal hochladen, damit Fragen die lokale Suche überspringen, außer Antworten mit Websuche.",
+      "description": "Einmal hochladen, damit Fragen die lokale Suche überspringen, außer Antworten mit Websuche, die den Cache nicht nutzen können.",
       "button": "Cache aus Kontextdokumenten erstellen",
       "help": "Lädt Ihre Kontextdokumente einmal auf die Server von Google hoch. Sie verlassen diesen PC, verwenden Sie es also nur für Dokumente, die Sie bedenkenlos senden können."
     },

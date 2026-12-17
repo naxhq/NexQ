@@ -51,3 +51,15 @@ describe("the Gemini Context Cache's help names what an answer with web search g
     });
   }
 });
+
+describe("the Gemini Context Cache's help is one story for an answer with web search on", () => {
+  it("says it works as without a cache: what local search finds, else the documents as text up to the limit", () => {
+    const text: string = context.en.gemini.description;
+    expect(text).toContain("local search finds");
+    expect(text).toContain("nothing is indexed");
+    expect(text).not.toMatch(/it gets your documents as plain text instead/);
+    // the two short lines do not promise the cache for it
+    expect(context.en.strategy.geminiCache.description).toContain("cannot use the cache");
+    expect(context.en.gemini.create.description).toContain("cannot use the cache");
+  });
+});
