@@ -53,8 +53,10 @@
     "copyText": "Copiar texto",
     "help": {
       "bookmark": "Marca esta línea para que la encuentres de nuevo en Marcadores. Pulsa B para marcar la última línea.",
-      "removeBookmark": "Quita el marcador de esta línea."
-    }
+      "removeBookmark": "Quita el marcador de esta línea.",
+      "changeSpeaker": "Elige a otra persona solo para esta línea."
+    },
+    "changeSpeaker": "Cambiar hablante"
   },
   "contextScope": {
     "option": {
@@ -444,14 +446,15 @@
   },
   "transcriptLine": {
     "selectLine": "Seleccionar la línea de {{speaker}} en {{time}}",
-    "clickToRename": "Haz clic para cambiar el nombre",
+    "clickToRename": "Cambiar hablante o renombrar",
     "confidence": "Confianza: {{percent}} %",
     "translating": "Traduciendo…",
     "bookmarkLine": "Marcar esta línea de {{speaker}} en {{time}}",
     "removeBookmarkLine": "Quitar el marcador de {{speaker}} en {{time}}",
     "help": {
       "bookmark": "Guarda esta línea en tus marcadores para que la encuentres de nuevo. Pulsa B para marcar la última línea.",
-      "removeBookmark": "Quita el marcador de esta línea."
+      "removeBookmark": "Quita el marcador de esta línea.",
+      "changeSpeaker": "Cambia quién dijo esta línea, o renombra a esta persona en todas sus líneas."
     }
   },
   "statusBar": {
@@ -525,5 +528,18 @@
     "muted": "Silenciado",
     "level": "Nivel de audio: {{who}}",
     "levels": "Niveles de audio"
+  },
+  "lineSpeaker": {
+    "title": "Cambiar hablante",
+    "onlyThisLineIs": "Solo esta línea es de:",
+    "pickHelp": "Pasa solo esta línea a {{name}}. Las demás líneas no cambian.",
+    "nameLabel": "Nombre",
+    "renameAll": "Renombrar en todas",
+    "renameAllHelp": "Cambia el nombre de {{name}} en todas las líneas de esta reunión.",
+    "onlyThisLine": "Solo esta línea",
+    "onlyThisLineHelp": "Da esta línea al nombre del cuadro. Las demás líneas no cambian.",
+    "everywhereNote": "Renombrar en todas cambia todas las líneas de {{name}}.",
+    "undo": "Deshacer (volver a {{name}})",
+    "undoHelp": "Vuelve a poner en esta línea al hablante detectado."
   }
 }

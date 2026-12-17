@@ -52,7 +52,8 @@ export function migrateSpeakers(
 
 /**
  * Deepgram's own speaker numbers and the voice model on this PC are never used on the same side (no fusion:
- * there is no measured gain). Set to true only to bring the combined naming back; the backend still has it.
+ * there is no measured gain live). After the meeting the voices do check Deepgram's lines, see
+ * `src-tauri/src/diarize/voice_check.rs`. Set to true only to bring the combined naming back; the backend still has it.
  */
 export const FUSE_WITH_DEEPGRAM = false;
 

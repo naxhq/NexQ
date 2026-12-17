@@ -3,9 +3,34 @@ import { onWindowMeetingEnded } from "../lib/events";
 import { realPostMeetingDeps, resumePendingPostMeetings, runPostMeeting } from "../lib/postMeeting";
 import { createEndedGate } from "../lib/postMeetingGate";
 import { markPostMeetingPending } from "../lib/postMeetingPending";
+import { finishMeetingSpeakers } from "../lib/ipc";
 
 /** Wait after start-up before finishing meetings left over from the last run. */
 export const RESUME_DELAY_MS = 12_000;
+
+/** Longest wait for the after-meeting speaker pass: the steps go on without it after this. */
+export const SPEAKER_PASS_TIMEOUT_MS = 20_000;
+
+/**
+ * Waits for the backend's after-meeting speaker pass (it corrects the saved lines' speakers by voice,
+ * once both windows have saved their names and last lines). Never throws and never waits longer than
+ * the timeout: the summary, title and export go on either way.
+ */
+export async function finishSpeakersFirst(meetingId: string, timeoutMs: number = SPEAKER_PASS_TIMEOUT_MS): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      finishMeetingSpeakers(meetingId),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } catch (err) {
+    console.warn("[postMeeting] speaker pass failed:", err);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 // Carry on with meetings that ended before the last quit: once per app start.
 let resumed = false;
@@ -33,7 +58,10 @@ export function usePostMeeting(enabled: boolean) {
     const dispatched = new Set<string>();
     const gate = createEndedGate((id) => {
       dispatched.add(id);
-      realPostMeetingDeps()
+      // The speakers are corrected first, so the summary, title and export read the meeting after it
+      // (runPostMeeting loads the meeting itself, once this is done). Every ended meeting, whatever the settings.
+      finishSpeakersFirst(id)
+        .then(() => realPostMeetingDeps())
         .then((deps) => runPostMeeting(id, deps))
         .catch((err) => console.warn("[postMeeting] failed:", err));
     });

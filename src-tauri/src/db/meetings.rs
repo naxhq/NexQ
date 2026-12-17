@@ -630,16 +630,19 @@ pub fn append_transcript_segment(
     segment: &TranscriptSegment,
 ) -> Result<(), DatabaseError> {
     if super::transcript_versions::present(conn) {
-        // A line saved again (the live text settles) keeps its edits; it joins the meeting's active version.
+        // A line saved again (the live text settles) keeps its edits; it joins the meeting's active version. Once the
+        // meeting has ended its speaker stays too: the speakers are checked then, and a late save must not undo that.
         conn.execute(
             "INSERT INTO transcript_segments
                 (id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, version_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
                      (SELECT v.id FROM transcript_versions v WHERE v.meeting_id = ?2 AND v.is_active = 1))
              ON CONFLICT(id) DO UPDATE SET
-                meeting_id = excluded.meeting_id, text = excluded.text, speaker = excluded.speaker, speaker_id = excluded.speaker_id,
+                meeting_id = excluded.meeting_id, text = excluded.text, speaker = excluded.speaker,
+                speaker_id = CASE WHEN (SELECT m.end_time FROM meetings m WHERE m.id = ?2) IS NOT NULL THEN transcript_segments.speaker_id ELSE excluded.speaker_id END,
                 timestamp_ms = excluded.timestamp_ms, is_final = excluded.is_final, confidence = excluded.confidence,
-                created_at = excluded.created_at, speaker_tag = excluded.speaker_tag,
+                created_at = excluded.created_at,
+                speaker_tag = CASE WHEN (SELECT m.end_time FROM meetings m WHERE m.id = ?2) IS NOT NULL THEN transcript_segments.speaker_tag ELSE excluded.speaker_tag END,
                 version_id = COALESCE(transcript_segments.version_id, excluded.version_id)",
             params![
                 segment.id,
@@ -1355,6 +1358,20 @@ mod tests {
                 t("you", "You", "fixed"),
             ]
         );
+    }
+
+    #[test]
+    fn a_line_saved_again_after_the_meeting_keeps_its_speaker() {
+        let conn = db();
+        crate::db::workspace_migrations::run_steps(&conn, None, crate::db::workspace_migrations::STEPS).unwrap();
+        let meeting = create_meeting(&conn, "T").unwrap();
+        append_transcript_segment(&conn, &meeting.id, &segment(&meeting.id, "p1", "We", Some("S2"), 1)).unwrap();
+        append_transcript_segment(&conn, &meeting.id, &segment(&meeting.id, "p1", "We ship", Some("S3"), 1)).unwrap();
+        let read = || conn.query_row("SELECT text, speaker_tag FROM transcript_segments WHERE id = 'p1'", [], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).unwrap();
+        assert_eq!(read(), ("We ship".into(), "S3".into()));
+        conn.execute("UPDATE meetings SET end_time = '2026-01-01T11:00:00Z'", []).unwrap();
+        append_transcript_segment(&conn, &meeting.id, &segment(&meeting.id, "p1", "We ship it", Some("S2"), 1)).unwrap();
+        assert_eq!(read(), ("We ship it".into(), "S3".into()));
     }
 
     #[test]

@@ -11,6 +11,8 @@ import { readableOn, readingTextColor, useIsLight } from "../lib/themeText";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Bookmark as BookmarkIcon, Check, UserCheck, X } from "lucide-react";
+import { LineSpeakerPopover } from "./LineSpeakerPopover";
+import { lineKindOf } from "../lib/lineSpeaker";
 import type { TranscriptSegment } from "../lib/types";
 import { bubbleIds, type PickKind } from "../lib/transcriptSelection";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -66,9 +68,9 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
   const t = useT("overlay");
   const ids = bubbleIds(segment);
   const [isHovered, setIsHovered] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState("");
-  const editRef = useRef<HTMLInputElement>(null);
+  // "Who said this line?": opened from the speaker label or the right-click menu.
+  const [speakerOpen, setSpeakerOpen] = useState(false);
+  const labelRef = useRef<HTMLElement | null>(null);
   const meetingStartTime = useMeetingStore((s) => s.meetingStartTime);
   const confidenceThreshold = useConfigStore((s) => s.confidenceThreshold);
   const confidenceHighlightEnabled = useConfigStore((s) => s.confidenceHighlightEnabled);
@@ -149,28 +151,24 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
   const fullTimestamp = `${shortTimestamp}.${String(millis).padStart(3, "0")}`;
   const bookmarkTime = `${hours > 0 ? `${hours}:` : ""}${minutes}:${String(seconds).padStart(2, "0")}`;
 
-  // Inline rename: don't allow for pending or fixed speakers (you, them, room)
+  // Renaming a person (every line of theirs): not for pending or fixed speakers (you, them, room).
   const canRename = !isPending && speakerId !== "you" && speakerId !== "them" && speakerId !== "room";
+  // Giving just this line to another person: the other people of the call, tagged or not.
+  const canChangeSpeaker = lineKindOf({ speaker: segment.speaker, speaker_id: baseSpeakerId }) !== null;
+  // The box starts with the name, not with the question mark of "John?".
+  const currentName = suggestion ? speakerDisplayName(speaker?.display_name ?? speakerId, t, speakerId) : speakerLabel;
 
-  const startEditing = () => {
-    if (!canRename) return;
-    // The box starts with the name, not with the question mark of "John?".
-    setEditName(suggestion ? speakerDisplayName(speaker?.display_name ?? speakerId, t, speakerId) : speakerLabel);
-    setIsEditing(true);
-    setTimeout(() => editRef.current?.select(), 0);
-  };
-
-  const commitRename = () => {
-    const trimmed = editName.trim();
-    if (trimmed && trimmed !== speakerLabel) {
+  const renameEverywhere = (name: string) => {
+    const trimmed = name.trim();
+    if (trimmed && trimmed !== currentName) {
       if (remoteKey && segment.speaker_tag) ensureRemoteSpeaker(segment.speaker_tag);
       renameSpeaker(speakerId, trimmed);
     }
-    setIsEditing(false);
   };
 
-  const cancelRename = () => {
-    setIsEditing(false);
+  const closeSpeaker = () => {
+    setSpeakerOpen(false);
+    labelRef.current?.focus();
   };
 
   // SP2 Task 7: Bookmark handlers
@@ -360,35 +358,43 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
         </span>
       </Tooltip>
 
-      {/* Speaker label — click to rename */}
-      {isEditing ? (
-        <input
-          ref={editRef}
-          type="text"
-          value={editName}
-          onChange={(e) => setEditName(e.target.value)}
-          onBlur={commitRename}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") commitRename();
-            if (e.key === "Escape") cancelRename();
-          }}
-          maxLength={40}
-          className="mt-[2px] shrink-0 w-20 rounded bg-white/5 border border-purple-400/30 px-1 py-0 text-[0.6875rem] font-semibold outline-none"
+      {/* Speaker label: click to change who said this line, or to rename the person */}
+      {canChangeSpeaker ? (
+        <TruncatedText
+          as="button"
+          type="button"
+          innerRef={labelRef}
+          text={speakerLabel}
+          tip={<ActionTip name={t("transcriptLine.clickToRename")} help={t("transcriptLine.help.changeSpeaker")} />}
+          className="ui-focus ui-focus-sm mt-[3px] max-w-[45%] shrink-0 cursor-pointer rounded-sm text-left text-[0.6875rem] font-semibold tracking-tight hover:underline"
           style={{ color: tagColor }}
+          onClick={() => setSpeakerOpen((open) => !open)}
+          aria-haspopup="dialog"
+          aria-expanded={speakerOpen}
+          data-no-transcript-select
         />
       ) : (
         <TruncatedText
           text={speakerLabel}
-          className={`mt-[3px] max-w-[45%] shrink-0 text-[0.6875rem] font-semibold tracking-tight ${canRename ? "cursor-pointer hover:underline" : ""} ${isPending ? "animate-pulse" : ""}`}
+          className={`mt-[3px] max-w-[45%] shrink-0 text-[0.6875rem] font-semibold tracking-tight ${isPending ? "animate-pulse" : ""}`}
           style={{ color: tagColor }}
-          onClick={startEditing}
           data-no-transcript-select
-          aria-label={canRename ? t("transcriptLine.clickToRename") : undefined}
+        />
+      )}
+      {canChangeSpeaker && (
+        <LineSpeakerPopover
+          open={speakerOpen}
+          onClose={closeSpeaker}
+          anchorRef={labelRef}
+          segment={{ ...segment, speaker_id: baseSpeakerId }}
+          ids={ids}
+          currentName={currentName}
+          onRenameEverywhere={canRename ? renameEverywhere : undefined}
         />
       )}
 
       {/* A name that came from a voice NexQ remembers */}
-      {matched && !isEditing && (
+      {matched && (
         <Tooltip content={t("liveNames.recognized")}>
           <span className="mt-[3px] shrink-0 text-muted-foreground/60" data-testid="live-recognized">
             <UserCheck className="h-3 w-3" aria-label={t("liveNames.recognized")} />
@@ -397,7 +403,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
       )}
 
       {/* "John?": one click to say yes or no (shown on hover; the card at the bottom always offers it) */}
-      {suggestion && !isEditing && (
+      {suggestion && (
         <span className="mt-[2px] inline-flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" data-testid="live-suggestion" data-no-transcript-select>
           <Tooltip content={t("liveNames.yes", { name: suggestionName })}>
             <button
@@ -525,6 +531,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
           onBookmark={handleToggleBookmark}
           onAddNote={handleAddNote}
           onCopy={handleCopy}
+          onChangeSpeaker={canChangeSpeaker ? () => setSpeakerOpen(true) : undefined}
           onClose={() => setContextMenu(null)}
         />,
         document.body

@@ -12,13 +12,65 @@ export const INTERIM_LIFETIME_MS = 10_000;
 /** When each open interim last changed, by segment id. */
 const interimUpdatedAt = new Map<string, number>();
 
+/** Who a line belongs to, as the pair the backend saves: `speaker_id` and `speaker_tag` go together. */
+export interface LineSpeaker {
+  speaker_id: string;
+  speaker_tag?: string;
+}
+
+/**
+ * A speaker given to one line by hand. `detected` is who the pipeline last said the line was (kept
+ * up to date each time the line arrives again), so Undo can put that back.
+ */
+export interface LineSpeakerOverride {
+  to: LineSpeaker;
+  detected: LineSpeaker;
+}
+
+function speakerOf(segment: TranscriptSegment): LineSpeaker {
+  const speaker_id = segment.speaker_id ?? (segment.speaker === "User" ? "you" : "them");
+  return segment.speaker_tag === undefined ? { speaker_id } : { speaker_id, speaker_tag: segment.speaker_tag };
+}
+
+function sameSpeaker(a: LineSpeaker, b: LineSpeaker): boolean {
+  return a.speaker_id === b.speaker_id && (a.speaker_tag ?? "") === (b.speaker_tag ?? "");
+}
+
+/** `segment` with `speaker` as its speaker id and tag (a line without a tag loses the key, it is not sent as undefined). */
+function withSpeaker(segment: TranscriptSegment, speaker: LineSpeaker): TranscriptSegment {
+  const { speaker_tag: _tag, ...rest } = segment;
+  return { ...rest, speaker_id: speaker.speaker_id, ...(speaker.speaker_tag !== undefined ? { speaker_tag: speaker.speaker_tag } : {}) };
+}
+
+/** `segment` carrying the person it was given by hand (if any), and the overrides with the newly seen detected value. */
+function withOverride(
+  segment: TranscriptSegment,
+  overrides: Record<string, LineSpeakerOverride>,
+): { segment: TranscriptSegment; overrides: Record<string, LineSpeakerOverride> } {
+  const found = overrides[segment.id];
+  if (!found) return { segment, overrides };
+  const detected = speakerOf(segment);
+  return {
+    segment: withSpeaker(segment, found.to),
+    overrides: sameSpeaker(found.detected, detected) ? overrides : { ...overrides, [segment.id]: { ...found, detected } },
+  };
+}
+
 interface TranscriptState {
   segments: TranscriptSegment[];
   searchQuery: string;
   autoScroll: boolean;
   selectedSegmentIds: string[];
+  /**
+   * Lines whose speaker was set by hand, by segment id. A line that grows is re-sent under the same
+   * id, so the correction is applied again every time it arrives. Cleared with `clearSegments`.
+   */
+  speakerOverrides: Record<string, LineSpeakerOverride>;
+  /** The "Who said this line?" popover is open: the live transcript must not scroll the line away. */
+  speakerPopoverOpen: boolean;
 
   // Actions
+  setSpeakerPopoverOpen: (open: boolean) => void;
   appendSegment: (segment: TranscriptSegment) => void;
   updateInterimSegment: (segment: TranscriptSegment) => void;
   clearInterimSegment: (id: string) => void;
@@ -30,6 +82,10 @@ interface TranscriptState {
   setSelectedSegmentIds: (ids: string[]) => void;
   clearSelection: () => void;
   reassignSpeaker: (fromId: string, toId: string) => void;
+  /** Give these lines (only these) to `to`. Giving a line back the person it was detected as removes the correction. */
+  setLineSpeaker: (ids: string[], to: LineSpeaker) => void;
+  /** Put the detected speaker back on these lines. */
+  undoLineSpeaker: (ids: string[]) => void;
 }
 
 export const useTranscriptStore = create<TranscriptState>((set) => ({
@@ -37,11 +93,16 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
   searchQuery: "",
   autoScroll: true,
   selectedSegmentIds: [],
+  speakerOverrides: {},
+  speakerPopoverOpen: false,
+
+  setSpeakerPopoverOpen: (open) => set({ speakerPopoverOpen: open }),
 
   appendSegment: (segment) =>
-    set((state) => ({
-      segments: [...state.segments, segment],
-    })),
+    set((state) => {
+      const applied = withOverride(segment, state.speakerOverrides);
+      return { segments: [...state.segments, applied.segment], speakerOverrides: applied.overrides };
+    }),
 
   // Upsert by id: a final with an existing id (a line that grew) replaces it.
   // An interim extending a line that is already final only adds the interim
@@ -57,11 +118,10 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
       if (existing >= 0) {
         const current = state.segments[existing];
         const updated = [...state.segments];
-        updated[existing] =
-          current.is_final && !segment.is_final
-            ? { ...current, pending_text: segment.text }
-            : segment;
+        const replaced = current.is_final && !segment.is_final ? null : withOverride(segment, state.speakerOverrides);
+        updated[existing] = replaced ? replaced.segment : { ...current, pending_text: segment.text };
         return {
+          speakerOverrides: replaced ? replaced.overrides : state.speakerOverrides,
           segments: updated,
           // A final can keep growing under the same ID. Do not silently add
           // those new words to a selection the user already made.
@@ -70,7 +130,8 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
             : state.selectedSegmentIds,
         };
       }
-      return { segments: [...state.segments, segment] };
+      const applied = withOverride(segment, state.speakerOverrides);
+      return { segments: [...state.segments, applied.segment], speakerOverrides: applied.overrides };
     });
   },
 
@@ -122,7 +183,7 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
 
   clearSegments: () => {
     interimUpdatedAt.clear();
-    set({ segments: [], selectedSegmentIds: [] });
+    set({ segments: [], selectedSegmentIds: [], speakerOverrides: {} });
   },
   setSearchQuery: (query) => set({ searchQuery: query }),
   setAutoScroll: (auto) => set({ autoScroll: auto }),
@@ -137,6 +198,39 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
         s.speaker_id === fromId ? { ...s, speaker_id: toId } : s
       ),
     })),
+
+  setLineSpeaker: (ids, to) =>
+    set((state) => {
+      const overrides = { ...state.speakerOverrides };
+      const wanted = new Set(ids);
+      const segments = state.segments.map((s) => {
+        if (!wanted.has(s.id)) return s;
+        const detected = overrides[s.id]?.detected ?? speakerOf(s);
+        if (sameSpeaker(detected, to)) {
+          delete overrides[s.id];
+          return withSpeaker(s, detected);
+        }
+        overrides[s.id] = { to, detected };
+        return withSpeaker(s, to);
+      });
+      // A line that has not arrived yet gets its correction when it does.
+      for (const id of ids) if (!state.segments.some((s) => s.id === id)) overrides[id] = { to, detected: to };
+      return { segments, speakerOverrides: overrides };
+    }),
+
+  undoLineSpeaker: (ids) =>
+    set((state) => {
+      const found = ids.filter((id) => state.speakerOverrides[id]);
+      if (found.length === 0) return state;
+      const overrides = { ...state.speakerOverrides };
+      const segments = state.segments.map((s) => {
+        const ov = overrides[s.id];
+        if (!ov || !ids.includes(s.id)) return s;
+        delete overrides[s.id];
+        return withSpeaker(s, ov.detected);
+      });
+      return { segments, speakerOverrides: overrides };
+    }),
 }));
 
 // A picked line that leaves the transcript (cleared, dropped) leaves the selection too,

@@ -527,7 +527,7 @@ mod real {
     use crate::diarize::eval::{parse_rttm, read_wav, real as local};
     use crate::diarize::fusion::Fusion;
     use crate::diarize::pipeline::{embed_recording, LabelledUtterance, SegmenterConfig, MIN_EMBED_SAMPLES};
-    use crate::diarize::post::plan_merges;
+    use crate::diarize::post::second_look;
     use crate::diarize::timeline::{fill_unlabelled, Entry, Timeline};
     use crate::import::cloud::DeepgramRequest;
     use std::path::{Path, PathBuf};
@@ -784,7 +784,7 @@ mod real {
             timeline.push(Entry { start_ms: u.start_ms, end_ms: u.end_ms, speaker: *l });
         }
         let history: Vec<LabelledUtterance> = f.utts.iter().zip(&live).map(|(u, l)| LabelledUtterance { speaker: *l, ..u.clone() }).collect();
-        let merges = plan_merges(&history, RefineConfig { merge_threshold: 0.40, ..RefineConfig::default() });
+        let merges = second_look(&history, RefineConfig { merge_threshold: 0.40, ..RefineConfig::default() }).merges;
         let mut fusion = Fusion::default();
         let mut unnamed = 0;
         let mut spans = Vec::new();

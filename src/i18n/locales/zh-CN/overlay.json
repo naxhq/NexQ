@@ -51,8 +51,10 @@
     "copyText": "复制文本",
     "help": {
       "bookmark": "标记这一行，方便你稍后在“书签”中再次找到它。按 B 可为最新的一行添加书签。",
-      "removeBookmark": "取消这一行的书签。"
-    }
+      "removeBookmark": "取消这一行的书签。",
+      "changeSpeaker": "只为这一行选择另一个人。"
+    },
+    "changeSpeaker": "更换说话人"
   },
   "contextScope": {
     "option": {
@@ -434,14 +436,15 @@
   },
   "transcriptLine": {
     "selectLine": "选择 {{speaker}} 在 {{time}} 说的行",
-    "clickToRename": "点击以重命名",
+    "clickToRename": "更换说话人或重命名",
     "confidence": "置信度：{{percent}}%",
     "translating": "正在翻译…",
     "bookmarkLine": "为 {{speaker}} 在 {{time}} 说的这一行添加书签",
     "removeBookmarkLine": "移除 {{speaker}} 在 {{time}} 的书签",
     "help": {
       "bookmark": "把这一行保存到你的书签，方便再次找到。按 B 可为最新的一行添加书签。",
-      "removeBookmark": "取消这一行的书签。"
+      "removeBookmark": "取消这一行的书签。",
+      "changeSpeaker": "更改这一行是谁说的，或在所有行中重命名此人。"
     }
   },
   "statusBar": {
@@ -511,5 +514,18 @@
     "muted": "已静音",
     "level": "{{who}}：音频电平",
     "levels": "音频电平"
+  },
+  "lineSpeaker": {
+    "title": "更换说话人",
+    "onlyThisLineIs": "仅这一行是：",
+    "pickHelp": "只把这一行改为{{name}}。其他行保持不变。",
+    "nameLabel": "姓名",
+    "renameAll": "在所有行重命名",
+    "renameAllHelp": "在本次会议的所有行中重命名{{name}}。",
+    "onlyThisLine": "仅这一行",
+    "onlyThisLineHelp": "把这一行改为框中的名字。其他行保持不变。",
+    "everywhereNote": "“在所有行重命名”会更改{{name}}的所有行。",
+    "undo": "撤销（改回{{name}}）",
+    "undoHelp": "把检测到的说话人放回这一行。"
   }
 }

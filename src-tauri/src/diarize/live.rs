@@ -9,6 +9,7 @@
 //! spoke.
 
 use std::path::PathBuf;
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
@@ -135,15 +136,20 @@ pub struct LiveDiarizer {
     dropped: Arc<AtomicU64>,
     /// Every utterance with its voiceprint, for the pass after the meeting.
     history: Arc<Mutex<Vec<LabelledUtterance>>>,
-    /// Speaker memory with Deepgram naming the lines: the worker only collects
-    /// voiceprints into `history`. It never labels a line, announces a speaker or
-    /// lets the pass after the meeting merge anything.
+    /// Deepgram names the lines: the worker only collects voiceprints into `history`.
+    /// It never labels a line or announces a speaker; after the meeting the lines are
+    /// checked against the voices (`voice_check`).
     embed_only: bool,
     /// Names people during the meeting (speaker memory on).
     names: Option<Arc<NamesHook>>,
     /// Stretches of time `[start_ms, end_ms]` the other side of the call was speaking, as the audio loop's
     /// speech detector heard it (kept on the microphone's worker, to tell the user's voice from the echo of the call).
     other_speech: Arc<Mutex<Vec<(u64, u64)>>>,
+    /// Lines (by id) the user gave to someone during the meeting: nothing moves them afterwards.
+    by_hand: Mutex<HashSet<String>>,
+    /// The engine changed during the meeting from or to one that names speakers itself: this worker heard only a part,
+    /// and the numbers before and after do not mean the same people.
+    after_switch: bool,
 }
 
 impl LiveDiarizer {
@@ -177,7 +183,7 @@ impl LiveDiarizer {
             log::warn!("Speaker detection could not start its thread: {error}");
             state.store(FAILED, Ordering::SeqCst);
         }
-        Self { tx, timeline, state, dropped, history, embed_only: false, names, other_speech: Arc::new(Mutex::new(Vec::new())) }
+        Self { tx, timeline, state, dropped, history, embed_only: false, names, other_speech: Arc::new(Mutex::new(Vec::new())), by_hand: Mutex::default(), after_switch: false }
     }
 
     /// The matcher that names people during the meeting, when speaker memory is on.
@@ -190,6 +196,33 @@ impl LiveDiarizer {
         if let Some(hook) = &self.names {
             hook.line(tag, start_ms, end_ms);
         }
+    }
+
+    /// The user gave these lines to someone (`by_hand`), or took that back.
+    pub fn set_lines_by_hand(&self, ids: impl IntoIterator<Item = String>, by_hand: bool) {
+        let mut lines = self.by_hand.lock().unwrap_or_else(|e| e.into_inner());
+        for id in ids {
+            if by_hand {
+                lines.insert(id);
+            } else {
+                lines.remove(&id);
+            }
+        }
+    }
+
+    /// The lines noted by [`set_lines_by_hand`](Self::set_lines_by_hand).
+    pub fn lines_by_hand(&self) -> HashSet<String> {
+        self.by_hand.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Marks the worker as started by a change of engine during the meeting (see the field).
+    pub fn after_switch(mut self, after_switch: bool) -> Self {
+        self.after_switch = after_switch;
+        self
+    }
+
+    pub fn is_after_switch(&self) -> bool {
+        self.after_switch
     }
 
     /// The other side of the call was speaking during `[start_ms, end_ms]`.
@@ -467,6 +500,7 @@ pub(crate) fn lagging_labeler_for_test(settled_ms: u64, local_engine: bool) -> L
         embed_only: false,
         names: None,
         other_speech: Arc::new(Mutex::new(Vec::new())),
+        by_hand: Mutex::default(), after_switch: false,
     };
     LineLabeler::new(Arc::new(diarizer), false).for_local_engine(local_engine)
 }
@@ -551,7 +585,7 @@ mod tests {
             timeline.push(Entry { start_ms, end_ms, speaker });
         }
         timeline.set_settled(u64::MAX);
-        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())), embed_only, names: None, other_speech: Arc::new(Mutex::new(Vec::new())) };
+        let diarizer = LiveDiarizer { tx, timeline: Arc::new(Mutex::new(timeline)), state: Arc::new(AtomicU8::new(RUNNING)), dropped: Arc::new(AtomicU64::new(0)), history: Arc::new(Mutex::new(Vec::new())), embed_only, names: None, other_speech: Arc::new(Mutex::new(Vec::new())), by_hand: Mutex::default(), after_switch: false };
         LineLabeler::new(Arc::new(diarizer), false)
     }
 

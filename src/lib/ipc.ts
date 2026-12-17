@@ -310,6 +310,22 @@ export async function renameSpeakerAs(meetingId: string, speakerId: string, newN
   return invoke<RenameOutcome>("rename_speaker_as", { meetingId, speakerId, newName, choice });
 }
 
+/**
+ * Tells the backend which live lines the user gave to a person by hand (`byHand` true), or took back
+ * (false), so the after-meeting voice pass leaves them as the user set them. Segment ids.
+ */
+export async function setLinesByHand(ids: string[], byHand: boolean): Promise<void> {
+  return invoke("set_lines_by_hand", { ids, byHand });
+}
+
+/**
+ * Waits for the after-meeting speaker pass of a meeting (a few seconds at most, at once when there is
+ * nothing to do). `true` when saved speakers or lines changed, so a screen showing the meeting reloads it.
+ */
+export async function finishMeetingSpeakers(meetingId: string): Promise<boolean> {
+  return invoke<boolean>("finish_meeting_speakers", { meetingId });
+}
+
 /** The user typed a name for a live speaker (`them:S2`, `speaker_1`): no match touches it from now on. */
 export async function liveSpeakerNamed(speakerId: string, name: string): Promise<void> {
   return invoke("live_speaker_named", { speakerId, name });

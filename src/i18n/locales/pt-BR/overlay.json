@@ -53,8 +53,10 @@
     "copyText": "Copiar texto",
     "help": {
       "bookmark": "Marca esta linha para você encontrá-la de novo em Marcadores. Pressione B para marcar a última linha.",
-      "removeBookmark": "Tira o marcador desta linha."
-    }
+      "removeBookmark": "Tira o marcador desta linha.",
+      "changeSpeaker": "Escolhe outra pessoa só para esta linha."
+    },
+    "changeSpeaker": "Mudar o falante"
   },
   "contextScope": {
     "option": {
@@ -444,14 +446,15 @@
   },
   "transcriptLine": {
     "selectLine": "Selecionar a linha de {{speaker}} em {{time}}",
-    "clickToRename": "Clique para renomear",
+    "clickToRename": "Mudar o falante ou renomear",
     "confidence": "Confiança: {{percent}}%",
     "translating": "Traduzindo…",
     "bookmarkLine": "Marcar esta linha de {{speaker}} em {{time}}",
     "removeBookmarkLine": "Remover o marcador de {{speaker}} em {{time}}",
     "help": {
       "bookmark": "Salva esta linha nos seus marcadores para você encontrá-la de novo. Pressione B para marcar a última linha.",
-      "removeBookmark": "Tira o marcador desta linha."
+      "removeBookmark": "Tira o marcador desta linha.",
+      "changeSpeaker": "Muda quem disse esta linha ou renomeia esta pessoa em todas as linhas."
     }
   },
   "statusBar": {
@@ -525,5 +528,18 @@
     "muted": "Silenciado",
     "level": "Nível de áudio: {{who}}",
     "levels": "Níveis de áudio"
+  },
+  "lineSpeaker": {
+    "title": "Mudar o falante",
+    "onlyThisLineIs": "Só esta linha é de:",
+    "pickHelp": "Passa só esta linha para {{name}}. As outras linhas ficam como estão.",
+    "nameLabel": "Nome",
+    "renameAll": "Renomear em todas",
+    "renameAllHelp": "Renomeia {{name}} em todas as linhas desta reunião.",
+    "onlyThisLine": "Só esta linha",
+    "onlyThisLineHelp": "Dá esta linha ao nome digitado. As outras linhas ficam como estão.",
+    "everywhereNote": "Renomear em todas muda todas as linhas de {{name}}.",
+    "undo": "Desfazer (voltar para {{name}})",
+    "undoHelp": "Põe de volta nesta linha o falante detectado."
   }
 }

@@ -18,15 +18,19 @@ vi.mock("../lib/postMeeting", () => ({
   realPostMeetingDeps: async () => ({ fake: true }),
   ...post,
 }));
+const speakers = vi.hoisted(() => ({ finishMeetingSpeakers: vi.fn(async (_id: string) => true) }));
+vi.mock("../lib/ipc", () => speakers);
 const markPostMeetingPending = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("../lib/postMeetingPending", () => ({ markPostMeetingPending }));
 
-import { RESUME_DELAY_MS, resetPostMeetingResume, usePostMeeting } from "./usePostMeeting";
+import { RESUME_DELAY_MS, SPEAKER_PASS_TIMEOUT_MS, resetPostMeetingResume, usePostMeeting } from "./usePostMeeting";
 
 beforeEach(() => {
   vi.useFakeTimers();
   resetPostMeetingResume();
   handlers.ended = undefined;
+  speakers.finishMeetingSpeakers.mockReset();
+  speakers.finishMeetingSpeakers.mockImplementation(async () => true);
   post.runPostMeeting.mockClear();
   post.resumePendingPostMeetings.mockClear();
   markPostMeetingPending.mockClear();
@@ -73,6 +77,50 @@ describe("usePostMeeting", () => {
     handlers.ended!({ window: "overlay", meetingId: "m2" });
     await flush();
     expect(post.runPostMeeting).toHaveBeenCalledWith("m2", { fake: true });
+  });
+
+  describe("the after-meeting speaker pass", () => {
+    it("finishes first, for the meeting that ended, and the steps start after it", async () => {
+      let done: (changed: boolean) => void = () => {};
+      speakers.finishMeetingSpeakers.mockImplementation(() => new Promise<boolean>((resolve) => { done = resolve; }));
+      renderHook(() => usePostMeeting(true));
+      await flush();
+      handlers.ended!({ window: "overlay", meetingId: "m2" });
+      await flush();
+      expect(speakers.finishMeetingSpeakers).toHaveBeenCalledWith("m2");
+      expect(post.runPostMeeting).not.toHaveBeenCalled();
+      done(true);
+      await flush();
+      expect(post.runPostMeeting).toHaveBeenCalledWith("m2", { fake: true });
+    });
+
+    it("never holds the steps back for longer than the timeout", async () => {
+      speakers.finishMeetingSpeakers.mockImplementation(() => new Promise<boolean>(() => {}));
+      renderHook(() => usePostMeeting(true));
+      await flush();
+      handlers.ended!({ window: "overlay", meetingId: "m2" });
+      await vi.advanceTimersByTimeAsync(SPEAKER_PASS_TIMEOUT_MS - 1);
+      expect(post.runPostMeeting).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(post.runPostMeeting).toHaveBeenCalledWith("m2", { fake: true });
+    });
+
+    it("goes on when the pass fails", async () => {
+      speakers.finishMeetingSpeakers.mockRejectedValue(new Error("no such command"));
+      renderHook(() => usePostMeeting(true));
+      await flush();
+      handlers.ended!({ window: "overlay", meetingId: "m2" });
+      await flush();
+      expect(post.runPostMeeting).toHaveBeenCalledWith("m2", { fake: true });
+    });
+
+    it("is not asked for a demo, nor for a meeting picked up after a restart", async () => {
+      renderHook(() => usePostMeeting(true));
+      await flush();
+      handlers.ended!({ window: "launcher" });
+      await vi.advanceTimersByTimeAsync(RESUME_DELAY_MS);
+      expect(speakers.finishMeetingSpeakers).not.toHaveBeenCalled();
+    });
   });
 
   it("picks up unfinished meetings once, a little after start", async () => {

@@ -161,15 +161,16 @@ Under the switch, **How** picks who does the work:
 - **Best available**: Deepgram does it when "Them" (or the Room) uses Deepgram Nova. For every other engine, including Deepgram Flux, Groq and the local engines, NexQ's own voice model on this PC does it.
 - **Only on this PC**: never asks an online service; the voice model on this PC does it for every engine.
 
-When Deepgram does it, a line is cut where its speaker changes. As in an imported recording, a single word or a phrase under half a second inside someone's sentence stays in their line.
+When Deepgram does it, a line is cut where its speaker changes. As in an imported recording, a single word or a phrase under half a second inside someone's sentence stays in their line. During a meeting, up to three words given to someone else in the middle of a sentence also go back into that line once the first person goes on.
 
-A line under it says what happens for "Them" now, for example **Them: Deepgram tells speakers apart**, **Them: this PC**, or **Needs the 28 MB voice model** with a **Download** button. Turning the switch on for a side this PC handles downloads the model once. The two are never combined on one side, so Deepgram's own result is never changed. If NexQ cannot check whether the voice model is on your PC, the line says so and a **Try again** button asks again (it downloads nothing).
+A line under it says what happens for "Them" now, for example **Them: Deepgram tells speakers apart**, **Them: this PC**, or **Needs the 28 MB voice model** with a **Download** button. Turning the switch on for a side this PC handles downloads the model once. During a meeting only one of the two names the lines of a side. When Deepgram does and the voice model is also on this PC, NexQ listens for the voices meanwhile and checks Deepgram's speakers once, right after the meeting: a line that sounds like someone else in the meeting moves to that person, and a speaker made only of other people's words disappears. A line you gave to someone yourself stays, and so does every name you typed. With only one voice on that side nothing is checked. Switching to an engine whose speakers are told apart another way during the meeting starts the speaker numbers again: nothing is checked then, and no voice from that meeting is learned for the other side. If NexQ cannot check whether the voice model is on your PC, the line says so and a **Try again** button asks again (it downloads nothing).
 
 A setup with no saved speech engine (a new install, or an old one that never picked) starts on this PC: Parakeet on both sides, shown as **Needs setup** until you download the model or pick another engine. NexQ never starts on Web Speech or an online engine you did not choose.
 
 The voice model is CAM++ (Apache-2.0, trained on VoxCeleb) and costs about 4% of one core. It runs on your PC: no audio leaves it. It cannot be used with Web Speech or Windows speech, which listen outside NexQ; the line says so.
 
 - Rename a speaker on a transcript line. The name sticks for the whole meeting.
+- If one line is under the wrong person, click its speaker label (or right-click the line and choose **Change speaker**) and click the right person: only that line moves, and it stays there when more words join it. Type a name and press **Only this line** to give the line to the person with that name, or to a new person; **Rename everywhere** (or Enter) renames the person on every line, and **Undo** puts the detected speaker back. The saved meeting and the AI use the person you chose. Lines of **You** and **Room** cannot be changed.
 - When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first told apart by mistake. A speaker you renamed is never joined to another.
 - Two people talking at once, very short answers ("yes", "right") and similar voices are the hard cases: expect a line now and then under the wrong speaker.
 - Your own microphone ("You") is never analysed in an online meeting. In an in-person meeting everyone is on the room microphone, so every voice is, and the engine used is the one set for "Them" (shown as Room).
@@ -196,7 +197,7 @@ Either way:
 
 ### Recognize people
 
-Under the **Tell speakers apart** switch there is a second one, **Recognize people I've named** (off by default). With it on, NexQ remembers the voice of each person you name, so later meetings name that person for you. It needs the voice model on this PC (Settings shows **Needs the 28 MB voice model** and a **Download** button until it is there) and an engine NexQ listens to, so it is unavailable with Web Speech or Windows speech. It also works when Deepgram Nova names the lines: the voice model then only listens for voices and never changes Deepgram's labels.
+Under the **Tell speakers apart** switch there is a second one, **Recognize people I've named** (off by default). With it on, NexQ remembers the voice of each person you name, so later meetings name that person for you. It needs the voice model on this PC (Settings shows **Needs the 28 MB voice model** and a **Download** button until it is there) and an engine NexQ listens to, so it is unavailable with Web Speech or Windows speech. It also works when Deepgram Nova names the lines: during the meeting the voice model then only listens for voices.
 
 How it works:
 

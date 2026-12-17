@@ -449,7 +449,7 @@ fn live_latency_both_sides_local() {
                 let mut secs: std::collections::BTreeMap<usize, f32> = Default::default();
                 for u in &history { if let Some(s) = u.speaker { *secs.entry(s + 1).or_default() += u.seconds; } }
                 println!("  HISTORY utterances={} seconds per live speaker: {:?}", history.len(), secs);
-                let merges = nexq_lib::diarize::post::plan_merges(&history, nexq_lib::diarize::cluster::RefineConfig::default());
+                let merges = nexq_lib::diarize::post::second_look(&history, nexq_lib::diarize::cluster::RefineConfig::default()).merges;
                 println!("  AFTER-MEETING merges (from -> into, 1-based): {:?}", merges.iter().map(|(f, t)| (f + 1, t + 1)).collect::<Vec<_>>());
                 let gone: std::collections::BTreeSet<usize> = merges.iter().map(|m| m.0 + 1).collect();
                 println!("  AFTER-MEETING speakers left: {:?}", secs.keys().filter(|k| !gone.contains(k)).collect::<Vec<_>>());

@@ -53,8 +53,10 @@
     "copyText": "Copier le texte",
     "help": {
       "bookmark": "Marque cette ligne pour que vous puissiez la retrouver dans Signets. Appuyez sur B pour marquer la dernière ligne.",
-      "removeBookmark": "Retire le signet de cette ligne."
-    }
+      "removeBookmark": "Retire le signet de cette ligne.",
+      "changeSpeaker": "Choisit une autre personne pour cette ligne seulement."
+    },
+    "changeSpeaker": "Changer d'intervenant"
   },
   "contextScope": {
     "option": {
@@ -444,14 +446,15 @@
   },
   "transcriptLine": {
     "selectLine": "Sélectionner la ligne ({{speaker}}, {{time}})",
-    "clickToRename": "Cliquer pour renommer",
+    "clickToRename": "Changer d'intervenant ou renommer",
     "confidence": "Confiance : {{percent}} %",
     "translating": "Traduction en cours…",
     "bookmarkLine": "Marquer d'un signet la ligne ({{speaker}}, {{time}})",
     "removeBookmarkLine": "Retirer le signet ({{speaker}}, {{time}})",
     "help": {
       "bookmark": "Enregistre cette ligne dans vos signets pour la retrouver. Appuyez sur B pour marquer la dernière ligne.",
-      "removeBookmark": "Retire le signet de cette ligne."
+      "removeBookmark": "Retire le signet de cette ligne.",
+      "changeSpeaker": "Change qui a dit cette ligne, ou renomme cette personne sur toutes ses lignes."
     }
   },
   "statusBar": {
@@ -525,5 +528,18 @@
     "muted": "Son coupé",
     "level": "Niveau audio : {{who}}",
     "levels": "Niveaux audio"
+  },
+  "lineSpeaker": {
+    "title": "Changer d'intervenant",
+    "onlyThisLineIs": "Cette ligne seulement est de :",
+    "pickHelp": "Donne uniquement cette ligne à {{name}}. Les autres lignes ne changent pas.",
+    "nameLabel": "Nom",
+    "renameAll": "Renommer partout",
+    "renameAllHelp": "Renomme {{name}} sur toutes les lignes de cette réunion.",
+    "onlyThisLine": "Cette ligne seulement",
+    "onlyThisLineHelp": "Donne cette ligne au nom saisi. Les autres lignes ne changent pas.",
+    "everywhereNote": "Renommer partout change toutes les lignes de {{name}}.",
+    "undo": "Annuler (retour à {{name}})",
+    "undoHelp": "Remet sur cette ligne l'intervenant détecté."
   }
 }

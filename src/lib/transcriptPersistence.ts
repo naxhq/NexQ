@@ -9,7 +9,8 @@ import type { TranscriptSegment } from "./types";
 const savedSignatures = new Map<string, string>();
 
 function signature(segment: TranscriptSegment): string {
-  return `${segment.text}\u0000${segment.speaker_tag ?? ""}`;
+  // The speaker is part of what was saved: a line given to another person by hand is saved again.
+  return `${segment.text}\u0000${segment.speaker_tag ?? ""}\u0000${segment.speaker_id ?? ""}`;
 }
 
 /**
@@ -17,7 +18,7 @@ function signature(segment: TranscriptSegment): string {
  * - Lines at or after `lastIndex`: the contiguous run of finals (all finals
  *   with `all`, at meeting end); an open interim stops the run so it is
  *   not skipped when it finalizes.
- * - Lines before the new checkpoint whose text or speaker tag changed since
+ * - Lines before the new checkpoint whose text or speaker (tag, id) changed since
  *   they were saved (or were never saved by this window).
  */
 export function segmentsToSave(

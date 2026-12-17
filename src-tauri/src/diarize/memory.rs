@@ -9,7 +9,7 @@
 //!
 //! The functions take a `&Connection`; the caller holds the database lock, which
 //! also serialises the two writers that race at the end of a meeting: the pass in
-//! [`super::session::after_meeting`] and the frontend's `saveMeetingSpeakers`.
+//! [`super::session::finish_meeting`] and the frontend's `saveMeetingSpeakers`.
 //! [`reconcile`] is idempotent and runs after each of them, so the result does
 //! not depend on which comes first.
 
@@ -143,14 +143,23 @@ pub fn is_default_name(name: &str) -> bool {
 }
 
 /// The key of a speaker's row in `meeting_speakers` for the diarization tag
-/// "S2": `them:S2` in an online meeting, `speaker_1` in person.
+/// "S2": `them:S2` in an online meeting, `speaker_1` in person. A person the user
+/// made for a line ("X1", see `src/lib/lineSpeaker.ts`) is `them:X1` or `manual_X1`.
 pub fn speaker_key(tag: &str, in_person: bool) -> Option<String> {
+    if by_user(tag) {
+        return Some(if in_person { format!("manual_{tag}") } else { remote_speaker_id(tag) });
+    }
     if in_person {
         diarized_speaker_id(tag)
     } else {
         tag.strip_prefix('S').filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))?;
         Some(remote_speaker_id(tag))
     }
+}
+
+/// Whether the user made this speaker, by typing a name for a line during the meeting.
+pub(super) fn by_user(tag: &str) -> bool {
+    tag.strip_prefix('X').is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// The placeholder name a speaker row gets (and the tag number it stands for).
@@ -916,7 +925,7 @@ pub struct Span {
 
 /// Longest a line is taken to last from its text: words at 2 per second (slow
 /// speech) and a second to spare. A line also ends where the next one starts.
-fn line_cap_ms(text: &str) -> u64 {
+pub(super) fn line_cap_ms(text: &str) -> u64 {
     let words = text.split_whitespace().count() as u64;
     words * 500 + 1_000
 }

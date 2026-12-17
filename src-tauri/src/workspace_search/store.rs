@@ -25,6 +25,12 @@ pub struct SourceRow {
     pub error: Option<String>,
 }
 
+/// The speakers of a meeting's lines changed (nothing else did): the next pass reads the meeting again.
+pub fn reread_meeting(conn: &Connection, meeting_id: &str) -> rusqlite::Result<()> {
+    conn.execute("UPDATE search_sources SET size = -1 WHERE kind = ?1 AND ref_id = ?2", params![PassageKind::Transcript.as_str(), meeting_id])?;
+    Ok(())
+}
+
 pub fn get_source(
     conn: &Connection,
     kind: PassageKind,
