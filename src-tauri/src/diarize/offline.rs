@@ -15,6 +15,10 @@ pub const MIN_CLUSTER_SECONDS: f32 = 3.0;
 /// A clip with this much speech says clearly whose voice it is (utterances are cut at 3 s). The voiceprint of a
 /// shorter reply can match nobody well, over a compressed call above all.
 const SOLID_CLIP_SECONDS: f32 = 2.0;
+/// A person whose voice (cosine of the two mean voices) is at least this like a bigger one's, and who has less than
+/// [`LOOK_ALIKE_SHARE`] of its speech, is that voice again.
+const LOOK_ALIKE_SIMILARITY: f32 = 0.35;
+const LOOK_ALIKE_SHARE: f32 = 0.15;
 
 /// Who spoke during a stretch of the recording, in milliseconds of audio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +78,8 @@ pub fn label_utterances(utterances: &[LabelledUtterance], config: RefineConfig) 
         people = enough(&seconds);
     }
 
+    fold_look_alikes(&observations, &groups, &seconds, &mut people);
+
     let voices: Vec<(usize, Vec<f32>)> = (0..count).filter(|&g| people[g]).map(|g| (g, centre(&observations, &groups, g))).collect();
     let nearest = |o: &Observation| {
         voices.iter().map(|(g, voice)| (*g, cosine(voice, &o.embedding))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(g, _)| g)
@@ -96,6 +102,25 @@ pub fn label_utterances(utterances: &[LabelledUtterance], config: RefineConfig) 
         }
     }
     Labels { labels, own, speakers }
+}
+
+/// A small "person" whose voice is close to a much bigger one is that one heard in other conditions, not someone else
+/// (#298: on an hour-long call the compressed clips of one speaker formed clusters of their own, a few seconds past
+/// the bar each). Takes it out of `people`, smallest first, so its clips go to the nearest remaining voice and stay
+/// out of that voice's print. A real third person sounds unlike the others and is never folded, however little they say.
+fn fold_look_alikes(observations: &[Observation], groups: &[usize], seconds: &[f32], people: &mut [bool]) {
+    let mut order: Vec<usize> = (0..people.len()).filter(|&g| people[g]).collect();
+    order.sort_by(|a, b| seconds[*a].total_cmp(&seconds[*b]));
+    for g in order {
+        let voice = centre(observations, groups, g);
+        let closest = (0..people.len())
+            .filter(|&other| other != g && people[other] && seconds[other] * LOOK_ALIKE_SHARE > seconds[g])
+            .map(|other| cosine(&voice, &centre(observations, groups, other)))
+            .max_by(f32::total_cmp);
+        if closest.is_some_and(|c| c >= LOOK_ALIKE_SIMILARITY) {
+            people[g] = false;
+        }
+    }
 }
 
 /// The voice of one group: the mean direction of its clips, weighted by their speech.
@@ -266,6 +291,54 @@ mod tests {
         let found = label_utterances(&clips, RefineConfig::default());
         assert_eq!(found.speakers, 3);
         assert_eq!(&found.labels[90..], &[Some(2), Some(2)]);
+    }
+
+    /// A clip of person `voice` that the call has bent towards a sound of its own (`artifact` is a direction shared by
+    /// all the bent clips): it is closer to its fellow bent clips than to the voice it came from, yet not far from it.
+    fn bent(voice: usize, artifact: usize, seed: u64) -> Vec<f32> {
+        let noise = print(7, 0.0, seed);
+        let mut v: Vec<f32> = noise.iter().map(|x| x * 0.15).collect();
+        v[voice] = 0.4;
+        v[artifact] = 0.8;
+        v
+    }
+
+    /// Two people, and 6 clips of 2.5 s of the first one (15 s: past the 3 s bar) bent the same way (#298).
+    fn call_with_a_bent_tail() -> Vec<LabelledUtterance> {
+        let mut clips = Vec::new();
+        for i in 0..40u64 {
+            clips.push(clip(i as f32 * 10.0, 3.0, print(0, 0.8, i + 1)));
+            clips.push(clip(i as f32 * 10.0 + 5.0, 3.0, print(1, 0.8, i + 101)));
+        }
+        for k in 0..6u64 {
+            clips.push(clip(1_000.0 + k as f32 * 30.0, 2.5, bent(0, 6, 300 + k)));
+        }
+        clips
+    }
+
+    #[test]
+    fn a_small_cluster_that_sounds_like_a_bigger_voice_is_not_a_person() {
+        let found = label_utterances(&call_with_a_bent_tail(), RefineConfig::default());
+        assert_eq!(found.speakers, 2, "two voices, not a third for the bent clips");
+        assert!(found.labels[80..].iter().all(|l| *l == found.labels[0]), "they go to the voice they bend from");
+        assert!(found.own[80..].iter().all(Option::is_none), "and stay out of its voiceprint");
+    }
+
+    #[test]
+    fn a_line_over_clips_of_one_voice_is_not_left_without_a_speaker_by_the_bent_one() {
+        use crate::diarize::assign::{assign, Candidate, Timing};
+        // One line of 5.2 s of person 0: the first 3 s are clear, the next 2.2 s sound bent.
+        let mut clips = call_with_a_bent_tail();
+        clips.truncate(80);
+        clips.push(clip(2_000.0, 3.0, print(0, 0.8, 777)));
+        clips.push(clip(2_003.0, 2.2, bent(0, 6, 778)));
+        for k in 0..5u64 {
+            clips.push(clip(3_000.0 + k as f32 * 30.0, 2.5, bent(0, 6, 400 + k)));
+        }
+        let found = label_utterances(&clips, RefineConfig::default());
+        let turns = turns_of(&clips, &found.labels);
+        let line = Candidate { id: "l".into(), start_ms: 2_000_000, end_ms: 2_005_200, timing: Timing::Exact };
+        assert_eq!(assign(&[line], &turns), vec![found.labels[0]]);
     }
 
     #[test]
