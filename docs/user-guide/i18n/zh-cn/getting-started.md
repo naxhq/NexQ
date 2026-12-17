@@ -78,7 +78,7 @@ Web Speech 只能由一方使用，而且只能用于麦克风。对于“对方
 
 **选项 B：Deepgram 或 Groq（在线，高准确度）**
 
-**最佳质量（在线）**预设让“对方”使用 Deepgram。你的音频会发送到 Deepgram 的服务器。
+**最佳质量（在线）** 预设让“对方”使用 Deepgram。你的音频会发送到 Deepgram 的服务器。
 
 1. 打开设置 > STT 提供商
 2. 选择 **Deepgram** 或 **Groq**
