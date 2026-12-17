@@ -21,6 +21,8 @@ import {
   preloadForWindow,
 } from "./lazyViews";
 import { showToast } from "./stores/toastStore";
+import { unlistenerBag } from "./lib/unlistenerBag";
+import { SttSetupBlockedError } from "./lib/sttSetup";
 import i18n, { useT } from "./i18n";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { UpdateReadyToast } from "./components/UpdateToast";
@@ -76,7 +78,6 @@ function App() {
   const settingsOpen = useMeetingStore((s) => s.settingsOpen);
   const setSettingsOpen = useMeetingStore((s) => s.setSettingsOpen);
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
-  const startMeetingFlow = useMeetingStore((s) => s.startMeetingFlow);
   const loadRecentMeetings = useMeetingStore((s) => s.loadRecentMeetings);
   // Changes on every new meeting → used as a React key to remount overlay UI
   // so local component state (open panels, tabs, layout) is reset too.
@@ -410,25 +411,31 @@ function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
-  // Listen for tray menu events from Rust backend
+  // Tray actions that belong to one window: the launcher's (it starts every meeting, moves both windows and
+  // holds Settings). A tray click reaches every window, so the other one must not handle them too. Needs the
+  // window's label: an effect that read it while it was still "" never ran "Bring windows" and let the meeting
+  // window start a second meeting.
   useEffect(() => {
-    const unlisteners: Array<() => void> = [];
+    if (windowLabel !== "launcher") return;
+    const unlisteners = unlistenerBag();
 
     listen("tray_start_meeting", () => {
-      startMeetingFlow().catch((err) => {
+      // Never a second meeting: one is running or starting (the tray shows Start only while idle).
+      const meetings = useMeetingStore.getState();
+      if ((meetings.activeMeeting && !useDemoStore.getState().isDemoActive) || meetings.meetingStarting) return;
+      meetings.startMeetingFlow().catch((err) => {
         console.error("[App] Tray start meeting failed:", err);
+        // A side that needs setup was already told, with a button to its settings.
+        if (err instanceof SttSetupBlockedError) return;
+        showToast(err instanceof Error ? err.message : i18n.t("launcher:view.startFailed"), "error");
       });
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_bring_windows", () => {
-      // One window does it for both: the launcher.
-      if (windowLabel !== "launcher") return;
       import("./lib/windowReset").then((m) => m.resetWindowPositions("cursor")).catch(() => {});
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_open_settings", () => {
-      // Settings open in the launcher (the tray shows it)
-      if (windowLabel === "overlay") return;
       // Use getState() to avoid stale closure captures
       const view = useMeetingStore.getState().currentView;
       if (view === "overlay") {
@@ -437,6 +444,13 @@ function App() {
         useMeetingStore.getState().setCurrentView("settings");
       }
     }).then((unlisten) => unlisteners.push(unlisten));
+
+    return () => unlisteners.stop();
+  }, [windowLabel]);
+
+  // Listen for the tray actions every window handles, and the capture events of the backend
+  useEffect(() => {
+    const unlisteners = unlistenerBag();
 
     listen("tray_stop_meeting", () => {
       useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
@@ -498,11 +512,8 @@ function App() {
       console.log("[App] Tray open meeting requested:", e.payload);
     }).then((unlisten) => unlisteners.push(unlisten));
 
-    return () => {
-      unlisteners.forEach((fn) => fn());
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startMeetingFlow]);
+    return () => unlisteners.stop();
+  }, []);
 
   // Don't render until config is loaded from disk — prevents false wizard trigger
   if (!configLoaded) {
