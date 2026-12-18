@@ -239,6 +239,7 @@ Releases are cut by maintainers only:
 - `npm run release` reads the commits since the last tag, generates `CHANGELOG.md`, bumps the version in `package.json`, `src/lib/version.ts`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then commits, tags and pushes.
 - GitHub Actions builds, signs and publishes the installers and the updater manifest to GitHub Releases.
 - The Linux beta is published only while the repository variable `LINUX_RELEASE` is `true`. A manual run of the Release workflow builds the Linux bundles as a workflow artifact and publishes nothing. The build jobs have no signing key and no write token; the updater signature is made in a separate job that runs no build scripts.
+- Before cutting one, maintainers run `node scripts/check-model-downloads.mjs` (network, not part of CI): it compares the SHA-256 pinned for every speech model with the one GitHub or Hugging Face states now, because upstream release assets can be replaced.
 
 **Contributors must not** bump versions, edit `CHANGELOG.md`, or create tags. Your conventional commit messages are what end up in the release notes.
 
