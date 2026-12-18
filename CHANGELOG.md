@@ -1,3 +1,37 @@
+## [3.9.6](https://github.com/naxhq/NexQ/compare/v3.9.5...v3.9.6) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ai:** ask for the My Take section in the answer's language ([23d0f52](https://github.com/naxhq/NexQ/commit/23d0f52bc68628eca548f508ac309def256422fa))
+* **export:** put each line under its chapter whatever clock the engine stamps with ([38c9de8](https://github.com/naxhq/NexQ/commit/38c9de859dab7c52af06a71f1dc76492e9a7c721))
+* **gemini:** an answer with web search gets the library as text, not the old local index ([f7042f3](https://github.com/naxhq/NexQ/commit/f7042f341b40647e28efd4d89197c9a3dc832614))
+* **gemini:** keep NexQ's instructions when a context cache is used ([dd20d20](https://github.com/naxhq/NexQ/commit/dd20d207c8b44285bd345004127069d3c35bc654))
+* **gemini:** never send web search tools next to the context cache ([38d360f](https://github.com/naxhq/NexQ/commit/38d360ffafdaf97dc62cf2c01c3521a793197b5b))
+* **meeting:** forget the whole meeting when the meeting window ends it ([cd7b987](https://github.com/naxhq/NexQ/commit/cd7b987e464e24719bb4145d515c97b8e11d7815))
+* **meeting:** never start a meeting while one runs or is starting, from any entry ([1365c13](https://github.com/naxhq/NexQ/commit/1365c13788e07b48cc8425cf04c0320a8f6b1572))
+* **meeting:** the end of an old meeting no longer clears a meeting started while it saved ([0c94438](https://github.com/naxhq/NexQ/commit/0c944385346ff41c562617e88895ae58a589189e))
+* **models:** download the current Parakeet TDT 0.6B v3 archive ([c877bbc](https://github.com/naxhq/NexQ/commit/c877bbc316e36068008f1ca20ddd9513711d2a98))
+* **models:** say what a mismatched download means, and show the new Parakeet size (466 MB) ([4572fe2](https://github.com/naxhq/NexQ/commit/4572fe27ece4015b402a5fe730cf77ea873fe304))
+* **overlay:** keep the scenario chip of a meeting whose custom scenario was deleted ([3783315](https://github.com/naxhq/NexQ/commit/37833151de96d80158389ac92add518132c3d302))
+* **scenarios:** let the i18n scan skip the legacy custom starter text ([4efd5e7](https://github.com/naxhq/NexQ/commit/4efd5e7e984654d3a4eb737f49f9b3c542b0fa71))
+* **scenarios:** put the scenario's System Prompt above the task in a live answer on API and local models ([ffcba38](https://github.com/naxhq/NexQ/commit/ffcba38a24336fd4a357c4dcf5d6fce7137e6726))
+* **scenarios:** save the Active Scenario under its own key and follow it in every window ([ff83d13](https://github.com/naxhq/NexQ/commit/ff83d137c4728905d9ccf4c51cab14920ddeddd8))
+* **scenarios:** start a meeting with the Active Scenario of Settings and never change it ([a4edc6a](https://github.com/naxhq/NexQ/commit/a4edc6a69e7cbd89b891b52fa60e4edd1da4d4d8))
+* **scenarios:** start a new custom scenario with the standard summary prompt ([f4346cb](https://github.com/naxhq/NexQ/commit/f4346cbfde7bfcd9a4c7ff492147fd1d01f337b6))
+* **settings:** correct the scenario and Gemini cache help that was not true ([94408d7](https://github.com/naxhq/NexQ/commit/94408d78c3223003f8f0a61d0df58c9ec6f5f8fd))
+* **settings:** make the Gemini cache help say one true thing for web search answers ([3346bd7](https://github.com/naxhq/NexQ/commit/3346bd781070d26a1a8021fb287aa581f60d98aa))
+* **settings:** remove the Question Detection prompt of a scenario ([12d2f66](https://github.com/naxhq/NexQ/commit/12d2f6613899a5155838895335b9b137b4bd15f9))
+* **settings:** reset one prompt of a scenario alone and drop an unsaved draft on a switch ([2eca0a9](https://github.com/naxhq/NexQ/commit/2eca0a974d77339a6d6c7c1679ea68c1e3aff5fe))
+* **settings:** say the opinion section is headed in the answer's language ([1574a4b](https://github.com/naxhq/NexQ/commit/1574a4bc79810d0b18f44f5582bf7e93d1b80ece))
+* **summary:** ask for times only where the transcript lines show them ([10ca7a2](https://github.com/naxhq/NexQ/commit/10ca7a2b373130640ffdba7f917f3cb83975b6ac))
+* **summary:** keep the live meeting's question and speakers out of a past meeting's summary ([fcc7ab4](https://github.com/naxhq/NexQ/commit/fcc7ab4d9e5e79034c91a9b03536061a155f5aa6))
+* **summary:** let a scenario's summary prompt ask for its own language ([791697e](https://github.com/naxhq/NexQ/commit/791697ea28f97f13883b9ab53dde528dc5305c70))
+* **summary:** send the standard prompt for an unedited Team Meeting ([ffc34dd](https://github.com/naxhq/NexQ/commit/ffc34ddaf9bdad6fd68bd348de649cf82abaa5f1))
+* **summary:** write a summary with the prompt of its meeting's scenario ([ddc0506](https://github.com/naxhq/NexQ/commit/ddc0506811b7cc13b41ab2867ea6984bf34304b7))
+* **tray:** keep the windows put until a tray start works, and show the launcher when it fails ([6de7f6c](https://github.com/naxhq/NexQ/commit/6de7f6c9ca26b40fb4854930a243a09e45b99889))
+* **tray:** start a meeting and bring the windows from the launcher only, once ([4289bde](https://github.com/naxhq/NexQ/commit/4289bde985c946aaaf9c06426f93b0ba10ebbc68))
+* **tray:** word a failed tray start from the shell's own catalog ([b0b3782](https://github.com/naxhq/NexQ/commit/b0b378245fea9df792e10e0f52fe743ec4995c4e))
 ## [3.9.5](https://github.com/naxhq/NexQ/compare/v3.9.4...v3.9.5) (2026-12-17)
 
 
