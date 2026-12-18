@@ -45,7 +45,7 @@ import { ActiveMeetingProvider } from "./components/ActiveMeetingProvider";
 import { TitleBar } from "./components/TitleBar";
 import { initMeetingSpeakers, resetMeetingScopedStores } from "./stores/resetMeeting";
 import { listen } from "@tauri-apps/api/event";
-import type { AppView, Meeting, AudioMode, AIScenario } from "./lib/types";
+import type { AppView, Meeting, AudioMode, AIScenario, WindowMeetingEndedEvent } from "./lib/types";
 import { useDemoShortcut } from "./demo/useDemoShortcut";
 import { useDemoStore } from "./demo/demoStore";
 import { SCREENSHOT_EVENT, leaveSettingsForAsk } from "./lib/screenCapture";
@@ -232,9 +232,14 @@ function App() {
   useEffect(() => {
     if (windowLabel !== "launcher") return;
     let unlisten: (() => void) | undefined;
-    listen("nexq:meeting_ended", () => {
-      useMeetingStore.setState({ ...endedMeetingState(), currentView: "launcher" });
+    listen<WindowMeetingEndedEvent>("nexq:meeting_ended", (event) => {
       useMeetingStore.getState().loadRecentMeetings().catch(() => {});
+      // A meeting started while the old one was still being saved is the one on screen now: only the end of
+      // the meeting that is active here resets it (a notice with no id is a demo's, which resets as before).
+      const ended = event.payload?.meetingId;
+      const active = useMeetingStore.getState().activeMeeting;
+      if (ended && active && active.id !== ended) return;
+      useMeetingStore.setState({ ...endedMeetingState(), currentView: "launcher" });
       showLauncherWindow().catch(() => {});
     }).then((fn) => { unlisten = fn; });
     return () => { unlisten?.(); };

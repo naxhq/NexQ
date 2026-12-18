@@ -674,36 +674,46 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       }
     }
 
+    // A meeting started while this one was still being saved (a tray Stop, then a start) owns the screen and the
+    // stores now: its end resets nothing of the new one.
+    const startedAnother = () => {
+      const current = get().activeMeeting;
+      return !!meeting && !!current && current.id !== meeting.id;
+    };
+
     // 7c. Reset new feature stores
-    try {
-      const { useSpeakerStore } = await import("./speakerStore");
-      useSpeakerStore.getState().reset();
-    } catch { /* non-critical */ }
-    try {
-      const { useBookmarkStore } = await import("./bookmarkStore");
-      useBookmarkStore.getState().clearBookmarks();
-    } catch { /* non-critical */ }
-    try {
-      const { useActionItemStore } = await import("./actionItemStore");
-      useActionItemStore.getState().clearItems();
-    } catch { /* non-critical */ }
-    try {
-      const { useTopicSectionStore } = await import("./topicSectionStore");
-      useTopicSectionStore.getState().clearSections();
-    } catch { /* non-critical */ }
-    try {
-      const { useTranslationStore } = await import("./translationStore");
-      useTranslationStore.getState().clearTranslations();
-    } catch { /* non-critical */ }
+    if (!startedAnother()) {
+      try {
+        const { useSpeakerStore } = await import("./speakerStore");
+        useSpeakerStore.getState().reset();
+      } catch { /* non-critical */ }
+      try {
+        const { useBookmarkStore } = await import("./bookmarkStore");
+        useBookmarkStore.getState().clearBookmarks();
+      } catch { /* non-critical */ }
+      try {
+        const { useActionItemStore } = await import("./actionItemStore");
+        useActionItemStore.getState().clearItems();
+      } catch { /* non-critical */ }
+      try {
+        const { useTopicSectionStore } = await import("./topicSectionStore");
+        useTopicSectionStore.getState().clearSections();
+      } catch { /* non-critical */ }
+      try {
+        const { useTranslationStore } = await import("./translationStore");
+        useTranslationStore.getState().clearTranslations();
+      } catch { /* non-critical */ }
+
+    }
 
     // 8. Clear active state
-    set(endedMeetingState());
+    if (!startedAnother()) set(endedMeetingState());
 
     // 9. Reload recent meetings
     await get().loadRecentMeetings();
 
     // 10. Switch to launcher
-    set({ currentView: "launcher", previousView: null });
+    if (!startedAnother()) set({ currentView: "launcher", previousView: null });
 
     // Notify the other window that this window finished ending the meeting
     // (the updater waits for both windows before restarting)

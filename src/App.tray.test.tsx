@@ -169,6 +169,30 @@ describe("the launcher when the meeting window ended the meeting", () => {
   });
 });
 
+describe("the launcher when an older meeting's end arrives after a new meeting started", () => {
+  const running = (id: string) => useMeetingStore.setState({ activeMeeting: { id, title: id } as never, isRecording: true, audioMode: "in_person" });
+
+  it("keeps the new meeting, and does not pull the launcher over it", async () => {
+    await openAs("launcher");
+    running("B");
+    await click("nexq:meeting_ended", { window: "overlay", meetingId: "A" });
+    expect(useMeetingStore.getState()).toMatchObject({ isRecording: true, audioMode: "in_person" });
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("B");
+    expect(windowCalls.showLauncherWindow).not.toHaveBeenCalled();
+  });
+
+  it("resets when the meeting that ended is the active one, or when the notice names none (a demo)", async () => {
+    await openAs("launcher");
+    running("B");
+    await click("nexq:meeting_ended", { window: "overlay", meetingId: "B" });
+    expect(useMeetingStore.getState().activeMeeting).toBeNull();
+    expect(windowCalls.showLauncherWindow).toHaveBeenCalledTimes(1);
+    running("C");
+    await click("nexq:meeting_ended", { window: "overlay" });
+    expect(useMeetingStore.getState().activeMeeting).toBeNull();
+  });
+});
+
 describe("a window closed before its listeners were ready", () => {
   it("leaves none listening once their promises settle", async () => {
     subs.lateUnlisten = true;

@@ -26,6 +26,9 @@ const boardReview = {
 
 const calls = new Map<string, Record<string, unknown>>();
 let stopError: unknown;
+/** The id the next start_meeting answers with, and a stop_capture held back until released. */
+let nextMeetingId = "meeting-1";
+let heldStop: Promise<unknown> | null = null;
 /** What `check_meeting_ai` does: never answers by default, so a start that waited for it would hang. */
 let aiCheck: () => Promise<unknown> = () => new Promise(() => {});
 
@@ -34,8 +37,9 @@ beforeAll(() => {
   mockIPC((cmd, args) => {
     calls.set(cmd, args as Record<string, unknown>);
     if (cmd === "stop_capture" && stopError) throw stopError;
+    if (cmd === "stop_capture" && heldStop) return heldStop;
     if (cmd === "check_meeting_ai") return aiCheck();
-    return cmd === "start_meeting" ? JSON.stringify({ id: "meeting-1", title: "Standup" }) : [];
+    return cmd === "start_meeting" ? JSON.stringify({ id: nextMeetingId, title: "Standup" }) : [];
   });
 });
 
@@ -43,6 +47,8 @@ beforeEach(() => {
   calls.clear();
   saved.config = {};
   stopError = undefined;
+  nextMeetingId = "meeting-1";
+  heldStop = null;
   aiCheck = () => new Promise(() => {});
   useConfigStore.setState({ llmProvider: "ollama", llmModel: "" });
 });
@@ -86,6 +92,35 @@ describe("the background AI check of a starting meeting", () => {
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "team_meeting");
     await vi.waitFor(() => expect(calls.has("check_meeting_ai")).toBe(true));
     expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
+  });
+});
+
+describe("a meeting started while the one before is still being saved", () => {
+  it("stays: the end of the first one resets only its own meeting", async () => {
+    nextMeetingId = "A";
+    await useMeetingStore.getState().startMeetingFlow("First", "online", "team_meeting");
+    let release!: () => void;
+    heldStop = new Promise<void>((resolve) => { release = resolve; });
+    const ending = useMeetingStore.getState().endMeetingFlow();
+    nextMeetingId = "B";
+    await useMeetingStore.getState().startMeetingFlow("Second", "in_person", "interview");
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("B");
+    release();
+    await ending;
+    const s = useMeetingStore.getState();
+    expect(s.activeMeeting?.id).toBe("B");
+    expect(s.isRecording).toBe(true);
+    expect(s.audioMode).toBe("in_person");
+    expect(s.aiScenario).toBe("interview");
+    expect(s.currentView).toBe("overlay");
+    useMeetingStore.getState().stopTimer();
+  });
+
+  it("an end with nothing started after it still resets everything", async () => {
+    nextMeetingId = "A";
+    await useMeetingStore.getState().startMeetingFlow("First", "in_person", "interview");
+    await useMeetingStore.getState().endMeetingFlow();
+    expect(useMeetingStore.getState()).toMatchObject({ activeMeeting: null, audioMode: "online", aiScenario: "team_meeting", currentView: "launcher" });
   });
 });
 
