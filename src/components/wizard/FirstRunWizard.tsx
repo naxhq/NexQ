@@ -1,3 +1,4 @@
+import { meetingRunsOrStarts } from "../../lib/meetingRuns";
 import { useState, useCallback } from "react";
 import { useConfigStore } from "../../stores/configStore";
 import { useMeetingStore } from "../../stores/meetingStore";
@@ -93,6 +94,7 @@ export function FirstRunWizard() {
 
   const handleStartMeeting = useCallback(async () => {
     setFirstRunCompleted(true);
+    if (meetingRunsOrStarts()) return;
     try {
       await startMeetingFlow();
     } catch (err) {

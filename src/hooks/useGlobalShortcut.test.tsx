@@ -429,6 +429,16 @@ describe("meeting shortcut (Ctrl+M) and demos", () => {
     expect(commands()).not.toContain("end_meeting");
   });
 
+  it("starts no second meeting while one is still starting (a tray start under way)", async () => {
+    const launcher = await mountWindow("launcher");
+    act(() => launcher.setState({ meetingStarting: true }));
+
+    await press();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(commands()).not.toContain("start_meeting");
+    expect(launcher.getState().activeMeeting).toBeNull();
+  });
+
   it("with a real meeting still ends it", async () => {
     const launcher = await mountWindow("launcher");
     act(() => launcher.setState({ activeMeeting: { id: "real" } as Meeting, isRecording: true }));

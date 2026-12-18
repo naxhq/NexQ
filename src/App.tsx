@@ -22,6 +22,7 @@ import {
 } from "./lazyViews";
 import { showToast } from "./stores/toastStore";
 import { unlistenerBag } from "./lib/unlistenerBag";
+import { meetingIsStarting, meetingRuns } from "./lib/meetingRuns";
 import { SttSetupBlockedError } from "./lib/sttSetup";
 import i18n, { useT } from "./i18n";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -417,11 +418,11 @@ function App() {
     listen("tray_start_meeting", () => {
       // Never a second meeting: one is running or starting (the tray shows Start only while idle).
       const meetings = useMeetingStore.getState();
-      if (meetings.activeMeeting && !useDemoStore.getState().isDemoActive) {
+      if (meetingRuns()) {
         showMeetingOverlay().catch(() => {});
         return;
       }
-      if (meetings.meetingStarting) return;
+      if (meetingIsStarting()) return;
       // The windows stay as they are until the meeting runs (then the launcher swaps them). When the start fails,
       // the reason is shown here, so this window must be the one in front.
       meetings.startMeetingFlow().catch((err) => {

@@ -13,6 +13,7 @@ import { MeetingSetupModal, type MeetingSetupChoice } from "./MeetingSetupModal"
 import { NEXQ_VERSION, NEXQ_DEVELOPER } from "../lib/version";
 import { ServiceStatusBar } from "../components/ServiceStatusBar";
 import { showMeetingOverlay } from "../lib/windows";
+import { meetingIsStarting } from "../lib/meetingRuns";
 import { endMeetingFromThisWindow } from "../hooks/useUpdater";
 import { Dialog, Button, Tooltip } from "../ui";
 import { KeyActionTip } from "./KeyActionTip";
@@ -75,6 +76,8 @@ export function LauncherView() {
 
   const begin = useCallback(
     async (setup: PendingSetup, toast: string) => {
+      // Another start (the tray's, Ctrl+M's) is under way: a second would make a second meeting.
+      if (meetingIsStarting()) return;
       setIsStarting(true);
       setStartError(null);
       try {
