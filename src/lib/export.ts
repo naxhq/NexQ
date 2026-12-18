@@ -2,14 +2,14 @@
 // NexQ Export Utilities — multi-format meeting export
 // ============================================================================
 
-import type { Meeting, TranscriptSegment, AIScenario, SpeakerIdentity, AutoExportConfig, AutoExportFormat } from "./types";
+import type { Meeting, TranscriptSegment, TopicSection, AIScenario, SpeakerIdentity, AutoExportConfig, AutoExportFormat } from "./types";
 import { formatTimestamp, formatDurationLong, getSpeakerLabel, getModeLabel } from "./utils";
 import { showToast } from "../stores/toastStore";
 import i18n from "../i18n";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { defaultRemoteSpeakerName, lineIdentity, remoteKeyOf } from "./speakerLabels";
 import { speakersEmptiedByMoves } from "./pastLineSpeaker";
-import { meetingBase, relMs } from "./time";
+import { meetingBase, relMs, segmentsRel } from "./time";
 import { effectiveSegments, effectiveText } from "./transcriptText";
 import { meetingAiPrivateNow } from "./meetingPrivacy";
 import { libraryFolderOf } from "./privateSend";
@@ -63,8 +63,42 @@ function meetingStartMs(meeting: Meeting): number {
   return new Date(meeting.start_time).getTime();
 }
 
-function segmentTime(seg: TranscriptSegment, startMs: number): string {
-  return formatTimestamp(relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms])));
+/** A saved line with its time in ms since the meeting started, whichever clock its engine stamps with. */
+interface TimedLine {
+  seg: TranscriptSegment;
+  rel: number;
+}
+
+/** The lines with their time since the start; one base for all of them (the start, else the earliest stamp). */
+function timedLines(segments: TranscriptSegment[], startMs: number): TimedLine[] {
+  const rels = segmentsRel(segments, startMs);
+  return segments.map((seg, i) => ({ seg, rel: rels[i] }));
+}
+
+/** Time since the start of a bookmark, counted from the same base as the lines. */
+function bookmarkTime(stamp: number, startMs: number, segments: TranscriptSegment[], stamps: number[]): string {
+  return formatTimestamp(relMs(stamp, meetingBase(startMs, [...segments.map((s) => s.timestamp_ms), ...stamps])));
+}
+
+/**
+ * Put lines under chapters (start_ms/end_ms count from the meeting's start). Every line lands in
+ * exactly one place, in transcript order: the first chapter (by start) whose range holds it, else
+ * `outside[n]`, where n is the number of chapters that had started by then (0 = before the first).
+ */
+function lineGroups(
+  lines: TimedLine[],
+  sections: TopicSection[]
+): { chapters: { topic: TopicSection; lines: TimedLine[] }[]; outside: TimedLine[][] } {
+  const ordered = [...sections].sort((a, b) => a.start_ms - b.start_ms);
+  const chapters = ordered.map((topic) => ({ topic, lines: [] as TimedLine[] }));
+  const outside: TimedLine[][] = ordered.map(() => []);
+  outside.push([]);
+  for (const line of lines) {
+    const home = chapters.find((c) => line.rel >= c.topic.start_ms && line.rel < (c.topic.end_ms ?? Infinity));
+    if (home) home.lines.push(line);
+    else outside[ordered.filter((t) => t.start_ms <= line.rel).length].push(line);
+  }
+  return { chapters, outside };
 }
 
 export function safeFilename(title: string): string {
@@ -108,8 +142,9 @@ export function exportToMarkdown(meeting: Meeting): string {
   if (meeting.bookmarks && meeting.bookmarks.length > 0) {
     md += `## Bookmarks\n\n`;
     const sortedBookmarks = [...meeting.bookmarks].sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+    const bookmarkStamps = sortedBookmarks.map((b) => b.timestamp_ms);
     for (const b of sortedBookmarks) {
-      const ts = formatTimestamp(relMs(b.timestamp_ms, startMs));
+      const ts = bookmarkTime(b.timestamp_ms, startMs, transcriptOf(meeting), bookmarkStamps);
       md += b.note ? `- **[${ts}]** ${b.note}\n` : `- **[${ts}]** *(no note)*\n`;
     }
     md += "\n";
@@ -117,8 +152,8 @@ export function exportToMarkdown(meeting: Meeting): string {
 
   if (transcriptOf(meeting).length > 0) {
     md += `## Transcript\n\n`;
-    for (const seg of transcriptOf(meeting)) {
-      md += `**[${segmentTime(seg, startMs)}] ${resolveSpeaker(seg, speakerMap)}:** ${effectiveText(seg)}\n\n`;
+    for (const { seg, rel } of timedLines(transcriptOf(meeting), startMs)) {
+      md += `**[${formatTimestamp(rel)}] ${resolveSpeaker(seg, speakerMap)}:** ${effectiveText(seg)}\n\n`;
     }
   }
 
@@ -169,10 +204,10 @@ interface Cue {
 function cuesOf(segments: TranscriptSegment[], startMs: number, speakers?: SpeakerIdentity[]): Cue[] {
   const speakerMap = buildSpeakerMap(speakers);
   const counted = effectiveSegments(segments).filter((s) => effectiveText(s).trim() !== "");
-  return counted.map((seg, i) => {
-    const start = relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms]));
-    const next = counted[i + 1];
-    const end = next ? relMs(next.timestamp_ms, meetingBase(startMs, [next.timestamp_ms])) : start + 3000;
+  const timed = timedLines(counted, startMs);
+  return timed.map(({ seg, rel: start }, i) => {
+    const next = timed[i + 1];
+    const end = next ? next.rel : start + 3000;
     return { start, end, speaker: resolveSpeaker(seg, speakerMap), text: effectiveText(seg) };
   });
 }
@@ -253,23 +288,27 @@ export function exportStudyNotes(meeting: Meeting): string {
 
   if (meeting.topic_sections && meeting.topic_sections.length > 0) {
     md += `## Topics Covered\n\n`;
-    for (const topic of meeting.topic_sections) {
+    const { chapters, outside } = lineGroups(timedLines(transcriptOf(meeting), startMs), meeting.topic_sections);
+    const bullets = (lines: TimedLine[]) => {
+      for (const { seg, rel } of lines) md += `- **[${formatTimestamp(rel)}]** ${effectiveText(seg)}\n`;
+      md += "\n";
+    };
+    const other = (lines: TimedLine[]) => {
+      if (lines.length === 0) return;
+      md += `### Other Notes\n\n`;
+      bullets(lines);
+    };
+    other(outside[0]);
+    chapters.forEach(({ topic, lines }, i) => {
       md += `### ${topic.title}\n`;
       md += `*Starts at ${formatTimestamp(topic.start_ms)}*\n\n`;
-      // Segments within this topic
-      const topicEnd = topic.end_ms ?? Infinity;
-      const topicSegs = transcriptOf(meeting).filter(
-        (s) => s.timestamp_ms >= topic.start_ms && s.timestamp_ms < topicEnd
-      );
-      for (const seg of topicSegs) {
-        md += `- **[${segmentTime(seg, startMs)}]** ${effectiveText(seg)}\n`;
-      }
-      md += "\n";
-    }
+      bullets(lines);
+      other(outside[i + 1]);
+    });
   } else if (transcriptOf(meeting).length > 0) {
     md += `## Notes\n\n`;
-    for (const seg of transcriptOf(meeting)) {
-      md += `- **[${segmentTime(seg, startMs)}]** ${effectiveText(seg)}\n`;
+    for (const { seg, rel } of timedLines(transcriptOf(meeting), startMs)) {
+      md += `- **[${formatTimestamp(rel)}]** ${effectiveText(seg)}\n`;
     }
     md += "\n";
   }
@@ -309,20 +348,27 @@ export function exportMeetingMinutes(meeting: Meeting): string {
 
   if (meeting.topic_sections && meeting.topic_sections.length > 0) {
     md += `## Agenda Items\n\n`;
-    for (const topic of meeting.topic_sections) {
-      md += `### ${topic.title}\n\n`;
-      const topicEnd = topic.end_ms ?? Infinity;
-      const topicSegs = transcriptOf(meeting).filter(
-        (s) => s.timestamp_ms >= topic.start_ms && s.timestamp_ms < topicEnd
-      );
-      for (const seg of topicSegs) {
-        md += `**${resolveSpeaker(seg, speakerMap)}** *(${segmentTime(seg, startMs)})*: ${effectiveText(seg)}\n\n`;
+    const { chapters, outside } = lineGroups(timedLines(transcriptOf(meeting), startMs), meeting.topic_sections);
+    const paragraphs = (lines: TimedLine[]) => {
+      for (const { seg, rel } of lines) {
+        md += `**${resolveSpeaker(seg, speakerMap)}** *(${formatTimestamp(rel)})*: ${effectiveText(seg)}\n\n`;
       }
-    }
+    };
+    const other = (lines: TimedLine[]) => {
+      if (lines.length === 0) return;
+      md += `### Other Discussion\n\n`;
+      paragraphs(lines);
+    };
+    other(outside[0]);
+    chapters.forEach(({ topic, lines }, i) => {
+      md += `### ${topic.title}\n\n`;
+      paragraphs(lines);
+      other(outside[i + 1]);
+    });
   } else if (transcriptOf(meeting).length > 0) {
     md += `## Discussion\n\n`;
-    for (const seg of transcriptOf(meeting)) {
-      md += `**${resolveSpeaker(seg, speakerMap)}** *(${segmentTime(seg, startMs)})*: ${effectiveText(seg)}\n\n`;
+    for (const { seg, rel } of timedLines(transcriptOf(meeting), startMs)) {
+      md += `**${resolveSpeaker(seg, speakerMap)}** *(${formatTimestamp(rel)})*: ${effectiveText(seg)}\n\n`;
     }
   }
 

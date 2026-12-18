@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { exportMeetingMinutes, exportToMarkdown, saveExportFile } from "./export";
+import { exportMeetingMinutes, exportStudyNotes, exportToMarkdown, exportToSRT, saveExportFile } from "./export";
 import { useScenarioStore } from "../stores/scenarioStore";
 import type { Meeting, ScenarioTemplate } from "./types";
 
@@ -116,5 +116,78 @@ describe("minutes' attendees when lines were given to others", () => {
     expect(some).toContain("**Attendees:** Ana, Bo");
     const untagged = minutes([{ id: "a", text: "a", speaker: "Them", speaker_id: "them", timestamp_ms: 1, is_final: true, confidence: 1 }], [speaker("them:S1", "Ana")]);
     expect(untagged).toContain("**Attendees:** Ana");
+  });
+});
+
+describe("chapters of the study notes and the minutes", () => {
+  const START = Date.parse("2026-10-19T13:00:00Z");
+  const seg = (id: string, text: string, timestamp_ms: number) =>
+    ({ id, text, speaker: "Them", speaker_id: "them", timestamp_ms, is_final: true, confidence: 1 });
+  const chapters = [
+    { id: "t1", title: "Intro", start_ms: 10_000, end_ms: 20_000 },
+    { id: "t2", title: "Main", start_ms: 20_000, end_ms: 40_000 },
+  ];
+  // Seconds since the start: before the first chapter, in each, between (none), after the last.
+  const offsets = [2, 12, 25, 45];
+  const meetingOf = (clock: (s: number) => number, start_time = new Date(START).toISOString()) => ({
+    id: "m-1",
+    title: "Class",
+    start_time,
+    ai_interactions: [],
+    topic_sections: chapters,
+    transcript: offsets.map((s, i) => seg(`s${i}`, `line${i}`, clock(s * 1000))),
+  }) as unknown as Meeting;
+  const epoch = (ms: number) => START + ms;
+  const relative = (ms: number) => ms;
+
+  const lineCount = (md: string, text: string) => md.split(text).length - 1;
+
+  for (const [name, render] of [["study notes", exportStudyNotes], ["minutes", exportMeetingMinutes]] as const) {
+    for (const [clockName, clock] of [["epoch", epoch], ["relative", relative]] as const) {
+      it(`${name} put each ${clockName}-stamped line under its chapter, and keep the others once, in order`, () => {
+        const md = render(meetingOf(clock));
+        for (let i = 0; i < offsets.length; i++) expect(lineCount(md, `line${i}`)).toBe(1);
+        const at = (t: string) => md.indexOf(t);
+        // line0 is before the first chapter, line3 after the last.
+        expect(at("line0")).toBeLessThan(at("### Intro"));
+        expect(at("### Intro")).toBeLessThan(at("line1"));
+        expect(at("line1")).toBeLessThan(at("### Main"));
+        expect(at("### Main")).toBeLessThan(at("line2"));
+        expect(at("line2")).toBeLessThan(at("line3"));
+        expect(at("line3")).toBeGreaterThan(at("### Main"));
+      });
+    }
+
+    it(`${name} order every line when the meeting has no usable start time`, () => {
+      const md = render(meetingOf(epoch, "not a date"));
+      for (let i = 0; i < offsets.length; i++) expect(lineCount(md, `line${i}`)).toBe(1);
+      expect(md.indexOf("### Intro")).toBeLessThan(md.indexOf("line1"));
+      expect(md.indexOf("line1")).toBeLessThan(md.indexOf("### Main"));
+    });
+  }
+
+  it("study notes show lines in the gap between two chapters", () => {
+    const m = meetingOf(epoch);
+    m.topic_sections = [
+      { id: "t1", title: "Intro", start_ms: 10_000, end_ms: 15_000 },
+      { id: "t2", title: "Main", start_ms: 30_000, end_ms: 40_000 },
+    ];
+    const md = exportStudyNotes(m);
+    for (let i = 0; i < offsets.length; i++) expect(lineCount(md, `line${i}`)).toBe(1);
+    // line1 (12 s) is in Intro, line2 (25 s) is between the chapters.
+    expect(md.indexOf("line1")).toBeLessThan(md.indexOf("line2"));
+    expect(md.indexOf("line2")).toBeLessThan(md.indexOf("### Main"));
+  });
+
+  it("study notes show the time of a line since the start, whatever the engine's clock", () => {
+    expect(exportStudyNotes(meetingOf(epoch))).toContain("**[0:12]** line1");
+    expect(exportStudyNotes(meetingOf(relative))).toContain("**[0:12]** line1");
+  });
+
+  it("subtitles and bookmarks count from the first line when the start time is unusable", () => {
+    const m = meetingOf(epoch, "not a date");
+    expect(exportToSRT(m.transcript, Number.NaN)).toContain("00:00:10,000 --> 00:00:23,000");
+    m.bookmarks = [{ id: "b", timestamp_ms: epoch(12_000), note: "x" }] as unknown as Meeting["bookmarks"];
+    expect(exportToMarkdown(m)).toContain("**[0:10]** x");
   });
 });

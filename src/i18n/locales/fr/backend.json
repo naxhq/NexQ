@@ -477,7 +477,7 @@
     "dirMissing": "Le dossier du modèle n'existe pas : {{path}}",
     "dirUnreadable": "Impossible de lire le dossier du modèle : {{reason}}",
     "downloadCancelled": "Le téléchargement a été annulé.",
-    "downloadDamaged": "Le téléchargement est endommagé : sa somme de contrôle ne correspond pas. Réessayez.",
+    "downloadDamaged": "Le téléchargement ne correspond pas au fichier attendu par cette version de NexQ. Le fichier sur le serveur a peut-être été mis à jour. Réessayez, et si cela échoue de nouveau, mettez à jour NexQ ou signalez le problème.",
     "downloadFinishFailed": "Impossible de terminer l'enregistrement du téléchargement : {{reason}}",
     "downloadFirst": "Téléchargez d'abord le modèle, puis vérifiez sa vitesse.",
     "downloadHttp": "Le téléchargement a échoué : le serveur a répondu HTTP {{status}}.",

@@ -4,7 +4,7 @@ import { useIsLight } from "../lib/themeText";
 import { nextOpacityLevel, overlayAlphas, readThemeColours, transparencyFor, transparencyVars } from "./backing";
 import { OpacityLevelIndicator } from "./OpacityLevelIndicator";
 import { useMeetingStore } from "../stores/meetingStore";
-import { useScenarioStore } from "../stores/scenarioStore";
+import { scenarioTemplateById, useScenarioStore } from "../stores/scenarioStore";
 import { useTranslationStore } from "../stores/translationStore";
 import { showToast } from "../stores/toastStore";
 import { translateBatch } from "../lib/ipc";
@@ -101,7 +101,16 @@ export function OverlayView() {
   const audioMode = useMeetingStore((s) => s.audioMode);
   const endMeetingFlow = useMeetingStore((s) => s.endMeetingFlow);
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
-  const scenarioName = useScenarioStore((s) => s.getActiveTemplate().name);
+  // The running meeting's scenario, by its own id: the Active Scenario of Settings is only the default of the next start.
+  const meetingScenario = useMeetingStore((s) => s.aiScenario);
+  // A custom scenario deleted while the meeting runs keeps its chip: the name it started with (its prompt stays in the
+  // backend, where the answers read it).
+  const startedName = useMeetingStore((s) => s.aiScenarioName);
+  const scenarioName = useScenarioStore((s) => {
+    const live = scenarioTemplateById(meetingScenario, s.customScenarios, s.scenarioOverrides);
+    const gone = live.id !== meetingScenario;
+    return gone && startedName ? startedName : live.name;
+  });
   const meetingId = activeMeeting?.id ?? "";
   const isLight = useIsLight();
   const overlayOpacity = useConfigStore((s) => s.overlayOpacity);

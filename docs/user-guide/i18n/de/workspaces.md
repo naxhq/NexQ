@@ -1,5 +1,5 @@
 ---
-sourceHash: 65419e5ae6f7
+sourceHash: 0bbb95a4922a
 sidebarLabel: Arbeitsbereiche
 description: Arbeitsbereiche in NexQ: Meetings, Chats und Dateien pro Job, Kunde oder Kurs getrennt halten, Bibliothek, Standard-Arbeitsbereich, Archivieren und Löschen.
 ---
@@ -94,7 +94,10 @@ Das Szenario kommt aus dem ersten der folgenden, das zutrifft:
 
 1. Dem, das Sie für dieses Meeting gewählt haben
 2. Dem **Beginnt als** des Arbeitsbereichs
-3. Ihrem üblichen: dem Szenario, das Sie zuletzt genutzt haben, oder **Starten als** in den Einstellungen der Anruf-Erkennung, wenn ein Anruf über deren Meldung startet
+3. Ihrem üblichen: dem Szenario, das Sie mit **Diese Einstellungen für das nächste Mal merken** gemerkt haben, oder **Starten als** in den Einstellungen der Anruf-Erkennung, wenn ein Anruf über deren Meldung startet
+4. Dem **Aktiven Szenario** in den Einstellungen unter KI-Szenarien (Team-Meeting, bis Sie ein anderes wählen). Damit starten `Ctrl+M` und das Symbol im Infobereich, wenn nichts davon zutrifft
+
+Ein Meeting zu starten ändert das **Aktive Szenario** nie: Ein als Interview gestartetes Meeting macht Interview nicht zum Standard des nächsten.
 
 Nichts ändert das Szenario eines Meetings, das schon läuft.
 

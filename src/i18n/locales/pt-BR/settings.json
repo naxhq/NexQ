@@ -564,7 +564,7 @@
     "active": {
       "label": "Cenário ativo",
       "description": "Molda como a IA interpreta o contexto da reunião",
-      "help": "O tipo de reunião que a IA presume. Altera as instruções por trás das respostas ao vivo, dos resumos e da detecção de perguntas."
+      "help": "O tipo de reunião que a IA presume. Altera as instruções por trás das respostas ao vivo. A próxima reunião começa com este cenário, a menos que você ou o espaço de trabalho escolha outro, e uma reunião em andamento mantém o seu. O resumo de uma reunião é escrito com o cenário com o qual essa reunião foi realizada."
     },
     "clone": {
       "label": "Duplicar",
@@ -585,7 +585,7 @@
     "form": {
       "cloneLabel": "Duplicar cenário como:",
       "createLabel": "Nome do novo cenário:",
-      "cloneHelp": "O nome da cópia. Você pode renomeá-lo depois editando o cenário personalizado.",
+      "cloneHelp": "O nome da cópia. Ele não pode ser alterado depois.",
       "createHelp": "O nome mostrado na lista de cenários e na janela de início.",
       "placeholder": "ex.: Ligação de vendas, Reunião 1:1",
       "clone": "Duplicar",
@@ -596,7 +596,7 @@
       "title": "Prompts",
       "resetHelp": "Devolve este prompt ao texto original do NexQ.",
       "resetAria": "Redefinir {{prompt}} para o padrão",
-      "editHelp": "Abre este prompt para edição. As alterações valem na próxima resposta.",
+      "editHelp": "Abre este prompt para edição. Uma alteração no prompt do sistema vale a partir da próxima reunião, e uma no prompt de resumo, no próximo resumo.",
       "editAria": "Editar {{prompt}}",
       "showHelp": "Mostra o texto atual deste prompt.",
       "hideHelp": "Oculta o texto deste prompt.",
@@ -610,12 +610,7 @@
       "summary_prompt": {
         "label": "Prompt de resumo",
         "description": "Estrutura e foco dos resumos pós-reunião",
-        "help": "Define o que o resumo depois da reunião contém e como é organizado."
-      },
-      "question_detection_prompt": {
-        "label": "Detecção de perguntas",
-        "description": "Regras para detectar e priorizar perguntas da transcrição",
-        "help": "Regras que a IA segue para identificar perguntas na conversa e decidir quais importam."
+        "help": "Define o que o resumo de uma reunião contém e como ele é organizado. É usado na próxima vez que um resumo for gerado, com o cenário da reunião em questão, e não com o escolhido agora. O resumo é escrito no idioma da transcrição, títulos incluídos."
       }
     }
   },

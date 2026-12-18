@@ -2,6 +2,7 @@
   "app": {
     "starting": "正在启动 NexQ…",
     "couldntEndMeeting": "无法结束会议",
+    "couldntStartMeeting": "无法开始会议",
     "errorApp": "NexQ 遇到错误",
     "errorOverlay": "无法加载悬浮窗",
     "errorLauncher": "无法加载启动器",

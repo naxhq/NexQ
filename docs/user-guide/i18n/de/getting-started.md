@@ -1,5 +1,5 @@
 ---
-sourceHash: bdb4ca684e34
+sourceHash: 19569f8fa8ee
 sidebarLabel: Erste Schritte
 description: NexQ installieren, die Ersteinrichtung durchlaufen, Spracherkennung und KI-Modell wählen und das erste Meeting starten.
 ---
@@ -50,7 +50,7 @@ Die Einrichtung ist lokal zuerst. **Nichts wird an einen Onlinedienst gesendet, 
 
 1. **Willkommen.** NexQ sucht nur auf diesem PC nach Ollama und LM Studio. Nichts verlässt Ihren Computer.
 2. **Audio.** Wählen Sie Ihr Mikrofon und die Lautsprecher oder den Ausgang, über den das Gespräch läuft. **Quellen intelligent erkennen** hört kurz in jedes Gerät hinein und wählt die mit Ton. Es speichert nichts.
-3. **Spracherkennung.** Die oberste Karte ist **Auf diesem PC (empfohlen)**. **465 MB herunterladen** lädt Parakeet TDT 0.6B v3 (25 Sprachen, am genauesten). Die kleinere Wahl ist **Parakeet 110M** (Englisch, 100 MB). Sie sehen den Fortschritt, und **Abbrechen** stoppt den Vorgang und löscht den bereits geladenen Teil. Schlägt er fehl, startet **Erneut versuchen** von vorn. Sie können zum nächsten Schritt weitergehen, während der Download läuft. Unter der Karte listet **Oder Audio an einen Onlinedienst senden** die Online-Engines auf. Jede nennt, wohin Ihr Audio geht, auch Web Speech. Eine davon zu wählen ist ein Klick, den Sie bewusst tun.
+3. **Spracherkennung.** Die oberste Karte ist **Auf diesem PC (empfohlen)**. **466 MB herunterladen** lädt Parakeet TDT 0.6B v3 (25 Sprachen, am genauesten). Die kleinere Wahl ist **Parakeet 110M** (Englisch, 100 MB). Sie sehen den Fortschritt, und **Abbrechen** stoppt den Vorgang und löscht den bereits geladenen Teil. Schlägt er fehl, startet **Erneut versuchen** von vorn. Sie können zum nächsten Schritt weitergehen, während der Download läuft. Unter der Karte listet **Oder Audio an einen Onlinedienst senden** die Online-Engines auf. Jede nennt, wohin Ihr Audio geht, auch Web Speech. Eine davon zu wählen ist ein Klick, den Sie bewusst tun.
 4. **KI-Modell.** Wählen Sie Ollama oder LM Studio, wenn sie auf diesem PC laufen, eine Abo-Anmeldung wie Claude Code oder OpenCode oder einen Onlineanbieter mit Ihrem eigenen Schlüssel.
 5. **Alles bereit.** Der letzte Schritt zeigt, was jede Seite verwenden wird. Wenn bei einer Seite noch **Einrichtung erforderlich** steht (zum Beispiel weil das Modell noch nicht heruntergeladen ist), ist **Meeting starten** ausgeschaltet, und ein Hinweis darunter sagt, was fehlt. **Zurück zum Schritt Spracherkennung** bringt Sie dorthin. **Überspringen** im Schritt Spracherkennung behält diesen Zustand, sodass Sie später in den Einstellungen unter „STT-Anbieter“ fertig werden können.
 
@@ -69,7 +69,7 @@ NexQ braucht einen STT-Anbieter, um Audio zu transkribieren. Der schnellste Eins
 **Option A: auf diesem PC, kostenlos und privat (empfohlen)**
 
 1. Öffnen Sie die Einstellungen (Klick auf das Zahnrad oder `Ctrl+,`)
-2. Gehen Sie zu **STT-Anbieter**, wählen Sie **Parakeet TDT**, laden Sie das Modell herunter (einmalig, 465 MB) und klicken Sie auf **Aktivieren**
+2. Gehen Sie zu **STT-Anbieter**, wählen Sie **Parakeet TDT**, laden Sie das Modell herunter (einmalig, 466 MB) und klicken Sie auf **Aktivieren**
 3. Gehen Sie zu **Audio und Geräte > Voreinstellungen** und wählen Sie **Nur lokal (Parakeet)**. Sie ist als **Empfohlen** markiert: Parakeet für Ich und Andere, offline, sobald es heruntergeladen ist
 
 Die Voreinstellung speichert nur die Einstellungen; sie lädt das Modell nicht für Sie herunter. **Kostenlos** ist die andere Wahl ohne Schlüssel: Web Speech für Ich (Ihr Mikrofon-Audio geht an einen Onlinedienst) und Parakeet für Andere.

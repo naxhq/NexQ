@@ -477,7 +477,7 @@
     "dirMissing": "Der Modellordner existiert nicht: {{path}}",
     "dirUnreadable": "Der Modellordner konnte nicht gelesen werden: {{reason}}",
     "downloadCancelled": "Der Download wurde abgebrochen.",
-    "downloadDamaged": "Der Download ist beschädigt: Die Prüfsumme stimmt nicht. Versuchen Sie es erneut.",
+    "downloadDamaged": "Der Download stimmt nicht mit der Datei überein, die diese Version von NexQ erwartet. Die Datei auf dem Server wurde möglicherweise aktualisiert. Versuchen Sie es erneut, und wenn es wieder fehlschlägt, aktualisieren Sie NexQ oder melden Sie das Problem.",
     "downloadFinishFailed": "Das Speichern des Downloads konnte nicht abgeschlossen werden: {{reason}}",
     "downloadFirst": "Laden Sie zuerst das Modell herunter und prüfen Sie dann seine Geschwindigkeit.",
     "downloadHttp": "Der Download ist fehlgeschlagen: Der Server hat mit HTTP {{status}} geantwortet.",

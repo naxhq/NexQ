@@ -484,6 +484,7 @@ export async function generateAssist(
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
     ...(opts.background ? { background: true } : {}),
+    ...(mode === "MeetingSummary" && opts.summaryPrompt?.trim() ? { summaryPrompt: opts.summaryPrompt } : {}),
     ...(opts.confirmPrivate ? { confirmPrivate: true } : {}),
     ...(askedBy ? { askedBy } : {}),
   });
@@ -736,12 +737,12 @@ export async function updateMeetingMode(meetingId: string, audioMode: string, ai
 
 // == IPC: Scenario-Aware Intelligence ==
 
-export async function setActiveScenario(
-  systemPrompt: string,
-  summaryPrompt: string,
-  questionDetectionPrompt: string
-): Promise<void> {
-  return invoke("set_active_scenario", { systemPrompt, summaryPrompt, questionDetectionPrompt });
+/**
+ * `standardTeamMeeting`: the unedited built-in Team Meeting. Its prompt is still stored (a Claude session uses it),
+ * but a stateless answer does not put it above the action's prompt.
+ */
+export async function setActiveScenario(systemPrompt: string, standardTeamMeeting = false): Promise<void> {
+  return invoke("set_active_scenario", { systemPrompt, standardTeamMeeting });
 }
 
 export async function updateSpeakerContext(speakerContext: string): Promise<void> {

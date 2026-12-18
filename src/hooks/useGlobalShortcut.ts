@@ -7,6 +7,7 @@ import { useDemoStore } from "../demo/demoStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { isQuitPending } from "../lib/ipc";
 import { runYourAction } from "../lib/autoAnswer";
+import { meetingIsStarting } from "../lib/meetingRuns";
 import { TOGGLE_SETTINGS_EVENT, isOverlayVisible, isWindowShown, meetingShortcutAction, showLauncherWindow, showMeetingOverlay, switchShortcutTarget } from "../lib/windows";
 import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
@@ -49,6 +50,8 @@ async function toggleMeetingFromShortcut(): Promise<void> {
       }
       break;
     case "start":
+      // A start is already under way (the tray's, for one): a second would make a second meeting.
+      if (meetingIsStarting()) break;
       await store.startMeetingFlow();
       break;
     case "ignore":

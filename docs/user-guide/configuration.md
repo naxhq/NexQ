@@ -390,17 +390,19 @@ The AI Actions panel configures how NexQ's AI assistance behaves during meetings
 
 ![AI Scenarios settings panel](../../website/public/screenshots/docs/settings-ai-scenarios.webp)
 
-A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, summaries and question detection. Pick one in the **Active Scenario** list (it is also shown in the start window). The built-in scenarios are:
+A scenario is the kind of meeting the AI assumes. It changes the instructions behind live answers, and the summary of a meeting is written with the scenario that meeting was held with. A scenario does not change how questions are detected: that works the same in every scenario. Pick one in the **Active Scenario** list (it is also shown in the start window). It is the scenario a new meeting starts with when a workspace or the start window does not decide otherwise (`Ctrl+M` and the tray use it), and starting a meeting as another scenario never changes it. The built-in scenarios are:
 
 - **Team Meeting** (the default): tracks decisions, action items and who said what
-- **Lecture**: key concepts, definitions and question extraction
+- **Lecture**: key concepts, definitions and audience questions
 - **Interview**: questions, responses and follow-ups
 - **Webinar**: presentation points and audience Q&A
 - **Oral Exam Practice**: a mock oral exam with practice questions, feedback on your answers and knowledge gaps
 
-Each scenario has three prompts you can read and edit: **System Prompt** (the AI's role and behavior during the meeting), **Summary Prompt** (what the summary after the meeting contains) and **Question Detection** (how questions are spotted). An edited built-in scenario is marked **Modified**, and **Reset all** puts every prompt of that scenario back to NexQ's original text.
+Each scenario has two prompts you can read and edit: **System Prompt** (the AI's role and behavior during the meeting) and **Summary Prompt** (what the summary of a meeting contains and how it is laid out).
 
-- **Clone**: makes an editable copy of the active scenario, so you can change its prompts without touching the original
+A change to the System Prompt applies from the next meeting: a meeting that is running keeps the prompt it started with. The Summary Prompt used is the one of the scenario the meeting was held with, not the scenario picked now. It is used the next time a summary is made for that meeting, by hand or automatically, so a summary that exists is not rewritten by an edit. A meeting whose custom scenario was deleted, or whose Summary Prompt is empty, gets the standard summary. NexQ asks the AI to write the summary in the language of the transcript, headings included. To always get another language, say so in the prompt, for example "Always answer in English". An edited built-in scenario is marked **Modified**, and **Reset all** puts every prompt of that scenario back to NexQ's original text.
+
+- **Clone**: makes an editable copy of the active scenario, so you can change its prompts without touching the original. The name you give the copy cannot be changed later
 - **Create Custom**: starts a new scenario of your own with plain starter prompts
 - **Delete**: removes a custom scenario. Built-in scenarios cannot be deleted
 

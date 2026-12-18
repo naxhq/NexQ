@@ -37,7 +37,7 @@
     },
     "perspective": {
       "label": "Perspektive",
-      "help": "„Nur Fakten“ beschränkt Antworten auf das, was im Transkript und in Ihren Dokumenten steht. „Meine Einschätzung hinzufügen“ hängt einen kurzen Abschnitt „Meine Einschätzung“ mit der eigenen Sicht der KI an.",
+      "help": "„Nur Fakten“ beschränkt Antworten auf das, was im Transkript und in Ihren Dokumenten steht. „Meine Einschätzung hinzufügen“ hängt einen kurzen Abschnitt mit der eigenen Sicht der KI an, mit einer Überschrift in der Sprache der Antwort.",
       "default": "Nur Fakten",
       "options": {
         "factual": "Nur Fakten",
@@ -54,7 +54,7 @@
       "brief": "Kurze Antworten.",
       "standard": "Antworten in Standardlänge.",
       "detailed": "Ausführliche Antworten.",
-      "opinion": "Fügt einen Abschnitt „Meine Einschätzung“ mit der eigenen Analyse der KI hinzu."
+      "opinion": "Fügt einen kurzen Abschnitt mit der eigenen Analyse der KI hinzu, mit einer Überschrift in der Sprache der Antwort."
     },
     "instructions": {
       "label": "Zusätzliche Anweisungen",

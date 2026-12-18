@@ -10,7 +10,8 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   setCustomInstructions: vi.fn(() => Promise.resolve()),
 }));
 
-import { useAIActionsStore } from "./aiActionsStore";
+import rustSource from "../../src-tauri/src/commands/intelligence_commands.rs?raw";
+import { useAIActionsStore, composeInstructions, OPINION_INSTRUCTION } from "./aiActionsStore";
 
 describe("a new install", () => {
   it("detects questions, and leaves answering them to you", () => {
@@ -55,5 +56,20 @@ describe("loadConfigs with saved settings", () => {
     disk.saved = { actions: {}, globalDefaults: { questionDetection: false, autoTrigger: false } };
     await useAIActionsStore.getState().loadConfigs();
     expect(useAIActionsStore.getState().configs.globalDefaults.questionDetection).toBe(false);
+  });
+});
+
+describe("the opinion preset", () => {
+  it("asks for a section in the answer's language, with no English heading", () => {
+    const text = composeInstructions({ opinion: "add" } as never, "");
+    expect(text).toBe(OPINION_INSTRUCTION);
+    expect(text).not.toContain("My Take");
+    expect(text).toContain("same language as your answer");
+  });
+
+  it("is the same text as the backend's", () => {
+    const m = rustSource.match(/const OPINION_INSTRUCTION: &str = "((?:[^"\\]|\\.)*)";/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toBe(OPINION_INSTRUCTION);
   });
 });

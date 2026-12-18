@@ -1,5 +1,5 @@
 ---
-sourceHash: 65419e5ae6f7
+sourceHash: 0bbb95a4922a
 sidebarLabel: Espacios de trabajo
 description: Espacios de trabajo de NexQ: separa reuniones, chats y archivos por trabajo, cliente o curso, qué se comparte, mover, archivar y recuperar la base de datos.
 ---
@@ -94,7 +94,10 @@ El escenario sale del primero de estos que se aplique:
 
 1. El que elegiste para esta reunión
 2. El **Empieza como** del espacio de trabajo
-3. El tuyo de siempre: el escenario que usaste la última vez, o **Iniciar como** en los ajustes de detección de llamadas cuando una llamada empieza desde el aviso de detección
+3. El tuyo de siempre: el escenario que recordaste con **Recordar esta configuración para la próxima vez**, o **Iniciar como** en los ajustes de detección de llamadas cuando una llamada empieza desde el aviso de detección
+4. El **Escenario activo** de Configuración, en Escenarios de IA (Reunión de equipo hasta que elijas otro). Con este empiezan `Ctrl+M` y la bandeja cuando no se aplica nada de lo anterior
+
+Iniciar una reunión nunca cambia el **Escenario activo**: una reunión iniciada como Entrevista no convierte Entrevista en el predeterminado de la siguiente.
 
 Nada cambia el escenario de una reunión que ya está en marcha.
 

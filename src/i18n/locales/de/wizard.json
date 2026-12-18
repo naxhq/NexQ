@@ -30,7 +30,7 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 Sprachen, am genauesten",
+          "detail": "466 MB, 25 Sprachen, am genauesten",
           "help": "Die beste Genauigkeit, die NexQ auf diesem PC bietet. Es braucht etwa 750 MB Arbeitsspeicher für jede Seite, solange ein Meeting läuft."
         },
         "small": {

@@ -37,7 +37,7 @@
     },
     "perspective": {
       "label": "Perspectiva",
-      "help": "Somente fatos mantém as respostas ao que está na transcrição e nos seus documentos. Adicionar minha opinião acrescenta uma breve seção \"Minha opinião\" com a visão da própria IA.",
+      "help": "Somente fatos mantém as respostas ao que está na transcrição e nos seus documentos. Adicionar minha opinião acrescenta uma breve seção com a visão da própria IA, com um título no idioma da resposta.",
       "default": "Somente fatos",
       "options": {
         "factual": "Somente fatos",
@@ -54,7 +54,7 @@
       "brief": "Respostas breves.",
       "standard": "Respostas de tamanho padrão.",
       "detailed": "Respostas detalhadas.",
-      "opinion": "Adiciona uma seção \"Minha opinião\" com a análise da própria IA."
+      "opinion": "Adiciona uma breve seção com a análise da própria IA, com um título no idioma da resposta."
     },
     "instructions": {
       "label": "Instruções adicionais",

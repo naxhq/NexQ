@@ -37,7 +37,7 @@
     },
     "perspective": {
       "label": "Point de vue",
-      "help": "Faits uniquement limite les réponses à ce qui figure dans la transcription et vos documents. Ajouter mon avis ajoute une courte section « Mon avis » avec l'analyse de l'IA.",
+      "help": "Faits uniquement limite les réponses à ce qui figure dans la transcription et vos documents. Ajouter mon avis ajoute une courte section avec l'analyse de l'IA, titrée dans la langue de la réponse.",
       "default": "Faits uniquement",
       "options": {
         "factual": "Faits uniquement",
@@ -54,7 +54,7 @@
       "brief": "Réponses courtes.",
       "standard": "Réponses de longueur standard.",
       "detailed": "Réponses détaillées.",
-      "opinion": "Ajoute une section « Mon avis » avec l'analyse de l'IA."
+      "opinion": "Ajoute une courte section avec l'analyse de l'IA, titrée dans la langue de la réponse."
     },
     "instructions": {
       "label": "Instructions supplémentaires",

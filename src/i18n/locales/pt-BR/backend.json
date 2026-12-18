@@ -477,7 +477,7 @@
     "dirMissing": "A pasta do modelo não existe: {{path}}",
     "dirUnreadable": "Não foi possível ler a pasta do modelo: {{reason}}",
     "downloadCancelled": "O download foi cancelado.",
-    "downloadDamaged": "O download está danificado: o checksum não confere. Tente de novo.",
+    "downloadDamaged": "O download não corresponde ao arquivo que esta versão do NexQ espera. O arquivo no servidor pode ter sido atualizado. Tente de novo e, se falhar outra vez, atualize o NexQ ou informe o problema.",
     "downloadFinishFailed": "Não foi possível terminar de salvar o download: {{reason}}",
     "downloadFirst": "Baixe o modelo primeiro e depois verifique a velocidade dele.",
     "downloadHttp": "O download falhou: o servidor respondeu HTTP {{status}}.",

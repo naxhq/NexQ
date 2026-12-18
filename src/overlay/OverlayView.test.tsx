@@ -68,7 +68,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
-  useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false });
+  useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false, aiScenarioName: null });
   useScenarioStore.setState({ activeScenarioId: "team_meeting", customScenarios: [], scenarioOverrides: {} });
   useSpeakerStore.getState().reset();
 });
@@ -97,9 +97,30 @@ describe("OverlayView", () => {
 
   it("shows the name of a scenario whose prompts were edited", () => {
     useScenarioStore.setState({
-      activeScenarioId: "interview",
       scenarioOverrides: { interview: { name: "My interview" } },
     });
+    renderOverlay("online", "interview");
+    expect(screen.getByText("My interview")).toBeTruthy();
+  });
+
+  it("shows the scenario of the running meeting, not the Active Scenario of Settings", () => {
+    useScenarioStore.setState({ activeScenarioId: "lecture", scenarioOverrides: { interview: { name: "My interview" } } });
+    renderOverlay("online", "interview");
+    expect(screen.getByText("My interview")).toBeTruthy();
+    expect(screen.queryByText("Lecture")).toBeNull();
+  });
+
+  it("keeps the name of a custom scenario deleted while its meeting runs", () => {
+    // started as "Board review", which is gone now
+    useMeetingStore.setState({ aiScenarioName: "Board review" });
+    renderOverlay("online", "custom_1" as AIScenario);
+    expect(screen.getByText("Board review")).toBeTruthy();
+    expect(screen.queryByText("Team Meeting")).toBeNull();
+  });
+
+  it("shows the scenario's name now while it still exists (a rename or an edit counts)", () => {
+    useScenarioStore.setState({ scenarioOverrides: { interview: { name: "My interview" } } });
+    useMeetingStore.setState({ aiScenarioName: "Interview" });
     renderOverlay("online", "interview");
     expect(screen.getByText("My interview")).toBeTruthy();
   });

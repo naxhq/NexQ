@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useCallback, useState, useRef } from "react";
-import { ROOM_MIC_EVENT, useMeetingStore } from "./stores/meetingStore";
+import { ROOM_MIC_EVENT, endedMeetingState, useMeetingStore } from "./stores/meetingStore";
 import { useConfigStore } from "./stores/configStore";
 import { useAIActionsStore, watchSavedActionConfigs } from "./stores/aiActionsStore";
 import { useSourcesStore } from "./stores/sourcesStore";
@@ -21,6 +21,9 @@ import {
   preloadForWindow,
 } from "./lazyViews";
 import { showToast } from "./stores/toastStore";
+import { unlistenerBag } from "./lib/unlistenerBag";
+import { meetingIsStarting, meetingRuns } from "./lib/meetingRuns";
+import { SttSetupBlockedError } from "./lib/sttSetup";
 import i18n, { useT } from "./i18n";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { UpdateReadyToast } from "./components/UpdateToast";
@@ -42,7 +45,7 @@ import { ActiveMeetingProvider } from "./components/ActiveMeetingProvider";
 import { TitleBar } from "./components/TitleBar";
 import { initMeetingSpeakers, resetMeetingScopedStores } from "./stores/resetMeeting";
 import { listen } from "@tauri-apps/api/event";
-import type { AppView, Meeting, AudioMode, AIScenario } from "./lib/types";
+import type { AppView, Meeting, AudioMode, AIScenario, WindowMeetingEndedEvent } from "./lib/types";
 import { useDemoShortcut } from "./demo/useDemoShortcut";
 import { useDemoStore } from "./demo/demoStore";
 import { SCREENSHOT_EVENT, leaveSettingsForAsk } from "./lib/screenCapture";
@@ -76,7 +79,6 @@ function App() {
   const settingsOpen = useMeetingStore((s) => s.settingsOpen);
   const setSettingsOpen = useMeetingStore((s) => s.setSettingsOpen);
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
-  const startMeetingFlow = useMeetingStore((s) => s.startMeetingFlow);
   const loadRecentMeetings = useMeetingStore((s) => s.loadRecentMeetings);
   // Changes on every new meeting → used as a React key to remount overlay UI
   // so local component state (open panels, tabs, layout) is reset too.
@@ -230,15 +232,14 @@ function App() {
   useEffect(() => {
     if (windowLabel !== "launcher") return;
     let unlisten: (() => void) | undefined;
-    listen("nexq:meeting_ended", () => {
-      useMeetingStore.setState({
-        currentView: "launcher",
-        activeMeeting: null,
-        isRecording: false,
-        meetingStartTime: null,
-        elapsedMs: 0,
-      });
+    listen<WindowMeetingEndedEvent>("nexq:meeting_ended", (event) => {
       useMeetingStore.getState().loadRecentMeetings().catch(() => {});
+      // A meeting started while the old one was still being saved is the one on screen now: only the end of
+      // the meeting that is active here resets it (a notice with no id is a demo's, which resets as before).
+      const ended = event.payload?.meetingId;
+      const active = useMeetingStore.getState().activeMeeting;
+      if (ended && active && active.id !== ended) return;
+      useMeetingStore.setState({ ...endedMeetingState(), currentView: "launcher" });
       showLauncherWindow().catch(() => {});
     }).then((fn) => { unlisten = fn; });
     return () => { unlisten?.(); };
@@ -334,10 +335,10 @@ function App() {
   useEffect(() => {
     if (windowLabel !== "overlay") return;
     let unlisten: (() => void) | undefined;
-    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; roomMic?: string | null; workspaceId?: string; borrowed?: string[] }>(
+    listen<{ meeting: Meeting; audioMode: AudioMode; aiScenario: AIScenario; aiScenarioName?: string | null; roomMic?: string | null; workspaceId?: string; borrowed?: string[] }>(
       "nexq:meeting_started",
       async (e) => {
-        const { meeting, audioMode, aiScenario, roomMic, borrowed } = e.payload;
+        const { meeting, audioMode, aiScenario, aiScenarioName, roomMic, borrowed } = e.payload;
         const startedAt = Date.now();
         // Reset ALL per-meeting stores in THIS (overlay) window first. Each Tauri
         // webview has its own Zustand instances, so the launcher clearing its
@@ -350,16 +351,16 @@ function App() {
         } catch (err) {
           console.warn("[App] Failed to reset meeting stores in overlay:", err);
         }
-        // This window read the scenarios at startup; the launcher may have changed
-        // them since, and only it saves the meeting's scenario as the active one.
+        // This window read the scenarios at startup; the launcher may have changed them since. The meeting's
+        // scenario is `aiScenario` below; the Active Scenario of Settings (the default of the next start) is left alone.
         await useScenarioStore.getState().loadScenarioConfig();
-        useScenarioStore.setState({ activeScenarioId: aiScenario });
         useMeetingStore.setState({
           activeMeeting: meeting,
           activeBorrowed: borrowed ?? [],
           currentView: "overlay",
           audioMode,
           aiScenario,
+          aiScenarioName: aiScenarioName ?? null,
           roomMic: roomMic ?? null,
           isRecording: true,
           meetingStartTime: startedAt,
@@ -411,25 +412,38 @@ function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
-  // Listen for tray menu events from Rust backend
+  // Tray actions that belong to one window: the launcher's (it starts every meeting, moves both windows and
+  // holds Settings). A tray click reaches every window, so the other one must not handle them too. Needs the
+  // window's label: an effect that read it while it was still "" never ran "Bring windows" and let the meeting
+  // window start a second meeting.
   useEffect(() => {
-    const unlisteners: Array<() => void> = [];
+    if (windowLabel !== "launcher") return;
+    const unlisteners = unlistenerBag();
 
     listen("tray_start_meeting", () => {
-      startMeetingFlow().catch((err) => {
+      // Never a second meeting: one is running or starting (the tray shows Start only while idle).
+      const meetings = useMeetingStore.getState();
+      if (meetingRuns()) {
+        showMeetingOverlay().catch(() => {});
+        return;
+      }
+      if (meetingIsStarting()) return;
+      // The windows stay as they are until the meeting runs (then the launcher swaps them). When the start fails,
+      // the reason is shown here, so this window must be the one in front.
+      meetings.startMeetingFlow().catch((err) => {
         console.error("[App] Tray start meeting failed:", err);
+        showLauncherWindow().catch(() => {});
+        // A side that needs setup was already told, with a button to its settings.
+        if (err instanceof SttSetupBlockedError) return;
+        showToast(err instanceof Error ? err.message : i18n.t("app:app.couldntStartMeeting"), "error");
       });
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_bring_windows", () => {
-      // One window does it for both: the launcher.
-      if (windowLabel !== "launcher") return;
       import("./lib/windowReset").then((m) => m.resetWindowPositions("cursor")).catch(() => {});
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_open_settings", () => {
-      // Settings open in the launcher (the tray shows it)
-      if (windowLabel === "overlay") return;
       // Use getState() to avoid stale closure captures
       const view = useMeetingStore.getState().currentView;
       if (view === "overlay") {
@@ -438,6 +452,13 @@ function App() {
         useMeetingStore.getState().setCurrentView("settings");
       }
     }).then((unlisten) => unlisteners.push(unlisten));
+
+    return () => unlisteners.stop();
+  }, [windowLabel]);
+
+  // Listen for the tray actions every window handles, and the capture events of the backend
+  useEffect(() => {
+    const unlisteners = unlistenerBag();
 
     listen("tray_stop_meeting", () => {
       useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
@@ -499,11 +520,8 @@ function App() {
       console.log("[App] Tray open meeting requested:", e.payload);
     }).then((unlisten) => unlisteners.push(unlisten));
 
-    return () => {
-      unlisteners.forEach((fn) => fn());
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startMeetingFlow]);
+    return () => unlisteners.stop();
+  }, []);
 
   // Don't render until config is loaded from disk — prevents false wizard trigger
   if (!configLoaded) {

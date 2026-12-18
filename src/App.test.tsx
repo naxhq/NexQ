@@ -40,7 +40,7 @@ const realLoadScenarioConfig = useScenarioStore.getState().loadScenarioConfig;
 const OVERLAY_VIEW_LOAD_MS = 4_000;
 
 async function launchOverlayOn(activeScenarioId: AIScenario) {
-  savedConfig = { firstRunCompleted: true, activeScenarioId };
+  savedConfig = { firstRunCompleted: true, defaultScenarioId: activeScenarioId };
   render(<App />);
   await vi.waitFor(() => {
     expect(useScenarioStore.getState().activeScenarioId).toBe(activeScenarioId);
@@ -172,6 +172,23 @@ describe("the overlay window when a meeting starts in the launcher", () => {
     expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
     expect(windowCalls.showOverlayWindow).toHaveBeenCalledTimes(1);
     expect(windowCalls.showLauncherWindow).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Active Scenario of Settings: the meeting's own scenario is the meeting's, not the pick", async () => {
+    await launchOverlayOn("lecture");
+    await launcherStartsMeeting("interview");
+    expect(useMeetingStore.getState().aiScenario).toBe("interview");
+    expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
+  });
+
+  it("takes the scenario's name from the start, for a chip that outlives a deleted scenario", async () => {
+    await launchOverlayOn("team_meeting");
+    await act(async () => {
+      await listeners.get("nexq:meeting_started")?.({
+        payload: { meeting: { id: "meeting-1", title: "Standup" }, audioMode: "online", aiScenario: "custom_1", aiScenarioName: "Board review" },
+      });
+    });
+    expect(useMeetingStore.getState().aiScenarioName).toBe("Board review");
   });
 
   it("shows the overlay when the show request lands before the meeting event", async () => {

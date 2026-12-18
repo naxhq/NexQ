@@ -148,18 +148,6 @@ pub(crate) fn show_launcher(app: &tauri::AppHandle) {
     }
 }
 
-/// Show the overlay window and hide the launcher window.
-fn show_overlay(app: &tauri::AppHandle) {
-    dock_icon::meeting_window_shown(app, true);
-    if let Some(overlay) = app.get_webview_window("overlay") {
-        let _ = overlay.show();
-        let _ = overlay.set_focus();
-    }
-    if let Some(launcher) = app.get_webview_window("launcher") {
-        let _ = launcher.hide();
-    }
-}
-
 /// Launching NexQ again while it runs: bring up the overlay during a meeting
 /// (hiding it would hide the meeting), else the launcher.
 fn show_for_second_launch(app: &tauri::AppHandle) {
@@ -663,8 +651,9 @@ pub fn run() {
                 }
                 match id {
                     "start_meeting" => {
+                        // The launcher starts the meeting and swaps the windows once it runs. Swapping them here, before
+                        // it knew the start would succeed, left an empty overlay on screen when it failed.
                         let _ = _app.emit("tray_start_meeting", ());
-                        show_overlay(&app_handle);
                     }
                     "stop_meeting" => {
                         let _ = _app.emit("tray_stop_meeting", ());

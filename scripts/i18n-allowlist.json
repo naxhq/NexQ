@@ -142,6 +142,23 @@
       "reason": "The default prompts sent to the LLM; prompts stay English."
     },
     {
+      "file": "stores/aiActionsStore.ts",
+      "kind": "constant",
+      "match": "After answering based on the provided context",
+      "reason": "The instruction of the add-my-take preset, sent to the LLM; prompts stay English. A test keeps it equal to the backend's."
+    },
+    {
+      "file": "lib/legacyScenarioPrompts.ts",
+      "kind": "prose",
+      "reason": "The old built-in summary prompts, word for word as older versions saved them; never shown, only compared with a scenario's saved text."
+    },
+    {
+      "file": "lib/legacyScenarioPrompts.ts",
+      "kind": "constant",
+      "match": "Summarize this meeting with key points",
+      "reason": "The starter summary text of old custom scenarios, word for word as they saved it; never shown, only compared with a scenario's saved text."
+    },
+    {
       "file": "settings/PromptPreviewDialog.tsx",
       "kind": "prose",
       "reason": "Previews the prompt text that is sent to the LLM, which stays English."
@@ -192,7 +209,7 @@
     {
       "file": "lib/scenarios.ts",
       "kind": "prose",
-      "reason": "The built-in scenario prompts (system, summary, question detection) are sent to the LLM; prompts stay English. The scenario names and descriptions are in the catalog."
+      "reason": "The built-in scenario prompts (system and summary) are sent to the LLM; prompts stay English. The scenario names and descriptions are in the catalog."
     },
     {
       "file": "meeting-prompt/MeetingPrompt.tsx",
@@ -205,12 +222,6 @@
       "kind": "prose",
       "match": "Local Only (Parakeet)",
       "reason": "The saved id of a preset (`preset_name`), kept so a saved choice still matches. Its shown name is in the audio catalog."
-    },
-    {
-      "file": "settings/ScenarioSettings.tsx",
-      "kind": "prose",
-      "match": "Detect questions from participants",
-      "reason": "The starter question-detection prompt of a new custom scenario, sent to the LLM; prompts stay English."
     },
     {
       "file": "stores/configStore.ts",

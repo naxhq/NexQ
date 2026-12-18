@@ -477,7 +477,7 @@
     "dirMissing": "La carpeta del modelo no existe: {{path}}",
     "dirUnreadable": "No se pudo leer la carpeta del modelo: {{reason}}",
     "downloadCancelled": "Se canceló la descarga.",
-    "downloadDamaged": "La descarga está dañada: su suma de comprobación no coincide. Inténtalo de nuevo.",
+    "downloadDamaged": "La descarga no coincide con el archivo que espera esta versión de NexQ. Puede que el archivo del servidor se haya actualizado. Inténtalo de nuevo y, si vuelve a fallar, actualiza NexQ o infórmanos del problema.",
     "downloadFinishFailed": "No se pudo terminar de guardar la descarga: {{reason}}",
     "downloadFirst": "Descarga primero el modelo y luego comprueba su velocidad.",
     "downloadHttp": "Falló la descarga: el servidor respondió con HTTP {{status}}.",

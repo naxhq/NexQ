@@ -30,7 +30,7 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 languages, most accurate",
+          "detail": "466 MB, 25 languages, most accurate",
           "help": "The best accuracy NexQ offers on this PC. It needs about 750 MB of memory for each side while a meeting runs."
         },
         "small": {

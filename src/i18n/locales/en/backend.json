@@ -477,7 +477,7 @@
     "dirMissing": "The model folder doesn't exist: {{path}}",
     "dirUnreadable": "Couldn't read the model folder: {{reason}}",
     "downloadCancelled": "The download was cancelled.",
-    "downloadDamaged": "The download is damaged: its checksum doesn't match. Try again.",
+    "downloadDamaged": "The download doesn't match the file this version of NexQ expects. The file on the server may have been updated. Try again, and if it fails again, update NexQ or report it.",
     "downloadFinishFailed": "Couldn't finish saving the download: {{reason}}",
     "downloadFirst": "Download the model first, then check its speed.",
     "downloadHttp": "The download failed: the server answered with HTTP {{status}}.",

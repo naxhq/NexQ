@@ -523,9 +523,12 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         engine: "parakeet_tdt",
         model_id: "parakeet-tdt-0.6b-v3-int8",
         display_name: "Parakeet TDT 0.6B v3 (int8, best accuracy)",
-        size_bytes: 487_587_840, // 465 MB
+        // 466 MB. sherpa-onnx replaced this release asset on 2026-12-14 (PR 4510, keeps 29 FP32
+        // convolutions to reduce dropped words); the size and checksum are those of the new file,
+        // as GitHub reports them (`scripts/check-model-downloads.mjs` compares them before a release).
+        size_bytes: 488_251_891,
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-        sha256: "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
+        sha256: "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
         accuracy_rating: 5,
         speed_rating: 3,
         is_streaming: false,

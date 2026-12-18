@@ -63,7 +63,7 @@ function engines(downloaded: boolean): LocalSTTEngineInfo[] {
       name: "Parakeet TDT",
       description: "",
       models: [
-        { id: LARGE, engine: "parakeet_tdt", name: "Parakeet TDT 0.6B v3", size_bytes: 487_587_840, accuracy_rating: 5, speed_rating: 3, is_streaming: false, is_downloaded: downloaded },
+        { id: LARGE, engine: "parakeet_tdt", name: "Parakeet TDT 0.6B v3", size_bytes: 488_251_891, accuracy_rating: 5, speed_rating: 3, is_streaming: false, is_downloaded: downloaded },
       ],
     },
   ];
@@ -141,12 +141,12 @@ describe("the first run, from empty app data", () => {
 
     // Back to the speech step from the note, download it, and the last step unlocks
     await goTo(3, "Go back to the speech step");
-    fireEvent.click(await screen.findByRole("button", { name: "Download 465 MB" }, { timeout: 4000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download 466 MB" }, { timeout: 4000 }));
     await waitFor(() => expect(net.download).toHaveBeenCalledWith("parakeet_tdt", LARGE));
-    await emit({ engine: "parakeet_tdt", model_id: LARGE, downloaded_bytes: 100 * 1024 * 1024, total_bytes: 487_587_840, percent: 21, status: "downloading" });
+    await emit({ engine: "parakeet_tdt", model_id: LARGE, downloaded_bytes: 100 * 1024 * 1024, total_bytes: 488_251_891, percent: 21, status: "downloading" });
     expect(await screen.findByRole("progressbar", { name: "Download progress" })).toHaveAttribute("aria-valuenow", "21");
     net.downloaded = true;
-    await emit({ engine: "parakeet_tdt", model_id: LARGE, downloaded_bytes: 487_587_840, total_bytes: 487_587_840, percent: 100, status: "complete" });
+    await emit({ engine: "parakeet_tdt", model_id: LARGE, downloaded_bytes: 488_251_891, total_bytes: 488_251_891, percent: 100, status: "complete" });
     expect(await screen.findByText("Downloaded and ready. Works offline.")).toBeInTheDocument();
 
     await goTo(5);

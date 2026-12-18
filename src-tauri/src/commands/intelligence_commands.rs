@@ -24,6 +24,11 @@ use crate::llm::{create_provider, ProviderConfig, ProviderType};
 use crate::rag;
 use crate::state::AppState;
 
+/// The "add my take" preset. Kept word for word with `OPINION_INSTRUCTION` in aiActionsStore.ts (a test
+/// compares them). It names no heading: a model copies an English heading it is shown, so the section
+/// is asked for in the answer's own language.
+pub(crate) const OPINION_INSTRUCTION: &str = "After answering based on the provided context, add a short section under its own ## heading, worded in the same language as your answer, that says it is your own view. Put your own analysis, interpretation or recommendation there, clearly separated from the factual answer above.";
+
 /// Compose instruction presets + custom text into a single string.
 /// Mirrors the frontend's `composeInstructions()` in aiActionsStore.ts.
 pub(crate) fn compose_instructions(presets: &InstructionPresets, custom: &str) -> String {
@@ -51,7 +56,7 @@ pub(crate) fn compose_instructions(presets: &InstructionPresets, custom: &str) -
         parts.push(text);
     }
     if presets.opinion.as_deref() == Some("add") {
-        parts.push("After answering based on the provided context, add a short section '## My Take' with your own analysis, interpretation, or recommendation — clearly separated from the factual answer above.".to_string());
+        parts.push(OPINION_INSTRUCTION.to_string());
     }
     let prefix = parts.join(" ");
     if !prefix.is_empty() && !custom.is_empty() {
@@ -378,6 +383,20 @@ const DOC_FALLBACK_SMALL_CHARS: usize = 6_000;
 /// no Gemini cache already holds the documents, and the action asks for excerpts or is an answer mode.
 fn knowledge_wanted(library: bool, cache_active: bool, include_rag: bool, mode: &str) -> bool {
     library && !cache_active && (include_rag || is_answer_mode(mode))
+}
+
+/// The Gemini context cache a request uses, if any: only on Gemini, with the Knowledge pill on, and never with web
+/// search on (Gemini refuses `tools` next to `cachedContent`). Without the cache the library comes through
+/// retrieval, as it does when no cache exists.
+fn gemini_cache_for_request(is_gemini: bool, library: bool, web_search: bool, found: Option<String>) -> Option<String> {
+    if is_gemini && library && !web_search { found } else { None }
+}
+
+/// A Gemini cache exists for this request's scope (the strategy is the cache) but web search is on, so it is
+/// skipped. The answer then gets what the cache would have held, the library as plain text, and not whatever an
+/// old local index (left over from Local RAG) happens to hold, which misses files added since.
+fn gemini_cache_skipped_for_web_search(is_gemini: bool, library: bool, web_search: bool, cache_exists: bool) -> bool {
+    is_gemini && library && web_search && cache_exists
 }
 
 /// How many excerpts an answer in `mode` brings in at most.
@@ -1145,9 +1164,13 @@ pub async fn generate_assist(
     background: Option<bool>,
     confirm_private: Option<bool>,
     asked_by: Option<String>,
+    summary_prompt: Option<String>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
+    // The summary prompt of the scenario the meeting was held with (a summary only, see `scenario_summary_prompt`).
+    // An action config of the user's own for the summary comes before it.
+    let scenario_summary = crate::intelligence::prompt_templates::scenario_summary_prompt(&mode, summary_prompt.as_deref());
     // An automatic summary of a finished meeting runs beside the user's own
     // questions: it does not take the foreground slot, so none of them is refused.
     let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
@@ -1207,7 +1230,10 @@ pub async fn generate_assist(
         // Presets alone: in a Claude session the custom text is in the session prompt.
         let presets = compose_instructions(&all_configs.instruction_presets, "");
 
-        let question = engine.last_detected_question().cloned();
+        // The live meeting's question belongs to a live answer only.
+        let question = live_question_allowed(&mode, past_meeting_id.as_deref())
+            .then(|| engine.last_detected_question().cloned())
+            .flatten();
         let cancel = guard.cancel_token();
 
         (guard, question, cancel, (action_cfg, global_defaults), composed, presets)
@@ -1218,31 +1244,8 @@ pub async fn generate_assist(
     // Compute include_question early for effective_question logic
     let include_question = action_cfg.as_ref().map(|c| c.include_detected_question).unwrap_or(true);
 
-    // Construct effective question for the Detected Question prompt section.
-    // custom_question (user-typed or user-clicked) is ALWAYS used if provided — it's explicit input.
-    // Auto-detected questions are only used when include_detected_question is true.
-    // Picked transcript lines are the explicit target: no detected question next to them.
-    let effective_question = if has_selection {
-        None
-    } else if let Some(ref cq) = custom_question {
-        // User explicitly provided a question (Ask mode typed text, or clicked a specific question)
-        Some(crate::intelligence::question_detector::DetectedQuestion {
-            text: cq.clone(),
-            confidence: 1.0,
-            timestamp_ms: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as u64,
-            source: "user-selected".to_string(),
-            speaker_tag: None,
-        })
-    } else if include_question {
-        // No custom question — use auto-detected question if the action's toggle allows it
-        last_question
-    } else {
-        // Action has include_detected_question=false and no custom question
-        None
-    };
+    // The question for the Detected Question prompt section (see `effective_question`).
+    let effective_question = effective_question(has_selection, custom_question.as_deref(), include_question, last_question);
 
     // Resolve per-action settings
     // Read default top-K from RagConfig (Context Strategy) — single source of truth
@@ -1291,10 +1294,7 @@ pub async fn generate_assist(
     if let Route::ClaudeSession(key) = &route {
         // The action's own prompt (or the mode template) and presets travel in
         // the user message; the scenario prompt is the session's system prompt.
-        let action_prompt = action_cfg
-            .as_ref()
-            .map(|c| c.system_prompt.clone())
-            .unwrap_or_else(|| crate::intelligence::prompt_templates::get_system_prompt(&mode).to_string());
+        let action_prompt = session_task_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), scenario_summary.as_deref());
         let task_instructions = if include_instructions && !presets.is_empty() {
             format!("{}\n\n{}", action_prompt, presets)
         } else {
@@ -1433,10 +1433,12 @@ pub async fn generate_assist(
         }
     };
 
-    // Prepend speaker context from active scenario (if set) before transcript
+    // Prepend the live meeting's speaker context (if set) before the transcript: never a past meeting's.
     if let Ok(scenario) = state.active_scenario.read() {
-        if !scenario.speaker_context.is_empty() && !transcript_text.is_empty() {
-            transcript_text = format!("{}\n\n{}", scenario.speaker_context, transcript_text);
+        if let Some(context) = live_speaker_context(past_meeting_id.as_deref(), &scenario.speaker_context) {
+            if !transcript_text.is_empty() {
+                transcript_text = format!("{}\n\n{}", context, transcript_text);
+            }
         }
     }
 
@@ -1448,8 +1450,13 @@ pub async fn generate_assist(
         .count();
 
     // Active scenario is set by the frontend at meeting start based on the selected AI scenario.
-    let scenario_prompt = state.active_scenario.read().map(|s| s.system_prompt.clone()).unwrap_or_default();
-    let base_system_prompt = base_system_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt);
+    // It is the live meeting's: a past meeting's request uses none of it.
+    let (scenario_prompt, compose_scenario) = state
+        .active_scenario
+        .read()
+        .map(|s| live_scenario(past_meeting_id.as_deref(), &s.system_prompt, s.standard_team_meeting))
+        .unwrap_or_default();
+    let base_system_prompt = stateless_base_prompt(&mode, action_cfg.as_ref().map(|c| c.system_prompt.as_str()), &scenario_prompt, scenario_summary.as_deref(), compose_scenario);
 
     // Append composed instructions (tone + format + length + custom text) to system prompt.
     // These are behavioral directives that belong in the system context, not as reference materials.
@@ -1475,18 +1482,19 @@ pub async fn generate_assist(
 
     // Check for active Gemini context cache — only applies when Gemini is the provider
     // and only for a request whose scope is the one the cache was built from.
-    let active_cache_name = if provider_type == Some(ProviderType::Gemini) && plan.library {
+    let enable_web_search = action_cfg.as_ref().map(|c| c.web_search).unwrap_or(false);
+    let is_gemini = provider_type == Some(ProviderType::Gemini);
+    let found_cache = {
         // One lock: the name and the scope it was built for are read together.
         let fingerprint = scoped.scope.fingerprint();
         state.gemini_cache
             .lock()
             .ok()
             .and_then(|slot| slot.as_ref().and_then(|c| c.name_for(&fingerprint).map(str::to_string)))
-    } else {
-        None
     };
-
-    let enable_web_search = action_cfg.as_ref().map(|c| c.web_search).unwrap_or(false);
+    // With web search on the cache is skipped: the documents then come as plain text, not from the local index.
+    let cache_skipped = gemini_cache_skipped_for_web_search(is_gemini, plan.library, enable_web_search, found_cache.is_some());
+    let active_cache_name = gemini_cache_for_request(is_gemini, plan.library, enable_web_search, found_cache);
 
     let params = GenerationParams {
         temperature: Some(temperature),
@@ -1517,13 +1525,14 @@ pub async fn generate_assist(
         .filter(|q| !q.is_empty())
         .map(|q| q.to_string())
         .or_else(|| effective_question.as_ref().map(|q| q.text.clone()));
-    let mut rag = if rag_wanted {
+    let mut rag = if rag_wanted && !cache_skipped {
         retrieve_rag(&state, question_text.clone(), tail_chars(&transcript_text, 500), rag_top_k, &scoped.scope, live_owner(&scope)).await?
     } else {
         RagRetrieval::default()
     };
-    // Nothing retrieved (no index yet, Ollama unreachable, or no match): include
-    // the attached documents directly so the AI still has the meeting context.
+    // Nothing retrieved (no index yet, Ollama unreachable, or no match), or the Gemini cache skipped for web
+    // search (its documents come as text, the old index is not searched): include the attached documents
+    // directly so the AI still has the meeting context.
     if rag_wanted && rag.context_text.is_empty() {
         let cap = if small { DOC_FALLBACK_SMALL_CHARS } else { DOC_FALLBACK_CHARS };
         let docs = state.context.as_ref().map(|c| crate::context::lock_library(c)).and_then(|c| c.documents_context_capped_for(&scoped, cap));
@@ -1782,17 +1791,16 @@ pub async fn update_action_configs(
 #[command]
 pub async fn set_active_scenario(
     system_prompt: String,
-    summary_prompt: String,
-    question_detection_prompt: String,
+    standard_team_meeting: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
         .map_err(|_| UserError::busy())?;
     scenario.system_prompt = system_prompt;
-    scenario.summary_prompt = summary_prompt;
-    scenario.question_detection_prompt = question_detection_prompt;
-    log::info!("Active scenario updated (system_prompt len={}, summary_prompt len={})",
-        scenario.system_prompt.len(), scenario.summary_prompt.len());
+    // Decided by the frontend, which knows the built-in text and the person's edits: the unedited built-in Team
+    // Meeting is not put above the action's prompt in a stateless answer. Anything else is.
+    scenario.standard_team_meeting = standard_team_meeting.unwrap_or(false);
+    log::info!("Active scenario updated (system_prompt len={})", scenario.system_prompt.len());
     Ok(())
 }
 
@@ -1829,16 +1837,99 @@ pub async fn get_action_configs(
         .map_err(UserError::internal)
 }
 
-/// The base system prompt of a stateless request: the action's own, else the template of a
-/// whole-meeting action, else the live scenario's, else the mode's template. The scenario outlives
-/// its meeting, so without the second step a summary made after one got the scenario's prompt,
-/// which says nothing about a summary or its language (#306).
-fn base_system_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str) -> String {
+/// Whether the live meeting's last detected question may go into a request. It belongs to a live answer:
+/// never to a request about a past meeting (it is another meeting's), nor to an action that works on a whole
+/// meeting (a summary, the extractions, a question about it), which has the whole transcript to go by.
+fn live_question_allowed(mode: &str, past_meeting_id: Option<&str>) -> bool {
+    past_meeting_id.filter(|id| !id.is_empty()).is_none()
+        && crate::intelligence::prompt_templates::whole_meeting_prompt(mode).is_none()
+}
+
+/// The live meeting's speaker context, for a live request only: a past meeting's transcript has its own speakers.
+fn live_speaker_context<'a>(past_meeting_id: Option<&str>, context: &'a str) -> Option<&'a str> {
+    (past_meeting_id.filter(|id| !id.is_empty()).is_none() && !context.is_empty()).then_some(context)
+}
+
+/// The question a request is about. What the user typed or clicked is always used (it is explicit); picked
+/// transcript lines are the target on their own; the auto-detected one (already limited to live requests, see
+/// `live_question_allowed`) only when the action's toggle allows it.
+fn effective_question(
+    has_selection: bool,
+    custom_question: Option<&str>,
+    include_question: bool,
+    last_question: Option<crate::intelligence::question_detector::DetectedQuestion>,
+) -> Option<crate::intelligence::question_detector::DetectedQuestion> {
+    if has_selection {
+        None
+    } else if let Some(cq) = custom_question {
+        Some(crate::intelligence::question_detector::DetectedQuestion {
+            text: cq.to_string(),
+            confidence: 1.0,
+            timestamp_ms: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as u64,
+            source: "user-selected".to_string(),
+            speaker_tag: None,
+        })
+    } else if include_question {
+        last_question
+    } else {
+        None
+    }
+}
+
+/// The base system prompt of a stateless request: the action's own, else the summary prompt of the
+/// meeting's scenario (a summary only), else the template of a whole-meeting action, else the live
+/// scenario's, else the mode's template. The live scenario outlives its meeting, so without the
+/// third step a summary made after one got the scenario's prompt, which says nothing about a summary
+/// or its language (#306).
+fn base_system_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str, scenario_summary: Option<&str>) -> String {
     use crate::intelligence::prompt_templates::{get_system_prompt, whole_meeting_prompt};
     action_prompt
+        .or(scenario_summary)
         .or_else(|| whole_meeting_prompt(mode))
         .or((!scenario_prompt.is_empty()).then_some(scenario_prompt))
         .unwrap_or_else(|| get_system_prompt(mode))
+        .to_string()
+}
+
+/// The live scenario a request may use: its prompt, and whether it goes above the action's prompt.
+/// A past meeting's request uses none (the live scenario outlives its meeting, and is not that meeting's).
+/// The unedited built-in Team Meeting is not composed, so answers do not change for people who never touched
+/// scenarios; its prompt is still kept for the Claude session and the fallback of an action with no prompt.
+fn live_scenario(past_meeting_id: Option<&str>, prompt: &str, standard_team_meeting: bool) -> (String, bool) {
+    if past_meeting_id.filter(|id| !id.is_empty()).is_some() {
+        return (String::new(), false);
+    }
+    (prompt.to_string(), !standard_team_meeting)
+}
+
+/// The base system prompt of a stateless request. On top of `base_system_prompt`: a live answer puts the
+/// scenario's prompt (what kind of meeting this is) above the action's own prompt (the task), as a Claude
+/// session already does with its system prompt. Never for a whole-meeting action, never without a scenario
+/// prompt, and not when the action has no prompt of its own (the scenario's prompt then already is it).
+fn stateless_base_prompt(mode: &str, action_prompt: Option<&str>, scenario_prompt: &str, scenario_summary: Option<&str>, compose: bool) -> String {
+    let base = base_system_prompt(mode, action_prompt, scenario_prompt, scenario_summary);
+    let scenario = scenario_prompt.trim();
+    if !compose
+        || scenario.is_empty()
+        || crate::intelligence::prompt_templates::whole_meeting_prompt(mode).is_some()
+        || base == scenario_prompt
+    {
+        return base;
+    }
+    format!(
+        "{scenario_prompt}\n\n## Your task now\n{base}\n\nThe text above \"Your task now\" says what kind of meeting this is. The task decides what to write and how long it is."
+    )
+}
+
+/// What a Claude session is told to do: the action's own prompt, else the summary prompt of the
+/// meeting's scenario (a summary only), else the mode's template. The same order as `base_system_prompt`.
+fn session_task_prompt(mode: &str, action_prompt: Option<&str>, scenario_summary: Option<&str>) -> String {
+    action_prompt
+        .or(scenario_summary)
+        .unwrap_or_else(|| crate::intelligence::prompt_templates::get_system_prompt(mode))
         .to_string()
 }
 
@@ -1853,6 +1944,18 @@ fn default_window_seconds(mode: &str, action_window: Option<u64>, global_window:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A model copies an English heading it is shown (#306): the opinion section is asked for in the
+    /// answer's language, and nothing reads a heading back.
+    #[test]
+    fn the_opinion_preset_names_no_english_heading() {
+        let presets = InstructionPresets { opinion: Some("add".into()), ..Default::default() };
+        let text = compose_instructions(&presets, "");
+        assert_eq!(text, OPINION_INSTRUCTION);
+        assert!(!text.contains("My Take"));
+        assert!(text.contains("same language as your answer"));
+        assert!(!text.contains('\u{2014}'));
+    }
 
     #[test]
     fn an_empty_model_is_only_ready_for_a_cli_agent() {
@@ -1885,12 +1988,183 @@ mod tests {
     #[test]
     fn the_live_scenario_never_replaces_the_prompt_of_a_whole_meeting_action() {
         use crate::intelligence::prompt_templates as p;
-        assert_eq!(base_system_prompt("MeetingSummary", None, "SCENARIO"), p::MEETING_SUMMARY_PROMPT);
-        assert_eq!(base_system_prompt("ActionItemsExtraction", None, "SCENARIO"), p::ACTION_ITEMS_EXTRACTION_PROMPT);
-        assert_eq!(base_system_prompt("MeetingAsk", None, "SCENARIO"), p::MEETING_ASK_PROMPT);
-        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "SCENARIO"), "MINE");
-        assert_eq!(base_system_prompt("Assist", None, "SCENARIO"), "SCENARIO");
-        assert_eq!(base_system_prompt("Assist", None, ""), p::ASSIST_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", None, "SCENARIO", None), p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(base_system_prompt("ActionItemsExtraction", None, "SCENARIO", None), p::ACTION_ITEMS_EXTRACTION_PROMPT);
+        assert_eq!(base_system_prompt("MeetingAsk", None, "SCENARIO", None), p::MEETING_ASK_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "SCENARIO", None), "MINE");
+        assert_eq!(base_system_prompt("Assist", None, "SCENARIO", None), "SCENARIO");
+        assert_eq!(base_system_prompt("Assist", None, "", None), p::ASSIST_PROMPT);
+    }
+
+    /// The stateless route: the summary prompt of the meeting's scenario is used, an action config of the
+    /// user's own comes first, and no scenario text ever reaches another mode.
+    #[test]
+    fn the_stateless_route_writes_a_summary_with_the_meetings_scenario_prompt() {
+        use crate::intelligence::prompt_templates as p;
+        let composed = p::scenario_summary_prompt("MeetingSummary", Some("Write study notes.")).unwrap();
+        assert_eq!(base_system_prompt("MeetingSummary", None, "LIVE", Some(&composed)), composed);
+        assert_ne!(composed, p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(base_system_prompt("MeetingSummary", Some("MINE"), "LIVE", Some(&composed)), "MINE");
+        // a blank or missing scenario text is the standard summary
+        let blank = p::scenario_summary_prompt("MeetingSummary", Some("  "));
+        assert_eq!(base_system_prompt("MeetingSummary", None, "LIVE", blank.as_deref()), p::MEETING_SUMMARY_PROMPT);
+        // another mode never composes it, so nothing changes for it
+        let other = p::scenario_summary_prompt("Assist", Some("Write study notes."));
+        assert_eq!(base_system_prompt("Assist", None, "LIVE", other.as_deref()), "LIVE");
+    }
+
+    /// Gemini refuses tools next to cachedContent, so an answer with web search on goes without the cache and the
+    /// library comes through retrieval, as it does with no cache at all.
+    #[test]
+    fn an_answer_with_web_search_never_uses_the_gemini_cache() {
+        let found = || Some("cachedContents/abc".to_string());
+        assert_eq!(gemini_cache_for_request(true, true, false, found()), Some("cachedContents/abc".to_string()));
+        assert_eq!(gemini_cache_for_request(true, true, true, found()), None);
+        // not Gemini, or the Knowledge pill off: no cache either way
+        assert_eq!(gemini_cache_for_request(false, true, false, found()), None);
+        assert_eq!(gemini_cache_for_request(true, false, false, found()), None);
+        assert_eq!(gemini_cache_for_request(true, true, false, None), None);
+        // without the cache the Knowledge is retrieved, whatever the action's own RAG switch says for an answer
+        let cache = gemini_cache_for_request(true, true, true, found());
+        assert!(knowledge_wanted(true, cache.is_some(), false, "Assist"));
+        assert!(knowledge_wanted(true, cache.is_some(), true, "custom_1"));
+        assert!(!knowledge_wanted(true, true, true, "Assist"), "with the cache the documents are in it");
+    }
+
+    /// With web search on the cache is skipped, but its documents are not: the answer gets what the cache would
+    /// have held (the library as plain text), never the excerpts of an old local index left from Local RAG.
+    #[test]
+    fn a_web_search_answer_takes_the_documents_as_text_not_the_old_local_index() {
+        let found = || Some("cachedContents/abc".to_string());
+        // Gemini with a cache for this scope, web search on: the cache is skipped and the index is not looked at
+        assert!(gemini_cache_skipped_for_web_search(true, true, true, found().is_some()));
+        // the cache is used (no web search): nothing skipped, nothing to replace
+        assert!(!gemini_cache_skipped_for_web_search(true, true, false, found().is_some()));
+        // no cache for this scope (Local RAG, or another strategy): retrieval stays as it is
+        assert!(!gemini_cache_skipped_for_web_search(true, true, true, false));
+        // another provider, or the Knowledge pill off
+        assert!(!gemini_cache_skipped_for_web_search(false, true, true, true));
+        assert!(!gemini_cache_skipped_for_web_search(true, false, true, true));
+    }
+
+    const TASK: &str = "Answer the question in two sentences.";
+
+    /// The scenario says what kind of meeting this is; the action's own prompt stays the task.
+    #[test]
+    fn a_live_answer_on_the_stateless_route_gets_the_scenario_prompt_above_the_task() {
+        let p = stateless_base_prompt("Assist", Some(TASK), "You help in a lecture.", None, true);
+        assert_eq!(
+            p,
+            format!(
+                "You help in a lecture.\n\n## Your task now\n{TASK}\n\nThe text above \"Your task now\" says what kind of meeting this is. The task decides what to write and how long it is."
+            )
+        );
+        // a custom action composes too
+        assert!(stateless_base_prompt("custom_1", Some(TASK), "You help in a lecture.", None, true).starts_with("You help in a lecture."));
+    }
+
+    #[test]
+    fn nothing_is_composed_without_a_scenario_prompt_or_when_the_scenario_is_the_standard_one() {
+        // missing or blank: the action prompt alone, as before
+        assert_eq!(stateless_base_prompt("Assist", Some(TASK), "", None, true), TASK);
+        assert_eq!(stateless_base_prompt("Assist", Some(TASK), " \n\t ", None, true), TASK);
+        // the unedited built-in Team Meeting: the action prompt alone
+        assert_eq!(stateless_base_prompt("Assist", Some(TASK), "You help in a team meeting.", None, false), TASK);
+        // an action with no prompt of its own and no scenario: the mode's template
+        assert_eq!(stateless_base_prompt("Assist", None, "", None, true), crate::intelligence::prompt_templates::ASSIST_PROMPT);
+    }
+
+    #[test]
+    fn a_whole_meeting_action_is_never_composed() {
+        use crate::intelligence::prompt_templates as p;
+        for mode in ["MeetingSummary", "ActionItemsExtraction", "BookmarkSuggestions", "MeetingAsk"] {
+            assert_eq!(stateless_base_prompt(mode, Some(TASK), "SCENARIO", None, true), TASK, "{mode}");
+        }
+        assert_eq!(stateless_base_prompt("MeetingSummary", None, "SCENARIO", None, true), p::MEETING_SUMMARY_PROMPT);
+        let summary = p::scenario_summary_prompt("MeetingSummary", Some("Write study notes.")).unwrap();
+        assert_eq!(stateless_base_prompt("MeetingSummary", None, "SCENARIO", Some(&summary), true), summary);
+    }
+
+    /// An action with no prompt of its own already is the scenario's prompt: it is not said twice.
+    #[test]
+    fn the_scenario_prompt_is_not_repeated_when_it_already_is_the_prompt() {
+        assert_eq!(stateless_base_prompt("Assist", None, "SCENARIO", None, true), "SCENARIO");
+    }
+
+    /// The live scenario outlives its meeting: a past meeting's request never uses it, composed or as the fallback.
+    #[test]
+    fn a_past_meeting_never_gets_the_live_scenario() {
+        assert_eq!(live_scenario(None, "LIVE", false), ("LIVE".to_string(), true));
+        assert_eq!(live_scenario(Some(""), "LIVE", false), ("LIVE".to_string(), true));
+        assert_eq!(live_scenario(Some("m-7"), "LIVE", false), (String::new(), false));
+        // the standard Team Meeting keeps the prompt for a fallback, but never composes
+        assert_eq!(live_scenario(None, "LIVE", true), ("LIVE".to_string(), false));
+        // so a past meeting's action with no config of its own gets the mode's template
+        let (prompt, compose) = live_scenario(Some("m-7"), "LIVE", false);
+        assert_eq!(stateless_base_prompt("Assist", None, &prompt, None, compose), crate::intelligence::prompt_templates::ASSIST_PROMPT);
+        assert_eq!(stateless_base_prompt("custom_1", Some(TASK), &prompt, None, compose), TASK);
+    }
+
+    /// The Claude session route: the same order.
+    #[test]
+    fn the_session_route_writes_a_summary_with_the_meetings_scenario_prompt() {
+        use crate::intelligence::prompt_templates as p;
+        let composed = p::scenario_summary_prompt("MeetingSummary", Some("Write study notes.")).unwrap();
+        assert_eq!(session_task_prompt("MeetingSummary", None, Some(&composed)), composed);
+        assert_eq!(session_task_prompt("MeetingSummary", Some("MINE"), Some(&composed)), "MINE");
+        assert_eq!(session_task_prompt("MeetingSummary", None, None), p::MEETING_SUMMARY_PROMPT);
+        assert_eq!(session_task_prompt("Assist", None, None), p::ASSIST_PROMPT);
+    }
+
+    fn live_question() -> crate::intelligence::question_detector::DetectedQuestion {
+        crate::intelligence::question_detector::DetectedQuestion {
+            text: "What is the budget?".into(),
+            confidence: 0.9,
+            timestamp_ms: 1,
+            source: "Them".into(),
+            speaker_tag: None,
+        }
+    }
+
+    /// A summary of a past meeting was asked with the question of the meeting running now.
+    #[test]
+    fn the_live_question_never_reaches_a_past_meeting_or_a_whole_meeting_action() {
+        // a live answer may use it
+        for mode in ["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "AskQuestion", "custom_1"] {
+            assert!(live_question_allowed(mode, None), "{mode}");
+            assert!(live_question_allowed(mode, Some("")), "{mode}");
+        }
+        // a past meeting never
+        for mode in ["Assist", "AskQuestion", "MeetingSummary", "MeetingAsk"] {
+            assert!(!live_question_allowed(mode, Some("m1")), "{mode}");
+        }
+        // a whole-meeting action never, live or not
+        for mode in ["MeetingSummary", "ActionItemsExtraction", "BookmarkSuggestions", "MeetingAsk"] {
+            assert!(!live_question_allowed(mode, None), "{mode}");
+        }
+    }
+
+    /// Both routes and the retrieval read the question from here.
+    #[test]
+    fn an_answer_to_a_summary_of_a_past_meeting_has_no_detected_question() {
+        let gate = |mode: &str, past: Option<&str>| live_question_allowed(mode, past).then(live_question);
+        assert!(effective_question(false, None, true, gate("MeetingSummary", Some("m1"))).is_none());
+        assert!(effective_question(false, None, true, gate("MeetingSummary", None)).is_none());
+        // a live answer keeps it, unless the action's toggle or picked lines say otherwise
+        assert_eq!(effective_question(false, None, true, gate("Assist", None)).map(|q| q.text), Some("What is the budget?".into()));
+        assert!(effective_question(false, None, false, gate("Assist", None)).is_none());
+        assert!(effective_question(true, None, true, gate("Assist", None)).is_none());
+        // what the person typed is always used, in a chat about a past meeting too
+        let typed = effective_question(false, Some("who owns it?"), false, gate("MeetingAsk", Some("m1"))).unwrap();
+        assert_eq!((typed.text.as_str(), typed.source.as_str()), ("who owns it?", "user-selected"));
+    }
+
+    #[test]
+    fn the_live_speaker_context_is_only_for_a_live_request() {
+        assert_eq!(live_speaker_context(None, "Speakers: Ann"), Some("Speakers: Ann"));
+        assert_eq!(live_speaker_context(Some(""), "Speakers: Ann"), Some("Speakers: Ann"));
+        assert_eq!(live_speaker_context(Some("m1"), "Speakers: Ann"), None);
+        assert_eq!(live_speaker_context(None, ""), None);
     }
 
     #[test]

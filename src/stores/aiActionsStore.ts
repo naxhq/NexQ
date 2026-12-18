@@ -162,8 +162,16 @@ function createDefaultConfigs(): AllActionConfigs {
   };
 }
 
+/**
+ * The "add my take" preset, word for word as `OPINION_INSTRUCTION` in intelligence_commands.rs (a test compares
+ * them). It names no heading: a model copies an English heading it is shown, so the section is asked for in
+ * the answer's own language.
+ */
+export const OPINION_INSTRUCTION =
+  "After answering based on the provided context, add a short section under its own ## heading, worded in the same language as your answer, that says it is your own view. Put your own analysis, interpretation or recommendation there, clearly separated from the factual answer above.";
+
 /** Compose instruction presets into a prefix string. */
-function composeInstructions(presets: InstructionPresets, custom: string): string {
+export function composeInstructions(presets: InstructionPresets, custom: string): string {
   const parts: string[] = [];
   if (presets.tone) parts.push(`${presets.tone} tone.`);
   if (presets.format) {
@@ -184,9 +192,7 @@ function composeInstructions(presets: InstructionPresets, custom: string): strin
     parts.push(lengthMap[presets.length] || `${presets.length} responses.`);
   }
   if (presets.opinion === "add") {
-    parts.push(
-      "After answering based on the provided context, add a short section '## My Take' with your own analysis, interpretation, or recommendation — clearly separated from the factual answer above."
-    );
+    parts.push(OPINION_INSTRUCTION);
   }
   const prefix = parts.join(" ");
   if (prefix && custom) return `${prefix} ${custom}`;

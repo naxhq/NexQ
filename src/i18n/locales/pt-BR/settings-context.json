@@ -12,7 +12,7 @@
     },
     "geminiCache": {
       "title": "Cache de contexto do Gemini",
-      "description": "Guarda os documentos em cache no Gemini uma vez e dispensa totalmente os embeddings locais"
+      "description": "Guarda os documentos em cache no Gemini uma vez e dispensa os embeddings locais, exceto nas respostas com pesquisa na web, que não podem usar o cache"
     }
   },
   "presets": {
@@ -172,7 +172,7 @@
   },
   "gemini": {
     "title": "Cache de contexto do Gemini",
-    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa totalmente os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU.",
+    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU. Uma resposta com pesquisa na web não pode usar o cache e recebe no lugar o que ele teria guardado: seus documentos como texto simples, os primeiros 32.000 caracteres (6.000 nas respostas curtas). O resto fica de fora.",
     "active": "Ativo · expira em {{time}}",
     "created": "Cache criado, {{tokens}} tokens em cache",
     "cleared": "Cache do Gemini limpo",
@@ -190,7 +190,7 @@
     },
     "create": {
       "label": "Colocar seus documentos de contexto em cache",
-      "description": "Envie-os uma vez para que toda pergunta dispense a pesquisa local.",
+      "description": "Envie-os uma vez para que as perguntas dispensem a pesquisa local, exceto as respostas com pesquisa na web, que não podem usar o cache.",
       "button": "Criar cache dos documentos de contexto",
       "help": "Envia seus documentos de contexto uma vez aos servidores do Google. Eles saem deste PC, então use só para documentos que você aceita enviar."
     },

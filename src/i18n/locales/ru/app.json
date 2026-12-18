@@ -2,6 +2,7 @@
   "app": {
     "starting": "Запуск NexQ…",
     "couldntEndMeeting": "Не удалось завершить встречу",
+    "couldntStartMeeting": "Не удалось начать встречу",
     "errorApp": "В NexQ произошла ошибка",
     "errorOverlay": "Не удалось загрузить оверлей",
     "errorLauncher": "Не удалось загрузить лаунчер",

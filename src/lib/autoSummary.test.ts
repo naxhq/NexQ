@@ -67,3 +67,40 @@ describe("the automatic summary request", () => {
     vi.doUnmock("./events");
   });
 });
+
+describe("the automatic summary's scenario prompt", () => {
+  async function runWith(aiScenario: string | undefined) {
+    const generateAssist = vi.fn().mockRejectedValue(new Error("stop here"));
+    vi.resetModules();
+    vi.doMock("./ipc", () => ({ generateAssist, cancelGeneration: vi.fn() }));
+    vi.doMock("./events", () => ({
+      onStreamToken: async () => () => {},
+      onStreamEnd: async () => () => {},
+      onStreamError: async () => () => {},
+    }));
+    vi.doMock("@tauri-apps/plugin-store", () => ({
+      load: async () => ({ get: async () => undefined, set: async () => {}, onKeyChange: async () => () => {} }),
+    }));
+    const { useScenarioStore } = await import("../stores/scenarioStore");
+    useScenarioStore.setState({
+      customScenarios: [{ id: "custom_1", name: "Board", summary_prompt: "Write a board memo." } as never],
+      scenarioOverrides: {},
+    });
+    const { generateSummaryText: run } = await import("./autoSummary");
+    const meeting = { id: "m1", transcript: [], speakers: [], ai_scenario: aiScenario } as unknown as Meeting;
+    await run(meeting, 1000);
+    vi.doUnmock("./ipc");
+    vi.doUnmock("./events");
+    vi.doUnmock("@tauri-apps/plugin-store");
+    return generateAssist.mock.calls[0][2];
+  }
+
+  it("is the prompt of the scenario the meeting was held with", async () => {
+    expect((await runWith("custom_1")).summaryPrompt).toBe("Write a board memo.");
+  });
+
+  it("is none for a deleted scenario, so the standard summary is written", async () => {
+    expect((await runWith("custom_gone")).summaryPrompt).toBeUndefined();
+    expect((await runWith(undefined)).summaryPrompt).toBeUndefined();
+  });
+});

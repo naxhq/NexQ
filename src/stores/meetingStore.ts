@@ -18,6 +18,7 @@ import { showToast, useToastStore } from "./toastStore";
 import { useSttSetupStore } from "./sttSetupStore";
 import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
 import { pickScenario } from "../workspace/scenarioOrder";
+import { getScenarioById } from "../lib/scenarios";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
 import { backendTextNow, isBackendCode } from "../lib/backendMessage";
 
@@ -67,6 +68,8 @@ interface MeetingState {
   // Active meeting mode / scenario
   audioMode: AudioMode;
   aiScenario: AIScenario;
+  /** The scenario's name when the meeting started: a custom scenario deleted while it runs keeps its chip. */
+  aiScenarioName: string | null;
   /**
    * In person: the microphone that records the room for this meeting, whatever Them listens to in
    * online calls (see `liveAudioConfig`). Never saved to the config. Null online and between meetings.
@@ -131,6 +134,27 @@ interface MeetingState {
 // Overlapping starts keep the flag up until the last one settles.
 let startingFlows = 0;
 
+/**
+ * What a window keeps of a meeting that is over, back to what it was before any: the normal end and the launcher's
+ * "the meeting window ended it" share it. A quick start (Ctrl+M, tray) falls back to the mode in the store, so a
+ * field left behind (an in-person room, its microphone, the scenario) would be the next meeting's.
+ */
+export function endedMeetingState() {
+  return {
+    activeMeeting: null,
+    activeBorrowed: [] as string[],
+    isRecording: false,
+    meetingStartTime: null,
+    elapsedMs: 0,
+    lastPersistedIndex: 0,
+    audioMode: "online" as AudioMode,
+    roomMic: null,
+    aiScenario: "team_meeting" as AIScenario,
+    aiScenarioName: null,
+    overlayMeetingId: null,
+  };
+}
+
 /** Fire the AI check for a meeting that just started. Never throws, and never runs in the overlay window. */
 async function checkAiInBackground(meetingId: string, isOpen: () => boolean): Promise<void> {
   try {
@@ -159,6 +183,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   audioMode: "online",
   roomMic: null,
   aiScenario: "team_meeting",
+  aiScenarioName: null,
   activeBorrowed: [],
   setActiveBorrowed: (ids) => set({ activeBorrowed: ids }),
   overlayHidden: false,
@@ -248,38 +273,42 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           }
           useToastStore.getState().dismissByKey("stt-needs-setup");
         }
-        // An explicit pick beats the workspace's scenario, which beats the current/remembered one.
+        // The scenarios as they are now: a custom one can come from another window's list, or be gone by now, and
+        // the Active Scenario of Settings may have been changed there. Read before the pick below.
+        const { useScenarioStore, scenarioTemplateById } = await import("./scenarioStore");
+        try {
+          await useScenarioStore.getState().loadScenarioConfig();
+        } catch { /* non-critical */ }
+        // What the person picked for this meeting beats the workspace's scenario, which beats the start window's
+        // remembered one, which beats the Active Scenario of Settings (then Team Meeting).
         const workspaces = useWorkspaceStore.getState().workspaces;
         const asked = options?.workspaceId ? workspaceById(workspaces, options.workspaceId) : defaultWorkspaceOf(workspaces);
         // A workspace asked for that is archived or gone is never swapped for another: the backend starts
         // the meeting filed nowhere (no workspace material) and says so. Its scenario and borrows do not apply.
         const home = asked && !asked.archived ? asked : undefined;
         if (options?.workspaceId && !home) options = { ...options, borrowed: [] };
-        let resolvedScenario: AIScenario = pickScenario({
-          explicit: scenario,
-          workspaceDefault: home?.default_scenario,
-          startAs: get().aiScenario,
-        });
+        const resolvedScenario: AIScenario = useScenarioStore.getState().resolveScenario(
+          pickScenario({
+            explicit: scenario,
+            workspaceDefault: home?.default_scenario,
+            remembered: useConfigStore.getState().rememberedMeetingSetup?.scenario,
+            startAs: useScenarioStore.getState().activeScenarioId,
+          }),
+        );
 
-        // 0. Set active scenario in scenarioStore + push prompts to Rust backend.
-        // Before start_meeting: a Claude CLI live session starts there with the
-        // scenario prompt as its system prompt.
+        let scenarioName: string | null = null;
+        // 0. Push the meeting's scenario prompt to the Rust backend for scenario-aware intelligence.
+        // Before start_meeting: a Claude CLI live session starts there with the scenario prompt as its system
+        // prompt. The meeting's scenario is looked up by its own id: starting never changes (or saves) the
+        // Active Scenario of Settings, so one Interview start is not the default of every later start.
         try {
-          const { useScenarioStore } = await import("./scenarioStore");
-          const scenarios = useScenarioStore.getState();
-          // A custom scenario can come from another window's list, or be gone by now.
-          await scenarios.loadScenarioConfig();
-          resolvedScenario = scenarios.resolveScenario(resolvedScenario);
-          scenarios.setActiveScenario(resolvedScenario);
-
-          // Push scenario prompts to Rust backend for scenario-aware intelligence
-          const template = useScenarioStore.getState().getActiveTemplate();
+          const { customScenarios, scenarioOverrides } = useScenarioStore.getState();
+          const template = scenarioTemplateById(resolvedScenario, customScenarios, scenarioOverrides);
+          scenarioName = template.name;
           const { setActiveScenario } = await import("../lib/ipc");
-          await setActiveScenario(
-            template.system_prompt,
-            template.summary_prompt,
-            template.question_detection_prompt
-          );
+          // The unedited built-in Team Meeting changes no answer: its prompt is not put above the action's own.
+          const standard = resolvedScenario === "team_meeting" && template.system_prompt.trim() === getScenarioById("team_meeting")?.system_prompt.trim();
+          await setActiveScenario(template.system_prompt, standard);
         } catch { /* non-critical */ }
 
         // 0b. Flush ALL meeting-scoped state up-front, before the speaker store is
@@ -319,7 +348,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         }
 
         // 1b. Store mode/scenario (and the room microphone) in state and persist to DB
-        set({ audioMode: resolvedMode, aiScenario: resolvedScenario, roomMic });
+        set({ audioMode: resolvedMode, aiScenario: resolvedScenario, aiScenarioName: scenarioName, roomMic });
         try {
           const { updateMeetingMode } = await import("../lib/ipc");
           await updateMeetingMode(meeting.id, resolvedMode, resolvedScenario);
@@ -406,6 +435,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             meeting,
             audioMode: resolvedMode,
             aiScenario: resolvedScenario,
+            aiScenarioName: scenarioName,
             roomMic,
             workspaceId: meeting.workspace_id ?? options?.workspaceId ?? defaultWorkspaceOf(workspaces).id,
             borrowed,
@@ -644,47 +674,46 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       }
     }
 
+    // A meeting started while this one was still being saved (a tray Stop, then a start) owns the screen and the
+    // stores now: its end resets nothing of the new one.
+    const startedAnother = () => {
+      const current = get().activeMeeting;
+      return !!meeting && !!current && current.id !== meeting.id;
+    };
+
     // 7c. Reset new feature stores
-    try {
-      const { useSpeakerStore } = await import("./speakerStore");
-      useSpeakerStore.getState().reset();
-    } catch { /* non-critical */ }
-    try {
-      const { useBookmarkStore } = await import("./bookmarkStore");
-      useBookmarkStore.getState().clearBookmarks();
-    } catch { /* non-critical */ }
-    try {
-      const { useActionItemStore } = await import("./actionItemStore");
-      useActionItemStore.getState().clearItems();
-    } catch { /* non-critical */ }
-    try {
-      const { useTopicSectionStore } = await import("./topicSectionStore");
-      useTopicSectionStore.getState().clearSections();
-    } catch { /* non-critical */ }
-    try {
-      const { useTranslationStore } = await import("./translationStore");
-      useTranslationStore.getState().clearTranslations();
-    } catch { /* non-critical */ }
+    if (!startedAnother()) {
+      try {
+        const { useSpeakerStore } = await import("./speakerStore");
+        useSpeakerStore.getState().reset();
+      } catch { /* non-critical */ }
+      try {
+        const { useBookmarkStore } = await import("./bookmarkStore");
+        useBookmarkStore.getState().clearBookmarks();
+      } catch { /* non-critical */ }
+      try {
+        const { useActionItemStore } = await import("./actionItemStore");
+        useActionItemStore.getState().clearItems();
+      } catch { /* non-critical */ }
+      try {
+        const { useTopicSectionStore } = await import("./topicSectionStore");
+        useTopicSectionStore.getState().clearSections();
+      } catch { /* non-critical */ }
+      try {
+        const { useTranslationStore } = await import("./translationStore");
+        useTranslationStore.getState().clearTranslations();
+      } catch { /* non-critical */ }
+
+    }
 
     // 8. Clear active state
-    set({
-      activeMeeting: null,
-      activeBorrowed: [],
-      isRecording: false,
-      meetingStartTime: null,
-      elapsedMs: 0,
-      lastPersistedIndex: 0,
-      audioMode: "online",
-      roomMic: null,
-      aiScenario: "team_meeting",
-      overlayMeetingId: null,
-    });
+    if (!startedAnother()) set(endedMeetingState());
 
     // 9. Reload recent meetings
     await get().loadRecentMeetings();
 
     // 10. Switch to launcher
-    set({ currentView: "launcher", previousView: null });
+    if (!startedAnother()) set({ currentView: "launcher", previousView: null });
 
     // Notify the other window that this window finished ending the meeting
     // (the updater waits for both windows before restarting)

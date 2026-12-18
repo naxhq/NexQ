@@ -30,7 +30,7 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB、25言語、最高精度",
+          "detail": "466 MB、25言語、最高精度",
           "help": "このPCでNexQが提供する最高の精度です。会議の実行中は、各側で約750 MBのメモリーが必要です。"
         },
         "small": {

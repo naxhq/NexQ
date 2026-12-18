@@ -88,7 +88,10 @@ The scenario comes from the first of these that applies:
 
 1. The one you picked for this meeting
 2. The workspace's **Starts as**
-3. Your usual one: the scenario you used last, or **Start as** in the call detection settings when a call starts from the detection prompt
+3. Your usual one: the scenario you remembered with **Remember these settings for next time**, or **Start as** in the call detection settings when a call starts from the detection prompt
+4. The **Active Scenario** in Settings, under AI Scenarios (Team Meeting until you pick another). This is what `Ctrl+M` and the tray start with when nothing above applies
+
+Starting a meeting never changes the **Active Scenario**: a meeting started as Interview does not make Interview the default of the next one.
 
 Nothing changes the scenario of a meeting that is already running.
 

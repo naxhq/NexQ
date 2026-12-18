@@ -36,7 +36,7 @@ const ENGINES = [
   { engine: "sherpa_onnx", name: "Sherpa-ONNX", description: "Local streaming, offline, free", models: [modelOf("sherpa_onnx", "streaming-zipformer-en-compact", "English Compact (20M params, balanced)", 128 * MB, 4, 4, true, true)] },
   { engine: "ort_streaming", name: "ORT Streaming", description: "Local streaming, offline, free", models: [modelOf("ort_streaming", "zipformer-en-compact", "Zipformer English (20M params, compact)", 128 * MB, 4, 4, true, true)] },
   { engine: "whisper_cpp", name: "Whisper.cpp", description: "Can lag behind on most PCs. Parakeet is faster for live.", models: [modelOf("whisper_cpp", "small", "Whisper Small (488 MB)", 488 * MB, 4, 3, false, true)] },
-  { engine: "parakeet_tdt", name: "Parakeet TDT", description: "Best accuracy, offline, multilingual", models: [modelOf("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8", "Parakeet TDT 0.6B v3 (int8, best accuracy)", 465 * MB, 5, 3, false, true)] },
+  { engine: "parakeet_tdt", name: "Parakeet TDT", description: "Best accuracy, offline, multilingual", models: [modelOf("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8", "Parakeet TDT 0.6B v3 (int8, best accuracy)", 466 * MB, 5, 3, false, true)] },
 ];
 
 function opusModel(source: string, sourceName: string, target: string, targetName: string, downloaded: boolean, active: boolean) {
@@ -91,7 +91,7 @@ export function docsStoreDefaults(params: URLSearchParams): Record<string, unkno
     noisePreset: "quiet_office",
     confidenceThreshold: 0.7,
     confidenceHighlightEnabled: true,
-    activeScenarioId: "interview",
+    defaultScenarioId: "interview",
     meetingAudioConfig: {
       you: { role: "You", device_id: DOCS_MIC, is_input_device: true, stt_provider: "parakeet_tdt" },
       them: { role: "Them", device_id: DOCS_SPEAKERS, is_input_device: false, stt_provider: "parakeet_tdt" },

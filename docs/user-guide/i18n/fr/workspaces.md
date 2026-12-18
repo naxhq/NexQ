@@ -1,5 +1,5 @@
 ---
-sourceHash: 65419e5ae6f7
+sourceHash: 0bbb95a4922a
 sidebarLabel: Espaces de travail
 description: Un espace de travail réunit les réunions, chats et fichiers d’un travail, d’un client ou d’un cours : création, Bibliothèque, partage, archivage et mise à jour.
 ---
@@ -94,7 +94,10 @@ Le scénario vient du premier de ceux-ci qui s’applique :
 
 1. Celui que vous avez choisi pour cette réunion
 2. Le **Démarre comme** de l’espace de travail
-3. Votre scénario habituel : celui que vous avez utilisé en dernier, ou **Démarrer comme** dans les paramètres de détection d’appel quand un appel démarre depuis l’invite de détection
+3. Votre scénario habituel : celui que vous avez mémorisé avec **Mémoriser ces paramètres pour la prochaine fois**, ou **Démarrer comme** dans les paramètres de détection d’appel quand un appel démarre depuis l’invite de détection
+4. Le **Scénario actif** dans Paramètres, sous Scénarios IA (Réunion d’équipe tant que vous n’en choisissez pas un autre). C’est avec lui que démarrent `Ctrl+M` et la zone de notification quand rien de ce qui précède ne s’applique
+
+Démarrer une réunion ne change jamais le **Scénario actif** : une réunion démarrée en Entretien ne fait pas d’Entretien le scénario par défaut de la suivante.
 
 Rien ne change le scénario d’une réunion déjà en cours.
 

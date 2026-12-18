@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 
 import { BUILT_IN_SCENARIOS } from "../lib/scenarios";
-import { useMeetingStore } from "./meetingStore";
+import { endedMeetingState, useMeetingStore } from "./meetingStore";
 import { useScenarioStore } from "./scenarioStore";
 import { useConfigStore } from "./configStore";
 
@@ -21,12 +21,14 @@ const boardReview = {
   description: "Custom scenario",
   system_prompt: "Board system prompt",
   summary_prompt: "Board summary prompt",
-  question_detection_prompt: "Board question prompt",
   is_custom: true,
 };
 
 const calls = new Map<string, Record<string, unknown>>();
 let stopError: unknown;
+/** The id the next start_meeting answers with, and a stop_capture held back until released. */
+let nextMeetingId = "meeting-1";
+let heldStop: Promise<unknown> | null = null;
 /** What `check_meeting_ai` does: never answers by default, so a start that waited for it would hang. */
 let aiCheck: () => Promise<unknown> = () => new Promise(() => {});
 
@@ -35,8 +37,9 @@ beforeAll(() => {
   mockIPC((cmd, args) => {
     calls.set(cmd, args as Record<string, unknown>);
     if (cmd === "stop_capture" && stopError) throw stopError;
+    if (cmd === "stop_capture" && heldStop) return heldStop;
     if (cmd === "check_meeting_ai") return aiCheck();
-    return cmd === "start_meeting" ? JSON.stringify({ id: "meeting-1", title: "Standup" }) : [];
+    return cmd === "start_meeting" ? JSON.stringify({ id: nextMeetingId, title: "Standup" }) : [];
   });
 });
 
@@ -44,6 +47,8 @@ beforeEach(() => {
   calls.clear();
   saved.config = {};
   stopError = undefined;
+  nextMeetingId = "meeting-1";
+  heldStop = null;
   aiCheck = () => new Promise(() => {});
   useConfigStore.setState({ llmProvider: "ollama", llmModel: "" });
 });
@@ -90,6 +95,57 @@ describe("the background AI check of a starting meeting", () => {
   });
 });
 
+describe("a meeting started while the one before is still being saved", () => {
+  it("stays: the end of the first one resets only its own meeting", async () => {
+    nextMeetingId = "A";
+    await useMeetingStore.getState().startMeetingFlow("First", "online", "team_meeting");
+    let release!: () => void;
+    heldStop = new Promise<void>((resolve) => { release = resolve; });
+    const ending = useMeetingStore.getState().endMeetingFlow();
+    nextMeetingId = "B";
+    await useMeetingStore.getState().startMeetingFlow("Second", "in_person", "interview");
+    expect(useMeetingStore.getState().activeMeeting?.id).toBe("B");
+    release();
+    await ending;
+    const s = useMeetingStore.getState();
+    expect(s.activeMeeting?.id).toBe("B");
+    expect(s.isRecording).toBe(true);
+    expect(s.audioMode).toBe("in_person");
+    expect(s.aiScenario).toBe("interview");
+    expect(s.currentView).toBe("overlay");
+    useMeetingStore.getState().stopTimer();
+  });
+
+  it("an end with nothing started after it still resets everything", async () => {
+    nextMeetingId = "A";
+    await useMeetingStore.getState().startMeetingFlow("First", "in_person", "interview");
+    await useMeetingStore.getState().endMeetingFlow();
+    expect(useMeetingStore.getState()).toMatchObject({ activeMeeting: null, audioMode: "online", aiScenario: "team_meeting", currentView: "launcher" });
+  });
+});
+
+describe("the mode of a start after a meeting ended", () => {
+  it("is online for a quick start, and an explicit choice still counts", async () => {
+    useMeetingStore.setState({ ...endedMeetingState(), audioMode: "in_person", roomMic: "room-mic" });
+    useMeetingStore.setState({ ...endedMeetingState() });
+    await useMeetingStore.getState().startMeetingFlow("Standup");
+    expect(useMeetingStore.getState().audioMode).toBe("online");
+    expect(calls.get("update_meeting_mode")).toMatchObject({ audioMode: "online" });
+    useMeetingStore.setState({ ...endedMeetingState() });
+    await useMeetingStore.getState().startMeetingFlow("Standup", "in_person");
+    expect(calls.get("update_meeting_mode")).toMatchObject({ audioMode: "in_person" });
+  });
+
+  it("is what the normal end leaves, field for field", async () => {
+    await useMeetingStore.getState().startMeetingFlow("Standup", "in_person", "interview");
+    await useMeetingStore.getState().endMeetingFlow();
+    const after = useMeetingStore.getState();
+    for (const [key, value] of Object.entries(endedMeetingState())) {
+      expect(after[key as keyof typeof after], key).toEqual(value);
+    }
+  });
+});
+
 describe("startMeetingFlow's scenario", () => {
   it("uses a custom scenario's prompts, even one saved by another window", async () => {
     saved.config.customScenarios = [boardReview];
@@ -97,8 +153,7 @@ describe("startMeetingFlow's scenario", () => {
 
     expect(calls.get("set_active_scenario")).toEqual({
       systemPrompt: "Board system prompt",
-      summaryPrompt: "Board summary prompt",
-      questionDetectionPrompt: "Board question prompt",
+      standardTeamMeeting: false,
     });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "custom_1" });
     await vi.waitFor(() => {
@@ -106,10 +161,19 @@ describe("startMeetingFlow's scenario", () => {
     });
   });
 
+  it("keeps the scenario's name for both windows: in the store and in the start payload", async () => {
+    saved.config.customScenarios = [boardReview];
+    await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_1");
+    expect(useMeetingStore.getState().aiScenarioName).toBe("Board review");
+    await vi.waitFor(() => {
+      expect(calls.get("plugin:event|emit")).toMatchObject({ payload: { aiScenario: "custom_1", aiScenarioName: "Board review" } });
+    });
+  });
+
   it("runs as Team Meeting when its custom scenario was deleted", async () => {
     await useMeetingStore.getState().startMeetingFlow("Standup", "online", "custom_1");
 
-    expect(calls.get("set_active_scenario")).toMatchObject({ systemPrompt: BUILT_IN_SCENARIOS[0].system_prompt });
+    expect(calls.get("set_active_scenario")).toMatchObject({ systemPrompt: BUILT_IN_SCENARIOS[0].system_prompt, standardTeamMeeting: true });
     expect(calls.get("update_meeting_mode")).toMatchObject({ aiScenario: "team_meeting" });
     expect(useMeetingStore.getState().aiScenario).toBe("team_meeting");
   });

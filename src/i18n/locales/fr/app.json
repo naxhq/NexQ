@@ -2,6 +2,7 @@
   "app": {
     "starting": "Démarrage de NexQ…",
     "couldntEndMeeting": "Impossible de terminer la réunion",
+    "couldntStartMeeting": "Impossible de démarrer la réunion",
     "errorApp": "NexQ a rencontré une erreur",
     "errorOverlay": "Échec du chargement de l'overlay",
     "errorLauncher": "Échec du chargement du lanceur",

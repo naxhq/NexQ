@@ -60,13 +60,13 @@ function engines(downloaded: string[] = []): LocalSTTEngineInfo[] {
       engine: "parakeet_tdt",
       name: "Parakeet TDT",
       description: "",
-      models: [model(LARGE, "Parakeet TDT 0.6B v3", 487_587_840), model(SMALL, "Parakeet CTC 110M", 104_857_600)],
+      models: [model(LARGE, "Parakeet TDT 0.6B v3", 488_251_891), model(SMALL, "Parakeet CTC 110M", 104_857_600)],
     },
   ];
 }
 
 function progress(over: Partial<ModelDownloadProgress> & Pick<ModelDownloadProgress, "status">): ModelDownloadProgress {
-  return { engine: "parakeet_tdt", model_id: LARGE, downloaded_bytes: 0, total_bytes: 487_587_840, percent: 0, ...over };
+  return { engine: "parakeet_tdt", model_id: LARGE, downloaded_bytes: 0, total_bytes: 488_251_891, percent: 0, ...over };
 }
 
 async function emit(e: ModelDownloadProgress) {
@@ -102,7 +102,7 @@ describe("speech step on a fresh install", () => {
     const local = await screen.findByRole("region", { name: /On this PC \(recommended\)/ });
     expect(within(local).getByRole("radio", { name: /Parakeet TDT 0.6B v3/ })).toHaveAttribute("aria-checked", "true");
     expect(within(local).getByRole("radio", { name: /Smaller: Parakeet 110M/ })).toHaveAttribute("aria-checked", "false");
-    expect(local).toHaveTextContent("465 MB, 25 languages");
+    expect(local).toHaveTextContent("466 MB, 25 languages");
     expect(local).toHaveTextContent("English, 100 MB");
     expect(local).toHaveTextContent("Used for You and Them.");
     // the local card comes before the online heading in the page
@@ -210,7 +210,7 @@ describe("the download: progress, cancel, try again", () => {
   it("downloads on a click, shows progress, and ends on 'ready' with the models read again", async () => {
     await freshInstall();
     render(<STTSetupStep />);
-    const button = await screen.findByRole("button", { name: "Download 465 MB" });
+    const button = await screen.findByRole("button", { name: "Download 466 MB" });
     expect(screen.getByText("Not downloaded yet. Meetings cannot start on it until it is.")).toBeInTheDocument();
     fireEvent.click(button);
     await waitFor(() => expect(net.download).toHaveBeenCalledWith("parakeet_tdt", LARGE));
@@ -218,7 +218,7 @@ describe("the download: progress, cancel, try again", () => {
     await emit(progress({ status: "downloading", downloaded_bytes: 200 * 1024 * 1024, percent: 43 }));
     const bar = await screen.findByRole("progressbar", { name: "Download progress" });
     expect(bar).toHaveAttribute("aria-valuenow", "43");
-    expect(screen.getByText("200 MB of 465 MB")).toBeInTheDocument();
+    expect(screen.getByText("200 MB of 466 MB")).toBeInTheDocument();
     expect(screen.getByText(/The download keeps running/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Download/ })).toBeNull();
 
@@ -235,7 +235,7 @@ describe("the download: progress, cancel, try again", () => {
   it("cancel stops it and asks the backend, then 'Try again' starts it from the beginning", async () => {
     await freshInstall();
     render(<STTSetupStep />);
-    fireEvent.click(await screen.findByRole("button", { name: "Download 465 MB" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download 466 MB" }));
     await emit(progress({ status: "downloading", downloaded_bytes: 10 * 1024 * 1024, percent: 2 }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
@@ -256,7 +256,7 @@ describe("the download: progress, cancel, try again", () => {
   it("a failed download says so plainly and can be tried again", async () => {
     await freshInstall();
     render(<STTSetupStep />);
-    fireEvent.click(await screen.findByRole("button", { name: "Download 465 MB" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download 466 MB" }));
     await emit(progress({ status: "downloading", percent: 60, downloaded_bytes: 280 * 1024 * 1024 }));
     await emit(progress({ status: "error", percent: 60 }));
     expect(await screen.findByText(/The download did not finish\. Check your internet connection, then try again\./)).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("the download: progress, cancel, try again", () => {
     await freshInstall();
     net.download.mockRejectedValueOnce("Model manager not initialized");
     render(<STTSetupStep />);
-    fireEvent.click(await screen.findByRole("button", { name: "Download 465 MB" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download 466 MB" }));
     expect(await screen.findByText("The download did not finish: Model manager not initialized")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(net.download).toHaveBeenCalledTimes(2));
@@ -278,7 +278,7 @@ describe("the download: progress, cancel, try again", () => {
   it("a second press while it runs starts nothing twice", async () => {
     await freshInstall();
     render(<STTSetupStep />);
-    const button = await screen.findByRole("button", { name: "Download 465 MB" });
+    const button = await screen.findByRole("button", { name: "Download 466 MB" });
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(net.download).toHaveBeenCalled());
@@ -288,7 +288,7 @@ describe("the download: progress, cancel, try again", () => {
   it("remembers a running download when the step is opened again", async () => {
     await freshInstall();
     const first = render(<STTSetupStep />);
-    fireEvent.click(await screen.findByRole("button", { name: "Download 465 MB" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download 466 MB" }));
     await emit(progress({ status: "downloading", percent: 30, downloaded_bytes: 140 * 1024 * 1024 }));
     first.unmount();
     render(<STTSetupStep />);

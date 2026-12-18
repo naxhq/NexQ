@@ -23,7 +23,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
   }),
 }));
 
-import { scenarioLabel, useScenarioStore, watchSavedScenarios } from "./scenarioStore";
+import { isScenarioModified, scenarioLabel, useScenarioStore, watchSavedScenarios } from "./scenarioStore";
 import type { ScenarioTemplate } from "../lib/types";
 
 const custom = (id: string, name: string, system_prompt = "Prompt") =>
@@ -103,7 +103,16 @@ describe("watchSavedScenarios", () => {
     expect(useScenarioStore.getState().customScenarios).toEqual([]);
   });
 
-  it("leaves this window's active scenario alone: the overlay's is the running meeting's", async () => {
+  it("follows the saved pick in every window (a pick made in the meeting window's Settings reaches the launcher)", async () => {
+    await watchSavedScenarios();
+    disk.changeHandlers.defaultScenarioId("lecture");
+    expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
+    // a pick that was removed is Team Meeting again
+    disk.changeHandlers.defaultScenarioId(undefined);
+    expect(useScenarioStore.getState().activeScenarioId).toBe("team_meeting");
+  });
+
+  it("never watches the old key (v3.9.5 and older kept the last meeting's scenario there)", async () => {
     await watchSavedScenarios();
     expect(disk.changeHandlers.activeScenarioId).toBeUndefined();
   });
@@ -112,6 +121,32 @@ describe("watchSavedScenarios", () => {
     const stop = await watchSavedScenarios();
     stop();
     expect(disk.stopped).toBe(Object.keys(disk.changeHandlers).length);
+  });
+});
+
+describe("the saved pick (Active Scenario of Settings)", () => {
+  it("is read from defaultScenarioId", async () => {
+    disk.saved.defaultScenarioId = "lecture";
+    await useScenarioStore.getState().loadScenarioConfig();
+    expect(useScenarioStore.getState().activeScenarioId).toBe("lecture");
+  });
+
+  it("is Team Meeting for a config that has only the old key: every start of v3.9.5 wrote its scenario there", async () => {
+    disk.saved.activeScenarioId = "interview";
+    await useScenarioStore.getState().loadScenarioConfig();
+    expect(useScenarioStore.getState().activeScenarioId).toBe("team_meeting");
+    // and the old key stays as it was
+    useScenarioStore.getState().setActiveScenario("lecture");
+    await vi.waitFor(() => expect(disk.saved.defaultScenarioId).toBe("lecture"));
+    expect(disk.saved.activeScenarioId).toBe("interview");
+    expect(disk.writes).not.toContain("activeScenarioId");
+  });
+
+  it("is saved under the new key when a deleted custom scenario falls back to Team Meeting", async () => {
+    useScenarioStore.setState({ activeScenarioId: "custom_1", customScenarios: [boardReview] });
+    useScenarioStore.getState().deleteCustomScenario("custom_1");
+    await vi.waitFor(() => expect(disk.saved.defaultScenarioId).toBe("team_meeting"));
+    expect(disk.writes).not.toContain("activeScenarioId");
   });
 });
 
@@ -128,5 +163,53 @@ describe("updateCustomScenario", () => {
     expect(activeScenarioId).toBe("custom_1");
     await vi.waitFor(() => expect(disk.writes).toEqual(["customScenarios"]));
     expect(disk.saved.customScenarios).toEqual(customScenarios);
+  });
+});
+
+describe("resetScenarioPrompt", () => {
+  it("removes that one prompt's override, keeps the other, and saves", async () => {
+    useScenarioStore.setState({
+      scenarioOverrides: { lecture: { system_prompt: "Mine", summary_prompt: "Mine too" }, interview: { summary_prompt: "Other" } },
+    });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    const { scenarioOverrides } = useScenarioStore.getState();
+    expect(scenarioOverrides.lecture).toEqual({ system_prompt: "Mine" });
+    expect(scenarioOverrides.interview).toEqual({ summary_prompt: "Other" });
+    await vi.waitFor(() => expect(disk.saved.scenarioOverrides).toEqual(scenarioOverrides));
+  });
+
+  it("deletes the scenario's entry when no prompt override is left", async () => {
+    useScenarioStore.setState({ scenarioOverrides: { lecture: { summary_prompt: "Mine" } } });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    expect(useScenarioStore.getState().scenarioOverrides).toEqual({});
+    // a leftover field of an older version is not an override
+    useScenarioStore.setState({ scenarioOverrides: { lecture: { summary_prompt: "Mine", question_detection_prompt: "old" } as never } });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    expect(useScenarioStore.getState().scenarioOverrides).toEqual({});
+    await vi.waitFor(() => expect(disk.saved.scenarioOverrides).toEqual({}));
+  });
+
+  it("does nothing for a prompt that was not overridden", () => {
+    useScenarioStore.setState({ scenarioOverrides: { lecture: { system_prompt: "Mine" } } });
+    useScenarioStore.getState().resetScenarioPrompt("lecture", "summary_prompt");
+    useScenarioStore.getState().resetScenarioPrompt("webinar", "summary_prompt");
+    expect(useScenarioStore.getState().scenarioOverrides).toEqual({ lecture: { system_prompt: "Mine" } });
+  });
+});
+
+describe("a config saved before the Question Detection prompt was removed", () => {
+  it("loads, and its leftover field is no edit of the scenario", async () => {
+    disk.saved = {
+      customScenarios: [{ ...boardReview, summary_prompt: "S", question_detection_prompt: "Q" }],
+      scenarioOverrides: { lecture: { question_detection_prompt: "Mine" }, interview: { question_detection_prompt: "Mine", summary_prompt: "Edited" } },
+    };
+    await useScenarioStore.getState().loadScenarioConfig();
+    const { customScenarios, scenarioOverrides } = useScenarioStore.getState();
+    expect(customScenarios).toHaveLength(1);
+    expect(isScenarioModified(scenarioOverrides.lecture)).toBe(false);
+    expect(isScenarioModified(scenarioOverrides.interview)).toBe(true);
+    expect(isScenarioModified(scenarioOverrides.webinar)).toBe(false);
+    expect(isScenarioModified({ system_prompt: "x" })).toBe(true);
+    expect(isScenarioModified({})).toBe(false);
   });
 });
