@@ -697,7 +697,7 @@ const workspaces = {
 // Markup: <kbd> (rendered with the .kbd style), and links as <a:name> (the URL comes from the component).
 const madeFor = {
   title: 'Gemacht für die Anrufe, die Sie haben.',
-  lede: 'Wählen Sie vor dem Anruf ein Szenario. Es stimmt ab, worauf die KI hört und wie sie antwortet.',
+  lede: 'Wählen Sie vor dem Anruf ein Szenario. Es prägt die Live-Antworten der KI und die Zusammenfassung, die nach dem Meeting geschrieben wird.',
   // The scenario names, by id (ids live in data/site.ts SCENARIOS). Names and purpose: src/lib/scenarios.ts.
   scenarios: {
     interview: 'Interview',
@@ -708,11 +708,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: 'Erkennt jede Frage, sobald sie gestellt wird, und hilft Ihnen dann beim Antworten und Nachfragen, mit dem Lebenslauf und den Notizen, die Sie geladen haben.',
-    meeting: 'Verfolgt Entscheidungen und Aufgaben und wer was gesagt hat, damit Sie das Meeting mit der Liste in der Hand verlassen.',
-    lecture: 'Zieht Kernbegriffe, Definitionen und die gestellten Fragen heraus, damit Sie jetzt folgen und später wiederholen können.',
-    webinar: 'Hält die Hauptpunkte der Präsentation und die Fragen des Publikums fest, während Sie zusehen.',
-    custom: 'Schreiben Sie ein Szenario mit eigenen Anweisungen für die KI und wählen Sie es dann für jedes Meeting. Neu in 2.32.',
+    interview: 'Hilft Ihnen, jede Frage zu beantworten, mit dem Lebenslauf und den Notizen, die Sie geladen haben, und hält die Nachfragen fest. Die Zusammenfassung listet jede Frage mit ihrer Antwort.',
+    meeting: 'Verfolgt Entscheidungen, Aufgaben und offene Fragen und wer was gesagt hat, damit Sie das Meeting mit der Liste in der Hand verlassen.',
+    lecture: 'Zieht Kernbegriffe, Definitionen, Beispiele und die gestellten Fragen heraus und schreibt Lernnotizen zum späteren Wiederholen.',
+    webinar: 'Hält die Hauptpunkte der Präsentation und die Fragen des Publikums fest, während Sie zusehen, und endet mit den wichtigsten Erkenntnissen.',
+    custom: 'Schreiben Sie eigene Anweisungen für die Live-Antworten der KI und für die Zusammenfassung und wählen Sie das Szenario dann für jedes Meeting. Neu in 2.32.',
   },
   readGuide: 'Den Leitfaden lesen',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */

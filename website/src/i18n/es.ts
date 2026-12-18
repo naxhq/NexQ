@@ -697,7 +697,7 @@ const workspaces = {
 // Markup: <kbd> (rendered with the .kbd style), and links as <a:name> (the URL comes from the component).
 const madeFor = {
   title: 'Hecho para las llamadas que tienes.',
-  lede: 'Elige un escenario antes de la llamada. Ajusta qué escucha la IA y cómo responde.',
+  lede: 'Elige un escenario antes de la llamada. Da forma a las respuestas en vivo de la IA y al resumen que se escribe después de la reunión.',
   // The scenario names, by id (ids live in data/site.ts SCENARIOS). Names and purpose: src/lib/scenarios.ts.
   scenarios: {
     interview: 'Entrevista',
@@ -708,11 +708,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: 'Detecta cada pregunta cuando se hace y luego te ayuda a responder y a dar seguimiento, con el currículum y las notas que cargaste.',
-    meeting: 'Sigue las decisiones y las tareas, y quién dijo qué, para que salgas con la lista.',
-    lecture: 'Extrae los conceptos clave, las definiciones y las preguntas que se hicieron, para que puedas seguir la clase ahora y repasarla después.',
-    webinar: 'Guarda los puntos principales de la presentación y las preguntas y respuestas del público mientras tú miras.',
-    custom: 'Escribe un escenario con tus propias instrucciones para la IA y elígelo para cualquier reunión. Novedad en la 2.32.',
+    interview: 'Te ayuda a responder cada pregunta, con el currículum y las notas que cargaste, y anota los seguimientos. El resumen lista cada pregunta con su respuesta.',
+    meeting: 'Sigue las decisiones, las tareas y los temas pendientes, y quién dijo qué, para que salgas con la lista.',
+    lecture: 'Extrae los conceptos clave, las definiciones, los ejemplos y las preguntas que se hicieron, y escribe apuntes de estudio para repasar después.',
+    webinar: 'Guarda los puntos principales de la presentación y las preguntas y respuestas del público mientras tú miras, y termina con las conclusiones.',
+    custom: 'Escribe tus propias instrucciones para las respuestas en vivo de la IA y para el resumen, y elige el escenario para cualquier reunión. Novedad en la 2.32.',
   },
   readGuide: 'Leer la guía',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */
