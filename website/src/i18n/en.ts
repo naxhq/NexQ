@@ -699,7 +699,7 @@ const workspaces = {
 // Markup: <kbd> (rendered with the .kbd style), and links as <a:name> (the URL comes from the component).
 const madeFor = {
   title: 'Made for the calls you have.',
-  lede: 'Pick a scenario before the call. It tunes what the AI listens for and how it answers.',
+  lede: 'Pick a scenario before the call. It shapes the AI’s live answers and the summary written after the meeting.',
   // The scenario names, by id (ids live in data/site.ts SCENARIOS). Names and purpose: src/lib/scenarios.ts.
   scenarios: {
     interview: 'Interview',
@@ -710,11 +710,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: 'Catches each question as it is asked, then helps you answer and follow up, using the resume and notes you loaded.',
-    meeting: 'Tracks decisions and action items, and who said what, so you can leave with the list.',
-    lecture: 'Pulls out key concepts, definitions and the questions asked, so you can follow now and review later.',
-    webinar: 'Keeps the presentation’s main points and the audience Q&A while you watch.',
-    custom: 'Write a scenario with your own instructions for the AI, then pick it for any meeting. New in 2.32.',
+    interview: 'Helps you answer each question, using the resume and notes you loaded, and notes the follow-ups. The summary lists every question with its answer.',
+    meeting: 'Tracks decisions, action items and open questions, and who said what, so you can leave with the list.',
+    lecture: 'Pulls out key concepts, definitions, examples and the questions asked, then writes study notes to review later.',
+    webinar: 'Keeps the presentation’s main points and the audience Q&A while you watch, and ends with the takeaways.',
+    custom: 'Write your own instructions for the AI’s live answers and for the summary, then pick the scenario for any meeting. New in 2.32.',
   },
   readGuide: 'Read the guide',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */

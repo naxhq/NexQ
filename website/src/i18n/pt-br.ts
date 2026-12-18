@@ -652,7 +652,7 @@ const workspaces = {
 // ─── madeFor ───
 const madeFor = {
   title: 'Feito para as chamadas que você tem.',
-  lede: 'Escolha um cenário antes da chamada. Ele ajusta o que a IA escuta e como ela responde.',
+  lede: 'Escolha um cenário antes da chamada. Ele molda as respostas ao vivo da IA e o resumo escrito depois da reunião.',
   scenarios: {
     interview: 'Entrevista',
     meeting: 'Reunião de equipe',
@@ -662,11 +662,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: 'Detecta cada pergunta assim que é feita, depois ajuda você a responder e a dar seguimento, usando o currículo e as notas que você carregou.',
-    meeting: 'Acompanha decisões e tarefas, e quem disse o quê, para você sair com a lista.',
-    lecture: 'Extrai conceitos-chave, definições e as perguntas feitas, para você acompanhar agora e revisar depois.',
-    webinar: 'Guarda os pontos principais da apresentação e as perguntas e respostas do público enquanto você assiste.',
-    custom: 'Escreva um cenário com as suas próprias instruções para a IA e escolha-o em qualquer reunião. Novo na 2.32.',
+    interview: 'Ajuda você a responder cada pergunta, usando o currículo e as notas que você carregou, e anota os desdobramentos. O resumo lista cada pergunta com a resposta.',
+    meeting: 'Acompanha decisões, tarefas e pendências, e quem disse o quê, para você sair com a lista.',
+    lecture: 'Extrai conceitos-chave, definições, exemplos e as perguntas feitas, e escreve anotações de estudo para revisar depois.',
+    webinar: 'Guarda os pontos principais da apresentação e as perguntas e respostas do público enquanto você assiste, e termina com as conclusões.',
+    custom: 'Escreva as suas próprias instruções para as respostas ao vivo da IA e para o resumo, e escolha o cenário em qualquer reunião. Novo na 2.32.',
   },
   readGuide: 'Ler o guia',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */

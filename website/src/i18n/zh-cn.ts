@@ -697,7 +697,7 @@ const workspaces = {
 // Markup: <kbd> (rendered with the .kbd style), and links as <a:name> (the URL comes from the component).
 const madeFor = {
   title: '为你要开的通话而做。',
-  lede: '通话前选一个场景。它会调整 AI 听什么、怎么回答。',
+  lede: '通话前选一个场景。它决定 AI 的实时回答，以及会议结束后写出的摘要。',
   // The scenario names, by id (ids live in data/site.ts SCENARIOS). Names and purpose: src/lib/scenarios.ts.
   scenarios: {
     interview: '面试',
@@ -708,11 +708,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: '在每个问题被问出时就捕捉到，再借助你载入的简历和笔记，帮你回答和追问。',
-    meeting: '记录决定和行动项，以及谁说了什么，让你带着清单离开。',
-    lecture: '提取关键概念、定义和被问到的问题，让你现在能跟上，之后能复习。',
-    webinar: '你观看时，保留演示的要点和听众的问答。',
-    custom: '用你自己给 AI 的指令写一个场景，然后在任何会议中选用它。2.32 新增。',
+    interview: '借助你载入的简历和笔记，帮你回答每个问题，并记下追问。摘要会列出每个问题和对应的回答。',
+    meeting: '记录决定、行动项和未解决的问题，以及谁说了什么，让你带着清单离开。',
+    lecture: '提取关键概念、定义、示例和被问到的问题，并写成学习笔记，方便之后复习。',
+    webinar: '你观看时，保留演示的要点和听众的问答，最后列出要点总结。',
+    custom: '为 AI 的实时回答和摘要写下你自己的指令，然后在任何会议中选用这个场景。2.32 新增。',
   },
   readGuide: '阅读指南',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */

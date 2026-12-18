@@ -652,7 +652,7 @@ const workspaces = {
 // ─── madeFor ───
 const madeFor = {
   title: 'Pensé pour les appels que vous avez.',
-  lede: 'Choisissez un scénario avant l’appel. Il règle ce que l’IA écoute et la façon dont elle répond.',
+  lede: 'Choisissez un scénario avant l’appel. Il façonne les réponses en direct de l’IA et le résumé rédigé après la réunion.',
   scenarios: {
     interview: 'Entretien',
     meeting: 'Réunion d’équipe',
@@ -662,11 +662,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: 'Repère chaque question au moment où elle est posée, puis vous aide à répondre et à relancer, à partir du CV et des notes que vous avez chargés.',
-    meeting: 'Suit les décisions et les tâches, et qui a dit quoi, pour que vous repartiez avec la liste.',
-    lecture: 'Extrait les concepts clés, les définitions et les questions posées, pour suivre maintenant et réviser plus tard.',
-    webinar: 'Garde les points principaux de la présentation et les questions-réponses du public pendant que vous regardez.',
-    custom: 'Écrivez un scénario avec vos propres instructions pour l’IA, puis choisissez-le pour n’importe quelle réunion. Nouveau en 2.32.',
+    interview: 'Vous aide à répondre à chaque question, à partir du CV et des notes que vous avez chargés, et note les relances. Le résumé liste chaque question avec sa réponse.',
+    meeting: 'Suit les décisions, les tâches et les questions en suspens, et qui a dit quoi, pour que vous repartiez avec la liste.',
+    lecture: 'Extrait les concepts clés, les définitions, les exemples et les questions posées, puis rédige des notes de révision pour plus tard.',
+    webinar: 'Garde les points principaux de la présentation et les questions-réponses du public pendant que vous regardez, et finit par les points à retenir.',
+    custom: 'Écrivez vos propres instructions pour les réponses en direct de l’IA et pour le résumé, puis choisissez le scénario pour n’importe quelle réunion. Nouveau en 2.32.',
   },
   readGuide: 'Lire le guide',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */

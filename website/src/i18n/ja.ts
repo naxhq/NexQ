@@ -697,7 +697,7 @@ const workspaces = {
 // Markup: <kbd> (rendered with the .kbd style), and links as <a:name> (the URL comes from the component).
 const madeFor = {
   title: 'あなたの通話のために。',
-  lede: '通話の前にシナリオを選びます。AIが何に耳を傾け、どう答えるかが調整されます。',
+  lede: '通話の前にシナリオを選びます。AIのライブ回答と、会議後に書かれる要約の形が決まります。',
   // The scenario names, by id (ids live in data/site.ts SCENARIOS). Names and purpose: src/lib/scenarios.ts.
   scenarios: {
     interview: '面接',
@@ -708,11 +708,11 @@ const madeFor = {
   },
   // One line per scenario: what NexQ does there.
   details: {
-    interview: '質問が出た時点で捉え、読み込んだ履歴書とノートを使って、回答とフォローアップを手伝います。',
-    meeting: '決定事項とアクションアイテム、誰が何を言ったかを追跡するので、リストを持って会議を終えられます。',
-    lecture: '重要な概念、定義、出た質問を抜き出すので、その場で追いかけながら、あとで復習できます。',
-    webinar: '見ている間に、発表の要点と、参加者のQ&Aを記録します。',
-    custom: 'AIへの指示を自分で書いたシナリオを作り、どの会議でも選べます。2.32の新機能です。',
+    interview: '読み込んだ履歴書とノートを使って各質問への回答を手伝い、フォローアップも記録します。要約には、すべての質問がその回答とともに並びます。',
+    meeting: '決定事項、アクションアイテム、未解決の質問、誰が何を言ったかを追跡するので、リストを持って会議を終えられます。',
+    lecture: '重要な概念、定義、例、出た質問を抜き出し、あとで復習できる学習ノートにまとめます。',
+    webinar: '見ている間に、発表の要点と参加者のQ&Aを記録し、最後に持ち帰れる要点をまとめます。',
+    custom: 'AIのライブ回答と要約のための指示を自分で書き、どの会議でもそのシナリオを選べます。2.32の新機能です。',
   },
   readGuide: 'ガイドを読む',
   /** Read by screen readers after "Read the guide": "Read the guide for Interview". */
