@@ -16,7 +16,7 @@ export const SMALL_MODEL = "parakeet-tdt-ctc-110m-int8";
 export const LARGE_MODEL = FRESH_INSTALL_MODEL;
 
 const MODELS = [
-  { id: LARGE_MODEL, key: "large", fallbackMb: 465 },
+  { id: LARGE_MODEL, key: "large", fallbackMb: 466 },
   { id: SMALL_MODEL, key: "small", fallbackMb: 100 },
 ] as const;
 
@@ -50,7 +50,7 @@ export function LocalSpeechCard() {
   const engine = engines?.find((e) => e.engine === FRESH_INSTALL_ENGINE);
   const info = engine?.models.find((m) => m.id === modelId);
   const downloaded = info?.is_downloaded ?? null; // null: not read yet
-  const size = mb(info?.size_bytes ?? (MODELS.find((m) => m.id === modelId)?.fallbackMb ?? 465) * 1024 * 1024);
+  const size = mb(info?.size_bytes ?? (MODELS.find((m) => m.id === modelId)?.fallbackMb ?? 466) * 1024 * 1024);
   const download = selectDownload(byKey, FRESH_INSTALL_ENGINE, modelId);
   const busy = isBusy(download);
 

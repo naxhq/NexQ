@@ -30,7 +30,7 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB，25 种语言，最准确",
+          "detail": "466 MB，25 种语言，最准确",
           "help": "NexQ 在此电脑上能提供的最高准确度。会议进行时，每一方大约需要 750 MB 内存。"
         },
         "small": {

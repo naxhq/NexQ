@@ -477,7 +477,7 @@
     "dirMissing": "模型文件夹不存在：{{path}}",
     "dirUnreadable": "无法读取模型文件夹：{{reason}}",
     "downloadCancelled": "下载已取消。",
-    "downloadDamaged": "下载的文件已损坏：校验和不匹配。请重试。",
+    "downloadDamaged": "下载的文件与此版本的 NexQ 所期望的文件不一致。服务器上的文件可能已更新。请重试；如果再次失败，请更新 NexQ 或反馈该问题。",
     "downloadFinishFailed": "无法完成下载内容的保存：{{reason}}",
     "downloadFirst": "请先下载模型，再检测它的速度。",
     "downloadHttp": "下载失败：服务器返回了 HTTP {{status}}。",

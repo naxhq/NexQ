@@ -4,7 +4,7 @@
 import type { MeetingAudioConfig, STTProviderType } from "./types";
 
 export const FRESH_INSTALL_ENGINE = "parakeet_tdt" as const;
-/** 465 MB, 25 languages. */
+/** 466 MB, 25 languages. */
 export const FRESH_INSTALL_MODEL = "parakeet-tdt-0.6b-v3-int8";
 
 /** The saved values that show a config exists. All absent: nothing was ever saved. */

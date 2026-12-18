@@ -1,5 +1,5 @@
 ---
-sourceHash: bdb4ca684e34
+sourceHash: 19569f8fa8ee
 sidebarLabel: Premiers pas
 description: Installez NexQ sous Windows, Mac ou Linux, suivez la configuration du premier lancement et démarrez votre première réunion avec transcription et aide de l’IA.
 ---
@@ -50,7 +50,7 @@ La configuration est d’abord locale. **Rien n’est envoyé à un service en l
 
 1. **Bienvenue.** NexQ cherche Ollama et LM Studio uniquement sur ce PC. Rien ne quitte votre ordinateur.
 2. **Audio.** Choisissez votre microphone et les haut-parleurs ou la sortie par laquelle l’appel sort. **Détecter les sources automatiquement** écoute brièvement chaque appareil et choisit ceux qui ont du son. Il ne garde rien.
-3. **Reconnaissance vocale.** La carte du haut est **Sur ce PC (recommandé)**. **Télécharger 465 Mo** récupère Parakeet TDT 0.6B v3 (25 langues, le plus précis). Le choix plus petit est **Parakeet 110M** (anglais, 100 Mo). Vous voyez la progression, et **Annuler** l’arrête et supprime la partie déjà reçue. En cas d’échec, **Réessayer** repart de zéro. Vous pouvez passer à l’étape suivante pendant le téléchargement. Sous la carte, **Ou envoyer l’audio à un service en ligne** liste les moteurs en ligne. Chacun indique où va votre audio, Web Speech compris. En choisir un est un clic que vous faites volontairement.
+3. **Reconnaissance vocale.** La carte du haut est **Sur ce PC (recommandé)**. **Télécharger 466 Mo** récupère Parakeet TDT 0.6B v3 (25 langues, le plus précis). Le choix plus petit est **Parakeet 110M** (anglais, 100 Mo). Vous voyez la progression, et **Annuler** l’arrête et supprime la partie déjà reçue. En cas d’échec, **Réessayer** repart de zéro. Vous pouvez passer à l’étape suivante pendant le téléchargement. Sous la carte, **Ou envoyer l’audio à un service en ligne** liste les moteurs en ligne. Chacun indique où va votre audio, Web Speech compris. En choisir un est un clic que vous faites volontairement.
 4. **Modèle d’IA.** Choisissez Ollama ou LM Studio s’ils tournent sur ce PC, une connexion par abonnement comme Claude Code ou OpenCode, ou un fournisseur en ligne avec votre propre clé.
 5. **Prêt.** La dernière étape montre ce que chaque côté utilisera. Si un côté est encore en **Configuration requise** (par exemple le modèle n’est pas encore téléchargé), **Démarrer la réunion** est désactivé, et une note dessous dit ce qui manque. **Retourner à l’étape vocale** vous y ramène. **Passer** à l’étape vocale garde cet état, pour que vous puissiez terminer plus tard dans Paramètres > Fournisseurs STT.
 
@@ -69,7 +69,7 @@ NexQ a besoin d’un fournisseur STT pour transcrire l’audio. Le moyen le plus
 **Option A : sur ce PC, gratuit et privé (recommandé)**
 
 1. Ouvrez les Paramètres (cliquez sur l’icône d’engrenage ou appuyez sur `Ctrl+,`)
-2. Allez dans **Fournisseurs STT**, sélectionnez **Parakeet TDT**, téléchargez le modèle (une seule fois, 465 Mo) et cliquez sur **Activer**
+2. Allez dans **Fournisseurs STT**, sélectionnez **Parakeet TDT**, téléchargez le modèle (une seule fois, 466 Mo) et cliquez sur **Activer**
 3. Allez dans **Audio et appareils > Préréglages** et choisissez **Local uniquement (Parakeet)**. Il est marqué **Recommandé** : Parakeet pour Vous et pour Autres, hors ligne une fois téléchargé
 
 Le préréglage ne fait qu’enregistrer les réglages ; il ne télécharge pas le modèle à votre place. **Gratuit** est l’autre choix sans clé : Web Speech pour Vous (l’audio de votre microphone part vers un service en ligne) et Parakeet pour Autres.

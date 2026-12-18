@@ -44,7 +44,7 @@ The setup is local first. **Nothing is sent to an online service unless you clic
 
 1. **Welcome.** NexQ looks only on this PC for Ollama and LM Studio. Nothing leaves your computer.
 2. **Audio.** Pick your microphone and the speakers or output the call comes out of. **Smart detect sources** listens briefly to each device and picks the ones with sound. It keeps nothing.
-3. **Speech to text.** The top card is **On this PC (recommended)**. **Download 465 MB** fetches Parakeet TDT 0.6B v3 (25 languages, most accurate). The smaller choice is **Parakeet 110M** (English, 100 MB). You see the progress, and **Cancel** stops it and deletes the part that came in. If it fails, **Try again** starts over. You can move on to the next step while it downloads. Below the card, **Or send audio to an online service** lists the online engines. Each one says where your audio goes, Web Speech included. Choosing one is a click you make on purpose.
+3. **Speech to text.** The top card is **On this PC (recommended)**. **Download 466 MB** fetches Parakeet TDT 0.6B v3 (25 languages, most accurate). The smaller choice is **Parakeet 110M** (English, 100 MB). You see the progress, and **Cancel** stops it and deletes the part that came in. If it fails, **Try again** starts over. You can move on to the next step while it downloads. Below the card, **Or send audio to an online service** lists the online engines. Each one says where your audio goes, Web Speech included. Choosing one is a click you make on purpose.
 4. **AI model.** Pick Ollama or LM Studio if they run on this PC, a subscription login such as Claude Code or OpenCode, or an online provider with your own key.
 5. **All set.** The last step shows what each side will use. If a side still **Needs setup** (for example the model is not downloaded yet), **Start meeting** is off, and a note under it says what is missing. **Go back to the speech step** takes you there. **Skip** on the speech step keeps this state, so you can finish later in Settings > STT Providers.
 
@@ -63,7 +63,7 @@ NexQ needs an STT provider to transcribe audio. The fastest way to get started:
 **Option A: on this PC, free and private (recommended)**
 
 1. Open Settings (click the gear icon or press `Ctrl+,`)
-2. Go to **STT Providers**, select **Parakeet TDT**, download the model (one-time, 465 MB) and click **Activate**
+2. Go to **STT Providers**, select **Parakeet TDT**, download the model (one-time, 466 MB) and click **Activate**
 3. Go to **Audio & Devices > Presets** and choose **Local only (Parakeet)**. It is marked **Recommended**: Parakeet for both You and Them, offline once downloaded
 
 The preset only saves the settings; it doesn't download the model for you. **Free** is the other no-key choice: Web Speech for You (your microphone audio goes to an online service) and Parakeet for Them.
