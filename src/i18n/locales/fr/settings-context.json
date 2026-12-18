@@ -172,7 +172,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Envoyez vos documents de contexte une seule fois sur les serveurs de Gemini. Chaque requête évite les embeddings locaux, soit environ 3 à 5 s de gain par réponse sur les machines qui n'ont qu'un CPU. Une réponse avec recherche web ne peut pas utiliser le cache et fonctionne comme s'il n'existait pas : elle reçoit ce que la recherche locale trouve dans vos documents ou, si rien n'est indexé, vos documents en texte brut, les 32 000 premiers caractères (6 000 pour les réponses courtes). Le reste est laissé de côté.",
+    "description": "Envoyez vos documents de contexte une seule fois sur les serveurs de Gemini. Chaque requête évite les embeddings locaux, soit environ 3 à 5 s de gain par réponse sur les machines qui n'ont qu'un CPU. Une réponse avec recherche web ne peut pas utiliser le cache et reçoit à la place ce qu'il aurait contenu : vos documents en texte brut, les 32 000 premiers caractères (6 000 pour les réponses courtes). Le reste est laissé de côté.",
     "active": "Actif · expire à {{time}}",
     "created": "Cache créé, {{tokens}} jetons mis en cache",
     "cleared": "Cache Gemini effacé",

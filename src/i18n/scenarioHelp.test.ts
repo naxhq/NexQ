@@ -53,11 +53,14 @@ describe("the Gemini Context Cache's help names what an answer with web search g
 });
 
 describe("the Gemini Context Cache's help is one story for an answer with web search on", () => {
-  it("says it works as without a cache: what local search finds, else the documents as text up to the limit", () => {
+  it("says it gets the documents as plain text, what the cache would have held, not the local search", () => {
     const text: string = context.en.gemini.description;
-    expect(text).toContain("local search finds");
-    expect(text).toContain("nothing is indexed");
-    expect(text).not.toMatch(/it gets your documents as plain text instead/);
+    expect(text).toContain("what the cache would have held");
+    expect(text).toContain("plain text");
+    expect(text).toContain("32,000");
+    expect(text).not.toContain("local search");
+    expect(text).not.toContain("nothing is indexed");
+
     // the two short lines do not promise the cache for it
     expect(context.en.strategy.geminiCache.description).toContain("cannot use the cache");
     expect(context.en.gemini.create.description).toContain("cannot use the cache");

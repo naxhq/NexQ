@@ -172,7 +172,7 @@
   },
   "gemini": {
     "title": "Cache de contexto do Gemini",
-    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU. Uma resposta com pesquisa na web não pode usar o cache e funciona como se ele não existisse: recebe o que a pesquisa local encontra nos seus documentos ou, se nada estiver indexado, seus documentos como texto simples, os primeiros 32.000 caracteres (6.000 nas respostas curtas). O resto fica de fora.",
+    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU. Uma resposta com pesquisa na web não pode usar o cache e recebe no lugar o que ele teria guardado: seus documentos como texto simples, os primeiros 32.000 caracteres (6.000 nas respostas curtas). O resto fica de fora.",
     "active": "Ativo · expira em {{time}}",
     "created": "Cache criado, {{tokens}} tokens em cache",
     "cleared": "Cache do Gemini limpo",

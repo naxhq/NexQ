@@ -392,6 +392,13 @@ fn gemini_cache_for_request(is_gemini: bool, library: bool, web_search: bool, fo
     if is_gemini && library && !web_search { found } else { None }
 }
 
+/// A Gemini cache exists for this request's scope (the strategy is the cache) but web search is on, so it is
+/// skipped. The answer then gets what the cache would have held, the library as plain text, and not whatever an
+/// old local index (left over from Local RAG) happens to hold, which misses files added since.
+fn gemini_cache_skipped_for_web_search(is_gemini: bool, library: bool, web_search: bool, cache_exists: bool) -> bool {
+    is_gemini && library && web_search && cache_exists
+}
+
 /// How many excerpts an answer in `mode` brings in at most.
 fn knowledge_top_k(mode: &str, top_k: usize) -> usize {
     if is_small_mode(mode) { top_k.min(SMALL_MODE_TOP_K) } else { top_k }
@@ -1476,19 +1483,18 @@ pub async fn generate_assist(
     // Check for active Gemini context cache — only applies when Gemini is the provider
     // and only for a request whose scope is the one the cache was built from.
     let enable_web_search = action_cfg.as_ref().map(|c| c.web_search).unwrap_or(false);
-    let active_cache_name = gemini_cache_for_request(
-        provider_type == Some(ProviderType::Gemini),
-        plan.library,
-        enable_web_search,
-        {
-            // One lock: the name and the scope it was built for are read together.
-            let fingerprint = scoped.scope.fingerprint();
-            state.gemini_cache
-                .lock()
-                .ok()
-                .and_then(|slot| slot.as_ref().and_then(|c| c.name_for(&fingerprint).map(str::to_string)))
-        },
-    );
+    let is_gemini = provider_type == Some(ProviderType::Gemini);
+    let found_cache = {
+        // One lock: the name and the scope it was built for are read together.
+        let fingerprint = scoped.scope.fingerprint();
+        state.gemini_cache
+            .lock()
+            .ok()
+            .and_then(|slot| slot.as_ref().and_then(|c| c.name_for(&fingerprint).map(str::to_string)))
+    };
+    // With web search on the cache is skipped: the documents then come as plain text, not from the local index.
+    let cache_skipped = gemini_cache_skipped_for_web_search(is_gemini, plan.library, enable_web_search, found_cache.is_some());
+    let active_cache_name = gemini_cache_for_request(is_gemini, plan.library, enable_web_search, found_cache);
 
     let params = GenerationParams {
         temperature: Some(temperature),
@@ -1519,13 +1525,14 @@ pub async fn generate_assist(
         .filter(|q| !q.is_empty())
         .map(|q| q.to_string())
         .or_else(|| effective_question.as_ref().map(|q| q.text.clone()));
-    let mut rag = if rag_wanted {
+    let mut rag = if rag_wanted && !cache_skipped {
         retrieve_rag(&state, question_text.clone(), tail_chars(&transcript_text, 500), rag_top_k, &scoped.scope, live_owner(&scope)).await?
     } else {
         RagRetrieval::default()
     };
-    // Nothing retrieved (no index yet, Ollama unreachable, or no match): include
-    // the attached documents directly so the AI still has the meeting context.
+    // Nothing retrieved (no index yet, Ollama unreachable, or no match), or the Gemini cache skipped for web
+    // search (its documents come as text, the old index is not searched): include the attached documents
+    // directly so the AI still has the meeting context.
     if rag_wanted && rag.context_text.is_empty() {
         let cap = if small { DOC_FALLBACK_SMALL_CHARS } else { DOC_FALLBACK_CHARS };
         let docs = state.context.as_ref().map(|c| crate::context::lock_library(c)).and_then(|c| c.documents_context_capped_for(&scoped, cap));
@@ -2022,6 +2029,22 @@ mod tests {
         assert!(knowledge_wanted(true, cache.is_some(), false, "Assist"));
         assert!(knowledge_wanted(true, cache.is_some(), true, "custom_1"));
         assert!(!knowledge_wanted(true, true, true, "Assist"), "with the cache the documents are in it");
+    }
+
+    /// With web search on the cache is skipped, but its documents are not: the answer gets what the cache would
+    /// have held (the library as plain text), never the excerpts of an old local index left from Local RAG.
+    #[test]
+    fn a_web_search_answer_takes_the_documents_as_text_not_the_old_local_index() {
+        let found = || Some("cachedContents/abc".to_string());
+        // Gemini with a cache for this scope, web search on: the cache is skipped and the index is not looked at
+        assert!(gemini_cache_skipped_for_web_search(true, true, true, found().is_some()));
+        // the cache is used (no web search): nothing skipped, nothing to replace
+        assert!(!gemini_cache_skipped_for_web_search(true, true, false, found().is_some()));
+        // no cache for this scope (Local RAG, or another strategy): retrieval stays as it is
+        assert!(!gemini_cache_skipped_for_web_search(true, true, true, false));
+        // another provider, or the Knowledge pill off
+        assert!(!gemini_cache_skipped_for_web_search(false, true, true, true));
+        assert!(!gemini_cache_skipped_for_web_search(true, false, true, true));
     }
 
     const TASK: &str = "Answer the question in two sentences.";

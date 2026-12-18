@@ -168,7 +168,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort. Eine Antwort mit Websuche kann den Cache nicht nutzen und arbeitet, als gäbe es keinen: Sie erhält, was die lokale Suche in Ihren Dokumenten findet, oder, wenn nichts indiziert ist, Ihre Dokumente als Klartext, die ersten 32.000 Zeichen (6.000 bei kurzen Antworten). Der Rest bleibt weg.",
+    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort. Eine Antwort mit Websuche kann den Cache nicht nutzen und erhält stattdessen, was der Cache enthalten hätte: Ihre Dokumente als Klartext, die ersten 32.000 Zeichen (6.000 bei kurzen Antworten). Der Rest bleibt weg.",
     "active": "Aktiv · läuft um {{time}} ab",
     "created": "Cache erstellt, {{tokens}} Tokens zwischengespeichert",
     "cleared": "Gemini-Cache geleert",

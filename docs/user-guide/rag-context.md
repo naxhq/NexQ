@@ -71,7 +71,7 @@ Context Intelligence is what **live answers** use during a meeting. The [workspa
 
 Whichever strategy you use in **Settings > Context Strategy** (**Local RAG**, **Gemini Context Cache**, or sending the documents whole), the documents a live answer can use are filtered to the meeting's workspace first, before anything is ranked or sent. Instructions you wrote for the workspace are added after your general custom instructions.
 
-The Gemini Context Cache cannot be used by an answer that has web search on (Gemini does not allow both). That answer works as if there were no cache: it gets what the local search finds in your documents. If nothing is indexed (files added while the strategy is Gemini are not indexed), it gets your documents as plain text instead: the first 32,000 characters of them, or 6,000 for the short answers, and the rest is left out. To have every document searched for such answers, use Local RAG.
+The Gemini Context Cache cannot be used by an answer that has web search on (Gemini does not allow both). That answer gets what the cache would have held instead: your documents as plain text, read from your library as it is now (files added since the cache was made are included). It is the first 32,000 characters of them, or 6,000 for the short answers, and the rest is left out. The local search is not used for it. To have every document searched for such answers, use Local RAG.
 
 ## Configuration
 
