@@ -124,7 +124,7 @@ export const GUIDES: Guide[] = [
     label: 'Meetily vs NexQ',
     title: 'Meetily vs NexQ: Open-Source Meeting Assistants Compared',
     description:
-      'Meetily and NexQ side by side: licence, platforms, local speech, AI models and live answers, and when Meetily is the better pick. Checked December 2026.',
+      'Meetily and NexQ side by side: license, platforms, local speech, AI models and live answers, and when Meetily is the better pick. Checked December 2026.',
   },
   {
     slug: 'meeting-notes-without-a-bot',

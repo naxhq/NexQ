@@ -47,12 +47,13 @@ import Guide from '../../layouts/Guide.astro';
   </ul>
   <p>
     No virtual audio cable is needed on these systems. It works with Zoom, Teams, Meet, Discord or anything else that
-    plays sound, because it listens to the output and not to the app. The other side of a call is one stream, so several
+    plays sound, because it listens to the output and not to the app. On Windows 11 (build 20348 or later) you can also
+    listen to one app only. The other side of a call is one stream, so several
     remote people share it unless you turn on speaker separation. More in
     <a class="link" href="../transcribe-both-sides-of-a-call/">how to transcribe both sides of a call</a>.
   </p>
 
-  <h2>Fireflies, Otter, Granola, Meetily and NexQ</h2>
+  <h2>Fireflies, Otter, Granola and NexQ</h2>
   <div class="guide-table" role="region" aria-label="Bot-free recording options" tabindex="0">
     <table>
       <thead>
@@ -113,15 +114,15 @@ import Guide from '../../layouts/Guide.astro';
     </li>
     <li>
       <strong>Device audio is device audio.</strong> Music or notification sounds on the same output can end up in the
-      transcript, and the other side is one stream.
+      transcript, unless you listen to one app only on Windows 11. The other side is one stream.
     </li>
     <li>A local speech engine uses your CPU during the call, and a small local model gets facts wrong more often than a large online one.</li>
   </ul>
 
   <h2 id="tell-people">Tell people</h2>
   <p>
-    Without a bot, nobody on the call can see that it is being transcribed, so tell them before you start. Some places
-    require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or AI help at all. If
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or AI help at all. If
     yours doesn’t, don’t use NexQ there. Recording is off until you turn it on.
   </p>
 

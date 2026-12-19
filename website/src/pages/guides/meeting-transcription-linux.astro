@@ -62,13 +62,13 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
   </p>
   <ol>
     <li>
-      In the speech step, choose <strong>On this PC</strong> and download <strong>Parakeet TDT 0.6B v3</strong>, 466 MB,
-      25 European languages. The smaller <strong>Parakeet 110M</strong> is English only, 100 MB.
+      In the audio step, pick your microphone for <strong>You</strong>, and for <strong>Them</strong> the output your call
+      plays through. NexQ records what plays to that output through PipeWire, so it works with Zoom, Teams, Meet, Discord or
+      any app that makes sound. Press <strong>Test</strong> on both.
     </li>
     <li>
-      Pick your microphone for <strong>You</strong>, and for <strong>Them</strong> the output your call plays through.
-      NexQ records what plays to that output through PipeWire, so it works with Zoom, Teams, Meet, Discord or any app that
-      makes sound. Press <strong>Test</strong> on both.
+      In the speech step, choose <strong>On this PC</strong> and download <strong>Parakeet TDT 0.6B v3</strong>, 466 MB,
+      25 European languages. The smaller <strong>Parakeet 110M</strong> is English only, 100 MB.
     </li>
     <li>Press <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">M</kbd> to start the meeting, then join your call.</li>
   </ol>
@@ -83,7 +83,7 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
   <p>
     Open <strong>Settings, LLM Providers</strong>. <a class="link" href="https://ollama.com">Ollama</a> is found
     automatically when it runs on your PC. LM Studio, a cloud provider with your key, and a Claude or ChatGPT plan you
-    already pay for (beta) are the other routes. With a local speech engine and Ollama, the transcript and the answers
+    already pay for (beta, not tested on Linux yet) are the other routes. With a local speech engine and Ollama, the transcript and the answers
     stay on your computer. See
     <a class="link" href="../ollama-lm-studio-meeting-assistant/">the Ollama and LM Studio guide</a>.
   </p>
@@ -129,7 +129,7 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
   <ul>
     <li>
       <strong>Meetily</strong> also runs on x86_64 Linux, from a .deb or an AppImage, and needs glibc 2.35 or newer, so it
-      runs on slightly older distributions than NexQ does. It focuses on a transcript and summary after the meeting. See
+      runs on slightly older distributions than NexQ does. It transcribes live and writes a summary after the meeting. See
       <a class="link" href="../meetily-vs-nexq/">Meetily and NexQ side by side</a>.
     </li>
     <li>
@@ -147,7 +147,7 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
 
   <h2>Tell people</h2>
   <p>
-    Nobody on the call can see that it is being transcribed, so tell them. Some places require everyone’s consent, and some
-    workplaces don’t allow it. Recording is off until you turn it on.
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces don’t allow it. Recording is off until you turn it on.
   </p>
 </Guide>

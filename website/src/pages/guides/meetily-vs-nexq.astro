@@ -24,7 +24,7 @@ import Guide from '../../layouts/Guide.astro';
 
 <Guide
   slug="meetily-vs-nexq"
-  lede="Meetily is built to give you a transcript and a summary after a meeting. NexQ does that too, and also answers questions from your own notes while the call is still going. Both are free and open source, both run speech on your computer, and neither joins your call as a bot."
+  lede="Meetily transcribes a meeting live and writes a summary afterwards. NexQ does that too, and also answers questions from your own notes while the call is still going. Both are free and open source, both run speech on your computer, and neither joins your call as a bot."
 >
   <h2>The short version</h2>
   <ul>
@@ -43,6 +43,7 @@ import Guide from '../../layouts/Guide.astro';
       <tbody>
         <tr><th scope="row">License</th><td>MIT Community Edition, paid Pro at $10 per user per month billed annually</td><td>MIT, free, no paid tier</td></tr>
         <tr><th scope="row">Bot joins the call</th><td>No, it captures system audio</td><td>No</td></tr>
+        <tr><th scope="row">Live transcript</th><td>Yes</td><td>Yes</td></tr>
         <tr><th scope="row">Windows</th><td>x64 with a CPU that supports AVX2</td><td>Windows 10 and 11</td></tr>
         <tr><th scope="row">Mac</th><td>Apple Silicon</td><td>Apple Silicon, beta</td></tr>
         <tr><th scope="row">Linux</th><td>x86_64, glibc 2.35 or newer, .deb or AppImage</td><td>x86_64, glibc 2.39 or newer, AppImage, .deb or .rpm, beta</td></tr>
@@ -70,7 +71,7 @@ import Guide from '../../layouts/Guide.astro';
     </li>
     <li><strong>Notes after the meeting, nothing more.</strong> If a transcript and a summary are all you want, Meetily has a narrower job.</li>
     <li><strong>A phone.</strong> Meetily lists an iPhone app. NexQ runs on computers only.</li>
-    <li><strong>A paid plan.</strong> Meetily sells Pro and Enterprise, with features such as speaker identification. NexQ has no paid tier.</li>
+    <li><strong>A paid plan.</strong> Meetily sells Pro, with features such as speaker identification. NexQ has no paid tier.</li>
   </ul>
 
   <h2>Where NexQ is the better pick</h2>
@@ -97,10 +98,7 @@ import Guide from '../../layouts/Guide.astro';
 
   <h2>Where both have limits</h2>
   <ul>
-    <li>
-      NexQ’s Windows installer isn’t code signed and the Mac beta isn’t notarized. We didn’t find a statement about
-      signing on Meetily’s pages, so check its release page.
-    </li>
+    <li>NexQ’s Windows installer isn’t code signed and the Mac beta isn’t notarized.</li>
     <li>
       NexQ’s Mac and Linux versions are betas. On Linux, meeting detection, capturing your screen into Ask and listening to
       one app only are missing. The <a class="link" href="../meeting-transcription-linux/">Linux guide</a> lists them
@@ -119,7 +117,7 @@ import Guide from '../../layouts/Guide.astro';
 
   <h2>Tell people</h2>
   <p>
-    With either tool, nobody on the call can see that it is being transcribed, so tell them. Some places require everyone’s
-    consent, and some workplaces don’t allow it.
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so neither tool announces it for
+    you. Some places require everyone’s consent, and some workplaces don’t allow it.
   </p>
 </Guide>
