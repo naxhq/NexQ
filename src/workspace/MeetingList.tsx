@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRovingRows } from "./roving";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button, ConfirmDialog, IconButton, Menu, Segmented, Tooltip } from "../ui";
@@ -68,6 +68,8 @@ export function MeetingList({
   const [confirmAll, setConfirmAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
   const activeMeeting = useMeetingStore((s) => s.activeMeeting);
+  // The meeting open in the reader beside this list.
+  const selectedId = useMeetingStore((s) => s.selectedMeetingId);
   const loadRecent = useMeetingStore((s) => s.loadRecentMeetings);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const refresh = useWorkspaceStore((s) => s.refresh);
@@ -75,6 +77,12 @@ export function MeetingList({
   const { meetings, total, loading, error, hasMore, loadMore } = useWorkspaceMeetings(workspace.id, query, scope);
 
   const shown = useMemo(() => filterMeetings(meetings, filter, favorites), [meetings, filter, favorites]);
+
+  // The open meeting's row stays in view: when it is opened from elsewhere, and when new meetings arrive above it.
+  useEffect(() => {
+    if (!listEl || !selectedId) return;
+    listEl.querySelector<HTMLElement>('[data-rove-row][aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [listEl, selectedId, shown]);
 
   const after = useCallback(async () => {
     await loadRecent();
@@ -269,6 +277,7 @@ export function MeetingList({
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           activeMeetingId={activeMeeting?.id ?? null}
+          selectedMeetingId={selectedId}
           workspaces={everywhere ? workspaces : undefined}
           empty={
             query ? (

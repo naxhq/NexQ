@@ -8,12 +8,22 @@ const ended = vi.hoisted(() => ({ end: vi.fn(async () => true) }));
 vi.mock("../hooks/useUpdater", () => ({ endMeetingFromThisWindow: ended.end }));
 
 vi.mock("../workspace/chat/ChatPane", () => ({ ChatPane: () => null }));
+// The reader's contents have their own tests: here only where it opens and how it closes.
+vi.mock("./meeting-details/MeetingDetailsContainer", () => ({
+  MeetingDetails: ({ meetingId, onBack }: { meetingId: string; onBack: () => void }) => (
+    <div data-testid="reader">
+      <span>Reading {meetingId}</span>
+      <button onClick={onBack}>Back to workspace</button>
+    </div>
+  ),
+}));
 
 import { LauncherView } from "./LauncherView";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { SttSetupBlockedError } from "../lib/sttSetup";
-import { mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
+import { meeting, mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
+import { useWorkspaceStore } from "../stores/workspaceStore";
 
 const start = vi.fn(async () => {});
 
@@ -138,5 +148,76 @@ describe("LauncherView starting meetings", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     await startOnce();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+});
+
+describe("LauncherView list and reader", () => {
+  const width = window.innerWidth;
+  beforeEach(() => {
+    // Wide: the Library is a panel beside the chat.
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    mockBackend({
+      list_workspaces: [],
+      list_workspace_meetings: {
+        meetings: [meeting({ id: "m1", title: "Weekly sync", workspace_id: "bio" }), meeting({ id: "m2", title: "Lab review", workspace_id: "bio" })],
+        total: 2,
+      },
+    });
+  });
+  afterEach(() => Object.defineProperty(window, "innerWidth", { configurable: true, value: width }));
+
+  const row = (title: string) => screen.findByRole("button", { name: new RegExp(`^Meeting: ${title},`) });
+
+  it("opens a meeting beside the list, marks its row and moves the Library aside", async () => {
+    render(<LauncherView />);
+    expect(document.getElementById("region-library")).not.toBeNull();
+    await userEvent.click(await row("Weekly sync"));
+
+    expect(await screen.findByText("Reading m1")).toBeInTheDocument();
+    // The list is still there, with the open meeting marked, and the other meetings one click away.
+    expect(await row("Weekly sync")).toHaveAttribute("aria-current", "true");
+    expect(await row("Lab review")).not.toHaveAttribute("aria-current");
+    expect(document.getElementById("region-library")).toBeNull();
+
+    await userEvent.click(await row("Lab review"));
+    expect(await screen.findByText("Reading m2")).toBeInTheDocument();
+    expect(await row("Lab review")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("Back closes the reader and brings the workspace home back, the list untouched", async () => {
+    render(<LauncherView />);
+    await userEvent.click(await row("Weekly sync"));
+    await userEvent.click(await screen.findByRole("button", { name: "Back to workspace" }));
+
+    expect(screen.queryByTestId("reader")).toBeNull();
+    expect(useMeetingStore.getState().selectedMeetingId).toBeNull();
+    expect(screen.getByRole("button", { name: "Start meeting" })).toBeInTheDocument();
+    expect(document.getElementById("region-library")).not.toBeNull();
+    expect(await row("Weekly sync")).not.toHaveAttribute("aria-current");
+  });
+
+  it("Enter on a focused row opens it", async () => {
+    render(<LauncherView />);
+    (await row("Lab review")).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByText("Reading m2")).toBeInTheDocument();
+  });
+
+  it("going to another workspace closes the reader", async () => {
+    render(<LauncherView />);
+    await userEvent.click(await row("Weekly sync"));
+    expect(await screen.findByText("Reading m1")).toBeInTheDocument();
+    act(() => useWorkspaceStore.getState().openWorkspace("general"));
+    await waitFor(() => expect(screen.queryByTestId("reader")).toBeNull());
+  });
+
+  it("a meeting opened together with its workspace stays open", async () => {
+    render(<LauncherView />);
+    await row("Weekly sync");
+    act(() => {
+      useWorkspaceStore.getState().openWorkspace("general");
+      useMeetingStore.getState().setSelectedMeetingId("m9");
+    });
+    expect(await screen.findByText("Reading m9")).toBeInTheDocument();
   });
 });

@@ -39,8 +39,8 @@ interface PendingSetup extends MeetingSetupChoice {
 }
 
 /**
- * The launcher window: a header, the workspace home (rail, chat, library) or a
- * past meeting's details, and the footer. Meetings started here are filed in
+ * The launcher window: a header, the workspace home (rail and meeting list, then
+ * the chat and Library, or a past meeting's details beside the list), and the footer. Meetings started here are filed in
  * the workspace that is open.
  */
 export function LauncherView() {
@@ -152,6 +152,8 @@ export function LauncherView() {
     [activeMeeting, setSelectedMeetingId],
   );
 
+  const closeReader = useCallback(() => setSelectedMeetingId(null), [setSelectedMeetingId]);
+
   useRegionKeys();
 
   const handleReturnToMeeting = useCallback(() => {
@@ -204,12 +206,22 @@ export function LauncherView() {
           {database ? (
             // The meetings file can't be used: nothing to list, ask or start from. Settings and the footer stay.
             <DatabaseProblemScreen problem={database} />
-          ) : selectedMeetingId ? (
-            <Suspense fallback={null}>
-              <MeetingDetails key={selectedMeetingId} meetingId={selectedMeetingId} onBack={() => setSelectedMeetingId(null)} />
-            </Suspense>
           ) : (
-            <WorkspaceHome starting={isStarting} onStart={handleStartMeeting} onOpenMeeting={handleOpenMeeting} />
+            // A past meeting opens beside the meeting list (the reader), not over the whole launcher.
+            <WorkspaceHome
+              starting={isStarting}
+              onStart={handleStartMeeting}
+              onOpenMeeting={handleOpenMeeting}
+              readingId={selectedMeetingId}
+              onCloseReader={closeReader}
+              reader={
+                selectedMeetingId ? (
+                  <Suspense fallback={null}>
+                    <MeetingDetails key={selectedMeetingId} meetingId={selectedMeetingId} onBack={closeReader} />
+                  </Suspense>
+                ) : null
+              }
+            />
           )}
         </div>
 
