@@ -483,6 +483,7 @@
   "skip": {
     "rail": "Aller aux espaces de travail et aux réunions",
     "main": "Aller au chat",
+    "meeting": "Aller à la réunion",
     "library": "Aller à la bibliothèque",
     "label": "Liens d'accès rapide"
   },

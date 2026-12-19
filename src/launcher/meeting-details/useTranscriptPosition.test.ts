@@ -39,10 +39,12 @@ function reader(preferred: number | null = null) {
 
 describe("transcript reading position", () => {
   it("keeps the central row in place after the virtualizer makes its own adjustment", () => {
-    const { el, items, resizeTo } = reader();
+    const { el, items, hook, resizeTo } = reader();
     resizeTo(540);
     items[2].start += 96;
     el.scrollTop += 48;
+    hook.result.current(); // the virtualizer's scroll precedes the correction frame
+    resizeTo(520);
     vi.advanceTimersToNextFrame();
     expect(items[2].start - el.scrollTop).toBe(110);
     resizeTo(750);
@@ -80,7 +82,12 @@ describe("transcript reading position", () => {
     el.scrollTop = 0;
     act(() => vi.advanceTimersToNextFrame());
     expect(el.scrollTop).toBe(0);
+    const rows = items.splice(0); // the virtualizer hasn't measured the visible tab yet
     hook.rerender({ visible: true });
     expect(el.scrollTop).toBe(80);
+    items.push(...rows);
+    resizeTo(520);
+    vi.advanceTimersToNextFrame();
+    expect(items[2].start - el.scrollTop).toBe(110);
   });
 });

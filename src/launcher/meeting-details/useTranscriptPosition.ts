@@ -22,14 +22,23 @@ function readingRow(items: VirtualItem[], top: number, height: number, preferred
 export function useTranscriptPosition(list: TranscriptList, visible: boolean, preferredIndex: number | null) {
   const saved = useRef<{ key: VirtualItem["key"]; offset: number } | null>(null);
   const lastTop = useRef(0);
+  const pendingFrame = useRef<number | null>(null);
   const hasRows = list.options.count > 0;
 
   const remember = useCallback(() => {
     const el = list.scrollElement;
-    if (!el || !visible) return;
+    // A scroll event from the virtualizer can precede our correction frame.
+    // Keep the original anchor throughout that resize, including rapid drags.
+    if (!el || !visible || pendingFrame.current !== null) return;
     const top = el.scrollTop;
     lastTop.current = top;
-    const row = top > 0 ? readingRow(list.getVirtualItems(), top, el.clientHeight, preferredIndex) : null;
+    const items = list.getVirtualItems();
+    if (top > 0 && !items.length) return; // just-shown tab, awaiting measurement
+    const row = readingRow(items, top, el.clientHeight, preferredIndex);
+    if (top === 0 && row?.index !== preferredIndex) {
+      saved.current = null;
+      return;
+    }
     saved.current = row ? { key: row.key, offset: row.start - top } : null;
   }, [list, preferredIndex, visible]);
 
@@ -45,16 +54,20 @@ export function useTranscriptPosition(list: TranscriptList, visible: boolean, pr
     if (!el || !visible || !hasRows || typeof ResizeObserver === "undefined") return;
     remember();
     let width = el.clientWidth;
-    let frame = 0;
+    const cancelPending = () => {
+      if (pendingFrame.current !== null) cancelAnimationFrame(pendingFrame.current);
+      pendingFrame.current = null;
+    };
     const observer = new ResizeObserver(() => {
       if (!el.clientWidth || el.clientWidth === width) return;
       width = el.clientWidth;
-      cancelAnimationFrame(frame);
+      cancelPending();
       const anchor = saved.current;
       if (!anchor) return;
       // Let the virtualizer remeasure and compensate for rows above the pane
       // first. Only correct the drift left over, within the new scroll range.
-      frame = requestAnimationFrame(() => {
+      pendingFrame.current = requestAnimationFrame(() => {
+        pendingFrame.current = null;
         const row = list.elementsCache.get(anchor.key);
         if (!row?.isConnected) return;
         const offset = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
@@ -65,9 +78,13 @@ export function useTranscriptPosition(list: TranscriptList, visible: boolean, pr
     observer.observe(el);
     return () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      cancelPending();
     };
   }, [list, visible, hasRows, remember]);
 
-  return remember;
+  // Ignore the scroll event caused by our own write. A subsequent resize
+  // should still use the same passage even if the pane's height changed.
+  return useCallback(() => {
+    if (list.scrollElement?.scrollTop !== lastTop.current) remember();
+  }, [list, remember]);
 }

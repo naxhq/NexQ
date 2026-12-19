@@ -164,6 +164,7 @@ export function WorkspaceHome({
         <aside id="region-rail" data-region tabIndex={-1} style={{ width: railPx }} className="shrink-0 overflow-hidden bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label={t("shell.railRegion")}>
           <WorkspaceRail
             narrow={narrow}
+            onNavigate={reading ? onCloseReader : undefined}
             onOpenMeeting={onOpenMeeting}
             onShowMeetings={() => setMeetingsSheet(true)}
             meetingQuery={meetingQuery}
@@ -238,7 +239,7 @@ export function WorkspaceHome({
       )}
 
       {/* The switcher key works while a meeting is open too (the middle pane, which also opens it, is not on screen then). */}
-      {reading && <WorkspaceSwitcher open={switcher} onClose={() => setSwitcher(false)} />}
+      {reading && <WorkspaceSwitcher open={switcher} onChoose={onCloseReader} onClose={() => setSwitcher(false)} />}
 
       <OpenFocusLayer />
 

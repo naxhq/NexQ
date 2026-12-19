@@ -80,11 +80,13 @@ export function MeetingList({
 
   const shown = useMemo(() => filterMeetings(meetings, filter, favorites), [meetings, filter, favorites]);
 
-  // The open meeting's row stays in view: when it is opened from elsewhere, and when new meetings arrive above it.
+  // Reveal the row on selection or when arrivals move it down. Appending a
+  // page or starring a different meeting must leave the user's scroll alone.
+  const selectedIndex = selectedId ? shown.findIndex((m) => m.id === selectedId) : -1;
   useEffect(() => {
-    if (!listEl || !selectedId) return;
+    if (!listEl || selectedIndex < 0) return;
     listEl.querySelector<HTMLElement>('[data-rove-row][aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
-  }, [listEl, selectedId, shown]);
+  }, [listEl, selectedId, selectedIndex]);
 
   const after = useCallback(async () => {
     await loadRecent();

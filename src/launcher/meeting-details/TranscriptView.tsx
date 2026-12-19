@@ -130,6 +130,8 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
     count: mergedSegments.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    // Hidden tabs report zero-height rows. Keep their measured heights until shown.
+    useCachedMeasurements: !isVisible,
     getItemKey: (i) => mergedSegments[i]?.id || i,
     overscan: OVERSCAN_ROWS,
     paddingStart: LIST_PADDING_Y,

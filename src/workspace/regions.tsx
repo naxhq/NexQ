@@ -43,7 +43,7 @@ export function SkipLinks({ reading = false }: { reading?: boolean }) {
   const t = useT("workspace");
   const links = [
     { id: LINK_IDS[0], label: t("skip.rail") },
-    { id: LINK_IDS[1], label: reading ? t("shell.mainRegion") : t("skip.main") },
+    { id: LINK_IDS[1], label: reading ? t("skip.meeting") : t("skip.main") },
     ...(reading ? [] : [{ id: LINK_IDS[2], label: t("skip.library") }]),
   ];
   return (

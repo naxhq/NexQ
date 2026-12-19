@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { MEETING_SCOPE_EVENT, type MeetingScopeChanged } from "../../stores/workspaceStore";
 import { Lock, Pin } from "lucide-react";
 import type { Meeting } from "../../lib/types";
 import { setMeetingKeep } from "../../lib/ipc";
@@ -35,6 +37,13 @@ export function MeetingActionBar({ meeting, ai }: { meeting: Meeting; ai?: Meeti
   const t = useT("meeting");
   const [home, setHome] = useState(meeting.workspace_id ?? "general");
   useEffect(() => setHome(meeting.workspace_id ?? "general"), [meeting.workspace_id, meeting.id]);
+  // The list beside the reader can move this meeting too.
+  useEffect(() => {
+    const stop = listen<MeetingScopeChanged>(MEETING_SCOPE_EVENT, ({ payload }) => {
+      if (payload.meetingId === meeting.id) setHome(payload.home);
+    }).catch(() => undefined);
+    return () => { void stop.then((unlisten) => unlisten?.()); };
+  }, [meeting.id]);
   const [kept, setKept] = useState(meeting.keep_forever === true);
   useEffect(() => setKept(meeting.keep_forever === true), [meeting.keep_forever, meeting.id]);
   const aiPrivate = useMeetingAiPrivate(meeting);

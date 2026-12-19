@@ -179,6 +179,7 @@ describe("LauncherView list and reader", () => {
     expect(await row("Lab review")).not.toHaveAttribute("aria-current");
     expect(document.getElementById("region-library")).toBeNull();
     expect(screen.queryByRole("link", { name: "Skip to Library" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Skip to meeting" })).toHaveAttribute("href", "#region-main");
 
     await userEvent.click(await row("Lab review"));
     expect(await screen.findByText("Reading m2")).toBeInTheDocument();
@@ -256,6 +257,23 @@ describe("LauncherView list and reader", () => {
     await userEvent.click(await row("Lab review"));
     expect(await screen.findByText("Reading m2")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("returns to the current workspace when chosen again in the rail", async () => {
+    render(<LauncherView />);
+    await userEvent.click(await row("Weekly sync"));
+    await userEvent.click(screen.getByRole("button", { name: "Biology" }));
+    expect(screen.queryByTestId("reader")).toBeNull();
+  });
+
+  it("does not scroll the list back to the reader when starring another meeting", async () => {
+    render(<LauncherView />);
+    const selected = await row("Weekly sync");
+    selected.scrollIntoView = vi.fn();
+    await userEvent.click(selected);
+    expect(selected.scrollIntoView).toHaveBeenCalledOnce();
+    await userEvent.click(within(await row("Lab review")).getByRole("button", { name: "Add to favorites" }));
+    expect(selected.scrollIntoView).toHaveBeenCalledOnce();
   });
 
   it("going to another workspace closes the reader", async () => {

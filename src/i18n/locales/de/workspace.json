@@ -465,6 +465,7 @@
   "skip": {
     "rail": "Zu Arbeitsbereichen und Meetings springen",
     "main": "Zum Chat springen",
+    "meeting": "Zum Meeting springen",
     "library": "Zur Bibliothek springen",
     "label": "Sprunglinks"
   },
