@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceleratorFromEvent, formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "./shortcutLabel";
+import { acceleratorFromEvent, formatShortcut, normalizeAccelerator, reservedShortcutAction } from "./shortcutLabel";
 
 const press = (over: Partial<KeyboardEvent>) =>
   ({ key: "h", code: "KeyH", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...over }) as KeyboardEvent;
@@ -53,11 +53,5 @@ describe("reserved shortcuts", () => {
     // The workspace keys and the dev log can be changed now, so they are bindings too.
     expect(reservedShortcutAction("Ctrl+Shift+O", false)).toBeNull();
     expect(reservedShortcutAction("Ctrl+Shift+L", false)).toBeNull();
-  });
-});
-
-describe("screenCaptureSupported", () => {
-  it("is offered on Windows, macOS and Linux", () => {
-    expect(screenCaptureSupported()).toBe(true);
   });
 });

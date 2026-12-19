@@ -596,13 +596,12 @@
     "captureFailed": "NexQは画面をキャプチャできませんでした。",
     "meetingOnly": "画面のキャプチャは、会議中のみ利用できます。",
     "overlayOnly": "画面のキャプチャは、会議のオーバーレイからのみ利用できます。",
-    "windowsOnly": "画面のキャプチャは、今のところWindowsでのみ利用できます。",
     "ocrFailed": "NexQ は画面のテキストを読み取れませんでした：{{reason}}",
     "noText": "画面に読み取れるテキストが見つかりませんでした。",
-    "permissionMac": "NexQ には画面収録の許可が必要です。システム設定 > プライバシーとセキュリティ > 画面収録 で NexQ を許可してから、もう一度お試しください。",
+    "permissionMac": "NexQ には画面収録の許可が必要です。システム設定 > プライバシーとセキュリティ > 画面収録 で NexQ を許可し、NexQ を終了してから開き直して (macOS では再起動後に反映されます)、もう一度お試しください。",
     "portalDenied": "スクリーンショットが拒否されました。デスクトップに確認されたら NexQ のスクリーンショットを許可して、もう一度お試しください。",
     "portalFailed": "デスクトップでスクリーンショットを撮れませんでした。スクリーンショットサービス (xdg-desktop-portal) がない可能性があります。",
-    "ocrNeedsTesseract": "画面のテキストを読み取るには Tesseract が必要です。インストールしてから (Ubuntu と Debian: sudo apt install tesseract-ocr、Fedora: sudo dnf install tesseract、Arch: sudo pacman -S tesseract tesseract-data-eng)、もう一度お試しください。"
+    "ocrNeedsTesseract": "画面のテキストを読み取るには Tesseract が必要です。インストールしてから (Ubuntu と Debian: sudo apt install tesseract-ocr、Fedora: sudo dnf install tesseract、openSUSE: sudo zypper install tesseract-ocr、Arch: sudo pacman -S tesseract tesseract-data-eng)、もう一度お試しください。"
   },
   "settings": {
     "storeOpenFailed": "設定のファイルを開けませんでした。{{reason}}"

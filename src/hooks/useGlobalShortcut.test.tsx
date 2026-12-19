@@ -236,7 +236,7 @@ it("does not register Hide from screen share where the system cannot hide a wind
 });
 
 describe("capture screen shortcut", () => {
-  // Capturing is Windows only: pin the platform so the tests don't follow the host's.
+  // Pin the platform so the tests don't follow the host's.
   beforeEach(() => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
   });
@@ -688,7 +688,7 @@ describe("a system-wide key changed in Settings > Hotkeys", () => {
 describe("on Wayland, through the desktop portal", () => {
   const bindCalls = () => invoked.filter(([c]) => c === "bind_portal_shortcuts").map(([, a]) => a?.shortcuts);
 
-  it("the launcher asks the desktop for Start/end and Switch view, and the plugin keeps only Settings", async () => {
+  it("the launcher asks the desktop for Start/end, Switch view and Capture, and the plugin keeps only Settings", async () => {
     portal.status = { state: "pending", shortcuts: [] };
     await mountHook("launcher", { _loaded: true });
     await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
@@ -696,6 +696,7 @@ describe("on Wayland, through the desktop portal", () => {
       [
         { id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+m" },
         { id: "switch-view", description: expect.any(String), preferred_trigger: "CTRL+b" },
+        { id: "capture-screen", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+s" },
       ],
     ]);
     expect(shortcuts.has("CmdOrCtrl+M")).toBe(false);
@@ -711,6 +712,7 @@ describe("on Wayland, through the desktop portal", () => {
     expect(bindCalls()[0]).toEqual([
       { id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+m" },
       { id: "switch-view", description: expect.any(String), preferred_trigger: "CTRL+comma" },
+      { id: "capture-screen", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+s" },
     ]);
     await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+P")).toBe(true));
     expect(shortcuts.has("CmdOrCtrl+Shift+M")).toBe(false);
@@ -725,16 +727,34 @@ describe("on Wayland, through the desktop portal", () => {
     expect(shortcuts.has("CmdOrCtrl+M") || shortcuts.has("CmdOrCtrl+B")).toBe(false);
 
     const config = (await import("../stores/configStore")).useConfigStore;
-    act(() => config.setState({ _loaded: true, globalShortcutsOff: ["switchView"] }));
+    act(() => config.setState({ _loaded: true, globalShortcutsOff: ["switchView", "capture"] }));
     await waitFor(() => expect(bindCalls().length).toBe(1));
     expect(bindCalls()[0]).toEqual([{ id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+m" }]);
     // Turned off: no X11 grab either.
     expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
 
-    // Turned on again: the desktop is asked again, with both.
+    // Turned on again: the desktop is asked again, with all three.
     act(() => config.setState({ globalShortcutsOff: [] }));
     await waitFor(() => expect(bindCalls().length).toBe(2));
-    expect(bindCalls()[1]).toHaveLength(2);
+    expect(bindCalls()[1]).toHaveLength(3);
+  });
+
+  it("the desktop holds Capture: the overlay never grabs it, and a press captures only in a meeting", async () => {
+    portal.status = { state: "active", shortcuts: [{ id: "capture-screen", trigger: "Ctrl+Shift+S" }] };
+    const overlay = await mountHook("overlay", { _loaded: true, llmProvider: "claude_cli" });
+    await waitFor(() => expect(windowHandlers.has("overlay:portal_shortcut_pressed")).toBe(true));
+    const press = () => windowHandlers.get("overlay:portal_shortcut_pressed")!({ payload: { id: "capture-screen" } });
+    const captured = () => invoked.some(([command]) => command === "capture_screen_under_cursor");
+
+    // Outside a meeting a press does nothing.
+    await act(async () => { press(); });
+    expect(captured()).toBe(false);
+
+    act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+Space")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+Shift+S")).toBe(false);
+    await act(async () => { press(); });
+    await waitFor(() => expect(captured()).toBe(true));
   });
 
   it("a press the desktop reports starts a meeting in the launcher", async () => {

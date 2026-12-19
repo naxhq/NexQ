@@ -4,7 +4,6 @@ import { useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
 import { providerReadsImages } from "../lib/imageAttachments";
 import { useT } from "../i18n";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { osAcceptsKey } from "../lib/globalKeyProbe";
 import { loadKeyboardLayout } from "../lib/keyboardLayout";
@@ -52,8 +51,6 @@ export function HotkeySettings() {
   const setShortcut = useConfigStore((s) => s.setShortcut);
   const resetShortcuts = useConfigStore((s) => s.resetShortcuts);
   const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
-  // No capture shortcut where capturing isn't supported: its row and its key don't exist.
-  const captureSupported = screenCaptureSupported();
   // Hiding from screen share works on Windows and macOS only: elsewhere its shortcut isn't taken.
   const stealthKeySupported = useStealthSupported();
 
@@ -106,7 +103,7 @@ export function HotkeySettings() {
         setEditingId(null); // the same key again: nothing to change
         return;
       }
-      const taken = shortcutConflict(combo, id, bindings, undefined, captureSupported, stealthKeySupported);
+      const taken = shortcutConflict(combo, id, bindings, undefined, stealthKeySupported);
       if (taken) {
         // Keep listening: the current binding stays as it is.
         showToast(t("hotkeys.alreadyUsed", { keys: keyText(id, combo), action: taken }), "error");
@@ -128,10 +125,10 @@ export function HotkeySettings() {
 
     window.addEventListener("keydown", handler, { capture: true });
     return () => window.removeEventListener("keydown", handler, { capture: true });
-  }, [editingId, bindings, setShortcut, t, name, keyText, captureSupported, stealthKeySupported]);
+  }, [editingId, bindings, setShortcut, t, name, keyText, stealthKeySupported]);
 
-  const defs = useMemo(() => SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, captureSupported, stealthKeySupported)),
-    [captureSupported, stealthKeySupported],);
+  const defs = useMemo(() => SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, stealthKeySupported)),
+    [stealthKeySupported],);
   const anyChanged = defs.some((d) => d.kind !== "fixed" && bindingFor(d.id, bindings) !== defaultKeyFor(d.id));
 
   const visible = useMemo(() => {
@@ -267,7 +264,7 @@ export function HotkeySettings() {
   /** One key back to its default, refused (and said so) when another action has it by now. */
   function resetOne(id: ShortcutId) {
     const fallback = defaultKeyFor(id);
-    const taken = shortcutConflict(fallback, id, bindings, undefined, captureSupported, stealthKeySupported);
+    const taken = shortcutConflict(fallback, id, bindings, undefined, stealthKeySupported);
     if (taken) {
       showToast(t("hotkeys.alreadyUsed", { keys: keyText(id, fallback), action: taken }), "error");
       return;

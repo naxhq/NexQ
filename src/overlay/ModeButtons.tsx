@@ -10,7 +10,6 @@ import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { cancelGeneration, cancelScreenPicker, readScreenText } from "../lib/ipc";
 import { backendTextNow } from "../lib/backendMessage";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
@@ -335,7 +334,7 @@ export function ModeButtons() {
             className="flex-1 min-w-[9rem] resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {meetingId && screenCaptureSupported() && (
+          {meetingId && (
             <Tooltip
               content={
                 screenshotRefusal ? (
@@ -356,7 +355,7 @@ export function ModeButtons() {
               </IconButton>
             </Tooltip>
           )}
-          {meetingId && screenCaptureSupported() && (
+          {meetingId && (
             <Tooltip content={<ActionTip name={t("modeButtons.readScreenText")} help={t("modeButtons.readScreenTextHelp")} />}>
               <IconButton
                 onClick={() => void addScreenText()}

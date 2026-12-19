@@ -170,11 +170,12 @@ security-framework = "3"
 # proc_pidpath and dlsym: which app a process belongs to (src/meeting_detect/probe_macos.rs).
 libc = "0.2"
 # Screen capture for Ask (src/commands/screen_capture_commands.rs): ScreenCaptureKit leaves
-# NexQ's own windows out of the shot; Vision reads the text.
+# NexQ's own windows out of the shot; Vision reads the text. ScreenCaptureKit is linked strongly
+# (the crate's own `-framework`), so `minimumSystemVersion` in tauri.macos.conf.json is 12.3.
 block2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSError", "NSString", "NSObject", "NSEnumerator"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGBitmapContext", "CGColorSpace", "CGContext", "CGDirectDisplay", "CGDisplayConfiguration", "CGError", "CGEvent", "CGEventTypes", "CGImage", "CGWindow"] }
 objc2-screen-capture-kit = { version = "0.3", default-features = false, features = ["std", "block2", "libc", "objc2-core-graphics", "objc2-core-foundation", "SCShareableContent", "SCScreenshotManager", "SCStream"] }
 objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-graphics", "objc2-core-foundation", "VNRequest", "VNRequestHandler", "VNRecognizeTextRequest", "VNObservation", "VNTypes"] }
 

@@ -42,12 +42,24 @@ describe("ScreenPicker drawn signal", () => {
     vi.restoreAllMocks();
   });
 
-  it("says the picture is drawn by a timer when the hidden window runs no animation frames (WebKit)", () => {
+  it("in a window not shown yet (no animation frames in WebKit) says the picture is drawn without waiting", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 0);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const onDrawn = vi.fn();
     setup({ frame: frame(), onDrawn });
     expect(onDrawn).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(DRAWN_FALLBACK_MS));
+    act(() => vi.advanceTimersByTime(0));
+    expect(onDrawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("in a shown window without animation frames says it after the fallback", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 0);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const onDrawn = vi.fn();
+    setup({ frame: frame(), onDrawn });
+    act(() => vi.advanceTimersByTime(DRAWN_FALLBACK_MS - 1));
+    expect(onDrawn).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
     expect(onDrawn).toHaveBeenCalledTimes(1);
   });
 

@@ -889,10 +889,70 @@ fn set_capture_excluded<R: Runtime>(window: &Window<R>, excluded: bool) -> Resul
 }
 
 /// Linux: one KWin script covers every NexQ window (and windows opened later), so the call for
-/// each window after the first changes nothing (`linux_capture::set_excluded`).
+/// each window after the first changes nothing (`linux_capture::set_excluded`). While a screenshot
+/// has the windows left out ([`leave_out_of_screenshot`]) they stay out: the screenshot puts them
+/// back when it is done, if Hide from screen share is still off then.
 #[cfg(target_os = "linux")]
 fn set_capture_excluded<R: Runtime>(_window: &Window<R>, excluded: bool) -> Result<(), String> {
+    if !excluded && SCREENSHOT_LEAVES_OUT.load(Ordering::SeqCst) {
+        return Ok(());
+    }
     crate::linux_capture::set_excluded(excluded)
+}
+
+/// Linux: whether a screenshot has NexQ's windows left out right now (changed under [`TRANSITION`]).
+#[cfg(target_os = "linux")]
+static SCREENSHOT_LEAVES_OUT: AtomicBool = AtomicBool::new(false);
+
+/// Linux (KDE Plasma 6.6+): NexQ's windows left out of one screenshot, until dropped.
+///
+/// [`TRANSITION`] is held only while the flag changes, never across the screenshot itself (the
+/// desktop may ask the person first, and a window opening meanwhile needs the lock to pick up the
+/// stealth setting). So "Hide from screen share" may change during the screenshot: turned on, the
+/// windows stay out afterwards; turned off, they stay out until the screenshot is done.
+#[cfg(target_os = "linux")]
+pub(crate) struct ScreenshotExclusion {
+    active: bool,
+}
+
+/// Leaves NexQ's windows out of the screenshot about to be taken, where KWin can and Hide from
+/// screen share hasn't already. Waits for KWin to apply it.
+#[cfg(target_os = "linux")]
+pub(crate) fn leave_out_of_screenshot() -> ScreenshotExclusion {
+    if !crate::linux_capture::desktop().supported() {
+        return ScreenshotExclusion { active: false };
+    }
+    {
+        let _guard = TRANSITION.lock().unwrap_or_else(|e| e.into_inner());
+        if stealth_enabled() {
+            return ScreenshotExclusion { active: false };
+        }
+        if let Err(e) = crate::linux_capture::set_excluded(true) {
+            log::warn!("Screen capture: couldn't leave NexQ's windows out: {e}");
+            return ScreenshotExclusion { active: false };
+        }
+        SCREENSHOT_LEAVES_OUT.store(true, Ordering::SeqCst);
+    }
+    // KWin applies the flag with its next frame.
+    std::thread::sleep(std::time::Duration::from_millis(120));
+    ScreenshotExclusion { active: true }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for ScreenshotExclusion {
+    fn drop(&mut self) {
+        if !self.active {
+            return;
+        }
+        let _guard = TRANSITION.lock().unwrap_or_else(|e| e.into_inner());
+        SCREENSHOT_LEAVES_OUT.store(false, Ordering::SeqCst);
+        // Hide from screen share turned on meanwhile: the windows stay out.
+        if !stealth_enabled() {
+            if let Err(e) = crate::linux_capture::set_excluded(false) {
+                log::warn!("Screen capture: couldn't put NexQ's windows back in capture: {e}");
+            }
+        }
+    }
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]

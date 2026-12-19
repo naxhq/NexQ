@@ -13,14 +13,9 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   cancelScreenPicker: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("../lib/windows", () => ({ showMeetingOverlay: vi.fn(() => Promise.resolve()) }));
-vi.mock("../lib/shortcutLabel", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/shortcutLabel")>()),
-  screenCaptureSupported: vi.fn(() => true),
-}));
 
 import { ModeButtons } from "./ModeButtons";
 import { cancelGeneration, cancelScreenPicker, captureScreenUnderCursor, readScreenText } from "../lib/ipc";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runUserAction } from "../lib/userAction";
 import { useQuestionStore } from "../stores/questionStore";
 import { useStreamStore } from "../stores/streamStore";
@@ -275,7 +270,6 @@ describe("ModeButtons screen text", () => {
     useToastStore.setState({ toasts: [] });
     vi.mocked(readScreenText).mockReset();
     vi.mocked(cancelScreenPicker).mockClear();
-    vi.mocked(screenCaptureSupported).mockReturnValue(true);
   });
 
   afterEach(() => useMeetingStore.setState({ activeMeeting: null }));
@@ -342,14 +336,6 @@ describe("ModeButtons screen text", () => {
     expect(runUserAction).not.toHaveBeenCalled();
   });
 
-  it("does not offer OCR on platforms without screen capture", () => {
-    vi.mocked(screenCaptureSupported).mockReturnValue(false);
-    render(<ModeButtons />);
-    openAsk();
-    expect(screen.queryByRole("button", { name: "Read screen text" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Take screenshot" })).not.toBeInTheDocument();
-  });
-
   it("says so when the text was trimmed to fit the draft, and stays quiet when it fit", async () => {
     vi.mocked(readScreenText).mockResolvedValue("x".repeat(1995));
     render(<ModeButtons />);
@@ -379,7 +365,6 @@ describe("ModeButtons screenshot button", () => {
     useMeetingStore.setState({ activeMeeting: { id: "shot-meeting" } as never });
     useToastStore.setState({ toasts: [] });
     vi.mocked(captureScreenUnderCursor).mockReset().mockResolvedValue(new Uint8Array([1]).buffer);
-    vi.mocked(screenCaptureSupported).mockReturnValue(true);
   });
 
   afterEach(() => {

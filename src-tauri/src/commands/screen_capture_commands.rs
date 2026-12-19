@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 use image::codecs::png::PngEncoder;
 use image::imageops::FilterType;
 use image::{ExtendedColorType, ImageEncoder, RgbImage};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{command, AppHandle, State, Window};
 
 use crate::commands::screen_picker_commands;
@@ -124,6 +124,12 @@ pub fn bgra_to_rgb(bgra: &[u8]) -> (Vec<u8>, bool) {
         any |= src[0] | src[1] | src[2];
     }
     (rgb, any == 0)
+}
+
+/// Whether every pixel is pure black (alpha ignored): see [`bgra_to_rgb`].
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+pub fn is_black(bgra: &[u8]) -> bool {
+    bgra.as_chunks::<4>().0.iter().all(|p| p[0] | p[1] | p[2] == 0)
 }
 
 /// Where the time of an encode went.
@@ -229,7 +235,8 @@ pub async fn capture_screen_under_cursor(
     Ok(tauri::ipc::Response::new(png))
 }
 
-/// Runs Windows OCR on the area the user picked (the whole screen with Enter).
+/// Reads the text in the area the user picks (the whole screen with Enter),
+/// with the system's OCR (Windows OCR, Apple's Vision, tesseract on Linux).
 /// Sends only the recognized text back to the overlay for local review; `None`
 /// when the user cancelled the picker.
 #[command]
@@ -240,161 +247,99 @@ pub async fn read_screen_text(
     picker_hint: Option<String>,
 ) -> Result<Option<String>, UserError> {
     check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst))?;
-    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-    {
-        let _ = (app, picker_hint);
-        return Err(UserError::new("screen.windowsOnly"));
-    }
-    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
-    {
-        // Linux: say a missing tesseract before the person picks an area.
-        #[cfg(target_os = "linux")]
-        tokio::task::spawn_blocking(platform::check_ocr).await.map_err(UserError::internal)??;
-        let Some(frame) = screen_picker_commands::pick_area(&app, &state.screen_picker, picker_hint.unwrap_or_default()).await?
-        else {
-            return Ok(None);
-        };
-        read_text_on_worker(move || Ok(frame)).await.map(Some)
-    }
+    // Say what OCR lacks (Linux: tesseract) before the person picks an area.
+    let setup = platform::prepare_ocr().await?;
+    let Some(frame) = screen_picker_commands::pick_area(&app, &state.screen_picker, picker_hint.unwrap_or_default()).await?
+    else {
+        return Ok(None);
+    };
+    read_text_on_worker(frame, setup).await.map(Some)
 }
 
 /// The monitors (physical pixels of the virtual desktop; points on macOS) and
-/// the index of the one the pointer is on. Cheap: no pixels are read.
+/// the index of the one the pointer is on. Cheap: no pixels are read. Fails
+/// first when the screen can't be read at all (macOS without Screen Recording),
+/// so no picker window is built for nothing.
 pub(crate) fn monitor_layout(app: &AppHandle) -> Result<(Vec<Rect>, usize), UserError> {
-    #[cfg(target_os = "linux")]
-    return platform::layout(app);
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        platform::layout()
-    }
+    platform::check_access()?;
+    platform::layout(app)
 }
 
 /// The pixels of every monitor in `rects`, grabbed once with NexQ's own windows
 /// left out (only for the grab itself: the guard is gone before the picture is
-/// shown or read).
-pub(crate) fn grab_without_nexq(windows: &[isize], rects: &[Rect]) -> Result<Vec<Frame>, UserError> {
+/// shown or read). `stop` ends a grab that is waiting on the desktop.
+pub(crate) fn grab_without_nexq(windows: &[isize], rects: &[Rect], stop: &GrabStop) -> Result<Vec<Frame>, UserError> {
     #[cfg(windows)]
     let _left_out = stealth_commands::leave_out_of_capture(windows);
     #[cfg(not(windows))]
     let _ = windows;
-    platform::grab_rects(rects)
+    platform::grab_rects(rects, stop)
 }
 
-/// [`monitor_layout`] without an app (Windows reads the monitors itself), for timing tests.
+/// Tells a grab that waits on the desktop (Linux's screenshot portal, which
+/// may be asking the person) that the pick was cancelled, so it gives up at
+/// once instead of at its time limit. One per pick.
+#[derive(Default)]
+pub(crate) struct GrabStop {
+    stopped: AtomicBool,
+    notify: tokio::sync::Notify,
+}
+
+impl GrabStop {
+    pub fn stop(&self) {
+        self.stopped.store(true, Ordering::SeqCst);
+        self.notify.notify_waiters();
+    }
+
+    /// Resolves once [`GrabStop::stop`] was called (at once if it was already).
+    #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+    pub async fn stopped(&self) {
+        loop {
+            let notified = self.notify.notified();
+            tokio::pin!(notified);
+            // Registered before the check, so a stop in between is not missed.
+            notified.as_mut().enable();
+            if self.stopped.load(Ordering::SeqCst) {
+                return;
+            }
+            notified.await;
+        }
+    }
+}
+
+/// The monitors as [`monitor_layout`] lists them, without an app (Windows reads
+/// them itself), for timing tests.
 #[cfg(all(windows, test))]
 pub(crate) fn windows_layout_for_tests() -> Result<(Vec<Rect>, usize), UserError> {
-    platform::layout()
+    platform::layout_here()
 }
 
 /// The monitor the pointer is on now, as an index into `rects`.
 pub(crate) fn pointer_monitor(app: &AppHandle, rects: &[Rect]) -> Option<usize> {
-    #[cfg(target_os = "linux")]
-    return platform::pointer_monitor(app, rects);
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        platform::pointer_monitor(rects)
-    }
+    platform::pointer_monitor(app, rects)
 }
 
-#[cfg(windows)]
-async fn read_text_on_worker(capture: impl FnOnce() -> Result<Frame, UserError> + Send + 'static) -> Result<String, UserError> {
+/// One OCR at a time: each takes the whole picture and a good part of the CPU.
+static OCR: std::sync::LazyLock<std::sync::Arc<tokio::sync::Mutex<()>>> = std::sync::LazyLock::new(Default::default);
+
+/// Held by the OCR going on, for as long as its work runs (a worker thread
+/// that outlives the time limit keeps it until it is done).
+pub(crate) type OcrSlot = tokio::sync::OwnedMutexGuard<()>;
+
+/// The text in `frame`, read by the system's OCR within its time limit. Busy
+/// while another read is going on; `screen.noText` when nothing was found.
+async fn read_text_on_worker(frame: Frame, setup: platform::OcrSetup) -> Result<String, UserError> {
     let started = Instant::now();
-    let (result_tx, result_rx) = tokio::sync::oneshot::channel();
-    // The shared runtime pool can already be in an STA. WinRT OCR needs
-    // a known MTA, so capture and recognize on a fresh native thread.
-    std::thread::Builder::new().name("screen-ocr".into()).spawn(move || {
-        let result = (|| {
-            static OCR: std::sync::Mutex<()> = std::sync::Mutex::new(());
-            let _slot = OCR.try_lock().map_err(|_| UserError::busy())?;
-            let frame = capture()?;
-            read_frame_text(frame).map_err(|e| UserError::because("screen.ocrFailed", e))
-        })();
-        let _ = result_tx.send(result);
-    }).map_err(UserError::internal)?;
-    let text = tokio::time::timeout(Duration::from_secs(12), result_rx)
+    let slot = OCR.clone().try_lock_owned().map_err(|_| UserError::busy())?;
+    let text = tokio::time::timeout(platform::OCR_TIMEOUT, platform::recognize(frame, setup, slot))
         .await
-        .map_err(|e| UserError::because("screen.ocrFailed", e))?
-        .map_err(UserError::internal)?
-        .inspect_err(|error| {
-            if error.code != "app.busy" {
-                log::warn!("Screen OCR failed after {:?}: {}", started.elapsed(), error.code);
-            }
-        })?;
+        .unwrap_or_else(|e| Err(UserError::because("screen.ocrFailed", e)))
+        .inspect_err(|error| log::warn!("Screen OCR failed after {:?}: {}", started.elapsed(), error.code))?;
     log::debug!("Screen OCR read {} characters in {:?}", text.chars().count(), started.elapsed());
     if text.is_empty() {
         return Err(UserError::new("screen.noText"));
     }
     Ok(text)
-}
-
-/// macOS and Linux: the OS's (or tesseract's) OCR on a blocking thread, one at a time.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-async fn read_text_on_worker(capture: impl FnOnce() -> Result<Frame, UserError> + Send + 'static) -> Result<String, UserError> {
-    let started = Instant::now();
-    let work = tokio::task::spawn_blocking(move || {
-        static OCR: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _slot = OCR.try_lock().map_err(|_| UserError::busy())?;
-        let frame = capture()?;
-        platform::read_frame_text(frame)
-    });
-    let text = tokio::time::timeout(Duration::from_secs(30), work)
-        .await
-        .map_err(|e| UserError::because("screen.ocrFailed", e))?
-        .map_err(UserError::internal)?
-        .inspect_err(|error| {
-            if error.code != "app.busy" {
-                log::warn!("Screen OCR failed after {:?}: {}", started.elapsed(), error.code);
-            }
-        })?;
-    log::debug!("Screen OCR read {} characters in {:?}", text.chars().count(), started.elapsed());
-    if text.is_empty() {
-        return Err(UserError::new("screen.noText"));
-    }
-    Ok(text)
-}
-
-#[cfg(windows)]
-fn read_frame_text(frame: Frame) -> Result<String, Box<dyn std::error::Error>> {
-    use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
-    use windows::Media::Ocr::OcrEngine;
-    use windows::Storage::Streams::DataWriter;
-    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
-
-    struct Com;
-    impl Drop for Com {
-        fn drop(&mut self) {
-            unsafe { CoUninitialize() };
-        }
-    }
-    // This worker has no UI apartment. Each successful init is
-    // balanced on that same thread, including when a WinRT call fails.
-    unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok()?;
-    let _com = Com;
-    let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
-    // Full size: shrinking a wide screen made small text too small to read.
-    // Only a picture the engine can't take is shrunk, to its limit.
-    let max_edge = OcrEngine::MaxImageDimension()?;
-    let (image, _) = resize_frame(frame, max_edge)?;
-    let bytes: Vec<u8> = image.pixels().flat_map(|p| [p[2], p[1], p[0], 255]).collect();
-    let writer = DataWriter::new()?;
-    writer.WriteBytes(&bytes)?;
-    let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
-        &writer.DetachBuffer()?,
-        BitmapPixelFormat::Bgra8,
-        image.width() as i32,
-        image.height() as i32,
-    )?;
-    let lines = engine.RecognizeAsync(&bitmap)?.join()?.Lines()?;
-    let mut text = String::new();
-    for i in 0..lines.Size()? {
-        if !text.is_empty() {
-            text.push('\n');
-        }
-        text.push_str(&lines.GetAt(i)?.Text()?.to_string_lossy());
-    }
-    Ok(text.trim().chars().take(6_000).collect())
 }
 
 #[cfg(all(test, windows))]
@@ -419,7 +364,7 @@ async fn windows_ocr_reads_a_synthetic_image_from_an_sta_caller() {
     for pixel in bgra.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    let text = read_text_on_worker(move || Ok(Frame { width, height, bgra }))
+    let text = read_text_on_worker(Frame { width, height, bgra }, platform::OcrSetup)
         .await
         .expect("run OCR from an STA caller");
     println!("recognized text:\n{text}");
@@ -428,9 +373,11 @@ async fn windows_ocr_reads_a_synthetic_image_from_an_sta_caller() {
 
 #[cfg(windows)]
 mod platform {
-    use super::{failed, pick_monitor, Frame, Rect};
+    use super::{failed, pick_monitor, Frame, GrabStop, OcrSlot, Rect};
     use crate::user_error::UserError;
     use std::ffi::c_void;
+    use std::time::Duration;
+    use tauri::AppHandle;
     use windows::core::BOOL;
     use windows::Win32::Foundation::{LPARAM, POINT, RECT};
     use windows::Win32::Graphics::Gdi::{
@@ -510,7 +457,16 @@ mod platform {
     }
 
     /// Every monitor, and the one the pointer is on.
-    pub fn layout() -> Result<(Vec<Rect>, usize), UserError> {
+    pub fn layout(_app: &AppHandle) -> Result<(Vec<Rect>, usize), UserError> {
+        layout_here()
+    }
+
+    /// Any app may read the screen on Windows.
+    pub fn check_access() -> Result<(), UserError> {
+        Ok(())
+    }
+
+    pub(super) fn layout_here() -> Result<(Vec<Rect>, usize), UserError> {
         let _dpi = DpiAwareThread::new();
         let rects = monitors();
         if rects.is_empty() {
@@ -521,14 +477,14 @@ mod platform {
         Ok((rects, pointer))
     }
 
-    /// The pixels of each monitor, in order.
-    pub fn grab_rects(rects: &[Rect]) -> Result<Vec<Frame>, UserError> {
+    /// The pixels of each monitor, in order (quick: nothing to stop).
+    pub fn grab_rects(rects: &[Rect], _stop: &GrabStop) -> Result<Vec<Frame>, UserError> {
         let _dpi = DpiAwareThread::new();
         rects.iter().map(grab_monitor).collect()
     }
 
     /// The monitor the pointer is on now (for any thread: it makes itself DPI aware).
-    pub fn pointer_monitor(rects: &[Rect]) -> Option<usize> {
+    pub fn pointer_monitor(_app: &AppHandle, rects: &[Rect]) -> Option<usize> {
         let _dpi = DpiAwareThread::new();
         pointer_monitor_here(rects)
     }
@@ -611,6 +567,75 @@ mod platform {
             Ok(Frame { width: width as u32, height: height as u32, bgra })
         }
     }
+
+    /// Windows OCR is quick: a read that takes longer than this is stuck.
+    pub const OCR_TIMEOUT: Duration = Duration::from_secs(12);
+
+    /// Nothing to check before the pick: a missing OCR language is said by the read.
+    pub struct OcrSetup;
+
+    pub async fn prepare_ocr() -> Result<OcrSetup, UserError> {
+        Ok(OcrSetup)
+    }
+
+    /// The text in a frame, read by Windows OCR. The shared runtime pool can
+    /// already be in an STA; WinRT OCR needs a known MTA, so it runs on a
+    /// fresh native thread (which keeps `slot` until it is done).
+    pub async fn recognize(frame: Frame, _setup: OcrSetup, slot: OcrSlot) -> Result<String, UserError> {
+        let (result_tx, result_rx) = tokio::sync::oneshot::channel();
+        std::thread::Builder::new()
+            .name("screen-ocr".into())
+            .spawn(move || {
+                let result = read_frame_text(frame);
+                drop(slot);
+                let _ = result_tx.send(result);
+            })
+            .map_err(UserError::internal)?;
+        result_rx.await.map_err(UserError::internal)?
+    }
+
+    fn read_frame_text(frame: Frame) -> Result<String, UserError> {
+        use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
+        use windows::Media::Ocr::OcrEngine;
+        use windows::Storage::Streams::DataWriter;
+        use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+
+        struct Com;
+        impl Drop for Com {
+            fn drop(&mut self) {
+                unsafe { CoUninitialize() };
+            }
+        }
+        let ocr = |e: windows::core::Error| UserError::because("screen.ocrFailed", e);
+        // This worker has no UI apartment. Each successful init is
+        // balanced on that same thread, including when a WinRT call fails.
+        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok().map_err(ocr)?;
+        let _com = Com;
+        let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(ocr)?;
+        // Full size: shrinking a wide screen made small text too small to read.
+        // Only a picture the engine can't take is shrunk, to its limit.
+        let max_edge = OcrEngine::MaxImageDimension().map_err(ocr)?;
+        let (image, _) = super::resize_frame(frame, max_edge)?;
+        let bytes: Vec<u8> = image.pixels().flat_map(|p| [p[2], p[1], p[0], 255]).collect();
+        let writer = DataWriter::new().map_err(ocr)?;
+        writer.WriteBytes(&bytes).map_err(ocr)?;
+        let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
+            &writer.DetachBuffer().map_err(ocr)?,
+            BitmapPixelFormat::Bgra8,
+            image.width() as i32,
+            image.height() as i32,
+        )
+        .map_err(ocr)?;
+        let lines = engine.RecognizeAsync(&bitmap).and_then(|op| op.join()).and_then(|r| r.Lines()).map_err(ocr)?;
+        let mut text = String::new();
+        for i in 0..lines.Size().map_err(ocr)? {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(&lines.GetAt(i).and_then(|l| l.Text()).map_err(ocr)?.to_string_lossy());
+        }
+        Ok(text.trim().chars().take(6_000).collect())
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -621,23 +646,6 @@ mod platform;
 #[path = "screen_capture_macos.rs"]
 mod platform;
 
-#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-mod platform {
-    use super::{Frame, Rect};
-    use crate::user_error::UserError;
-
-    pub fn layout() -> Result<(Vec<Rect>, usize), UserError> {
-        Err(UserError::new("screen.windowsOnly"))
-    }
-
-    pub fn grab_rects(_rects: &[Rect]) -> Result<Vec<Frame>, UserError> {
-        Err(UserError::new("screen.windowsOnly"))
-    }
-
-    pub fn pointer_monitor(_rects: &[Rect]) -> Option<usize> {
-        None
-    }
-}
 
 #[cfg(test)]
 mod tests {
@@ -711,6 +719,8 @@ mod tests {
         assert!(bgra_to_rgb(&[0, 0, 0, 0, 0, 0, 0, 255]).1);
         assert!(!bgra_to_rgb(&[0, 0, 0, 0, 0, 1, 0, 0]).1);
         assert_eq!(bgra_to_rgb(&[]), (vec![], true));
+        assert!(is_black(&[0, 0, 0, 255, 0, 0, 0, 0]));
+        assert!(!is_black(&[0, 0, 0, 0, 0, 0, 1, 0]));
     }
 
     fn frame(width: u32, height: u32, fill: [u8; 4]) -> Frame {
@@ -742,6 +752,20 @@ mod tests {
         let short = Frame { width: 10, height: 10, bgra: vec![1; 12] };
         assert!(encode_png(short, MAX_EDGE).is_err());
         assert!(encode_png(Frame { width: 0, height: 0, bgra: vec![] }, MAX_EDGE).is_err());
+    }
+
+    #[tokio::test]
+    async fn a_grab_stop_wakes_a_waiter_and_a_late_one_at_once() {
+        let stop = std::sync::Arc::new(GrabStop::default());
+        let waiter = tokio::spawn({
+            let stop = stop.clone();
+            async move { stop.stopped().await }
+        });
+        tokio::task::yield_now().await;
+        stop.stop();
+        tokio::time::timeout(Duration::from_secs(5), waiter).await.expect("woken").unwrap();
+        // Asked after the stop: no wait at all.
+        tokio::time::timeout(Duration::from_secs(5), stop.stopped()).await.expect("already stopped");
     }
 
     #[test]
