@@ -10,6 +10,7 @@ import Guide from '../../layouts/Guide.astro';
 //   https://docs.granola.ai/help-center/taking-notes/transcription  on a desktop (macOS and Windows) audio is captured from the device with
 //                                    no bot; "Audio passes directly from your microphone and system audio to our transcription provider in real
 //                                    time"; Granola doesn't record or save audio or video; phones can't capture virtual meeting apps.
+//   https://docs.granola.ai/help-center/getting-more-from-your-notes/chatting-with-your-meetings  "Ask questions before, during, or after a meeting, or rewrite the note afterward."
 //   "Not stated" below means it was not on these pages.
 // Facts about NexQ:
 //   MIT, free, no account, no usage caps, no telemetry; 13 speech engines, 11 AI providers; answers from your files: README.md "Why NexQ", "Privacy"
@@ -23,7 +24,7 @@ import Guide from '../../layouts/Guide.astro';
 
 <Guide
   slug="open-source-granola-alternative"
-  lede="Granola is a closed notepad for meetings that works without a bot and runs on Mac and Windows. NexQ is the open-source choice: free, MIT licensed, on Windows, Mac (beta) and Linux (beta), with the speech and AI models of your choice, and answers during the call."
+  lede="Granola is a closed-source meeting notepad that works without a bot, on Mac, Windows and phones. NexQ is an open-source choice: free, MIT licensed, on Windows, Mac (beta) and Linux (beta), with the speech and AI models of your choice, and answers during the call."
 >
   <h2>What Granola does well</h2>
   <p>
@@ -51,7 +52,7 @@ import Guide from '../../layouts/Guide.astro';
         <tr><th scope="row">Phone</th><td>iPhone and Android apps</td><td>None</td></tr>
         <tr><th scope="row">Speech on your device</th><td>No: audio goes to its transcription provider in real time, then is deleted</td><td>Yes, if you choose it: Parakeet runs on your PC, and a fresh install starts with it</td></tr>
         <tr><th scope="row">Your own AI model</th><td>Model selection on paid plans</td><td>Yes: Ollama, LM Studio, cloud providers with your key, or a Claude or ChatGPT plan (beta)</td></tr>
-        <tr><th scope="row">Answers during the call</th><td>Not stated</td><td>Yes, from your own notes and files</td></tr>
+        <tr><th scope="row">Answers during the call</th><td>Yes, you can ask Granola Chat questions during a meeting</td><td>Yes, from your own notes and files</td></tr>
         <tr><th scope="row">Ask across your meetings</th><td>Yes, AI chat across meetings</td><td>Yes, in a workspace, with sources</td></tr>
       </tbody>
     </table>
@@ -97,7 +98,7 @@ import Guide from '../../layouts/Guide.astro';
 
   <h2>Otter, Meetily and anarlog</h2>
   <p>
-    For Otter and the other open-source tools in one table, see
+    If you like how Granola works and want it open, <a class="link" href="https://github.com/fastrepl/anarlog">anarlog</a> is the closer fit. For Otter and the other open-source tools in one table, see
     <a class="link" href="../open-source-otter-granola-alternative/">open-source alternatives to Otter and Granola</a>. For
     Meetily alone, see <a class="link" href="../meetily-vs-nexq/">Meetily and NexQ</a>. For a no-bot comparison across
     tools, see <a class="link" href="../meeting-notes-without-a-bot/">meeting notes without a bot</a>.

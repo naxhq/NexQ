@@ -31,8 +31,8 @@ import Guide from '../../layouts/Guide.astro';
   <h2>The short answer</h2>
   <p>
     If you searched for an open-source Cluely alternative, NexQ is MIT licensed, free, runs on Windows, Mac (beta) and
-    Linux (beta), and lets you pick your own speech engine and AI model. It also does something Cluely’s pages put at the
-    centre and NexQ deliberately does not: it makes no promise that nobody can see it. Read
+    Linux (beta), and lets you pick your own speech engine and AI model. It differs on the thing Cluely’s pages put at the
+    centre: NexQ makes no promise that nobody can see it. Read
     <a class="link" href="#responsibly">Use it responsibly</a> before you decide.
   </p>
 
@@ -45,7 +45,7 @@ import Guide from '../../layouts/Guide.astro';
   </p>
   <ul>
     <li><strong>Starter:</strong> free, with limited AI responses and limited notetaking, and up to 3 uploaded files.</li>
-    <li><strong>Pro:</strong> $24.99 a month billed yearly, with unlimited responses and notetaking.</li>
+    <li><strong>Pro:</strong> $24.99 a month billed yearly.</li>
     <li><strong>Pro + Undetectability:</strong> $79.99 a month billed yearly.</li>
     <li><strong>Computers:</strong> its download page says macOS 10.15 or later and Windows 11. Linux is not mentioned.</li>
   </ul>
@@ -65,9 +65,9 @@ import Guide from '../../layouts/Guide.astro';
         <tr><th scope="row">Computers</th><td>macOS 10.15 or later, Windows 11</td><td>Windows 10 and 11, Mac (Apple Silicon, beta), Linux (x86_64, beta)</td></tr>
         <tr><th scope="row">Your own AI model</th><td>Not stated</td><td>Yes: Ollama, LM Studio, cloud providers with your key, or a Claude or ChatGPT plan (beta)</td></tr>
         <tr><th scope="row">Where it is processed</th><td>Not stated</td><td>On your PC if you choose local engines, otherwise with the provider you pick</td></tr>
-        <tr><th scope="row">Live transcript</th><td>Yes</td><td>Yes, your voice and the other side as two streams, a different engine for each</td></tr>
+        <tr><th scope="row">Live transcript</th><td>Yes</td><td>Yes, your voice and the other side as two streams, each with its own engine</td></tr>
         <tr><th scope="row">Answers during the call</th><td>Yes, on a key press</td><td>Yes, on a key press or automatically, from your own notes and files</td></tr>
-        <tr><th scope="row">Hiding from screen share</th><td>Sold as a feature, in the top plan</td><td>Off by default, with limits (below). Not a promise.</td></tr>
+        <tr><th scope="row">Claims to be undetectable</th><td>Yes, in its headline and its Pro + Undetectability plan</td><td>No. Hide from screen share is for presenter notes, and it’s off by default</td></tr>
       </tbody>
     </table>
   </div>
@@ -96,18 +96,10 @@ import Guide from '../../layouts/Guide.astro';
 
   <h2>What NexQ does not do</h2>
   <ul>
+    <li><strong>It does not claim to be undetectable.</strong> Hide from screen share, off by default, keeps presenter notes out of what you share. On macOS some recorders can still capture it. Don’t use it to hide AI help where that isn’t allowed.</li>
+    <li><strong>Hiding has limits.</strong> It depends on your system and the app capturing the screen; <a class="link" href="../private-notes-while-presenting/">private notes while presenting</a> has the details.</li>
     <li>
-      <strong>It does not claim to be undetectable.</strong> Hide from screen share is off by default. It leaves the
-      overlay out of screen shares and recordings, and off the taskbar or Dock. It does not make NexQ undetectable.
-    </li>
-    <li>
-      <strong>Hiding has platform limits.</strong> It works on Windows 10 version 2004 and later, on macOS, and on Linux
-      with KDE Plasma 6.6 or later (Wayland). On macOS 14 and later, some recorders that use ScreenCaptureKit can still
-      capture NexQ, so run a test share first. On other Linux desktops the desktop decides, and the
-      <a class="link" href="/docs/troubleshooting/">troubleshooting guide</a> says what to do.
-    </li>
-    <li>
-      <strong>The builds aren’t signed.</strong> The Windows installer isn’t code signed, the Mac beta isn’t notarized, and
+      <strong>The installers aren’t code signed.</strong> The Windows installer isn’t code signed, the Mac beta isn’t notarized, and
       Linux is a beta.
     </li>
     <li>
@@ -118,11 +110,9 @@ import Guide from '../../layouts/Guide.astro';
   <h2>What it is for</h2>
   <p>
     <strong>Meetings and sales calls.</strong> Answers from your notes, a transcript of both sides, and a summary after.
-    <strong>Presentations.</strong> Your notes in a panel that follows your voice, kept out of what you share; see
+    <strong>Presentations.</strong> Your notes in a panel that can follow your voice, which you can keep out of what you share; see
     <a class="link" href="../private-notes-while-presenting/">private notes while presenting</a>.
-    <strong>Interview practice.</strong> NexQ has an Interview scenario. Run a mock interview with a friend or a recording
-    first, to check your audio, your speech engine and the window, and to see what the answers look like with your own
-    files behind them.
+    <strong>Interview practice.</strong> NexQ has an Interview scenario. Use it in mock interviews with a friend or a recording, to rehearse answers from your own resume and notes, and read the transcript back afterwards. In a real interview, use it only where AI help is allowed, and tell the interviewer you are transcribing.
   </p>
 
   <h2 id="responsibly">Use it responsibly</h2>

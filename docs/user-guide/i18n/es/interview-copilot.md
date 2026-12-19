@@ -1,5 +1,5 @@
 ---
-sourceHash: ebe559f0bc80
+sourceHash: d3b1e3973a63
 sidebarLabel: Copiloto de entrevistas
 description: Usa NexQ como copiloto en entrevistas de trabajo: transcripción en vivo, sugerencias de IA, tu currículum como contexto y superposición oculta al compartir.
 ---
@@ -60,9 +60,9 @@ Consulta [Usar Context Intelligence (RAG)](rag-context.md) para más detalles so
 
 Cuando empieza la reunión, aparece la ventana de superposición (500x700, siempre visible, transparente). Colócala con cuidado:
 
-- Ponla **cerca de tu cámara web** pero un poco hacia un lado, para que mirarla parezca natural
+- Ponla **cerca de tu cámara web** pero un poco hacia un lado
 - Ajusta su tamaño para leerla cómodamente: debes poder leer las sugerencias sin entornar los ojos
-- La superposición es transparente: **solo tú la ves**. No aparecerá al compartir pantalla
+- La superposición aparece al compartir pantalla como cualquier otra ventana hasta que actives **Ocultar al compartir pantalla**, y ocultarla no hace que NexQ sea indetectable. Algunas entrevistas prohíben la ayuda de IA: comprueba que la tuya la permite
 - Activa **Ocultar al compartir pantalla** (`Ctrl+Shift+H`, `⌘⇧H` en macOS) antes de la llamada. Además de mantener a NexQ fuera de lo que compartes, el cursor de la superposición sigue siendo una flecha normal, y NexQ desaparece de la barra de tareas (Windows) o del Dock y de Cmd+Tab (macOS). En macOS 14 y posterior, haz antes una prueba de pantalla compartida: algunos grabadores todavía pueden capturar NexQ. Desactívalo después desde el encabezado del panel
 - Usa `Ctrl+B` para alternar entre la ventana del lanzador y la de la superposición
 
@@ -101,7 +101,7 @@ Puede que una pregunta no aparezca como tarjeta, o que ocupe varias líneas, o q
 - **Lo que ve la IA**: las líneas que elegiste, citadas como lo que se dijo (no como instrucciones), junto con el contexto habitual de la reunión, el ámbito de tu transcripción y tus botones Conocimiento y Herramientas. La respuesta lleva un chip **Sobre 3 líneas seleccionadas**; haz clic en él para volver a esas líneas.
 - **Límites**: hasta 40 líneas y unos 8000 caracteres por pregunta. NexQ te avisa cuando los alcanzas. El habla nueva nunca se une a una línea elegida, y las líneas que elegiste siguen elegidas mientras la conversación avanza. Una línea que todavía se está transcribiendo no se puede elegir aún.
 
-**Importante**: no te quedes mirando fijamente la superposición. Échale un vistazo con naturalidad, como lo harías con unas notas. Mantén el contacto visual con tu cámara.
+**Importante**: usa NexQ en una entrevista solo donde se permita la ayuda de IA, y avisa al entrevistador de que estás transcribiendo.
 
 ## Después de la entrevista {#after-the-interview}
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: ebe559f0bc80
+sourceHash: d3b1e3973a63
 sidebarLabel: Interview-Copilot
 description: NexQ im Vorstellungsgespräch nutzen: beide Seiten transkribieren, Live-Antworten der KI erhalten, Lebenslauf einbinden, Overlay verbergen.
 ---
@@ -60,9 +60,9 @@ Mehr zum Laden von Dokumenten finden Sie unter [Context Intelligence (RAG) nutze
 
 Wenn das Meeting startet, erscheint das Overlay-Fenster (500x700, immer im Vordergrund, transparent). Positionieren Sie es sorgfältig:
 
-- Platzieren Sie es **in der Nähe Ihrer Webcam**, aber etwas seitlich, damit ein Blick darauf natürlich wirkt
+- Platzieren Sie es **in der Nähe Ihrer Webcam**, aber etwas seitlich
 - Ändern Sie die Größe auf eine bequeme Lesegröße: Sie sollten Vorschläge lesen können, ohne die Augen zusammenzukneifen
-- Das Overlay ist transparent: **Nur Sie können es sehen**. Es erscheint nicht in Bildschirmfreigaben
+- Das Overlay erscheint in Bildschirmfreigaben wie jedes andere Fenster, bis Sie **Bei Bildschirmfreigabe ausblenden** einschalten, und das Ausblenden macht NexQ nicht unentdeckbar. Manche Vorstellungsgespräche verbieten KI-Hilfe: Prüfen Sie, ob Ihres sie erlaubt
 - Schalten Sie vor dem Gespräch **Bei Bildschirmfreigabe ausblenden** ein (`Ctrl+Shift+H`, `⌘⇧H` unter macOS). Das hält NexQ nicht nur aus der Freigabe heraus: Der Cursor im Overlay bleibt ein einfacher Pfeil, und NexQ verschwindet aus der Taskleiste (Windows) beziehungsweise aus dem Dock und von Cmd+Tab (macOS). Machen Sie unter macOS 14 und neuer zuerst eine Testfreigabe: Manche Aufnahmeprogramme können NexQ weiterhin erfassen. Schalten Sie es danach in der Kopfzeile des Dashboards wieder aus
 - Mit `Ctrl+B` wechseln Sie zwischen Launcher- und Overlay-Fenster
 
@@ -101,7 +101,7 @@ Eine Frage erscheint vielleicht nicht als Karte, sie kann sich über mehrere Zei
 - **Was die KI sieht**: die gewählten Zeilen, zitiert als das, was gesagt wurde (nicht als Anweisungen), zusammen mit dem üblichen Meeting-Kontext, Ihrem Transkriptumfang und Ihren Schaltflächen Wissen und Werkzeuge. Die Antwort trägt einen Chip **Zu 3 ausgewählte Zeilen**; klicken Sie darauf, um zu diesen Zeilen zurückzuscrollen.
 - **Grenzen**: bis zu 40 Zeilen und etwa 8.000 Zeichen pro Frage. NexQ sagt es Ihnen, wenn Sie sie erreichen. Neue Sprache wird nie an eine gewählte Zeile angehängt, und gewählte Zeilen bleiben gewählt, während das Gespräch weiterläuft. Eine Zeile, die noch transkribiert wird, kann noch nicht gewählt werden.
 
-**Wichtig**: Starren Sie nicht auf das Overlay. Werfen Sie einen natürlichen Blick darauf, so wie auf Notizen. Halten Sie Blickkontakt mit Ihrer Kamera.
+**Wichtig**: Nutzen Sie NexQ in einem Vorstellungsgespräch nur dort, wo KI-Hilfe erlaubt ist, und sagen Sie Ihrem Gegenüber, dass Sie transkribieren.
 
 ## Nach dem Vorstellungsgespräch {#after-the-interview}
 
