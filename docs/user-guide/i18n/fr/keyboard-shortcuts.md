@@ -1,5 +1,5 @@
 ---
-sourceHash: b90100ea7272
+sourceHash: 0c5ad3c106be
 sidebarLabel: Raccourcis clavier
 description: Les raccourcis clavier de NexQ : globaux, de réunion, touches de l’overlay, espaces de travail, panneaux et zone de notification, et comment les modifier.
 ---
@@ -33,7 +33,7 @@ Ces raccourcis sont enregistrés au niveau du système et fonctionnent quelle qu
 | `Ctrl+M` | Démarrer / terminer la réunion | Démarre une nouvelle réunion si aucune n’est active ; termine la réunion en cours si une est en cours |
 | `Ctrl+B` | Basculer entre l’overlay et le tableau de bord | Bascule entre le launcher (tableau de bord) et la fenêtre de l’overlay (réunion). Sans réunion en cours, il ramène le tableau de bord. Dans un éditeur de texte de NexQ, comme l’éditeur de points à aborder, il met la sélection en gras à la place |
 | `Ctrl+,` | Ouvrir / fermer les paramètres | Affiche ou masque le panneau de paramètres |
-| `Ctrl+Shift+H` | Masquer lors du partage d’écran | Active ou désactive le mode furtif |
+| `Ctrl+Shift+H` | Masquer lors du partage d’écran | Active ou désactive Masquer lors du partage d’écran |
 | `Ctrl+Shift+Space` | Aider depuis n’importe quelle application | Pendant une réunion, génère Aider (IA) sans passer à NexQ. Arrête une réponse automatique en cours |
 | `Ctrl+Shift+S` | Capturer l’écran dans Demander | Pendant une réunion avec Claude (abonnement) ou OpenCode, fige vos écrans pour que vous puissiez faire glisser une zone (`Enter` prend tout l’écran où se trouve votre souris, `Esc` ou un clic droit annule), puis joint une image de cette zone à la zone Demander, l’ouvre et y place le curseur ; appuyez sur Enter pour envoyer. Windows uniquement pour l’instant. Les fenêtres de NexQ elles-mêmes sont exclues de l’image. Non utilisé avec les autres fournisseurs, ni avec un modèle OpenCode qui ne peut pas voir les images, de sorte que la touche reste libre pour vos autres applications (utilisez plutôt **Lire le texte à l’écran** dans ce cas) |
 

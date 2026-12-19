@@ -1,0 +1,114 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Sources, checked against the repo on 19 Dec 2026. This page is a hub: the per-system steps live in the four guides it links to.
+//   Two streams (mic and system output), WASAPI / Core Audio taps (macOS 14.2 and later) / PipeWire, works with Zoom, Teams, Meet, Discord
+//     or anything that plays sound: docs/user-guide/audio-setup.md "How Dual-Party Audio Works"; README.md "Your first meeting" step 4
+//   Pick the output your call app uses, headphones are best, echo cancellation: docs/user-guide/audio-setup.md "System Audio Capture", "Echo or Feedback"
+//   One app on Windows 11 (build 20348 or later), "Call app, found automatically" follows Zoom, Teams or the browser a Meet runs in,
+//     a browser is captured as a whole, not available on macOS: docs/user-guide/audio-setup.md "One app"
+//   Meeting detection (Windows only; Zoom, Teams, Meet in a browser tab, Webex and others; Ask by default; "Please always let the other
+//     participants know"): docs/user-guide/meeting-detection.md; Linux and macOS start by hand: same file, line 5
+//   Meeting names: Teams from the window title, Meet from the tab title, Zoom is usually just "Zoom Meeting": meeting-detection.md "The meeting name"
+//   Windows Speech can't transcribe the other side: docs/user-guide/troubleshooting.md; local Parakeet 466 MB: docs/user-guide/getting-started.md
+//   Mac permissions, unsigned builds, Linux beta limits: README.md "Quick start"
+---
+
+<Guide
+  slug="transcribe-teams-zoom-meet-without-a-bot"
+  lede="To transcribe a Teams, Zoom or Google Meet call without a bot, capture the sound on your own computer. NexQ listens to your microphone and the sound of the call as two streams, works with any of the three, and can transcribe on your PC. This page is the overview, with a note for each app."
+>
+  <h2>How it works, in one paragraph</h2>
+  <p>
+    Your voice comes in through the microphone. Everyone else comes out of your speakers or headphones. NexQ listens to
+    both, as “You” and “Them”, with no virtual audio cable and no participant added to the call. It follows the sound, not
+    the app, so it works with Zoom, Teams, Meet, Discord or anything else that plays sound. More in
+    <a class="link" href="../transcribe-both-sides-of-a-call/">how to transcribe both sides of a call</a>.
+  </p>
+
+  <h2>Pick your computer</h2>
+  <ul>
+    <li><a class="link" href="../local-call-transcription-windows/">Windows</a>: WASAPI, local engines, meeting detection and listening to one app.</li>
+    <li><a class="link" href="../transcribe-calls-on-a-mac/">Mac</a>: Apple Silicon, macOS 14.2 or later, a beta.</li>
+    <li><a class="link" href="../meeting-transcription-linux/">Linux</a>: x86_64, PipeWire, a beta.</li>
+  </ul>
+
+  <h2>The same steps for every app</h2>
+  <ol>
+    <li>
+      <strong>Set up speech once.</strong> A fresh install starts on Parakeet, on your PC, for both sides, so nothing goes
+      online until you pick an online engine. The first-run setup offers to download the model (466 MB).
+    </li>
+    <li>
+      <strong>Pick the output your call app uses.</strong> In Settings, Audio & Devices, “Them” should be the speakers or
+      headphones that Teams, Zoom or your browser plays to. Play something in the call and check that the “Them” meter
+      moves.
+    </li>
+    <li><strong>Use headphones.</strong> Speakers feed the other side back into your microphone. Echo cancellation helps, headphones fix it.</li>
+    <li>
+      <strong>Start the meeting.</strong> Press <kbd>Ctrl</kbd>+<kbd>M</kbd> or use <strong>Start meeting</strong> in the
+      launcher, before the call starts if you can.
+    </li>
+    <li><strong>Tell people</strong> (see below).</li>
+  </ol>
+
+  <h2>Microsoft Teams</h2>
+  <ul>
+    <li>On Windows, NexQ recognises the Teams desktop app by the microphone it holds and offers to start a meeting. The meeting takes its name from the Teams window title.</li>
+    <li>In Teams in a browser, it recognises a tab titled “… | Microsoft Teams”.</li>
+    <li>Teams plays call sound to the output you set in its own device settings. Choose that same output for “Them”.</li>
+  </ul>
+
+  <h2>Zoom</h2>
+  <ul>
+    <li>On Windows, NexQ recognises the Zoom app, and a browser tab titled “Zoom Meeting” or “Zoom Webinar”.</li>
+    <li>Zoom’s meeting window is usually titled just “Zoom Meeting”, so the meeting name is often blank. Click the name in the prompt to type your own.</li>
+    <li>Your Zoom speaker setting decides which output carries the call. Match it in NexQ.</li>
+  </ul>
+
+  <h2>Google Meet</h2>
+  <ul>
+    <li>Meet runs in a browser tab. On Windows, NexQ recognises a tab titled “Meet - …” or “Google Meet”, and takes the name from the tab title when Meet shows the event name.</li>
+    <li>If you listen to one app only, a browser is captured as a whole: every tab and window, not just the call. Close other tabs that play sound.</li>
+    <li>The list of apps includes every browser that is running, so a Meet in Chrome is one click away.</li>
+  </ul>
+
+  <h2>One app only, on Windows 11</h2>
+  <p>
+    On Windows 11 (build 20348 or later), “Listen to” can be set to one app, so music and notification sounds stay out of
+    the transcript. The first choice, “Call app, found automatically”, follows the call NexQ sees, such as Zoom, Teams or the
+    browser a Meet runs in, and uses all sound while there is no call. It isn’t available on Mac or Linux yet, and on an
+    older Windows it is dimmed.
+  </p>
+
+  <h2>What differs by system</h2>
+  <ul>
+    <li><strong>Meeting detection</strong> works on Windows only. On Mac and Linux you start the meeting yourself.</li>
+    <li><strong>Mac:</strong> allow microphone and system-audio recording access when asked. The beta isn’t notarized.</li>
+    <li><strong>Linux:</strong> PipeWire is needed for the other side, and the Linux guide lists what is still missing.</li>
+    <li><strong>Windows Speech</strong> can’t transcribe the other side. Use Parakeet, Deepgram or Groq for it.</li>
+  </ul>
+
+  <h2>When it doesn’t work</h2>
+  <p>
+    No words from “Them”: check that the output matches the one your call app uses, then look at the meters. Your own words
+    under “Them”, or the other side under “You”: use headphones. The
+    <a class="link" href="/docs/audio-setup/">audio setup guide</a> and the
+    <a class="link" href="/docs/troubleshooting/">troubleshooting guide</a> cover both.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or
+    AI help at all. If yours doesn’t, don’t use NexQ there. Recording is off until you turn it on.
+  </p>
+
+  <h2>Not sure you want to switch?</h2>
+  <p>
+    See how it compares with tools that send a bot, in
+    <a class="link" href="../meeting-notes-without-a-bot/">meeting notes without a bot</a>, and with
+    <a class="link" href="../open-source-granola-alternative/">Granola</a> and
+    <a class="link" href="../meetily-vs-nexq/">Meetily</a>.
+  </p>
+</Guide>

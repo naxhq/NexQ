@@ -133,6 +133,34 @@ export const GUIDES: Guide[] = [
     description:
       'Get a transcript and notes without a bot joining the call: how capture on your own computer works, local or cloud choices, honest limits. Checked December 2026.',
   },
+  {
+    slug: 'open-source-cluely-alternative',
+    label: 'Open-source Cluely alternative',
+    title: 'An Open-Source Cluely Alternative: Free, and Honest About Limits',
+    description:
+      'NexQ is a free, MIT-licensed assistant for meetings, sales calls and interview practice. How it differs from Cluely, and why it never claims to be undetectable.',
+  },
+  {
+    slug: 'private-notes-while-presenting',
+    label: 'Private notes while presenting',
+    title: 'Private Presenter Notes That Stay Out of Your Screen Share',
+    description:
+      'Read your notes in the meeting window while you present, let them follow your voice, and hide them from the share. Setup, a test share, and platform limits.',
+  },
+  {
+    slug: 'open-source-granola-alternative',
+    label: 'Open-source Granola alternative',
+    title: 'An Open-Source Granola Alternative for Windows, Mac and Linux',
+    description:
+      'NexQ and Granola compared: price, where the audio goes, your own AI model, Linux, and when Granola is the better pick. Checked December 2026.',
+  },
+  {
+    slug: 'transcribe-teams-zoom-meet-without-a-bot',
+    label: 'Transcribe Teams, Zoom or Meet without a bot',
+    title: 'Transcribe a Teams, Zoom or Meet Call Without a Bot',
+    description:
+      'Transcribe Teams, Zoom or Google Meet calls without a bot, on Windows, Mac or Linux: the same steps for each app, notes for each, and what differs by system.',
+  },
 ];
 
 export const guideBySlug = (slug: string): Guide => {

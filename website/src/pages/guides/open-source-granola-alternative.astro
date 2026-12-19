@@ -1,0 +1,119 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Facts about Granola, read on its own pages on 19 Dec 2026. Check them again before changing the date in the text.
+//   https://www.granola.ai/pricing   Basic $0 per user a month (30 days of history, AI chat "Auto only"); Business $14 ("Auto + model selection",
+//                                    unlimited history); Enterprise "from $35"; "Bot-free, device-audio capture" and "Audio deleted after
+//                                    transcription" on all three plans; "Desktop, iOS, Android & Apple Watch apps" and "Works with any meeting app";
+//                                    Notion, Zapier, HubSpot, API access and more on paid plans.
+//   https://www.granola.ai/download  "Download Granola for Mac, Windows, iPhone and Android"; Linux not mentioned; no minimum versions stated.
+//   https://docs.granola.ai/help-center/taking-notes/transcription  on a desktop (macOS and Windows) audio is captured from the device with
+//                                    no bot; "Audio passes directly from your microphone and system audio to our transcription provider in real
+//                                    time"; Granola doesn't record or save audio or video; phones can't capture virtual meeting apps.
+//   https://docs.granola.ai/help-center/getting-more-from-your-notes/chatting-with-your-meetings  "Ask questions before, during, or after a meeting, or rewrite the note afterward."
+//   "Not stated" below means it was not on these pages.
+// Facts about NexQ:
+//   MIT, free, no account, no usage caps, no telemetry; 13 speech engines, 11 AI providers; answers from your files: README.md "Why NexQ", "Privacy"
+//   Local Parakeet on a fresh install, 466 MB: docs/user-guide/getting-started.md "The first-run setup"
+//   Windows, Mac (Apple Silicon, beta), Linux (x86_64, beta, glibc 2.39): README.md "Quick start"; Linux gaps: guide meeting-transcription-linux
+//   Unsigned Windows installer, Mac beta not notarized; no phone app, no team sharing, Intel Macs unsupported: README.md; guide
+//     open-source-otter-granola-alternative ("Don't pick NexQ if")
+//   Summary after the meeting, workspace chat across meetings with sources: README.md "Privacy", docs/user-guide/workspace-chat.md
+//   Meeting detection Windows only: docs/user-guide/meeting-detection.md line 5
+---
+
+<Guide
+  slug="open-source-granola-alternative"
+  lede="Granola is a closed-source meeting notepad that works without a bot, on Mac, Windows and phones. NexQ is an open-source choice: free, MIT licensed, on Windows, Mac (beta) and Linux (beta), with the speech and AI models of your choice, and answers during the call."
+>
+  <h2>What Granola does well</h2>
+  <p>
+    From Granola’s own pages, read on 19 December 2026: it captures sound from your computer, with no bot joining, on every
+    plan, and it works with any meeting app. It has apps for Mac, Windows, iPhone and Android, and its paid plans connect
+    to tools such as Notion, Zapier and HubSpot. Its free Basic plan keeps 30 days of meeting history. If you take notes
+    after meetings and want a polished app that also runs on your phone, Granola is a sound choice.
+  </p>
+
+  <h2>Granola and NexQ side by side</h2>
+  <div class="guide-table" role="region" aria-label="Granola and NexQ compared" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Question</span></th>
+          <th scope="col">Granola</th><th scope="col">NexQ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Source code</th><td>Closed</td><td>Open, MIT license</td></tr>
+        <tr><th scope="row">Price</th><td>Basic $0 (30 days of history), Business $14, Enterprise from $35, per user a month</td><td>Free, no account, no usage caps</td></tr>
+        <tr><th scope="row">Bot joins the call</th><td>No, it captures device audio</td><td>No</td></tr>
+        <tr><th scope="row">Windows and Mac</th><td>Yes</td><td>Windows 10 and 11, Mac (Apple Silicon, beta)</td></tr>
+        <tr><th scope="row">Linux</th><td>Not offered on its download page</td><td>Yes, x86_64 beta (glibc 2.39 or newer)</td></tr>
+        <tr><th scope="row">Phone</th><td>iPhone and Android apps</td><td>None</td></tr>
+        <tr><th scope="row">Speech on your device</th><td>No: audio goes to its transcription provider in real time, then is deleted</td><td>Yes, if you choose it: Parakeet runs on your PC, and a fresh install starts with it</td></tr>
+        <tr><th scope="row">Your own AI model</th><td>Model selection on paid plans</td><td>Yes: Ollama, LM Studio, cloud providers with your key, or a Claude or ChatGPT plan (beta)</td></tr>
+        <tr><th scope="row">Answers during the call</th><td>Yes, you can ask Granola Chat questions during a meeting</td><td>Yes, from your own notes and files</td></tr>
+        <tr><th scope="row">Ask across your meetings</th><td>Yes, AI chat across meetings</td><td>Yes, in a workspace, with sources</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Checked on 19 December 2026 on granola.ai/pricing, granola.ai/download and docs.granola.ai. “Not stated” means it wasn’t
+    on the pages we read, not that it is missing. These change, so check again before you decide.
+  </p>
+
+  <h2>Pick Granola if</h2>
+  <ul>
+    <li>You want notes on your phone as well as your computer.</li>
+    <li>You would rather not run a beta on Mac, or an installer that isn’t code signed, as NexQ’s are.</li>
+    <li>You depend on its connections to tools such as Notion or HubSpot, or you share notes with a team.</li>
+    <li>You don’t mind that your audio goes to a transcription provider while the call runs.</li>
+  </ul>
+
+  <h2>Pick NexQ if</h2>
+  <ul>
+    <li><strong>You use Linux.</strong> Granola’s download page lists no Linux build. NexQ has one, as a beta.</li>
+    <li>
+      <strong>You want speech on your PC.</strong> A fresh install transcribes both sides with Parakeet, so nothing goes
+      online until you choose an online engine. The download is 466 MB.
+    </li>
+    <li><strong>You want to choose the model</strong>, including a local one, and not depend on one company’s choice of models.</li>
+    <li>
+      <strong>You want help during the call.</strong> NexQ catches a question and writes an answer from your own files when
+      you press a key.
+    </li>
+    <li><strong>You want it open and free</strong>, with the source on GitHub and no paid tier.</li>
+  </ul>
+
+  <h2>What you give up with NexQ</h2>
+  <ul>
+    <li>No phone app, no team sharing and no Intel Mac support.</li>
+    <li>
+      The Windows installer isn’t code signed and the Mac beta isn’t notarized. Linux is a beta, and the
+      <a class="link" href="../meeting-transcription-linux/">Linux guide</a> lists what is missing there.
+    </li>
+    <li>Meeting detection works on Windows only. On Mac and Linux you start the meeting yourself.</li>
+    <li>Local engines use your CPU during the call, and a small local model gets facts wrong more often than a large online one.</li>
+  </ul>
+
+  <h2>Otter, Meetily and anarlog</h2>
+  <p>
+    If you like how Granola works and want it open, <a class="link" href="https://github.com/fastrepl/anarlog">anarlog</a> is the closer fit. For Otter and the other open-source tools in one table, see
+    <a class="link" href="../open-source-otter-granola-alternative/">open-source alternatives to Otter and Granola</a>. For
+    Meetily alone, see <a class="link" href="../meetily-vs-nexq/">Meetily and NexQ</a>. For a no-bot comparison across
+    tools, see <a class="link" href="../meeting-notes-without-a-bot/">meeting notes without a bot</a>.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or
+    AI help at all. If yours doesn’t, don’t use NexQ there. Recording is off until you turn it on.
+  </p>
+
+  <h2>Try it next to Granola</h2>
+  <p>
+    Run both on a call that doesn’t matter, with everyone’s OK, and compare the two transcripts. NexQ’s setup is in the
+    <a class="link" href="/docs/getting-started/">getting started guide</a>.
+  </p>
+</Guide>

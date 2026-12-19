@@ -1,5 +1,5 @@
 ---
-sourceHash: b90100ea7272
+sourceHash: 0c5ad3c106be
 sidebarLabel: Atajos de teclado
 description: Todos los atajos de teclado de NexQ: globales, de la reunión, de la superposición y del panel, con sus teclas predeterminadas y cómo cambiarlas.
 ---
@@ -33,7 +33,7 @@ Estos atajos están registrados en todo el sistema y funcionan sea cual sea la a
 | `Ctrl+M` | Iniciar o finalizar reunión | Inicia una reunión nueva si no hay ninguna activa; termina la reunión actual si hay una en curso |
 | `Ctrl+B` | Cambiar entre superposición y panel | Alterna entre el lanzador (el panel) y la ventana de superposición (la reunión). Sin ninguna reunión en curso, recupera el panel. En un editor de texto de NexQ, como el editor de puntos a tratar, pone la selección en negrita en su lugar |
 | `Ctrl+,` | Abrir / cerrar Configuración | Alterna el panel de configuración |
-| `Ctrl+Shift+H` | Ocultar al compartir pantalla | Activa o desactiva el modo oculto |
+| `Ctrl+Shift+H` | Ocultar al compartir pantalla | Activa o desactiva Ocultar al compartir pantalla |
 | `Ctrl+Shift+Space` | Ayudar desde cualquier aplicación | Durante una reunión, genera la ayuda de IA sin cambiar a NexQ. Detiene una respuesta automática en curso |
 | `Ctrl+Shift+S` | Capturar la pantalla en Preguntar | Durante una reunión con Claude (suscripción) u OpenCode, congela tus pantallas para que arrastres un área (`Enter` toma toda la pantalla en la que está el ratón, `Esc` o un clic derecho cancelan), luego adjunta una imagen de esa área al cuadro Preguntar, lo abre y pone el cursor ahí; pulsa Enter para enviar. Por ahora solo en Windows. Las ventanas propias de NexQ se dejan fuera de la imagen. No se usa con otros proveedores, ni con un modelo de OpenCode que no puede ver imágenes, de modo que la tecla queda libre para tus otras aplicaciones (usa ahí **Leer texto de la pantalla**) |
 

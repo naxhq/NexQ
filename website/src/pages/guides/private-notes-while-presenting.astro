@@ -1,0 +1,111 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Sources, checked against the repo on 19 Dec 2026:
+//   Hide from screen share (Ctrl+Shift+H): off by default; leaves the overlay out of screen shares and recordings and off the taskbar
+//     or Dock; Windows 10 version 2004 or later, macOS, Linux on KDE Plasma 6.6 or later (Wayland); some macOS recorders using
+//     ScreenCaptureKit can still capture NexQ, so run a test share first: README.md "Why NexQ", "Privacy"; docs/user-guide/interview-copilot.md
+//   Hide from screen share per Linux desktop (GNOME, Hyprland, X11): docs/user-guide/troubleshooting.md "Hide from Screen Share on Linux"
+//   Talking points panel, Manual / Auto / My voice, reading settings, ticks, "Edit during the call": docs/user-guide/talking-points.md
+//   Presenter layout (Talking points and Brief on the left, Assistant and Transcript on the right), "Presenting? Choose Presenter":
+//     docs/user-guide/meeting-layout.md
+//   Keys: docs/user-guide/keyboard-shortcuts.md (Ctrl+Shift+H hide from screen share, Ctrl+B overlay and dashboard); the taskbar button
+//     goes away with Hide on, so the tray icon and Ctrl+B are the way back: keyboard-shortcuts.md "Hide from screen share"
+//   Following needs your own voice as a separate side, a speech engine and an unmuted microphone: talking-points.md "Follow my voice"
+//   The meeting detection prompt is hidden from screen sharing too: docs/user-guide/meeting-detection.md
+//   "Use it responsibly": README.md
+---
+
+<Guide
+  slug="private-notes-while-presenting"
+  lede="Put your notes in NexQ’s meeting window, turn on Hide from screen share, and check it with a test share before you present. Your notes can scroll as you speak. What your audience sees depends on your system, so test first."
+>
+  <h2>What you get</h2>
+  <p>
+    Two things work together. <strong>Talking points</strong> are your own notes, shown in the meeting window, that can
+    scroll by themselves or follow your voice. <strong>Hide from screen share</strong> leaves NexQ’s overlay out of screen
+    shares and recordings, and off the taskbar or Dock. Both are free, and NexQ is open source.
+  </p>
+
+  <h2>Set it up</h2>
+  <ol>
+    <li>
+      <strong>Write the notes.</strong> In a workspace, open the Library, find <strong>Talking points</strong> and click
+      <strong>New note</strong>. Short lines, one idea each, in the order you will say them.
+      <a class="link" href="../talking-points-that-follow-your-voice/">The talking points guide</a> has the details.
+    </li>
+    <li>
+      <strong>Choose the Presenter layout.</strong> In the meeting window, open <strong>Layout</strong> and pick
+      <strong>Presenter</strong>: talking points and the brief on the left, the assistant and the transcript on the right.
+      You can move panels and save your own layout.
+    </li>
+    <li>
+      <strong>Turn on Hide from screen share</strong> with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. It is off by
+      default. Turn it on before you share, not after.
+    </li>
+    <li>
+      <strong>Test with a share.</strong> Start a call with yourself or a friend, share the screen you will present from,
+      and look at what the other side sees. Do this on the computer and with the app you will use.
+    </li>
+  </ol>
+
+  <h2>Pick how the notes move</h2>
+  <ul>
+    <li><strong>Manual</strong> (the default). You scroll. Nothing moves by itself.</li>
+    <li><strong>Auto.</strong> The notes scroll at a speed you set, 60 to 260 words a minute.</li>
+    <li>
+      <strong>My voice.</strong> The notes follow what you say. It matches your words to the note on your PC, only on
+      your side of the call, and makes no AI request. It needs your microphone unmuted and a speech engine for your side.
+      It works on the words the engine writes, so it can miss, and when it is unsure it holds still.
+    </li>
+  </ul>
+  <p>
+    Text size (14 to 56), line spacing and a text style are yours to set. If you scroll yourself, the note stops following
+    for a few seconds, and a Resume button takes you back. Keep Manual one click away, and rehearse once.
+  </p>
+
+  <h2>Limits you should know</h2>
+  <ul>
+    <li>
+      <strong>macOS.</strong> On macOS 14 and later, some recorders that use ScreenCaptureKit can still capture NexQ.
+      That is why the test share matters.
+    </li>
+    <li>
+      <strong>Linux.</strong> Hiding works on KDE Plasma 6.6 or later (Wayland). On GNOME, share a single window instead of
+      the whole screen. Hyprland needs a window rule, and X11 sessions can’t do it. The
+      <a class="link" href="/docs/troubleshooting/">troubleshooting guide</a> has each case.
+    </li>
+    <li>
+      <strong>Windows.</strong> It works on Windows 10 version 2004 and later. With it on, NexQ has no taskbar button, so
+      the tray icon and <kbd>Ctrl</kbd>+<kbd>B</kbd> bring it back.
+    </li>
+    <li>
+      <strong>Your own recording tool.</strong> A recorder or a meeting app you did not test may behave differently. Share
+      the way you will really share, and look.
+    </li>
+    <li>
+      <strong>Following your voice is not exact.</strong> It is best in English and French, and numbers and names that the
+      speech engine mishears can cause a miss.
+    </li>
+  </ul>
+
+  <h2>If you only want to read your notes</h2>
+  <p>
+    A meeting transcribes both sides while it runs. If you only want your notes, mute Them with the chip at the bottom of the meeting window, so your audience isn’t transcribed, and use Manual or Auto. My voice and Tick what I have said (on by default) listen to your side only. The assistant and answers from your files are there when you want them.
+  </p>
+
+  <h2>Use it responsibly</h2>
+  <p>
+    Hide from screen share keeps private notes out of what you present. It does not make NexQ undetectable, and NexQ does
+    not claim to be. Some interviews, exams, classes and workplaces forbid notes or AI help. If yours does, don’t use NexQ there. NexQ transcribes every side you haven’t muted, so tell the others on the call that you are transcribing, before you start. No bot joins,
+    so NexQ doesn’t announce it for you. Recording is off until you turn it on.
+  </p>
+
+  <h2>Next</h2>
+  <p>
+    Follow the <a class="link" href="/docs/getting-started/">getting started guide</a> to install it. Related:
+    <a class="link" href="../talking-points-that-follow-your-voice/">talking points that follow your voice</a> and
+    <a class="link" href="../open-source-cluely-alternative/">an open-source Cluely alternative</a>, which says more about
+    the limits of hiding.
+  </p>
+</Guide>

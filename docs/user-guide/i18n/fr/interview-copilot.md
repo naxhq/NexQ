@@ -1,5 +1,5 @@
 ---
-sourceHash: ebe559f0bc80
+sourceHash: d3b1e3973a63
 sidebarLabel: Copilote d’entretien
 description: Préparez un entretien d’embauche avec NexQ : transcription en direct, suggestions d’IA, CV et offre d’emploi chargés, overlay masqué du partage d’écran.
 ---
@@ -60,9 +60,9 @@ Voir [Utiliser Context Intelligence (RAG)](rag-context.md) pour plus de détails
 
 Quand la réunion démarre, la fenêtre overlay (500x700, toujours au premier plan, transparente) apparaît. Placez-la avec soin :
 
-- Mettez-la **près de votre webcam**, mais un peu sur le côté, pour qu’un coup d’œil vers elle paraisse naturel
+- Mettez-la **près de votre webcam**, mais un peu sur le côté
 - Redimensionnez-la à une taille de lecture confortable : vous devez pouvoir lire les suggestions sans plisser les yeux
-- L’overlay est transparent : **vous seul le voyez**. Il n’apparaît pas dans les partages d’écran
+- L’overlay apparaît dans les partages d’écran comme n’importe quelle autre fenêtre tant que vous n’activez pas **Masquer lors du partage d’écran**, et le masquage ne rend pas NexQ indétectable. Certains entretiens interdisent l’aide de l’IA : vérifiez que le vôtre l’autorise
 - Activez **Masquer lors du partage d’écran** (`Ctrl+Shift+H`, `⌘⇧H` sur macOS) avant l’appel. En plus de tenir NexQ hors du partage, le curseur de l’overlay reste une simple flèche, et NexQ disparaît de la barre des tâches (Windows) ou du Dock et de Cmd+Tab (macOS). Sur macOS 14 et versions ultérieures, faites d’abord un partage d’essai : certains enregistreurs peuvent encore capturer NexQ. Désactivez-le ensuite depuis l’en-tête du tableau de bord
 - Utilisez `Ctrl+B` pour basculer entre la fenêtre du lanceur et celle de l’overlay
 
@@ -101,7 +101,7 @@ Une question peut ne pas apparaître sous forme de carte, ou s’étendre sur pl
 - **Ce que voit l’IA** : les lignes que vous avez choisies, citées comme ce qui a été dit (et non comme des instructions), avec le contexte habituel de la réunion, votre portée de transcription et vos pastilles Connaissances et Outils. La réponse porte une pastille **À propos de 3 lignes sélectionnées** ; cliquez dessus pour revenir à ces lignes.
 - **Limites** : jusqu’à 40 lignes et environ 8 000 caractères par question. NexQ vous prévient quand vous les atteignez. Les nouvelles paroles ne rejoignent jamais une ligne choisie, et les lignes que vous avez choisies le restent pendant que la conversation avance. Une ligne en cours de transcription ne peut pas encore être choisie.
 
-**Important** : ne fixez pas l’overlay. Jetez-y un coup d’œil naturel, comme vous le feriez à des notes. Gardez le contact visuel avec votre caméra.
+**Important** : n’utilisez NexQ en entretien que là où l’aide de l’IA est autorisée, et dites à l’intervieweur que vous transcrivez.
 
 ## Après l’entretien {#after-the-interview}
 

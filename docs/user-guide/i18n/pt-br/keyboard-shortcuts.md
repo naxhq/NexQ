@@ -1,5 +1,5 @@
 ---
-sourceHash: b90100ea7272
+sourceHash: 0c5ad3c106be
 sidebarLabel: Atalhos de teclado
 description: Todos os atalhos de teclado do NexQ: globais, da reunião, da sobreposição, dos espaços de trabalho e dos painéis, e como alterar cada tecla.
 ---
@@ -33,7 +33,7 @@ Estes atalhos são registrados em todo o sistema e funcionam qualquer que seja o
 | `Ctrl+M` | Iniciar / encerrar reunião | Inicia uma nova reunião se nenhuma estiver ativa; encerra a reunião atual se uma estiver em andamento |
 | `Ctrl+B` | Alternar entre sobreposição e painel | Alterna entre a janela do lançador (painel) e a da sobreposição (reunião). Sem reunião em andamento, traz o painel de volta. Em um editor de texto do NexQ, como o editor de pontos de discussão, deixa a seleção em negrito |
 | `Ctrl+,` | Abrir / fechar as Configurações | Liga e desliga o painel de configurações |
-| `Ctrl+Shift+H` | Ocultar no compartilhamento de tela | Liga ou desliga o modo furtivo |
+| `Ctrl+Shift+H` | Ocultar no compartilhamento de tela | Liga ou desliga Ocultar no compartilhamento de tela |
 | `Ctrl+Shift+Space` | Ajuda de qualquer aplicativo | Durante uma reunião, gera a ajuda de IA sem passar para o NexQ. Interrompe uma resposta automática que esteja em andamento |
 | `Ctrl+Shift+S` | Capturar a tela para Perguntar | Durante uma reunião com o Claude (assinatura) ou o OpenCode, congela as suas telas para você arrastar uma área (`Enter` pega a tela inteira em que o mouse está, `Esc` ou um clique com o botão direito cancela), depois anexa uma imagem dessa área à caixa Perguntar, abre-a e coloca o cursor ali; pressione Enter para enviar. Só no Windows por enquanto. As janelas do próprio NexQ ficam fora da imagem. Não é usada com outros provedores, nem com um modelo do OpenCode que não vê imagens, então a tecla continua livre para os seus outros aplicativos (use **Ler o texto da tela** nesses casos) |
 
