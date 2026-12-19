@@ -157,7 +157,7 @@ describe("LauncherView list and reader", () => {
     // Wide: the Library is a panel beside the chat.
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
     mockBackend({
-      list_workspaces: [],
+      list_workspaces: useWorkspaceStore.getState().workspaces,
       list_workspace_meetings: {
         meetings: [meeting({ id: "m1", title: "Weekly sync", workspace_id: "bio" }), meeting({ id: "m2", title: "Lab review", workspace_id: "bio" })],
         total: 2,
@@ -178,6 +178,7 @@ describe("LauncherView list and reader", () => {
     expect(await row("Weekly sync")).toHaveAttribute("aria-current", "true");
     expect(await row("Lab review")).not.toHaveAttribute("aria-current");
     expect(document.getElementById("region-library")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Skip to Library" })).toBeNull();
 
     await userEvent.click(await row("Lab review"));
     expect(await screen.findByText("Reading m2")).toBeInTheDocument();
@@ -194,6 +195,17 @@ describe("LauncherView list and reader", () => {
     expect(screen.getByRole("button", { name: "Start meeting" })).toBeInTheDocument();
     expect(document.getElementById("region-library")).not.toBeNull();
     expect(await row("Weekly sync")).not.toHaveAttribute("aria-current");
+  });
+
+  it("closes the reader only when its own meeting is deleted", async () => {
+    render(<LauncherView />);
+    await userEvent.click(await row("Weekly sync"));
+    for (const title of ["Lab review", "Weekly sync"]) {
+      const card = within(await row(title));
+      await userEvent.click(card.getByRole("button", { name: "Delete meeting" }));
+      await userEvent.click(card.getByRole("button", { name: "Confirm delete" }));
+      expect(!!screen.queryByTestId("reader")).toBe(title === "Lab review");
+    }
   });
 
   it("Enter on a focused row opens it", async () => {

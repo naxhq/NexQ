@@ -6,6 +6,7 @@ import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
+import { emitMeetingTitleChanged } from "../lib/events";
 import { deleteMeeting, renameMeeting } from "../lib/ipc";
 import { recognizePeopleIn } from "../lib/recognizePeople";
 import { setMeetingAiPrivate } from "../lib/meetingPrivacy";
@@ -93,6 +94,8 @@ export function MeetingList({
     async (id: string) => {
       try {
         await deleteMeeting(id);
+        const reader = useMeetingStore.getState();
+        if (reader.selectedMeetingId === id) reader.setSelectedMeetingId(null);
         await after();
         showToast(t("meetings.deleted"), "info");
       } catch {
@@ -106,6 +109,7 @@ export function MeetingList({
     async (id: string, title: string) => {
       try {
         await renameMeeting(id, title);
+        void emitMeetingTitleChanged({ meeting_id: id, title }).catch(() => {});
       } catch {
         showToast(t("meetings.renameFailed"), "error");
         return;
@@ -172,6 +176,11 @@ export function MeetingList({
         scope === "here"
           ? await deleteAllInWorkspace(workspace.id, workspace.meeting_count || total)
           : await deleteMeetingsById(meetings.map((m) => m.id));
+      const reader = useMeetingStore.getState();
+      if (result.deleted && reader.selectedMeetingId === selectedId &&
+          (scope === "here" || meetings.some((m) => m.id === selectedId))) {
+        reader.setSelectedMeetingId(null);
+      }
       await after();
       showToast(describeDeleteAll(result), result.failed > 0 ? "warning" : "info");
     } catch (e) {

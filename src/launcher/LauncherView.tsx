@@ -163,7 +163,7 @@ export function LauncherView() {
   return (
     <WorkspaceActionsProvider>
       <div className="flex h-full flex-col bg-background">
-        <SkipLinks />
+        <SkipLinks reading={!!selectedMeetingId} />
         <TitleBar
           center={
             activeMeeting && (
