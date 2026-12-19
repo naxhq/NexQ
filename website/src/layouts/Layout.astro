@@ -14,13 +14,16 @@ interface Props {
   /** Structured data for this page. The home page describes the app and its FAQ instead. */
   jsonLd?: object[];
   ogType?: 'website' | 'article';
+  /** For an article: first published and last changed (YYYY-MM-DD). */
+  publishedTime?: string;
+  modifiedTime?: string;
   /** Keep the page out of search results (the 404 page). */
   noindex?: boolean;
 }
 
 // The language of the page comes from its URL (/de/ is German); guides, the 404 page and the badges are English.
 const { t, key, lang } = i18n(Astro.url);
-const { title = t.meta.title, description = t.meta.description, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
+const { title = t.meta.title, description = t.meta.description, jsonLd = [], ogType = 'website', noindex = false, publishedTime, modifiedTime } = Astro.props;
 const limit = descriptionLimit(key);
 if ([...description].length > limit) {
   throw new Error(`Meta description is ${[...description].length} characters; keep it at ${limit} or fewer.`);
@@ -100,6 +103,8 @@ const faqLd = {
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={ogAlt} />
     <meta property="og:locale" content={infoOf(key).og} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
     {alternates.filter((k) => k !== key).map((k) => <meta property="og:locale:alternate" content={infoOf(k).og} />)}
 
     <!-- Twitter -->

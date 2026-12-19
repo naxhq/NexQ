@@ -1,0 +1,154 @@
+---
+import Guide from '../../layouts/Guide.astro';
+import { REPO } from '../../data/site';
+
+// Checked against the repo on 19 Dec 2026. Sources:
+//   What it is, setup, "NexQ never sees your credentials", Fast and Deep defaults, sessions, fallback provider, usage estimate,
+//     env variables removed, "bills an API account", privacy: docs/user-guide/claude-subscription.md (Setup, Fast and Deep models,
+//     How sessions work, If Claude is unavailable, Usage indicator, Privacy, Troubleshooting)
+//   Codex (ChatGPT plan), install command, sign-in, model lists fetched at start, read-only notes tool, no commands, images need
+//     Claude or OpenCode, tools that change things are off for Codex: docs/user-guide/ai-providers.md "Choosing an LLM Provider",
+//     "Choosing a model for chat, notes and the brief" (last paragraph)
+//   Codex reads email and plan only from the id_token claims in auth.json: src-tauri/src/llm/cli_agent/codex/models.rs (doc comment above the reader, line 222)
+//   OpenCode is Beta and Windows only, uses your own provider account or key, free OpenCode models not offered: ai-providers.md "Use OpenCode";
+//     src/lib/cliAgents.ts (opencodeOffered)
+//   Claude and Codex are offered on every system and are found in ~/.local/bin or on PATH on macOS and Linux:
+//     src/lib/cliAgents.ts (CLI_AGENTS), src-tauri/src/llm/cli_agent/detect.rs (claude_candidates), codex/launch.rs (find_codex)
+//   Subscription provider table row "Included in your Claude plan / ChatGPT plan": ai-providers.md "LLM Provider Comparison"
+//   Releases: CHANGELOG.md 2.44.0 (Codex), 3.2.1 (OpenCode)
+---
+
+<Guide
+  slug="meeting-assistant-with-claude-or-chatgpt-plan"
+  lede="NexQ can use the Claude or ChatGPT plan you already pay for as the AI behind your live answers, with no API key. It starts the official command-line tool on your own computer, signed in as you, and talks to it locally. It is a beta."
+>
+  <h2>How it works</h2>
+  <p>
+    You install the vendor’s own tool, <strong>Claude Code</strong> for a Claude plan or <strong>Codex</strong> for a ChatGPT
+    plan, and sign in to it once: in your terminal for Claude, with the Log in button in Settings for Codex. NexQ then runs that program in the background and sends it the
+    transcript and your question. The answer comes back through the program, so the usage counts against your plan, not
+    against an API account.
+  </p>
+  <p>
+    For Claude, NexQ never reads your credentials: it runs the unmodified <code>claude</code> program with its tools turned
+    off, in an empty private folder, and removes API key variables such as <code>ANTHROPIC_API_KEY</code> from the
+    process. For Codex, NexQ opens Codex’s sign-in file only to show which account is connected. It takes your email and
+    plan from it, and never keeps or sends the tokens.
+  </p>
+
+  <h2>Which plans and tools</h2>
+  <div class="guide-table" role="region" aria-label="Subscription providers in NexQ" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Provider</th><th scope="col">What you pay for</th><th scope="col">Computers</th><th scope="col">Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Claude (beta)</td><td>Claude Pro or Max</td><td>Windows, Mac. Linux not tested yet</td>
+          <td>Reads images, so you can send it a screenshot. Can ask before a tool that changes something.</td>
+        </tr>
+        <tr>
+          <td>Codex (beta)</td><td>ChatGPT plan</td><td>Windows, Mac. Linux not tested yet</td>
+          <td>No image attachments. Tools that change things stay off, because it can’t ask yet.</td>
+        </tr>
+        <tr>
+          <td>OpenCode (beta)</td><td>Your own provider account or key, set up in OpenCode</td><td>Windows only</td>
+          <td>Not one plan: you pick the models yourself, and a provider key can bill you per use.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The Mac and Linux builds are betas, and we haven’t tested these plans on Linux yet. On Mac and Linux NexQ looks for <code>claude</code> and <code>codex</code> on your PATH and in
+    <code>~/.local/bin</code>, and Check connection in Settings tells you what it found.
+  </p>
+
+  <h2>Set it up with Claude</h2>
+  <ol>
+    <li>
+      Install Claude Code from the <a class="link" href="https://code.claude.com/docs/en/setup">official setup page</a>.
+    </li>
+    <li>In your own terminal, run <code>claude</code> and sign in with your Claude account. You do this once.</li>
+    <li>
+      In NexQ open <strong>Settings, LLM</strong>, choose <strong>Subscription (local CLI)</strong>, then
+      <strong>Claude</strong>, and press <strong>Check connection</strong>. A green dot shows the path, the version and the
+      account.
+    </li>
+  </ol>
+  <p>
+    If the login bills an API account instead of your Pro or Max plan, NexQ says so in amber and never shows “Connected”.
+    Log in with your Claude account to use the plan.
+  </p>
+
+  <h2>Set it up with Codex</h2>
+  <ol>
+    <li>Install the CLI: <code class="guide-cmd">npm i -g @openai/codex</code></li>
+    <li>
+      In <strong>Settings, LLM Providers</strong> choose Codex and use the <strong>Log in</strong> button to sign in with
+      your ChatGPT account.
+    </li>
+    <li>Pick a Fast and a Deep model from the list. NexQ fetches the CLI’s current list every time it starts.</li>
+  </ol>
+  <p>
+    To show which account is connected, NexQ reads two things from Codex’s sign-in file, your email and your plan, and
+    nothing else in it.
+  </p>
+
+  <h2>Fast and Deep</h2>
+  <p>
+    You choose a model for two kinds of work. <strong>Fast</strong> answers during the call (Assist, What to Say, Shorten,
+    Follow-Up, Ask). <strong>Deep</strong> does the recap and past-meeting work such as summaries and action items. For
+    Claude the defaults are Haiku with low effort for Fast, and Sonnet with medium effort for Deep. A bigger model or
+    more effort costs more of your plan’s limits and answers more slowly.
+  </p>
+  <p>
+    NexQ keeps a session open during the meeting and sends only the transcript that is new since your last request, so the
+    first answer is slower while it warms up and later ones are faster.
+  </p>
+
+  <h2>Your own notes and tools</h2>
+  <p>
+    With these providers an answer can read the notes folders you add to a workspace, and, for tools you switch on, call
+    MCP servers. In workspace chat on Claude Code 2.1.328 or newer, Claude asks before a tool that could change something. Codex and OpenCode read your notes only through
+    NexQ’s read-only notes tool, can’t run commands or write files, and can’t ask before using a tool, so tools that
+    change things are off for them. Read more in <a class="link" href="../library-knowledge-and-tools/">the library guide</a>.
+  </p>
+
+  <h2>What goes where</h2>
+  <ul>
+    <li>
+      The transcript, your question and any context you attach are processed by the company behind the model, under your own
+      account’s terms, like any conversation you have there. Anything from a notes folder that the answer reads goes along.
+    </li>
+    <li>Pasted or captured images go with your question. A screenshot can include other people’s video or documents. NexQ doesn’t save them.</li>
+    <li>
+      Speech to text is separate. You can keep it on your PC with a local engine, and then only the text goes to your plan’s
+      AI. Choose Ollama or LM Studio instead if the text must stay too: see
+      <a class="link" href="../ollama-lm-studio-meeting-assistant/">the local model guide</a>.
+    </li>
+  </ul>
+
+  <h2>Limits to know about</h2>
+  <ul>
+    <li>
+      <strong>Plan limits apply.</strong> NexQ shows an estimate of tokens and cost, but Claude doesn’t expose your real
+      remaining quota. After a rate or usage limit, NexQ warns you, switches to your fallback provider and checks again in
+      about 15 minutes.
+    </li>
+    <li>If the tool isn’t installed, you are logged out or it keeps crashing, NexQ falls back to the provider you chose as backup.</li>
+    <li>Some per-action options, such as temperature and the transcript window, don’t apply in Claude mode.</li>
+    <li>It’s a beta. If something breaks, <a class="link" href={`${REPO}/issues/new?template=bug_report.yml`}>report it</a>.</li>
+  </ul>
+  <p>
+    The full reference is in the <a class="link" href="/docs/claude-subscription/">Claude subscription guide</a> and the
+    <a class="link" href="/docs/ai-providers/">AI providers guide</a>.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces don’t allow it.
+  </p>
+</Guide>

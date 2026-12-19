@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import Icon from '../components/Icon.astro';
 import { GUIDES, guideBySlug } from '../data/guides';
 import { REPO, RELEASES_LATEST, SECTION } from '../data/site';
+import { GUIDE_DATES, longDate } from '../data/guide-dates';
 
 interface Props {
   slug: string;
@@ -25,9 +26,32 @@ const breadcrumbLd = {
     { '@type': 'ListItem', position: 3, name: guide.label },
   ],
 };
+
+// Article data: the dates come from data/guide-dates.ts (a guide with no line there carries none).
+const dates = GUIDE_DATES[slug];
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
+const publisher = { '@type': 'Organization', name: 'NexQ', url: new URL(base, Astro.site).href, sameAs: [REPO] };
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: guide.title,
+  description: guide.description,
+  inLanguage: 'en',
+  url: canonicalUrl,
+  mainEntityOfPage: canonicalUrl,
+  image: new URL(`${base}og-guides.jpg`, Astro.site).href,
+  ...(dates ? { datePublished: dates.published, dateModified: dates.modified } : {}),
+  author: publisher,
+  publisher,
+};
 ---
 
-<Layout title={`${guide.title} | NexQ`} description={guide.description} jsonLd={[breadcrumbLd]} ogType="article">
+<Layout title={`${guide.title} | NexQ`} description={guide.description}
+  jsonLd={[articleLd, breadcrumbLd]}
+  ogType="article"
+  publishedTime={dates?.published}
+  modifiedTime={dates?.modified}
+>
   <Navbar />
   <main id="main" tabindex="-1" class="outline-hidden">
     <article class="wrap guide">
@@ -39,22 +63,27 @@ const breadcrumbLd = {
         </ol>
       </nav>
       <h1 class="h2 guide-title">{guide.title}</h1>
+      {dates && (
+        <p class="guide-date">
+          Updated <time datetime={dates.modified}>{longDate(dates.modified)}</time>
+        </p>
+      )}
       <p class="lede">{lede}</p>
       <div class="guide-body"><slot /></div>
 
       <aside class="guide-end" aria-labelledby="guide-end-title">
         <h2 id="guide-end-title" class="h3">Try it on your next call</h2>
         <p>
-          NexQ is free and open source (MIT), for Windows and, as a beta, for Macs with Apple Silicon. This is the NexQ
-          site, so read the comparison parts with that in mind.
+          NexQ is free and open source (MIT), for Windows and, as betas, for Macs with Apple Silicon and for Linux (x86_64).
+          This is the NexQ site, so read the comparison parts with that in mind.
         </p>
         <div class="guide-cta">
           <a href={`${base}#${SECTION.download}`} class="btn-primary"><Icon name="download" class="h-5 w-5" />Download NexQ</a>
           <a href={REPO} class="btn-ghost"><Icon name="github" class="h-5 w-5" />See the code</a>
         </div>
         <p class="guide-small">
-          The Windows installer isn’t code signed and the Mac beta isn’t notarized. All builds are on the
-          <a class="link" href={RELEASES_LATEST}>releases page</a>.
+          The Windows installer isn’t code signed and the Mac beta isn’t notarized. All builds, including the Linux
+          AppImage, .deb and .rpm, are on the <a class="link" href={RELEASES_LATEST}>releases page</a>.
         </p>
       </aside>
 
@@ -95,6 +124,11 @@ const breadcrumbLd = {
     margin-top: 1.5rem;
     max-width: 22ch;
     text-wrap: balance;
+  }
+  .guide-date {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
   }
   .guide-body {
     margin-top: 3rem;

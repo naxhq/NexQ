@@ -1,0 +1,123 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Facts about Meetily, read on its own pages on 19 Dec 2026. Check them again before changing the date in the text.
+//   github.com/Zackriya-Solutions/meetily (README): MIT Community Edition "will remain free and open source (MIT)"; Pro $10/user/month
+//     billed annually, 14-day trial; Windows x64 .exe needing an AVX2 CPU; macOS Apple Silicon .dmg; Linux x86_64 with glibc 2.35 or newer,
+//     .deb or AppImage; Whisper or Parakeet on the device; summaries with Ollama, Claude, Groq, OpenRouter, OpenAI or a custom
+//     OpenAI-compatible endpoint; microphone and system audio together; chat with meetings is PRO and "Coming Soon"; speaker identification
+//     is PRO; Linux GPU needs a source build; latest download v0.5.1 (Windows, macOS), v0.5.0 (Linux).
+//   meetily.ai: "records, transcribes, and summarizes meetings on your device by default"; no bot joins, audio comes from system audio;
+//     iPhone app (iOS 26 or later), Android "Planned"; live transcription and AI summaries listed as available; chat with meetings,
+//     calendar and Obsidian integrations "Coming soon"; Pro for Linux "planned"; multi-language with automatic detection.
+//   Online speech: meetily.ai says audio goes to a transcription provider only if the user chooses one.
+//   Live answers during calls, translation: not stated on either page, so the table says "Not stated".
+// Facts about NexQ:
+//   MIT, free, no account, no telemetry, privacy, Windows 10/11, Apple Silicon beta, Linux x86_64 beta glibc 2.39: README.md "Why NexQ",
+//     "Quick start", "Privacy"
+//   Local Parakeet by default, 466 MB: docs/user-guide/getting-started.md "The first-run setup"
+//   Live answers, question detection, workspace chat, memory: README.md "Why NexQ", "What's new in 3.0"; docs/user-guide/workspace-chat.md
+//   Live translation offline with OPUS-MT: website/src/data/site.ts TRANSLATION_PROVIDERS; guide live-call-translation
+//   Tell speakers apart: guide transcribe-both-sides-of-a-call; Windows build not code signed, Mac beta not notarized: README.md "Quick start"
+//   Meeting detection is Windows only: docs/user-guide/meeting-detection.md line 5
+---
+
+<Guide
+  slug="meetily-vs-nexq"
+  lede="Meetily transcribes a meeting live and writes a summary afterwards. NexQ does that too, and also answers questions from your own notes while the call is still going. Both are free and open source, both run speech on your computer, and neither joins your call as a bot."
+>
+  <h2>The short version</h2>
+  <ul>
+    <li><strong>Pick Meetily</strong> if you want the simplest path to a local transcript and summary, you run an older Linux, or you want an iPhone app.</li>
+    <li><strong>Pick NexQ</strong> if you want help during the call: answers from your files, a separate engine and language for each side, live translation, and notes you can ask across later.</li>
+  </ul>
+
+  <div class="guide-table" role="region" aria-label="Meetily and NexQ compared" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Question</span></th>
+          <th scope="col">Meetily</th><th scope="col">NexQ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">License</th><td>MIT Community Edition, paid Pro at $10 per user per month billed annually</td><td>MIT, free, no paid tier</td></tr>
+        <tr><th scope="row">Bot joins the call</th><td>No, it captures system audio</td><td>No</td></tr>
+        <tr><th scope="row">Live transcript</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Windows</th><td>x64 with a CPU that supports AVX2</td><td>Windows 10 and 11</td></tr>
+        <tr><th scope="row">Mac</th><td>Apple Silicon</td><td>Apple Silicon, beta</td></tr>
+        <tr><th scope="row">Linux</th><td>x86_64, glibc 2.35 or newer, .deb or AppImage</td><td>x86_64, glibc 2.39 or newer, AppImage, .deb or .rpm, beta</td></tr>
+        <tr><th scope="row">Phone</th><td>iPhone app (iOS 26 or later), Android planned</td><td>None</td></tr>
+        <tr><th scope="row">Speech on your device</th><td>Whisper or Parakeet</td><td>Parakeet by default, and other on-device engines</td></tr>
+        <tr><th scope="row">Online speech engines</th><td>meetily.ai says audio goes to a transcription provider only if you choose one</td><td>Yes, with your own key, per side</td></tr>
+        <tr><th scope="row">Summaries and AI</th><td>Ollama, Claude, Groq, OpenRouter, OpenAI or a custom endpoint</td><td>Ollama, LM Studio, cloud providers with your key, or a Claude or ChatGPT plan (beta)</td></tr>
+        <tr><th scope="row">Answers during the call</th><td>Not stated</td><td>Yes, from your notes and files</td></tr>
+        <tr><th scope="row">Chat across meetings</th><td>Pro, listed as coming soon</td><td>Yes, with sources</td></tr>
+        <tr><th scope="row">Live translation</th><td>Not stated</td><td>Yes, offline with OPUS-MT or with an online service</td></tr>
+        <tr><th scope="row">Who said what</th><td>Speaker identification is Pro</td><td>You and Them are separate streams, plus an option to tell remote speakers apart</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Checked on 19 December 2026 on Meetily’s GitHub README and meetily.ai. “Not stated” means it wasn’t on the pages we
+    read, not that it is missing. These change, so check again before you decide.
+  </p>
+
+  <h2>Where Meetily is the better pick</h2>
+  <ul>
+    <li>
+      <strong>Older Linux.</strong> Meetily needs glibc 2.35, NexQ needs 2.39. If you run Ubuntu 22.04 or a similar
+      release, NexQ’s Linux beta won’t start and Meetily will.
+    </li>
+    <li><strong>Notes after the meeting, nothing more.</strong> If a transcript and a summary are all you want, Meetily has a narrower job.</li>
+    <li><strong>A phone.</strong> Meetily lists an iPhone app. NexQ runs on computers only.</li>
+    <li><strong>A paid plan.</strong> Meetily sells Pro, with features such as speaker identification. NexQ has no paid tier.</li>
+  </ul>
+
+  <h2>Where NexQ is the better pick</h2>
+  <ul>
+    <li>
+      <strong>You need an answer while people are talking.</strong> NexQ catches questions and writes an answer from the
+      files in your workspace when you press a key.
+    </li>
+    <li>
+      <strong>The two sides differ.</strong> You can use a different speech engine and language for your microphone and
+      for the other side, and switch while the meeting runs.
+    </li>
+    <li>
+      <strong>You want to ask across everything afterwards.</strong> Workspaces keep a client’s or a course’s meetings and
+      files apart, and the chat cites its sources. See
+      <a class="link" href="../workspace-chat-with-sources/">ask across your meetings</a>.
+    </li>
+    <li>
+      <strong>You already pay for Claude or ChatGPT.</strong> NexQ can use that plan as its AI, with no API key (beta). See
+      <a class="link" href="../meeting-assistant-with-claude-or-chatgpt-plan/">the guide</a>.
+    </li>
+    <li><strong>You translate calls.</strong> See <a class="link" href="../live-call-translation/">live call translation</a>.</li>
+  </ul>
+
+  <h2>Where both have limits</h2>
+  <ul>
+    <li>NexQ’s Windows installer isn’t code signed and the Mac beta isn’t notarized.</li>
+    <li>
+      NexQ’s Mac and Linux versions are betas. On Linux, meeting detection, capturing your screen into Ask and listening to
+      one app only are missing. The <a class="link" href="../meeting-transcription-linux/">Linux guide</a> lists them
+      all.
+    </li>
+    <li>Small local models get facts wrong more often than large online ones, in either tool. Read a summary before you act on it.</li>
+  </ul>
+
+  <h2>Try both</h2>
+  <p>
+    Run them next to each other on a call that doesn’t matter, with everyone’s OK, and compare the two transcripts. For a
+    wider look that includes Otter, Granola and anarlog, see
+    <a class="link" href="../open-source-otter-granola-alternative/">open-source alternatives to Otter and Granola</a>. Setup
+    for NexQ is in the <a class="link" href="/docs/getting-started/">getting started guide</a>.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so neither tool announces it for
+    you. Some places require everyone’s consent, and some workplaces don’t allow it.
+  </p>
+</Guide>

@@ -7,6 +7,8 @@ import { syncDocs } from './scripts/sync-docs.mjs';
 import { STARLIGHT_LOCALES, SITEMAP_LOCALES, OTHER_LOCALES } from './src/data/docs-locales.mjs';
 import { DOC_GROUPS, OVERVIEW, GUIDES_GROUP } from './src/data/docs-nav.mjs';
 import { GUIDES } from './src/data/guides.ts';
+import { GUIDE_DATES } from './src/data/guide-dates.ts';
+import { RELEASES } from './src/data/releases.ts';
 
 // The docs are written once, in docs/user-guide/ (plain GitHub markdown). Copy them into the
 // Starlight content folder every time the config loads (dev, check and build), so no command
@@ -99,6 +101,19 @@ export default defineConfig({
     sitemap({
       i18n: { defaultLocale: 'en', locales: SITEMAP_LOCALES },
       filter: (page) => !isFallbackDocsPage(page),
+      // lastmod only where the date is known for sure: a guide (data/guide-dates.ts), the guides index (the newest
+      // guide) and the home pages (the newest release). Docs pages get none: the deploy checks out one commit, so
+      // git cannot say when a page changed, and a made-up date teaches crawlers to ignore the field.
+      serialize(item) {
+        const path = new URL(item.url).pathname;
+        const guide = /^\/guides\/([^/]+)\/$/.exec(path);
+        let date;
+        if (guide) date = GUIDE_DATES[guide[1]]?.modified;
+        else if (path === '/guides/') date = Object.values(GUIDE_DATES).map((d) => d.modified).sort().at(-1);
+        else if (path === '/' || /^\/[a-z]{2}(?:-[a-z]{2})?\/$/.test(path)) date = RELEASES[0]?.date ?? undefined;
+        if (date) item.lastmod = new Date(`${date}T00:00:00Z`).toISOString();
+        return item;
+      },
     }),
   ],
   vite: {
