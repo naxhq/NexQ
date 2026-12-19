@@ -14,8 +14,8 @@ export const CONTRIBUTING = `${REPO}/blob/main/CONTRIBUTING.md`;
 export const LICENSE = `${REPO}/blob/main/LICENSE`;
 export const ISSUES = `${REPO}/issues`;
 export const DOCS = `${REPO}/tree/main/docs/user-guide`;
-/** Link to a user-guide page, e.g. doc('keyboard-shortcuts'). */
-export const doc = (name: string) => `${REPO}/blob/main/docs/user-guide/${name}.md`;
+/** Link to a user-guide page on this site (the English docs), e.g. doc('keyboard-shortcuts') is /docs/keyboard-shortcuts/. */
+export const doc = (name: string) => `/docs/${name}/`;
 
 // The English title and description (llms.txt, the default for pages without their own). Each language's own are in its dictionary (meta.*).
 export const SITE_TITLE = en.meta.title;
@@ -112,7 +112,7 @@ export const TRANSLATION_PROVIDERS: { name: string; where: 'cloud' | 'device' | 
   { name: 'OPUS-MT', where: 'device' },
 ];
 
-/** The headline numbers, counted from the lists above so they cannot drift (the README says 13 and 10). */
+/** The headline numbers, counted from the lists above so they cannot drift (the README says 13 and 11). */
 export const COUNTS = {
   stt: STT_PROVIDERS.length,
   llm: LLM_PROVIDERS.length,

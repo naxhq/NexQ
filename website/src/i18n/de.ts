@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: 'Wie installiere ich die Linux-Beta?',
-      a: 'Sie brauchen Ubuntu 24.04 oder neuer, Debian 13 oder neuer, Fedora 40 oder neuer oder ein anderes System mit glibc 2.39 oder neuer. Wählen Sie auf der Release-Seite das AppImage, das .deb oder das .rpm. Machen Sie das AppImage mit chmod +x ausführbar und starten Sie es. Nur das AppImage aktualisiert sich selbst; ein .deb oder .rpm wird aktualisiert, wenn Sie das neuere Paket installieren. NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund wie GNOME Keyring oder KWallet für Ihre API-Schlüssel. Die Anruferkennung, „Bei Bildschirmfreigabe ausblenden“ und die Bildschirmaufnahme in „Fragen“ gibt es unter Linux noch nicht.',
+      a: 'Sie brauchen Ubuntu 24.04 oder neuer, Debian 13 oder neuer, Fedora 40 oder neuer oder ein anderes System mit glibc 2.39 oder neuer. Wählen Sie auf der Release-Seite das AppImage, das .deb oder das .rpm. Machen Sie das AppImage mit chmod +x ausführbar und starten Sie es. Nur das AppImage aktualisiert sich selbst; ein .deb oder .rpm wird aktualisiert, wenn Sie das neuere Paket installieren. NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund wie GNOME Keyring oder KWallet für Ihre API-Schlüssel. Die Bildschirmaufnahme in „Fragen“, die Anruferkennung und das Hören nur einer App gibt es unter Linux noch nicht. „Bei Bildschirmfreigabe ausblenden“ funktioniert mit KDE Plasma 6.6 oder neuer (Wayland); geben Sie auf anderen Desktops stattdessen ein einzelnes Fenster frei.',
     },
     {
       q: 'Was passiert mit meinen Meetings, wenn ich auf 3.0 aktualisiere?',
@@ -1122,7 +1122,7 @@ const download = {
     pick: 'Wählen Sie auf der Release-Seite das <code>.AppImage</code>, das <code>.deb</code> (Debian, Ubuntu) oder das <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Machen Sie das AppImage ausführbar und starten Sie es:',
     appimageUpdates: 'Nur das AppImage aktualisiert sich selbst. Ein .deb oder .rpm wird aktualisiert, wenn Sie das neuere Paket installieren.',
-    needs: 'NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund (GNOME Keyring oder KWallet) für Ihre API-Schlüssel. Die Anruferkennung und „Bei Bildschirmfreigabe ausblenden“ gibt es unter Linux noch nicht.',
+    needs: 'NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund (GNOME Keyring oder KWallet) für Ihre API-Schlüssel. Unter Linux gibt es noch nicht: die Bildschirmaufnahme in „Fragen“, die Anruferkennung und das Hören nur einer App. „Bei Bildschirmfreigabe ausblenden“ funktioniert mit KDE Plasma 6.6 oder neuer (Wayland).',
     button: 'Für Linux herunterladen',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

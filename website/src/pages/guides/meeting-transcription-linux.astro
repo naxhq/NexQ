@@ -1,0 +1,153 @@
+---
+import Guide from '../../layouts/Guide.astro';
+import { REPO, RELEASES_LATEST } from '../../data/site';
+
+// Checked against the repo on 19 Dec 2026. Sources:
+//   Install, glibc, packages, updates, PipeWire, Secret Service, "not on Linux yet", KDE hide:
+//     README.md "Quick start" > "Linux (x86_64, beta)"; docs/user-guide/getting-started.md "Linux (beta)"
+//   PipeWire for "Them", ALSA fallback: docs/user-guide/audio-setup.md "System Audio Capture" > "How It Works"
+//   First run is local (Parakeet, 466 MB, 110M English): docs/user-guide/getting-started.md "The first-run setup"
+//   Web Speech and Windows Speech not offered on Linux: src/lib/sttGroups.ts (sttEngineOffered)
+//   Meeting detection is Windows only: docs/user-guide/meeting-detection.md line 5
+//   Screen capture into Ask is Windows only for now: docs/user-guide/keyboard-shortcuts.md (Ctrl+Shift+S), claude-subscription.md
+//   Wayland always on top: docs/user-guide/troubleshooting.md "Overlay not staying on top"
+//   Hide from screen share per desktop: docs/user-guide/troubleshooting.md "Hide from Screen Share on Linux"
+//   Wayland shortcuts: docs/user-guide/keyboard-shortcuts.md ("On Linux with Wayland")
+//   Data folder, keyring, no telemetry, MIT, no account: README.md "Privacy", "Why NexQ"
+//   Ollama found automatically: README.md "Your first meeting" step 2; docs/user-guide/ai-providers.md "Setting Up Ollama"
+//   .deb and .rpm need OpenSSL 3, locked keyring message: CHANGELOG.md (linux entries, #220 and the credentials entry)
+//   Other tools on Linux (read 19 Dec 2026): github.com/Zackriya-Solutions/meetily README (Linux x86_64, glibc 2.35+, .deb or AppImage);
+//     granola.ai/pricing lists no desktop OS; otter.ai/integrations/desktop lists Mac and Windows.
+---
+
+<Guide
+  slug="meeting-transcription-linux"
+  lede="NexQ runs on Linux as a beta. It transcribes your microphone and the sound of the call as two streams, on your own computer if you want, and answers questions from your notes while the call is still going. No bot joins. Several things Windows has are still missing, and they are listed below."
+>
+  <h2>What you need</h2>
+  <ul>
+    <li>
+      An x86_64 PC with <strong>glibc 2.39 or newer</strong>. That is Ubuntu 24.04 or later, Debian 13 or later, Fedora 40
+      or later, or a distribution of the same age. Older ones can’t run the beta.
+    </li>
+    <li><strong>PipeWire</strong>, which records the other side of the call. Most distributions since 2022 use it.</li>
+    <li>
+      A <strong>Secret Service</strong> such as GNOME Keyring or KWallet, where NexQ keeps your API keys. If the login
+      keyring is locked, NexQ says how to unlock it.
+    </li>
+    <li>About 466 MB of disk for the local speech model, or a key for an online speech engine.</li>
+  </ul>
+
+  <h2>Install it</h2>
+  <p>
+    Download one of three files from the <a class="link" href={RELEASES_LATEST}>latest release</a>. Pick the one that fits
+    your distribution.
+  </p>
+  <ul>
+    <li>
+      <strong>AppImage</strong>, for any distribution that meets the list above. Make it executable and start it:
+      <code class="guide-cmd">chmod +x NexQ_*.AppImage</code>
+    </li>
+    <li><strong>.deb</strong>, for Debian and Ubuntu.</li>
+    <li><strong>.rpm</strong>, for Fedora and openSUSE. The .deb and .rpm need OpenSSL 3.</li>
+  </ul>
+  <p>
+    Only the AppImage updates itself. A .deb or .rpm install updates when you install the newer package.
+  </p>
+
+  <h2>Both sides of the call, from the first run</h2>
+  <p>
+    The first launch opens a short setup. A fresh install starts with Parakeet, a speech model that runs on your PC, for
+    both you (the microphone) and them (the other side). Nothing goes to an online service unless you click one.
+  </p>
+  <ol>
+    <li>
+      In the speech step, choose <strong>On this PC</strong> and download <strong>Parakeet TDT 0.6B v3</strong>, 466 MB,
+      25 European languages. The smaller <strong>Parakeet 110M</strong> is English only, 100 MB.
+    </li>
+    <li>
+      Pick your microphone for <strong>You</strong>, and for <strong>Them</strong> the output your call plays through.
+      NexQ records what plays to that output through PipeWire, so it works with Zoom, Teams, Meet, Discord or any app that
+      makes sound. Press <strong>Test</strong> on both.
+    </li>
+    <li>Press <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">M</kbd> to start the meeting, then join your call.</li>
+  </ol>
+  <p>
+    Without PipeWire, NexQ falls back to ALSA and can’t record the other side. Web Speech and Windows Speech aren’t
+    offered on Linux, so the engines you see are the on-device ones and the online ones that take a key. More on the two
+    streams in <a class="link" href="../transcribe-both-sides-of-a-call/">how to transcribe both sides of a call</a>, and
+    on devices in the <a class="link" href="/docs/audio-setup/">audio setup guide</a>.
+  </p>
+
+  <h2>Pick the AI that answers</h2>
+  <p>
+    Open <strong>Settings, LLM Providers</strong>. <a class="link" href="https://ollama.com">Ollama</a> is found
+    automatically when it runs on your PC. LM Studio, a cloud provider with your key, and a Claude or ChatGPT plan you
+    already pay for (beta) are the other routes. With a local speech engine and Ollama, the transcript and the answers
+    stay on your computer. See
+    <a class="link" href="../ollama-lm-studio-meeting-assistant/">the Ollama and LM Studio guide</a>.
+  </p>
+
+  <h2>Live answers during the call</h2>
+  <p>
+    NexQ catches questions as people ask them. Press <kbd class="kbd">Space</kbd> in the overlay, or
+    <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">Space</kbd> from any app, and the answer
+    streams in, grounded in the notes, slides or files you added to the workspace. On GNOME with Wayland, the second
+    shortcut only reaches NexQ while an X11 app has focus (see the limits below).
+  </p>
+
+  <h2>What isn’t on Linux yet</h2>
+  <p>This is a beta. These parts exist on Windows and not here:</p>
+  <ul>
+    <li><strong>Capturing your screen into Ask.</strong> The one-key screen capture is Windows only for now.</li>
+    <li><strong>Meeting detection.</strong> You start the meeting yourself.</li>
+    <li><strong>Listening to one app only.</strong> NexQ records an output device, not a single app. Music or notification
+      sounds on the same device can end up in the transcript.</li>
+    <li>
+      <strong>Hide from screen share</strong> works only on KDE Plasma 6.6 or later with Wayland. On GNOME, share a single
+      window instead of the whole screen. Hyprland needs a window rule. On X11 it isn’t possible. The
+      <a class="link" href="/docs/troubleshooting/">troubleshooting guide</a> has the details for each desktop.
+    </li>
+    <li>
+      <strong>Staying on top.</strong> On Wayland an app can’t ask to stay above other windows, so the meeting window can
+      go behind the one you click. The troubleshooting guide shows how to pin it in GNOME and KDE Plasma.
+    </li>
+    <li>
+      <strong>Shortcuts.</strong> On Wayland, start or end meeting and switch view go through your desktop’s shortcut
+      settings (GNOME 48 or later, KDE Plasma 6), and the desktop asks you to confirm them the first time. The other global
+      shortcuts reach NexQ on KDE Plasma and X11, but on GNOME with Wayland only from X11 apps.
+    </li>
+  </ul>
+  <p>
+    Found something else? <a class="link" href={`${REPO}/issues/new?template=bug_report.yml`}>Report it</a> and pick Linux.
+  </p>
+
+  <h2>Other tools on Linux</h2>
+  <p>
+    Checked on 19 December 2026 on each project’s own pages, so check again before you decide.
+  </p>
+  <ul>
+    <li>
+      <strong>Meetily</strong> also runs on x86_64 Linux, from a .deb or an AppImage, and needs glibc 2.35 or newer, so it
+      runs on slightly older distributions than NexQ does. It focuses on a transcript and summary after the meeting. See
+      <a class="link" href="../meetily-vs-nexq/">Meetily and NexQ side by side</a>.
+    </li>
+    <li>
+      <strong>Otter</strong>’s desktop app lists Mac and Windows. <strong>Granola</strong>’s pricing page lists desktop
+      apps without naming the systems, so we can’t say whether it runs on Linux.
+    </li>
+  </ul>
+
+  <h2>Where your data lives</h2>
+  <p>
+    Meetings, transcripts, models and search indexes are in <code>~/.local/share/com.nexq.app</code>. API keys go to the
+    Secret Service. NexQ is MIT licensed, needs no account and has no telemetry. Besides the providers you set up and the
+    models you download, it only contacts GitHub, to check for signed updates and show release notes.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Nobody on the call can see that it is being transcribed, so tell them. Some places require everyone’s consent, and some
+    workplaces don’t allow it. Recording is off until you turn it on.
+  </p>
+</Guide>

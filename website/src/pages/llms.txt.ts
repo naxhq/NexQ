@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getDocs, docUrl } from '../lib/llms';
-import { REPO, SITE_DESCRIPTION } from '../data/site';
+import { REPO, SITE_DESCRIPTION, COUNTS, RELEASES_LATEST } from '../data/site';
+import { CURRENT_VERSION } from '../data/releases';
 import { GUIDES } from '../data/guides';
 import { DOC_GROUPS, GUIDES_GROUP } from '../data/docs-nav.mjs';
 
@@ -19,6 +20,17 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     `Source code and releases: ${REPO}`,
     `Website: ${site?.href}`,
+    '',
+    // Facts for quoting. Each one is in README.md ("Quick start", "Privacy", "Providers"); counts and version come from the same data as the home page.
+    '## Facts',
+    '',
+    `- Current version: ${CURRENT_VERSION} (${RELEASES_LATEST}).`,
+    '- Platforms: Windows 10 and 11 (x64); macOS on Apple Silicon (beta, macOS 14.2 or later for system audio); Linux x86_64 (beta, glibc 2.39 or newer, PipeWire for the other side of the call). Intel Macs are not supported.',
+    '- Not on Linux yet: capturing the screen into Ask, meeting detection and listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland).',
+    '- Price and license: free, MIT license, no account, no usage caps, no telemetry. No bot joins the call.',
+    '- Local first: a new install transcribes both sides with Parakeet on your own PC and sends nothing online until you pick an online speech or AI provider. Data stays in the app data folder; API keys go to the OS credential store.',
+    `- Providers you choose from: ${COUNTS.stt} speech-to-text engines, ${COUNTS.llm} LLM providers (including Ollama, LM Studio and your Claude or ChatGPT subscription) and ${COUNTS.translation} translation providers.`,
+    '- Installers: the Windows installer is not code signed and the Mac beta is not notarized.',
     '',
     '## Docs',
     '',

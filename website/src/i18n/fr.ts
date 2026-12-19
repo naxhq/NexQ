@@ -199,7 +199,7 @@ const faq = {
     },
     {
       q: 'Comment installer la bêta pour Linux ?',
-      a: 'Il vous faut Ubuntu 24.04 ou ultérieur, Debian 13 ou ultérieur, Fedora 40 ou ultérieur, ou un autre système avec glibc 2.39 ou plus récent. Sur la page des versions, choisissez l’AppImage, le .deb ou le .rpm. Pour l’AppImage, exécutez chmod +x dessus puis lancez-la. Seule l’AppImage se met à jour toute seule ; un .deb ou un .rpm se met à jour quand vous installez le paquet plus récent. NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés comme GNOME Keyring ou KWallet pour vos clés d’API. La détection des réunions, « Masquer lors du partage d’écran » et la capture d’écran vers « Demander » ne sont pas encore disponibles sous Linux.',
+      a: 'Il vous faut Ubuntu 24.04 ou ultérieur, Debian 13 ou ultérieur, Fedora 40 ou ultérieur, ou un autre système avec glibc 2.39 ou plus récent. Sur la page des versions, choisissez l’AppImage, le .deb ou le .rpm. Pour l’AppImage, exécutez chmod +x dessus puis lancez-la. Seule l’AppImage se met à jour toute seule ; un .deb ou un .rpm se met à jour quand vous installez le paquet plus récent. NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés comme GNOME Keyring ou KWallet pour vos clés d’API. La capture d’écran vers « Demander », la détection des réunions et l’écoute d’une seule appli ne sont pas encore disponibles sous Linux. « Masquer lors du partage d’écran » fonctionne avec KDE Plasma 6.6 ou ultérieur (Wayland) ; sur les autres environnements de bureau, partagez plutôt une seule fenêtre.',
     },
     {
       q: 'Que deviennent mes réunions quand je passe à la 3.0 ?',
@@ -1050,7 +1050,7 @@ const download = {
     pick: 'Sur la page des versions, choisissez l’<code>.AppImage</code>, le <code>.deb</code> (Debian, Ubuntu) ou le <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Pour l’AppImage, rendez-la exécutable puis lancez-la :',
     appimageUpdates: 'Seule l’AppImage se met à jour toute seule. Un .deb ou un .rpm se met à jour quand vous installez le paquet plus récent.',
-    needs: 'NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés (GNOME Keyring ou KWallet) pour vos clés d’API. La détection des réunions et « Masquer lors du partage d’écran » ne sont pas encore disponibles sous Linux.',
+    needs: 'NexQ a besoin de PipeWire pour l’autre côté de l’appel et d’un trousseau de clés (GNOME Keyring ou KWallet) pour vos clés d’API. Pas encore sous Linux : la capture d’écran vers « Demander », la détection des réunions et l’écoute d’une seule appli. « Masquer lors du partage d’écran » fonctionne avec KDE Plasma 6.6 ou ultérieur (Wayland).',
     button: 'Télécharger pour Linux',
   },
   waveLine: 'Votre installateur affiche cette onde.',

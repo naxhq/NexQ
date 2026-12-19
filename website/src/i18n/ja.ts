@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: 'Linuxベータ版はどうインストールしますか？',
-      a: 'Ubuntu 24.04以降、Debian 13以降、Fedora 40以降、またはglibc 2.39以降の他のシステムが必要です。リリースページで、AppImage、.deb、.rpmのいずれかを選びます。AppImageは、chmod +x を実行してから起動します。自動で更新されるのはAppImageだけで、.debと.rpmは、新しいパッケージをインストールしたときに更新されます。通話の相手側にはPipeWire、APIキーにはGNOME KeyringやKWalletなどのキーリングが必要です。会議の検出、「画面共有で非表示」、画面を「質問」に取り込む機能は、Linuxにはまだありません。',
+      a: 'Ubuntu 24.04以降、Debian 13以降、Fedora 40以降、またはglibc 2.39以降の他のシステムが必要です。リリースページで、AppImage、.deb、.rpmのいずれかを選びます。AppImageは、chmod +x を実行してから起動します。自動で更新されるのはAppImageだけで、.debと.rpmは、新しいパッケージをインストールしたときに更新されます。通話の相手側にはPipeWire、APIキーにはGNOME KeyringやKWalletなどのキーリングが必要です。画面を「質問」に取り込む機能、会議の検出、特定アプリの音だけを聞き取る機能は、Linuxにはまだありません。「画面共有で非表示」は、KDE Plasma 6.6以降（Wayland）で使えます。他のデスクトップでは、代わりにウィンドウを1つだけ共有してください。',
     },
     {
       q: '3.0に更新すると、会議はどうなりますか？',
@@ -1122,7 +1122,7 @@ const download = {
     pick: 'リリースページで、<code>.AppImage</code>、<code>.deb</code>（Debian、Ubuntu）、<code>.rpm</code>（Fedora、openSUSE）のいずれかを選びます。',
     appimageRun: 'AppImageは、実行可能にしてから起動します。',
     appimageUpdates: '自動で更新されるのはAppImageだけです。.debと.rpmは、新しいパッケージをインストールしたときに更新されます。',
-    needs: 'NexQには、通話の相手側の音声にPipeWire、APIキーの保存にキーリング（GNOME KeyringまたはKWallet）が必要です。会議の検出と「画面共有で非表示」は、Linuxにはまだありません。',
+    needs: 'NexQには、通話の相手側の音声にPipeWire、APIキーの保存にキーリング（GNOME KeyringまたはKWallet）が必要です。Linuxにまだない機能は、画面を「質問」に取り込む機能、会議の検出、特定アプリの音だけを聞き取る機能です。「画面共有で非表示」は、KDE Plasma 6.6以降（Wayland）で使えます。',
     button: 'Linux版をダウンロード',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

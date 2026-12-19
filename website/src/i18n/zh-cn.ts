@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: '怎样安装 Linux 测试版？',
-      a: '你需要 Ubuntu 24.04 或更高版本、Debian 13 或更高版本、Fedora 40 或更高版本，或者 glibc 2.39 及以上的其他系统。在发布页选择 AppImage、.deb 或 .rpm。使用 AppImage 时，先对它运行 chmod +x，再启动。只有 AppImage 会自动更新；.deb 或 .rpm 则在你安装较新的软件包时更新。NexQ 需要 PipeWire 来采集通话的另一方，还需要 GNOME Keyring 或 KWallet 这样的密钥环来保存你的 API 密钥。会议检测、“共享屏幕时隐藏”以及把屏幕截图放进“提问”，目前在 Linux 上还没有。',
+      a: '你需要 Ubuntu 24.04 或更高版本、Debian 13 或更高版本、Fedora 40 或更高版本，或者 glibc 2.39 及以上的其他系统。在发布页选择 AppImage、.deb 或 .rpm。使用 AppImage 时，先对它运行 chmod +x，再启动。只有 AppImage 会自动更新；.deb 或 .rpm 则在你安装较新的软件包时更新。NexQ 需要 PipeWire 来采集通话的另一方，还需要 GNOME Keyring 或 KWallet 这样的密钥环来保存你的 API 密钥。把屏幕截图放进“提问”、会议检测以及只收听单个应用，目前在 Linux 上还没有。“共享屏幕时隐藏”在 KDE Plasma 6.6 或更高版本（Wayland）上可用；在其他桌面环境中，请改为共享单个窗口。',
     },
     {
       q: '更新到 3.0 后，我的会议会怎样？',
@@ -1122,7 +1122,7 @@ const download = {
     pick: '在发布页选择 <code>.AppImage</code>、<code>.deb</code>（Debian、Ubuntu）或 <code>.rpm</code>（Fedora、openSUSE）。',
     appimageRun: '使用 AppImage 时，先让它可执行，再启动：',
     appimageUpdates: '只有 AppImage 会自动更新。.deb 或 .rpm 在你安装较新的软件包时更新。',
-    needs: 'NexQ 需要 PipeWire 来采集通话的另一方，还需要密钥环（GNOME Keyring 或 KWallet）来保存你的 API 密钥。会议检测和“共享屏幕时隐藏”目前在 Linux 上还没有。',
+    needs: 'NexQ 需要 PipeWire 来采集通话的另一方，还需要密钥环（GNOME Keyring 或 KWallet）来保存你的 API 密钥。Linux 上目前还没有：把屏幕截图放进“提问”、会议检测以及只收听单个应用。“共享屏幕时隐藏”在 KDE Plasma 6.6 或更高版本（Wayland）上可用。',
     button: '下载 Linux 版',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

@@ -33,19 +33,18 @@ import Guide from '../../layouts/Guide.astro';
         <tr><th scope="row">Speech on your device</th><td>Yes, if you pick it</td><td>Yes</td><td>Yes, on supported Macs</td><td>Not stated</td><td>No, uses a provider</td></tr>
         <tr><th scope="row">Your own AI model</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Not stated</td><td>From their list, paid plans</td></tr>
         <tr><th scope="row">Main job</th><td>Answers during the call</td><td>Transcript and summary</td><td>Meeting notes</td><td>Transcript and summary</td><td>Meeting notes</td></tr>
-        <tr><th scope="row">Computers</th><td>Windows, Mac (beta)</td><td>Windows, Mac, Linux</td><td>Windows, Mac, Linux</td><td>Windows, Mac</td><td>Windows, Mac</td></tr>
+        <tr><th scope="row">Computers</th><td>Windows, Mac (beta), Linux (beta)</td><td>Windows, Mac, Linux</td><td>Windows, Mac, Linux</td><td>Windows, Mac</td><td>Windows, Mac</td></tr>
       </tbody>
     </table>
   </div>
   <p>
-    Checked on 24 November 2026 on each project’s own pages. “Not stated” means it wasn’t on the pages we read. These
-    change, so check again before you decide.
+    Checked on 24 November 2026 on each project’s own pages; the NexQ column was checked again on 19 December 2026.
+    “Not stated” means it wasn’t on the pages we read. These change, so check again before you decide.
   </p>
 
   <h2>Pick Meetily if</h2>
   <p>
-    You want a local transcript and summary after each meeting, or you use Linux. It has the most GitHub stars of the
-    three. <a class="link" href="https://github.com/Zackriya-Solutions/meetily">Meetily on GitHub</a>
+    You want a local transcript and summary after each meeting. It has the most GitHub stars of the three. <a class="link" href="https://github.com/Zackriya-Solutions/meetily">Meetily on GitHub</a>
   </p>
 
   <h2>Pick anarlog if</h2>
@@ -63,7 +62,12 @@ import Guide from '../../layouts/Guide.astro';
 
   <h2>Don’t pick NexQ if</h2>
   <ul>
-    <li>You need Linux, an Intel Mac, a phone app or team sharing. It has none of those.</li>
+    <li>You need an Intel Mac, a phone app or team sharing. It has none of those.</li>
+    <li>
+      You need every feature on Linux. The Linux build is a beta for x86_64 (glibc 2.39 or newer). It can’t yet capture the
+      screen into Ask, detect meetings or listen to one app only, and Hide from screen share works only on KDE Plasma 6.6
+      or later (Wayland).
+    </li>
     <li>You need signed installers. The Windows build isn’t code signed and the Mac beta isn’t notarized.</li>
     <li>You want local with nothing to download. NexQ starts on a local engine, but you download its model before the first call.</li>
   </ul>

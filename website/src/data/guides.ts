@@ -59,16 +59,16 @@ export const GUIDES: Guide[] = [
   {
     slug: 'transcribe-both-sides-of-a-call',
     label: 'Transcribe both sides of a call',
-    title: 'How to Transcribe Both Sides of a Call Without a Bot',
+    title: 'Transcribe Both Sides of a Call: Mic and System Audio',
     description:
-      'Keep your voice and the other side apart by capturing the microphone and the system audio as two streams. Steps for Windows and Mac.',
+      'Record and transcribe your voice and the other side as two streams, with no bot. Windows, Mac and Linux. Works with Zoom, Teams and Meet. Free and open source.',
   },
   {
     slug: 'local-call-transcription-windows',
     label: 'Transcribe calls locally on Windows',
-    title: 'Local Call Transcription on Windows, Free and Offline',
+    title: 'Transcribe Zoom and Teams Calls Offline on Windows',
     description:
-      'Transcribe Zoom, Teams or Meet calls on your own PC with Parakeet or Sherpa-ONNX. What to download, what to set, and what still goes online.',
+      'Free, open-source call transcription on your own PC with Parakeet or Sherpa-ONNX. No bot, no account. What to download, what to set, and what still goes online.',
   },
   {
     slug: 'transcribe-calls-on-a-mac',
@@ -78,18 +78,25 @@ export const GUIDES: Guide[] = [
       'Transcribe Zoom, Teams or Meet calls on an Apple Silicon Mac, both sides, with a local speech engine. Setup, permissions and what the beta lacks.',
   },
   {
+    slug: 'meeting-transcription-linux',
+    label: 'Meeting transcription on Linux',
+    title: 'Meeting Transcription on Linux: Local, Both Sides, Free',
+    description:
+      'Transcribe both sides of Zoom, Teams or Meet calls on Linux with local Parakeet, no bot. AppImage, deb or rpm, PipeWire, and what the beta still lacks.',
+  },
+  {
     slug: 'ollama-lm-studio-meeting-assistant',
     label: 'Meeting assistant with Ollama or LM Studio',
-    title: 'Use Ollama or LM Studio as a Live Meeting Assistant',
+    title: 'Ollama Meeting Assistant: Live Answers From a Local Model',
     description:
-      'Get answers during a call from a model on your own computer, using your own notes. Setup with Ollama or LM Studio, and honest limits.',
+      'Free, open-source meeting assistant that runs on Ollama or LM Studio. It hears both sides of a call and answers from your notes. Setup, model sizes and limits.',
   },
   {
     slug: 'own-whisper-server',
     label: 'Use your own Whisper server',
-    title: 'Live Call Transcription With Your Own Whisper Server',
+    title: 'Live Transcription With faster-whisper or whisper.cpp',
     description:
-      'Point a call transcription app at faster-whisper (Speaches), whisper.cpp or any OpenAI-compatible speech server. Commands, settings and limits.',
+      'Transcribe both sides of a call live through your own faster-whisper (Speaches), whisper.cpp or OpenAI-compatible server. Windows, Mac and Linux.',
   },
   {
     slug: 'live-call-translation',
@@ -104,6 +111,27 @@ export const GUIDES: Guide[] = [
     title: 'Open-Source Alternatives to Otter and Granola',
     description:
       'NexQ, Meetily and anarlog next to Otter and Granola: where the audio goes, whether a bot joins, and which one fits you. Checked November 2026.',
+  },
+  {
+    slug: 'meeting-assistant-with-claude-or-chatgpt-plan',
+    label: 'Use your Claude or ChatGPT plan in a call',
+    title: 'Meeting Assistant With Your Claude or ChatGPT Plan, No API Key',
+    description:
+      'Use the Claude or ChatGPT subscription you already pay for as the AI in a live meeting assistant, with no API key. Setup for Claude and Codex, limits, privacy.',
+  },
+  {
+    slug: 'meetily-vs-nexq',
+    label: 'Meetily vs NexQ',
+    title: 'Meetily vs NexQ: Open-Source Meeting Assistants Compared',
+    description:
+      'Meetily and NexQ side by side: licence, platforms, local speech, AI models and live answers, and when Meetily is the better pick. Checked December 2026.',
+  },
+  {
+    slug: 'meeting-notes-without-a-bot',
+    label: 'Meeting notes without a bot',
+    title: 'Meeting Notes Without a Bot: A Fireflies or Otter Alternative',
+    description:
+      'Get a transcript and notes without a bot joining the call: how capture on your own computer works, local or cloud choices, honest limits. Checked December 2026.',
   },
 ];
 

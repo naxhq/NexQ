@@ -27,6 +27,10 @@ import { doc } from '../../data/site';
     <li><strong>Windows 10 and 11:</strong> WASAPI loopback, which records what an output device plays. No virtual cable.</li>
     <li><strong>macOS 14.2 and later:</strong> a Core Audio tap on the output. The Mac asks for permission.</li>
     <li><strong>Older macOS:</strong> you need a virtual audio device that shows up as an input.</li>
+    <li>
+      <strong>Linux (beta):</strong> PipeWire, which records what plays to the output you pick. Most distributions since
+      2022 use it. Without PipeWire, NexQ can’t record the other side.
+    </li>
   </ul>
   <p>
     This works with Zoom, Teams, Google Meet, Discord or anything else, because it listens to the output and not to the

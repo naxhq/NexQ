@@ -1,0 +1,134 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Facts about the others, read on their own pages on 19 Dec 2026. Check them again before changing the date in the text.
+//   Fireflies  fireflies.ai/pricing: the Fireflies Notetaker bot "joins your meeting"; "Record using Chrome extension without Fireflies bot";
+//              desktop app listed (how it records: not stated); upload of audio and video; data in a virtual private cloud; Private Storage on Enterprise.
+//   Otter      otter.ai/integrations/desktop: "You can record with your headphones on and no bot in the meeting"; macOS 13 or later or Windows 10 or later.
+//   Granola    granola.ai/pricing: "Bot-free, device-audio capture" on all plans; "Audio deleted after transcription" on all plans;
+//              "Desktop, iOS, Android & Apple Watch apps" (no desktop systems named).
+//   Meetily    meetily.ai: no visible bot joins, audio comes from system audio; on device by default.
+// Facts about NexQ:
+//   Two streams (mic and system output), WASAPI / Core Audio taps (macOS 14.2+) / PipeWire, no virtual cable: docs/user-guide/audio-setup.md "System Audio Capture"
+//   Works with Zoom, Teams, Meet, Discord or anything that plays sound: README.md "Your first meeting" step 4
+//   A fresh install is local, Parakeet on your PC for both sides, 466 MB: docs/user-guide/getting-started.md "The first-run setup"
+//   Summary after each meeting sends the transcript to your model; live notes and brief off until turned on: README.md "Privacy"
+//   Data folder, MIT, no account, no telemetry: README.md "Privacy", "Why NexQ"
+//   Meeting detection Windows only: docs/user-guide/meeting-detection.md line 5
+//   No phone app, no team sharing, Intel Macs unsupported: the existing guide open-source-otter-granola-alternative ("Don't pick NexQ if")
+//   Unsigned Windows installer, Mac beta not notarized, Linux beta: README.md "Quick start"
+//   Consent: README.md "Use it responsibly" ("Tell people", "Recording is off until you turn it on")
+---
+
+<Guide
+  slug="meeting-notes-without-a-bot"
+  lede="You can get a transcript and notes without a recording bot joining the call, by capturing sound on your own computer instead. NexQ does this: your microphone and the call’s sound become two streams, transcribed on your PC or with an engine you pick."
+>
+  <h2>Why people look for a no-bot option</h2>
+  <p>
+    A notetaker bot, such as the Fireflies Notetaker, joins the call as a participant. If you would rather not have a guest
+    in the meeting, or the people who run it would rather not either, the other route is to capture the sound on your own
+    computer. A tool that listens there has no seat on the call.
+  </p>
+  <p>
+    That is a technical difference, not a consent shortcut. Without a bot, nobody on the call is told anything unless you
+    tell them. Jump to <a class="link" href="#tell-people">Tell people</a> below.
+  </p>
+
+  <h2>How bot-free capture works</h2>
+  <p>
+    Your computer already has the two sides apart. Your voice comes in through the microphone. Everyone else goes out
+    through the speakers or headphones. NexQ records both and keeps them as two streams, “You” and “Them”.
+  </p>
+  <ul>
+    <li><strong>Windows 10 and 11:</strong> WASAPI loopback on the selected output.</li>
+    <li><strong>macOS 14.2 and later:</strong> a Core Audio tap on the output. The Mac asks for permission.</li>
+    <li><strong>Linux (beta):</strong> PipeWire on the selected output.</li>
+  </ul>
+  <p>
+    No virtual audio cable is needed on these systems. It works with Zoom, Teams, Meet, Discord or anything else that
+    plays sound, because it listens to the output and not to the app. The other side of a call is one stream, so several
+    remote people share it unless you turn on speaker separation. More in
+    <a class="link" href="../transcribe-both-sides-of-a-call/">how to transcribe both sides of a call</a>.
+  </p>
+
+  <h2>Fireflies, Otter, Granola, Meetily and NexQ</h2>
+  <div class="guide-table" role="region" aria-label="Bot-free recording options" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Question</span></th>
+          <th scope="col">Fireflies</th><th scope="col">Otter</th><th scope="col">Granola</th><th scope="col">NexQ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">A bot can join</th><td>Yes, the Fireflies Notetaker</td><td>Not stated on the page we read</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row">A no-bot way to record</th><td>A Chrome extension</td><td>The desktop app</td><td>Device audio capture</td><td>Capture of your mic and output</td></tr>
+        <tr><th scope="row">Computers</th><td>Desktop app listed, systems not named</td><td>Mac (macOS 13 or later), Windows 10 or later</td><td>Desktop app, systems not named</td><td>Windows, Mac (Apple Silicon, beta), Linux (beta)</td></tr>
+        <tr><th scope="row">Where it is processed</th><td>Cloud (a virtual private cloud, per its pricing page)</td><td>Not stated</td><td>Not stated; audio is deleted after transcription</td><td>Your PC if you choose local engines, otherwise the provider you pick</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Checked on 19 December 2026 on each company’s own pages. “Not stated” means it wasn’t on the pages we read, not that it
+    is missing. These change, so check again before you decide. For Meetily and anarlog, two other open-source options, see
+    <a class="link" href="../meetily-vs-nexq/">Meetily and NexQ</a> and
+    <a class="link" href="../open-source-otter-granola-alternative/">open-source alternatives to Otter and Granola</a>.
+  </p>
+
+  <h2>What NexQ does instead of a bot</h2>
+  <ol>
+    <li>
+      <strong>Transcribes on your computer.</strong> A fresh install starts with Parakeet, a speech model that runs on your
+      PC, for both sides, so nothing is sent online until you pick an online engine. The download is 466 MB.
+    </li>
+    <li>
+      <strong>Lets you choose where the rest goes.</strong> The AI that writes answers and summaries can be Ollama or LM
+      Studio on your PC, a cloud provider with your key, or a Claude or ChatGPT plan (beta).
+    </li>
+    <li>
+      <strong>Keeps notes as you go, or after.</strong> Live notes and a brief from your own files are off until you turn
+      them on. A summary after each meeting sends that meeting’s transcript to the model you chose, and you can switch it
+      off. See <a class="link" href="../live-notes-and-meeting-brief/">live notes and the brief</a>.
+    </li>
+    <li>
+      <strong>Lets you ask across meetings later.</strong> Each client or project can have its own workspace, and a chat
+      across it answers with sources. See <a class="link" href="../workspace-chat-with-sources/">ask across your meetings</a>.
+    </li>
+  </ol>
+  <p>
+    Meetings, transcripts and search indexes stay in the app’s data folder on your disk. NexQ is MIT licensed, needs no
+    account and has no telemetry. Besides the providers you configure and the models you download, it only contacts GitHub,
+    to check for updates.
+  </p>
+
+  <h2>What you give up</h2>
+  <ul>
+    <li><strong>Your computer has to be on the call.</strong> There is no cloud bot that attends for you when you can’t.</li>
+    <li><strong>No phone app and no shared team notes.</strong> NexQ runs on one computer. Intel Macs aren’t supported.</li>
+    <li><strong>You start the meeting yourself</strong> on Mac and Linux. Meeting detection is Windows only.</li>
+    <li>
+      <strong>Unsigned installers.</strong> The Windows installer isn’t code signed, the Mac beta isn’t notarized, and Linux is
+      a beta. All builds are on the releases page.
+    </li>
+    <li>
+      <strong>Device audio is device audio.</strong> Music or notification sounds on the same output can end up in the
+      transcript, and the other side is one stream.
+    </li>
+    <li>A local speech engine uses your CPU during the call, and a small local model gets facts wrong more often than a large online one.</li>
+  </ul>
+
+  <h2 id="tell-people">Tell people</h2>
+  <p>
+    Without a bot, nobody on the call can see that it is being transcribed, so tell them before you start. Some places
+    require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or AI help at all. If
+    yours doesn’t, don’t use NexQ there. Recording is off until you turn it on.
+  </p>
+
+  <h2>Set it up</h2>
+  <p>
+    Follow the first-run setup in the <a class="link" href="/docs/getting-started/">getting started guide</a>, then the
+    system guides for <a class="link" href="../local-call-transcription-windows/">Windows</a>,
+    <a class="link" href="../transcribe-calls-on-a-mac/">Mac</a> or <a class="link" href="../meeting-transcription-linux/">Linux</a>.
+  </p>
+</Guide>

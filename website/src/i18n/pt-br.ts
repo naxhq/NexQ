@@ -199,7 +199,7 @@ const faq = {
     },
     {
       q: 'Como instalo a versão beta para Linux?',
-      a: 'Você precisa do Ubuntu 24.04 ou posterior, do Debian 13 ou posterior, do Fedora 40 ou posterior, ou de outro sistema com glibc 2.39 ou mais nova. Na página de versões, escolha o AppImage, o .deb ou o .rpm. Para o AppImage, rode chmod +x nele e inicie-o. Só o AppImage se atualiza sozinho; um .deb ou .rpm é atualizado quando você instala o pacote mais novo. O NexQ precisa do PipeWire para o outro lado da chamada e de um chaveiro, como o GNOME Keyring ou o KWallet, para as suas chaves de API. A detecção de reuniões, a opção “Ocultar no compartilhamento de tela” e a captura da tela para o Perguntar ainda não existem no Linux.',
+      a: 'Você precisa do Ubuntu 24.04 ou posterior, do Debian 13 ou posterior, do Fedora 40 ou posterior, ou de outro sistema com glibc 2.39 ou mais nova. Na página de versões, escolha o AppImage, o .deb ou o .rpm. Para o AppImage, rode chmod +x nele e inicie-o. Só o AppImage se atualiza sozinho; um .deb ou .rpm é atualizado quando você instala o pacote mais novo. O NexQ precisa do PipeWire para o outro lado da chamada e de um chaveiro, como o GNOME Keyring ou o KWallet, para as suas chaves de API. A captura da tela para o Perguntar, a detecção de reuniões e a escuta de um único app ainda não existem no Linux. A opção “Ocultar no compartilhamento de tela” funciona no KDE Plasma 6.6 ou posterior (Wayland); em outras áreas de trabalho, compartilhe uma única janela.',
     },
     {
       q: 'O que acontece com as minhas reuniões quando eu atualizo para a 3.0?',
@@ -1050,7 +1050,7 @@ const download = {
     pick: 'Na página de versões, escolha o <code>.AppImage</code>, o <code>.deb</code> (Debian, Ubuntu) ou o <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Para o AppImage, torne-o executável e inicie-o:',
     appimageUpdates: 'Só o AppImage se atualiza sozinho. Um .deb ou .rpm é atualizado quando você instala o pacote mais novo.',
-    needs: 'O NexQ precisa do PipeWire para o outro lado da chamada e de um chaveiro (GNOME Keyring ou KWallet) para as suas chaves de API. A detecção de reuniões e a opção “Ocultar no compartilhamento de tela” ainda não existem no Linux.',
+    needs: 'O NexQ precisa do PipeWire para o outro lado da chamada e de um chaveiro (GNOME Keyring ou KWallet) para as suas chaves de API. Ainda não existem no Linux: a captura da tela para o Perguntar, a detecção de reuniões e a escuta de um único app. A opção “Ocultar no compartilhamento de tela” funciona no KDE Plasma 6.6 ou posterior (Wayland).',
     button: 'Baixar para Linux',
   },
   waveLine: 'O seu instalador mostra esta onda.',
