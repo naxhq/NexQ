@@ -570,6 +570,69 @@ it("a system-wide key turned off in Settings is left to other apps, and comes ba
   expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
 });
 
+describe("voice note shortcut", () => {
+  const toggles = () => invoked.filter(([c]) => c === "voice_note_toggle").map(([, a]) => a?.target);
+
+  it("is off until turned on, then held by the launcher only", async () => {
+    await mountWindow("launcher");
+    expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(false);
+    const { useConfigStore } = await import("../stores/configStore");
+    act(() => useConfigStore.getState().setGlobalShortcutOn("voiceNote", true));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(true));
+    act(() => useConfigStore.getState().setGlobalShortcutOn("voiceNote", false));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(false));
+  });
+
+  it("is not held by the overlay", async () => {
+    await mountHook("overlay", { globalShortcutsOn: ["voiceNote"] });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+B")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(false);
+  });
+
+  it("hears the note like the person's own side, by the engine chosen for voice notes", async () => {
+    const you = { role: "You", device_id: "usb-mic", is_input_device: true, stt_provider: "deepgram", language: "fr-FR" };
+    await mountHook("launcher", {
+      globalShortcutsOn: ["voiceNote"],
+      voiceNoteEngine: { id: "parakeet_tdt", model: "parakeet-v3" },
+      meetingAudioConfig: { you, them: { ...you, role: "Them", device_id: "out", is_input_device: false }, recording_enabled: false, preset_name: null },
+    });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(true));
+    await act(async () => { shortcuts.get("CmdOrCtrl+Alt+N")!({ state: "Pressed" }); });
+    await waitFor(() => expect(toggles()).toHaveLength(1));
+    // The meeting's own engine (a service here) is never what transcribes a note.
+    expect(toggles()[0]).toMatchObject({ microphone: "usb-mic", language: "fr-FR", engine: { id: "parakeet_tdt", model: "parakeet-v3" } });
+  });
+
+  it("a held key's repeated press doesn't stop the note; the next press after the release does", async () => {
+    await mountHook("launcher", { globalShortcutsOn: ["voiceNote"] });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(true));
+    const key = shortcuts.get("CmdOrCtrl+Alt+N")!;
+    await act(async () => {
+      key({ state: "Pressed" });
+      key({ state: "Pressed" });
+      key({ state: "Pressed" });
+    });
+    await waitFor(() => expect(toggles()).toHaveLength(1));
+    await act(async () => {
+      key({ state: "Released" });
+      key({ state: "Pressed" });
+    });
+    await waitFor(() => expect(toggles()).toHaveLength(2));
+    await act(async () => { key({ state: "Released" }); });
+  });
+
+  it("sends it to the workspace open in the dashboard, by the best model on this PC unless one was chosen", async () => {
+    await mountHook("launcher", { globalShortcutsOn: ["voiceNote"], sttLanguage: "de-DE" });
+    const { useWorkspaceStore } = await import("../stores/workspaceStore");
+    const summary = (id: string, extra: Record<string, unknown> = {}) => ({ id, name: id, is_default: id === "general", archived: false, ...extra });
+    act(() => useWorkspaceStore.setState({ workspaces: [summary("general"), summary("acme")] as never, openId: "acme" }));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Alt+N")).toBe(true));
+    await act(async () => { shortcuts.get("CmdOrCtrl+Alt+N")!({ state: "Pressed" }); });
+    await waitFor(() => expect(toggles()).toHaveLength(1));
+    expect(toggles()[0]).toMatchObject({ workspace_id: "acme", language: "de-DE", engine: null });
+  });
+});
+
 describe("a system-wide key changed in Settings > Hotkeys", () => {
   async function launcherWithStore() {
     vi.resetModules();

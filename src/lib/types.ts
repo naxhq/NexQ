@@ -3316,3 +3316,31 @@ export interface StatsLine {
   /** The last 12 weeks, oldest first, for the sparkline of the home card. */
   weeks: StatsWeek[];
 }
+
+// == Voice note (src-tauri/src/voice_note) ==
+
+/** Where a voice note goes and how it is heard (mirrors `NoteTarget`). */
+export interface VoiceNoteTarget {
+  workspace_id: string;
+  /** The input device; empty: the system's default. */
+  microphone: string;
+  /** "en-US", "auto", ... */
+  language: string;
+  /** The engine chosen for voice notes; null: the best model on this PC. */
+  engine: { id: string; model: string | null } | null;
+}
+
+/** The workspace a voice note goes to, as stored (`workspaceDisplayName` names it). */
+export interface VoiceNoteWorkspace {
+  id: string;
+  name: string;
+}
+
+/** What the voice note window shows (mirrors `voice_note::Status`). */
+export type VoiceNoteStatus =
+  | { phase: "idle" }
+  | { phase: "listening"; workspace: VoiceNoteWorkspace }
+  | { phase: "saving"; workspace: VoiceNoteWorkspace }
+  | { phase: "saved"; workspace: VoiceNoteWorkspace }
+  | { phase: "nothing" }
+  | { phase: "error"; error: import("./backendMessage").BackendMessage };

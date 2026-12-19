@@ -447,5 +447,15 @@
         "description": "Marcas de tempo de palavras + dados de segmentos"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Notas de voz",
+    "description": "O mecanismo que transcreve as notas que você dita com a tecla de nota de voz (Configurações > Atalhos).",
+    "engine": "Mecanismo para notas de voz",
+    "bestLocal": "Melhor modelo deste PC",
+    "bestLocalDetail": "Escolhido entre os modelos que você baixou.",
+    "staysHere": "O áudio das suas notas fica neste PC.",
+    "sentTo": "O áudio das suas notas é enviado para {{names}}.",
+    "help": "Um modelo deste PC mantém suas notas nele e funciona offline. Um serviço pode ser melhor para alguns idiomas, mas o áudio de cada nota é enviado a ele."
   }
 }

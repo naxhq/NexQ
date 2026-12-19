@@ -877,5 +877,15 @@
     "thisMeetingRunning": "この会議は進行中です。先に終了してください。",
     "unavailable": "ワークスペースは、今回の起動では利用できません。",
     "unavailableBecause": "ワークスペースを利用できません。{{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "マイクが見つかりません。",
+    "micNotFound": "選択したマイクが見つかりません。",
+    "micFailed": "マイクを開始できませんでした: {{reason}}",
+    "noLocalModel": "この PC の音声モデルでは、この言語を文字起こしできません。モデルをダウンロードするか、設定 > STTプロバイダー でボイスメモ用のエンジンを選んでください。",
+    "engineGone": "ボイスメモ用に選んだエンジンは今は使えません。設定 > STTプロバイダー で別のエンジンを選んでください。",
+    "duringMeeting": "会議中はボイスメモを使えません。",
+    "noWorkspace": "メモを保存するワークスペースがありません。",
+    "cancelled": "キャンセルしました。"
   }
 }

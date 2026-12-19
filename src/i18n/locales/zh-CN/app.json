@@ -435,7 +435,8 @@
       "workspaceSwitcher": "切换工作区",
       "workspaceCreate": "新建工作区",
       "workspaceLibrary": "显示资料库",
-      "devLog": "开发日志"
+      "devLog": "开发日志",
+      "voiceNote": "语音笔记"
     },
     "editing": {
       "copy": "复制",
@@ -474,5 +475,17 @@
     "limit": "已达到 {{agent}} 的使用限额",
     "limitUsing": "已达到 {{agent}} 的使用限额：改用 {{provider}}",
     "unavailableUsing": "{{agent}} 不可用（{{reason}}）：改用 {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "正在聆听…",
+    "noteFor": "{{workspace}} 的笔记",
+    "saving": "正在保存笔记…",
+    "saved": "笔记已保存",
+    "savedTo": "保存在 {{workspace}}",
+    "nothing": "没听清",
+    "nothingSaved": "没有保存任何内容。",
+    "failed": "笔记未保存",
+    "save": "保存",
+    "cancel": "取消"
   }
 }

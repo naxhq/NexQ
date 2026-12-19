@@ -455,7 +455,8 @@
       "workspaceSwitcher": "Alternar espaço de trabalho",
       "workspaceCreate": "Novo espaço de trabalho",
       "workspaceLibrary": "Mostrar a Biblioteca",
-      "devLog": "Log de desenvolvimento"
+      "devLog": "Log de desenvolvimento",
+      "voiceNote": "Nota de voz"
     },
     "editing": {
       "copy": "Copiar",
@@ -494,5 +495,17 @@
     "limit": "Limite de uso do {{agent}} atingido",
     "limitUsing": "Limite de uso do {{agent}} atingido: usando {{provider}}",
     "unavailableUsing": "{{agent}} indisponível ({{reason}}): usando {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "Ouvindo…",
+    "noteFor": "Nota para {{workspace}}",
+    "saving": "Salvando a nota…",
+    "saved": "Nota salva",
+    "savedTo": "Em {{workspace}}",
+    "nothing": "Não entendi nada",
+    "nothingSaved": "Nada foi salvo.",
+    "failed": "Nota não salva",
+    "save": "Salvar",
+    "cancel": "Cancelar"
   }
 }

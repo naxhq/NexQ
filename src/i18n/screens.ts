@@ -69,6 +69,7 @@ export const SCREENS = {
   demoBadge: { entry: "demo/DemoBadge.tsx", namespaces: [] },
   /** The meeting prompt window (main.tsx loads it on its own). */
   meetingPrompt: { entry: "meeting-prompt/MeetingPrompt.tsx", namespaces: ["launcher", "context"] },
+  voiceNote: { entry: "voice-note/VoiceNoteWindow.tsx", namespaces: [] },
 } as const satisfies Record<string, ScreenNamespaces>;
 
 export type ScreenName = keyof typeof SCREENS;

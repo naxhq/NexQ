@@ -19,6 +19,8 @@ import type {
   StoreRecovery,
   DetectedMeeting,
   IslandPill,
+  VoiceNoteStatus,
+  VoiceNoteTarget,
   MeetingDetectionConfig,
   ProxyConfig,
   ProxyTestResult,
@@ -1261,6 +1263,24 @@ export async function dismissMeetingPrompt(): Promise<void> {
 /** The pill the meeting-prompt window should show ("Meeting started", "Call ended"), if it is one. */
 export async function getMeetingIsland(): Promise<IslandPill | null> {
   return invoke<IslandPill | null>("get_meeting_island");
+}
+
+// == IPC: Voice note ==
+
+/** The voice note key: start a note in `target`'s workspace, or save the one being recorded. */
+export async function voiceNoteToggle(target: VoiceNoteTarget): Promise<void> {
+  return invoke("voice_note_toggle", { target });
+}
+/** Stop listening and save the note. */
+export async function voiceNoteSave(): Promise<void> {
+  return invoke("voice_note_save");
+}
+/** Drop the note being recorded or transcribed: nothing is saved. */
+export async function voiceNoteCancel(): Promise<void> {
+  return invoke("voice_note_cancel");
+}
+export async function getVoiceNoteStatus(): Promise<VoiceNoteStatus> {
+  return invoke<VoiceNoteStatus>("get_voice_note_status");
 }
 
 /** Start was pressed on the offer: the window stays as a pill while the meeting starts. */

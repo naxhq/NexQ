@@ -446,5 +446,15 @@
         "description": "Word timestamps + segment data"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Voice notes",
+    "description": "The engine that transcribes the notes you speak with the Voice note key (Settings > Hotkeys).",
+    "engine": "Engine for voice notes",
+    "bestLocal": "Best model on this PC",
+    "bestLocalDetail": "Picked among the models you downloaded.",
+    "staysHere": "The audio of your notes stays on this PC.",
+    "sentTo": "The audio of your notes is sent to {{names}}.",
+    "help": "A model on this PC keeps your notes on it and works offline. A service may suit some languages better, but the audio of every note is sent to it."
   }
 }

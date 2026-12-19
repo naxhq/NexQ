@@ -877,5 +877,15 @@
     "thisMeetingRunning": "Dieses Meeting läuft gerade. Beenden Sie es zuerst.",
     "unavailable": "Arbeitsbereiche sind in dieser Sitzung nicht verfügbar.",
     "unavailableBecause": "Arbeitsbereiche sind nicht verfügbar: {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "Kein Mikrofon gefunden.",
+    "micNotFound": "Das gewählte Mikrofon wurde nicht gefunden.",
+    "micFailed": "Das Mikrofon ist nicht gestartet: {{reason}}",
+    "noLocalModel": "Kein Sprachmodell auf diesem PC kann diese Sprache transkribieren. Laden Sie eines herunter, oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine für Sprachnotizen.",
+    "engineGone": "Die für Sprachnotizen gewählte Engine kann gerade nicht verwendet werden. Wählen Sie unter Einstellungen > STT-Anbieter eine andere.",
+    "duringMeeting": "Sprachnotizen sind während eines Meetings aus.",
+    "noWorkspace": "Kein Arbeitsbereich, in dem die Notiz gespeichert werden kann.",
+    "cancelled": "Abgebrochen."
   }
 }

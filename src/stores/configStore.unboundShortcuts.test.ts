@@ -55,6 +55,7 @@ describe("configStore: saved keys that clash", () => {
       bookmarks: "K",
       mute: "M",
       notes: "N",
+      voiceNote: "CmdOrCtrl+Alt+N",
       workspaceSwitcher: "Ctrl+Shift+O",
       workspaceCreate: "Ctrl+Shift+N",
       workspaceLibrary: "Ctrl+Shift+Y",

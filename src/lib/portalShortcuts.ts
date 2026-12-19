@@ -27,6 +27,7 @@ export type { BoundShortcut, PortalShortcuts, PortalState, WantedShortcut } from
 export const PORTAL_ACTIONS = {
   startEnd: "toggle-meeting",
   switchView: "switch-view",
+  voiceNote: "voice-note",
 } as const;
 
 export type PortalActionId = keyof typeof PORTAL_ACTIONS;

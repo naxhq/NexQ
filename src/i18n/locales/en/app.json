@@ -445,7 +445,8 @@
       "workspaceSwitcher": "Switch workspace",
       "workspaceCreate": "New workspace",
       "workspaceLibrary": "Show the Library",
-      "devLog": "Dev log"
+      "devLog": "Dev log",
+      "voiceNote": "Voice note"
     },
     "editing": {
       "copy": "Copy",
@@ -484,5 +485,17 @@
     "limit": "{{agent}} usage limit reached",
     "limitUsing": "{{agent}} usage limit reached: using {{provider}}",
     "unavailableUsing": "{{agent}} unavailable ({{reason}}): using {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "Listening…",
+    "noteFor": "Note for {{workspace}}",
+    "saving": "Saving the note…",
+    "saved": "Note saved",
+    "savedTo": "In {{workspace}}",
+    "nothing": "Didn't catch that",
+    "nothingSaved": "Nothing was saved.",
+    "failed": "Note not saved",
+    "save": "Save",
+    "cancel": "Cancel"
   }
 }

@@ -1,0 +1,58 @@
+// Voice note: the system-wide key that speaks a note into the workspace you are in
+// (src-tauri/src/voice_note). The launcher holds the key and knows where the person is, so it says
+// where the note goes and how it is heard; the backend records, transcribes and saves it.
+
+import { useConfigStore } from "../stores/configStore";
+import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
+import { voiceNoteToggle } from "./ipc";
+import type { VoiceNoteTarget } from "./types";
+
+/**
+ * Where a note goes: the workspace open in the dashboard, else the default one (notes are off
+ * during a meeting). It is heard with the person's own microphone and language in a meeting, by
+ * the engine chosen for voice notes (none: the best model on this PC).
+ */
+export function voiceNoteTarget(): VoiceNoteTarget {
+  const config = useConfigStore.getState();
+  const workspaces = useWorkspaceStore.getState();
+  const open = workspaceById(workspaces.workspaces, workspaces.openId);
+  const you = config.meetingAudioConfig?.you;
+  const microphone = you ? (you.is_input_device ? you.device_id : "") : (config.micDeviceId ?? "");
+  return {
+    workspace_id: open && !open.archived ? open.id : defaultWorkspaceOf(workspaces.workspaces).id,
+    microphone,
+    language: you?.language || config.sttLanguage || "auto",
+    engine: config.voiceNoteEngine,
+  };
+}
+
+/** A press of the voice note key: start a note, or save the one being recorded. */
+export function pressVoiceNote(): void {
+  voiceNoteToggle(voiceNoteTarget()).catch((e) => console.warn("[voiceNote] the key press failed:", e));
+}
+
+/**
+ * A held key repeats its press. Presses before the release are that repeat: they would stop the
+ * note just started. A press long after the last one counts again even without a release in
+ * between, so a release the desktop never sent can't leave the key dead (a held key keeps the
+ * presses coming closer together than this).
+ */
+const REPEAT_GAP_MS = 1500;
+
+export function voiceNoteKeyGate(now: () => number = Date.now) {
+  let down = false;
+  let last = -Infinity;
+  return {
+    /** The key went down (or repeated): true when this press counts. */
+    press(): boolean {
+      const t = now();
+      const counts = !down || t - last > REPEAT_GAP_MS;
+      down = true;
+      last = t;
+      return counts;
+    },
+    release(): void {
+      down = false;
+    },
+  };
+}

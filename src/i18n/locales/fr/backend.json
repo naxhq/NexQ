@@ -877,5 +877,15 @@
     "thisMeetingRunning": "Cette réunion est en cours. Terminez-la d'abord.",
     "unavailable": "Les espaces de travail ne sont pas disponibles pour cette session.",
     "unavailableBecause": "Les espaces de travail ne sont pas disponibles : {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "Aucun microphone trouvé.",
+    "micNotFound": "Le microphone choisi est introuvable.",
+    "micFailed": "Le microphone n'a pas démarré\u00a0: {{reason}}",
+    "noLocalModel": "Aucun modèle vocal de ce PC ne peut transcrire cette langue. Téléchargez-en un, ou choisissez un moteur pour les notes vocales dans Paramètres > Fournisseurs STT.",
+    "engineGone": "Le moteur choisi pour les notes vocales ne peut pas être utilisé pour l'instant. Choisissez-en un autre dans Paramètres > Fournisseurs STT.",
+    "duringMeeting": "Les notes vocales sont désactivées pendant une réunion.",
+    "noWorkspace": "Aucun espace de travail où enregistrer la note.",
+    "cancelled": "Annulé."
   }
 }

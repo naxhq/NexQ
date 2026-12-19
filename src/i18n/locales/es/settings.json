@@ -160,6 +160,10 @@
       "devLog": {
         "description": "Mostrar u ocultar el panel del registro de desarrollo.",
         "help": "Muestra u oculta el panel del registro de desarrollo en una ventana de reunión."
+      },
+      "voiceNote": {
+        "description": "Dicta una nota y guárdala en el espacio de trabajo en el que estás. Desactivado hasta que lo actives.",
+        "help": "Pulsa {{keys}} en cualquier app y habla; vuelve a pulsarlo para guardar. Un modelo de este PC transcribe la nota (o el motor que elegiste en Proveedores de STT) y se guarda en el espacio de trabajo abierto en el panel. Desactivado durante las reuniones."
       }
     },
     "chordModifier": "Esta tecla necesita Ctrl, Alt o Cmd pulsada a la vez, para que no moleste al escribir. Prueba con Ctrl+Shift y una letra."

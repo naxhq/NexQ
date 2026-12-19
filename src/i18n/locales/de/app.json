@@ -445,7 +445,8 @@
       "workspaceSwitcher": "Arbeitsbereich wechseln",
       "workspaceCreate": "Neuer Arbeitsbereich",
       "workspaceLibrary": "Bibliothek anzeigen",
-      "devLog": "Dev-Protokoll"
+      "devLog": "Dev-Protokoll",
+      "voiceNote": "Sprachnotiz"
     },
     "editing": {
       "copy": "Kopieren",
@@ -484,5 +485,17 @@
     "limit": "Nutzungslimit von {{agent}} erreicht",
     "limitUsing": "Nutzungslimit von {{agent}} erreicht: {{provider}} wird verwendet",
     "unavailableUsing": "{{agent}} nicht verfügbar ({{reason}}): {{provider}} wird verwendet"
+  },
+  "voiceNote": {
+    "listening": "Hört zu…",
+    "noteFor": "Notiz für {{workspace}}",
+    "saving": "Notiz wird gespeichert…",
+    "saved": "Notiz gespeichert",
+    "savedTo": "In {{workspace}}",
+    "nothing": "Nichts verstanden",
+    "nothingSaved": "Es wurde nichts gespeichert.",
+    "failed": "Notiz nicht gespeichert",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
   }
 }

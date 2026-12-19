@@ -447,5 +447,15 @@
         "description": "Marcas de tiempo de palabras + datos de segmentos"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Notas de voz",
+    "description": "El motor que transcribe las notas que dictas con la tecla de nota de voz (Ajustes > Atajos).",
+    "engine": "Motor para notas de voz",
+    "bestLocal": "Mejor modelo de este PC",
+    "bestLocalDetail": "Elegido entre los modelos que descargaste.",
+    "staysHere": "El audio de tus notas se queda en este PC.",
+    "sentTo": "El audio de tus notas se envía a {{names}}.",
+    "help": "Un modelo de este PC mantiene tus notas en él y funciona sin conexión. Un servicio puede ir mejor con algunos idiomas, pero el audio de cada nota se le envía."
   }
 }
