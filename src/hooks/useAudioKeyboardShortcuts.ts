@@ -10,7 +10,8 @@ export function useAudioKeyboardShortcuts() {
     if (!audioElement) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't fire when typing in inputs or focused on buttons
+      // The meeting list and its divider use Space and arrows while the reader is open.
+      if (e.defaultPrevented || document.activeElement?.closest("#region-rail, [data-rove-row], [role=separator]")) return;
       const tag = (document.activeElement?.tagName || "").toUpperCase();
       if (INTERACTIVE_TAGS.has(tag)) return;
 

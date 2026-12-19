@@ -235,6 +235,29 @@ describe("LauncherView list and reader", () => {
     expect(await screen.findByText("Reading m2")).toBeInTheDocument();
   });
 
+  it("keeps the meeting query while switching rows and going Back", async () => {
+    render(<LauncherView />);
+    const search = screen.getByRole("searchbox", { name: "Search meetings" });
+    await userEvent.type(search, "e");
+    await userEvent.click(await row("Weekly sync"));
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(await screen.findByText("Reading m2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back to workspace" }));
+    expect(search).toHaveValue("e");
+    expect(search).toBeInTheDocument();
+  });
+
+  it("switches meetings from the narrow window's slide-over", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 819 });
+    useMeetingStore.setState({ selectedMeetingId: "m1" });
+    render(<LauncherView />);
+    await userEvent.click(screen.getByRole("button", { name: "Meetings in Biology" }));
+    expect(await row("Weekly sync")).toHaveAttribute("aria-current", "true");
+    await userEvent.click(await row("Lab review"));
+    expect(await screen.findByText("Reading m2")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("going to another workspace closes the reader", async () => {
     render(<LauncherView />);
     await userEvent.click(await row("Weekly sync"));
