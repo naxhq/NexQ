@@ -1,5 +1,6 @@
-import { useRef, useEffect, useLayoutEffect, useMemo, useState, useCallback } from "react";
+import { useRef, useEffect, useMemo, useState, useCallback } from "react";
 import { formatShortcut } from "../../lib/shortcutLabel";
+import { useTranscriptPosition } from "./useTranscriptPosition";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { focusAndMarkRow } from "./momentIndex";
 import type { TranscriptSegment, SpeakerIdentity, MeetingBookmark, TranslationResult, TranslationDisplayMode } from "../../lib/types";
@@ -151,24 +152,8 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
     return map;
   }, [mergedSegments]);
 
-  // The view stays mounted while its tab is hidden, and browsers may reset
-  // scrollTop on `display: none` without a scroll event. Remember the position
-  // while visible and restore it when shown, so the virtualizer stays in sync.
   const isVisibleRef = useRef(isVisible);
   isVisibleRef.current = isVisible;
-  const lastScrollTopRef = useRef(0);
-  const handleScroll = useCallback(() => {
-    if (isVisibleRef.current && scrollRef.current) {
-      lastScrollTopRef.current = scrollRef.current.scrollTop;
-    }
-  }, []);
-  useLayoutEffect(() => {
-    if (!isVisible) return;
-    const el = scrollRef.current;
-    if (el && el.scrollTop !== lastScrollTopRef.current) {
-      el.scrollTop = lastScrollTopRef.current;
-    }
-  }, [isVisible]);
 
   // Bidirectional sync: audio position → active transcript segment + auto-scroll
   const scrollToSegment = useCallback((segmentId: string) => {
@@ -298,6 +283,10 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
   const activeMatchSegment = search.totalMatches > 0
     ? rawToMergedIndex.get(search.matches[search.currentMatchIndex]?.segmentIndex ?? -1) ?? -1
     : -1;
+
+  const handleScroll = useTranscriptPosition(
+    virtualizer, isVisible, activeMatchSegment >= 0 ? activeMatchSegment : selectedIndex,
+  );
 
   const activeMergedIndex = activeSegmentId !== null
     ? mergedIndexById.get(activeSegmentId) ?? -1
@@ -504,7 +493,7 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-border/20"
+        className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-border/20 [overflow-anchor:none]"
       >
         <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
           <div
