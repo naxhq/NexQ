@@ -7,7 +7,8 @@ import { workspaceDisplayName } from "../lib/displayNames";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
 import { emitMeetingTitleChanged } from "../lib/events";
-import { deleteMeeting, renameMeeting } from "../lib/ipc";
+import { isBackendCode } from "../lib/backendMessage";
+import { deleteMeeting, getMeetingScope, renameMeeting } from "../lib/ipc";
 import { recognizePeopleIn } from "../lib/recognizePeople";
 import { setMeetingAiPrivate } from "../lib/meetingPrivacy";
 import { summarizeMeeting } from "../lib/postMeeting";
@@ -176,10 +177,14 @@ export function MeetingList({
         scope === "here"
           ? await deleteAllInWorkspace(workspace.id, workspace.meeting_count || total)
           : await deleteMeetingsById(meetings.map((m) => m.id));
-      const reader = useMeetingStore.getState();
-      if (result.deleted && reader.selectedMeetingId === selectedId &&
-          (scope === "here" || meetings.some((m) => m.id === selectedId))) {
-        reader.setSelectedMeetingId(null);
+      // Bulk deletion may only partly succeed. The open meeting can also
+      // belong to another workspace (an Everywhere search).
+      const open = useMeetingStore.getState().selectedMeetingId;
+      if (result.deleted && open) {
+        await getMeetingScope(open).catch((error) => {
+          const reader = useMeetingStore.getState();
+          if (isBackendCode(error, "meeting.gone") && reader.selectedMeetingId === open) reader.setSelectedMeetingId(null);
+        });
       }
       await after();
       showToast(describeDeleteAll(result), result.failed > 0 ? "warning" : "info");

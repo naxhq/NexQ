@@ -568,7 +568,7 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
       )}
 
       {/* Bottom bar — typeset controls (left) + translation toolbar (right) */}
-      <div className="flex items-center gap-3 mx-2 px-3 py-1.5 border-t border-border/10 text-[10px]">
+      <div className="mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/10 px-3 py-1.5 text-[10px]">
         {/* Left: Typeset controls */}
         <div className="flex items-center gap-1">
           <span className="font-semibold text-muted-foreground/60">{t("view.text")}</span>

@@ -208,6 +208,26 @@ describe("LauncherView list and reader", () => {
     }
   });
 
+  it.each([true, false])("checks whether a partial bulk delete removed the open meeting (gone=%s)", async (gone) => {
+    mockBackend({
+      list_workspaces: useWorkspaceStore.getState().workspaces,
+      list_workspace_meetings: { meetings: [meeting({ id: "m1", title: "Weekly sync" }), meeting({ id: "m2", title: "Lab review" })], total: 2 },
+      delete_workspace_meetings: { deleted: 1, failed: [{ id: gone ? "m2" : "m1", reason: "busy" }] },
+      get_meeting_scope: () => {
+        if (gone) throw { code: "meeting.gone" };
+        return { meeting_id: "m1", home: "bio" };
+      },
+    });
+    render(<LauncherView />);
+    await userEvent.click(await row("Weekly sync"));
+    await userEvent.click(screen.getByRole("button", { name: "Filter meetings" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete all meetings" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 meetings" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(useMeetingStore.getState().selectedMeetingId).toBe(gone ? null : "m1");
+  });
+
   it("Enter on a focused row opens it", async () => {
     render(<LauncherView />);
     (await row("Lab review")).focus();
