@@ -1,0 +1,139 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Sources, checked against the repo on 20 Dec 2026.
+//   The Export menu of a meeting: Markdown, SRT subtitles, WebVTT subtitles, JSON, and a fifth item only for a meeting with the Lecture or Team
+//     meeting scenario (Study Notes, Meeting Minutes, both .md): src/launcher/meeting-details/ExportDropdown.tsx,
+//     src/i18n/locales/en/meeting.json export.*, src/lib/export.ts (getScenarioExportFormat)
+//   What the Markdown file holds (title, date, duration, mode, scenario, segment count, summary, action items as checkboxes, bookmarks with
+//     times, transcript lines "**[time] Speaker:** text", AI interactions): src/lib/export.ts exportToMarkdown
+//   What the JSON file holds (id, title, times, audio mode, scenario, summary, transcript, ai_interactions, speakers, action_items, bookmarks,
+//     topic_sections): src/lib/export.ts exportToJSON
+//   SRT and WebVTT put "Speaker: text" in each cue; each cue ends where the next starts, the last lasts 3 s: src/lib/export.ts cuesOf
+//   Edited text is exported, removed lines are left out: docs/user-guide/edit-transcripts.md
+//   Live notes: Notes tab "Copy as Markdown" and "Save as file" (.md); "Copy all as Markdown" in the live panel: docs/user-guide/live-notes-and-brief.md "Keep and export"
+//   Save meetings to a folder after each meeting: formats, file names, never overwrites, cannot save into NexQ's own data folders:
+//     docs/user-guide/configuration.md "Save a copy after each meeting"; AUTO_FORMATS in src/lib/export.ts
+//   Notes folders such as an Obsidian vault are read, never changed: README.md "Privacy" (Notes folders)
+//   JSON keeps edited_text beside the original text, hidden lines are dropped: src/lib/export.ts exportToJSON, src/lib/transcriptText.ts effectiveSegments
+//   Automatic copy of a Keep out of AI meeting into a Library folder is skipped with a notice: src/lib/postMeeting.ts exportMeeting
+//   A private ("Keep out of AI") meeting saved into a Library folder asks first: src/lib/export.ts saveExportFile, meeting.json header.aiPrivateHelp
+//   No PDF, Word, Notion or Obsidian-specific export exists: searched src/lib/export.ts and docs/user-guide/ (no match)
+---
+
+<Guide
+  slug="export-meeting-transcripts-to-markdown"
+  lede="NexQ saves a meeting as Markdown, SRT subtitles, WebVTT subtitles or JSON, one at a time from the Export menu or automatically into a folder after every meeting. The Markdown files open in Obsidian or any other editor. There is no PDF, Word or Notion export."
+>
+  <h2>Export one meeting</h2>
+  <p>
+    Open a meeting from your history and use the <strong>Export</strong> menu in its header. Choose a format and NexQ asks
+    where to save the file.
+  </p>
+  <div class="guide-table" role="region" aria-label="Export formats" tabindex="0">
+    <table>
+      <thead>
+        <tr><th scope="col">Format</th><th scope="col">File</th><th scope="col">What is in it</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Markdown</th><td><code>.md</code></td>
+          <td>Title, date, length, the summary, action items as checkboxes, bookmarks with their times, the transcript with a time and speaker on each line, and the answers the AI gave you during the meeting</td>
+        </tr>
+        <tr>
+          <th scope="row">SRT subtitles</th><td><code>.srt</code></td>
+          <td>The transcript as timed subtitles, with the speaker in front of each line</td>
+        </tr>
+        <tr>
+          <th scope="row">WebVTT subtitles</th><td><code>.vtt</code></td>
+          <td>The same as web captions, for a player that takes them</td>
+        </tr>
+        <tr>
+          <th scope="row">JSON</th><td><code>.json</code></td>
+          <td>The whole meeting as data: transcript, summary, speakers, action items, bookmarks, chapters and AI answers</td>
+        </tr>
+        <tr>
+          <th scope="row">Study Notes or Meeting Minutes</th><td><code>.md</code></td>
+          <td>Only for a meeting that used the Lecture or the Team Meeting scenario. The summary and the transcript arranged under chapters, or under attendees and agenda items</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Your edits count. If you fixed a line or changed who said it, the export has the fixed text and the new speaker. A line
+    you removed is left out. The JSON file also keeps the original words of an edited line. To keep something out of every
+    export, remove the line.
+  </p>
+
+  <h2>Your live notes</h2>
+  <p>
+    The notes you took or generated during the meeting are separate from the transcript export. Open the meeting’s
+    <strong>Notes</strong> tab and use <strong>Copy as Markdown</strong> or <strong>Save as file</strong>, which writes a
+    <code>.md</code> file.
+  </p>
+
+  <h2>Save every meeting automatically</h2>
+  <ol>
+    <li>Open <strong>Settings, General</strong> and switch on <strong>Save meetings to a folder</strong>.</li>
+    <li>Click <strong>Choose</strong> and pick a folder.</li>
+    <li>Select one or more of Markdown (the default), SRT, WebVTT and JSON.</li>
+  </ol>
+  <p>
+    NexQ writes the files when each meeting ends, after the summary and the final title, so they hold both. A file name looks
+    like <code>2026-11-30 1405 Weekly sync.md</code>: the date and time the meeting started, then its title. NexQ never
+    overwrites a file. If the name is taken, it adds (2), (3) and so on. It can’t save into its own data folders, and if a
+    copy fails you get a notice with the reason. The details are in the
+    <a class="link" href="/docs/configuration/#save-a-copy-after-each-meeting">configuration guide</a>.
+  </p>
+
+  <h2>Use it with Obsidian</h2>
+  <p>
+    There is no Obsidian plugin and the files carry no frontmatter or links. They are plain Markdown, so the way to use them
+    is simple: point <strong>Save meetings to a folder</strong> at a folder inside your vault, such as
+    <code>Meetings</code>. Each finished meeting then shows up as a note, with the summary, action items as checkboxes and
+    the transcript below them.
+  </p>
+  <ul>
+    <li>
+      The other direction works too. In NexQ’s Library you can add your vault as a notes folder, and your AI can search it
+      while it answers. NexQ reads that folder and never changes it. See
+      <a class="link" href="../library-knowledge-and-tools/">the Library</a>.
+    </li>
+    <li>
+      If a meeting is marked <strong>Keep out of AI</strong> and you save it into a folder your AI chats read, NexQ asks
+      first when you use <strong>Export</strong>, because anything in the file could then be sent to an AI model.
+      <strong>Save meetings to a folder</strong> skips that meeting and tells you. A copy saved before you marked it stays in
+      the folder.
+    </li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Four formats in the Export menu.</strong> No PDF, Word, Notion or Google Docs export. Open the Markdown in an editor that has one, or paste it in.</li>
+    <li><strong>The labels in the file are in English</strong> whatever language the app is in, and the date follows your computer’s format.</li>
+    <li>
+      <strong>The subtitle files are only as good as the line times.</strong> Each subtitle ends where the next one starts,
+      and the last one lasts three seconds. Expect to adjust them if you put them on a video.
+    </li>
+    <li>
+      <strong>An export is a snapshot.</strong> Fix the transcript or regenerate the summary first, then export. NexQ
+      doesn’t update a file it already wrote.
+    </li>
+  </ul>
+
+  <h2>Related</h2>
+  <p>
+    For who said what in the file, see
+    <a class="link" href="../speaker-labels-in-meeting-transcripts/">speaker labels in meeting transcripts</a>. To let
+    another app read your meetings without exporting, see the
+    <a class="link" href="../mcp-server-for-meeting-transcripts/">MCP server</a>.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or
+    AI help at all. If yours doesn’t, don’t use NexQ there. A saved file is a copy of what people said, so keep it somewhere
+    you would be happy to explain.
+  </p>
+</Guide>

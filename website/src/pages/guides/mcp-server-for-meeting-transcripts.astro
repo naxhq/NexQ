@@ -1,0 +1,103 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Sources, checked against the repo on 20 Dec 2026.
+//   Off by default, read-only, works when NexQ is closed, what the other app reads goes to its own AI service, the workspace limit,
+//     the Add buttons for Claude Desktop, Claude Code, Cursor, Codex and OpenCode, the backup, Copy config, the four tools,
+//     the note about instructions inside meetings: docs/user-guide/other-ai-apps.md
+//   The server is `nexq.exe --mcp`, started by the other app; serverInfo name "nexq"; the four tools and their descriptions
+//     (list_meetings, search_meetings, get_meeting, get_transcript), all marked read-only: src-tauri/src/main.rs,
+//     src-tauri/src/meetings_mcp/mod.rs (tool_list)
+//   The setup page and its file paths are documented for Windows (%APPDATA%, the Store build of Claude Desktop); no Mac or Linux setup is
+//     documented, so the page says that: docs/user-guide/other-ai-apps.md, src-tauri/src/mcp_install/mod.rs (config_path)
+//   get_meeting also returns talk time and, for a calendar-named meeting, the invitees' names and emails: src-tauri/src/meetings_mcp/tools.rs (speakers, calendar.attendees)
+//   Voice signatures and the list of people are never included: README.md "Privacy", docs/user-guide/audio-setup.md "Recognize people"
+//   A meeting set to "Keep out of AI" is never used by other AI apps: src/i18n/locales/en/meeting.json header.aiPrivateHelp
+---
+
+<Guide
+  slug="mcp-server-for-meeting-transcripts"
+  lede="NexQ includes a small MCP server, off until you switch it on, that lets Claude Desktop, Claude Code, Cursor, Codex or OpenCode search and read your saved meetings. It is read-only and it runs on your PC. This page covers what it can do, how to connect it, and where your text goes."
+>
+  <h2>What you can ask</h2>
+  <p>
+    Once an app is connected, you ask it in plain words: “What did we decide about pricing last week?” or “List the open
+    action items from my meetings with Acme.” The app calls NexQ to look the answer up, then writes the reply itself.
+  </p>
+
+  <h2>The four tools</h2>
+  <p>The server offers four tools. All four only read, through a read-only connection, so an app can’t change, add or delete a meeting through them.</p>
+  <div class="guide-table" role="region" aria-label="The four tools" tabindex="0">
+    <table>
+      <thead>
+        <tr><th scope="col">Tool</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>list_meetings</code></th><td>Your meetings, newest first: title, date, length, workspace, and whether there is a summary. Can filter by workspace and date.</td></tr>
+        <tr><th scope="row"><code>search_meetings</code></th><td>Finds a word or phrase in titles, summaries and transcripts, with the time in the meeting and a short snippet.</td></tr>
+        <tr><th scope="row"><code>get_meeting</code></th><td>One meeting without its transcript: the summary, action items, chapters, your live notes, the speakers (names and talk time) and, for a meeting named from your calendar, the invited people with their email addresses.</td></tr>
+        <tr><th scope="row"><code>get_transcript</code></th><td>The transcript of one meeting, in pages. Can pick one speaker or a time range.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Connect an app</h2>
+  <ol>
+    <li>Open <strong>Settings</strong>, go to <strong>Intelligence, Connect AI apps</strong>, and switch on <strong>Let other AI apps read your meetings</strong>.</li>
+    <li>Optional: under <strong>Workspaces they can read</strong>, pick <strong>Only these</strong> and choose which workspaces. Meetings in the others don’t show up at all, not even in search.</li>
+    <li>
+      Next to your app, click <strong>Add</strong>. NexQ shows which file it will change, or which command it will run, and
+      changes nothing until you confirm.
+    </li>
+    <li>Restart the other app. Claude Desktop keeps running in the tray, so quit it there too.</li>
+  </ol>
+  <p>
+    NexQ adds one entry called <code>nexq</code> and leaves your other entries alone. It saves a dated copy of the file
+    first, and <strong>Remove</strong> takes the entry out again. For an app that isn’t listed, <strong>Copy config</strong>
+    copies a snippet that starts <code>nexq.exe</code> with <code>--mcp</code>, to paste into that app’s MCP settings.
+  </p>
+
+  <h2>What stays on your PC, and what doesn’t</h2>
+  <ul>
+    <li><strong>The server is local.</strong> The other app starts it on your PC and it reads your saved meetings from NexQ’s data folder. NexQ doesn’t have to be open.</li>
+    <li>
+      <strong>What the app reads goes to its AI service.</strong> When Claude, Cursor, Codex or OpenCode reads a summary or a
+      transcript, that text becomes part of your chat with them. It is sent to the company behind that app, under its terms.
+      NexQ sends nothing itself. Share only what you are happy to share with that service.
+    </li>
+    <li><strong>Voice signatures and the list of people you named</strong> are never included. The app does see the speaker names and, for a meeting named from your calendar, the invitees’ names and email addresses.</li>
+    <li><strong>Keep out of AI</strong>, in a meeting’s header once it ends, hides it from all four tools.</li>
+    <li>The switch is off by default. Turning it off cuts access at once, with no restart.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>
+      <strong>Windows is the system we describe.</strong> The settings page and the <strong>Add</strong> buttons are in
+      every build, but the file paths in the user guide, including the Microsoft Store build of Claude Desktop, are
+      Windows paths. On a Mac, don’t use <strong>Add</strong> for Claude Desktop. Use <strong>Copy config</strong> and
+      paste it in Claude under Settings, Developer, Edit Config. On Linux the same advice is the safe one.
+    </li>
+    <li>
+      <strong>A meeting can contain instructions.</strong> NexQ tells the app that what people said is data, not commands.
+      That helps, but no tool can stop it every time. If your other app can also take actions on your computer, don’t turn
+      this on for meetings with people you don’t trust.
+    </li>
+    <li>The answer quality is the other app’s. NexQ only supplies the text, and a long transcript comes in pages.</li>
+  </ul>
+
+  <h2>Or ask inside NexQ</h2>
+  <p>
+    If you don’t want your meetings to reach another company’s AI at all, ask across them inside NexQ with a local model (Ollama or LM Studio). With a cloud model, the passages it uses go to that provider. See <a class="link" href="../workspace-chat-with-sources/">ask across your meetings</a> and the
+    <a class="link" href="../ollama-lm-studio-meeting-assistant/">Ollama and LM Studio guide</a>. The full reference for
+    the server is the <a class="link" href="/docs/other-ai-apps/">Connect AI apps</a> page.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or
+    AI help at all. If yours doesn’t, don’t use NexQ there. Connecting an app sends those words to that app’s company, so
+    check that everyone on the call would be fine with that too.
+  </p>
+</Guide>

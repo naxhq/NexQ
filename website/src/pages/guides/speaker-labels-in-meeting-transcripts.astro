@@ -1,0 +1,119 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Sources, checked against the repo on 20 Dec 2026. Everything below is from docs/user-guide/audio-setup.md "Speakers" unless noted.
+//   "You" (mic) and "Them" (system sound) are separate streams; your own mic is never analysed in an online meeting: "Speakers", first and
+//     "Your own microphone" bullets; docs/user-guide/getting-started.md
+//   Switch "Tell speakers apart" (Settings, Speakers & People), off by default; "How": Best available / Only on this PC; Deepgram does it when
+//     "Them" uses Deepgram Nova, the voice model on this PC for every other engine; no Web Speech or Windows speech: "Speakers"
+//   Voice model CAM++ (Apache-2.0), 28 MB download, about 4 % of one core, runs on this PC: "Speakers"
+//   Names Speaker 1, Speaker 2; rename, "Change speaker", "Only this line" / "All lines of Speaker 2", Undo: "Speakers"
+//   Hard cases (two people at once, very short answers, similar voices): "Speakers"
+//   In-person: one microphone, "Room", voices told apart with the engine set for "Them": "Speakers", "In-Person"
+//   Past meetings: new transcript version "Speakers found on this PC", needs the saved recording and the voice model, nothing leaves the PC,
+//     "Recognize people" button needs the people switch on: "Speakers in a past meeting"
+//   Recognize people I've named: off by default, voice signature = list of numbers, not a recording, up to 8 per person, stored in the local
+//     database, matches ("John?" for a fair one), tested on recordings from the same microphones, Forget one person or everyone, never in
+//     exports, search, chat or the MCP server: "Recognize people"; README.md "Privacy"
+//   Own voice learned from the mic in online meetings with the people switch on; a signature per speaker with about 10 s of speech; safety copies hold them:
+//     docs/user-guide/audio-setup.md "Your own voice", "What is stored"; src-tauri/src/diarize/memory.rs process_meeting, session.rs start_you_for_meeting
+//   Exports use the speaker names: src/lib/export.ts (resolveSpeaker, exportToMarkdown, exportToSRT)
+---
+
+<Guide
+  slug="speaker-labels-in-meeting-transcripts"
+  lede="On a call, NexQ always keeps your voice apart from everyone else’s. It can also do speaker diarization for the other people, telling them apart as Speaker 1, Speaker 2 and so on, on your PC, and remember names for voices you have named. It gets some lines wrong, and you can fix them."
+>
+  <h2>What you get without any setting</h2>
+  <p>
+    NexQ listens to your microphone and to the sound your computer plays, as two separate streams. Everything from the
+    microphone is “You”. Everything from the call is “Them”. That split is always on and needs no guessing, because the two
+    come from different places.
+  </p>
+  <p>
+    The catch: on a call with three other people, they all show as “Them” until you turn on <strong>Tell speakers apart</strong>.
+  </p>
+
+  <h2>Tell the other people apart</h2>
+  <ol>
+    <li>Open <strong>Settings, Speakers & People</strong> and switch on <strong>Tell speakers apart</strong>. It is off by default.</li>
+    <li>
+      Under it, <strong>How</strong> chooses who does the work. <strong>Best available</strong>: Deepgram does it when
+      “Them” uses Deepgram Nova, and NexQ’s own voice model on your PC does it for every other engine.
+      <strong>Only on this PC</strong> never asks an online service.
+    </li>
+    <li>The first time, NexQ downloads the voice model, 28 MB. It runs on your PC and uses about 4 percent of one processor core. No audio leaves your computer for this step.</li>
+    <li>Start the meeting. The other people show as <strong>Speaker 1</strong>, <strong>Speaker 2</strong> and so on.</li>
+  </ol>
+  <p>
+    It can’t be used with Web Speech or Windows speech, which listen outside NexQ. Telling speakers apart never analyses
+    your own microphone in an online meeting.
+  </p>
+
+  <h2>Fix a line, rename a person</h2>
+  <ul>
+    <li>
+      Click a speaker’s name on a line, or right-click the line and choose <strong>Change speaker</strong>. The box lets you
+      rename that person, which sticks for the whole meeting, or move the line to another person. NexQ asks whether to
+      move <strong>Only this line</strong> or <strong>All lines of Speaker 2</strong>.
+    </li>
+    <li><strong>Undo</strong> puts the detected speaker back.</li>
+    <li>When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first split by mistake. A speaker you renamed is never joined to another.</li>
+  </ul>
+
+  <h2>Meetings you already have</h2>
+  <p>
+    A meeting recorded without speakers, or imported from a file, has everyone on the other side as one “Speaker”. If you
+    kept the recording, NexQ can listen to it on your PC, tell the voices apart and save the result as a new transcript
+    version called <strong>Speakers found on this PC</strong>. The words stay as they were, and the earlier version is
+    kept, so you can go back. It starts by itself after an import or <strong>Transcribe again</strong> when
+    <strong>Tell speakers apart</strong> is on and the voice model is on your PC. With
+    <strong>Recognize people I’ve named</strong> on, the <strong>Recognize people</strong> button starts it by hand and
+    then asks who each voice is.
+  </p>
+
+  <h2>Remember names between meetings</h2>
+  <p>
+    A second switch, <strong>Recognize people I’ve named</strong>, is off by default. With it on, NexQ keeps a voice
+    signature of each speaker in a meeting, so later meetings can name the people you have named. It also learns your own
+    voice from your microphone in online meetings, so it can name you in a room. A close match names the line. A fair match
+    shows a name with a question mark, such as <strong>John?</strong>, for you to confirm or reject. Anything weaker stays
+    “Speaker 1”.
+  </p>
+  <ul>
+    <li>A voice signature is a list of numbers that describes a voice. It is not a recording and can’t be played.</li>
+    <li>It is stored in NexQ’s database on your PC, and never sent to a speech service, an AI provider or anyone else. NexQ keeps up to 8 per person, plus one per speaker in each meeting until you delete it. The local safety copies of the database hold them too.</li>
+    <li><strong>Settings, Speakers & People</strong> lists everyone NexQ remembers. You can rename, merge, forget one person or forget everyone.</li>
+    <li>Exports, search, chat and the <a class="link" href="../mcp-server-for-meeting-transcripts/">MCP server</a> never include signatures or the list of people. They only see the names written into a meeting.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Expect mistakes.</strong> Two people talking at once, very short answers like “yes” or “right”, and similar voices are the hard cases. A line now and then lands under the wrong speaker.</li>
+    <li>
+      <strong>Name matching is a guess.</strong> In NexQ’s own tests on meeting recordings it named nobody wrongly at the
+      setting it uses, but those recordings came from the same microphones. Across different rooms and devices, expect
+      fewer matches, not more mistakes.
+    </li>
+    <li><strong>In a room</strong> with one microphone, everyone is on that microphone and NexQ has to tell every voice apart. A room or conference microphone helps.</li>
+    <li><strong>Deepgram is online.</strong> If Deepgram tells the speakers apart, that is done by its online service. <strong>Only on this PC</strong> never asks an online service for this.</li>
+    <li><strong>A speech engine you pick online</strong>, such as Deepgram, still receives the audio to write the transcript, whatever you choose for speakers.</li>
+  </ul>
+
+  <h2>Where the labels end up</h2>
+  <p>
+    The names show in the transcript and in exports: Markdown, SRT, WebVTT and JSON all use them. See
+    <a class="link" href="../export-meeting-transcripts-to-markdown/">export a meeting to Markdown, SRT or JSON</a>. For
+    the two-stream setup behind “You” and “Them”, see
+    <a class="link" href="../transcribe-both-sides-of-a-call/">transcribe both sides of a call</a>, and the full settings
+    are in the <a class="link" href="/docs/audio-setup/">audio setup guide</a>.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or
+    AI help at all. If yours doesn’t, don’t use NexQ there. If you turn on <strong>Recognize people I’ve named</strong>,
+    NexQ keeps a voice signature of everyone who speaks in your meetings, so tell them and ask first. Some places have special rules for voice data.
+  </p>
+</Guide>
