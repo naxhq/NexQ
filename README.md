@@ -19,6 +19,8 @@ It transcribes both sides of a call live and answers from your own notes, with l
 [![Stars](https://getnexq.com/badges/stars.svg)](https://github.com/naxhq/NexQ/stargazers)
 [![Discussions](https://getnexq.com/badges/discussions.svg)](https://github.com/naxhq/NexQ/discussions)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-naxhq-nexq-837b4ada/badge.svg)](https://www.tensorblock.co/mcp/servers/github-naxhq-nexq-837b4ada)
+
 **[Website](https://getnexq.com/)** ·
 **[Download](https://github.com/naxhq/NexQ/releases/latest)** ·
 **[Docs](docs/user-guide/getting-started.md)** ·
