@@ -161,6 +161,34 @@ export const GUIDES: Guide[] = [
     description:
       'Transcribe Teams, Zoom or Google Meet calls without a bot, on Windows, Mac or Linux: the same steps for each app, notes for each, and what differs by system.',
   },
+  {
+    slug: 'mcp-server-for-meeting-transcripts',
+    label: 'Ask your meetings from Claude or Cursor (MCP)',
+    title: 'MCP Server for Meeting Transcripts: Ask Claude or Cursor',
+    description:
+      'Let Claude Desktop, Claude Code, Cursor or Codex search and read your NexQ meetings through a local, read-only MCP server. Four tools, setup and what is shared.',
+  },
+  {
+    slug: 'live-captions-for-any-call',
+    label: 'Live captions for any call',
+    title: 'Live Captions for Any Call on Windows, Mac or Linux',
+    description:
+      'Live captions for Zoom, Teams, Meet or any video, both sides, with speech recognised on your PC. For hard of hearing and non-native speakers. Honest limits.',
+  },
+  {
+    slug: 'speaker-labels-in-meeting-transcripts',
+    label: 'Speaker labels in meeting transcripts',
+    title: 'Who Said What: Speaker Labels in Local Meeting Transcripts',
+    description:
+      'Tell the people on a call apart as Speaker 1, 2 and 3 on your own PC, fix a line, and remember names between meetings. What it gets wrong, what stays private.',
+  },
+  {
+    slug: 'export-meeting-transcripts-to-markdown',
+    label: 'Export meetings to Markdown, SRT or JSON',
+    title: 'Export Meeting Transcripts to Markdown, SRT, VTT or JSON',
+    description:
+      'Save a meeting as Markdown, SRT, WebVTT or JSON, by hand or into a folder after every meeting, and use the files in Obsidian. What each holds, and the limits.',
+  },
 ];
 
 export const guideBySlug = (slug: string): Guide => {
