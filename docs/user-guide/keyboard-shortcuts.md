@@ -38,7 +38,7 @@ These shortcuts are registered system-wide and work regardless of which applicat
 
 **Voice note** speaks a note straight into a workspace, so an idea you have between meetings is there for Ask and the next meeting. It is off until you turn on its switch in Settings > Hotkeys.
 
-1. Press `Ctrl+Alt+N` (`Cmd+Option+N` on a Mac) in any app. A small card at the top of the screen shows **Listening…** and the workspace the note goes to: the one open in the dashboard, or your default workspace.
+1. Press `Ctrl+Alt+N` (`Cmd+Option+N` on a Mac) in any app. A small card at the top of the screen shows **Listening…** and the workspace the note goes to: the one open in the dashboard, or your default workspace. To put the note somewhere else, click the workspace's name on the card and pick another one while you speak.
 2. Speak, then press the key again (or click **Save** on the card). **Cancel** drops the note.
 3. The note is transcribed and saved to the workspace's Library, titled with its first words. You can edit it there like any other note.
 
