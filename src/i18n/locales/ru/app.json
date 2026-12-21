@@ -509,6 +509,7 @@
   "voiceNote": {
     "listening": "Слушаю…",
     "noteFor": "Заметка для {{workspace}}",
+    "chooseWorkspace": "Рабочая область для заметки",
     "saving": "Сохраняю заметку…",
     "saved": "Заметка сохранена",
     "savedTo": "В {{workspace}}",

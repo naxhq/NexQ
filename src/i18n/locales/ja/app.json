@@ -479,6 +479,7 @@
   "voiceNote": {
     "listening": "聞き取り中…",
     "noteFor": "{{workspace}} へのメモ",
+    "chooseWorkspace": "メモの保存先ワークスペース",
     "saving": "メモを保存中…",
     "saved": "メモを保存しました",
     "savedTo": "{{workspace}} に保存",

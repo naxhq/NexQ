@@ -294,6 +294,29 @@ html[data-stealth-cursor="true"] * {
   overflow: hidden;
 }
 
+/* ─── The voice note card's workspace list: drops in under the card ─── */
+@keyframes voice-note-list-in {
+  from {
+    transform: translateY(-6px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.voice-note-list-in {
+  animation: voice-note-list-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-note-list-in {
+    animation: none;
+  }
+}
+
 /* ─── Fade-in-up for floating buttons ─── */
 @keyframes fade-in-up {
   0% {

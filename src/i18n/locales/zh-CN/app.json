@@ -479,6 +479,7 @@
   "voiceNote": {
     "listening": "正在聆听…",
     "noteFor": "{{workspace}} 的笔记",
+    "chooseWorkspace": "笔记所在的工作区",
     "saving": "正在保存笔记…",
     "saved": "笔记已保存",
     "savedTo": "保存在 {{workspace}}",

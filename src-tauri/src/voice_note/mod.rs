@@ -86,6 +86,8 @@ struct Recording {
     workspace: NoteWorkspace,
     /// How the take is heard: settled before the microphone opened.
     engine: Engine,
+    /// What the key's webview said, kept so a change of workspace can settle the engine again.
+    target: NoteTarget,
 }
 
 /// The engine of a note, with what it is told.
@@ -153,6 +155,47 @@ pub fn cancel(app: &AppHandle) {
     window::close(app);
 }
 
+/// The card's workspace picker: the note being recorded goes to `workspace_id` instead. Only
+/// while listening (a note being saved already went to its workspace), and only to a workspace
+/// that still exists and isn't archived: a stale choice keeps the note where it was rather than
+/// sending it to the default workspace. Blocking.
+pub fn set_workspace(app: &AppHandle, workspace_id: &str) {
+    let Some((target, generation)) = with(|c| c.recording.as_ref().map(|r| (r.target.clone(), c.generation))) else {
+        return;
+    };
+    let state = app.state::<AppState>();
+    // Settled before the press lock: the engine is told the workspace's names and terms, and
+    // reading what the PC has can take a moment that a press shouldn't wait on.
+    let ready = crate::commands::workspace_commands::with_conn(&state, |conn| crate::workspace::store::find_workspace(conn, workspace_id))
+        .and_then(|found| pickable(found).ok_or_else(|| UserError::new("voiceNote.noWorkspace")))
+        .and_then(|w| engine(&state, &target, &w.id).map(|e| (w, e)));
+    let (workspace, engine) = match ready {
+        Ok(ready) => ready,
+        Err(error) => {
+            log::warn!("Voice note: the note stays in its workspace: {}", error.message);
+            return;
+        }
+    };
+    let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
+    // The same take still listening: a save, a cancel or a new note meanwhile wins.
+    let changed = with(|c| match c.recording.as_mut() {
+        Some(r) if c.generation == generation => {
+            r.workspace = workspace.clone();
+            r.engine = engine;
+            true
+        }
+        _ => false,
+    });
+    if changed {
+        set_status(app, Status::Listening { workspace });
+    }
+}
+
+/// The workspace a note can be moved to: one that exists and isn't archived.
+fn pickable(found: Option<crate::workspace::types::Workspace>) -> Option<NoteWorkspace> {
+    found.filter(|w| !w.archived).map(|w| NoteWorkspace { id: w.id, name: w.name })
+}
+
 fn start(app: &AppHandle, target: NoteTarget) {
     let generation = with(|c| {
         c.generation += 1;
@@ -178,7 +221,7 @@ fn start(app: &AppHandle, target: NoteTarget) {
             if let Err(e) = window::show(app) {
                 log::warn!("Voice note: couldn't show the window: {e}");
             }
-            with(|c| c.recording = Some(Recording { take, workspace: workspace.clone(), engine }));
+            with(|c| c.recording = Some(Recording { take, workspace: workspace.clone(), engine, target }));
             set_status(app, Status::Listening { workspace });
             // The longest note: past it the note stops and is saved.
             let app = app.clone();
@@ -263,7 +306,7 @@ fn show_notice(app: &AppHandle, status: Status, generation: u64) {
 
 /// Transcribes the take and saves it as a note; `false` when the take held no speech. Blocking.
 fn save(app: &AppHandle, recording: Recording, generation: u64) -> Result<bool, UserError> {
-    let Recording { take, workspace, engine } = recording;
+    let Recording { take, workspace, engine, .. } = recording;
     let recorded = take.finish();
     if !recorded.speech {
         return Ok(false);
@@ -394,6 +437,36 @@ fn mic_error(reason: &str) -> UserError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn workspace(id: &str, archived: bool) -> crate::workspace::types::Workspace {
+        crate::workspace::types::Workspace {
+            id: id.into(),
+            name: format!("{id} name"),
+            icon: None,
+            color: None,
+            description: String::new(),
+            instructions: String::new(),
+            include_general: true,
+            keep_separate: false,
+            default_scenario: None,
+            suggest_memory: false,
+            brief_default: false,
+            is_default: false,
+            pinned: false,
+            archived,
+            sort: 0,
+            created_at: 0,
+            updated_at: 0,
+        }
+    }
+
+    #[test]
+    fn a_note_moves_only_to_a_live_workspace() {
+        assert_eq!(pickable(Some(workspace("acme", false))), Some(NoteWorkspace { id: "acme".into(), name: "acme name".into() }));
+        // Archived or gone since the list was read: the note stays where it was, never the default.
+        assert_eq!(pickable(Some(workspace("old", true))), None);
+        assert_eq!(pickable(None), None);
+    }
 
     #[test]
     fn lines_join_with_single_spaces() {

@@ -1,15 +1,275 @@
-import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Loader2, MicOff } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { AlertCircle, Check, ChevronDown, Loader2, MicOff } from "lucide-react";
 import { useT } from "../i18n";
-import { getVoiceNoteStatus, voiceNoteCancel, voiceNoteSave } from "../lib/ipc";
-import { onVoiceNoteLevel, onVoiceNoteStatus } from "../lib/events";
+import { getVoiceNoteStatus, listWorkspaces, voiceNoteCancel, voiceNoteSave, voiceNoteSetWorkspace } from "../lib/ipc";
+import { onVoiceNoteLevel, onVoiceNoteStatus, onWorkspacesChanged } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { workspaceDisplayName } from "../lib/displayNames";
+import { cn } from "../lib/utils";
 import { TruncatedText } from "../ui/TruncatedText";
-import type { VoiceNoteStatus } from "../lib/types";
+import { useDismiss } from "../ui/portal";
+import { VoiceprintMark } from "../voiceprint/VoiceprintMark";
+import type { VoiceNoteStatus, WorkspaceSummary } from "../lib/types";
 
 /** Bars of the level meter, newest on the right. */
 const BARS = 7;
+
+/** The window's size (src-tauri/src/voice_note/window.rs): it grows downward while the workspace list is open. */
+const WINDOW_WIDTH = 420;
+const WINDOW_HEIGHT = 64;
+/** The list: where it starts under the card, its width, a row's height, and how many rows show before it scrolls. */
+const LIST_TOP = 66;
+const LIST_WIDTH = 264;
+const ROW_HEIGHT = 36;
+const MAX_ROWS = 6.5;
+/** Its padding and border, and room for its shadow under it. */
+const LIST_CHROME = 10;
+const SHADOW_ROOM = 14;
+
+/**
+ * Resizes the window, one request after another: a close right after an open must not be
+ * overtaken by the open's grow (an invisible box would then swallow clicks under the card).
+ */
+let resizing: Promise<unknown> = Promise.resolve();
+function resizeWindow(height: number): Promise<unknown> {
+  resizing = resizing
+    .catch(() => {})
+    .then(() => import("@tauri-apps/api/window"))
+    .then(({ getCurrentWindow, LogicalSize }) => getCurrentWindow().setSize(new LogicalSize(WINDOW_WIDTH, height)));
+  return resizing;
+}
+
+/**
+ * A move to another workspace still on its way to the backend: Save waits for it, so a pick
+ * followed at once by Save saves to the picked workspace.
+ */
+let moving: Promise<unknown> | null = null;
+function moveNote(workspaceId: string) {
+  const move = voiceNoteSetWorkspace(workspaceId)
+    .catch(() => {})
+    .finally(() => {
+      if (moving === move) moving = null;
+    });
+  moving = move;
+}
+function saveNote() {
+  const save = () => void voiceNoteSave().catch(() => {});
+  if (moving) void moving.then(save);
+  else save();
+}
+
+/** The default workspace's id (GENERAL_ID in workspaceStore; this window doesn't load the store). */
+const GENERAL_ID = "general";
+
+/** Pure: the workspaces a note can go to, in the rail's order (pinned, General, the rest). */
+export function noteWorkspaces(all: WorkspaceSummary[]): WorkspaceSummary[] {
+  const live = all.filter((w) => !w.archived);
+  const bySort = (a: WorkspaceSummary, b: WorkspaceSummary) => a.sort - b.sort || a.name.localeCompare(b.name);
+  const pinned = live.filter((w) => w.pinned).sort(bySort);
+  const general = live.filter((w) => w.id === GENERAL_ID && !w.pinned);
+  const others = live.filter((w) => !w.pinned && w.id !== GENERAL_ID).sort(bySort);
+  return [...pinned, ...general, ...others];
+}
+
+/**
+ * The workspace a note goes to, as a chip that opens a list of the others. The window doesn't
+ * take the focus, so the list works with the mouse first; once clicked, the arrows, Enter and
+ * Escape work too. A choice goes to the backend, whose status then names the new workspace.
+ */
+function WorkspacePicker({ current, workspaces }: { current: { id: string; name: string }; workspaces: WorkspaceSummary[] }) {
+  const t = useT("app");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [left, setLeft] = useState(8);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const list = useRef<HTMLUListElement | null>(null);
+  /** Bumped by every open and close: a grow that lands after a close doesn't open the list. */
+  const turn = useRef(0);
+  /** The list follows the active row only when the keyboard moved it (the mouse is already there). */
+  const follow = useRef(false);
+  const listId = useId();
+  const name = workspaceDisplayName(current, t);
+  const hue = workspaces.find((w) => w.id === current.id)?.color ?? null;
+  const rows = Math.min(workspaces.length, MAX_ROWS);
+  const listHeight = Math.round(rows * ROW_HEIGHT + LIST_CHROME);
+
+  const close = useCallback(() => {
+    turn.current += 1;
+    setOpen(false);
+    void resizeWindow(WINDOW_HEIGHT).catch(() => {});
+  }, []);
+
+  const show = (at: "current" | "first" | "last" = "current") => {
+    const mine = ++turn.current;
+    const x = trigger.current?.getBoundingClientRect().left ?? 8;
+    setLeft(Math.max(6, Math.min(x - 6, WINDOW_WIDTH - LIST_WIDTH - 6)));
+    const index = workspaces.findIndex((w) => w.id === current.id);
+    setActive(at === "first" ? 0 : at === "last" ? workspaces.length - 1 : Math.max(0, index));
+    follow.current = true;
+    // The window grows first: the list would be drawn cut off in the card-sized window.
+    void resizeWindow(LIST_TOP + listHeight + SHADOW_ROOM)
+      .catch(() => {})
+      .then(() => {
+        if (turn.current === mine) setOpen(true);
+      });
+  };
+
+  const choose = (id: string) => {
+    if (id !== current.id) moveNote(id);
+    close();
+  };
+
+  useDismiss(open, [trigger, list], close);
+  // Escape wherever the focus is, and a click into another app.
+  useEffect(() => {
+    if (!open) return;
+    list.current?.focus();
+    const onEscape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      close();
+      trigger.current?.focus();
+    };
+    window.addEventListener("keydown", onEscape);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("keydown", onEscape);
+      window.removeEventListener("blur", close);
+    };
+  }, [open, close]);
+  // Gone with the take (the card unmounts): the window back to the card's size.
+  useEffect(
+    () => () => {
+      turn.current += 1;
+      void resizeWindow(WINDOW_HEIGHT).catch(() => {});
+    },
+    [],
+  );
+  useEffect(() => {
+    if (open && follow.current) document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, active, listId]);
+
+  const onTriggerKey = (e: KeyboardEvent) => {
+    if (open || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    e.preventDefault();
+    show(e.key === "ArrowDown" ? "current" : "last");
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    const last = workspaces.length - 1;
+    const moves: Record<string, () => number> = {
+      ArrowDown: () => Math.min(active + 1, last),
+      ArrowUp: () => Math.max(active - 1, 0),
+      Home: () => 0,
+      End: () => last,
+    };
+    if (moves[e.key]) {
+      e.preventDefault();
+      follow.current = true;
+      setActive(moves[e.key]());
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (workspaces[active]) choose(workspaces[active].id);
+    } else if (e.key === "Tab") {
+      // Back on the chip, so Tab goes on to Cancel and Save (the list sits outside the card).
+      close();
+      trigger.current?.focus();
+    }
+  };
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={`${t("voiceNote.chooseWorkspace")}: ${name}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={onTriggerKey}
+        className={cn(
+          "group inline-flex min-w-0 max-w-[13rem] cursor-pointer items-center gap-1.5 rounded-full border py-[3px] pl-1.5 pr-1 text-[11px] font-semibold text-foreground/90 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60",
+          open ? "border-white/20 bg-white/[0.14]" : "border-white/10 bg-white/[0.06] hover:border-white/20 hover:bg-white/[0.12]",
+        )}
+      >
+        <VoiceprintMark id={current.id} hue={hue} size={12} className="shrink-0" />
+        {/* Bare: a tooltip has no room in the card-sized window and would land on the chip. */}
+        <TruncatedText bare text={name} className="min-w-0" />
+        <ChevronDown
+          className={cn("h-3 w-3 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-foreground", open && "rotate-180")}
+          aria-hidden="true"
+        />
+      </button>
+      {open &&
+        createPortal(
+          <ul
+            ref={list}
+            id={listId}
+            role="listbox"
+            tabIndex={-1}
+            aria-label={t("voiceNote.chooseWorkspace")}
+            aria-activedescendant={`${listId}-${active}`}
+            onKeyDown={onKey}
+            style={{ left, top: LIST_TOP, width: LIST_WIDTH, maxHeight: listHeight }}
+            className="voice-note-list-in dark fixed z-10 overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[hsl(228_22%_9%/0.97)] p-1 text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] outline-none backdrop-blur-xl"
+          >
+            {workspaces.map((w, i) => {
+              const selected = w.id === current.id;
+              return (
+                <li
+                  key={w.id}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={selected}
+                  onMouseEnter={() => {
+                    follow.current = false;
+                    setActive(i);
+                  }}
+                  onClick={() => choose(w.id)}
+                  style={{ height: ROW_HEIGHT }}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-[13px] transition-colors duration-100",
+                    i === active && "bg-white/[0.08]",
+                    selected ? "font-semibold text-foreground" : "font-medium text-foreground/80",
+                  )}
+                >
+                  <VoiceprintMark id={w.id} hue={w.color} size={16} className="shrink-0" />
+                  <TruncatedText bare text={workspaceDisplayName(w, t)} className="min-w-0 flex-1" />
+                  {selected && <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />}
+                </li>
+              );
+            })}
+          </ul>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/** "Note for <chip>": the sentence of the UI language, with the picker where the name goes. */
+function NoteFor({ current, workspaces }: { current: { id: string; name: string }; workspaces: WorkspaceSummary[] }) {
+  const t = useT("app");
+  const slot = "\u0000";
+  const [before = "", after = ""] = t("voiceNote.noteFor", { workspace: slot }).split(slot);
+  return (
+    <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-muted-foreground/80">
+      {/* The status line reads the whole sentence; the words around the chip are only seen. */}
+      {before.trim() && (
+        <span className="shrink-0" aria-hidden="true">
+          {before.trim()}
+        </span>
+      )}
+      <WorkspacePicker current={current} workspaces={workspaces} />
+      {after.trim() && (
+        <span className="shrink-0" aria-hidden="true">
+          {after.trim()}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const ghost =
   "cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground outline-none transition-colors duration-150 hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60";
@@ -57,7 +317,7 @@ function LevelBars() {
  * ("Listening", with Save and Cancel), then saved ("Saved to Acme"). It never takes the focus;
  * the backend closes it a moment after the note is saved.
  */
-export function VoiceNote({ status }: { status: VoiceNoteStatus }) {
+export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus; workspaces?: WorkspaceSummary[] }) {
   const t = useT("app");
   const workspace = "workspace" in status ? workspaceDisplayName(status.workspace, t) : "";
   const [title, detail] = (() => {
@@ -77,10 +337,11 @@ export function VoiceNote({ status }: { status: VoiceNoteStatus }) {
     }
   })();
 
+  // While listening, the workspace can still be changed: when there is another one to pick.
+  const picking = status.phase === "listening" && workspaces.length > 1;
+
   return (
     <div
-      role="status"
-      aria-live="polite"
       className="dark island-pill-in relative flex h-14 max-w-full items-center gap-3 overflow-hidden rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.96)] pl-4 pr-2 text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl"
     >
       {status.phase === "listening" && <LevelBars />}
@@ -90,8 +351,16 @@ export function VoiceNote({ status }: { status: VoiceNoteStatus }) {
       {status.phase === "error" && <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
 
       <div className="min-w-0 flex-1 leading-tight">
-        <TruncatedText as="p" text={title} className="text-[13px] font-semibold" />
-        <TruncatedText text={detail} className="block text-[11px] font-medium text-muted-foreground/80" />
+        <div role="status" aria-live="polite">
+          <TruncatedText as="p" text={title} className="text-[13px] font-semibold" />
+          {picking ? (
+            // The chip shows it; screen readers still hear where the note goes, and each change.
+            <span className="sr-only">{detail}</span>
+          ) : (
+            <TruncatedText text={detail} className="block text-[11px] font-medium text-muted-foreground/80" />
+          )}
+        </div>
+        {picking && "workspace" in status && <NoteFor current={status.workspace} workspaces={workspaces} />}
       </div>
 
       {(status.phase === "listening" || status.phase === "saving") && (
@@ -100,7 +369,7 @@ export function VoiceNote({ status }: { status: VoiceNoteStatus }) {
             {t("voiceNote.cancel")}
           </button>
           {status.phase === "listening" && (
-            <button type="button" onClick={() => void voiceNoteSave().catch(() => {})} className={solid}>
+            <button type="button" onClick={saveNote} className={solid}>
               {t("voiceNote.save")}
             </button>
           )}
@@ -113,6 +382,30 @@ export function VoiceNote({ status }: { status: VoiceNoteStatus }) {
 /** The window's root: follows the backend's status. */
 export function VoiceNoteWindow() {
   const [status, setStatus] = useState<VoiceNoteStatus>({ phase: "idle" });
+  const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
+  const listening = status.phase === "listening";
+
+  // The workspaces to pick from: read when a note starts, and again when one is made, renamed or
+  // archived meanwhile.
+  useEffect(() => {
+    if (!listening) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    const read = () =>
+      listWorkspaces()
+        .then((all) => {
+          if (!cancelled) setWorkspaces(noteWorkspaces(all));
+        })
+        .catch(() => {});
+    void read();
+    onWorkspacesChanged(() => void read())
+      .then((fn) => (cancelled ? fn() : (stop = fn)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [listening]);
 
   useEffect(() => {
     document.documentElement.classList.add("dark");
@@ -123,6 +416,14 @@ export function VoiceNoteWindow() {
     const demo = new URLSearchParams(window.location.search).get("demo");
     if (window.location.port === "5173" && demo) {
       const workspace = { id: "demo", name: "Acme" };
+      const sample = (id: string, name: string, color: string | null, extra: Partial<WorkspaceSummary> = {}) =>
+        ({ id, name, color, icon: null, archived: false, pinned: false, is_default: false, sort: 0, ...extra }) as WorkspaceSummary;
+      setWorkspaces([
+        sample("general", "General", null, { is_default: true }),
+        sample("demo", "Acme", "violet"),
+        sample("globex", "Globex rollout", "teal"),
+        sample("hiring", "Hiring 2027", "rose"),
+      ]);
       const error = { code: "voiceNote.noMicrophone", params: {}, message: "" };
       setStatus(
         demo === "error" ? { phase: "error", error } : demo === "nothing" ? { phase: "nothing" } : ({ phase: demo, workspace } as VoiceNoteStatus),
@@ -154,7 +455,7 @@ export function VoiceNoteWindow() {
   if (status.phase === "idle") return null;
   return (
     <div className="h-screen w-screen p-1">
-      <VoiceNote status={status} />
+      <VoiceNote status={status} workspaces={workspaces} />
     </div>
   );
 }

@@ -26,6 +26,12 @@ pub async fn voice_note_cancel(app: AppHandle) {
     let _ = tauri::async_runtime::spawn_blocking(move || voice_note::cancel(&app)).await;
 }
 
+/// The card's workspace picker: the note being recorded goes to this workspace instead.
+#[command]
+pub async fn voice_note_set_workspace(workspace_id: String, app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || voice_note::set_workspace(&app, &workspace_id)).await;
+}
+
 #[command]
 pub fn get_voice_note_status() -> Status {
     voice_note::status()

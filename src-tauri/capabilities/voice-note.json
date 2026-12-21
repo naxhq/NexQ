@@ -1,6 +1,6 @@
 {
   "identifier": "voice-note",
-  "description": "The voice note pill: it shows what the backend says about the note being recorded and saved, reads the UI language from the settings file, and calls NexQ's own voice note commands. No files, dialogs, shell or window creation.",
+  "description": "The voice note pill: it shows what the backend says about the note being recorded and saved, reads the UI language from the settings file, and calls NexQ's own voice note commands. It grows its own window while its workspace list is open. No files, dialogs, shell or window creation.",
   "windows": ["voice-note"],
-  "permissions": ["core:default", "store:default"]
+  "permissions": ["core:default", "core:window:allow-set-size", "store:default"]
 }

@@ -499,6 +499,7 @@
   "voiceNote": {
     "listening": "À l'écoute…",
     "noteFor": "Note pour {{workspace}}",
+    "chooseWorkspace": "Espace de travail de la note",
     "saving": "Enregistrement de la note…",
     "saved": "Note enregistrée",
     "savedTo": "Dans {{workspace}}",

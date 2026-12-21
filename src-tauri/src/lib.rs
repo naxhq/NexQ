@@ -1017,6 +1017,7 @@ pub fn run() {
             commands::voice_note_commands::voice_note_toggle,
             commands::voice_note_commands::voice_note_save,
             commands::voice_note_commands::voice_note_cancel,
+            commands::voice_note_commands::voice_note_set_workspace,
             commands::voice_note_commands::get_voice_note_status,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,

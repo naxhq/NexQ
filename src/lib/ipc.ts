@@ -1279,6 +1279,10 @@ export async function voiceNoteSave(): Promise<void> {
 export async function voiceNoteCancel(): Promise<void> {
   return invoke("voice_note_cancel");
 }
+/** The card's workspace picker: the note being recorded goes to this workspace instead. */
+export async function voiceNoteSetWorkspace(workspaceId: string): Promise<void> {
+  return invoke("voice_note_set_workspace", { workspaceId });
+}
 export async function getVoiceNoteStatus(): Promise<VoiceNoteStatus> {
   return invoke<VoiceNoteStatus>("get_voice_note_status");
 }

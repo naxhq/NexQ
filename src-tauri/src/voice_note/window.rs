@@ -35,6 +35,8 @@ fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 /// synchronous command: making a window there deadlocks on Windows.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let window = window(app)?;
+    // A window still up from the last note may have grown for its workspace list.
+    window.set_size(tauri::LogicalSize::new(WIDTH, HEIGHT))?;
     if let Some(monitor) = window.primary_monitor()?.or(window.current_monitor()?) {
         let scale = monitor.scale_factor();
         let size = monitor.size().to_logical::<f64>(scale);
