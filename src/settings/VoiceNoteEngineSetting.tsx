@@ -56,8 +56,9 @@ export function VoiceNoteEngineSetting({ refreshKey = "" }: { refreshKey?: strin
     // `meeting` is a new object on every render: its two parts say when it changed.
   }, [meeting?.id, meeting?.model, language, refreshKey]);
 
-  const value = engine ? optionKey(engine) : SAME_AS_MEETINGS;
-  const chosen = engine ? options.find((o) => optionKey(o) === value) : undefined;
+  // A service is matched by id: its model is whatever is set for it now.
+  const chosen = engine ? options.find((o) => o.id === engine.id && (!o.local || o.model === engine.model)) : undefined;
+  const value = engine ? optionKey(chosen ?? engine) : SAME_AS_MEETINGS;
   const now = resolved && ("engine" in resolved ? t("voiceNote.usesNow", { name: resolved.engine.name }) : resolved.error);
   // Where the audio goes, said only once it is known.
   const goes = (uploads: boolean, names: string) => (uploads ? t("voiceNote.sentTo", { names }) : t("voiceNote.staysHere"));

@@ -87,3 +87,10 @@ it("saves the best model on this PC apart from the default, and a service only w
   await pick(/Same as your meetings/);
   expect(useConfigStore.getState().voiceNoteEngine).toBeNull();
 });
+
+it("keeps a chosen service when its model changes", async () => {
+  useConfigStore.setState({ voiceNoteEngine: { id: "groq_whisper", model: "an-older-model" } });
+  render(<VoiceNoteEngineSetting />);
+  expect(await screen.findByText("The audio of your notes is sent to Groq.")).toBeTruthy();
+  expect(engineList().textContent).toContain("Groq (w)");
+});
