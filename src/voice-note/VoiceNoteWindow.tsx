@@ -29,7 +29,7 @@ import type { MeetingAudioConfig, VoiceNoteEngine, VoiceNoteRetry, VoiceNoteStat
 const BARS = 7;
 
 /** The window's size (src-tauri/src/voice_note/window.rs): it grows downward while the workspace list is open, and for an error. */
-const WINDOW_WIDTH = 420;
+const WINDOW_WIDTH = 500;
 const WINDOW_HEIGHT = 64;
 /** The space around the card, above and below together. */
 const CARD_PADDING = 8;
