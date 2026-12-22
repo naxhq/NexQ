@@ -349,6 +349,12 @@ export async function persistValue(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** The saved engine for voice notes; anything else is the default (null). */
+function readVoiceNoteEngine(value: unknown): ImportProviderChoice | null {
+  const saved = value as Partial<ImportProviderChoice> | null | undefined;
+  return typeof saved?.id === "string" && saved.id ? { id: saved.id, model: saved.model ?? null } : null;
+}
+
 function cleanStringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : [];
 }
@@ -1902,7 +1908,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(rememberedMeetingSetup !== undefined && { rememberedMeetingSetup: rememberedMeetingSetup ?? null }),
         // A config saved before this setting has no key: nothing is remembered, the default is offered.
         ...(importProvider != null && typeof importProvider.id === "string" && { importProvider: { id: importProvider.id, model: importProvider.model ?? null } }),
-        ...(voiceNoteEngine != null && typeof voiceNoteEngine.id === "string" && { voiceNoteEngine: { id: voiceNoteEngine.id, model: voiceNoteEngine.model ?? null } }),
+        ...(voiceNoteEngine !== undefined && { voiceNoteEngine: readVoiceNoteEngine(voiceNoteEngine) }),
         ...(echoCancellation != null && { echoCancellation }),
         ...(noisePreset !== undefined && { noisePreset: noisePreset ?? null }),
         ...(confidenceThreshold != null && { confidenceThreshold }),
@@ -2099,6 +2105,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<unknown>("globalShortcutsOn", (val) => {
         if (Array.isArray(val)) set({ globalShortcutsOn: normalizeGlobalOn(val) });
       });
+      // The engine for voice notes, chosen in another window: the key must use it. Null is a choice.
+      store.onKeyChange<unknown>("voiceNoteEngine", (val) => set({ voiceNoteEngine: readVoiceNoteEngine(val) }));
       store.onKeyChange<unknown>("appShortcuts", (val) => {
         if (val != null) set({ appShortcuts: normalizeAppShortcuts(val) });
       });
