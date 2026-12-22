@@ -1,26 +1,38 @@
 import { useEffect, useState } from "react";
 import { useConfigStore } from "../stores/configStore";
-import { listImportProviders } from "../lib/ipc";
+import { listImportProviders, voiceNoteDefaultEngine } from "../lib/ipc";
+import { BEST_LOCAL_ENGINE, meetingEngine } from "../lib/voiceNoteEngine";
+import { backendTextNow, type BackendMessage } from "../lib/backendMessage";
 import { optionKey, providerDetail, providerReason, uploadTargets } from "../launcher/import/importForm";
-import type { ImportProviderOption } from "../lib/types";
+import type { ImportProviderOption, VoiceNoteEngine } from "../lib/types";
 import { useT } from "../i18n";
 import { Select, SettingRow } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 
-/** The value of "the best model on this PC" in the list (no engine saved). */
-const BEST_LOCAL = "";
+/** The value of "Same as your meetings" in the list (no engine saved). */
+const SAME_AS_MEETINGS = "";
+const BEST_LOCAL = optionKey({ id: BEST_LOCAL_ENGINE, model: null });
+
+/** What "Same as your meetings" uses right now, or why it can use nothing. */
+type Resolved = { engine: VoiceNoteEngine } | { error: string } | null;
 
 /**
  * Settings > STT Providers > Voice notes: the engine that transcribes a voice note. By default the
- * best model on this PC, so the audio stays on it; a service is used only when picked here.
+ * one that transcribes the person in meetings; the line under it says where the audio goes.
+ * `refreshKey`: changes when a key or a model on the page does, so both are read again.
  */
-export function VoiceNoteEngineSetting() {
+export function VoiceNoteEngineSetting({ refreshKey = "" }: { refreshKey?: string }) {
   const t = useT("settings-stt");
   const engine = useConfigStore((s) => s.voiceNoteEngine);
   const setEngine = useConfigStore((s) => s.setVoiceNoteEngine);
   // The language notes are heard in: the person's own side of a meeting.
   const language = useConfigStore((s) => s.meetingAudioConfig?.you?.language || s.sttLanguage || "auto");
+  const you = useConfigStore((s) => s.meetingAudioConfig?.you);
+  const sttProvider = useConfigStore((s) => s.sttProvider);
+  const activeModels = useConfigStore((s) => s.activeModelPerEngine);
+  const meeting = meetingEngine(you, sttProvider, activeModels);
   const [options, setOptions] = useState<ImportProviderOption[]>([]);
+  const [resolved, setResolved] = useState<Resolved>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,11 +42,32 @@ export function VoiceNoteEngineSetting() {
     return () => {
       cancelled = true;
     };
-  }, [language]);
+  }, [language, refreshKey]);
 
-  const value = engine ? optionKey(engine) : BEST_LOCAL;
+  useEffect(() => {
+    let cancelled = false;
+    setResolved(null);
+    voiceNoteDefaultEngine(meeting, language)
+      .then((found) => !cancelled && found && setResolved({ engine: found }))
+      .catch((error) => !cancelled && setResolved({ error: backendTextNow(error as BackendMessage) }));
+    return () => {
+      cancelled = true;
+    };
+    // `meeting` is a new object on every render: its two parts say when it changed.
+  }, [meeting?.id, meeting?.model, language, refreshKey]);
+
+  const value = engine ? optionKey(engine) : SAME_AS_MEETINGS;
   const chosen = engine ? options.find((o) => optionKey(o) === value) : undefined;
+  const now = resolved && ("engine" in resolved ? t("voiceNote.usesNow", { name: resolved.engine.name }) : resolved.error);
+  // Where the audio goes, said only once it is known.
+  const goes = (uploads: boolean, names: string) => (uploads ? t("voiceNote.sentTo", { names }) : t("voiceNote.staysHere"));
+  const privacy = !engine
+    ? resolved && ("engine" in resolved ? goes(resolved.engine.uploads, resolved.engine.name) : resolved.error)
+    : engine.id === BEST_LOCAL_ENGINE
+      ? t("voiceNote.staysHere")
+      : chosen && goes(chosen.uploads, uploadTargets([chosen]));
   const items = [
+    { value: SAME_AS_MEETINGS, label: t("voiceNote.sameAsMeetings"), description: now ?? undefined },
     { value: BEST_LOCAL, label: t("voiceNote.bestLocal"), description: t("voiceNote.bestLocalDetail") },
     ...options.map((o) => ({
       value: optionKey(o),
@@ -50,7 +83,7 @@ export function VoiceNoteEngineSetting() {
       <SettingRow
         label={t("voiceNote.engine")}
         help={{ body: t("voiceNote.help") }}
-        description={chosen?.uploads ? t("voiceNote.sentTo", { names: uploadTargets([chosen]) }) : t("voiceNote.staysHere")}
+        description={privacy || undefined}
       >
         {(ids) => (
           <Select
@@ -58,7 +91,7 @@ export function VoiceNoteEngineSetting() {
             value={value}
             describedBy={ids.describedBy}
             onChange={(key) => {
-              const picked = options.find((o) => optionKey(o) === key);
+              const picked = key === BEST_LOCAL ? { id: BEST_LOCAL_ENGINE, model: null } : options.find((o) => optionKey(o) === key);
               setEngine(picked ? { id: picked.id, model: picked.model ?? null } : null);
             }}
             options={items}

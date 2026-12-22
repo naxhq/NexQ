@@ -1229,7 +1229,9 @@ export function STTSettings() {
         </SettingsSection>
       )}
 
-      <VoiceNoteEngineSetting />
+      <VoiceNoteEngineSetting
+        refreshKey={[hasStoredKey, whisperStoredKey, verifiedCloudProviders.join(), localEngines.flatMap((e) => e.models.filter((m) => m.is_downloaded).map((m) => m.id)).join()].join("|")}
+      />
     </div>
   );
 }

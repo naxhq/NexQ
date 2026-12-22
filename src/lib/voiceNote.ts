@@ -5,12 +5,13 @@
 import { useConfigStore } from "../stores/configStore";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
 import { getVoiceNoteStatus, voiceNoteToggle } from "./ipc";
+import { meetingEngine } from "./voiceNoteEngine";
 import type { VoiceNoteTarget } from "./types";
 
 /**
  * Where a note goes: `workspaceId`, else the workspace open in the dashboard, else the default one
- * (notes are off during a meeting). It is heard with the person's own microphone and language in a meeting, by
- * the engine chosen for voice notes (none: the best model on this PC).
+ * (notes are off during a meeting). It is heard with the person's own microphone and language in a
+ * meeting, by the engine chosen for voice notes (none: the one that transcribes them in meetings).
  */
 export function voiceNoteTarget(workspaceId?: string): VoiceNoteTarget {
   const config = useConfigStore.getState();
@@ -23,6 +24,7 @@ export function voiceNoteTarget(workspaceId?: string): VoiceNoteTarget {
     microphone,
     language: you?.language || config.sttLanguage || "auto",
     engine: config.voiceNoteEngine,
+    meeting_engine: meetingEngine(you, config.sttProvider, config.activeModelPerEngine),
   };
 }
 

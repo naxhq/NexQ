@@ -3326,8 +3326,18 @@ export interface VoiceNoteTarget {
   microphone: string;
   /** "en-US", "auto", ... */
   language: string;
-  /** The engine chosen for voice notes; null: the best model on this PC. */
-  engine: { id: string; model: string | null } | null;
+  /** The engine chosen for voice notes ("best_local" or a file engine); null: the same as meetings. */
+  engine: ImportProviderChoice | null;
+  /** The engine of the person's own side in a meeting. */
+  meeting_engine: ImportProviderChoice | null;
+}
+
+/** The engine of a voice note as the card and Settings name it (mirrors `voice_note::NoteEngine`). */
+export interface VoiceNoteEngine {
+  /** The service, or the model on this PC. */
+  name: string;
+  /** The audio is sent away to be transcribed. */
+  uploads: boolean;
 }
 
 /** The workspace a voice note goes to, as stored (`workspaceDisplayName` names it). */
@@ -3339,14 +3349,15 @@ export interface VoiceNoteWorkspace {
 /** What the voice note window shows (mirrors `voice_note::Status`). */
 export type VoiceNoteStatus =
   | { phase: "idle" }
-  | { phase: "listening"; workspace: VoiceNoteWorkspace; started_at: number }
-  | { phase: "saving"; workspace: VoiceNoteWorkspace }
+  | { phase: "listening"; workspace: VoiceNoteWorkspace; started_at: number; engine: VoiceNoteEngine }
+  | { phase: "saving"; workspace: VoiceNoteWorkspace; engine: VoiceNoteEngine }
   | { phase: "saved"; workspace: VoiceNoteWorkspace }
   | { phase: "nothing" }
   | { phase: "error"; error: import("./backendMessage").BackendMessage; retry: boolean };
 
 /** How a kept voice note is heard on a retry (mirrors `voice_note::RetryWith`). */
 export interface VoiceNoteRetry {
-  engine: { id: string; model: string | null } | null;
+  engine: ImportProviderChoice | null;
+  meeting_engine: ImportProviderChoice | null;
   language: string;
 }

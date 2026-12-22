@@ -4,9 +4,12 @@
 //! blocking thread: a window made from a synchronous command deadlocks on Windows, and opening
 //! the microphone can take a moment.
 
-use tauri::{command, AppHandle};
+use tauri::{command, AppHandle, State};
 
-use crate::voice_note::{self, NoteTarget, RetryWith, Status};
+use crate::import::ProviderChoice;
+use crate::state::AppState;
+use crate::user_error::UserError;
+use crate::voice_note::{self, NoteEngine, NoteTarget, RetryWith, Status};
 
 /// The voice note key was pressed: start a note in `target`'s workspace, or save the one being recorded.
 #[command]
@@ -54,6 +57,12 @@ pub async fn voice_note_cancel(app: AppHandle) {
 #[command]
 pub async fn voice_note_set_workspace(workspace_id: String, app: AppHandle) {
     let _ = tauri::async_runtime::spawn_blocking(move || voice_note::set_workspace(&app, &workspace_id)).await;
+}
+
+/// The engine "Same as your meetings" uses right now, for Settings.
+#[command]
+pub async fn voice_note_default_engine(meeting_engine: Option<ProviderChoice>, language: String, state: State<'_, AppState>) -> Result<NoteEngine, UserError> {
+    voice_note::default_engine(&state, meeting_engine.as_ref(), &language)
 }
 
 #[command]

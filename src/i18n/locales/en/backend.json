@@ -882,12 +882,13 @@
     "noMicrophone": "No microphone found.",
     "micNotFound": "The chosen microphone wasn't found.",
     "micFailed": "The microphone didn't start: {{reason}}",
-    "noLocalModel": "No speech model on this PC can transcribe this language. Download one, or choose an engine for voice notes in Settings > STT Providers.",
+    "noLocalModel": "Neither your meeting engine nor a model on this PC can transcribe this note. Download a model or choose an engine in Settings > STT Providers.",
     "engineGone": "The engine chosen for voice notes can't be used now. Choose another in Settings > STT Providers.",
     "duringMeeting": "Voice notes are off during a meeting.",
     "noWorkspace": "No workspace to save the note to.",
     "cancelled": "Cancelled.",
     "noWords": "No words were recognized.",
-    "stopped": "Transcription stopped unexpectedly."
+    "stopped": "Transcription stopped unexpectedly.",
+    "noModelOnPc": "No speech model on this PC can transcribe this language. Download one, or choose an engine for voice notes in Settings > STT Providers."
   }
 }

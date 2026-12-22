@@ -163,7 +163,7 @@
       },
       "voiceNote": {
         "description": "Eine Notiz sprechen und im aktuellen Arbeitsbereich speichern. Aus, bis Sie sie einschalten.",
-        "help": "Drücken Sie {{keys}} in einer beliebigen App und sprechen Sie; drücken Sie erneut, um zu speichern. Die Notiz wird von einem Modell auf diesem PC transkribiert (oder von der Engine, die Sie unter STT-Anbieter gewählt haben) und im Arbeitsbereich gespeichert, der im Dashboard geöffnet ist. Während Meetings aus."
+        "help": "Drücken Sie {{keys}} in einer beliebigen App und sprechen Sie; drücken Sie erneut, um zu speichern. Die Notiz wird von der Engine transkribiert, die Sie in Meetings verwenden (oder von der, die Sie unter STT-Anbieter für Sprachnotizen gewählt haben), und im Arbeitsbereich gespeichert, der im Dashboard geöffnet ist. Während Meetings aus."
       }
     },
     "chordModifier": "Diese Taste braucht Ctrl, Alt oder Cmd dazu, damit sie dem Tippen nicht in die Quere kommt. Versuchen Sie Ctrl+Shift und einen Buchstaben."

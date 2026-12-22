@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Check, ChevronDown, Loader2, MicOff } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Cloud, Loader2, MicOff } from "lucide-react";
 import { useT } from "../i18n";
 import { load } from "@tauri-apps/plugin-store";
 import {
@@ -17,11 +17,12 @@ import {
 import { onVoiceNoteLevel, onVoiceNoteStatus, onWorkspacesChanged } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { workspaceDisplayName } from "../lib/displayNames";
+import { meetingEngine } from "../lib/voiceNoteEngine";
 import { cn } from "../lib/utils";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useDismiss } from "../ui/portal";
 import { VoiceprintMark } from "../voiceprint/VoiceprintMark";
-import type { MeetingAudioConfig, VoiceNoteRetry, VoiceNoteStatus, WorkspaceSummary } from "../lib/types";
+import type { MeetingAudioConfig, VoiceNoteEngine, VoiceNoteRetry, VoiceNoteStatus, WorkspaceSummary } from "../lib/types";
 
 /** Bars of the level meter, newest on the right. */
 const BARS = 7;
@@ -32,7 +33,7 @@ const WINDOW_HEIGHT = 64;
 /** The space around the card, above and below together. */
 const CARD_PADDING = 8;
 /** Errors a change of speech engine fixes: the card offers Settings for them. */
-const SETTINGS_CODES = new Set(["voiceNote.noLocalModel", "voiceNote.engineGone"]);
+const SETTINGS_CODES = new Set(["voiceNote.noLocalModel", "voiceNote.noModelOnPc", "voiceNote.engineGone"]);
 /** The list: where it starts under the card, its width, a row's height, and how many rows show before it scrolls. */
 const LIST_TOP = 66;
 const LIST_WIDTH = 264;
@@ -84,7 +85,13 @@ async function retrySettings(): Promise<VoiceNoteRetry | null> {
     const engine = await store.get<VoiceNoteRetry["engine"]>("voiceNoteEngine");
     const meeting = await store.get<MeetingAudioConfig>("meetingAudioConfig");
     const language = meeting?.you?.language || (await store.get<string>("sttLanguage")) || "auto";
-    return { engine: engine?.id ? { id: engine.id, model: engine.model ?? null } : null, language };
+    const sttProvider = await store.get<string>("sttProvider");
+    const activeModels = await store.get<Record<string, string>>("activeModelPerEngine");
+    return {
+      engine: engine?.id ? { id: engine.id, model: engine.model ?? null } : null,
+      meeting_engine: meetingEngine(meeting?.you, sttProvider, activeModels),
+      language,
+    };
   } catch (e) {
     console.warn("[voiceNote] could not read the settings for the retry", e);
     return null;
@@ -110,6 +117,21 @@ function Elapsed({ since }: { since: number }) {
     return () => window.clearInterval(id);
   }, []);
   return <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/70">{elapsed(now - since)}</span>;
+}
+
+/** The service the note's audio is sent to, quietly, next to what is happening. */
+function SentTo({ engine }: { engine: VoiceNoteEngine }) {
+  const t = useT("app");
+  return (
+    <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-muted-foreground/80">
+      <Cloud className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="sr-only">{t("voiceNote.sentTo", { name: engine.name })}</span>
+      {/* Bare: no room for a tooltip in the card-sized window. */}
+      <span className="min-w-0" aria-hidden="true">
+        <TruncatedText bare text={engine.name} />
+      </span>
+    </span>
+  );
 }
 
 /** The default workspace's id (GENERAL_ID in workspaceStore; this window doesn't load the store). */
@@ -466,7 +488,10 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
 
       <div className="min-w-0 flex-1 leading-tight">
         <div role="status" aria-live="polite">
-          <TruncatedText as="p" text={title} className="text-[13px] font-semibold" />
+          <div className="flex min-w-0 items-center gap-2">
+            <TruncatedText as="p" text={title} className="shrink-0 text-[13px] font-semibold" />
+            {"engine" in status && status.engine?.uploads && <SentTo engine={status.engine} />}
+          </div>
           {picking ? (
             // The chip shows it; screen readers still hear where the note goes, and each change.
             <span className="sr-only">{detail}</span>
@@ -541,6 +566,7 @@ export function VoiceNoteWindow() {
         sample("hiring", "Hiring 2027", "rose"),
       ]);
       const failed = (code: string, retry: boolean): VoiceNoteStatus => ({ phase: "error", error: { code, params: {}, message: "" }, retry });
+      const engine = { name: "Deepgram", uploads: true };
       setStatus(
         demo === "error"
           ? failed("voiceNote.noMicrophone", false)
@@ -548,7 +574,7 @@ export function VoiceNoteWindow() {
             ? failed("voiceNote.noLocalModel", true)
             : demo === "nothing"
               ? { phase: "nothing" }
-              : ({ phase: demo, workspace, started_at: Date.now() } as VoiceNoteStatus),
+              : ({ phase: demo, workspace, engine, started_at: Date.now() } as VoiceNoteStatus),
       );
       return;
     }

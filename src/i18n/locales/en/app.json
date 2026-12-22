@@ -502,6 +502,7 @@
     "discard": "Discard",
     "close": "Close",
     "openSettings": "Open settings",
-    "kept": "The recording is kept until you retry or discard it."
+    "kept": "The recording is kept until you retry or discard it.",
+    "sentTo": "Audio is sent to {{name}}"
   }
 }

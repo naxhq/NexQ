@@ -5,10 +5,12 @@
 //! is transcribed and saved as a note of the workspace the person is in, where Ask and the next
 //! meeting find it.
 //!
-//! The note is transcribed by the best model on this PC: its audio never leaves the PC unless the
-//! person chose another engine for voice notes (Settings > STT Providers). The engine is settled
-//! before the microphone opens, so a note is never recorded that can't be transcribed. Notes are
-//! off during a live meeting: the meeting's own transcription has the PC's models then.
+//! By default the note is transcribed by the engine that transcribes the person in meetings (their
+//! "You" side), else by the best model on this PC; Settings > STT Providers can pick the best model
+//! on this PC (the audio then never leaves it) or another engine. A service the person didn't choose
+//! is never used, and the card names the service while the audio is bound for one. The engine is
+//! settled before the microphone opens, so a note is never recorded that can't be transcribed.
+//! Notes are off during a live meeting: the meeting's own transcription has the PC's models then.
 //!
 //! The webview that holds the key says which workspace, microphone and language a note gets
 //! ([`NoteTarget`]); nothing is kept here between notes. The audio stays in memory and is dropped
@@ -40,6 +42,10 @@ pub const LEVEL_EVENT: &str = "voice_note_level";
 
 /// How long "Saved" or "Didn't catch that" stays on screen.
 const NOTICE_FOR: Duration = Duration::from_millis(2200);
+/// The choice "Best model on this PC", as the settings save it (no engine saved means "Same as
+/// your meetings").
+pub const BEST_LOCAL: &str = "best_local";
+
 /// An error stays longer: it may ask the person to do something. One that kept a note stays
 /// until the person acts.
 const ERROR_FOR: Duration = Duration::from_millis(8000);
@@ -59,9 +65,13 @@ pub struct NoteTarget {
     /// The transcription language ("en-US", "auto", ...).
     #[serde(default = "auto")]
     pub language: String,
-    /// The engine the person chose for voice notes; `None`: the best model on this PC.
+    /// The engine the person chose for voice notes ([`BEST_LOCAL`] or one of the file engines);
+    /// `None`: the same as their meetings.
     #[serde(default)]
     pub engine: Option<ProviderChoice>,
+    /// The speech engine of their own side in a meeting, with its model if it has one.
+    #[serde(default)]
+    pub meeting_engine: Option<ProviderChoice>,
 }
 
 fn auto() -> String {
@@ -73,6 +83,8 @@ fn auto() -> String {
 pub struct RetryWith {
     #[serde(default)]
     pub engine: Option<ProviderChoice>,
+    #[serde(default)]
+    pub meeting_engine: Option<ProviderChoice>,
     #[serde(default = "auto")]
     pub language: String,
 }
@@ -84,15 +96,24 @@ pub struct NoteWorkspace {
     pub name: String,
 }
 
+/// The engine of a note as the card and Settings name it.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct NoteEngine {
+    /// The service, or the model on this PC.
+    pub name: String,
+    /// The audio is sent away to be transcribed.
+    pub uploads: bool,
+}
+
 /// What the note window shows.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "phase", rename_all = "lowercase")]
 pub enum Status {
     Idle,
     /// `started_at`: when the microphone opened (ms since the epoch), for the time on the card.
-    Listening { workspace: NoteWorkspace, started_at: i64 },
+    Listening { workspace: NoteWorkspace, started_at: i64, engine: NoteEngine },
     /// Transcribing and saving.
-    Saving { workspace: NoteWorkspace },
+    Saving { workspace: NoteWorkspace, engine: NoteEngine },
     Saved { workspace: NoteWorkspace },
     /// The take was empty or silent: nothing was saved.
     Nothing,
@@ -120,6 +141,7 @@ struct Note {
 /// The engine of a note, with what it is told.
 struct Engine {
     provider: FileProvider,
+    heard_by: NoteEngine,
     language: String,
     vocabulary: Vec<String>,
 }
@@ -230,7 +252,10 @@ pub fn toggle(app: &AppHandle, target: NoteTarget) {
     match with(|c| c.press()) {
         Press::Stop => stop(app),
         Press::Wait => {}
-        Press::Retry => retry_locked(app, Some(RetryWith { engine: target.engine, language: target.language })),
+        Press::Retry => {
+            let settings = RetryWith { engine: target.engine, meeting_engine: target.meeting_engine, language: target.language };
+            retry_locked(app, Some(settings));
+        }
         Press::Start => start(app, target),
     }
 }
@@ -309,12 +334,12 @@ pub fn set_workspace(app: &AppHandle, workspace_id: &str) {
         Some(r) if c.generation == generation => {
             r.workspace = workspace.clone();
             r.engine = engine;
-            Some(r.started_at)
+            Some((r.started_at, r.engine.heard_by.clone()))
         }
         _ => None,
     });
-    if let Some(started_at) = changed {
-        set_status(app, Status::Listening { workspace, started_at });
+    if let Some((started_at, engine)) = changed {
+        set_status(app, Status::Listening { workspace, started_at, engine });
     }
 }
 
@@ -349,8 +374,9 @@ fn start(app: &AppHandle, target: NoteTarget) {
                 log::warn!("Voice note: couldn't show the window: {e}");
             }
             let started_at = chrono::Utc::now().timestamp_millis();
+            let heard_by = engine.heard_by.clone();
             with(|c| c.recording = Some(Recording { take, workspace: workspace.clone(), engine, target, started_at }));
-            set_status(app, Status::Listening { workspace, started_at });
+            set_status(app, Status::Listening { workspace, started_at, engine: heard_by });
             // The longest note: past it the note stops and is saved.
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
@@ -381,38 +407,40 @@ fn stop(app: &AppHandle) {
     }) else {
         return;
     };
-    set_status(app, Status::Saving { workspace: recording.workspace.clone() });
+    set_status(app, Status::Saving { workspace: recording.workspace.clone(), engine: recording.engine.heard_by.clone() });
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let Recording { take, workspace, engine, target, .. } = recording;
         let recorded = take.finish();
         let note = Note { samples: recorded.samples, workspace, target };
-        complete(&app, note, Some(engine), recorded.speech, generation, false);
+        complete(&app, note, engine, recorded.speech, generation, false);
     });
 }
 
-/// Saves the kept note again, into its workspace (the default one if that is gone). Off during a
-/// meeting, like a new note: the audio stays kept. Under the press lock.
+/// Saves the kept note again, into its workspace (the default one if that is gone), with the
+/// engine settled anew. Off during a meeting, like a new note: the audio stays kept. Under the
+/// press lock.
 fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
     let Some((mut note, generation)) = with(|c| c.begin_retry()) else {
         return;
     };
     if let Some(settings) = settings {
         note.target.engine = settings.engine;
+        note.target.meeting_engine = settings.meeting_engine;
         note.target.language = settings.language;
     }
     let state = app.state::<AppState>();
-    let workspace = if state.meeting_active.load(std::sync::atomic::Ordering::SeqCst) {
+    let ready = if state.meeting_active.load(std::sync::atomic::Ordering::SeqCst) {
         Err(UserError::new("voiceNote.duringMeeting"))
     } else {
-        workspace_for(&state, &note.workspace.id)
+        workspace_for(&state, &note.workspace.id).and_then(|w| engine(&state, &note.target, &w.id).map(|e| (w, e)))
     };
-    match workspace {
-        Ok(workspace) => {
+    match ready {
+        Ok((workspace, engine)) => {
             note.workspace = workspace.clone();
-            set_status(app, Status::Saving { workspace });
+            set_status(app, Status::Saving { workspace, engine: engine.heard_by.clone() });
             let app = app.clone();
-            tauri::async_runtime::spawn_blocking(move || complete(&app, note, None, true, generation, true));
+            tauri::async_runtime::spawn_blocking(move || complete(&app, note, engine, true, generation, true));
         }
         Err(error) => {
             if let Some(status) = with(|c| c.settle(generation, note, Err(error), true)) {
@@ -423,10 +451,10 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
 }
 
 /// Saves `note` and says how it went. Blocking.
-fn complete(app: &AppHandle, note: Note, engine: Option<Engine>, speech: bool, generation: u64, retried: bool) {
+fn complete(app: &AppHandle, note: Note, engine: Engine, speech: bool, generation: u64, retried: bool) {
     // A panic in a speech engine must not lose the note or leave the card saving for good.
     let saved = if speech {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| save(app, &note, engine, generation)))
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| save(app, &note, &engine, generation)))
             .unwrap_or_else(|_| Err(UserError::new("voiceNote.stopped")))
     } else {
         Ok(false)
@@ -487,17 +515,12 @@ fn tick(left: &mut Duration, held_for: &mut Duration, held: bool) -> bool {
     left.is_zero()
 }
 
-/// Transcribes the note and saves it; `false` when no words came of it. `engine`: the one settled
-/// before recording; `None` settles it now (a retry). Blocking.
-fn save(app: &AppHandle, note: &Note, settled: Option<Engine>, generation: u64) -> Result<bool, UserError> {
+/// Transcribes the note and saves it; `false` when no words came of it. Blocking.
+fn save(app: &AppHandle, note: &Note, engine: &Engine, generation: u64) -> Result<bool, UserError> {
     let state = app.state::<AppState>();
-    let engine = match settled {
-        Some(engine) => engine,
-        None => engine(&state, &note.target, &note.workspace.id)?,
-    };
     let current = || with(|c| c.generation == generation);
     let secs = note.samples.len() / 16_000;
-    let text = transcribe(&engine, &note.samples, &current)?;
+    let text = transcribe(engine, &note.samples, &current)?;
     if text.is_empty() {
         return Ok(false);
     }
@@ -519,13 +542,39 @@ fn workspace_for(state: &AppState, id: &str) -> Result<NoteWorkspace, UserError>
     })
 }
 
-/// The engine for a note: the one the person chose for voice notes, else the best model on this
-/// PC. A service is never picked by itself: the audio leaves the PC only when the person chose so.
+/// The engine for a note of `workspace_id`, as [`settle`] picks it.
 fn engine(state: &AppState, target: &NoteTarget, workspace_id: &str) -> Result<Engine, UserError> {
+    let inventory = crate::import::providers::inventory(state);
+    // The workspace's names and terms, so they come out right.
+    let vocabulary = state
+        .database
+        .as_ref()
+        .and_then(|db| db.lock().ok().map(|g| crate::vocabulary::merged_for_home(g.connection(), Some(workspace_id))))
+        .unwrap_or_default();
+    let (provider, heard_by) = settle(&inventory, target.engine.as_ref(), target.meeting_engine.as_ref(), &target.language, &vocabulary)?;
+    Ok(Engine { provider, heard_by, language: target.language.clone(), vocabulary })
+}
+
+/// What "Same as your meetings" uses right now, for Settings.
+pub fn default_engine(state: &AppState, meeting: Option<&ProviderChoice>, language: &str) -> Result<NoteEngine, UserError> {
+    let inventory = crate::import::providers::inventory(state);
+    settle(&inventory, None, meeting, language, &[]).map(|(_, heard_by)| heard_by)
+}
+
+/// The engine of a note, ready to run: the one the person chose for voice notes, else the one of
+/// their own side in meetings, else the best model on this PC. A service is used only when it is
+/// one of those two choices: a stored key alone never sends the audio away.
+fn settle(
+    inventory: &crate::import::providers::Inventory,
+    chosen: Option<&ProviderChoice>,
+    meeting: Option<&ProviderChoice>,
+    language: &str,
+    vocabulary: &[String],
+) -> Result<(FileProvider, NoteEngine), UserError> {
     use crate::import::providers;
-    let inventory = providers::inventory(state);
-    let options = providers::coded_options(&inventory, &target.language);
-    let choice = match target.engine.as_ref().filter(|c| !c.id.is_empty()) {
+    let options = providers::coded_options(inventory, language);
+    let mut choice = match chosen.filter(|c| !c.id.is_empty()) {
+        Some(chosen) if chosen.id == BEST_LOCAL => best_local(inventory, &options).ok_or_else(|| UserError::new("voiceNote.noModelOnPc"))?,
         Some(chosen) => {
             let found = options
                 .iter()
@@ -536,23 +585,52 @@ fn engine(state: &AppState, target: &NoteTarget, workspace_id: &str) -> Result<E
             }
             ProviderChoice { id: found.option.id.clone(), model: found.option.model.clone() }
         }
-        None => best_local(&inventory, &options).ok_or_else(|| UserError::new("voiceNote.noLocalModel"))?,
+        None => meeting
+            .and_then(|m| meeting_choice(inventory, &options, m))
+            .or_else(|| best_local(inventory, &options))
+            .ok_or_else(|| UserError::new("voiceNote.noLocalModel"))?,
     };
-    // The workspace's names and terms, so they come out right.
-    let vocabulary = state
-        .database
-        .as_ref()
-        .and_then(|db| db.lock().ok().map(|g| crate::vocabulary::merged_for_home(g.connection(), Some(workspace_id))))
-        .unwrap_or_default();
-    let provider = providers::resolve(&inventory, &choice, &target.language, &vocabulary)?;
-    Ok(Engine { provider, language: target.language.clone(), vocabulary })
+    // Flux only listens live; a recording goes to Deepgram's Nova-3 instead.
+    if choice.id == providers::DEEPGRAM && choice.model.as_deref().is_some_and(crate::stt::deepgram_flux::is_flux_model) {
+        choice.model = Some("nova-3".to_string());
+    }
+    let provider = providers::resolve(inventory, &choice, language, vocabulary)?;
+    let name = match &provider {
+        FileProvider::Deepgram(_) => "Deepgram".to_string(),
+        FileProvider::Whisper(request) => request.service.clone(),
+        _ => options
+            .iter()
+            .find(|o| o.option.id == choice.id && o.option.model == choice.model)
+            .map(|o| o.option.label.clone())
+            .unwrap_or_else(|| choice.id.clone()),
+    };
+    let uploads = provider.sends_audio_away();
+    Ok((provider, NoteEngine { name, uploads }))
+}
+
+/// The meeting engine as a note can use it: `None` when it only works live (Web Speech, Azure...),
+/// has no key, or has no model on this PC that takes the language. A model on this PC is the one
+/// the meeting uses if it can, else the engine's best.
+fn meeting_choice(
+    inventory: &crate::import::providers::Inventory,
+    options: &[crate::import::providers::CodedOption],
+    meeting: &ProviderChoice,
+) -> Option<ProviderChoice> {
+    let usable: Vec<_> = options.iter().filter(|o| o.option.id == meeting.id && o.option.available).map(|o| o.option.clone()).collect();
+    if let Some(exact) = usable.iter().find(|o| !o.local || o.model == meeting.model) {
+        return Some(ProviderChoice { id: exact.id.clone(), model: exact.model.clone() });
+    }
+    best_of(inventory, usable)
 }
 
 /// The best model on this PC that can take the note's language (Add a recording's ranking).
 fn best_local(inventory: &crate::import::providers::Inventory, options: &[crate::import::providers::CodedOption]) -> Option<ProviderChoice> {
-    let mut local: Vec<_> = options.iter().filter(|o| o.option.local && o.option.available).map(|o| o.option.clone()).collect();
-    crate::import::providers::mark_default(&mut local, inventory, None);
-    local.into_iter().find(|o| o.is_default).map(|o| ProviderChoice { id: o.id, model: o.model })
+    best_of(inventory, options.iter().filter(|o| o.option.local && o.option.available).map(|o| o.option.clone()).collect())
+}
+
+fn best_of(inventory: &crate::import::providers::Inventory, mut options: Vec<crate::import::providers::ImportProviderOption>) -> Option<ProviderChoice> {
+    crate::import::providers::mark_default(&mut options, inventory, None);
+    options.into_iter().find(|o| o.is_default).map(|o| ProviderChoice { id: o.id, model: o.model })
 }
 
 /// Speech-to-text of the take, as one text. Blocking: it waits on the runtime for the engines.
@@ -648,6 +726,88 @@ mod tests {
         // Archived or gone since the list was read: the note stays where it was, never the default.
         assert_eq!(pickable(Some(workspace("old", true))), None);
         assert_eq!(pickable(None), None);
+    }
+
+    use crate::import::providers::{Inventory, LocalModel, DEEPGRAM, GROQ, PARAKEET, WHISPER_CPP};
+
+    fn choice(id: &str, model: Option<&str>) -> ProviderChoice {
+        ProviderChoice { id: id.into(), model: model.map(str::to_string) }
+    }
+
+    fn model(engine: &str, id: &str, accuracy: u8) -> LocalModel {
+        LocalModel {
+            engine: engine.into(),
+            model_id: id.into(),
+            display_name: format!("{id} label"),
+            accuracy,
+            speed: 3,
+            size_bytes: 150_000_000,
+            path: std::path::PathBuf::from(id),
+        }
+    }
+
+    /// Keys for Deepgram and Groq, and these models downloaded.
+    fn pc(keys: bool, local_models: Vec<LocalModel>) -> Inventory {
+        Inventory {
+            deepgram_key: keys.then(|| "dg".to_string()),
+            groq_key: keys.then(|| "gq".to_string()),
+            deepgram_model: "nova-3".into(),
+            local_models,
+            ..Default::default()
+        }
+    }
+
+    fn heard(inventory: &Inventory, chosen: Option<ProviderChoice>, meeting: Option<ProviderChoice>, language: &str) -> Result<(String, bool), String> {
+        settle(inventory, chosen.as_ref(), meeting.as_ref(), language, &[]).map(|(_, e)| (e.name, e.uploads)).map_err(|e| e.code)
+    }
+
+    #[test]
+    fn by_default_a_note_is_heard_by_the_meeting_engine() {
+        let both = pc(true, vec![model(WHISPER_CPP, "small", 3), model(PARAKEET, "parakeet", 5)]);
+        assert_eq!(heard(&both, None, Some(choice(DEEPGRAM, None)), "en-US"), Ok(("Deepgram".into(), true)));
+        assert_eq!(heard(&both, None, Some(choice(GROQ, None)), "en-US"), Ok(("Groq".into(), true)));
+        // The meeting's own model, even when the PC has a better one.
+        assert_eq!(heard(&both, None, Some(choice(WHISPER_CPP, Some("small"))), "en-US"), Ok(("small label".into(), false)));
+        // Its model isn't downloaded: the engine's best one.
+        assert_eq!(heard(&both, None, Some(choice(WHISPER_CPP, Some("medium"))), "en-US"), Ok(("small label".into(), false)));
+    }
+
+    #[test]
+    fn a_meeting_engine_that_cannot_take_a_note_gives_way_to_this_pc_never_to_another_service() {
+        let with_model = pc(true, vec![model(PARAKEET, "parakeet", 5)]);
+        let keys_only = pc(true, vec![]);
+        for live_only in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "gigaam"] {
+            assert_eq!(heard(&with_model, None, Some(choice(live_only, None)), "en-US"), Ok(("parakeet label".into(), false)), "{live_only}");
+            // A stored Deepgram key is not a choice: the note is refused, not sent.
+            assert_eq!(heard(&keys_only, None, Some(choice(live_only, None)), "en-US"), Err("voiceNote.noLocalModel".into()), "{live_only}");
+        }
+        // No key for the meeting's service: this PC, not the other service that has one.
+        let mut groq_only = pc(true, vec![]);
+        groq_only.deepgram_key = None;
+        assert_eq!(heard(&groq_only, None, Some(choice(DEEPGRAM, None)), "en-US"), Err("voiceNote.noLocalModel".into()));
+        // A meeting model that can't take the note's language: another model on this PC.
+        let english = pc(false, vec![model(WHISPER_CPP, "distil-large-v3", 5), model(WHISPER_CPP, "small", 3)]);
+        assert_eq!(heard(&english, None, Some(choice(WHISPER_CPP, Some("distil-large-v3"))), "ja-JP"), Ok(("small label".into(), false)));
+        assert_eq!(heard(&keys_only, None, None, "en-US"), Err("voiceNote.noLocalModel".into()));
+    }
+
+    #[test]
+    fn a_choice_for_voice_notes_wins_over_the_meeting_engine() {
+        let both = pc(true, vec![model(PARAKEET, "parakeet", 5)]);
+        let meeting = || Some(choice(DEEPGRAM, None));
+        assert_eq!(heard(&both, Some(choice(BEST_LOCAL, None)), meeting(), "en-US"), Ok(("parakeet label".into(), false)));
+        assert_eq!(heard(&both, Some(choice(GROQ, Some("whisper-large-v3-turbo"))), meeting(), "en-US"), Ok(("Groq".into(), true)));
+        assert_eq!(heard(&pc(true, vec![]), Some(choice(BEST_LOCAL, None)), meeting(), "en-US"), Err("voiceNote.noModelOnPc".into()));
+        assert_eq!(heard(&both, Some(choice(PARAKEET, Some("gone"))), meeting(), "en-US"), Err("voiceNote.engineGone".into()));
+    }
+
+    #[test]
+    fn a_flux_meeting_model_is_heard_by_nova_3() {
+        let mut inventory = pc(true, vec![]);
+        inventory.deepgram_model = "flux-general-en".into();
+        let (provider, _) = settle(&inventory, None, Some(&choice(DEEPGRAM, None)), "en-US", &[]).unwrap();
+        let FileProvider::Deepgram(request) = provider else { panic!("Deepgram") };
+        assert_eq!(request.model, "nova-3");
     }
 
     fn note() -> Note {
@@ -753,8 +913,10 @@ mod tests {
         assert_eq!(v, serde_json::json!({ "phase": "saved", "workspace": { "id": "w1", "name": "Acme" } }));
         assert_eq!(serde_json::to_value(Status::Idle).unwrap(), serde_json::json!({ "phase": "idle" }));
         let workspace = NoteWorkspace { id: "w1".into(), name: "Acme".into() };
-        let v = serde_json::to_value(Status::Listening { workspace, started_at: 5 }).unwrap();
+        let engine = NoteEngine { name: "Deepgram".into(), uploads: true };
+        let v = serde_json::to_value(Status::Listening { workspace, started_at: 5, engine }).unwrap();
         assert_eq!(v["started_at"], 5);
+        assert_eq!(v["engine"], serde_json::json!({ "name": "Deepgram", "uploads": true }));
         let v = serde_json::to_value(Status::Error { error: UserError::new("voiceNote.noWords"), retry: true }).unwrap();
         assert_eq!((v["phase"].as_str(), v["retry"].as_bool()), (Some("error"), Some(true)));
     }

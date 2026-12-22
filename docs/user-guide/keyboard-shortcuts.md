@@ -42,7 +42,13 @@ These shortcuts are registered system-wide and work regardless of which applicat
 2. Speak, then press the key again (or click **Save** on the card). **Cancel** drops the note.
 3. The note is transcribed and saved to the workspace's Library, titled with its first words. You can edit it there like any other note.
 
-The note is transcribed by the best speech model downloaded to this PC, so its audio never leaves the PC. To use another engine, pick it under **Voice notes** in Settings > STT Providers; if you pick a service, the audio of each note is sent to it. If no downloaded model covers your transcription language, the card says so before it records anything. The note uses the microphone and language of your own side in a meeting.
+By default the note is transcribed by the engine that transcribes you in meetings (the **You** side), in the language of that side, using its microphone. If that engine is a service you have a key for, such as Deepgram or Groq, the audio of the note is sent to it, and the card shows its name while you speak. If it can't take a recording (Web Speech, Windows Speech, Azure, Cartesia, GigaAM), or has no key or model, the best speech model downloaded to this PC is used instead. NexQ never sends a note to a service you didn't pick. If neither works, the card says so before it records anything.
+
+You can change this under **Voice notes** in Settings > STT Providers:
+
+- **Same as your meetings** (the default). The line under it shows which engine that is right now and where the audio goes.
+- **Best model on this PC**. The audio of your notes never leaves the PC.
+- One of the listed engines. If you pick a service, the audio of each note is sent to it.
 
 You can also start a note from the dashboard: open the Library's **Add** (+) menu and choose **Record a note**. The note goes to that workspace, and this works even with the key off.
 

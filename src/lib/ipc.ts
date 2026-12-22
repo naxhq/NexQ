@@ -19,6 +19,8 @@ import type {
   StoreRecovery,
   DetectedMeeting,
   IslandPill,
+  VoiceNoteEngine,
+  ImportProviderChoice,
   VoiceNoteRetry,
   VoiceNoteStatus,
   VoiceNoteTarget,
@@ -1299,6 +1301,10 @@ export async function voiceNoteCancel(): Promise<void> {
 /** The card's workspace picker: the note being recorded goes to this workspace instead. */
 export async function voiceNoteSetWorkspace(workspaceId: string): Promise<void> {
   return invoke("voice_note_set_workspace", { workspaceId });
+}
+/** The engine "Same as your meetings" uses right now; rejects when nothing can transcribe. */
+export async function voiceNoteDefaultEngine(meetingEngine: ImportProviderChoice | null, language: string): Promise<VoiceNoteEngine> {
+  return invoke<VoiceNoteEngine>("voice_note_default_engine", { meetingEngine, language });
 }
 export async function getVoiceNoteStatus(): Promise<VoiceNoteStatus> {
   return invoke<VoiceNoteStatus>("get_voice_note_status");

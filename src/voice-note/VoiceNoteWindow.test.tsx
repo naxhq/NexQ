@@ -77,6 +77,7 @@ import type { WorkspaceSummary } from "../lib/types";
 
 const acme = { id: "acme", name: "Acme" };
 
+const onThisPc = { name: "Parakeet", uploads: false };
 const failed = (code: string, retry = false) => ({ phase: "error", error: { code, params: {}, message: "" }, retry });
 
 const summary = (id: string, name: string, extra: Partial<WorkspaceSummary> = {}) =>
@@ -104,7 +105,7 @@ it("shows nothing while no note is recorded", async () => {
 });
 
 it("picks up a note already being recorded when the page loads", async () => {
-  backend.status = { phase: "listening", workspace: acme, started_at: Date.now() };
+  backend.status = { phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() };
   render(<VoiceNoteWindow />);
   expect(await screen.findByText("Listening…")).toBeTruthy();
   expect(screen.getByText("Note for Acme")).toBeTruthy();
@@ -112,7 +113,7 @@ it("picks up a note already being recorded when the page loads", async () => {
 
 it("while listening, Save saves and Cancel drops the note", async () => {
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(backend.sent).toEqual(["save", "cancel"]);
@@ -120,7 +121,7 @@ it("while listening, Save saves and Cancel drops the note", async () => {
 
 it("says where the note was saved, and only Cancel is offered while it is saved", async () => {
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "saving", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "saving", workspace: acme, engine: onThisPc }));
   expect(screen.getByText("Saving the note…")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
@@ -155,7 +156,7 @@ it("lists the workspaces a note can go to in the rail's order, without the archi
 it("while listening, the workspace can be changed from the card", async () => {
   backend.workspaces = [summary("general", "General", { is_default: true }), summary("acme", "Acme"), summary("globex", "Globex")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
   const list = await openList("Acme");
   // The window grew for the list before it showed.
   expect(backend.sizes[backend.sizes.length - 1]).toBeGreaterThan(64);
@@ -170,7 +171,7 @@ it("while listening, the workspace can be changed from the card", async () => {
   await act(async () => {});
   expect(backend.sizes[backend.sizes.length - 1]).toBe(64);
   // The backend's status names the new workspace, and screen readers hear it.
-  await act(async () => backend.onStatus({ phase: "listening", workspace: { id: "globex", name: "Globex" }, started_at: Date.now() }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: { id: "globex", name: "Globex" }, engine: onThisPc, started_at: Date.now() }));
   expect(screen.getByRole("button", { name: "Workspace for the note: Globex" })).toBeTruthy();
   expect(screen.getByRole("status").textContent).toContain("Note for Globex");
 });
@@ -178,7 +179,7 @@ it("while listening, the workspace can be changed from the card", async () => {
 it("picking the workspace the note already goes to sends nothing; Escape and a click outside close the list", async () => {
   backend.workspaces = [summary("acme", "Acme"), summary("globex", "Globex")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
   await openList("Acme");
   fireEvent.click(screen.getAllByRole("option")[0]);
   expect(backend.sent).toEqual([]);
@@ -195,7 +196,7 @@ it("picking the workspace the note already goes to sends nothing; Escape and a c
 it("Save right after a pick waits for the pick, so the note is saved where it was moved", async () => {
   backend.workspaces = [summary("acme", "Acme"), summary("globex", "Globex")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
   await openList("Acme");
   backend.hold = () => {};
   fireEvent.click(screen.getAllByRole("option")[1]);
@@ -209,12 +210,12 @@ it("Save right after a pick waits for the pick, so the note is saved where it wa
 it("offers no choice with a single workspace, nor once the note is being saved", async () => {
   backend.workspaces = [summary("acme", "Acme")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
   expect(screen.getByText("Note for Acme")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Workspace for the note/ })).toBeNull();
 
   backend.workspaces = [summary("acme", "Acme"), summary("globex", "Globex")];
-  await act(async () => backend.onStatus({ phase: "saving", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "saving", workspace: acme, engine: onThisPc }));
   expect(screen.getByText("Note for Acme")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Workspace for the note/ })).toBeNull();
 });
@@ -223,21 +224,23 @@ it("a kept note offers Retry and Discard, and Retry hears it with the settings s
   render(<VoiceNoteWindow />);
   await act(async () => backend.onStatus(failed("voiceNote.noLocalModel", true)));
   // The whole message, and that the recording is not lost.
-  expect(screen.getByRole("status").textContent).toContain("Download one, or choose an engine for voice notes in Settings > STT Providers.");
+  expect(screen.getByRole("status").textContent).toContain("Download a model or choose an engine in Settings > STT Providers.");
   expect(screen.getByText("The recording is kept until you retry or discard it.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
 
   backend.saved = { voiceNoteEngine: { id: "groq", model: "whisper" }, sttLanguage: "de-DE" };
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await act(async () => {});
-  expect(backend.sent).toEqual([`retry:${JSON.stringify({ engine: { id: "groq", model: "whisper" }, language: "de-DE" })}`]);
+  const groq = { id: "groq", model: "whisper" };
+  expect(backend.sent).toEqual([`retry:${JSON.stringify({ engine: groq, meeting_engine: null, language: "de-DE" })}`]);
 
   backend.sent = [];
-  // Back to the best model on this PC, and the person's own language in a meeting wins.
-  backend.saved = { voiceNoteEngine: null, sttLanguage: "de-DE", meetingAudioConfig: { you: { language: "fr-FR" } } };
+  // Back to "Same as your meetings": their own side's engine and language go with it.
+  backend.saved = { voiceNoteEngine: null, sttLanguage: "de-DE", meetingAudioConfig: { you: { language: "fr-FR", stt_provider: "deepgram" } } };
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await act(async () => {});
-  expect(backend.sent).toEqual([`retry:${JSON.stringify({ engine: null, language: "fr-FR" })}`]);
+  const deepgram = { id: "deepgram", model: null };
+  expect(backend.sent).toEqual([`retry:${JSON.stringify({ engine: null, meeting_engine: deepgram, language: "fr-FR" })}`]);
 
   backend.sent = [];
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
@@ -270,7 +273,7 @@ it("the window grows to the error card, and goes back for the retry", async () =
     await act(async () => backend.onStatus(failed("voiceNote.duringMeeting", true)));
     await act(async () => {});
     expect(backend.sizes.length).toBeGreaterThan(before);
-    await act(async () => backend.onStatus({ phase: "saving", workspace: acme }));
+    await act(async () => backend.onStatus({ phase: "saving", workspace: acme, engine: onThisPc }));
     await act(async () => {});
     expect(backend.sizes[backend.sizes.length - 1]).toBe(64);
   } finally {
@@ -282,7 +285,7 @@ it("shows how long the note has been recorded", async () => {
   vi.useFakeTimers({ now: 1_000_000 });
   try {
     render(<VoiceNoteWindow />);
-    await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: 1_000_000 - 65_000 }));
+    await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: 1_000_000 - 65_000 }));
     expect(screen.getByText("1:05")).toBeTruthy();
     await act(async () => void vi.advanceTimersByTime(2000));
     expect(screen.getByText("1:07")).toBeTruthy();
@@ -293,4 +296,16 @@ it("shows how long the note has been recorded", async () => {
   }
   expect(elapsed(-500)).toBe("0:00");
   expect(elapsed(600_000)).toBe("10:00");
+});
+
+it("names the service while the audio is bound for one, and only then", async () => {
+  render(<VoiceNoteWindow />);
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
+  expect(screen.queryByText("Parakeet")).toBeNull();
+  const deepgram = { name: "Deepgram", uploads: true };
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: deepgram, started_at: Date.now() }));
+  expect(screen.getByText("Deepgram")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("Audio is sent to Deepgram");
+  await act(async () => backend.onStatus({ phase: "saving", workspace: acme, engine: deepgram }));
+  expect(screen.getByText("Deepgram")).toBeTruthy();
 });

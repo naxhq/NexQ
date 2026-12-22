@@ -502,6 +502,7 @@
     "discard": "Verwerfen",
     "close": "Schließen",
     "openSettings": "Einstellungen öffnen",
-    "kept": "Die Aufnahme bleibt erhalten, bis Sie es erneut versuchen oder sie verwerfen."
+    "kept": "Die Aufnahme bleibt erhalten, bis Sie es erneut versuchen oder sie verwerfen.",
+    "sentTo": "Der Ton wird an {{name}} gesendet"
   }
 }

@@ -512,6 +512,7 @@
     "discard": "Descartar",
     "close": "Fechar",
     "openSettings": "Abrir configurações",
-    "kept": "A gravação é mantida até você tentar novamente ou descartá-la."
+    "kept": "A gravação é mantida até você tentar novamente ou descartá-la.",
+    "sentTo": "O áudio é enviado para {{name}}"
   }
 }

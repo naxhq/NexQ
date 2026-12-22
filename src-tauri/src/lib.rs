@@ -1020,6 +1020,7 @@ pub fn run() {
             commands::voice_note_commands::voice_note_dismiss,
             commands::voice_note_commands::voice_note_hold,
             commands::voice_note_commands::voice_note_open_settings,
+            commands::voice_note_commands::voice_note_default_engine,
             commands::voice_note_commands::voice_note_cancel,
             commands::voice_note_commands::voice_note_set_workspace,
             commands::voice_note_commands::get_voice_note_status,

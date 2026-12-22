@@ -882,12 +882,13 @@
     "noMicrophone": "Nenhum microfone encontrado.",
     "micNotFound": "O microfone escolhido não foi encontrado.",
     "micFailed": "O microfone não iniciou: {{reason}}",
-    "noLocalModel": "Nenhum modelo de voz deste PC consegue transcrever este idioma. Baixe um ou escolha um mecanismo para notas de voz em Configurações > Provedores de STT.",
+    "noLocalModel": "Nem o mecanismo das reuniões nem um modelo deste PC consegue transcrever esta nota. Baixe um modelo ou escolha um mecanismo em Configurações > Provedores de STT.",
     "engineGone": "O mecanismo escolhido para notas de voz não pode ser usado agora. Escolha outro em Configurações > Provedores de STT.",
     "duringMeeting": "As notas de voz ficam desativadas durante uma reunião.",
     "noWorkspace": "Nenhum espaço de trabalho para salvar a nota.",
     "cancelled": "Cancelado.",
     "noWords": "Nenhuma palavra foi reconhecida.",
-    "stopped": "A transcrição parou inesperadamente."
+    "stopped": "A transcrição parou inesperadamente.",
+    "noModelOnPc": "Nenhum modelo de voz deste PC consegue transcrever este idioma. Baixe um ou escolha um mecanismo para notas de voz em Configurações > Provedores de STT."
   }
 }

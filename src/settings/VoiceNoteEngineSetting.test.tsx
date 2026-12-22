@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ImportProviderOption } from "../lib/types";
 
-const listed = vi.hoisted(() => ({ options: [] as unknown[], languages: [] as string[] }));
+const listed = vi.hoisted(() => ({
+  options: [] as unknown[],
+  languages: [] as string[],
+  /** What "Same as your meetings" resolves to, or the backend's refusal. */
+  meetings: null as unknown,
+  asked: [] as unknown[],
+}));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => null }));
 vi.mock("@tauri-apps/plugin-store", () => ({
@@ -14,6 +20,12 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   listImportProviders: async (language: string) => {
     listed.languages.push(language);
     return listed.options;
+  },
+  voiceNoteDefaultEngine: async (meeting: unknown) => {
+    listed.asked.push(meeting);
+    const found = listed.meetings as { code?: string };
+    if (found.code) throw found;
+    return found;
   },
 }));
 
@@ -26,29 +38,52 @@ function option(o: Partial<ImportProviderOption>): ImportProviderOption {
 
 beforeEach(() => {
   listed.languages = [];
+  listed.asked = [];
+  listed.meetings = { name: "Deepgram", uploads: true };
   listed.options = [
     option({ id: "parakeet_tdt", model: "v3", label: "Parakeet" }),
-    option({ id: "deepgram", model: "nova-3", label: "Deepgram", local: false, uploads: true }),
+    option({ id: "groq_whisper", model: "w", label: "Groq (w)", local: false, uploads: true }),
   ];
-  useConfigStore.setState({ voiceNoteEngine: null, sttLanguage: "de-DE", meetingAudioConfig: null });
+  useConfigStore.setState({ voiceNoteEngine: null, sttLanguage: "de-DE", meetingAudioConfig: null, sttProvider: "deepgram", activeModelPerEngine: {} });
 });
 
-it("starts on the best model on this PC, and says the audio stays here", async () => {
+const engineList = () => screen.getByRole("combobox", { name: "Engine for voice notes" });
+
+it("starts on the meeting engine, names it, and says where the audio goes", async () => {
   render(<VoiceNoteEngineSetting />);
-  expect(screen.getByRole("combobox", { name: "Engine for voice notes" }).textContent).toContain("Best model on this PC");
-  expect(screen.getByText("The audio of your notes stays on this PC.")).toBeTruthy();
-  await waitFor(() => expect(listed.languages).toEqual(["de-DE"]));
+  expect(engineList().textContent).toContain("Same as your meetings");
+  expect(await screen.findByText("The audio of your notes is sent to Deepgram.")).toBeTruthy();
+  expect(listed.asked).toEqual([{ id: "deepgram", model: null }]);
+  await userEvent.click(engineList());
+  expect((await screen.findByRole("option", { name: /Same as your meetings/ })).textContent).toContain("Uses Deepgram now.");
 });
 
-it("a service is used only when picked, and then it says where the audio goes", async () => {
+it("says the audio stays here when the meeting engine is on this PC", async () => {
+  listed.meetings = { name: "Parakeet", uploads: false };
+  render(<VoiceNoteEngineSetting />);
+  expect(await screen.findByText("The audio of your notes stays on this PC.")).toBeTruthy();
+});
+
+it("says why when nothing can transcribe a note, and claims nothing about the audio", async () => {
+  listed.meetings = { code: "voiceNote.noLocalModel", params: {}, message: "" };
+  render(<VoiceNoteEngineSetting />);
+  expect(await screen.findByText(/Neither your meeting engine nor a model on this PC/)).toBeTruthy();
+  expect(screen.queryByText(/The audio of your notes/)).toBeNull();
+});
+
+it("saves the best model on this PC apart from the default, and a service only when picked", async () => {
   render(<VoiceNoteEngineSetting />);
   await waitFor(() => expect(listed.languages.length).toBe(1));
-  await userEvent.click(screen.getByRole("combobox", { name: "Engine for voice notes" }));
-  await userEvent.click(await screen.findByRole("option", { name: /Deepgram/ }));
-  expect(useConfigStore.getState().voiceNoteEngine).toEqual({ id: "deepgram", model: "nova-3" });
-  expect(await screen.findByText("The audio of your notes is sent to Deepgram.")).toBeTruthy();
-  // Back to the default: nothing saved.
-  await userEvent.click(screen.getByRole("combobox", { name: "Engine for voice notes" }));
-  await userEvent.click(await screen.findByRole("option", { name: /Best model on this PC/ }));
+  const pick = async (name: RegExp) => {
+    await userEvent.click(engineList());
+    await userEvent.click(await screen.findByRole("option", { name }));
+  };
+  await pick(/Best model on this PC/);
+  expect(useConfigStore.getState().voiceNoteEngine).toEqual({ id: "best_local", model: null });
+  expect(screen.getByText("The audio of your notes stays on this PC.")).toBeTruthy();
+  await pick(/Groq/);
+  expect(useConfigStore.getState().voiceNoteEngine).toEqual({ id: "groq_whisper", model: "w" });
+  expect(await screen.findByText("The audio of your notes is sent to Groq.")).toBeTruthy();
+  await pick(/Same as your meetings/);
   expect(useConfigStore.getState().voiceNoteEngine).toBeNull();
 });

@@ -882,12 +882,13 @@
     "noMicrophone": "Kein Mikrofon gefunden.",
     "micNotFound": "Das gewählte Mikrofon wurde nicht gefunden.",
     "micFailed": "Das Mikrofon ist nicht gestartet: {{reason}}",
-    "noLocalModel": "Kein Sprachmodell auf diesem PC kann diese Sprache transkribieren. Laden Sie eines herunter, oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine für Sprachnotizen.",
+    "noLocalModel": "Weder Ihre Meeting-Engine noch ein Modell auf diesem PC kann diese Notiz transkribieren. Laden Sie ein Modell herunter oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine.",
     "engineGone": "Die für Sprachnotizen gewählte Engine kann gerade nicht verwendet werden. Wählen Sie unter Einstellungen > STT-Anbieter eine andere.",
     "duringMeeting": "Sprachnotizen sind während eines Meetings aus.",
     "noWorkspace": "Kein Arbeitsbereich, in dem die Notiz gespeichert werden kann.",
     "cancelled": "Abgebrochen.",
     "noWords": "Es wurden keine Wörter erkannt.",
-    "stopped": "Die Transkription wurde unerwartet beendet."
+    "stopped": "Die Transkription wurde unerwartet beendet.",
+    "noModelOnPc": "Kein Sprachmodell auf diesem PC kann diese Sprache transkribieren. Laden Sie eines herunter, oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine für Sprachnotizen."
   }
 }

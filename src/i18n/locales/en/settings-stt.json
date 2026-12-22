@@ -455,6 +455,8 @@
     "bestLocalDetail": "Picked among the models you downloaded.",
     "staysHere": "The audio of your notes stays on this PC.",
     "sentTo": "The audio of your notes is sent to {{names}}.",
-    "help": "A model on this PC keeps your notes on it and works offline. A service may suit some languages better, but the audio of every note is sent to it."
+    "help": "By default your notes are transcribed by the engine that transcribes you in meetings, so their audio goes where your meeting audio goes. If that engine can't take a recording, a model on this PC is used. Best model on this PC keeps every note on it and works offline.",
+    "sameAsMeetings": "Same as your meetings",
+    "usesNow": "Uses {{name}} now."
   }
 }

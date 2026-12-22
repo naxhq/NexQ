@@ -456,6 +456,8 @@
     "bestLocalDetail": "Choisi parmi les modèles que vous avez téléchargés.",
     "staysHere": "L'audio de vos notes reste sur ce PC.",
     "sentTo": "L'audio de vos notes est envoyé à {{names}}.",
-    "help": "Un modèle de ce PC garde vos notes sur celui-ci et fonctionne hors ligne. Un service peut mieux convenir à certaines langues, mais l'audio de chaque note lui est envoyé."
+    "help": "Par défaut, vos notes sont transcrites par le moteur qui vous transcrit en réunion : leur audio va donc au même endroit que celui de vos réunions. Si ce moteur ne peut pas traiter un enregistrement, un modèle de ce PC est utilisé. Meilleur modèle de ce PC garde chaque note sur celui-ci et fonctionne hors ligne.",
+    "sameAsMeetings": "Comme dans vos réunions",
+    "usesNow": "Utilise {{name}} actuellement."
   }
 }

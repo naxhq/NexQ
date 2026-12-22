@@ -512,6 +512,7 @@
     "discard": "Descartar",
     "close": "Cerrar",
     "openSettings": "Abrir ajustes",
-    "kept": "La grabación se conserva hasta que reintentes o la descartes."
+    "kept": "La grabación se conserva hasta que reintentes o la descartes.",
+    "sentTo": "El audio se envía a {{name}}"
   }
 }
