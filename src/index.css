@@ -1042,6 +1042,21 @@ fieldset:disabled { opacity: 0.65; }
   container-type: inline-size;
   container-name: meeting-head;
 }
+/* The longest words, "Keep out of AI", leave first where the language needs more room than English or Chinese: the row
+   still fits beside the title at the launcher's default size, with the meeting list open. */
+@container meeting-head (max-width: 62rem) {
+  .meeting-actions-label-long:not(:lang(en), :lang(zh)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
 @container meeting-head (max-width: 52rem) {
   .meeting-actions-label {
     position: absolute;

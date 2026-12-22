@@ -26,7 +26,7 @@ export type MeetingAiActions = Pick<
 const TOGGLE_ON = "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary";
 
 /**
- * The actions of a past meeting, in one row under its title and stats, in three groups:
+ * The actions of a past meeting, in one row beside its title, in three groups:
  *   AI (violet): everything the AI does with the meeting, in one menu.
  *   Organize: Keep, the workspace it is filed in, Keep out of AI.
  *   Share: Export.
@@ -124,7 +124,7 @@ export function MeetingActionBar({ meeting, ai }: { meeting: Meeting; ai?: Meeti
             className={cn(aiPrivate && TOGGLE_ON, waitsForEnd && "opacity-60")}
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="meeting-actions-label">{t("header.aiPrivate")}</span>
+            <span className="meeting-actions-label meeting-actions-label-long">{t("header.aiPrivate")}</span>
           </Button>
         </Tooltip>
       </Group>

@@ -67,6 +67,22 @@ describe("the action row of a past meeting", () => {
     }
   });
 
+  it("sits beside the title, with the stats on a line of their own after both", () => {
+    renderHeader();
+    const line = toolbar().parentElement!;
+    const stats = line.lastElementChild!;
+    expect(line.firstElementChild).toContainElement(screen.getByRole("heading", { name: "Standup" }));
+    expect(stats).toHaveTextContent("30m");
+    expect(stats.className).toContain("basis-full");
+    expect(line.firstElementChild).not.toContainElement(stats as HTMLElement);
+  });
+
+  it("marks only Keep out of AI as the words that leave first", () => {
+    renderHeader();
+    const long = toolbar().querySelectorAll(".meeting-actions-label-long");
+    expect([...long].map((l) => l.textContent)).toEqual(["Keep out of AI"]);
+  });
+
   it("tints the AI trigger violet", () => {
     renderHeader();
     expect(within(group("AI")).getByRole("button", { name: "AI actions" }).className).toContain("--violet-text");

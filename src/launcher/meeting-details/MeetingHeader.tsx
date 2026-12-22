@@ -99,9 +99,10 @@ export function MeetingHeader({
 
   return (
     <div className="meeting-head border-b border-border/20">
-      {/* Title and stats on the left; the actions use the room on the right and drop below it when it runs out. */}
+      {/* Title on the left, actions on the right, stats on a line of their own under both: beside the title they
+          would push the actions to another line as soon as the meeting list is open next to the reader. */}
       <div className="flex flex-wrap items-start gap-x-6 gap-y-1 px-5 pt-3 pb-2.5">
-        <div className="min-w-0 flex-[1_1_20rem]">
+        <div className="min-w-0 flex-[1_1_12.5rem]">
           {/* Back + Title */}
           <div className="flex items-center gap-x-3 pb-1.5">
             <Tooltip content={t("header.back")}>
@@ -114,7 +115,7 @@ export function MeetingHeader({
               </button>
             </Tooltip>
 
-            <div className="group min-w-[12rem] flex-1">
+            <div className="group min-w-[9rem] flex-1">
               {isEditing ? (
                 <div className="flex items-center gap-2">
                   <input
@@ -154,29 +155,29 @@ export function MeetingHeader({
               </div>
             </div>
           </div>
-
-          {/* Stats */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Stat icon={<Clock className="h-3.5 w-3.5" />} label={t("header.stats.duration")} value={stats.durationDisplay} />
-            <Stat icon={<AlignLeft className="h-3.5 w-3.5" />} label={t("header.stats.words")} value={fmt.number(stats.wordCount)} />
-            {stats.wordsPerMinute > 0 && (
-              <Stat icon={<Zap className="h-3.5 w-3.5" />} label={t("header.stats.pace")} value={t("units.perMinute", { value: stats.wordsPerMinute })} />
-            )}
-            {stats.speakerBreakdown.map((s) => {
-              const Icon = s.speaker === "User" || s.speaker === "Interviewer" ? Mic : Volume2;
-              const label = s.speaker === "User" ? t("header.stats.you") : s.speaker === "Them" || s.speaker === "Interviewer" ? t("header.stats.them") : s.speaker;
-              return <Stat key={s.speaker} icon={<Icon className={`h-3.5 w-3.5 ${s.color}`} />} label={label} value={`${s.percentage}%`} />;
-            })}
-            {stats.aiCount > 0 && (
-              <Stat icon={<Brain className="h-3.5 w-3.5" />} label={t("header.stats.ai")} value={String(stats.aiCount)} />
-            )}
-            {stats.avgLatencyMs !== null && (
-              <Stat icon={<Timer className="h-3.5 w-3.5" />} label={t("header.stats.latency")} value={t("units.ms", { ms: stats.avgLatencyMs })} />
-            )}
-          </div>
         </div>
         {/* The actions, in three groups */}
         <MeetingActionBar meeting={meeting} ai={ai} />
+
+        {/* Stats */}
+        <div className="flex basis-full flex-wrap items-center gap-2">
+          <Stat icon={<Clock className="h-3.5 w-3.5" />} label={t("header.stats.duration")} value={stats.durationDisplay} />
+          <Stat icon={<AlignLeft className="h-3.5 w-3.5" />} label={t("header.stats.words")} value={fmt.number(stats.wordCount)} />
+          {stats.wordsPerMinute > 0 && (
+            <Stat icon={<Zap className="h-3.5 w-3.5" />} label={t("header.stats.pace")} value={t("units.perMinute", { value: stats.wordsPerMinute })} />
+          )}
+          {stats.speakerBreakdown.map((s) => {
+            const Icon = s.speaker === "User" || s.speaker === "Interviewer" ? Mic : Volume2;
+            const label = s.speaker === "User" ? t("header.stats.you") : s.speaker === "Them" || s.speaker === "Interviewer" ? t("header.stats.them") : s.speaker;
+            return <Stat key={s.speaker} icon={<Icon className={`h-3.5 w-3.5 ${s.color}`} />} label={label} value={`${s.percentage}%`} />;
+          })}
+          {stats.aiCount > 0 && (
+            <Stat icon={<Brain className="h-3.5 w-3.5" />} label={t("header.stats.ai")} value={String(stats.aiCount)} />
+          )}
+          {stats.avgLatencyMs !== null && (
+            <Stat icon={<Timer className="h-3.5 w-3.5" />} label={t("header.stats.latency")} value={t("units.ms", { ms: stats.avgLatencyMs })} />
+          )}
+        </div>
       </div>
     </div>
   );
