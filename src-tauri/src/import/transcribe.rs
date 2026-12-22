@@ -1,12 +1,14 @@
 //! Turns decoded audio into lines with whichever provider the user picked.
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use tokio::runtime::Handle;
 
 use super::chunking::{speech_spans, speech_windows};
 use super::cloud::{self, DeepgramRequest, WhisperRequest};
-use super::local::{self, Pacing};
+use super::local;
 use super::{Check, FileSegment};
 use crate::jobs::engine::JobError;
 use crate::stt::sherpa_offline::OfflineModelType;
@@ -74,9 +76,9 @@ pub fn transcribe(
         }
         FileProvider::Onnx { model_dir } => {
             let spans = spans_of(samples, check)?;
-            let mut engine = crate::stt::ort_streaming::OrtStreamingSTT::new(model_dir.clone());
-            crate::stt::provider::STTProvider::set_language(&mut engine, language);
-            let lines = handle.block_on(local::drive_streaming(Box::new(engine), samples, &spans, Pacing::NORMAL, check, progress))?;
+            let engine = crate::stt::ort_streaming::LiveClip::start(model_dir, language, Arc::new(AtomicBool::new(false)))
+                .map_err(|e| JobError::Failed(UserError::because("import.modelStartFailed", e)))?;
+            let lines = local::drive_streaming(Box::new(engine), samples, &spans, local::STALL, check, progress)?;
             Ok(Transcribed { lines, diarized: false })
         }
         FileProvider::SherpaOffline { binary, model, tokens, model_type } => {

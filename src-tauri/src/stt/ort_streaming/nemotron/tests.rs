@@ -275,6 +275,20 @@ fn counting_script() -> Vec<Vec<i64>> {
     (1..=40).map(|i| vec![i]).collect()
 }
 
+#[test]
+fn a_sync_is_answered_after_the_line_of_the_audio_before_it() {
+    let (audio, queued) = std::sync::mpsc::channel();
+    for message in [AudioMessage::Samples(speech(1000)), AudioMessage::Sync, AudioMessage::Samples(speech(1000)), AudioMessage::Sync] {
+        audio.send(message).unwrap();
+    }
+    drop(audio);
+    let mut got = with_streamer(counting_script(), SegmenterConfig::default(), |streamer| {
+        stream_loop(streamer, &AtomicBool::new(false), &queued).unwrap();
+    });
+    let got: Vec<bool> = collect(&mut got.rx).iter().filter(|r| r.is_final || r.segment_id.as_deref() == Some("synced")).map(|r| r.is_final).collect();
+    assert_eq!(got, [true, false, true, false]);
+}
+
 struct Fixture {
     log: Rc<RefCell<Log>>,
     rx: mpsc::Receiver<TranscriptResult>,

@@ -570,6 +570,10 @@ fn run_segments<'a>(
                 received = Instant::now();
                 segmenter.feed(&audio, epoch_ms())?;
             }
+            Ok(AudioMessage::Sync) => {
+                segmenter.flush(epoch_ms())?;
+                let _ = result_tx.blocking_send(super::synced());
+            }
             Ok(AudioMessage::Stop) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 return segmenter.finish(epoch_ms());
             }
@@ -977,6 +981,20 @@ mod tests {
         let mut results = Vec::new();
         while let Ok(result) = result_rx.try_recv() { results.push(result); }
         (lengths, results)
+    }
+
+    #[test]
+    fn a_sync_is_answered_after_every_line_of_the_audio_before_it() {
+        // Two lines in one stretch, the second still open when the mark arrives.
+        let messages = vec![
+            AudioMessage::Samples([speech(1000), silence(800), speech(1000)].concat()),
+            AudioMessage::Sync,
+            AudioMessage::Samples(speech(1000)),
+            AudioMessage::Sync,
+        ];
+        let (_, results) = run_queued(messages, &[], 0, "en");
+        let got: Vec<&str> = results.iter().filter(|r| r.is_final || r.segment_id.as_deref() == Some("synced")).map(|r| if r.is_final { "line" } else { "synced" }).collect();
+        assert_eq!(got, ["line", "line", "synced", "line", "synced"]);
     }
 
     #[test]

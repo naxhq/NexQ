@@ -1,90 +1,101 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{channel, sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::Arc;
 
-use async_trait::async_trait;
-
 use super::*;
-use crate::stt::provider::{STTProviderType, TranscriptResult};
 
-fn fast() -> Pacing {
-    Pacing { settle: Duration::from_millis(60), min_allowance: Duration::from_millis(400), load_allowance: Duration::from_millis(300) }
+/// What a fake engine is like.
+#[derive(Clone, Copy, PartialEq)]
+enum Fake {
+    /// A line for each second of speech, each taking a while to work out.
+    Slow,
+    /// Takes audio and never answers.
+    Stuck,
+    /// Stops with an error.
+    Fails,
 }
 
-fn result(text: &str, is_final: bool) -> TranscriptResult {
-    TranscriptResult {
-        text: text.to_string(),
-        is_final,
-        confidence: 0.9,
-        timestamp_ms: 0,
-        speaker: None,
-        language: None,
-        segment_id: None,
-        duration_ms: None,
-        speaker_tag: None,
-        turn: None,
-    }
+enum Message {
+    Audio(Vec<i16>),
+    End,
 }
 
-/// Behaves like the ONNX engines: partial text while there is speech, a final line after
-/// about 3 s without any.
+/// Like the real engines: a short queue, a thread that works through it, several lines for a
+/// stretch and all of them late.
 struct FakeEngine {
-    tx: Option<mpsc::Sender<TranscriptResult>>,
-    loud: usize,
-    quiet_run: usize,
-    lines: usize,
-    answer_finals: bool,
+    audio: Option<SyncSender<Message>>,
+    answers: Receiver<Vec<String>>,
+    thread: Option<std::thread::JoinHandle<()>>,
     stopped: Arc<AtomicBool>,
-    seen_loud: Arc<AtomicUsize>,
+    heard: Arc<AtomicUsize>,
 }
 
 impl FakeEngine {
-    fn new(answer_finals: bool, stopped: Arc<AtomicBool>) -> Self {
-        Self { tx: None, loud: 0, quiet_run: 0, lines: 0, answer_finals, stopped, seen_loud: Arc::new(AtomicUsize::new(0)) }
+    fn new(does: Fake) -> Self {
+        let (audio, queued) = sync_channel::<Message>(4);
+        let (answer, answers) = channel();
+        let stopped = Arc::new(AtomicBool::new(false));
+        let heard = Arc::new(AtomicUsize::new(0));
+        let (stop, loud_total) = (stopped.clone(), heard.clone());
+        let thread = std::thread::spawn(move || {
+            let (mut loud, mut words, mut lines) = (0, 0, Vec::new());
+            while let Ok(message) = queued.recv() {
+                if stop.load(Ordering::SeqCst) || does == Fake::Fails {
+                    break;
+                }
+                match message {
+                    Message::Audio(chunk) => {
+                        let speech = chunk.iter().filter(|&&s| s != 0).count();
+                        loud_total.fetch_add(speech, Ordering::SeqCst);
+                        loud += speech;
+                        if loud >= 16_000 {
+                            loud -= 16_000;
+                            words += 1;
+                            std::thread::sleep(Duration::from_millis(40));
+                            lines.push(format!("word{words}"));
+                        }
+                    }
+                    Message::End if does == Fake::Stuck => {}
+                    Message::End => {
+                        std::thread::sleep(Duration::from_millis(40));
+                        let _ = answer.send(std::mem::take(&mut lines));
+                    }
+                }
+            }
+        });
+        Self { audio: Some(audio), answers, thread: Some(thread), stopped, heard }
+    }
+
+    fn send(&mut self, message: Message) -> Result<bool, UserError> {
+        match self.audio.as_ref().expect("not stopped").try_send(message) {
+            Ok(()) => Ok(true),
+            Err(TrySendError::Full(_)) => Ok(false),
+            Err(TrySendError::Disconnected(_)) => Err(UserError::because("import.modelStopped", "it broke")),
+        }
     }
 }
 
-#[async_trait]
-impl STTProvider for FakeEngine {
-    fn provider_name(&self) -> &str {
-        "fake"
+impl StretchEngine for FakeEngine {
+    fn push(&mut self, samples: &[i16]) -> Result<bool, UserError> {
+        self.send(Message::Audio(samples.to_vec()))
     }
-    fn provider_type(&self) -> STTProviderType {
-        STTProviderType::OrtStreaming
+    fn end_stretch(&mut self) -> Result<bool, UserError> {
+        self.send(Message::End)
     }
-    async fn start_stream(&mut self, result_tx: mpsc::Sender<TranscriptResult>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        self.tx = Some(result_tx);
-        Ok(())
-    }
-    async fn feed_audio(&mut self, chunk: AudioChunk) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        let tx = self.tx.clone().ok_or("not started")?;
-        if chunk.pcm_data.iter().all(|&s| s == 0) {
-            self.quiet_run += chunk.pcm_data.len();
-            if self.quiet_run >= 3 * 16_000 && self.loud > 0 {
-                self.lines += 1;
-                if self.answer_finals {
-                    let _ = tx.send(result(&format!("line {} ({} samples)", self.lines, self.loud), true)).await;
-                }
-                self.loud = 0;
-            }
-        } else {
-            if self.loud == 0 {
-                let _ = tx.send(result("partial", false)).await;
-            }
-            self.quiet_run = 0;
-            self.loud += chunk.pcm_data.len();
-            self.seen_loud.fetch_add(chunk.pcm_data.len(), Ordering::SeqCst);
+    fn lines(&mut self) -> Result<Option<Vec<String>>, UserError> {
+        match self.answers.try_recv() {
+            Ok(lines) => Ok(Some(lines)),
+            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(None),
+            Err(_) => Err(UserError::because("import.modelStopped", "it broke")),
         }
-        Ok(())
     }
-    async fn stop_stream(&mut self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    fn stop(mut self: Box<Self>) {
         self.stopped.store(true, Ordering::SeqCst);
-        self.tx = None;
-        Ok(())
+        self.audio = None;
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
     }
-    async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
-        Ok(true)
-    }
-    fn set_language(&mut self, _language: &str) {}
 }
 
 fn no_stop() -> Result<(), JobError> {
@@ -103,92 +114,56 @@ fn audio() -> (Vec<i16>, Vec<Span>) {
     (samples, spans)
 }
 
-#[tokio::test]
-async fn each_stretch_becomes_a_line_dated_where_it_starts_in_the_file() {
+fn drive(engine: FakeEngine, stall: Duration, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
     let (samples, spans) = audio();
-    let stopped = Arc::new(AtomicBool::new(false));
-    let engine = FakeEngine::new(true, stopped.clone());
-    let seen = engine.seen_loud.clone();
-    let progress = std::sync::Mutex::new(Vec::<f64>::new());
-    let lines = drive_streaming(Box::new(engine), &samples, &spans, fast(), &no_stop, &|p| progress.lock().unwrap().push(p)).await.unwrap();
+    drive_streaming(Box::new(engine), &samples, &spans, stall, check, progress)
+}
 
-    assert_eq!(lines.len(), 3);
-    assert_eq!(lines.iter().map(|l| (l.start_ms, l.end_ms)).collect::<Vec<_>>(), [(1000, 3000), (5000, 8000), (10_000, 11_000)]);
-    assert_eq!(lines[0].text, "line 1 (32000 samples)");
-    assert_eq!(lines[2].text, "line 3 (16000 samples)");
+#[test]
+fn a_slow_engine_loses_no_words_and_dates_each_in_its_own_line() {
+    let engine = FakeEngine::new(Fake::Slow);
+    let (stopped, heard) = (engine.stopped.clone(), engine.heard.clone());
+    let progress = std::sync::Mutex::new(Vec::<f64>::new());
+    let lines = drive(engine, STALL, &no_stop, &|p| progress.lock().unwrap().push(p)).unwrap();
+
+    let got: Vec<_> = lines.iter().map(|l| (l.start_ms, l.end_ms, l.text.as_str())).collect();
+    assert_eq!(got, [(1000, 3000, "word1 word2"), (5000, 8000, "word3 word4 word5"), (10_000, 11_000, "word6")]);
     assert!(lines.iter().all(|l| l.speaker.is_none()));
-    assert_eq!(seen.load(Ordering::SeqCst), 32_000 + 48_000 + 16_000, "only the speech was fed, in order");
+    assert_eq!(heard.load(Ordering::SeqCst), 32_000 + 48_000 + 16_000, "all of the speech was fed, and only it");
     assert!(stopped.load(Ordering::SeqCst), "the engine is stopped at the end");
     let progress = progress.lock().unwrap().clone();
     assert!(progress.windows(2).all(|w| w[0] <= w[1]) && *progress.last().unwrap() == 1.0, "{progress:?}");
 }
 
-#[tokio::test]
-async fn an_engine_that_only_sends_partial_text_still_gives_the_line() {
-    let (samples, spans) = audio();
-    let lines = drive_streaming(Box::new(FakeEngine::new(false, Arc::new(AtomicBool::new(false)))), &samples, &spans[..1], fast(), &no_stop, &|_| {}).await.unwrap();
-    assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0].text, "partial");
-    assert_eq!(lines[0].start_ms, 1000);
+#[test]
+fn cancel_and_a_meeting_starting_stop_the_engine_at_once() {
+    for why in [JobError::Cancelled, JobError::Yield] {
+        let engine = FakeEngine::new(Fake::Stuck);
+        let stopped = engine.stopped.clone();
+        let polls = AtomicUsize::new(0);
+        let check = || if polls.fetch_add(1, Ordering::SeqCst) > 60 { Err(why.clone()) } else { Ok(()) };
+        assert_eq!(drive(engine, STALL, &check, &|_| {}).unwrap_err(), why);
+        assert!(stopped.load(Ordering::SeqCst), "stopped, not left running");
+    }
 }
 
-#[tokio::test]
-async fn cancelling_stops_the_engine_and_returns_nothing() {
-    let (samples, spans) = audio();
-    let stopped = Arc::new(AtomicBool::new(false));
-    let polls = AtomicUsize::new(0);
-    let check = || {
-        if polls.fetch_add(1, Ordering::SeqCst) > 6 {
-            Err(JobError::Cancelled)
-        } else {
-            Ok(())
-        }
-    };
-    let err = drive_streaming(Box::new(FakeEngine::new(true, stopped.clone())), &samples, &spans, fast(), &check, &|_| {}).await.unwrap_err();
-    assert_eq!(err, JobError::Cancelled);
-    assert!(stopped.load(Ordering::SeqCst), "stopped, not left running");
+#[test]
+fn an_engine_that_stops_or_never_answers_fails_the_job_instead_of_losing_text() {
+    for does in [Fake::Fails, Fake::Stuck] {
+        let engine = FakeEngine::new(does);
+        let JobError::Failed(error) = drive(engine, Duration::from_millis(300), &no_stop, &|_| {}).unwrap_err() else { panic!("not a failure") };
+        assert_eq!(error.code, "import.modelStopped");
+    }
 }
 
-#[tokio::test]
-async fn a_meeting_starting_stops_a_local_engine_with_a_yield() {
-    let (samples, spans) = audio();
-    let stopped = Arc::new(AtomicBool::new(false));
-    let check = || Err(JobError::Yield);
-    let err = drive_streaming(Box::new(FakeEngine::new(true, stopped.clone())), &samples, &spans, fast(), &check, &|_| {}).await.unwrap_err();
-    assert_eq!(err, JobError::Yield);
-    assert!(stopped.load(Ordering::SeqCst));
-}
-
-struct BrokenEngine;
-
-#[async_trait]
-impl STTProvider for BrokenEngine {
-    fn provider_name(&self) -> &str {
-        "broken"
-    }
-    fn provider_type(&self) -> STTProviderType {
-        STTProviderType::OrtStreaming
-    }
-    async fn start_stream(&mut self, _tx: mpsc::Sender<TranscriptResult>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        Err("Model discovery failed in C:/models/x: no encoder".into())
-    }
-    async fn feed_audio(&mut self, _chunk: AudioChunk) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        Ok(())
-    }
-    async fn stop_stream(&mut self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        Ok(())
-    }
-    async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
-        Ok(false)
-    }
-    fn set_language(&mut self, _language: &str) {}
-}
-
-#[tokio::test]
-async fn an_engine_that_cannot_start_fails_with_its_reason() {
-    let (samples, spans) = audio();
-    let JobError::Failed(message) = drive_streaming(Box::new(BrokenEngine), &samples, &spans, fast(), &no_stop, &|_| {}).await.unwrap_err() else { panic!() };
-    assert!(message.message.contains("Could not start the speech model") && message.message.contains("no encoder"), "{message}");
+#[test]
+fn a_model_that_cannot_start_fails_with_its_reason() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let provider = crate::import::transcribe::FileProvider::Onnx { model_dir: "C:/no/such/model".into() };
+    let (samples, _) = audio();
+    let out = crate::import::transcribe::transcribe(runtime.handle(), &provider, &samples, "en", &[], &no_stop, &|_| {});
+    let JobError::Failed(error) = out.unwrap_err() else { panic!("not a failure") };
+    assert_eq!(error.code, "import.modelStartFailed");
 }
 
 #[test]
