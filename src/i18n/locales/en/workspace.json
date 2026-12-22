@@ -125,7 +125,9 @@
     "addTool": "Connect an MCP server the AI can look things up with.",
     "addPaste": "Type or paste text and keep it here as a note.",
     "recordNote": "Speak a note. It is transcribed and saved to this workspace.",
-    "recordNoteMeeting": "Voice notes are off during a meeting."
+    "recordNoteMeeting": "Voice notes are off during a meeting.",
+    "recordNoteKeyOff": "To record from any app, turn on {{shortcut}} in Settings > Hotkeys.",
+    "stopNote": "The note being recorded is transcribed and saved."
   },
   "dbProblem": {
     "kind": {
@@ -332,7 +334,8 @@
     "yourFolders": "your folders",
     "removeConfirmTitle": "Remove {{title}} from the library?",
     "removeConfirmBody": "It leaves every workspace that uses it, and its index is removed. The file on your disk is not touched.",
-    "recordNote": "Record a note"
+    "recordNote": "Record a note",
+    "stopNote": "Stop and save the note"
   },
   "footer": {
     "rebuild": "Settings changed, rebuild the knowledge base",

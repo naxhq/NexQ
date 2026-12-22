@@ -130,7 +130,9 @@
     "addTool": "Conectar un servidor MCP que la IA puede consultar.",
     "addPaste": "Escribir o pegar texto y guardarlo aquí como nota.",
     "recordNote": "Dicta una nota. Se transcribe y se guarda en este espacio de trabajo.",
-    "recordNoteMeeting": "Las notas de voz están desactivadas durante una reunión."
+    "recordNoteMeeting": "Las notas de voz están desactivadas durante una reunión.",
+    "recordNoteKeyOff": "Para grabar desde cualquier aplicación, activa {{shortcut}} en Ajustes > Atajos.",
+    "stopNote": "La nota en curso se transcribe y se guarda."
   },
   "dbProblem": {
     "kind": {
@@ -345,7 +347,8 @@
     "yourFolders": "tus carpetas",
     "removeConfirmTitle": "¿Quitar {{title}} de la biblioteca?",
     "removeConfirmBody": "Sale de todos los espacios de trabajo que lo usan y se quita su índice. El archivo de tu disco no se toca.",
-    "recordNote": "Grabar una nota"
+    "recordNote": "Grabar una nota",
+    "stopNote": "Detener y guardar la nota"
   },
   "footer": {
     "rebuild": "Cambió la configuración, reconstruir la base de conocimiento",

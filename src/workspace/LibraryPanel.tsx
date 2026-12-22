@@ -18,6 +18,7 @@ import type { SkippedFile, WorkspaceItem } from "../lib/types";
 import { skippedByFolder, useWorkspaceIndex } from "./indexStatus";
 import { addFolderToWorkspace } from "./addMaterial";
 import { recordVoiceNote } from "../lib/voiceNote";
+import { RecordNoteButton } from "./RecordNoteButton";
 import { ContextMeter } from "./ContextMeter";
 import { lazyNamed } from "../lib/lazyNamed";
 import { LibraryFooter } from "./LibraryFooter";
@@ -234,7 +235,12 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
           count={items.length}
           info={t("library.info")}
           infoLabel={t("library.infoLabel")}
-          action={addMenu}
+          action={
+            <>
+              <RecordNoteButton workspaceId={workspaceId} off={meetingRuns} />
+              {addMenu}
+            </>
+          }
         >
           {items.length === 0 ? (
             <PanelEmpty>{t("library.empty")}</PanelEmpty>

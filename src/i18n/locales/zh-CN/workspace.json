@@ -120,7 +120,9 @@
     "addTool": "连接一个 MCP 服务器，供 AI 查询信息。",
     "addPaste": "输入或粘贴文本，作为笔记保存在这里。",
     "recordNote": "说一条笔记，转写后保存到此工作区。",
-    "recordNoteMeeting": "会议期间无法使用语音笔记。"
+    "recordNoteMeeting": "会议期间无法使用语音笔记。",
+    "recordNoteKeyOff": "要在任何应用中录音，请在设置 > 快捷键中开启 {{shortcut}}。",
+    "stopNote": "正在录制的笔记会转写并保存。"
   },
   "dbProblem": {
     "kind": {
@@ -319,7 +321,8 @@
     "yourFolders": "你的文件夹",
     "removeConfirmTitle": "从资料库中移除 {{title}}？",
     "removeConfirmBody": "它会从所有使用它的工作区中移除，它的索引也会被删除。你磁盘上的文件不会被改动。",
-    "recordNote": "录一条笔记"
+    "recordNote": "录一条笔记",
+    "stopNote": "停止并保存笔记"
   },
   "footer": {
     "rebuild": "设置已更改，请重建知识库",

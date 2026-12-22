@@ -120,7 +120,9 @@
     "addTool": "AIが調べ物に使えるMCPサーバーを接続します。",
     "addPaste": "テキストを入力または貼り付けて、ここにノートとして保存します。",
     "recordNote": "話してメモします。文字起こしして、このワークスペースに保存します。",
-    "recordNoteMeeting": "会議中はボイスメモを使えません。"
+    "recordNoteMeeting": "会議中はボイスメモを使えません。",
+    "recordNoteKeyOff": "どのアプリからでも録音するには、設定 > ホットキーで {{shortcut}} をオンにします。",
+    "stopNote": "録音中のメモを文字起こしして保存します。"
   },
   "dbProblem": {
     "kind": {
@@ -319,7 +321,8 @@
     "yourFolders": "自分のフォルダー",
     "removeConfirmTitle": "{{title}}をライブラリから外しますか？",
     "removeConfirmBody": "使用しているすべてのワークスペースから外れ、インデックスも削除されます。ディスク上のファイルには影響しません。",
-    "recordNote": "ボイスメモを録音"
+    "recordNote": "ボイスメモを録音",
+    "stopNote": "録音を止めてメモを保存"
   },
   "footer": {
     "rebuild": "設定が変更されました。ナレッジベースを再構築",

@@ -125,7 +125,9 @@
     "addTool": "Einen MCP-Server verbinden, über den die KI Dinge nachschlagen kann.",
     "addPaste": "Text eingeben oder einfügen und hier als Notiz behalten.",
     "recordNote": "Eine Notiz einsprechen. Sie wird transkribiert und in diesem Arbeitsbereich gespeichert.",
-    "recordNoteMeeting": "Sprachnotizen sind während eines Meetings aus."
+    "recordNoteMeeting": "Sprachnotizen sind während eines Meetings aus.",
+    "recordNoteKeyOff": "Um aus jeder App aufzunehmen, schalten Sie {{shortcut}} unter Einstellungen > Hotkeys ein.",
+    "stopNote": "Die laufende Notiz wird transkribiert und gespeichert."
   },
   "dbProblem": {
     "kind": {
@@ -332,7 +334,8 @@
     "yourFolders": "Ihre Ordner",
     "removeConfirmTitle": "{{title}} aus der Bibliothek entfernen?",
     "removeConfirmBody": "Es wird aus jedem Arbeitsbereich entfernt, der es nutzt, und sein Index wird gelöscht. Die Datei auf Ihrem Datenträger bleibt unberührt.",
-    "recordNote": "Notiz aufnehmen"
+    "recordNote": "Notiz aufnehmen",
+    "stopNote": "Notiz beenden und speichern"
   },
   "footer": {
     "rebuild": "Einstellungen geändert, Wissensdatenbank neu aufbauen",
