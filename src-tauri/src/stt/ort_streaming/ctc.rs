@@ -8,7 +8,7 @@
 // decoder implements against the same model family.
 
 use super::nemo::Features;
-use super::segmenter::{argmax, decode_tokens, segment_loop};
+use super::segmenter::{argmax, decode_tokens, segment_loop_with_pass, SegmenterConfig};
 use super::{AudioMessage, TranscriptResult};
 use ort::session::Session;
 use ort::value::{TensorRef, ValueType};
@@ -132,6 +132,7 @@ pub(super) fn run(
     encoder: &mut Session, vocab: &HashMap<i64, String>, language: &str, stop: &AtomicBool,
     audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,
     result_tx: &mpsc::Sender<TranscriptResult>, segment: u64,
+    partials: bool,
     debug: &impl Fn(&str, &str),
 ) -> Result<(), String> {
     let input = encoder.inputs().first();
@@ -152,7 +153,8 @@ pub(super) fn run(
     ));
     debug("info", &format!("NeMo CTC: {} classes, blank {}", head.num_classes, head.blank));
     let features = Features::new(80);
-    segment_loop(stop, audio_rx, result_tx, segment, language, |samples| {
+    let cfg = SegmenterConfig { partials, ..SegmenterConfig::default() };
+    segment_loop_with_pass(stop, audio_rx, result_tx, segment, language, cfg, |samples, _| {
         recognize(encoder, &features, samples, vocab, &head)
     })
 }
