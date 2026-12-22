@@ -399,8 +399,9 @@ fn live_against_whole_take() {
             let said = said.join(" ");
             let (whole_wer, live_wer) = (wer(&said, &whole), wer(&said, &live));
             println!("  WER vs what is said: whole {:.2}%, live {:.2}%", 100.0 * whole_wer, 100.0 * live_wer);
-            // Without any pause the two cut the audio at different places, and either can be ahead.
-            if pause > 0.0 {
+            // Without any pause, languages change mid-sentence: the two cut at different places,
+            // the model guesses, and either can be ahead. One language must hold up.
+            if pause > 0.0 || clips.len() == 1 {
                 worse.push((secs, pause, live_wer - whole_wer));
             }
         }
