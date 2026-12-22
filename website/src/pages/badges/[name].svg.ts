@@ -9,10 +9,11 @@ const BADGES: Record<string, Badge> = {
   release: { label: 'release', message: `v${CURRENT_VERSION}`, color: '#2f81f7' },
   downloads: { label: 'installer downloads', message: INSTALLER_DOWNLOADS_LABEL ?? 'on GitHub', color: '#ea7233' },
   license: { label: 'license', message: 'MIT', color: '#67ac09' },
-  platform: { label: 'platform', message: 'Windows | macOS (beta)', color: '#9f9f9f' },
+  platform: { label: 'platform', message: 'Windows | macOS (beta) | Linux (beta)', color: '#9f9f9f' },
   tauri: { label: 'built with', message: 'Tauri 2', color: '#24c8db', logo: 'tauri' },
   stars: { label: 'stars', message: STARS === null ? 'on GitHub' : compactCount(STARS), color: '#d8b800', logo: 'github' },
   discussions: { label: 'discussions', message: 'ask or share', color: '#8250df', logo: 'github' },
+  sponsor: { label: 'sponsor', message: 'NexQ', color: '#bf3989', logo: 'heart' },
 };
 
 export function getStaticPaths() {
