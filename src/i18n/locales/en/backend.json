@@ -31,6 +31,7 @@
     "providerError": "The AI provider reported an error: {{reason}}",
     "providerSetupFailed": "Couldn't set up the AI provider: {{reason}}",
     "requestFailed": "The request to the AI provider failed: {{reason}}",
+    "safetyStopped": "An automated safety check stopped the response.",
     "scopeChanged": "The workspace changed while this was starting. Try again.",
     "setProviderFailed": "Couldn't switch the AI provider: {{reason}}",
     "toolsStopped": "The model stopped accepting tools in the middle of the answer.",

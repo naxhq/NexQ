@@ -31,6 +31,7 @@
     "providerError": "AIプロバイダーからエラーが返されました。{{reason}}",
     "providerSetupFailed": "AIプロバイダーを設定できませんでした。{{reason}}",
     "requestFailed": "AIプロバイダーへのリクエストに失敗しました。{{reason}}",
+    "safetyStopped": "自動の安全チェックにより、回答が停止されました。",
     "scopeChanged": "開始している間に、ワークスペースが変更されました。もう一度お試しください。",
     "setProviderFailed": "AIプロバイダーを切り替えられませんでした。{{reason}}",
     "toolsStopped": "回答の途中で、モデルがツールを受け付けなくなりました。",
