@@ -22,6 +22,10 @@
 
 pub mod autoend;
 pub mod probe;
+#[cfg(target_os = "linux")]
+mod probe_linux;
+#[cfg(target_os = "macos")]
+mod probe_macos;
 pub mod rules;
 
 use std::sync::atomic::Ordering;
@@ -287,6 +291,8 @@ fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 /// window is destroyed, never hidden, when it is done, so no hidden WebView2
 /// window ever has its affinity changed.
 fn show_prompt(app: &AppHandle) -> tauri::Result<()> {
+    #[cfg(target_os = "linux")]
+    float_prompt_on_top();
     let window = prompt_window(app)?;
     if let Some(monitor) = window.primary_monitor()?.or(window.current_monitor()?) {
         let scale = monitor.scale_factor();
@@ -307,9 +313,33 @@ fn show_prompt(app: &AppHandle) -> tauri::Result<()> {
         // Keep it above the (often full-screen) call window.
         window.set_always_on_top(true)?;
     }
-    #[cfg(not(target_os = "windows"))]
-    window.show()?;
+    #[cfg(target_os = "macos")]
+    {
+        // Over a full-screen call too (its own Space).
+        crate::commands::stealth_commands::float_over_full_screen(&window.as_ref().window());
+        window.show()?;
+        window.set_always_on_top(true)?;
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        window.show()?;
+        window.set_always_on_top(true)?;
+    }
     Ok(())
+}
+
+/// KDE Plasma under Wayland opens the prompt below the active window, wherever
+/// it likes: KWin is told to keep it on top, at the top center. Reloaded only
+/// when the window's (translated) title changes.
+#[cfg(target_os = "linux")]
+fn float_prompt_on_top() {
+    static APPLIED: Mutex<Option<String>> = Mutex::new(None);
+    let title = crate::tray::catalog::text(crate::tray::catalog::Msg::WindowMeetingDetected);
+    let mut applied = APPLIED.lock().unwrap_or_else(|e| e.into_inner());
+    if applied.as_deref() != Some(title.as_str()) {
+        crate::linux_capture::float_on_top(std::slice::from_ref(&title), PROMPT_TOP_MARGIN as u32);
+        *applied = Some(title);
+    }
 }
 
 /// Close the prompt window entirely: a webview costs memory, and a call
@@ -339,6 +369,74 @@ fn close_island(app: &AppHandle) {
     with_detector(|d| d.island = Island::Closed);
     hide_prompt(app);
     let _ = app.emit("meeting_island_closed", ());
+}
+
+/// Whether detection works on this computer (mirrors `MeetingDetectionSupport` in types.ts).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct DetectionSupport {
+    /// Calls can be detected at all.
+    pub available: bool,
+    /// Why not, when not: `no_pipewire` (Linux), `macos_too_old` (before macOS 14).
+    pub reason: Option<&'static str>,
+    /// Calls in a browser tab can be recognized (window titles can be read).
+    pub browser_tabs: bool,
+    /// Why browser tabs can't be, when they can't: `macos_permission` (neither
+    /// Accessibility nor Screen Recording is allowed), `wayland` (a Wayland desktop
+    /// other than KDE Plasma, where only XWayland windows and Firefox's streams have a title).
+    pub browser_note: Option<&'static str>,
+}
+
+/// The settings ask once on load (on macOS again after a permission may have changed).
+#[command]
+pub async fn get_meeting_detection_support() -> DetectionSupport {
+    tauri::async_runtime::spawn_blocking(detection_support).await.unwrap_or(DetectionSupport {
+        available: false,
+        reason: None,
+        browser_tabs: false,
+        browser_note: None,
+    })
+}
+
+fn detection_support() -> DetectionSupport {
+    #[cfg(target_os = "windows")]
+    {
+        DetectionSupport { available: true, reason: None, browser_tabs: true, browser_note: None }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use crate::linux_capture::Desktop;
+        let available = probe_linux::available();
+        let browser_tabs = matches!(crate::linux_capture::desktop(), Desktop::X11 | Desktop::KdeWayland { .. });
+        DetectionSupport {
+            available,
+            reason: (!available).then_some("no_pipewire"),
+            browser_tabs,
+            browser_note: (!browser_tabs).then_some("wayland"),
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let available = probe_macos::available();
+        let browser_tabs = probe_macos::titles_readable();
+        DetectionSupport {
+            available,
+            reason: (!available).then_some("macos_too_old"),
+            browser_tabs,
+            browser_note: (!browser_tabs).then_some("macos_permission"),
+        }
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    {
+        DetectionSupport { available: false, reason: None, browser_tabs: false, browser_note: None }
+    }
+}
+
+/// macOS: ask for Accessibility, which lets detection read browser window
+/// titles (macOS shows its own prompt, which leads to System Settings).
+#[command]
+pub async fn request_meeting_detection_permission() {
+    #[cfg(target_os = "macos")]
+    probe_macos::request_accessibility();
 }
 
 /// Apply the user's settings (pushed by the frontend on load and on change).

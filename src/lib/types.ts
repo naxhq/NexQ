@@ -1575,6 +1575,17 @@ export type TrayState = "idle" | "recording" | "muted" | "stealth" | "ai_process
 /** What NexQ does when an app starts a call (mirrors `AppPolicy` in meeting_detect/rules.rs). */
 export type AppPolicy = "ask" | "auto" | "off";
 
+/** Whether meeting detection works here (mirrors `DetectionSupport` in meeting_detect/mod.rs). */
+export interface MeetingDetectionSupport {
+  available: boolean;
+  /** Why not: "no_pipewire" (Linux), "macos_too_old" (before macOS 14). */
+  reason: "no_pipewire" | "macos_too_old" | null;
+  /** Calls in a browser tab can be recognized. */
+  browser_tabs: boolean;
+  /** Why not in browser tabs: "macos_permission", "wayland". */
+  browser_note: "macos_permission" | "wayland" | null;
+}
+
 /**
  * Meeting detection settings (mirrors `MeetingDetectionConfig` in meeting_detect/rules.rs).
  * Settings saved by v3.1.0 had one boolean per app (`zoom: true`); `normalizeMeetingDetection`

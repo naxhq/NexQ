@@ -167,8 +167,11 @@ pub struct AppRule {
     pub id: &'static str,
     pub name: &'static str,
     pub kind: AppKind,
-    /// Lowercase executable names: a microphone session of one of them is a call.
+    /// Lowercase Windows executable names: a microphone session of one of them is a call.
     pub exes: &'static [&'static str],
+    /// The same on Linux and macOS: the lowercase file name of the app's executable
+    /// (on macOS the app's main executable, which its helper processes are mapped to).
+    pub unix_exes: &'static [&'static str],
     /// The call's title from the title of one of the app's own windows.
     pub native_title: fn(&str) -> Option<String>,
     /// Whether an active browser tab (browser name already stripped) is this
@@ -188,6 +191,7 @@ pub const RULES: &[AppRule] = &[
         name: "Zoom",
         kind: AppKind::Meeting,
         exes: &["zoom.exe"],
+        unix_exes: &["zoom", "zoom.us"],
         native_title: zoom_title,
         web: web_zoom,
     },
@@ -196,6 +200,7 @@ pub const RULES: &[AppRule] = &[
         name: "Microsoft Teams",
         kind: AppKind::Meeting,
         exes: &["ms-teams.exe", "teams.exe", "msteams.exe"],
+        unix_exes: &["teams-for-linux", "teams", "msteams", "microsoft teams", "microsoft teams (work or school)", "microsoft teams classic"],
         native_title: teams_title,
         web: web_teams,
     },
@@ -204,6 +209,7 @@ pub const RULES: &[AppRule] = &[
         name: "Google Meet",
         kind: AppKind::Meeting,
         exes: &[],
+        unix_exes: &[],
         native_title: no_title,
         web: google_meet_title,
     },
@@ -212,6 +218,7 @@ pub const RULES: &[AppRule] = &[
         name: "Webex",
         kind: AppKind::Meeting,
         exes: &["ciscocollabhost.exe", "webex.exe", "webexmta.exe", "atmgr.exe"],
+        unix_exes: &["webex", "ciscocollabhost", "cisco webex meetings", "webex meetings"],
         native_title: webex_title,
         web: web_webex,
     },
@@ -220,6 +227,7 @@ pub const RULES: &[AppRule] = &[
         name: "GoTo",
         kind: AppKind::Meeting,
         exes: &["goto.exe", "gotomeeting.exe", "g2mcomm.exe", "g2mui.exe", "g2mlauncher.exe"],
+        unix_exes: &["goto", "gotomeeting", "goto meeting"],
         native_title: no_title,
         web: web_goto,
     },
@@ -228,6 +236,7 @@ pub const RULES: &[AppRule] = &[
         name: "RingCentral",
         kind: AppKind::Meeting,
         exes: &["ringcentral.exe", "ringcentralmeetings.exe"],
+        unix_exes: &["ringcentral", "ringcentral meetings", "ringcentral video"],
         native_title: no_title,
         web: web_ringcentral,
     },
@@ -236,6 +245,7 @@ pub const RULES: &[AppRule] = &[
         name: "Whereby",
         kind: AppKind::Meeting,
         exes: &[],
+        unix_exes: &[],
         native_title: no_title,
         web: web_whereby,
     },
@@ -244,6 +254,7 @@ pub const RULES: &[AppRule] = &[
         name: "Jitsi",
         kind: AppKind::Meeting,
         exes: &["jitsi meet.exe"],
+        unix_exes: &["jitsi meet", "jitsi-meet"],
         native_title: no_title,
         web: web_jitsi,
     },
@@ -252,6 +263,7 @@ pub const RULES: &[AppRule] = &[
         name: "Gather",
         kind: AppKind::Chat,
         exes: &["gather.exe"],
+        unix_exes: &["gather"],
         native_title: no_title,
         web: web_gather,
     },
@@ -260,6 +272,7 @@ pub const RULES: &[AppRule] = &[
         name: "Element",
         kind: AppKind::Chat,
         exes: &["element.exe"],
+        unix_exes: &["element", "element-desktop"],
         native_title: no_title,
         web: web_element,
     },
@@ -268,6 +281,7 @@ pub const RULES: &[AppRule] = &[
         name: "Slack",
         kind: AppKind::Chat,
         exes: &["slack.exe"],
+        unix_exes: &["slack"],
         native_title: no_title,
         web: web_slack_huddle,
     },
@@ -276,6 +290,7 @@ pub const RULES: &[AppRule] = &[
         name: "Discord",
         kind: AppKind::Chat,
         exes: &["discord.exe"],
+        unix_exes: &["discord", "discordptb", "discordcanary", "discord ptb", "discord canary", "vesktop", "legcord"],
         native_title: no_title,
         web: web_discord,
     },
@@ -284,6 +299,7 @@ pub const RULES: &[AppRule] = &[
         name: "WhatsApp",
         kind: AppKind::Chat,
         exes: &["whatsapp.exe", "whatsapp.root.exe"],
+        unix_exes: &["whatsapp", "whatsapp-for-linux", "zapzap"],
         native_title: no_title,
         web: web_whatsapp,
     },
@@ -323,12 +339,27 @@ impl DetectedMeeting {
     }
 }
 
+/// Browsers, by the executable names `exes` and `unix_exes` use.
 const BROWSERS: &[&str] = &[
+    // Windows
     "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe",
+    // Linux
+    "chrome", "chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "msedge", "microsoft-edge",
+    "firefox", "firefox-bin", "firefox-esr", "librewolf", "brave", "brave-browser", "opera", "vivaldi-bin", "zen",
+    "zen-bin", "floorp",
+    // macOS
+    "google chrome", "google chrome beta", "google chrome canary", "microsoft edge", "safari", "arc", "brave browser",
+    "vivaldi", "orion",
 ];
 
 fn native_app(exe: &str) -> Option<CallApp> {
-    RULES.iter().find(|r| r.exes.contains(&exe))
+    RULES.iter().find(|r| r.exes.contains(&exe) || r.unix_exes.contains(&exe))
+}
+
+/// Whether an executable is a call app or a browser: the windows whose titles matter.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn may_hold_call(exe: &str) -> bool {
+    native_app(exe).is_some() || BROWSERS.contains(&exe)
 }
 
 /// Whether any capturing process could be a call (window titles are only
@@ -402,7 +433,10 @@ fn non_empty(s: &str) -> Option<String> {
 /// "X — Mozilla Firefox" → the page title.
 fn strip_browser_suffix(title: &str) -> String {
     let mut t = clean(title);
-    const NAMES: &[&str] = &["Google Chrome", "Microsoft Edge", "Mozilla Firefox", "Brave", "Opera", "Vivaldi", "Arc"];
+    const NAMES: &[&str] = &[
+        "Google Chrome", "Microsoft Edge", "Mozilla Firefox", "Brave", "Opera", "Vivaldi", "Arc", "Chromium",
+        "Firefox", "LibreWolf", "Zen Browser", "Floorp", "Safari",
+    ];
     for name in NAMES {
         for sep in [" - ", " — ", " – "] {
             if let Some(stripped) = t.strip_suffix(&format!("{sep}{name}")) {
@@ -717,6 +751,24 @@ mod tests {
         assert_eq!((edge.app.as_str(), edge.exe.as_deref()), ("google_meet", Some("msedge.exe")));
         let zoom = detect(&caps(&["zoom.exe"]), &[], &cfg()).unwrap();
         assert_eq!(zoom.exe.as_deref(), Some("zoom.exe"));
+    }
+
+    #[test]
+    fn linux_and_macos_names_are_recognized_too() {
+        // Linux: the executable's file name; Firefox's stream is named after its tab.
+        assert_eq!(seen_native("zoom", &[]), found("zoom", None));
+        assert_eq!(seen_native("teams-for-linux", &[]), found("teams", None));
+        assert_eq!(seen_native("discord", &[]), found("discord", None));
+        assert_eq!(seen_in_browser("firefox", "Meet - abc-defg-hij"), found("google_meet", None));
+        assert_eq!(seen_in_browser("chrome", "Weekly sync | Microsoft Teams - Google Chrome"), found("teams", Some("Weekly sync")));
+        assert_eq!(seen_in_browser("chromium", "Meet – Q4 planning - Chromium"), found("google_meet", Some("Q4 planning")));
+        // macOS: the app bundle's name; window titles carry no browser name.
+        assert_eq!(seen_native("zoom.us", &[win("zoom.us", "Zoom Meeting")]), found("zoom", None));
+        assert_eq!(seen_native("msteams", &[]), found("teams", None));
+        assert_eq!(seen_in_browser("google chrome", "Meet - abc-defg-hij"), found("google_meet", None));
+        assert_eq!(seen_in_browser("safari", "Standup | Whereby"), found("whereby", Some("Standup")));
+        assert!(may_be_call(&caps(&["safari"])) && may_be_call(&caps(&["zoom.us"])));
+        assert!(!may_be_call(&caps(&["pw-cat", "obs"])));
     }
 
     #[test]

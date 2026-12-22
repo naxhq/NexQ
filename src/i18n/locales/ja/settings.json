@@ -59,9 +59,7 @@
     "cancel": "キャンセル",
     "switchAria": "{{action}}：すべてのアプリで有効",
     "locked": "このキーはNexQが使用するため、変更できません。",
-
     "portalHeld": "このキーはデスクトップが管理しています: {{keys}}。変更するには、システム設定を使ってください（GNOME: 設定 > アプリ > NexQ、KDE Plasma: システム設定 > キーボード > ショートカット）。",
-
     "portalChange": "このデスクトップでは、キーはここではなくシステム設定で決めます。GNOME: 設定 > アプリ > NexQ。KDE Plasma: システム設定 > キーボード > ショートカット。",
     "lockedAria": "{{action}}：{{keys}}、固定",
     "link": {
@@ -295,8 +293,14 @@
     }
   },
   "detection": {
-    "unsupported": "現時点ではWindowsで利用できます。macOSへの対応は予定されています。",
-    "unsupportedLinux": "Linuxではまだ利用できません。現時点ではWindowsで利用できます。",
+    "unsupported": "このコンピュータでは利用できません。",
+    "unsupportedMacos": "macOS 14 (Sonoma) 以降が必要です。",
+    "unsupportedPipewire": "最近の Linux デスクトップのサウンドサーバーである PipeWire が必要ですが、このコンピュータでは動作していません。",
+    "browserTabs": {
+      "mac": "ブラウザのタブで行われる通話を認識するには、ウィンドウのタイトルを読むためにアクセシビリティへのアクセスが必要です。デスクトップの通話アプリはなくても認識されます。",
+      "wayland": "このデスクトップでは、ブラウザのタブでの通話は Firefox で認識されます。その他のブラウザでは XWayland で動作している場合のみ認識されます。デスクトップの通話アプリは常に認識されます。",
+      "allow": "システム設定で許可"
+    },
     "policy": {
       "ask": "確認",
       "auto": "自動開始",

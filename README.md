@@ -101,7 +101,7 @@ Earlier releases:
 
 1. Download the `.dmg` from the [releases page](https://github.com/naxhq/NexQ/releases) and drag NexQ into Applications.
 2. The beta build is not notarized, so Gatekeeper blocks it. Clear the flag once: `xattr -cr /Applications/NexQ.app`
-3. Allow microphone and system-audio recording access when asked. System audio needs macOS 14.2 or later. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick macOS.
+3. Allow microphone and system-audio recording access when asked. System audio needs macOS 14.2 or later, and [meeting detection](docs/user-guide/meeting-detection.md#macos-and-linux) needs macOS 14. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick macOS.
 
 **Linux (x86_64, beta)**
 
@@ -109,7 +109,7 @@ Earlier releases:
 2. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it.
 3. Only the AppImage updates itself. A `.deb` or `.rpm` install updates when you install the newer package.
 4. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
-5. Not on Linux yet: capturing the screen into Ask, meeting detection, and listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); [other desktops](docs/user-guide/troubleshooting.md#hide-from-screen-share-on-linux). On Wayland, the meeting window can't keep itself on top ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)); Start/End meeting and Switch view go through the desktop's shortcut settings, and on GNOME the other global shortcuts only reach NexQ from X11 apps ([details](docs/user-guide/keyboard-shortcuts.md)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
+5. Not on Linux yet: capturing the screen into Ask and listening to one app only. [Meeting detection](docs/user-guide/meeting-detection.md#macos-and-linux) recognizes call apps on every desktop, and calls in a browser tab on X11, on KDE Plasma and in Firefox. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); [other desktops](docs/user-guide/troubleshooting.md#hide-from-screen-share-on-linux). On Wayland, the meeting window can't keep itself on top ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)); Start/End meeting and Switch view go through the desktop's shortcut settings, and on GNOME the other global shortcuts only reach NexQ from X11 apps ([details](docs/user-guide/keyboard-shortcuts.md)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
 
 **Your first meeting**
 

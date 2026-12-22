@@ -59,9 +59,7 @@
     "cancel": "Cancelar",
     "switchAria": "{{action}}: funciona en todas las aplicaciones",
     "locked": "NexQ se reserva esta tecla, por lo que no se puede cambiar.",
-
     "portalHeld": "Tu escritorio controla esta tecla: {{keys}}. Para cambiarla, usa los ajustes del sistema (GNOME: Configuración > Aplicaciones > NexQ; KDE Plasma: Preferencias del sistema > Teclado > Atajos).",
-
     "portalChange": "En este escritorio la tecla se define en los ajustes del sistema, no aquí. GNOME: Configuración > Aplicaciones > NexQ. KDE Plasma: Preferencias del sistema > Teclado > Atajos.",
     "lockedAria": "{{action}}: {{keys}}, fija",
     "link": {
@@ -295,8 +293,14 @@
     }
   },
   "detection": {
-    "unsupported": "Por ahora disponible en Windows; la compatibilidad con macOS llegará pronto.",
-    "unsupportedLinux": "Aún no disponible en Linux. Por ahora disponible en Windows.",
+    "unsupported": "No disponible en este equipo.",
+    "unsupportedMacos": "Requiere macOS 14 (Sonoma) o posterior.",
+    "unsupportedPipewire": "Requiere PipeWire, el servidor de sonido de los escritorios Linux actuales, y no se está ejecutando aquí.",
+    "browserTabs": {
+      "mac": "Para reconocer llamadas en una pestaña del navegador, NexQ necesita acceso de Accesibilidad para leer los títulos de las ventanas. Las apps de llamadas de escritorio se reconocen sin él.",
+      "wayland": "En este escritorio, las llamadas en una pestaña del navegador se reconocen en Firefox, y en otros navegadores solo si se ejecutan con XWayland. Las apps de llamadas de escritorio se reconocen siempre.",
+      "allow": "Permitir en Ajustes del Sistema"
+    },
     "policy": {
       "ask": "Preguntar",
       "auto": "Inicio automático",

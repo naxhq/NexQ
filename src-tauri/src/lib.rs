@@ -1035,6 +1035,8 @@ pub fn run() {
             log_commands::write_frontend_log,
             // == COMMANDS: meeting detection ==
             meeting_detect::set_meeting_detection_config,
+            meeting_detect::get_meeting_detection_support,
+            meeting_detect::request_meeting_detection_permission,
             meeting_detect::get_detected_meeting,
             meeting_detect::dismiss_meeting_prompt,
             meeting_detect::get_meeting_island,
