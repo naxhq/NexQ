@@ -315,7 +315,7 @@ export function MeetingCard({
         "group relative cursor-pointer rounded-lg py-2 pl-3.5 pr-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60",
         "before:absolute before:bottom-2 before:left-1 before:top-2 before:w-[3px] before:rounded-full before:transition-colors before:content-['']",
         ACCENTS[tone],
-        selected ? "bg-accent" : "hover:bg-accent/60",
+        selected ? "bg-accent before:bg-primary" : "hover:bg-accent/60",
         isLive && !selected && "bg-success/10 hover:bg-success/15",
       )}
     >

@@ -39,12 +39,12 @@ const LINK_IDS = ["region-rail", "region-main", "region-library"] as const;
  * The first stops on the page: they appear when focused and jump to a region, so the Library or the chat is
  * a few keys away instead of every meeting in between.
  */
-export function SkipLinks() {
+export function SkipLinks({ reading = false }: { reading?: boolean }) {
   const t = useT("workspace");
   const links = [
     { id: LINK_IDS[0], label: t("skip.rail") },
-    { id: LINK_IDS[1], label: t("skip.main") },
-    { id: LINK_IDS[2], label: t("skip.library") },
+    { id: LINK_IDS[1], label: reading ? t("skip.meeting") : t("skip.main") },
+    ...(reading ? [] : [{ id: LINK_IDS[2], label: t("skip.library") }]),
   ];
   return (
     <nav aria-label={t("skip.label")} className="contents">

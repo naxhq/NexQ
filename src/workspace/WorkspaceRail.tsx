@@ -6,7 +6,7 @@ import { VoiceprintMark } from "../voiceprint";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { cn } from "../lib/utils";
-import { railOrder, useWorkspaceStore } from "../stores/workspaceStore";
+import { railOrder, useWorkspaceStore, type WorkspaceView } from "../stores/workspaceStore";
 import type { WorkspaceSummary } from "../lib/types";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { MeetingList } from "./MeetingList";
@@ -95,12 +95,14 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
  */
 export function WorkspaceRail({
   narrow,
+  onNavigate,
   onOpenMeeting,
   onShowMeetings,
   meetingQuery,
   onMeetingQuery,
 }: {
   narrow: boolean;
+  onNavigate?: () => void;
   onOpenMeeting: (id: string) => void;
   onShowMeetings: () => void;
   meetingQuery: string;
@@ -111,8 +113,15 @@ export function WorkspaceRail({
   const view = useWorkspaceStore((s) => s.view);
   const showArchived = useWorkspaceStore((s) => s.showArchived);
   const setShowArchived = useWorkspaceStore((s) => s.setShowArchived);
-  const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
-  const setView = useWorkspaceStore((s) => s.setView);
+  // Choosing the current destination again also leaves an open reader.
+  const openWorkspace = (id: string) => {
+    onNavigate?.();
+    useWorkspaceStore.getState().openWorkspace(id);
+  };
+  const setView = (next: WorkspaceView) => {
+    onNavigate?.();
+    useWorkspaceStore.getState().setView(next);
+  };
   const actions = useWorkspaceActions();
   const t = useT("stats");
   const [navEl, setNavEl] = useState<HTMLElement | null>(null);

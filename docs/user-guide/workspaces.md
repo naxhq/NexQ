@@ -25,6 +25,12 @@ How much you see depends on the width of the window:
 
 The launcher opens at 1180 by 740 pixels, or 92 percent of your screen if that is smaller. It remembers its size and place, and the meeting window does the same.
 
+## Read past meetings
+
+Click a past meeting or focus its row and press `Enter`. The meeting opens beside the list, with its row highlighted. The Library hides while you read. Choose another row to switch meetings, or use the back arrow in the meeting header to return to the workspace. In windows narrower than 820 px, use the meetings button on the left to bring up the list.
+
+If you resize the window or drag the divider, NexQ keeps the selected transcript line or current search result in place when possible. With no selection, it uses a line near the middle of the visible transcript.
+
 ## General
 
 **General** always exists. It can't be deleted or archived. Before you make another workspace, everything you have is in it.

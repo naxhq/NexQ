@@ -172,7 +172,11 @@ export function onMeetingEnded(
   return listen<string>("meeting_ended", (e) => handler(e.payload));
 }
 
-/** A meeting's title was replaced by the AI (never one the user typed). */
+/** The list and the open meeting share title changes, including manual renames. */
+export function emitMeetingTitleChanged(event: MeetingTitleChangedEvent): Promise<void> {
+  return emit("meeting_title_changed", event);
+}
+
 export function onMeetingTitleChanged(
   handler: (event: MeetingTitleChangedEvent) => void
 ): Promise<UnlistenFn> {
