@@ -1,9 +1,9 @@
+import { useEffect, useState } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
-import { useEffect, useState } from "react";
 import { isLinuxPlatform, isMacPlatform } from "../lib/shortcutLabel";
 import { getMeetingDetectionSupport, requestMeetingDetectionPermission } from "../lib/ipc";
-import { Segmented, Select, SettingRow, Switch, TruncatedText, type SegmentedOption } from "../ui";
+import { Button, Notice, Segmented, Select, SettingRow, Switch, TruncatedText, type SegmentedOption } from "../ui";
 import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { useT } from "../i18n";
@@ -94,18 +94,17 @@ export function MeetingDetectionSettings() {
             layout="stacked"
           >
             {support && !support.browser_tabs && (
-              <p className="mb-2 text-xs text-muted-foreground" role="note">
-                {t(support.browser_note === "macos_permission" ? "detection.browserTabs.mac" : "detection.browserTabs.wayland")}{" "}
-                {support.browser_note === "macos_permission" && (
-                  <button
-                    type="button"
-                    className="text-primary underline-offset-2 hover:underline"
-                    onClick={() => void requestMeetingDetectionPermission()}
-                  >
-                    {t("detection.browserTabs.allow")}
-                  </button>
-                )}
-              </p>
+              <Notice
+                className="mb-2"
+                text={t(support.browser_note === "macos_permission" ? "detection.browserTabs.mac" : "detection.browserTabs.wayland")}
+                actions={
+                  support.browser_note === "macos_permission" && (
+                    <Button size="sm" onClick={() => void requestMeetingDetectionPermission()}>
+                      {t("detection.browserTabs.allow")}
+                    </Button>
+                  )
+                }
+              />
             )}
             <div className="grid grid-cols-1 gap-y-1.5" role="group" aria-label={t("detection.apps.groupLabel")}>
               {MEETING_APPS.map(({ id, label }) => (

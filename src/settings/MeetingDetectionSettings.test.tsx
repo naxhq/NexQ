@@ -157,7 +157,7 @@ describe("MeetingDetectionSettings on macOS and Linux", () => {
     expect(await screen.findByRole("radiogroup", { name: "Zoom" })).toBeInTheDocument();
     expect(toggle).not.toBeDisabled();
     expect(toggle).toHaveAttribute("aria-checked", "true");
-    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("is switched off with the reason when Linux has no PipeWire", async () => {
@@ -175,7 +175,7 @@ describe("MeetingDetectionSettings on macOS and Linux", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX);
     answer({ browser_tabs: false, browser_note: "wayland" });
     render(<MeetingDetectionSettings />);
-    expect(await screen.findByRole("note")).toHaveTextContent(/recognized in Firefox, and in other browsers only when they run under XWayland/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/recognized in Firefox, and in other browsers only when they run under XWayland/);
     expect(screen.queryByRole("button", { name: "Allow in System Settings" })).toBeNull();
   });
 
@@ -198,10 +198,10 @@ describe("MeetingDetectionSettings on macOS and Linux", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
     answer({ browser_tabs: false, browser_note: "macos_permission" });
     render(<MeetingDetectionSettings />);
-    await screen.findByRole("note");
+    await screen.findByRole("status");
     answer({});
     window.dispatchEvent(new Event("focus"));
-    await vi.waitFor(() => expect(screen.queryByRole("note")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
   it("never asks the backend on Windows", () => {
