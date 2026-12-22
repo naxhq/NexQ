@@ -274,16 +274,20 @@ pub async fn get_pending_update(state: State<'_, AppState>) -> Result<Option<Upd
 ///
 /// Waits (up to 2 min) for post-meeting recording pipelines first, so ending a
 /// meeting right before the restart doesn't lose its recording.
-/// Refuses while a meeting is active, or if the recording is still saving
-/// after the wait.
+/// Refuses while a meeting is active, while a voice note is recorded, saved
+/// or kept (restarting would lose its audio), or if the recording is still
+/// saving after the wait.
 #[command]
 pub async fn install_update_now(app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
     if state.meeting_active.load(Ordering::SeqCst) {
         return Err(UserError::new("update.endMeetingFirst"));
     }
+    refuse_over_a_voice_note(&app)?;
     if !wait_for_recordings(&state, RECORDING_WAIT_LIMIT).await {
         return Err(UserError::new("update.savingRecording"));
     }
+    // One may have been started during the wait.
+    refuse_over_a_voice_note(&app)?;
     install_pending(&state, InstallFor::Restart)?;
     // macOS replaces the app bundle in place and returns: relaunch it.
     #[cfg(not(target_os = "windows"))]
@@ -293,6 +297,17 @@ pub async fn install_update_now(app: AppHandle, state: State<'_, AppState>) -> R
         let _ = app;
         Ok(())
     }
+}
+
+/// A voice note that would be lost by restarting now: say so, and bring its card back.
+fn refuse_over_a_voice_note(app: &AppHandle) -> Result<(), UserError> {
+    if !crate::voice_note::holds_a_note() {
+        return Ok(());
+    }
+    let app = app.clone();
+    // The card is a window: made off this thread.
+    tauri::async_runtime::spawn_blocking(move || crate::voice_note::show_kept(&app));
+    Err(UserError::new("update.voiceNoteFirst"))
 }
 
 /// Wait until no post-meeting recording pipeline is running. Returns false on timeout.

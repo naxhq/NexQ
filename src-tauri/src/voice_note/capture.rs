@@ -1,5 +1,6 @@
 //! One take of the microphone for a voice note: 16 kHz mono, kept in memory until it is
-//! transcribed, its loudness reported as it comes (the note window draws it). Never written to disk.
+//! transcribed, its loudness reported as it comes (the note window draws it). Nothing here writes
+//! it to disk; a speech engine may need a short-lived temporary file (see `voice_note`).
 //!
 //! The take has its own input stream, apart from a meeting's capture: the two can run at once,
 //! and a meeting's mute or device change doesn't touch it.

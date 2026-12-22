@@ -513,6 +513,9 @@
     "close": "Fermer",
     "openSettings": "Ouvrir les paramètres",
     "kept": "L'enregistrement est conservé jusqu'à ce que vous réessayiez ou le supprimiez.",
+    "keptForLater": "L'enregistrement est conservé. Vous pourrez réessayer après la réunion.",
+    "hide": "Masquer",
+    "modelStartFailed": "Le modèle vocal n'a pas pu démarrer. Téléchargez-le à nouveau ou choisissez un autre moteur dans Paramètres > Fournisseurs STT.",
     "sentTo": "L'audio est envoyé à {{name}}"
   }
 }

@@ -3353,7 +3353,14 @@ export type VoiceNoteStatus =
   | { phase: "saving"; workspace: VoiceNoteWorkspace; engine: VoiceNoteEngine }
   | { phase: "saved"; workspace: VoiceNoteWorkspace }
   | { phase: "nothing" }
-  | { phase: "error"; error: import("./backendMessage").BackendMessage; retry: boolean };
+  | {
+      phase: "error";
+      error: import("./backendMessage").BackendMessage;
+      /** The take's audio is kept. */
+      retry: boolean;
+      /** A meeting is running: a kept note can be hidden until it ends. */
+      meeting: boolean;
+    };
 
 /** How a kept voice note is heard on a retry (mirrors `voice_note::RetryWith`). */
 export interface VoiceNoteRetry {

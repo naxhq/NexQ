@@ -1282,6 +1282,10 @@ export async function voiceNoteSave(): Promise<void> {
 export async function voiceNoteRetry(settings: VoiceNoteRetry | null): Promise<void> {
   return invoke("voice_note_retry", { settings });
 }
+/** Put a kept note's card away; the audio stays. */
+export async function voiceNoteHide(): Promise<void> {
+  return invoke("voice_note_hide");
+}
 /** Close a notice. A note recorded, saved or kept after a failure is left alone. */
 export async function voiceNoteDismiss(): Promise<void> {
   return invoke("voice_note_dismiss");

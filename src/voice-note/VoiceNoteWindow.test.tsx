@@ -58,6 +58,10 @@ vi.mock("../lib/ipc", () => ({
     backend.sent.push(`retry:${JSON.stringify(settings)}`);
     return Promise.resolve();
   },
+  voiceNoteHide: () => {
+    backend.sent.push("hide");
+    return Promise.resolve();
+  },
   voiceNoteDismiss: () => {
     backend.sent.push("dismiss");
     return Promise.resolve();
@@ -72,13 +76,14 @@ vi.mock("../lib/ipc", () => ({
   },
 }));
 
-import { elapsed, noteWorkspaces, VoiceNoteWindow } from "./VoiceNoteWindow";
+import backendEn from "../i18n/locales/en/backend.json";
+import { elapsed, noteWorkspaces, SETTINGS_CODES, VoiceNoteWindow } from "./VoiceNoteWindow";
 import type { WorkspaceSummary } from "../lib/types";
 
 const acme = { id: "acme", name: "Acme" };
 
 const onThisPc = { name: "Parakeet", uploads: false };
-const failed = (code: string, retry = false) => ({ phase: "error", error: { code, params: {}, message: "" }, retry });
+const failed = (code: string, retry = false, meeting = false) => ({ phase: "error", error: { code, params: {}, message: "" }, retry, meeting });
 
 const summary = (id: string, name: string, extra: Partial<WorkspaceSummary> = {}) =>
   ({ id, name, color: null, icon: null, archived: false, pinned: false, is_default: false, sort: 0, ...extra }) as WorkspaceSummary;
@@ -308,4 +313,40 @@ it("names the service while the audio is bound for one, and only then", async ()
   expect(screen.getByRole("status").textContent).toContain("Audio is sent to Deepgram");
   await act(async () => backend.onStatus({ phase: "saving", workspace: acme, engine: deepgram }));
   expect(screen.getByText("Deepgram")).toBeTruthy();
+});
+
+it("during a meeting a kept note can be hidden or discarded, not retried", async () => {
+  render(<VoiceNoteWindow />);
+  await act(async () => backend.onStatus(failed("voiceNote.noLocalModel", true, true)));
+  expect(screen.getByText("The recording is kept. You can retry it after the meeting.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(backend.sent).toEqual(["hide", "cancel"]);
+});
+
+it("says a broken model in plain words, without the paths", async () => {
+  render(<VoiceNoteWindow />);
+  const error = { code: "import.modelStartFailed", params: { reason: "Model discovery failed in C:/models/x" }, message: "" };
+  await act(async () => backend.onStatus({ phase: "error", error, retry: true, meeting: false }));
+  expect(screen.getByRole("status").textContent).toContain(
+    "The speech model couldn't start. Download it again or choose another engine in Settings > STT Providers.",
+  );
+  expect(screen.getByRole("status").textContent).not.toContain("C:/models");
+  expect(screen.getByRole("button", { name: "Open settings" })).toBeTruthy();
+});
+
+it("offers Settings for codes the backend really sends, and not for what Settings can't fix", () => {
+  const catalog = backendEn as unknown as Record<string, Record<string, unknown>>;
+  for (const code of SETTINGS_CODES) {
+    const [group, name] = code.split(".");
+    expect(catalog[group]?.[name], code).toBeTruthy();
+  }
+  for (const code of [
+    "voiceNote.noMicrophone", "voiceNote.duringMeeting", "voiceNote.noWorkspace", "voiceNote.noCard", "voiceNote.stopped",
+    "import.serviceDown", "import.serviceNoAnswer", "import.serviceLimiting", "import.unreachableConnect", "import.tempFailed",
+  ]) {
+    expect(SETTINGS_CODES.has(code), code).toBe(false);
+  }
 });

@@ -781,7 +781,7 @@ pub async fn start_meeting(
     // A voice note still being recorded is saved now. Off this thread: saving it takes the
     // database, and a start holding the note's lock may be opening the microphone.
     let note_app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || crate::voice_note::save_now(&note_app));
+    tauri::async_runtime::spawn_blocking(move || crate::voice_note::meeting_started(&note_app));
     if let Some(intel_arc) = state.intelligence.as_ref() {
         if let Ok(mut engine) = intel_arc.lock() {
             engine.clear_session();
@@ -895,6 +895,9 @@ pub async fn end_meeting(
     app: AppHandle,
 ) -> Result<(), UserError> {
     state.meeting_active.store(false, Ordering::SeqCst);
+    // A voice note kept after a failure can be retried again: its card comes back.
+    let note_app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || crate::voice_note::show_kept(&note_app));
     // An open screen area picker belongs to the meeting that just ended.
     state.screen_picker.cancel();
     if let Ok(mut live) = state.live_meeting.lock() {

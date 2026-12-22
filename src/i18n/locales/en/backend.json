@@ -827,7 +827,8 @@
     "nothingDownloaded": "There is no downloaded update to install.",
     "packageInstall": "This copy of NexQ was installed from a package. Install the new .deb or .rpm to update.",
     "savingRecording": "NexQ is still saving the last recording. Try again in a moment.",
-    "setupFailed": "Couldn't start the update check: {{reason}}"
+    "setupFailed": "Couldn't start the update check: {{reason}}",
+    "voiceNoteFirst": "A voice note isn't saved yet. Save or discard it, then update."
   },
   "vocabulary": {
     "tooMany": "A vocabulary list holds up to {{max}} terms."
@@ -889,6 +890,7 @@
     "noWorkspace": "No workspace to save the note to.",
     "cancelled": "Cancelled.",
     "noWords": "No words were recognized.",
+    "noCard": "The note card couldn't be opened, so nothing was recorded. Try again.",
     "stopped": "Transcription stopped unexpectedly.",
     "noModelOnPc": "No speech model on this PC can transcribe this language. Download one, or choose an engine for voice notes in Settings > STT Providers."
   }

@@ -13,8 +13,10 @@
 //! Notes are off during a live meeting: the meeting's own transcription has the PC's models then.
 //!
 //! The webview that holds the key says which workspace, microphone and language a note gets
-//! ([`NoteTarget`]); nothing is kept here between notes. The audio stays in memory and is dropped
-//! once the note is saved.
+//! ([`NoteTarget`]); nothing is kept here between notes. The audio is held in memory and dropped
+//! once the note is saved. NexQ writes no recording of it; one kind of engine on this PC (the
+//! offline program of sherpa-onnx) is handed each stretch of speech as a short-lived temporary
+//! file, deleted right after (`import::local`).
 //!
 //! A take that couldn't be transcribed or saved is never dropped: its audio stays in memory, and
 //! the card stays up until the person retries it or discards it.
@@ -22,6 +24,7 @@
 pub mod capture;
 pub mod window;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -51,6 +54,9 @@ pub const BEST_LOCAL: &str = "best_local";
 const ERROR_FOR: Duration = Duration::from_millis(8000);
 /// The pointer on a notice holds it for this long at most.
 const HOLD_CAP: Duration = Duration::from_secs(60);
+/// A first take with more audio than this (5 s at 16 kHz) is kept when no words came of it: that
+/// much talking is not a slip of the key.
+const KEEP_EMPTY_OVER: usize = 5 * 16_000;
 /// How often a notice's time on screen is counted.
 const TICK: Duration = Duration::from_millis(250);
 
@@ -118,7 +124,8 @@ pub enum Status {
     /// The take was empty or silent: nothing was saved.
     Nothing,
     /// `retry`: the take's audio is kept, and the card stays until it is retried or discarded.
-    Error { error: UserError, retry: bool },
+    /// `meeting`: a meeting is running, so a kept note can only be hidden until it ends.
+    Error { error: UserError, retry: bool, meeting: bool },
 }
 
 struct Recording {
@@ -131,7 +138,7 @@ struct Recording {
     started_at: i64,
 }
 
-/// A finished take on its way to being saved, or kept after that failed. In memory only.
+/// A finished take on its way to being saved, or kept after that failed. Held in memory.
 struct Note {
     samples: Vec<i16>,
     workspace: NoteWorkspace,
@@ -153,6 +160,10 @@ struct Controller {
     saving: bool,
     /// A take that couldn't be saved, waiting to be retried or discarded.
     pending: Option<Note>,
+    /// Why the kept take wasn't saved, to say it again when its card comes back.
+    kept_error: Option<UserError>,
+    /// The note is being written: too late to cancel.
+    committing: bool,
     /// Bumped by every start and cancel: a result or a timer of an older take is dropped.
     generation: u64,
     status: Option<Status>,
@@ -194,31 +205,66 @@ impl Controller {
         Some((note, self.generation))
     }
 
+    /// The point of no return: the note is written from here, unless it was cancelled meanwhile.
+    fn commit(&mut self, generation: u64) -> bool {
+        if self.generation != generation {
+            return false;
+        }
+        self.committing = true;
+        true
+    }
+
     /// The end of a save: what the card says, keeping the note when it failed. `None` when the
-    /// note was cancelled meanwhile. A retry that heard no words keeps the note too: the take
-    /// held speech, or it would not have been kept.
+    /// note was cancelled meanwhile. No words keeps the note too, after a retry (the take held
+    /// speech, or it would not have been kept) or when the take is long.
     fn settle(&mut self, generation: u64, note: Note, saved: Result<bool, UserError>, retried: bool) -> Option<Status> {
         if self.generation != generation {
             return None;
         }
         self.saving = false;
+        self.committing = false;
         let error = match saved {
             Ok(true) => return Some(Status::Saved { workspace: note.workspace }),
-            Ok(false) if !retried => return Some(Status::Nothing),
+            Ok(false) if !retried && note.samples.len() <= KEEP_EMPTY_OVER => return Some(Status::Nothing),
             Ok(false) => UserError::new("voiceNote.noWords"),
             Err(error) => error,
         };
         log::warn!("Voice note: not saved, the audio is kept: {}", error.message);
         self.pending = Some(note);
-        Some(Status::Error { error, retry: true })
+        self.kept_error = Some(error.clone());
+        Some(Status::Error { error, retry: true, meeting: false })
     }
 
-    /// Drops every take there is.
-    fn discard(&mut self) {
+    /// A retry that didn't get to run: the note is kept as it was.
+    fn put_back(&mut self, generation: u64, note: Note) -> bool {
+        if self.generation != generation {
+            return false;
+        }
+        self.saving = false;
+        self.pending = Some(note);
+        true
+    }
+
+    /// The card of the kept note, when there is one and nothing else is going on.
+    fn kept(&self) -> Option<Status> {
+        if self.press() != Press::Retry {
+            return None;
+        }
+        let error = self.kept_error.clone()?;
+        Some(Status::Error { error, retry: true, meeting: false })
+    }
+
+    /// Drops every take there is. `false` when the note is already being written.
+    fn discard(&mut self) -> bool {
+        if self.committing {
+            return false;
+        }
         self.recording = None; // dropping the take stops its stream
         self.pending = None;
+        self.kept_error = None;
         self.saving = false;
         self.generation += 1;
+        true
     }
 
     /// Only a notice is up: nothing recorded, being saved or kept.
@@ -230,6 +276,25 @@ impl Controller {
 static CONTROLLER: Mutex<Option<Controller>> = Mutex::new(None);
 /// One press at a time: a start opens the microphone, which can take a moment.
 static PRESSES: Mutex<()> = Mutex::new(());
+/// A key press is being handled. One that arrives meanwhile (a second press while the microphone
+/// is opening) asked for the same note: it must not wait its turn and then stop it.
+static PRESSING: AtomicBool = AtomicBool::new(false);
+
+/// Holds a flag up while one caller is inside, however its work ends.
+struct Gate<'a>(&'a AtomicBool);
+
+impl<'a> Gate<'a> {
+    /// `None` while someone else is inside.
+    fn enter(flag: &'a AtomicBool) -> Option<Self> {
+        (!flag.swap(true, Ordering::SeqCst)).then(|| Self(flag))
+    }
+}
+
+impl Drop for Gate<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
 
 fn with<T>(f: impl FnOnce(&mut Controller) -> T) -> T {
     let mut guard = CONTROLLER.lock().unwrap_or_else(|e| e.into_inner());
@@ -248,6 +313,9 @@ fn set_status(app: &AppHandle, status: Status) {
 /// The key was pressed: starts a note, stops and saves the one being recorded, or retries one
 /// that failed. A press while a note is being saved waits for the next one. Blocking.
 pub fn toggle(app: &AppHandle, target: NoteTarget) {
+    let Some(_gate) = Gate::enter(&PRESSING) else {
+        return;
+    };
     let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
     match with(|c| c.press()) {
         Press::Stop => stop(app),
@@ -260,8 +328,7 @@ pub fn toggle(app: &AppHandle, target: NoteTarget) {
     }
 }
 
-/// Stops and saves the note being recorded, if there is one (the card's Save, and a meeting that
-/// starts while a note is recorded). Blocking.
+/// Stops and saves the note being recorded, if there is one (the card's Save). Blocking.
 pub fn save_now(app: &AppHandle) {
     let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
     stop(app);
@@ -273,12 +340,50 @@ pub fn retry(app: &AppHandle, settings: Option<RetryWith>) {
     retry_locked(app, settings);
 }
 
-/// Drops the note being recorded, transcribed or kept: nothing is saved. Blocking.
+/// Drops the note being recorded, transcribed or kept: nothing is saved. Too late once the note
+/// is being written: the card then says it was saved. Blocking.
 pub fn cancel(app: &AppHandle) {
     let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
-    with(|c| c.discard());
+    if !with(|c| c.discard()) {
+        return;
+    }
     set_status(app, Status::Idle);
     window::close(app);
+}
+
+/// The card's Hide: puts a kept note's card away. The audio stays; the card comes back when the
+/// meeting ends, and the key retries it.
+pub fn hide(app: &AppHandle) {
+    let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
+    if with(|c| c.press() == Press::Retry) {
+        set_status(app, Status::Idle);
+        window::close(app);
+    }
+}
+
+/// A meeting started: a note still being recorded is saved, and a kept note's card offers Hide
+/// instead of Retry. Blocking.
+pub fn meeting_started(app: &AppHandle) {
+    let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
+    stop(app);
+    // Said again only while the card is up: a hidden one stays hidden.
+    if let Status::Error { error, retry: true, .. } = status() {
+        show_notice(app, Status::Error { error, retry: true, meeting: true }, with(|c| c.generation));
+    }
+}
+
+/// Brings the card of a kept note back (a meeting ended, or NexQ won't update over it). Blocking.
+pub fn show_kept(app: &AppHandle) {
+    let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((status, generation)) = with(|c| c.kept().map(|s| (s, c.generation))) {
+        show_notice(app, status, generation);
+    }
+}
+
+/// A note is being recorded or saved, or is kept after a failure: its audio would be lost if
+/// NexQ quit now.
+pub fn holds_a_note() -> bool {
+    with(|c| c.press() != Press::Start)
 }
 
 /// The card's Close: closes a notice. Does nothing to a note recorded, saved or kept meanwhile.
@@ -312,12 +417,13 @@ fn close_notice(app: &AppHandle) {
 /// that still exists and isn't archived: a stale choice keeps the note where it was rather than
 /// sending it to the default workspace. Blocking.
 pub fn set_workspace(app: &AppHandle, workspace_id: &str) {
+    // Held throughout: a key pressed right after the pick waits for it, so the note goes there.
+    let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
     let Some((target, generation)) = with(|c| c.recording.as_ref().map(|r| (r.target.clone(), c.generation))) else {
         return;
     };
     let state = app.state::<AppState>();
-    // Settled before the press lock: the engine is told the workspace's names and terms, and
-    // reading what the PC has can take a moment that a press shouldn't wait on.
+    // The engine again: it is told the workspace's names and terms.
     let ready = crate::commands::workspace_commands::with_conn(&state, |conn| crate::workspace::store::find_workspace(conn, workspace_id))
         .and_then(|found| pickable(found).ok_or_else(|| UserError::new("voiceNote.noWorkspace")))
         .and_then(|w| engine(&state, &target, &w.id).map(|e| (w, e)));
@@ -328,8 +434,7 @@ pub fn set_workspace(app: &AppHandle, workspace_id: &str) {
             return;
         }
     };
-    let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
-    // The same take still listening: a save, a cancel or a new note meanwhile wins.
+    // The same take still listening.
     let changed = with(|c| match c.recording.as_mut() {
         Some(r) if c.generation == generation => {
             r.workspace = workspace.clone();
@@ -354,14 +459,17 @@ fn start(app: &AppHandle, target: NoteTarget) {
         c.generation
     });
     let state = app.state::<AppState>();
-    let ready = if state.meeting_active.load(std::sync::atomic::Ordering::SeqCst) {
+    let ready = if state.meeting_active.load(Ordering::SeqCst) {
         Err(UserError::new("voiceNote.duringMeeting"))
     } else {
         workspace_for(&state, &target.workspace_id).and_then(|w| engine(&state, &target, &w.id).map(|e| (w, e)))
     };
     let (workspace, engine) = match ready {
         Ok(ready) => ready,
-        Err(error) => return show_notice(app, Status::Error { error, retry: false }, generation),
+        Err(error) => {
+            log::warn!("Voice note: not started: {}", error.message);
+            return show_notice(app, Status::Error { error, retry: false, meeting: false }, generation);
+        }
     };
     // The microphone first: the first words count, and the window can take a moment to appear.
     let level_app = app.clone();
@@ -370,8 +478,12 @@ fn start(app: &AppHandle, target: NoteTarget) {
     });
     match take {
         Ok(take) => {
+            // Nothing is recorded without a card that says so.
             if let Err(e) = window::show(app) {
-                log::warn!("Voice note: couldn't show the window: {e}");
+                log::warn!("Voice note: the card couldn't be shown, nothing is recorded: {e}");
+                drop(take);
+                let error = UserError::new("voiceNote.noCard");
+                return show_notice(app, Status::Error { error, retry: false, meeting: false }, generation);
             }
             let started_at = chrono::Utc::now().timestamp_millis();
             let heard_by = engine.heard_by.clone();
@@ -393,7 +505,7 @@ fn start(app: &AppHandle, target: NoteTarget) {
         }
         Err(e) => {
             log::warn!("Voice note: the microphone didn't open: {e}");
-            show_notice(app, Status::Error { error: mic_error(&e), retry: false }, generation);
+            show_notice(app, Status::Error { error: mic_error(&e), retry: false, meeting: false }, generation);
         }
     }
 }
@@ -430,11 +542,14 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
         note.target.language = settings.language;
     }
     let state = app.state::<AppState>();
-    let ready = if state.meeting_active.load(std::sync::atomic::Ordering::SeqCst) {
-        Err(UserError::new("voiceNote.duringMeeting"))
-    } else {
-        workspace_for(&state, &note.workspace.id).and_then(|w| engine(&state, &note.target, &w.id).map(|e| (w, e)))
-    };
+    if state.meeting_active.load(Ordering::SeqCst) {
+        if with(|c| c.put_back(generation, note)) {
+            let error = UserError::new("voiceNote.duringMeeting");
+            show_notice(app, Status::Error { error, retry: true, meeting: true }, generation);
+        }
+        return;
+    }
+    let ready = workspace_for(&state, &note.workspace.id).and_then(|w| engine(&state, &note.target, &w.id).map(|e| (w, e)));
     match ready {
         Ok((workspace, engine)) => {
             note.workspace = workspace.clone();
@@ -451,12 +566,13 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
 }
 
 /// Saves `note` and says how it went. Blocking.
-fn complete(app: &AppHandle, note: Note, engine: Engine, speech: bool, generation: u64, retried: bool) {
+fn complete(app: &AppHandle, mut note: Note, engine: Engine, speech: bool, generation: u64, retried: bool) {
     // A panic in a speech engine must not lose the note or leave the card saving for good.
     let saved = if speech {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| save(app, &note, &engine, generation)))
             .unwrap_or_else(|_| Err(UserError::new("voiceNote.stopped")))
     } else {
+        note.samples = Vec::new(); // silence: there is nothing to keep
         Ok(false)
     };
     // Under the press lock: a note started from here on is newer and keeps its status.
@@ -468,7 +584,10 @@ fn complete(app: &AppHandle, note: Note, engine: Engine, speech: bool, generatio
 
 /// Shows `status`. A notice closes the window after a while, unless another note started
 /// meanwhile; one that keeps a note stays. Under the press lock.
-fn show_notice(app: &AppHandle, status: Status, generation: u64) {
+fn show_notice(app: &AppHandle, mut status: Status, generation: u64) {
+    if let Status::Error { retry: true, meeting, .. } = &mut status {
+        *meeting = app.state::<AppState>().meeting_active.load(Ordering::SeqCst);
+    }
     let hold = match &status {
         Status::Error { retry: true, .. } => None,
         Status::Error { .. } => Some(ERROR_FOR),
@@ -524,7 +643,7 @@ fn save(app: &AppHandle, note: &Note, engine: &Engine, generation: u64) -> Resul
     if text.is_empty() {
         return Ok(false);
     }
-    if !current() {
+    if !with(|c| c.commit(generation)) {
         return Err(UserError::new("voiceNote.cancelled"));
     }
     crate::commands::workspace_commands::save_note(&state, app, &note.workspace.id, &note_title(&text), &text)?;
@@ -578,7 +697,8 @@ fn settle(
         Some(chosen) => {
             let found = options
                 .iter()
-                .find(|o| o.option.id == chosen.id && (chosen.model.is_none() || o.option.model == chosen.model))
+                // A service is matched by id: its model is whatever is set for it now.
+                .find(|o| o.option.id == chosen.id && (!o.option.local || chosen.model.is_none() || o.option.model == chosen.model))
                 .ok_or_else(|| UserError::new("voiceNote.engineGone"))?;
             if !found.option.available {
                 return Err(found.unavailable.clone().unwrap_or_else(|| UserError::new("voiceNote.engineGone")));
@@ -802,6 +922,22 @@ mod tests {
     }
 
     #[test]
+    fn a_chosen_service_survives_a_change_of_its_model() {
+        let mut inventory = pc(true, vec![]);
+        inventory.deepgram_model = "nova-2".into();
+        inventory.groq_model = "whisper-large-v3".into();
+        for (id, saved) in [(DEEPGRAM, "nova-3"), (GROQ, "whisper-large-v3-turbo")] {
+            let (provider, _) = settle(&inventory, Some(&choice(id, Some(saved))), None, "en-US", &[]).unwrap_or_else(|e| panic!("{id}: {}", e.code));
+            let model = match provider {
+                FileProvider::Deepgram(request) => request.model,
+                FileProvider::Whisper(request) => request.model,
+                _ => panic!("{id}"),
+            };
+            assert_eq!(model, if id == DEEPGRAM { "nova-2" } else { "whisper-large-v3" });
+        }
+    }
+
+    #[test]
     fn a_flux_meeting_model_is_heard_by_nova_3() {
         let mut inventory = pc(true, vec![]);
         inventory.deepgram_model = "flux-general-en".into();
@@ -840,7 +976,7 @@ mod tests {
 
         // It fails again: still kept.
         let status = c.settle(generation, kept, Err(UserError::new("voiceNote.duringMeeting")), true);
-        assert!(matches!(status, Some(Status::Error { retry: true, ref error }) if error.code == "voiceNote.duringMeeting"));
+        assert!(matches!(status, Some(Status::Error { retry: true, ref error, .. }) if error.code == "voiceNote.duringMeeting"));
         let (kept, generation) = c.begin_retry().unwrap();
         assert_eq!(kept.samples.len(), 16_000);
         assert!(matches!(c.settle(generation, kept, Ok(true), true), Some(Status::Saved { .. })));
@@ -848,14 +984,20 @@ mod tests {
     }
 
     #[test]
-    fn a_retry_that_hears_nothing_keeps_the_note_a_first_take_does_not() {
+    fn no_words_keeps_a_long_take_and_a_retried_one_not_a_short_one() {
         let mut c = saving();
         assert_eq!(c.settle(3, note(), Ok(false), false), Some(Status::Nothing));
         assert_eq!(c.press(), Press::Start);
 
+        let long = Note { samples: vec![7; KEEP_EMPTY_OVER + 1], ..note() };
+        let mut c = saving();
+        let status = c.settle(3, long, Ok(false), false);
+        assert!(matches!(status, Some(Status::Error { retry: true, ref error, .. }) if error.code == "voiceNote.noWords"));
+        assert_eq!(c.press(), Press::Retry);
+
         let mut c = saving();
         let status = c.settle(3, note(), Ok(false), true);
-        assert!(matches!(status, Some(Status::Error { retry: true, ref error }) if error.code == "voiceNote.noWords"));
+        assert!(matches!(status, Some(Status::Error { retry: true, ref error, .. }) if error.code == "voiceNote.noWords"));
         assert_eq!(c.press(), Press::Retry);
     }
 
@@ -873,6 +1015,57 @@ mod tests {
         c.discard();
         assert_eq!(c.settle(3, note(), Err(UserError::new("voiceNote.cancelled")), false), None);
         assert!(c.pending.is_none());
+    }
+
+    #[test]
+    fn a_retry_during_a_meeting_keeps_the_note_and_its_own_reason() {
+        let mut c = saving();
+        c.settle(3, note(), Err(UserError::new("voiceNote.noLocalModel")), false);
+        let (kept, generation) = c.begin_retry().unwrap();
+        assert!(c.kept().is_none(), "no card while it is being retried");
+        assert!(c.put_back(generation, kept));
+        assert!(matches!(c.kept(), Some(Status::Error { retry: true, ref error, .. }) if error.code == "voiceNote.noLocalModel"));
+        c.discard();
+        assert!(c.kept().is_none());
+    }
+
+    #[test]
+    fn cancel_comes_too_late_once_the_note_is_being_written() {
+        // Cancelled before the write: it is not written.
+        let mut c = saving();
+        assert!(c.discard());
+        assert!(!c.commit(3));
+
+        // Cancel during the write: the note is saved and the card says so.
+        let mut c = saving();
+        assert!(c.commit(3));
+        assert!(!c.discard());
+        assert!(matches!(c.settle(3, note(), Ok(true), false), Some(Status::Saved { .. })));
+        assert!(c.discard());
+
+        // The write failed: the note is kept, and can be discarded again.
+        let mut c = saving();
+        assert!(c.commit(3));
+        c.settle(3, note(), Err(UserError::new("voiceNote.noWorkspace")), false);
+        assert!(c.discard() && c.pending.is_none());
+    }
+
+    #[test]
+    fn a_press_that_arrives_while_one_is_handled_is_ignored() {
+        let flag = AtomicBool::new(false);
+        {
+            let first = Gate::enter(&flag);
+            assert!(first.is_some());
+            assert!(Gate::enter(&flag).is_none(), "the second press");
+            // Turning one away does not open the gate for the next.
+            assert!(Gate::enter(&flag).is_none(), "the third");
+        }
+        assert!(Gate::enter(&flag).is_some(), "a later press counts");
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _gate = Gate::enter(&flag);
+            panic!("the device driver");
+        }));
+        assert!(Gate::enter(&flag).is_some(), "after a panic too");
     }
 
     #[test]
@@ -917,8 +1110,8 @@ mod tests {
         let v = serde_json::to_value(Status::Listening { workspace, started_at: 5, engine }).unwrap();
         assert_eq!(v["started_at"], 5);
         assert_eq!(v["engine"], serde_json::json!({ "name": "Deepgram", "uploads": true }));
-        let v = serde_json::to_value(Status::Error { error: UserError::new("voiceNote.noWords"), retry: true }).unwrap();
-        assert_eq!((v["phase"].as_str(), v["retry"].as_bool()), (Some("error"), Some(true)));
+        let v = serde_json::to_value(Status::Error { error: UserError::new("voiceNote.noWords"), retry: true, meeting: true }).unwrap();
+        assert_eq!((v["phase"].as_str(), v["retry"].as_bool(), v["meeting"].as_bool()), (Some("error"), Some(true), Some(true)));
     }
 
     #[test]

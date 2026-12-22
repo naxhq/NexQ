@@ -513,6 +513,9 @@
     "close": "Fechar",
     "openSettings": "Abrir configurações",
     "kept": "A gravação é mantida até você tentar novamente ou descartá-la.",
+    "keptForLater": "A gravação é mantida. Você pode tentar novamente depois da reunião.",
+    "hide": "Ocultar",
+    "modelStartFailed": "Não foi possível iniciar o modelo de fala. Baixe-o novamente ou escolha outro mecanismo em Configurações > Provedores de STT.",
     "sentTo": "O áudio é enviado para {{name}}"
   }
 }

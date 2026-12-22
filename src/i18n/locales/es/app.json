@@ -513,6 +513,9 @@
     "close": "Cerrar",
     "openSettings": "Abrir ajustes",
     "kept": "La grabación se conserva hasta que reintentes o la descartes.",
+    "keptForLater": "La grabación se conserva. Podrás reintentarlo después de la reunión.",
+    "hide": "Ocultar",
+    "modelStartFailed": "No se pudo iniciar el modelo de voz. Descárgalo de nuevo o elige otro motor en Ajustes > Proveedores de STT.",
     "sentTo": "El audio se envía a {{name}}"
   }
 }

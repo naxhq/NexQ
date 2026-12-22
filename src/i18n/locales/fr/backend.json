@@ -827,7 +827,8 @@
     "nothingDownloaded": "Aucune mise à jour téléchargée n'est prête à être installée.",
     "packageInstall": "Cette copie de NexQ a été installée depuis un paquet. Installez le nouveau .deb ou .rpm pour mettre à jour.",
     "savingRecording": "NexQ est encore en train de sauvegarder le dernier enregistrement. Réessayez dans un instant.",
-    "setupFailed": "Impossible de lancer la recherche de mises à jour : {{reason}}"
+    "setupFailed": "Impossible de lancer la recherche de mises à jour : {{reason}}",
+    "voiceNoteFirst": "Une note vocale n'est pas encore enregistrée. Enregistrez-la ou supprimez-la, puis mettez à jour."
   },
   "vocabulary": {
     "tooMany": "Une liste de vocabulaire peut contenir jusqu'à {{max}} termes."
@@ -889,6 +890,7 @@
     "noWorkspace": "Aucun espace de travail où enregistrer la note.",
     "cancelled": "Annulé.",
     "noWords": "Aucun mot n'a été reconnu.",
+    "noCard": "La carte de la note n'a pas pu s'ouvrir, rien n'a donc été enregistré. Réessayez.",
     "stopped": "La transcription s'est arrêtée de façon inattendue.",
     "noModelOnPc": "Aucun modèle vocal de ce PC ne peut transcrire cette langue. Téléchargez-en un, ou choisissez un moteur pour les notes vocales dans Paramètres > Fournisseurs STT."
   }

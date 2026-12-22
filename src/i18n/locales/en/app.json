@@ -503,6 +503,9 @@
     "close": "Close",
     "openSettings": "Open settings",
     "kept": "The recording is kept until you retry or discard it.",
+    "keptForLater": "The recording is kept. You can retry it after the meeting.",
+    "hide": "Hide",
+    "modelStartFailed": "The speech model couldn't start. Download it again or choose another engine in Settings > STT Providers.",
     "sentTo": "Audio is sent to {{name}}"
   }
 }

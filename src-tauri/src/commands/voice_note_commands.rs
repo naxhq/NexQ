@@ -29,6 +29,12 @@ pub async fn voice_note_retry(settings: Option<RetryWith>, app: AppHandle) {
     let _ = tauri::async_runtime::spawn_blocking(move || voice_note::retry(&app, settings)).await;
 }
 
+/// Put a kept note's card away; the audio stays (the card's Hide during a meeting).
+#[command]
+pub async fn voice_note_hide(app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || voice_note::hide(&app)).await;
+}
+
 /// Close a notice (the card's Close button). A note recorded, saved or kept is left alone.
 #[command]
 pub async fn voice_note_dismiss(app: AppHandle) {

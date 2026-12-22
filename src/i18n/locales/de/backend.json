@@ -827,7 +827,8 @@
     "nothingDownloaded": "Es gibt kein heruntergeladenes Update zum Installieren.",
     "packageInstall": "Diese Kopie von NexQ wurde aus einem Paket installiert. Installieren Sie das neue .deb- oder .rpm-Paket, um zu aktualisieren.",
     "savingRecording": "NexQ speichert noch die letzte Aufnahme. Versuchen Sie es gleich noch einmal.",
-    "setupFailed": "Die Suche nach Updates konnte nicht gestartet werden: {{reason}}"
+    "setupFailed": "Die Suche nach Updates konnte nicht gestartet werden: {{reason}}",
+    "voiceNoteFirst": "Eine Sprachnotiz ist noch nicht gespeichert. Speichern oder verwerfen Sie sie und aktualisieren Sie dann."
   },
   "vocabulary": {
     "tooMany": "Eine Vokabularliste kann höchstens {{max}} Begriffe enthalten."
@@ -889,6 +890,7 @@
     "noWorkspace": "Kein Arbeitsbereich, in dem die Notiz gespeichert werden kann.",
     "cancelled": "Abgebrochen.",
     "noWords": "Es wurden keine Wörter erkannt.",
+    "noCard": "Die Notizkarte konnte nicht geöffnet werden, daher wurde nichts aufgenommen. Versuchen Sie es erneut.",
     "stopped": "Die Transkription wurde unerwartet beendet.",
     "noModelOnPc": "Kein Sprachmodell auf diesem PC kann diese Sprache transkribieren. Laden Sie eines herunter, oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine für Sprachnotizen."
   }

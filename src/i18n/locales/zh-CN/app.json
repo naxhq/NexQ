@@ -493,6 +493,9 @@
     "close": "关闭",
     "openSettings": "打开设置",
     "kept": "录音会一直保留，直到你重试或丢弃。",
+    "keptForLater": "录音已保留。会议结束后可以重试。",
+    "hide": "隐藏",
+    "modelStartFailed": "语音模型无法启动。请重新下载，或在 设置 > STT 提供商 中选择其他引擎。",
     "sentTo": "音频会发送给 {{name}}"
   }
 }

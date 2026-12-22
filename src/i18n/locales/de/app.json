@@ -503,6 +503,9 @@
     "close": "Schließen",
     "openSettings": "Einstellungen öffnen",
     "kept": "Die Aufnahme bleibt erhalten, bis Sie es erneut versuchen oder sie verwerfen.",
+    "keptForLater": "Die Aufnahme bleibt erhalten. Sie können es nach dem Meeting erneut versuchen.",
+    "hide": "Ausblenden",
+    "modelStartFailed": "Das Sprachmodell konnte nicht gestartet werden. Laden Sie es erneut herunter oder wählen Sie unter Einstellungen > STT-Anbieter eine andere Engine.",
     "sentTo": "Der Ton wird an {{name}} gesendet"
   }
 }

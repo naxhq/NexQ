@@ -8,6 +8,7 @@ import {
   listWorkspaces,
   voiceNoteCancel,
   voiceNoteDismiss,
+  voiceNoteHide,
   voiceNoteHold,
   voiceNoteOpenSettings,
   voiceNoteRetry,
@@ -32,8 +33,41 @@ const WINDOW_WIDTH = 420;
 const WINDOW_HEIGHT = 64;
 /** The space around the card, above and below together. */
 const CARD_PADDING = 8;
-/** Errors a change of speech engine fixes: the card offers Settings for them. */
-const SETTINGS_CODES = new Set(["voiceNote.noLocalModel", "voiceNote.noModelOnPc", "voiceNote.engineGone"]);
+/**
+ * What Settings > STT Providers fixes (a key, a server address, a model, another engine): the card
+ * offers it for these. Not for a service that is down or busy, no network or credit, or the microphone.
+ */
+export const SETTINGS_CODES: ReadonlySet<string> = new Set([
+  "voiceNote.noLocalModel",
+  "voiceNote.noModelOnPc",
+  "voiceNote.engineGone",
+  "voiceNote.noWords",
+  "import.needKey",
+  "import.needOfflineProgram",
+  "import.languageEnglishOnly",
+  "import.languageOne",
+  "import.languageMany",
+  "import.cannotTakeFile",
+  "import.modelStartFailed",
+  "import.modelStopped",
+  "import.programFailed",
+  "import.whisperLoadFailed",
+  "import.whisperTranscribeFailed",
+  "import.serviceKeyRejected",
+  "model.notDownloaded",
+  "model.filesUnreadable",
+  "stt.keyMissing",
+  "stt.openaiRefusedKey",
+  "stt.serverRefusedKey",
+  "stt.serverNotWhisper",
+  "stt.serverNoTranscription",
+  "stt.serverBadReply",
+  "stt.serverUnreachable",
+  "stt.endpointHost",
+  "stt.endpointScheme",
+]);
+/** A model that wouldn't load: the backend's sentence carries paths and library errors (they are logged). */
+const BROKEN_MODEL_CODES = new Set(["import.modelStartFailed", "import.whisperLoadFailed"]);
 /** The list: where it starts under the card, its width, a row's height, and how many rows show before it scrolls. */
 const LIST_TOP = 66;
 const LIST_WIDTH = 264;
@@ -406,7 +440,7 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
       case "nothing":
         return [t("voiceNote.nothing"), t("voiceNote.nothingSaved")];
       case "error":
-        return [t("voiceNote.failed"), backendTextNow(status.error)];
+        return [t("voiceNote.failed"), BROKEN_MODEL_CODES.has(status.error.code) ? t("voiceNote.modelStartFailed") : backendTextNow(status.error)];
       default:
         return ["", ""];
     }
@@ -436,6 +470,8 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
   }, [status]);
 
   if (status.phase === "error") {
+    // During a meeting a kept note can't be retried, and Settings would cover the meeting.
+    const later = status.retry && status.meeting;
     return (
       <div
         ref={errorCard}
@@ -449,11 +485,13 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
             <p className="text-[13px] font-semibold">{title}</p>
             {/* The whole message: there is no room here to read a cut one on hover. */}
             <p className="mt-0.5 max-h-40 overflow-y-auto text-xs text-foreground/80 [overflow-wrap:anywhere]">{detail}</p>
-            {status.retry && <p className="mt-1 text-[11px] font-medium text-muted-foreground/80">{t("voiceNote.kept")}</p>}
+            {status.retry && (
+              <p className="mt-1 text-[11px] font-medium text-muted-foreground/80">{t(later ? "voiceNote.keptForLater" : "voiceNote.kept")}</p>
+            )}
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
-          {SETTINGS_CODES.has(status.error.code) && (
+          {!later && SETTINGS_CODES.has(status.error.code) && (
             <button type="button" onClick={() => void voiceNoteOpenSettings().catch(() => {})} className={cn(ghost, "mr-auto")}>
               {t("voiceNote.openSettings")}
             </button>
@@ -463,8 +501,8 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
               <button type="button" onClick={() => void voiceNoteCancel().catch(() => {})} className={cn(ghost, "hover:text-destructive")}>
                 {t("voiceNote.discard")}
               </button>
-              <button type="button" onClick={retryNote} className={solid}>
-                {t("voiceNote.retry")}
+              <button type="button" onClick={later ? () => void voiceNoteHide().catch(() => {}) : retryNote} className={solid}>
+                {t(later ? "voiceNote.hide" : "voiceNote.retry")}
               </button>
             </>
           ) : (
@@ -565,7 +603,7 @@ export function VoiceNoteWindow() {
         sample("globex", "Globex rollout", "teal"),
         sample("hiring", "Hiring 2027", "rose"),
       ]);
-      const failed = (code: string, retry: boolean): VoiceNoteStatus => ({ phase: "error", error: { code, params: {}, message: "" }, retry });
+      const failed = (code: string, retry: boolean): VoiceNoteStatus => ({ phase: "error", error: { code, params: {}, message: "" }, retry, meeting: false });
       const engine = { name: "Deepgram", uploads: true };
       setStatus(
         demo === "error"

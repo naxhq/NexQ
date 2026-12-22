@@ -827,7 +827,8 @@
     "nothingDownloaded": "没有已下载的更新可供安装。",
     "packageInstall": "此 NexQ 副本是通过软件包安装的。请安装新的 .deb 或 .rpm 进行更新。",
     "savingRecording": "NexQ 仍在保存最后一段录音。请稍后重试。",
-    "setupFailed": "无法开始检查更新：{{reason}}"
+    "setupFailed": "无法开始检查更新：{{reason}}",
+    "voiceNoteFirst": "还有一条语音笔记未保存。请先保存或丢弃，再进行更新。"
   },
   "vocabulary": {
     "tooMany": "一个词汇表最多可容纳 {{max}} 个术语。"
@@ -889,6 +890,7 @@
     "noWorkspace": "没有可保存笔记的工作区。",
     "cancelled": "已取消。",
     "noWords": "没有识别出任何文字。",
+    "noCard": "无法打开笔记卡片，因此没有录音。请重试。",
     "stopped": "转写意外停止。",
     "noModelOnPc": "这台电脑上的语音模型都无法转写这种语言。请下载一个模型，或在 设置 > STT 提供商 中为语音笔记选择引擎。"
   }

@@ -827,7 +827,8 @@
     "nothingDownloaded": "Não há atualização baixada para instalar.",
     "packageInstall": "Esta cópia do NexQ foi instalada a partir de um pacote. Instale o novo .deb ou .rpm para atualizar.",
     "savingRecording": "O NexQ ainda está salvando a última gravação. Tente de novo em um instante.",
-    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}"
+    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}",
+    "voiceNoteFirst": "Há uma nota de voz ainda não salva. Salve-a ou descarte-a e depois atualize."
   },
   "vocabulary": {
     "tooMany": "Uma lista de vocabulário comporta até {{max}} termos."
@@ -889,6 +890,7 @@
     "noWorkspace": "Nenhum espaço de trabalho para salvar a nota.",
     "cancelled": "Cancelado.",
     "noWords": "Nenhuma palavra foi reconhecida.",
+    "noCard": "Não foi possível abrir o cartão da nota, então nada foi gravado. Tente novamente.",
     "stopped": "A transcrição parou inesperadamente.",
     "noModelOnPc": "Nenhum modelo de voz deste PC consegue transcrever este idioma. Baixe um ou escolha um mecanismo para notas de voz em Configurações > Provedores de STT."
   }
