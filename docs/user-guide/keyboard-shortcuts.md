@@ -42,6 +42,8 @@ These shortcuts are registered system-wide and work regardless of which applicat
 2. Speak, then press the key again (or click **Save** on the card). **Cancel** drops the note.
 3. The note is transcribed and saved to the workspace's Library, titled with its first words. You can edit it there like any other note.
 
+With a speech engine on this PC, the text is worked out while you speak, so saving takes only a moment, however long the note is. A service receives nothing while you speak: the audio is sent once, after **Save**, and a cancelled note never leaves the PC.
+
 By default the note is transcribed by the engine that transcribes you in meetings (the **You** side), in the language of that side, using its microphone. If that engine is a service you have a key for, such as Deepgram or Groq, the audio of the note is sent to it, and the card shows its name while you speak. If it can't take a recording (Web Speech, Windows Speech, Azure, Cartesia, GigaAM), or has no key or model, the best speech model downloaded to this PC is used instead. NexQ never sends a note to a service you didn't pick. If neither works, the card says so before it records anything.
 
 You can change this under **Voice notes** in Settings > STT Providers:
@@ -50,7 +52,7 @@ You can change this under **Voice notes** in Settings > STT Providers:
 - **Best model on this PC**. The audio of your notes never leaves the PC.
 - One of the listed engines. If you pick a service, the audio of each note is sent to it.
 
-You can also start a note from the dashboard: open the Library's **Add** (+) menu and choose **Record a note**. The note goes to that workspace, and this works even with the key off.
+You can also start a note from the dashboard: click the microphone beside the Library's **Add** (+) button, or open that menu and choose **Record a note**. The note goes to that workspace, and this works even with the key off. Click the microphone again to stop and save.
 
 If a note can't be transcribed or saved, it is not lost. The same goes for a note longer than a few seconds in which no words were recognized. The card stays on screen with the reason: press **Retry** (or the key) to try again, for example after you download a model or choose another engine, or **Discard** to throw the recording away. For a problem with the engine, **Open settings** takes you to Settings > STT Providers. NexQ won't restart for an update while a note is waiting. The kept note lives in memory only, so quitting NexQ drops it.
 
