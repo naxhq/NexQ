@@ -388,7 +388,7 @@ it("Reset all puts every key back, and is off while nothing is changed", async (
   });
   expect(store.getState().appShortcuts).toEqual({
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
-    bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N", voiceNote: "CmdOrCtrl+Alt+N",
+    bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N", voiceNote: "CmdOrCtrl+Shift+U",
     workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
   });
   expect(store.getState().captureShortcut).toBe("CmdOrCtrl+Shift+S");
@@ -476,7 +476,7 @@ it("a config saved before these keys could be changed gives today's keys, and ke
   await act(async () => { await store.getState().loadConfig(); });
   expect(store.getState().appShortcuts).toEqual({
     startEnd: "CmdOrCtrl+M", switchView: "CmdOrCtrl+B", settings: "CmdOrCtrl+,",
-    bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N", voiceNote: "CmdOrCtrl+Alt+N",
+    bookmark: "B", stats: "S", bookmarks: "K", mute: "M", notes: "N", voiceNote: "CmdOrCtrl+Shift+U",
     workspaceSwitcher: "Ctrl+Shift+O", workspaceCreate: "Ctrl+Shift+N", workspaceLibrary: "Ctrl+Shift+Y", devLog: "Ctrl+Shift+L",
   });
   expect(store.getState().stealthShortcut).toBe("CmdOrCtrl+Shift+H");

@@ -76,7 +76,7 @@ export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
   bookmarks: "K",
   mute: "M",
   notes: "N",
-  voiceNote: "CmdOrCtrl+Alt+N",
+  voiceNote: "CmdOrCtrl+Shift+U",
   workspaceSwitcher: "Ctrl+Shift+O",
   workspaceCreate: "Ctrl+Shift+N",
   workspaceLibrary: "Ctrl+Shift+Y",

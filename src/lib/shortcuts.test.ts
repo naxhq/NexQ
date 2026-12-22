@@ -65,7 +65,7 @@ describe("the shortcut table", () => {
       bookmarks: "K",
       mute: "M",
       notes: "N",
-      voiceNote: "CmdOrCtrl+Alt+N",
+      voiceNote: "CmdOrCtrl+Shift+U",
       workspaceSwitcher: "Ctrl+Shift+O",
       workspaceCreate: "Ctrl+Shift+N",
       workspaceLibrary: "Ctrl+Shift+Y",
@@ -90,9 +90,9 @@ describe("system-wide keys that are off until turned on", () => {
 
   it("Voice note never takes a key the person already gave another action", () => {
     const b = defaultBindings();
-    const mine = { ...b, hotkeys: { ...b.hotkeys, mode_ask: "Ctrl+Alt+N" } };
+    const mine = { ...b, hotkeys: { ...b.hotkeys, mode_ask: "Ctrl+Shift+U" } };
     const settled = reconcileBindings(mine, false, true);
-    expect(settled.hotkeys.mode_ask).toBe("Ctrl+Alt+N");
+    expect(settled.hotkeys.mode_ask).toBe("Ctrl+Shift+U");
     expect(settled.app.voiceNote).toBe("");
   });
 
