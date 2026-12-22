@@ -27,6 +27,17 @@ const MIN_SPEECH_MS: u64 = 300;
 /// How often the recording thread looks for audio.
 const POLL: Duration = Duration::from_millis(15);
 
+/// What the recording thread is told.
+enum Control {
+    /// `true`: give the take; `false`: throw it away.
+    Stop(bool),
+    /// Where else the audio goes (a live session), `None`: nowhere.
+    Tap(Option<Tap>),
+}
+
+/// Takes a copy of the audio. Unbounded, so sending never waits for whoever reads it.
+pub type Tap = std_mpsc::Sender<Vec<i16>>;
+
 /// What a finished take gives.
 pub struct Recorded {
     pub samples: Vec<i16>,
@@ -35,7 +46,7 @@ pub struct Recorded {
 }
 
 pub struct Take {
-    stop: std_mpsc::Sender<bool>,
+    control: std_mpsc::Sender<Control>,
     thread: Option<JoinHandle<Recorded>>,
 }
 
@@ -45,8 +56,7 @@ impl Take {
     /// opened. Blocking (up to a few seconds while the device opens): call from a blocking thread.
     pub fn start(device: &str, on_level: impl Fn(f32) + Send + 'static) -> Result<Take, String> {
         let device = if device.trim().is_empty() { "default".to_string() } else { device.to_string() };
-        // `true`: save the take; `false` (or the take dropped): throw it away.
-        let (stop_tx, stop_rx) = std_mpsc::channel::<bool>();
+        let (control_tx, control_rx) = std_mpsc::channel::<Control>();
         let (opened_tx, opened_rx) = std_mpsc::channel::<Result<(), String>>();
         let thread = std::thread::Builder::new()
             .name("nexq-voice-note".into())
@@ -70,9 +80,10 @@ impl Take {
                             on_level(level);
                         }
                     }
-                    match stop_rx.recv_timeout(POLL) {
+                    match control_rx.recv_timeout(POLL) {
                         Err(std_mpsc::RecvTimeoutError::Timeout) => continue,
-                        Ok(keep) => break keep,
+                        Ok(Control::Tap(tap)) => take.set_tap(tap),
+                        Ok(Control::Stop(keep)) => break keep,
                         Err(std_mpsc::RecvTimeoutError::Disconnected) => break false,
                     }
                 };
@@ -88,21 +99,28 @@ impl Take {
             })
             .map_err(|e| format!("couldn't start the recording thread: {e}"))?;
         match opened_rx.recv_timeout(Duration::from_secs(5)) {
-            Ok(Ok(())) => Ok(Take { stop: stop_tx, thread: Some(thread) }),
+            Ok(Ok(())) => Ok(Take { control: control_tx, thread: Some(thread) }),
             Ok(Err(e)) => {
                 let _ = thread.join();
                 Err(e)
             }
             Err(_) => {
-                let _ = stop_tx.send(false);
+                let _ = control_tx.send(Control::Stop(false));
                 Err("the microphone did not open in time".to_string())
             }
         }
     }
 
+    /// Sends the audio to `tap` as well: what is recorded so far, then each chunk as it comes.
+    /// The recording thread does both, so nothing is missed or sent twice. The tap before it is
+    /// dropped, and so is this one when the take ends.
+    pub fn tap(&self, tap: Option<Tap>) {
+        let _ = self.control.send(Control::Tap(tap));
+    }
+
     /// Stops recording and gives the take (blocking: call from a blocking thread).
     pub fn finish(mut self) -> Recorded {
-        let _ = self.stop.send(true);
+        let _ = self.control.send(Control::Stop(true));
         self.thread.take().and_then(|t| t.join().ok()).unwrap_or(Recorded { samples: Vec::new(), speech: false })
     }
 }
@@ -110,7 +128,7 @@ impl Take {
 impl Drop for Take {
     /// A take dropped without `finish` (cancelled) stops its stream; the audio goes with it.
     fn drop(&mut self) {
-        let _ = self.stop.send(false);
+        let _ = self.control.send(Control::Stop(false));
     }
 }
 
@@ -122,13 +140,18 @@ struct Recording {
     /// Samples not yet measured (less than a slice).
     pending: Vec<i16>,
     loud: bool,
+    tap: Option<Tap>,
 }
 
 impl Recording {
     /// Keeps `pcm` and gives the level of each full slice it completes.
     fn push(&mut self, pcm: &[i16]) -> Vec<f32> {
         let room = MAX_SAMPLES.saturating_sub(self.samples.len());
-        self.samples.extend_from_slice(&pcm[..pcm.len().min(room)]);
+        let kept = &pcm[..pcm.len().min(room)];
+        self.samples.extend_from_slice(kept);
+        if let (Some(tap), false) = (&self.tap, kept.is_empty()) {
+            let _ = tap.send(kept.to_vec()); // a session that ended is no one's loss
+        }
         self.pending.extend_from_slice(pcm);
         let mut levels = Vec::new();
         while self.pending.len() >= SLICE_SAMPLES {
@@ -137,6 +160,13 @@ impl Recording {
         }
         self.loud |= levels.iter().any(|&l| l > SILENT_RMS);
         levels
+    }
+
+    fn set_tap(&mut self, tap: Option<Tap>) {
+        if let (Some(tap), false) = (&tap, self.samples.is_empty()) {
+            let _ = tap.send(self.samples.clone());
+        }
+        self.tap = tap;
     }
 
     fn finish(self) -> Recorded {
@@ -204,9 +234,31 @@ mod tests {
     }
 
     #[test]
+    fn a_tap_gets_the_take_from_its_start_and_nothing_twice() {
+        let audio = tone(48_000, 8000.0);
+        let mut take = Recording::default();
+        take.push(&audio[..16_000]);
+        let (tap, heard) = std_mpsc::channel();
+        take.set_tap(Some(tap));
+        take.push(&audio[16_000..32_000]);
+        // Another tap (the engine changed): the first one ends, the new one hears it all.
+        let (tap, again) = std_mpsc::channel();
+        take.set_tap(Some(tap));
+        take.push(&audio[32_000..]);
+        assert_eq!(heard.iter().flatten().collect::<Vec<_>>(), audio[..32_000]);
+        assert_eq!(take.finish().samples, audio);
+        assert_eq!(again.iter().flatten().collect::<Vec<_>>(), audio, "and it ends with the take");
+    }
+
+    #[test]
     fn the_samples_stop_at_the_cap() {
         let mut take = Recording { samples: vec![0; MAX_SAMPLES - 10], ..Default::default() };
+        let (tap, heard) = std_mpsc::channel();
+        take.tap = Some(tap);
+        take.push(&[1; 100]);
         take.push(&[1; 100]);
         assert_eq!(take.samples.len(), MAX_SAMPLES);
+        drop(take);
+        assert_eq!(heard.iter().flatten().count(), 10, "the tap stops at the cap too");
     }
 }

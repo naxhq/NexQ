@@ -225,8 +225,13 @@ fn write_opus<W: Write>(mut samples: impl Iterator<Item = Result<i16, String>>, 
 /// Encodes mono 16 kHz samples as an Ogg Opus file in memory (32 kbps speech, about a tenth of the
 /// WAV's size). For uploads: a file of any length goes up as a few MB.
 pub fn encode_mono_samples_to_opus(samples: &[i16]) -> Result<Vec<u8>, String> {
+    encode_mono_stream_to_opus(samples.iter().map(|s| Ok(*s)))
+}
+
+/// The same for samples that are still coming: each is encoded as `samples` gives it.
+pub fn encode_mono_stream_to_opus(samples: impl Iterator<Item = Result<i16, String>>) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
-    write_opus(samples.iter().map(|s| Ok(*s)), 1, RecordingLayout::Mixed, &mut out)?;
+    write_opus(samples, 1, RecordingLayout::Mixed, &mut out)?;
     Ok(out)
 }
 

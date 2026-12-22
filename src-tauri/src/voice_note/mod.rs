@@ -13,7 +13,9 @@
 //! Notes are off during a live meeting: the meeting's own transcription has the PC's models then.
 //!
 //! The webview that holds the key says which workspace, microphone and language a note gets
-//! ([`NoteTarget`]); nothing is kept here between notes. The audio is held in memory and dropped
+//! ([`NoteTarget`]); nothing is kept here between notes. An engine on this PC hears the take while
+//! it is recorded ([`live`]), so Save only has the last words left; a service gets the take once,
+//! after Save. The audio is held in memory and dropped
 //! once the note is saved. NexQ writes no recording of it; one kind of engine on this PC (the
 //! offline program of sherpa-onnx) is handed each stretch of speech as a short-lived temporary
 //! file, deleted right after (`import::local`).
@@ -22,11 +24,12 @@
 //! the card stays up until the person retries it or discards it.
 
 pub mod capture;
+mod live;
 pub mod window;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
@@ -37,6 +40,7 @@ use crate::jobs::engine::JobError;
 use crate::state::AppState;
 use crate::user_error::UserError;
 use capture::Take;
+use live::{Ended, LiveSession, LiveSpec, Ready};
 
 /// [`Status`], to every window.
 pub const STATUS_EVENT: &str = "voice_note_status";
@@ -136,6 +140,8 @@ struct Recording {
     /// What the key's webview said, kept so a change of workspace can settle the engine again.
     target: NoteTarget,
     started_at: i64,
+    /// An engine on this PC hearing the take while it is recorded.
+    live: Option<(LiveSpec, LiveSession)>,
 }
 
 /// A finished take on its way to being saved, or kept after that failed. Held in memory.
@@ -439,6 +445,7 @@ pub fn set_workspace(app: &AppHandle, workspace_id: &str) {
         Some(r) if c.generation == generation => {
             r.workspace = workspace.clone();
             r.engine = engine;
+            tune(&mut r.live, &r.engine, &r.take);
             Some((r.started_at, r.engine.heard_by.clone()))
         }
         _ => None,
@@ -478,6 +485,9 @@ fn start(app: &AppHandle, target: NoteTarget) {
     });
     match take {
         Ok(take) => {
+            // The model loads while the person is talking.
+            let mut live = None;
+            tune(&mut live, &engine, &take);
             // Nothing is recorded without a card that says so.
             if let Err(e) = window::show(app) {
                 log::warn!("Voice note: the card couldn't be shown, nothing is recorded: {e}");
@@ -487,7 +497,7 @@ fn start(app: &AppHandle, target: NoteTarget) {
             }
             let started_at = chrono::Utc::now().timestamp_millis();
             let heard_by = engine.heard_by.clone();
-            with(|c| c.recording = Some(Recording { take, workspace: workspace.clone(), engine, target, started_at }));
+            with(|c| c.recording = Some(Recording { take, workspace: workspace.clone(), engine, target, started_at, live }));
             set_status(app, Status::Listening { workspace, started_at, engine: heard_by });
             // The longest note: past it the note stops and is saved.
             let app = app.clone();
@@ -510,6 +520,12 @@ fn start(app: &AppHandle, target: NoteTarget) {
     }
 }
 
+/// The live session of a take heard with `engine`: started, kept or replaced ([`live::retune`]).
+fn tune(live: &mut Option<(LiveSpec, LiveSession)>, engine: &Engine, take: &Take) {
+    let spec = LiveSpec::of(&engine.provider, &engine.language, &engine.vocabulary);
+    live::retune(live, spec, live::open, |tap| take.tap(tap));
+}
+
 /// Stops the take and saves it (on a thread of its own: the press returns at once).
 fn stop(app: &AppHandle) {
     let Some((recording, generation)) = with(|c| {
@@ -519,13 +535,14 @@ fn stop(app: &AppHandle) {
     }) else {
         return;
     };
+    let pressed = Instant::now();
     set_status(app, Status::Saving { workspace: recording.workspace.clone(), engine: recording.engine.heard_by.clone() });
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let Recording { take, workspace, engine, target, .. } = recording;
+        let Recording { take, workspace, engine, target, live, .. } = recording;
         let recorded = take.finish();
         let note = Note { samples: recorded.samples, workspace, target };
-        complete(&app, note, engine, recorded.speech, generation, false);
+        complete(&app, note, engine, live, recorded.speech, pressed, generation, false);
     });
 }
 
@@ -555,7 +572,8 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
             note.workspace = workspace.clone();
             set_status(app, Status::Saving { workspace, engine: engine.heard_by.clone() });
             let app = app.clone();
-            tauri::async_runtime::spawn_blocking(move || complete(&app, note, engine, true, generation, true));
+            let pressed = Instant::now();
+            tauri::async_runtime::spawn_blocking(move || complete(&app, note, engine, None, true, pressed, generation, true));
         }
         Err(error) => {
             if let Some(status) = with(|c| c.settle(generation, note, Err(error), true)) {
@@ -566,10 +584,11 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
 }
 
 /// Saves `note` and says how it went. Blocking.
-fn complete(app: &AppHandle, mut note: Note, engine: Engine, speech: bool, generation: u64, retried: bool) {
+#[allow(clippy::too_many_arguments)]
+fn complete(app: &AppHandle, mut note: Note, engine: Engine, live: Option<(LiveSpec, LiveSession)>, speech: bool, pressed: Instant, generation: u64, retried: bool) {
     // A panic in a speech engine must not lose the note or leave the card saving for good.
     let saved = if speech {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| save(app, &note, &engine, generation)))
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| save(app, &note, &engine, live, pressed, generation)))
             .unwrap_or_else(|_| Err(UserError::new("voiceNote.stopped")))
     } else {
         note.samples = Vec::new(); // silence: there is nothing to keep
@@ -635,11 +654,18 @@ fn tick(left: &mut Duration, held_for: &mut Duration, held: bool) -> bool {
 }
 
 /// Transcribes the note and saves it; `false` when no words came of it. Blocking.
-fn save(app: &AppHandle, note: &Note, engine: &Engine, generation: u64) -> Result<bool, UserError> {
+fn save(app: &AppHandle, note: &Note, engine: &Engine, live: Option<(LiveSpec, LiveSession)>, pressed: Instant, generation: u64) -> Result<bool, UserError> {
     let state = app.state::<AppState>();
     let current = || with(|c| c.generation == generation);
     let secs = note.samples.len() / 16_000;
-    let text = transcribe(engine, &note.samples, &current)?;
+    let heard = text_of(live, note.samples.len(), &current, live::STALL, |upload| transcribe(engine, &note.samples, upload, &current))?;
+    let text = heard.text;
+    log::info!(
+        "Voice note: {secs} s of audio, {} ms from Save to text ({}, {:.1} s behind at Save)",
+        pressed.elapsed().as_millis(),
+        if heard.live { "live" } else { "whole take" },
+        heard.behind as f64 / 16_000.0
+    );
     if text.is_empty() {
         return Ok(false);
     }
@@ -649,6 +675,49 @@ fn save(app: &AppHandle, note: &Note, engine: &Engine, generation: u64) -> Resul
     crate::commands::workspace_commands::save_note(&state, app, &note.workspace.id, &note_title(&text), &text)?;
     log::info!("Voice note: {secs} s of audio saved as a note");
     Ok(true)
+}
+
+/// The text of a take, and how it was come by.
+struct Heard {
+    text: String,
+    /// From the live session.
+    live: bool,
+    /// Samples the live session had not taken when the take ended.
+    behind: usize,
+}
+
+/// The text of a take of `total` samples: the live session's, or `whole` (the take transcribed in
+/// one run, with the upload already encoded if there is one) when there is no session, it fails or
+/// gets stuck, it hears nothing in a take that holds speech, or the whole take would be done sooner.
+fn text_of(
+    live: Option<(LiveSpec, LiveSession)>,
+    total: usize,
+    current: &dyn Fn() -> bool,
+    stall: Duration,
+    whole: impl FnOnce(Option<Vec<u8>>) -> Result<String, UserError>,
+) -> Result<Heard, UserError> {
+    let mut behind = total;
+    let mut upload = None;
+    if let Some((spec, session)) = live {
+        behind = session.behind(total);
+        if spec.whole_take_is_faster(behind, total) {
+            log::info!("Voice note: the live session is too far behind, the whole take is faster");
+        } else {
+            match session.finish(total, current, stall) {
+                Ended::Ready(Ready::Upload(opus)) => upload = Some(opus),
+                Ended::Ready(Ready::Lines(lines)) => {
+                    let text = join_lines(lines.iter().map(String::as_str));
+                    if !text.is_empty() {
+                        return Ok(Heard { text, live: true, behind });
+                    }
+                    log::info!("Voice note: the live session heard nothing, transcribing the whole take");
+                }
+                Ended::Failed(why) => log::warn!("Voice note: transcribing the whole take, the live session failed: {why}"),
+                Ended::Cancelled => return Err(UserError::new("voiceNote.cancelled")),
+            }
+        }
+    }
+    whole(upload).map(|text| Heard { text, live: false, behind })
 }
 
 /// The workspace with this id, or the default one when it is unknown or archived.
@@ -753,17 +822,23 @@ fn best_of(inventory: &crate::import::providers::Inventory, mut options: Vec<cra
     options.into_iter().find(|o| o.is_default).map(|o| ProviderChoice { id: o.id, model: o.model })
 }
 
-/// Speech-to-text of the take, as one text. Blocking: it waits on the runtime for the engines.
-fn transcribe(engine: &Engine, samples: &[i16], current: &(dyn Fn() -> bool + Sync)) -> Result<String, UserError> {
-    let started = std::time::Instant::now();
+/// Speech-to-text of the whole take, as one text; `upload`: the take already encoded for
+/// Deepgram. Blocking: it waits on the runtime for the engines.
+fn transcribe(engine: &Engine, samples: &[i16], upload: Option<Vec<u8>>, current: &(dyn Fn() -> bool + Sync)) -> Result<String, UserError> {
     let check = || if current() { Ok(()) } else { Err(JobError::Cancelled) };
     let handle = tokio::runtime::Handle::current();
-    let out = crate::import::transcribe::transcribe(&handle, &engine.provider, samples, &engine.language, &engine.vocabulary, &check, &|_| {}).map_err(|e| match e {
+    let lines = match (&engine.provider, upload) {
+        (FileProvider::Deepgram(request), Some(opus)) => {
+            let client = crate::net::client();
+            handle.block_on(crate::import::cloud::deepgram(&client, request, opus, &check, &|_| {}))
+        }
+        _ => crate::import::transcribe::transcribe(&handle, &engine.provider, samples, &engine.language, &engine.vocabulary, &check, &|_| {}).map(|out| out.lines),
+    }
+    .map_err(|e| match e {
         JobError::Failed(error) => error,
         _ => UserError::new("voiceNote.cancelled"),
     })?;
-    log::info!("Voice note: transcribed in {} ms", started.elapsed().as_millis());
-    Ok(join_lines(out.lines.iter().map(|l| l.text.as_str())))
+    Ok(join_lines(lines.iter().map(|l| l.text.as_str())))
 }
 
 /// The lines of a take as one text: single spaces, no space before punctuation a line starts with.
@@ -1066,6 +1141,48 @@ mod tests {
             panic!("the device driver");
         }));
         assert!(Gate::enter(&flag).is_some(), "after a panic too");
+    }
+
+    // ---- the text of a take: the live session's, or the whole take's
+
+    use super::live::tests::{fake, Fake};
+
+    fn onnx() -> LiveSpec {
+        LiveSpec::Onnx { model_dir: "m".into(), language: "en-US".into() }
+    }
+
+    /// `text_of` a take of 100 samples heard by a session that does `does`; and whether the whole
+    /// take was transcribed.
+    fn text_with(does: Fake, current: bool) -> (Result<(String, bool), String>, bool) {
+        let (session, audio, _) = fake(does);
+        let _ = audio.send(vec![1; 100]);
+        drop(audio);
+        let mut whole = false;
+        let heard = text_of(Some((onnx(), session)), 100, &|| current, Duration::from_millis(100), |_| {
+            whole = true;
+            Ok("the whole take".to_string())
+        });
+        (heard.map(|h| (h.text, h.live)).map_err(|e| e.code), whole)
+    }
+
+    #[test]
+    fn the_live_text_is_used_and_the_whole_take_is_left_alone() {
+        assert_eq!(text_with(Fake::Counts, true), (Ok(("100 samples".to_string(), true)), false));
+    }
+
+    #[test]
+    fn a_session_that_fails_stalls_or_hears_nothing_gives_way_to_the_whole_take() {
+        for does in [Fake::Silent, Fake::FailsToOpen, Fake::Fails, Fake::Panics, Fake::Stuck] {
+            assert_eq!(text_with(does, true), (Ok(("the whole take".to_string(), false)), true));
+        }
+        // No session (a service, a retry): the whole take, and its failure keeps the note.
+        let failed = text_of(None, 100, &|| true, live::STALL, |_| Err(UserError::new("voiceNote.noWords")));
+        assert_eq!(failed.err().unwrap().code, "voiceNote.noWords");
+    }
+
+    #[test]
+    fn a_cancelled_save_transcribes_nothing_more() {
+        assert_eq!(text_with(Fake::Stuck, false), (Err("voiceNote.cancelled".to_string()), false));
     }
 
     #[test]
