@@ -22,6 +22,14 @@ export const GUIDE_DATES: Record<string, { published: string; modified: string }
   'meeting-assistant-with-claude-or-chatgpt-plan': { published: '2026-12-19', modified: '2026-12-19' },
   'meetily-vs-nexq': { published: '2026-12-19', modified: '2026-12-19' },
   'meeting-notes-without-a-bot': { published: '2026-12-19', modified: '2026-12-19' },
+  'open-source-cluely-alternative': { published: '2026-12-19', modified: '2026-12-19' },
+  'private-notes-while-presenting': { published: '2026-12-19', modified: '2026-12-19' },
+  'open-source-granola-alternative': { published: '2026-12-19', modified: '2026-12-19' },
+  'transcribe-teams-zoom-meet-without-a-bot': { published: '2026-12-19', modified: '2026-12-19' },
+  'mcp-server-for-meeting-transcripts': { published: '2026-12-20', modified: '2026-12-20' },
+  'live-captions-for-any-call': { published: '2026-12-20', modified: '2026-12-20' },
+  'speaker-labels-in-meeting-transcripts': { published: '2026-12-20', modified: '2026-12-20' },
+  'export-meeting-transcripts-to-markdown': { published: '2026-12-20', modified: '2026-12-20' },
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

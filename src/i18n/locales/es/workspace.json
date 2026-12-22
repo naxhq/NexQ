@@ -490,6 +490,7 @@
   "skip": {
     "rail": "Ir a los espacios de trabajo y las reuniones",
     "main": "Ir al chat",
+    "meeting": "Ir a la reunión",
     "library": "Ir a la Biblioteca",
     "label": "Enlaces para saltar"
   },

@@ -472,6 +472,7 @@
   "skip": {
     "rail": "Skip to workspaces and meetings",
     "main": "Skip to chat",
+    "meeting": "Skip to meeting",
     "library": "Skip to Library",
     "label": "Skip links"
   },

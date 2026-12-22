@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRovingRows } from "./roving";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button, ConfirmDialog, IconButton, Menu, Segmented, Tooltip } from "../ui";
@@ -6,7 +6,9 @@ import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
-import { deleteMeeting, renameMeeting } from "../lib/ipc";
+import { emitMeetingTitleChanged } from "../lib/events";
+import { isBackendCode } from "../lib/backendMessage";
+import { deleteMeeting, getMeetingScope, renameMeeting } from "../lib/ipc";
 import { recognizePeopleIn } from "../lib/recognizePeople";
 import { setMeetingAiPrivate } from "../lib/meetingPrivacy";
 import { summarizeMeeting } from "../lib/postMeeting";
@@ -68,6 +70,8 @@ export function MeetingList({
   const [confirmAll, setConfirmAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
   const activeMeeting = useMeetingStore((s) => s.activeMeeting);
+  // The meeting open in the reader beside this list.
+  const selectedId = useMeetingStore((s) => s.selectedMeetingId);
   const loadRecent = useMeetingStore((s) => s.loadRecentMeetings);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const refresh = useWorkspaceStore((s) => s.refresh);
@@ -75,6 +79,14 @@ export function MeetingList({
   const { meetings, total, loading, error, hasMore, loadMore } = useWorkspaceMeetings(workspace.id, query, scope);
 
   const shown = useMemo(() => filterMeetings(meetings, filter, favorites), [meetings, filter, favorites]);
+
+  // Reveal the row on selection or when arrivals move it down. Appending a
+  // page or starring a different meeting must leave the user's scroll alone.
+  const selectedIndex = selectedId ? shown.findIndex((m) => m.id === selectedId) : -1;
+  useEffect(() => {
+    if (!listEl || selectedIndex < 0) return;
+    listEl.querySelector<HTMLElement>('[data-rove-row][aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [listEl, selectedId, selectedIndex]);
 
   const after = useCallback(async () => {
     await loadRecent();
@@ -85,6 +97,8 @@ export function MeetingList({
     async (id: string) => {
       try {
         await deleteMeeting(id);
+        const reader = useMeetingStore.getState();
+        if (reader.selectedMeetingId === id) reader.setSelectedMeetingId(null);
         await after();
         showToast(t("meetings.deleted"), "info");
       } catch {
@@ -98,6 +112,7 @@ export function MeetingList({
     async (id: string, title: string) => {
       try {
         await renameMeeting(id, title);
+        void emitMeetingTitleChanged({ meeting_id: id, title }).catch(() => {});
       } catch {
         showToast(t("meetings.renameFailed"), "error");
         return;
@@ -164,6 +179,15 @@ export function MeetingList({
         scope === "here"
           ? await deleteAllInWorkspace(workspace.id, workspace.meeting_count || total)
           : await deleteMeetingsById(meetings.map((m) => m.id));
+      // Bulk deletion may only partly succeed. The open meeting can also
+      // belong to another workspace (an Everywhere search).
+      const open = useMeetingStore.getState().selectedMeetingId;
+      if (result.deleted && open) {
+        await getMeetingScope(open).catch((error) => {
+          const reader = useMeetingStore.getState();
+          if (isBackendCode(error, "meeting.gone") && reader.selectedMeetingId === open) reader.setSelectedMeetingId(null);
+        });
+      }
       await after();
       showToast(describeDeleteAll(result), result.failed > 0 ? "warning" : "info");
     } catch (e) {
@@ -269,6 +293,7 @@ export function MeetingList({
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           activeMeetingId={activeMeeting?.id ?? null}
+          selectedMeetingId={selectedId}
           workspaces={everywhere ? workspaces : undefined}
           empty={
             query ? (

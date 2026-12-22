@@ -31,6 +31,7 @@
     "providerError": "O provedor de IA informou um erro: {{reason}}",
     "providerSetupFailed": "Não foi possível configurar o provedor de IA: {{reason}}",
     "requestFailed": "O pedido ao provedor de IA falhou: {{reason}}",
+    "safetyStopped": "Uma verificação de segurança automática interrompeu a resposta.",
     "scopeChanged": "O espaço de trabalho mudou enquanto isto iniciava. Tente de novo.",
     "setProviderFailed": "Não foi possível trocar o provedor de IA: {{reason}}",
     "toolsStopped": "O modelo deixou de aceitar ferramentas no meio da resposta.",

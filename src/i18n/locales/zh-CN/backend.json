@@ -31,6 +31,7 @@
     "providerError": "AI 提供商报告了错误：{{reason}}",
     "providerSetupFailed": "无法设置 AI 提供商：{{reason}}",
     "requestFailed": "发送给 AI 提供商的请求失败：{{reason}}",
+    "safetyStopped": "自动安全检查已中止此回答。",
     "scopeChanged": "启动期间工作区发生了变化。请重试。",
     "setProviderFailed": "无法切换 AI 提供商：{{reason}}",
     "toolsStopped": "回答进行到一半时，模型不再接受工具。",

@@ -31,6 +31,7 @@
     "providerError": "Le fournisseur d'IA a signalé une erreur : {{reason}}",
     "providerSetupFailed": "Impossible de configurer le fournisseur d'IA : {{reason}}",
     "requestFailed": "La requête envoyée au fournisseur d'IA a échoué : {{reason}}",
+    "safetyStopped": "Un contrôle de sécurité automatique a interrompu la réponse.",
     "scopeChanged": "L'espace de travail a changé pendant le démarrage. Réessayez.",
     "setProviderFailed": "Impossible de changer de fournisseur d'IA : {{reason}}",
     "toolsStopped": "Le modèle a cessé d'accepter les outils au milieu de la réponse.",

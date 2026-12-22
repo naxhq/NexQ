@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAudioPlayerStore } from "@/stores/audioPlayerStore";
 
-const INTERACTIVE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+const INTERACTIVE = 'input, textarea, select, button, a[href], [role="button"], [role="separator"], [role="tab"], [role="radio"], [contenteditable="true"]';
 
 export function useAudioKeyboardShortcuts() {
   const audioElement = useAudioPlayerStore((s) => s.audioElement);
@@ -10,9 +10,8 @@ export function useAudioKeyboardShortcuts() {
     if (!audioElement) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't fire when typing in inputs or focused on buttons
-      const tag = (document.activeElement?.tagName || "").toUpperCase();
-      if (INTERACTIVE_TAGS.has(tag)) return;
+      // The meeting list and its divider use Space and arrows while the reader is open.
+      if (e.defaultPrevented || document.activeElement?.closest(INTERACTIVE)) return;
 
       const store = useAudioPlayerStore.getState();
 

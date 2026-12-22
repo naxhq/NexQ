@@ -11,6 +11,7 @@ use super::provider::{
 };
 use super::stream_parser::{LineBuffer, SSEParser};
 use super::thinking::{self, RequestOptions, Sent, ThinkingSetting};
+use crate::user_error::UserError;
 
 /// `anthropic-version` sent with every request.
 const API_VERSION: &str = "2023-06-01";
@@ -136,6 +137,7 @@ impl AnthropicClient {
     /// Current models, for a base URL that has no Models API (a proxy).
     fn fallback_models() -> Vec<ModelInfo> {
         [
+            ("claude-opus-5-6", "Claude Opus 5.6", 1_000_000),
             ("claude-opus-5-5", "Claude Opus 5.5", 1_000_000),
             ("claude-sonnet-5-5", "Claude Sonnet 5.5", 1_000_000),
             ("claude-haiku-5-5", "Claude Haiku 5.5", 1_000_000),
@@ -238,6 +240,16 @@ impl AnthropicClient {
 struct AnthropicEvent {
     event_type: String,
     data: serde_json::Value,
+}
+
+/// A safety classifier stopping the response: a 200 stream whose `message_delta`
+/// says `stop_reason: "refusal"`. `Some` holds the category, which can be null.
+fn refusal(event: &AnthropicEvent) -> Option<Option<&str>> {
+    let delta = event.data.get("delta")?;
+    if event.event_type != "message_delta" || delta.get("stop_reason")?.as_str()? != "refusal" {
+        return None;
+    }
+    Some(delta.get("stop_details").and_then(|d| d.get("category")).and_then(|c| c.as_str()))
 }
 
 #[async_trait::async_trait]
@@ -374,6 +386,16 @@ impl LLMProvider for AnthropicClient {
                             }
                         }
                         "message_delta" => {
+                            if let Some(category) = refusal(&event) {
+                                log::warn!(
+                                    "Anthropic stopped the response with a refusal (category: {})",
+                                    category.unwrap_or("none")
+                                );
+                                check_cancelled(&params)?;
+                                let err_msg = UserError::new("ai.safetyStopped").message;
+                                emit_error(&app_handle, &params, &err_msg);
+                                return Err(LLMError::ProviderError(err_msg));
+                            }
                             // Extract output token count
                             if let Some(usage) = event.data.get("usage") {
                                 if let Some(ot) = usage.get("output_tokens").and_then(|v| v.as_u64()) {
@@ -469,8 +491,29 @@ mod tests {
     }
 
     #[test]
+    fn a_refusal_stop_reason_is_found_with_or_without_a_category() {
+        let refusal_in = |data: &str| {
+            AnthropicClient::parse_anthropic_sse(&format!("data: {data}"))
+                .iter()
+                .find_map(|e| refusal(e).map(|c| c.map(str::to_string)))
+        };
+        assert_eq!(
+            refusal_in(r#"{"type":"message_delta","delta":{"stop_reason":"refusal","stop_details":{"type":"refusal","category":"cyber"}},"usage":{"output_tokens":3}}"#),
+            Some(Some("cyber".to_string()))
+        );
+        assert_eq!(
+            refusal_in(r#"{"type":"message_delta","delta":{"stop_reason":"refusal","stop_details":{"type":"refusal","category":null}}}"#),
+            Some(None)
+        );
+        assert_eq!(refusal_in(r#"{"type":"message_delta","delta":{"stop_reason":"refusal"}}"#), Some(None));
+        assert_eq!(refusal_in(r#"{"type":"message_delta","delta":{"stop_reason":"end_turn","stop_details":null}}"#), None);
+        assert_eq!(refusal_in(r#"{"type":"content_block_delta","delta":{"type":"text_delta","text":"refusal"}}"#), None);
+    }
+
+    #[test]
     fn fallback_lists_only_current_models() {
         let ids: Vec<String> = AnthropicClient::fallback_models().into_iter().map(|m| m.id).collect();
+        assert_eq!(ids[0], "claude-opus-5-6");
         assert!(ids.contains(&"claude-opus-5-5".to_string()));
         assert!(ids.iter().all(|id| !id.starts_with("claude-3")));
     }
@@ -505,6 +548,10 @@ mod thinking_tests {
         assert_eq!(body("claude-sonnet-5-5", Off, true).0["thinking"]["type"], "between_tools");
         assert_eq!(body("claude-opus-5-5", Off, true).0["output_config"]["effort"], "low");
         assert_eq!(body("claude-opus-4-8", Off, true).0["thinking"]["type"], "disabled");
+        let (off, sent) = body("claude-opus-5-6", Off, true);
+        assert!(sent);
+        assert_eq!(off["output_config"]["effort"], "low");
+        assert!(off.get("thinking").is_none());
         let (low, sent) = body("claude-sonnet-5-5", Low, true);
         assert!(sent);
         assert_eq!(low["thinking"]["type"], "adaptive");

@@ -1,0 +1,122 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Sources, checked against the repo on 20 Dec 2026. NexQ is a transcription tool, not a certified accessibility product: the page says so.
+//   Live transcript in the meeting window, both sides ("You" and "Them"), no virtual cable, works with any app that plays sound:
+//     docs/user-guide/audio-setup.md "How Dual-Party Audio Works"; docs/user-guide/getting-started.md "overlay window" (always-on-top, live
+//     transcript with speaker labels)
+//   Words appear as people speak and settle into a line (Parakeet), a line ends at a pause of about 0.6 s, "Model processing adds latency":
+//     docs/user-guide/audio-setup.md "Transcription on macOS"; first live words about 1.3 to 1.6 s on a laptop CPU for Nemotron, Parakeet faster:
+//     docs/user-guide/ai-providers.md (engine table)
+//   Transcript text size 10 to 20 (A buttons) and text colour: src/overlay/TranscriptPanel.tsx (setTranscriptFontSize Math.max(10, ...), Math.min(20, ...),
+//     ColorPickerButton), labels in src/i18n/locales/en/overlay.json transcriptPanel.*
+//   Meeting window layouts, panels, transparency; the header view button cycles Focus AI panel / Focus Transcript / Split view, Focus layout makes the assistant big:
+//     docs/user-guide/meeting-layout.md (Layouts table, Collapse, Small windows); macOS 14.2 Core Audio tap: audio-setup.md
+//   Half a second to first words, a line ends about 1 s after the pause (local engine, Windows, One app): audio-setup.md "One app"
+//   Keep NexQ on top, Wayland caveat: docs/user-guide/configuration.md "Keep NexQ on top", docs/user-guide/troubleshooting.md (overlay on top)
+//   In-person mode, one microphone, lines labelled "Room": docs/user-guide/audio-setup.md "In-Person"
+//   Nemotron 3.5 ASR Streaming covers 28 languages incl. Chinese, Japanese, Korean, Hindi, Arabic, Turkish: ai-providers.md "Which engines cover which languages"
+//   Local Parakeet on a fresh install, 466 MB: docs/user-guide/getting-started.md; 25 European languages, not Chinese, Japanese, Korean,
+//     Hindi, Arabic or Turkish; language per side: docs/user-guide/ai-providers.md "Which engines cover which languages"
+//   Translation under each line: guide live-call-translation (src/overlay/TranscriptLine.tsx translation text)
+//   Transcripts are kept in NexQ's database until retention removes them (default forever), Ctrl+M start: configuration.md "Keeping recordings
+//     and transcripts"; docs/user-guide/keyboard-shortcuts.md
+//   Windows, Mac (Apple Silicon, beta, not notarized), Linux (x86_64, beta, glibc 2.39+): README.md "Quick start"
+---
+
+<Guide
+  slug="live-captions-for-any-call"
+  lede="NexQ can show live captions for any call on your computer: Zoom, Teams, Meet, a webinar or a video. It writes what you and the other side say as text in its own window, on Windows, Mac and Linux, and the speech can be recognised on your PC. It is a transcription tool, not a certified accessibility product."
+>
+  <h2>Who this is for</h2>
+  <ul>
+    <li>People who are deaf or hard of hearing and want text for a call that has no captions, or poor ones.</li>
+    <li>People who follow a call in a second language and want to read along.</li>
+    <li>Anyone who joins a call in a noisy place and misses words.</li>
+  </ul>
+
+  <h2>How it works</h2>
+  <p>
+    NexQ listens to your microphone and to the sound your computer plays, as two streams. The words appear in the
+    transcript panel of its meeting window as “You” and “Them”. It follows the sound, not the app, so it works with any
+    call or video that plays through your speakers or headphones. No bot joins and no cable is needed. More in
+    <a class="link" href="../transcribe-both-sides-of-a-call/">how to transcribe both sides of a call</a>.
+  </p>
+  <p>
+    With the local Parakeet engine, words show as people speak, then settle into a finished line. A line ends at a short
+    pause, about 0.6 seconds, and no line runs longer than 15 seconds.
+  </p>
+
+  <h2>Set it up</h2>
+  <ol>
+    <li>
+      <strong>Pick the speech engine once.</strong> A fresh install starts on Parakeet, on your PC, for both sides, so
+      nothing goes online until you pick an online engine. The first-run setup offers the model download (466 MB).
+    </li>
+    <li>
+      <strong>Pick the output your call plays to.</strong> In Settings, Audio & Devices, “Them” should be the speakers or
+      headphones the call comes out of. Play something and check that the “Them” meter moves.
+    </li>
+    <li><strong>Start the meeting</strong> with <kbd>Ctrl</kbd>+<kbd>M</kbd> or <strong>Start meeting</strong> in the launcher.</li>
+    <li>
+      <strong>Make the text easy to read.</strong> The transcript panel has <strong>A</strong> buttons for smaller and larger
+      text (10 to 20) and a colour picker for the text. The meeting window can be resized, moved to any monitor and made
+      more or less see-through. The view button in the meeting window’s header (under <strong>More view options</strong> in a narrow window) cycles to <strong>Focus Transcript</strong>, which gives the transcript most of the window. The <strong>Focus</strong> layout does the opposite.
+    </li>
+    <li>
+      <strong>Keep it where you can see it.</strong> The meeting window stays above your other apps by default. On Linux
+      with Wayland an app can’t keep itself on top, so use your desktop’s own <strong>Always on Top</strong> for that window.
+    </li>
+  </ol>
+
+  <h2>Other languages, and a room</h2>
+  <ul>
+    <li>
+      Each side has its own <strong>Language</strong> menu, so you can read the other side in Spanish while you speak
+      English. Parakeet covers 25 European languages. For Chinese, Japanese, Korean, Hindi, Arabic or Turkish, pick another
+      engine, such as Nemotron 3.5 ASR Streaming (on your PC, 28 languages) or an online engine that lists your language.
+    </li>
+    <li>
+      NexQ can also show a translation under each line, offline between English and 11 languages. See
+      <a class="link" href="../live-call-translation/">translate a call live</a>.
+    </li>
+    <li>
+      For a meeting in a room, choose <strong>In-Person</strong> when you start. One microphone records everyone and the
+      lines are labelled “Room”. A room or conference microphone works far better than a laptop’s.
+    </li>
+    <li>
+      To see who is speaking, turn on <strong>Tell speakers apart</strong> in Settings. See
+      <a class="link" href="../speaker-labels-in-meeting-transcripts/">speaker labels in meeting transcripts</a>.
+    </li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>There is a delay.</strong> Text appears a moment after the words are spoken, and a slower PC or engine adds to it. In NexQ’s tests with a local engine on Windows, listening to one app, most first words showed about half a second after they were said, and a line finished about a second after the pause. On a laptop-class CPU, the Nemotron engine can take 1.3 to 1.6 seconds.</li>
+    <li><strong>It makes mistakes.</strong> Names, jargon, accents, crosstalk and poor sound all lower accuracy. Don’t rely on it for anything that matters without a check.</li>
+    <li><strong>It hears sound only.</strong> It does not read lips or describe what is on screen, and it can’t tell you about a sound that isn’t speech.</li>
+    <li><strong>Local engines use your processor</strong> during the call, which can slow an older laptop.</li>
+    <li><strong>The transcript is saved</strong> with the meeting. NexQ keeps transcripts until you set a shorter period, or delete the meeting.</li>
+    <li>
+      <strong>Platforms.</strong> Windows is the main one. Mac (Apple Silicon, beta, not notarized, macOS 14.2 or later for the other side) and Linux (x86_64, beta,
+      glibc 2.39 or newer) work, with gaps listed in the
+      <a class="link" href="../transcribe-calls-on-a-mac/">Mac</a> and
+      <a class="link" href="../meeting-transcription-linux/">Linux</a> guides.
+    </li>
+  </ul>
+
+  <h2>Built-in captions come first</h2>
+  <p>
+    Zoom, Teams and Google Meet each have their own captions, and Windows 11 and recent macOS have a system Live Captions
+    feature. If one works for you, use it: it is built for the job and needs little or no setup. Whether captions are on in a meeting
+    can depend on its settings or your organisation. NexQ is for when they are off, missing a language, or not good enough,
+    or when you want the text saved and searchable afterwards.
+  </p>
+
+  <h2>Tell people</h2>
+  <p>
+    Tell the others on the call that you are transcribing, before you start. No bot joins, so NexQ doesn’t announce it for
+    you. Some places require everyone’s consent, and some workplaces, classes and interviews don’t allow transcription or
+    AI help at all. If yours doesn’t, don’t use NexQ there. Recording is off until you turn it on.
+  </p>
+</Guide>

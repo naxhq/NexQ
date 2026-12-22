@@ -1,0 +1,144 @@
+---
+import Guide from '../../layouts/Guide.astro';
+
+// Facts about Cluely, read on its own pages on 19 Dec 2026. Check them again before changing the date in the text.
+//   https://cluely.com/          headline "#1 Undetectable AI for Interviews and Meetings"; says it listens to the meeting and gives
+//                                real-time answers; Cmd/Ctrl + Enter asks for an answer; live transcription and notes when the call ends;
+//                                works with Zoom, Slack, Webex, Microsoft Teams and Google Meet; no bring-your-own-model, no word on where
+//                                data is processed and no word on open source on the page.
+//   https://cluely.com/pricing   Starter free (limited AI responses, limited notetaking, up to 3 files); Pro $24.99 a month billed
+//                                yearly ($299.88); Pro + Undetectability $79.99 a month billed yearly ($959.88), which adds being
+//                                "completely hidden to meeting screen sharing software"; the page names no models and no systems.
+//   https://cluely.com/download  "Available for macOS and Windows"; macOS 10.15 (Catalina) or later; Windows 11; Linux not mentioned.
+//   "Not stated" below means it was not on these three pages.
+// Facts about NexQ:
+//   MIT, free, no account, no usage caps, no telemetry; 13 speech engines and 11 AI providers; one-key answers from your own files:
+//     README.md "Why NexQ", "Privacy"
+//   Scenarios for interviews, lectures, oral exam practice, webinars and team meetings: README.md "Features"
+//   Hide from screen share (Ctrl+Shift+H): off by default; Windows 10 version 2004 or later, macOS, Linux on KDE Plasma 6.6 or later
+//     (Wayland); some macOS recorders using ScreenCaptureKit can still capture NexQ, so run a test share: README.md "Privacy";
+//     docs/user-guide/interview-copilot.md; docs/user-guide/troubleshooting.md "Hide from Screen Share on Linux"
+//   "Use it responsibly" (tell people, check that it is allowed, know the limits of hiding): README.md "Use it responsibly"
+//   Unsigned Windows installer, Mac beta not notarized, Linux beta: README.md "Quick start"
+//   Keys (Space, Ctrl+Shift+Space): website/src/data/site.ts HOTKEYS, docs/user-guide/keyboard-shortcuts.md
+//   Practice before a real interview: docs/user-guide/interview-copilot.md "Tips"
+---
+
+<Guide
+  slug="open-source-cluely-alternative"
+  lede="NexQ is a free, open-source assistant that hears both sides of a call and answers from your own notes while it goes on. It does not claim to be undetectable, and it is built for meetings, sales calls, presentations and interview practice."
+>
+  <h2>The short answer</h2>
+  <p>
+    If you searched for an open-source Cluely alternative, NexQ is MIT licensed, free, runs on Windows, Mac (beta) and
+    Linux (beta), and lets you pick your own speech engine and AI model. It differs on the thing Cluely’s pages put at the
+    centre: NexQ makes no promise that nobody can see it. Read
+    <a class="link" href="#responsibly">Use it responsibly</a> before you decide.
+  </p>
+
+  <h2>What Cluely sells</h2>
+  <p>
+    From Cluely’s own pages, read on 19 December 2026: it listens to your meeting, transcribes it live, gives answers on a
+    key press, and writes notes when the call ends. It works with Zoom, Slack, Webex, Microsoft Teams and Google Meet. Its
+    headline calls it an undetectable AI for interviews and meetings, and its top plan, Pro + Undetectability, adds being
+    hidden from screen-sharing software.
+  </p>
+  <ul>
+    <li><strong>Starter:</strong> free, with limited AI responses and limited notetaking, and up to 3 uploaded files.</li>
+    <li><strong>Pro:</strong> $24.99 a month billed yearly.</li>
+    <li><strong>Pro + Undetectability:</strong> $79.99 a month billed yearly.</li>
+    <li><strong>Computers:</strong> its download page says macOS 10.15 or later and Windows 11. Linux is not mentioned.</li>
+  </ul>
+
+  <h2>Cluely and NexQ side by side</h2>
+  <div class="guide-table" role="region" aria-label="Cluely and NexQ compared" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Question</span></th>
+          <th scope="col">Cluely</th><th scope="col">NexQ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Source code</th><td>Not stated</td><td>Open, MIT license</td></tr>
+        <tr><th scope="row">Price</th><td>Free Starter with limits, paid plans from $24.99 a month billed yearly</td><td>Free, no account, no usage caps</td></tr>
+        <tr><th scope="row">Computers</th><td>macOS 10.15 or later, Windows 11</td><td>Windows 10 and 11, Mac (Apple Silicon, beta), Linux (x86_64, beta)</td></tr>
+        <tr><th scope="row">Your own AI model</th><td>Not stated</td><td>Yes: Ollama, LM Studio, cloud providers with your key, or a Claude or ChatGPT plan (beta)</td></tr>
+        <tr><th scope="row">Where it is processed</th><td>Not stated</td><td>On your PC if you choose local engines, otherwise with the provider you pick</td></tr>
+        <tr><th scope="row">Live transcript</th><td>Yes</td><td>Yes, your voice and the other side as two streams, each with its own engine</td></tr>
+        <tr><th scope="row">Answers during the call</th><td>Yes, on a key press</td><td>Yes, on a key press or automatically, from your own notes and files</td></tr>
+        <tr><th scope="row">Claims to be undetectable</th><td>Yes, in its headline and its Pro + Undetectability plan</td><td>No. Hide from screen share is for presenter notes, and it’s off by default</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Checked on 19 December 2026 on cluely.com, its pricing page and its download page. “Not stated” means it wasn’t on the
+    pages we read, not that it is missing. These change, so check again before you decide.
+  </p>
+
+  <h2>How NexQ differs</h2>
+  <ul>
+    <li><strong>It is open and free.</strong> MIT licensed, no account, no usage caps, no telemetry.</li>
+    <li>
+      <strong>You choose the engines.</strong> 13 speech-to-text engines, some on your PC, and 11 AI providers. With a local
+      speech engine and Ollama or LM Studio, nothing leaves your computer.
+    </li>
+    <li>
+      <strong>Answers come from your files.</strong> Press <kbd>Space</kbd> in the meeting window, or
+      <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> from any app, and the answer draws on your resume, notes, slides
+      or other files in the workspace.
+    </li>
+    <li>
+      <strong>It keeps your work apart.</strong> A workspace for each client, class or job search, and a chat across it
+      afterwards that cites its sources. See <a class="link" href="../workspace-chat-with-sources/">ask across your meetings</a>.
+    </li>
+  </ul>
+
+  <h2>What NexQ does not do</h2>
+  <ul>
+    <li><strong>It does not claim to be undetectable.</strong> Hide from screen share, off by default, keeps presenter notes out of what you share. On macOS some recorders can still capture it. Don’t use it to hide AI help where that isn’t allowed.</li>
+    <li><strong>Hiding has limits.</strong> It depends on your system and the app capturing the screen; <a class="link" href="../private-notes-while-presenting/">private notes while presenting</a> has the details.</li>
+    <li>
+      <strong>The installers aren’t code signed.</strong> The Windows installer isn’t code signed, the Mac beta isn’t notarized, and
+      Linux is a beta.
+    </li>
+    <li>
+      <strong>It isn’t a phone app and it doesn’t join for you.</strong> It runs on one computer and has no team sharing.
+    </li>
+  </ul>
+
+  <h2>What it is for</h2>
+  <p>
+    <strong>Meetings and sales calls.</strong> Answers from your notes, a transcript of both sides, and a summary after.
+    <strong>Presentations.</strong> Your notes in a panel that can follow your voice, which you can keep out of what you share; see
+    <a class="link" href="../private-notes-while-presenting/">private notes while presenting</a>.
+    <strong>Interview practice.</strong> NexQ has an Interview scenario. Use it in mock interviews with a friend or a recording, to rehearse answers from your own resume and notes, and read the transcript back afterwards. In a real interview, use it only where AI help is allowed, and tell the interviewer you are transcribing.
+  </p>
+
+  <h2 id="responsibly">Use it responsibly</h2>
+  <ul>
+    <li>
+      <strong>Tell people.</strong> Let the others on the call know you are transcribing or recording, and get their
+      consent where the law asks for it. Rules differ by place. Recording is off until you turn it on.
+    </li>
+    <li>
+      <strong>Check that it is allowed.</strong> Some interviews, exams, classes and workplaces forbid AI help or
+      transcription. If yours does, don’t use NexQ there.
+    </li>
+    <li>
+      <strong>Know the limits of hiding.</strong> Hide from screen share keeps private notes out of what you present. It
+      does not make NexQ undetectable.
+    </li>
+  </ul>
+  <p>
+    No bot joins, so NexQ doesn’t announce itself. Tell the others on the call that you are transcribing, before you start.
+  </p>
+
+  <h2>Try it</h2>
+  <p>
+    Set it up with the <a class="link" href="/docs/getting-started/">getting started guide</a>, and run it on a call that
+    doesn’t matter first. For tools that take notes after the meeting, see
+    <a class="link" href="../meetily-vs-nexq/">Meetily and NexQ</a> and
+    <a class="link" href="../open-source-granola-alternative/">open-source alternatives to Granola</a>.
+  </p>
+</Guide>

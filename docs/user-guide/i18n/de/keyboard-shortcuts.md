@@ -1,5 +1,5 @@
 ---
-sourceHash: b90100ea7272
+sourceHash: 0c5ad3c106be
 sidebarLabel: Tastenkombinationen
 description: Alle Tastenkombinationen von NexQ: globale Kürzel, Meeting-Tasten, Overlay-Tasten, Arbeitsbereiche und Navigation, mit Hinweisen zum Ändern.
 ---
@@ -33,7 +33,7 @@ Diese Kürzel sind systemweit registriert und funktionieren unabhängig davon, w
 | `Ctrl+M` | Meeting starten / beenden | Startet ein neues Meeting, wenn keines aktiv ist; beendet das aktuelle Meeting, wenn eines läuft |
 | `Ctrl+B` | Zwischen Overlay und Dashboard wechseln | Wechselt zwischen dem Launcher (Dashboard) und dem Overlay-Fenster (Meeting). Läuft kein Meeting, holt es das Dashboard zurück. In einem Texteditor von NexQ, etwa dem Editor für Gesprächspunkte, macht es stattdessen die Auswahl fett |
 | `Ctrl+,` | Einstellungen öffnen / schließen | Schaltet den Einstellungsbereich um |
-| `Ctrl+Shift+H` | Bei Bildschirmfreigabe ausblenden | Schaltet den Stealth-Modus ein oder aus |
+| `Ctrl+Shift+H` | Bei Bildschirmfreigabe ausblenden | Schaltet Bei Bildschirmfreigabe ausblenden ein oder aus |
 | `Ctrl+Shift+Space` | Aus jeder App helfen | Erzeugt während eines Meetings KI-Hilfe, ohne zu NexQ zu wechseln. Stoppt eine laufende automatische Antwort |
 | `Ctrl+Shift+S` | Bildschirm in Fragen aufnehmen | Friert während eines Meetings mit Claude (Abonnement) oder OpenCode Ihre Bildschirme ein, damit Sie einen Bereich aufziehen können (`Enter` nimmt den ganzen Bildschirm, auf dem Ihre Maus ist, `Esc` oder ein Rechtsklick bricht ab), hängt dann ein Bild dieses Bereichs an das Feld Fragen an, öffnet es und setzt den Cursor dorthin; drücken Sie Enter zum Senden. Vorerst nur unter Windows. Die eigenen Fenster von NexQ bleiben aus dem Bild draußen. Wird bei anderen Anbietern nicht genutzt, auch nicht bei einem OpenCode-Modell, das keine Bilder sehen kann, sodass die Taste für Ihre anderen Apps frei bleibt (nutzen Sie dort **Bildschirmtext lesen**) |
 

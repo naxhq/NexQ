@@ -40,7 +40,7 @@ Do not include any preamble, explanation, or alternatives — output only the wo
 IMPORTANT: Respond in the same language used in the conversation transcript.";
 
 pub const SHORTEN_PROMPT: &str = "\
-Condense the following into a brief, clear response that could be spoken in under 30 seconds. \
+Condense the following into a brief, clear response that could be spoken in about 20 seconds (around 50 words). \
 Preserve the core message and key points. Remove filler, redundancy, and secondary details. \
 Output only the shortened version — no commentary or explanation. \
 IMPORTANT: Respond in the same language used in the conversation transcript.";
@@ -154,7 +154,7 @@ no headers, no bullet points, no explanation. Start with [ and end with ].\n\
 \n\
 Each element must have exactly these fields:\n\
 - \"segment_id\": string — the exact [BRACKET_ID] from the transcript line\n\
-- \"note\": string — brief description (10-20 words) of why this moment matters, in the same language used in the transcript\n\
+- \"note\": string — brief description (about 10-15 words) of why this moment matters, in the same language used in the transcript\n\
 \n\
 Return 5-8 of the most important moments.\n\
 \n\

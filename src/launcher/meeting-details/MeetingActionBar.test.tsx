@@ -6,7 +6,7 @@ import { MeetingTabBar } from "./MeetingTabBar";
 import { useConfigStore } from "../../stores/configStore";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useJobStore } from "../../stores/jobStore";
-import { useWorkspaceStore } from "../../stores/workspaceStore";
+import { announceMeetingScope, useWorkspaceStore } from "../../stores/workspaceStore";
 import { DEFAULT_SPEAKERS } from "../../lib/speakers";
 import * as peopleSettings from "../../settings/peopleSettings";
 import { mockBackend } from "../../workspace/testUtils";
@@ -67,6 +67,22 @@ describe("the action row of a past meeting", () => {
     }
   });
 
+  it("sits beside the title, with the stats on a line of their own after both", () => {
+    renderHeader();
+    const line = toolbar().parentElement!;
+    const stats = line.lastElementChild!;
+    expect(line.firstElementChild).toContainElement(screen.getByRole("heading", { name: "Standup" }));
+    expect(stats).toHaveTextContent("30m");
+    expect(stats.className).toContain("basis-full");
+    expect(line.firstElementChild).not.toContainElement(stats as HTMLElement);
+  });
+
+  it("marks only Keep out of AI as the words that leave first", () => {
+    renderHeader();
+    const long = toolbar().querySelectorAll(".meeting-actions-label-long");
+    expect([...long].map((l) => l.textContent)).toEqual(["Keep out of AI"]);
+  });
+
   it("tints the AI trigger violet", () => {
     renderHeader();
     expect(within(group("AI")).getByRole("button", { name: "AI actions" }).className).toContain("--violet-text");
@@ -93,6 +109,19 @@ describe("the action row of a past meeting", () => {
     const sw = within(group("Organize")).getByRole("switch", { name: "Keep out of AI" });
     expect(sw).toHaveAttribute("aria-checked", "true");
     expect(sw.className).toContain("text-primary");
+  });
+
+  it("updates the checked workspace when the list moves the open meeting", async () => {
+    useWorkspaceStore.setState({
+      workspaces: [
+        { id: "general", name: "General", is_default: true, archived: false },
+        { id: "acme", name: "Acme", is_default: false, archived: false },
+      ] as never,
+    });
+    renderHeader();
+    await act(async () => announceMeetingScope({ meetingId: "m1", home: "general", borrowed: [] }));
+    await userEvent.click(within(group("Organize")).getByRole("button", { name: "Workspace" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "General" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("has a Workspace menu that lists the workspaces under a heading", async () => {

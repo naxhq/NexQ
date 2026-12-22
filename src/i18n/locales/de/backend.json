@@ -31,6 +31,7 @@
     "providerError": "Der KI-Anbieter hat einen Fehler gemeldet: {{reason}}",
     "providerSetupFailed": "Der KI-Anbieter konnte nicht eingerichtet werden: {{reason}}",
     "requestFailed": "Die Anfrage an den KI-Anbieter ist fehlgeschlagen: {{reason}}",
+    "safetyStopped": "Eine automatische Sicherheitsprüfung hat die Antwort abgebrochen.",
     "scopeChanged": "Der Arbeitsbereich hat sich geändert, während dies gestartet wurde. Versuchen Sie es erneut.",
     "setProviderFailed": "Der KI-Anbieter konnte nicht gewechselt werden: {{reason}}",
     "toolsStopped": "Das Modell hat mitten in der Antwort aufgehört, Werkzeuge zu akzeptieren.",

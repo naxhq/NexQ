@@ -54,9 +54,9 @@ See [Using Context Intelligence (RAG)](rag-context.md) for more details on docum
 
 When the meeting starts, the overlay window (500x700, always-on-top, transparent) appears. Position it carefully:
 
-- Place it **near your webcam** but slightly to the side, so glancing at it looks natural
+- Place it **near your webcam** but slightly to the side
 - Resize it to a comfortable reading size: you should be able to read suggestions without squinting
-- The overlay is transparent: **only you can see it**. It will not appear in screen shares
+- The overlay shows in screen shares like any other window until you turn on **Hide from screen share**, and hiding does not make NexQ undetectable. Some interviews forbid AI help: check that yours allows it
 - Turn on **Hide from screen share** (`Ctrl+Shift+H`, `⌘⇧H` on macOS) before the call. Besides keeping NexQ out of the share, the overlay's cursor stays a plain arrow, and NexQ leaves the taskbar (Windows) or the Dock and Cmd+Tab (macOS). On macOS 14 and later, run a test share first: some recorders can still capture NexQ. Turn it off afterwards from the dashboard header
 - Use `Ctrl+B` to toggle between the launcher and overlay windows
 
@@ -95,7 +95,7 @@ A question may not show up as a card, or it may run across several lines, or you
 - **What the AI sees**: the lines you picked, quoted as what was said (not as instructions), together with the usual meeting context, your transcript scope, and your Knowledge and Tools pills. The answer carries an **About 3 selected lines** chip; click it to scroll back to those lines.
 - **Limits**: up to 40 lines and about 8,000 characters per question. NexQ tells you when you reach them. New speech never joins a picked line, and lines you picked stay picked while the conversation moves on. A line that is still being transcribed can't be picked yet.
 
-**Important**: Do not stare at the overlay. Glance at it naturally, the way you would glance at notes. Maintain eye contact with your camera.
+**Important**: use NexQ in an interview only where AI help is allowed, and tell the interviewer you are transcribing.
 
 ## After the Interview
 
