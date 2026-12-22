@@ -244,3 +244,23 @@ fn a_file_is_transcribed_with_the_stop_check_in_place() {
     let stopped = whisper_cpp(Path::new(&model), &samples, "en", "", &|| Err(JobError::Cancelled), &|_| {});
     assert_eq!(stopped.unwrap_err(), JobError::Cancelled);
 }
+
+#[test]
+fn the_audio_handed_to_another_program_is_removed_however_the_work_ends() {
+    let write = |temp: &TempAudio| std::fs::write(temp.0.join("piece.wav"), b"audio").unwrap();
+
+    let temp = TempAudio::new().unwrap();
+    let dir = temp.0.clone();
+    write(&temp);
+    drop(temp);
+    assert!(!dir.exists(), "dropped");
+
+    let temp = TempAudio::new().unwrap();
+    let dir = temp.0.clone();
+    write(&temp);
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _temp = temp;
+        panic!("the program's output");
+    }));
+    assert!(result.is_err() && !dir.exists(), "a panic");
+}

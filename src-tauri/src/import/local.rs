@@ -215,6 +215,24 @@ pub async fn drive_streaming(mut provider: Box<dyn STTProvider>, samples: &[i16]
     Ok(lines)
 }
 
+/// A folder of its own for the audio handed to another program, removed when dropped: however
+/// the work ends, a panic included, no audio is left behind.
+struct TempAudio(std::path::PathBuf);
+
+impl TempAudio {
+    fn new() -> std::io::Result<Self> {
+        let dir = std::env::temp_dir().join(format!("nexq-import-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir)?;
+        Ok(Self(dir))
+    }
+}
+
+impl Drop for TempAudio {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// The offline program of sherpa-onnx on each stretch of speech.
 #[allow(clippy::too_many_arguments)]
 pub fn sherpa_offline(
@@ -230,14 +248,13 @@ pub fn sherpa_offline(
 ) -> Result<Vec<FileSegment>, JobError> {
     use crate::stt::sherpa_offline::{offline_args, parse_offline_text};
     let working_dir = binary.parent().unwrap_or(binary).to_path_buf();
-    let temp = std::env::temp_dir().join(format!("nexq-import-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&temp).map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
+    let temp = TempAudio::new().map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
     let mut lines = Vec::new();
     let result = (|| {
         for (n, span) in spans.iter().enumerate() {
             check()?;
             progress(n as f64 / spans.len().max(1) as f64);
-            let wav = temp.join("piece.wav");
+            let wav = temp.0.join("piece.wav");
             std::fs::write(&wav, wav_bytes(&samples[span.start..span.end])).map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
             let output = std::process::Command::new(binary)
                 .args(offline_args(model_type, model, tokens, language, &wav))
@@ -251,7 +268,7 @@ pub fn sherpa_offline(
         }
         Ok::<(), JobError>(())
     })();
-    let _ = std::fs::remove_dir_all(&temp);
+    drop(temp);
     result?;
     progress(1.0);
     Ok(lines)
