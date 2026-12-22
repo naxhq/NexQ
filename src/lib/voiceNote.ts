@@ -4,18 +4,18 @@
 
 import { useConfigStore } from "../stores/configStore";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
-import { voiceNoteToggle } from "./ipc";
+import { getVoiceNoteStatus, voiceNoteToggle } from "./ipc";
 import type { VoiceNoteTarget } from "./types";
 
 /**
- * Where a note goes: the workspace open in the dashboard, else the default one (notes are off
- * during a meeting). It is heard with the person's own microphone and language in a meeting, by
+ * Where a note goes: `workspaceId`, else the workspace open in the dashboard, else the default one
+ * (notes are off during a meeting). It is heard with the person's own microphone and language in a meeting, by
  * the engine chosen for voice notes (none: the best model on this PC).
  */
-export function voiceNoteTarget(): VoiceNoteTarget {
+export function voiceNoteTarget(workspaceId?: string): VoiceNoteTarget {
   const config = useConfigStore.getState();
   const workspaces = useWorkspaceStore.getState();
-  const open = workspaceById(workspaces.workspaces, workspaces.openId);
+  const open = workspaceById(workspaces.workspaces, workspaceId ?? workspaces.openId);
   const you = config.meetingAudioConfig?.you;
   const microphone = you ? (you.is_input_device ? you.device_id : "") : (config.micDeviceId ?? "");
   return {
@@ -29,6 +29,20 @@ export function voiceNoteTarget(): VoiceNoteTarget {
 /** A press of the voice note key: start a note, or save the one being recorded. */
 export function pressVoiceNote(): void {
   voiceNoteToggle(voiceNoteTarget()).catch((e) => console.warn("[voiceNote] the key press failed:", e));
+}
+
+/**
+ * "Record a note" in a workspace's Add menu: the key's press for that workspace. A note already
+ * being recorded is left running (the press would end it); its card is on screen.
+ */
+export async function recordVoiceNote(workspaceId: string): Promise<void> {
+  try {
+    const status = await getVoiceNoteStatus().catch(() => null);
+    if (status?.phase === "listening") return;
+    await voiceNoteToggle(voiceNoteTarget(workspaceId));
+  } catch (e) {
+    console.warn("[voiceNote] couldn't start a note:", e);
+  }
 }
 
 /**

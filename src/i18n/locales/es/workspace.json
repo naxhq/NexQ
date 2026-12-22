@@ -117,14 +117,20 @@
     "buildIndex": "Lee tus archivos y crea la base de conocimiento local en la que busca la IA. Las carpetas grandes tardan un rato.",
     "updateIndex": "Agrega a la base de conocimiento los archivos nuevos y los modificados. Las carpetas también se actualizan solas.",
     "testSearch": "Prueba una búsqueda en tu base de conocimiento para ver qué encontraría la IA.",
-    "addToWorkspace": "Agregar a este espacio de trabajo: archivos, carpetas, herramientas o notas pegadas que la IA puede usar aquí.",
+    "addToWorkspace": "Agregar a este espacio de trabajo: archivos, carpetas, herramientas o notas pegadas y dictadas que la IA puede usar aquí.",
     "workspaceActions": "Configuración, anclar, establecer como predeterminado, duplicar, mover, archivar o eliminar este espacio de trabajo.",
     "addRecording": "Agregar grabación: convierte un archivo de audio o vídeo en una reunión que puedes leer y consultar.",
     "filterMeetings": "Filtrar reuniones: muestra todas, destacadas, con resumen, en línea o presenciales. Eliminar todas las reuniones también está en este menú.",
     "chip": "Muestra en qué espacio de trabajo está clasificada esta reunión. Ábrelo para mover la reunión o para que las respuestas también usen otros espacios de trabajo.",
     "moveMeeting": "Mover a un espacio de trabajo: clasifica esta reunión en otro espacio de trabajo, para que sus respuestas usen los archivos y las instrucciones de ese espacio.",
     "startMeeting": "Iniciar reunión: abre una reunión en este espacio de trabajo con el modo de audio y el escenario que usaste la última vez. Atajo: {{shortcut}}.",
-    "startMeetingNoKey": "Iniciar reunión: abre una reunión en este espacio de trabajo con el modo de audio y el escenario que usaste la última vez."
+    "startMeetingNoKey": "Iniciar reunión: abre una reunión en este espacio de trabajo con el modo de audio y el escenario que usaste la última vez.",
+    "addFromLibrary": "Usar archivos, notas, carpetas o herramientas que ya están en tu biblioteca.",
+    "addFolder": "La IA puede usar los archivos de esta carpeta. NexQ sigue los cambios.",
+    "addTool": "Conectar un servidor MCP que la IA puede consultar.",
+    "addPaste": "Escribir o pegar texto y guardarlo aquí como nota.",
+    "recordNote": "Dicta una nota. Se transcribe y se guarda en este espacio de trabajo.",
+    "recordNoteMeeting": "Las notas de voz están desactivadas durante una reunión."
   },
   "dbProblem": {
     "kind": {
@@ -338,7 +344,8 @@
     "empty": "Todavía no hay nada aquí.",
     "yourFolders": "tus carpetas",
     "removeConfirmTitle": "¿Quitar {{title}} de la biblioteca?",
-    "removeConfirmBody": "Sale de todos los espacios de trabajo que lo usan y se quita su índice. El archivo de tu disco no se toca."
+    "removeConfirmBody": "Sale de todos los espacios de trabajo que lo usan y se quita su índice. El archivo de tu disco no se toca.",
+    "recordNote": "Grabar una nota"
   },
   "footer": {
     "rebuild": "Cambió la configuración, reconstruir la base de conocimiento",

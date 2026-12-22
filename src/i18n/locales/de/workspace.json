@@ -112,14 +112,20 @@
     "buildIndex": "Liest Ihre Dateien und baut die lokale Wissensdatenbank auf, die die KI durchsucht. Große Ordner brauchen eine Weile.",
     "updateIndex": "Liest neue und geänderte Dateien in die Wissensdatenbank ein. Ordner werden auch von selbst aktualisiert.",
     "testSearch": "Probieren Sie eine Suche in Ihrer Wissensdatenbank aus, um zu sehen, was die KI finden würde.",
-    "addToWorkspace": "Zu diesem Arbeitsbereich hinzufügen: Dateien, Ordner, Werkzeuge oder eingefügte Notizen, die die KI hier nutzen kann.",
+    "addToWorkspace": "Zu diesem Arbeitsbereich hinzufügen: Dateien, Ordner, Werkzeuge oder eingefügte und gesprochene Notizen, die die KI hier nutzen kann.",
     "workspaceActions": "Einstellungen, Anheften, als Standard festlegen, Duplizieren, Verschieben, Archivieren oder Löschen dieses Arbeitsbereichs.",
     "addRecording": "Aufnahme hinzufügen: macht aus einer Audio- oder Videodatei ein Meeting, das Sie lesen und zu dem Sie Fragen stellen können.",
     "filterMeetings": "Meetings filtern: alle, mit Stern, mit Zusammenfassung, online oder vor Ort anzeigen. Alle Meetings löschen finden Sie ebenfalls in diesem Menü.",
     "chip": "Zeigt, in welchem Arbeitsbereich dieses Meeting abgelegt ist. Öffnen Sie es, um das Meeting zu verschieben oder Antworten auch andere Arbeitsbereiche nutzen zu lassen.",
     "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen des anderen Arbeitsbereichs nutzen.",
     "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkombination: {{shortcut}}.",
-    "startMeetingNoKey": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben."
+    "startMeetingNoKey": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben.",
+    "addFromLibrary": "Dateien, Notizen, Ordner oder Werkzeuge verwenden, die schon in Ihrer Bibliothek sind.",
+    "addFolder": "Die KI kann die Dateien in diesem Ordner verwenden. NexQ übernimmt Änderungen.",
+    "addTool": "Einen MCP-Server verbinden, über den die KI Dinge nachschlagen kann.",
+    "addPaste": "Text eingeben oder einfügen und hier als Notiz behalten.",
+    "recordNote": "Eine Notiz einsprechen. Sie wird transkribiert und in diesem Arbeitsbereich gespeichert.",
+    "recordNoteMeeting": "Sprachnotizen sind während eines Meetings aus."
   },
   "dbProblem": {
     "kind": {
@@ -325,7 +331,8 @@
     "empty": "Hier ist noch nichts.",
     "yourFolders": "Ihre Ordner",
     "removeConfirmTitle": "{{title}} aus der Bibliothek entfernen?",
-    "removeConfirmBody": "Es wird aus jedem Arbeitsbereich entfernt, der es nutzt, und sein Index wird gelöscht. Die Datei auf Ihrem Datenträger bleibt unberührt."
+    "removeConfirmBody": "Es wird aus jedem Arbeitsbereich entfernt, der es nutzt, und sein Index wird gelöscht. Die Datei auf Ihrem Datenträger bleibt unberührt.",
+    "recordNote": "Notiz aufnehmen"
   },
   "footer": {
     "rebuild": "Einstellungen geändert, Wissensdatenbank neu aufbauen",

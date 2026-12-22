@@ -112,14 +112,20 @@
     "buildIndex": "Reads your files and builds the local knowledge base the AI searches. Large folders take a while.",
     "updateIndex": "Reads new and changed files into the knowledge base. Folders also update on their own.",
     "testSearch": "Try a search against your knowledge base to see what the AI would find.",
-    "addToWorkspace": "Add to this workspace: files, folders, tools or pasted notes the AI can use here.",
+    "addToWorkspace": "Add to this workspace: files, folders, tools, or pasted and spoken notes the AI can use here.",
     "workspaceActions": "Settings, pin, make default, clone, move, archive or delete this workspace.",
     "addRecording": "Add recording: turns an audio or video file into a meeting you can read and ask about.",
     "filterMeetings": "Filter meetings: show all, starred, with a summary, online or in person. Delete all meetings is in this menu too.",
     "chip": "Shows which workspace this meeting is filed in. Open it to move the meeting or let answers also use other workspaces.",
     "moveMeeting": "Move to workspace: files this meeting in another workspace, so its answers use that workspace's files and instructions.",
     "startMeeting": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last. Shortcut: {{shortcut}}.",
-    "startMeetingNoKey": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last."
+    "startMeetingNoKey": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last.",
+    "addFromLibrary": "Use files, notes, folders or tools that are already in your library.",
+    "addFolder": "The AI can use the files in this folder. NexQ keeps up with changes.",
+    "addTool": "Connect an MCP server the AI can look things up with.",
+    "addPaste": "Type or paste text and keep it here as a note.",
+    "recordNote": "Speak a note. It is transcribed and saved to this workspace.",
+    "recordNoteMeeting": "Voice notes are off during a meeting."
   },
   "dbProblem": {
     "kind": {
@@ -325,7 +331,8 @@
     "empty": "Nothing here yet.",
     "yourFolders": "your folders",
     "removeConfirmTitle": "Remove {{title}} from the library?",
-    "removeConfirmBody": "It leaves every workspace that uses it, and its index is removed. The file on your disk is not touched."
+    "removeConfirmBody": "It leaves every workspace that uses it, and its index is removed. The file on your disk is not touched.",
+    "recordNote": "Record a note"
   },
   "footer": {
     "rebuild": "Settings changed, rebuild the knowledge base",
