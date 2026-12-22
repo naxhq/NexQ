@@ -455,7 +455,8 @@
       "workspaceSwitcher": "Changer d'espace de travail",
       "workspaceCreate": "Nouvel espace de travail",
       "workspaceLibrary": "Afficher la Bibliothèque",
-      "devLog": "Journal de développement"
+      "devLog": "Journal de développement",
+      "voiceNote": "Note vocale"
     },
     "editing": {
       "copy": "Copier",
@@ -494,5 +495,27 @@
     "limit": "Limite d'utilisation atteinte pour {{agent}}",
     "limitUsing": "Limite d'utilisation atteinte pour {{agent}} : passage à {{provider}}",
     "unavailableUsing": "{{agent}} indisponible ({{reason}}) : passage à {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "À l'écoute…",
+    "noteFor": "Note pour {{workspace}}",
+    "chooseWorkspace": "Espace de travail de la note",
+    "saving": "Enregistrement de la note…",
+    "saved": "Note enregistrée",
+    "savedTo": "Dans {{workspace}}",
+    "nothing": "Rien entendu",
+    "nothingSaved": "Rien n'a été enregistré.",
+    "failed": "Note non enregistrée",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "discard": "Supprimer",
+    "close": "Fermer",
+    "openSettings": "Ouvrir les paramètres",
+    "kept": "L'enregistrement est conservé jusqu'à ce que vous réessayiez ou le supprimiez.",
+    "keptForLater": "L'enregistrement est conservé. Vous pourrez réessayer après la réunion.",
+    "hide": "Masquer",
+    "modelStartFailed": "Le modèle vocal n'a pas pu démarrer. Téléchargez-le à nouveau ou choisissez un autre moteur dans Paramètres > Fournisseurs STT.",
+    "sentTo": "L'audio est envoyé à {{name}}"
   }
 }

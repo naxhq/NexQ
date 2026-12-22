@@ -122,7 +122,17 @@ impl Drop for ResidentGuard {
 /// Messages from feed_audio to the inference thread.
 enum AudioMessage {
     Samples(Vec<i16>),
+    /// Answered with [`synced`] once everything queued before it is decoded and its lines are
+    /// sent. Only clips send it, never a meeting.
+    Sync,
     Stop,
+}
+
+/// Marks the answer to [`AudioMessage::Sync`] on the result channel.
+const SYNCED: &str = "synced";
+
+fn synced() -> TranscriptResult {
+    TranscriptResult { segment_id: Some(SYNCED.to_string()), ..TranscriptResult::clear_interim() }
 }
 
 /// ORT Streaming STT provider.
@@ -243,6 +253,7 @@ impl STTProvider for OrtStreamingSTT {
                     app_handle,
                     threads,
                     probe,
+                    true,
                 );
             })?;
 
@@ -328,29 +339,169 @@ pub fn transcribe_clip(
     samples: &[i16],
 ) -> Result<super::local_engines::validate::ClipRun, String> {
     let run = transcribe_clip_results(model_dir, language, samples)?;
-    let mut finals: Vec<String> = Vec::new();
-    let mut last_interim = String::new();
-    for result in &run.results {
-        if result.is_interim_clear() {
-            last_interim.clear();
-        } else if result.is_final {
-            if !result.text.trim().is_empty() {
-                finals.push(result.text.trim().to_string());
-            }
-            last_interim.clear();
-        } else if !result.text.trim().is_empty() {
-            last_interim = result.text.trim().to_string();
-        }
-    }
-    if !last_interim.is_empty() {
-        finals.push(last_interim);
-    }
+    let mut lines = ClipLines::default();
+    run.results.iter().for_each(|result| lines.take(result));
     Ok(super::local_engines::validate::ClipRun {
-        text: finals.join(" "),
+        text: lines.finish().join(" "),
         load_secs: run.load_secs,
         decode_secs: run.decode_secs,
         audio_secs: run.audio_secs,
     })
+}
+
+/// The lines of a clip, gathered from everything the engine sends.
+#[derive(Default)]
+struct ClipLines {
+    finals: Vec<String>,
+    /// The line still being worked out: kept if no final replaces it.
+    interim: String,
+}
+
+impl ClipLines {
+    fn take(&mut self, result: &TranscriptResult) {
+        let text = result.text.trim();
+        if result.is_interim_clear() {
+            self.interim.clear();
+        } else if result.is_final {
+            if !text.is_empty() {
+                self.finals.push(text.to_string());
+            }
+            self.interim.clear();
+        } else if !text.is_empty() {
+            self.interim = text.to_string();
+        }
+    }
+
+    fn finish(mut self) -> Vec<String> {
+        if !self.interim.is_empty() {
+            self.finals.push(self.interim);
+        }
+        self.finals
+    }
+}
+
+/// Silence fed after the last audio of a live clip: the transducer loop works in whole chunks, so
+/// this pushes the last words through it.
+const LIVE_CLOSING_SILENCE: usize = SAMPLE_RATE as usize;
+/// Pieces of audio (100 ms each from [`LiveClip::push`]) the engine may have waiting. `push` waits
+/// past that, so its caller knows how far behind the engine is.
+const LIVE_QUEUE: usize = 10;
+
+/// A clip decoded while it is still being recorded: audio goes in as it comes, and the lines come
+/// out after the last of it. Unlike [`STTProvider::stop_stream`], which drops what is still queued,
+/// [`LiveClip::finish`] decodes every sample. Not counted as a live local session: a meeting that
+/// starts while a voice note is finishing keeps its threads.
+pub(crate) struct LiveClip {
+    abort: Arc<AtomicBool>,
+    audio: std::sync::mpsc::SyncSender<AudioMessage>,
+    results: mpsc::Receiver<TranscriptResult>,
+    thread: std::thread::JoinHandle<()>,
+    probe: Arc<ModelProbe>,
+    lines: ClipLines,
+}
+
+impl LiveClip {
+    /// Starts loading the model on a thread of its own and returns at once. Setting `abort` drops
+    /// what is queued and ends the thread.
+    pub(crate) fn start(model_dir: &std::path::Path, language: &str, abort: Arc<AtomicBool>) -> Result<Self, String> {
+        let discovered = discover(model_dir).map_err(|e| format!("Model discovery failed in {}: {}", model_dir.display(), e))?;
+        let (audio, audio_rx) = std::sync::mpsc::sync_channel::<AudioMessage>(LIVE_QUEUE);
+        let (result_tx, results) = mpsc::channel::<TranscriptResult>(1_024);
+        let probe = Arc::new(ModelProbe::default());
+        let thread_probe = Arc::clone(&probe);
+        let thread_abort = Arc::clone(&abort);
+        let threads = crate::stt::local_threads::session_threads();
+        let short = language.split('-').next().unwrap_or(language).to_string();
+        let prompt_language = language.to_string();
+        let thread = std::thread::Builder::new()
+            .name("ort-live-clip".to_string())
+            .spawn(move || {
+                inference_thread_main(discovered, short, prompt_language, thread_abort, audio_rx, result_tx, 0, None, threads, thread_probe, false);
+            })
+            .map_err(|e| format!("Could not start the speech engine: {e}"))?;
+        Ok(Self { abort, audio, results, thread, probe, lines: ClipLines::default() })
+    }
+
+    /// Hands the engine more audio; waits while it is about a second behind. Fails when the
+    /// engine has stopped (its model didn't load, say).
+    pub(crate) fn push(&mut self, samples: &[i16]) -> Result<(), String> {
+        // Taken as they come: a full channel would block the engine on its next line.
+        while let Ok(result) = self.results.try_recv() {
+            self.lines.take(&result);
+        }
+        self.audio.send(AudioMessage::Samples(samples.to_vec())).map_err(|_| self.why_stopped())
+    }
+
+    /// Decodes what is still queued, closes the last line and gives the lines.
+    pub(crate) fn finish(mut self) -> Result<Vec<String>, String> {
+        for piece in vec![0i16; LIVE_CLOSING_SILENCE].chunks(1_600) {
+            self.push(piece)?;
+        }
+        self.audio.send(AudioMessage::Stop).map_err(|_| self.why_stopped())?;
+        // The lines of the tail, while the thread works through it.
+        while let Some(result) = self.results.blocking_recv() {
+            self.lines.take(&result);
+        }
+        self.thread.join().map_err(|_| "The speech model crashed".to_string())?;
+        match self.probe.error() {
+            Some(error) => Err(error),
+            None if self.probe.loaded_at().is_none() => Err("The model could not be loaded".to_string()),
+            None => Ok(self.lines.finish()),
+        }
+    }
+
+    /// Like [`LiveClip::push`] without waiting: false while the engine has no room.
+    pub(crate) fn try_push(&mut self, samples: &[i16]) -> Result<bool, String> {
+        self.try_send(AudioMessage::Samples(samples.to_vec()))
+    }
+
+    /// Marks the end of a stretch of the clip, whose lines [`LiveClip::try_lines`] then gives;
+    /// false while there is no room. One mark at a time.
+    pub(crate) fn try_mark(&mut self) -> Result<bool, String> {
+        self.try_send(AudioMessage::Sync)
+    }
+
+    fn try_send(&mut self, message: AudioMessage) -> Result<bool, String> {
+        // No mark is waiting for its answer while audio is being sent.
+        while let Ok(result) = self.results.try_recv() {
+            self.lines.take(&result);
+        }
+        match self.audio.try_send(message) {
+            Ok(()) => Ok(true),
+            Err(std::sync::mpsc::TrySendError::Full(_)) => Ok(false),
+            Err(std::sync::mpsc::TrySendError::Disconnected(_)) => Err(self.why_stopped()),
+        }
+    }
+
+    /// The lines since the last mark, once every sample before this one is decoded.
+    pub(crate) fn try_lines(&mut self) -> Result<Option<Vec<String>>, String> {
+        loop {
+            match self.results.try_recv() {
+                Ok(result) if result.segment_id.as_deref() == Some(SYNCED) => return Ok(Some(std::mem::take(&mut self.lines).finish())),
+                Ok(result) => self.lines.take(&result),
+                Err(mpsc::error::TryRecvError::Empty) => return Ok(None),
+                Err(mpsc::error::TryRecvError::Disconnected) => return Err(self.why_stopped()),
+            }
+        }
+    }
+
+    /// Whether the model was loaded.
+    pub(crate) fn loaded(&self) -> bool {
+        self.probe.loaded_at().is_some()
+    }
+
+    /// Drops what is queued and waits for the engine to let go of the model.
+    pub(crate) fn stop(self) {
+        let Self { abort, audio, results, thread, .. } = self;
+        abort.store(true, AtomicOrdering::SeqCst);
+        drop(audio);
+        drop(results); // a line it is sending must not wait for a reader
+        let _ = thread.join();
+    }
+
+    fn why_stopped(&self) -> String {
+        self.probe.error().unwrap_or_else(|| "The speech model stopped".to_string())
+    }
 }
 
 /// What the segmenter did with each segment of the last clip (test builds only).
@@ -405,6 +556,7 @@ pub(crate) fn transcribe_clip_results(
                 None,
                 threads,
                 thread_probe,
+                true,
             );
         })
         .map_err(|e| format!("Could not start the check: {e}"))?;
@@ -812,6 +964,7 @@ fn inference_thread_main(
     app_handle: Option<AppHandle>,
     session_threads: usize,
     probe: Arc<ModelProbe>,
+    partials: bool,
 ) {
     // Helper to emit both to Rust log and frontend dev log
     let debug = |level: &str, msg: &str| {
@@ -865,7 +1018,7 @@ fn inference_thread_main(
             let _resident = probe.mark_loaded();
             if let Err(error) = ctc::run(
                 &mut encoder, &tokens, &language,
-                &stop_flag, &audio_rx, &result_tx, segment_counter_start, &debug,
+                &stop_flag, &audio_rx, &result_tx, segment_counter_start, partials, &debug,
             ) {
                 debug("error", &format!("NeMo CTC inference failed: {error}"));
             }
@@ -905,7 +1058,7 @@ fn inference_thread_main(
     if encoder.inputs().first().map(|input| input.name()) == Some("audio_signal") {
         if let Err(error) = nemo::run(
             &mut encoder, &mut decoder, &mut joiner, &tokens, &language,
-            &stop_flag, &audio_rx, &result_tx, segment_counter_start, &debug,
+            &stop_flag, &audio_rx, &result_tx, segment_counter_start, partials, &debug,
         ) {
             debug("error", &format!("NeMo TDT inference failed: {error}"));
         }
@@ -1025,6 +1178,21 @@ fn inference_thread_main(
                 for &s in &samples {
                     pcm_buffer.push(s as f32 / 32768.0);
                 }
+            }
+            Ok(AudioMessage::Sync) => {
+                // All audio before this is decoded: close the open line and say so.
+                if !emitted_tokens.is_empty() {
+                    let text = detokenize(&emitted_tokens, &tokens);
+                    if !text.is_empty() {
+                        let _ = result_tx.blocking_send(closing_line(text, &language, segment_counter, epoch_ms()));
+                    }
+                    emitted_tokens.clear();
+                    consecutive_blanks = 0;
+                    segment_counter += 1;
+                    decoder_state_mgr.reset_states(&decoder);
+                }
+                let _ = result_tx.blocking_send(synced());
+                continue;
             }
             Ok(AudioMessage::Stop) => break,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
@@ -1170,23 +1338,27 @@ fn inference_thread_main(
     if !emitted_tokens.is_empty() {
         let text = detokenize(&emitted_tokens, &tokens);
         if !text.is_empty() {
-            let seg_id = format!("ort_{}", segment_counter);
-            let _ = result_tx.blocking_send(TranscriptResult {
-                text,
-                is_final: true,
-                confidence: 0.85,
-                timestamp_ms: epoch_ms(),
-                speaker: None,
-                language: crate::stt::provider::reported_language(&language),
-                segment_id: Some(seg_id),
-                duration_ms: None,
-                speaker_tag: None,
-                turn: None,
-            });
+            let _ = result_tx.blocking_send(closing_line(text, &language, segment_counter, epoch_ms()));
         }
     }
 
     debug("info", "Inference thread exiting");
+}
+
+/// The line of what the transducer still held when it was told the audio ends.
+fn closing_line(text: String, language: &str, segment: u64, timestamp_ms: u64) -> TranscriptResult {
+    TranscriptResult {
+        text,
+        is_final: true,
+        confidence: 0.85,
+        timestamp_ms,
+        speaker: None,
+        language: crate::stt::provider::reported_language(language),
+        segment_id: Some(format!("ort_{segment}")),
+        duration_ms: None,
+        speaker_tag: None,
+        turn: None,
+    }
 }
 
 /// Intra-op threads for the models in `encoder_path`'s directory. Most models

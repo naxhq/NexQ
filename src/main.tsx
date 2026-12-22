@@ -40,6 +40,18 @@ if (import.meta.env.DEV && view === "ui-gallery") {
       </React.StrictMode>
     );
   });
+} else if (view === "voice-note") {
+  // The voice note pill: its own tiny root, like the meeting prompt.
+  import("./i18n/followSavedLanguage")
+    .then((m) => m.followSavedLanguage())
+    .then(() => loadScreen("voiceNote", import("./voice-note/VoiceNoteWindow")))
+    .then(({ VoiceNoteWindow }) => {
+      ReactDOM.createRoot(document.getElementById("root")!).render(
+        <React.StrictMode>
+          <VoiceNoteWindow />
+        </React.StrictMode>
+      );
+    });
 } else if (view === "devlog") {
   // Render only the DevLog in this window — it subscribes to Tauri events
   // independently and reads from the shared devLogStore.

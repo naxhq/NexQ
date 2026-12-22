@@ -445,7 +445,8 @@
       "workspaceSwitcher": "Switch workspace",
       "workspaceCreate": "New workspace",
       "workspaceLibrary": "Show the Library",
-      "devLog": "Dev log"
+      "devLog": "Dev log",
+      "voiceNote": "Voice note"
     },
     "editing": {
       "copy": "Copy",
@@ -484,5 +485,27 @@
     "limit": "{{agent}} usage limit reached",
     "limitUsing": "{{agent}} usage limit reached: using {{provider}}",
     "unavailableUsing": "{{agent}} unavailable ({{reason}}): using {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "Listening…",
+    "noteFor": "Note for {{workspace}}",
+    "chooseWorkspace": "Workspace for the note",
+    "saving": "Saving the note…",
+    "saved": "Note saved",
+    "savedTo": "In {{workspace}}",
+    "nothing": "Didn't catch that",
+    "nothingSaved": "Nothing was saved.",
+    "failed": "Note not saved",
+    "save": "Save",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "discard": "Discard",
+    "close": "Close",
+    "openSettings": "Open settings",
+    "kept": "The recording is kept until you retry or discard it.",
+    "keptForLater": "The recording is kept. You can retry it after the meeting.",
+    "hide": "Hide",
+    "modelStartFailed": "The speech model couldn't start. Download it again or choose another engine in Settings > STT Providers.",
+    "sentTo": "Audio is sent to {{name}}"
   }
 }

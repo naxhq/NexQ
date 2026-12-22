@@ -827,7 +827,8 @@
     "nothingDownloaded": "Não há atualização baixada para instalar.",
     "packageInstall": "Esta cópia do NexQ foi instalada a partir de um pacote. Instale o novo .deb ou .rpm para atualizar.",
     "savingRecording": "O NexQ ainda está salvando a última gravação. Tente de novo em um instante.",
-    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}"
+    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}",
+    "voiceNoteFirst": "Há uma nota de voz ainda não salva. Salve-a ou descarte-a e depois atualize."
   },
   "vocabulary": {
     "tooMany": "Uma lista de vocabulário comporta até {{max}} termos."
@@ -878,5 +879,19 @@
     "thisMeetingRunning": "Esta reunião está em andamento. Encerre-a primeiro.",
     "unavailable": "Os espaços de trabalho não estão disponíveis nesta execução.",
     "unavailableBecause": "Os espaços de trabalho não estão disponíveis: {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "Nenhum microfone encontrado.",
+    "micNotFound": "O microfone escolhido não foi encontrado.",
+    "micFailed": "O microfone não iniciou: {{reason}}",
+    "noLocalModel": "Nem o mecanismo das reuniões nem um modelo deste PC consegue transcrever esta nota. Baixe um modelo ou escolha um mecanismo em Configurações > Provedores de STT.",
+    "engineGone": "O mecanismo escolhido para notas de voz não pode ser usado agora. Escolha outro em Configurações > Provedores de STT.",
+    "duringMeeting": "As notas de voz ficam desativadas durante uma reunião.",
+    "noWorkspace": "Nenhum espaço de trabalho para salvar a nota.",
+    "cancelled": "Cancelado.",
+    "noWords": "Nenhuma palavra foi reconhecida.",
+    "noCard": "Não foi possível abrir o cartão da nota, então nada foi gravado. Tente novamente.",
+    "stopped": "A transcrição parou inesperadamente.",
+    "noModelOnPc": "Nenhum modelo de voz deste PC consegue transcrever este idioma. Baixe um ou escolha um mecanismo para notas de voz em Configurações > Provedores de STT."
   }
 }

@@ -124,7 +124,15 @@
     "chip": "Indique dans quel espace de travail cette réunion est classée. Ouvrez-le pour déplacer la réunion ou laisser les réponses utiliser aussi d'autres espaces de travail.",
     "moveMeeting": "Déplacer vers un espace de travail : classe cette réunion dans un autre espace de travail, pour que ses réponses utilisent les fichiers et les instructions de cet espace.",
     "startMeeting": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois. Raccourci : {{shortcut}}.",
-    "startMeetingNoKey": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois."
+    "startMeetingNoKey": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois.",
+    "addFromLibrary": "Utiliser des fichiers, notes, dossiers ou outils déjà dans votre bibliothèque.",
+    "addFolder": "L'IA peut utiliser les fichiers de ce dossier. NexQ suit les changements.",
+    "addTool": "Connecter un serveur MCP que l'IA peut consulter.",
+    "addPaste": "Saisir ou coller du texte et le garder ici comme note.",
+    "recordNote": "Dicter une note. Elle est transcrite et enregistrée dans cet espace de travail.",
+    "recordNoteMeeting": "Les notes vocales sont désactivées pendant une réunion.",
+    "recordNoteKeyOff": "Pour dicter depuis n'importe quelle application, activez {{shortcut}} dans Paramètres > Raccourcis clavier.",
+    "stopNote": "La note en cours est transcrite et enregistrée."
   },
   "dbProblem": {
     "kind": {
@@ -338,7 +346,9 @@
     "empty": "Rien ici pour le moment.",
     "yourFolders": "vos dossiers",
     "removeConfirmTitle": "Retirer {{title}} de la bibliothèque ?",
-    "removeConfirmBody": "Il quitte tous les espaces de travail qui l'utilisent et son index est supprimé. Le fichier sur votre disque n'est pas touché."
+    "removeConfirmBody": "Il quitte tous les espaces de travail qui l'utilisent et son index est supprimé. Le fichier sur votre disque n'est pas touché.",
+    "recordNote": "Dicter une note",
+    "stopNote": "Arrêter et enregistrer la note"
   },
   "footer": {
     "rebuild": "Paramètres modifiés, reconstruire la base de connaissances",

@@ -124,7 +124,15 @@
     "chip": "Mostra em qual espaço de trabalho esta reunião está arquivada. Abra para mover a reunião ou deixar as respostas usarem também outros espaços de trabalho.",
     "moveMeeting": "Mover para o espaço de trabalho: arquiva esta reunião em outro espaço de trabalho, para as respostas dela usarem os arquivos e as instruções desse espaço.",
     "startMeeting": "Iniciar reunião: abre uma reunião neste espaço de trabalho com o modo de áudio e o cenário que você usou da última vez. Atalho: {{shortcut}}.",
-    "startMeetingNoKey": "Iniciar reunião: abre uma reunião neste espaço de trabalho com o modo de áudio e o cenário que você usou da última vez."
+    "startMeetingNoKey": "Iniciar reunião: abre uma reunião neste espaço de trabalho com o modo de áudio e o cenário que você usou da última vez.",
+    "addFromLibrary": "Usar arquivos, notas, pastas ou ferramentas que já estão na sua biblioteca.",
+    "addFolder": "A IA pode usar os arquivos desta pasta. O NexQ acompanha as mudanças.",
+    "addTool": "Conectar um servidor MCP que a IA pode consultar.",
+    "addPaste": "Digitar ou colar um texto e guardá-lo aqui como nota.",
+    "recordNote": "Fale uma nota. Ela é transcrita e salva neste espaço de trabalho.",
+    "recordNoteMeeting": "As notas de voz ficam desativadas durante uma reunião.",
+    "recordNoteKeyOff": "Para gravar de qualquer aplicativo, ative {{shortcut}} em Configurações > Atalhos.",
+    "stopNote": "A nota em gravação é transcrita e salva."
   },
   "dbProblem": {
     "kind": {
@@ -338,7 +346,9 @@
     "empty": "Nada aqui ainda.",
     "yourFolders": "suas pastas",
     "removeConfirmTitle": "Remover {{title}} da biblioteca?",
-    "removeConfirmBody": "O item sai de todos os espaços de trabalho que o usam, e o índice dele é removido. O arquivo no seu disco não é afetado."
+    "removeConfirmBody": "O item sai de todos os espaços de trabalho que o usam, e o índice dele é removido. O arquivo no seu disco não é afetado.",
+    "recordNote": "Gravar uma nota",
+    "stopNote": "Parar e salvar a nota"
   },
   "footer": {
     "rebuild": "Configurações alteradas, recriar a base de conhecimento",

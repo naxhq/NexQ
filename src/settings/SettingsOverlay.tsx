@@ -441,7 +441,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           {/* Section Heading */}
           <div className="mb-8">
             <h1 className="text-xl font-semibold text-foreground">{currentTabLabel}</h1>
-            <p className="ui-body mt-1 max-w-[70ch] text-muted-foreground">{currentTabIntro}</p>
+            <p className="ui-body mt-1 text-pretty text-muted-foreground">{currentTabIntro}</p>
             <div className="mt-2.5 flex items-center gap-2">
               <div className="h-[2px] w-8 rounded-full bg-primary/70" />
               <div className="h-px flex-1 bg-border/20" />

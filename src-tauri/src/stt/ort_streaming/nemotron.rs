@@ -884,6 +884,13 @@ impl<'a, D: ChunkDecoder> Streamer<'a, D> {
         Ok(())
     }
 
+    /// Ends the open line, then answers a [`AudioMessage::Sync`].
+    fn sync(&mut self, end_ms: u64) -> Result<(), String> {
+        self.flush(end_ms)?;
+        let _ = self.result_tx.blocking_send(super::synced());
+        Ok(())
+    }
+
     /// Final flush: the last audio shorter than a VAD window counts too.
     pub(super) fn finish(&mut self, end_ms: u64) -> Result<(), String> {
         if self.in_utterance {
@@ -912,6 +919,7 @@ fn stream_loop<D: ChunkDecoder>(
                 received = Instant::now();
                 streamer.feed(&audio, epoch_ms())?;
             }
+            Ok(AudioMessage::Sync) => streamer.sync(epoch_ms())?,
             Ok(AudioMessage::Stop) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 return streamer.finish(epoch_ms());
             }

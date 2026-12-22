@@ -455,7 +455,8 @@
       "workspaceSwitcher": "Alternar espaço de trabalho",
       "workspaceCreate": "Novo espaço de trabalho",
       "workspaceLibrary": "Mostrar a Biblioteca",
-      "devLog": "Log de desenvolvimento"
+      "devLog": "Log de desenvolvimento",
+      "voiceNote": "Nota de voz"
     },
     "editing": {
       "copy": "Copiar",
@@ -494,5 +495,27 @@
     "limit": "Limite de uso do {{agent}} atingido",
     "limitUsing": "Limite de uso do {{agent}} atingido: usando {{provider}}",
     "unavailableUsing": "{{agent}} indisponível ({{reason}}): usando {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "Ouvindo…",
+    "noteFor": "Nota para {{workspace}}",
+    "chooseWorkspace": "Espaço de trabalho da nota",
+    "saving": "Salvando a nota…",
+    "saved": "Nota salva",
+    "savedTo": "Em {{workspace}}",
+    "nothing": "Não entendi nada",
+    "nothingSaved": "Nada foi salvo.",
+    "failed": "Nota não salva",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "retry": "Tentar novamente",
+    "discard": "Descartar",
+    "close": "Fechar",
+    "openSettings": "Abrir configurações",
+    "kept": "A gravação é mantida até você tentar novamente ou descartá-la.",
+    "keptForLater": "A gravação é mantida. Você pode tentar novamente depois da reunião.",
+    "hide": "Ocultar",
+    "modelStartFailed": "Não foi possível iniciar o modelo de fala. Baixe-o novamente ou escolha outro mecanismo em Configurações > Provedores de STT.",
+    "sentTo": "O áudio é enviado para {{name}}"
   }
 }

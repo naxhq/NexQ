@@ -435,7 +435,8 @@
       "workspaceSwitcher": "ワークスペースの切り替え",
       "workspaceCreate": "新しいワークスペース",
       "workspaceLibrary": "ライブラリを表示",
-      "devLog": "開発ログ"
+      "devLog": "開発ログ",
+      "voiceNote": "ボイスメモ"
     },
     "editing": {
       "copy": "コピー",
@@ -474,5 +475,27 @@
     "limit": "{{agent}}の使用制限に達しました",
     "limitUsing": "{{agent}}の使用制限に達しました。{{provider}}を使用します",
     "unavailableUsing": "{{agent}}は使用できません（{{reason}}）。{{provider}}を使用します"
+  },
+  "voiceNote": {
+    "listening": "聞き取り中…",
+    "noteFor": "{{workspace}} へのメモ",
+    "chooseWorkspace": "メモの保存先ワークスペース",
+    "saving": "メモを保存中…",
+    "saved": "メモを保存しました",
+    "savedTo": "{{workspace}} に保存",
+    "nothing": "聞き取れませんでした",
+    "nothingSaved": "何も保存されていません。",
+    "failed": "メモを保存できませんでした",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "retry": "再試行",
+    "discard": "破棄",
+    "close": "閉じる",
+    "openSettings": "設定を開く",
+    "kept": "録音は、再試行するか破棄するまで保持されます。",
+    "keptForLater": "録音は保持されます。会議の後で再試行できます。",
+    "hide": "非表示",
+    "modelStartFailed": "音声モデルを起動できませんでした。もう一度ダウンロードするか、設定 > STTプロバイダー で別のエンジンを選んでください。",
+    "sentTo": "音声は {{name}} に送信されます"
   }
 }

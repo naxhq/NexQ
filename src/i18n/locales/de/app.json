@@ -445,7 +445,8 @@
       "workspaceSwitcher": "Arbeitsbereich wechseln",
       "workspaceCreate": "Neuer Arbeitsbereich",
       "workspaceLibrary": "Bibliothek anzeigen",
-      "devLog": "Dev-Protokoll"
+      "devLog": "Dev-Protokoll",
+      "voiceNote": "Sprachnotiz"
     },
     "editing": {
       "copy": "Kopieren",
@@ -484,5 +485,27 @@
     "limit": "Nutzungslimit von {{agent}} erreicht",
     "limitUsing": "Nutzungslimit von {{agent}} erreicht: {{provider}} wird verwendet",
     "unavailableUsing": "{{agent}} nicht verfügbar ({{reason}}): {{provider}} wird verwendet"
+  },
+  "voiceNote": {
+    "listening": "Hört zu…",
+    "noteFor": "Notiz für {{workspace}}",
+    "chooseWorkspace": "Arbeitsbereich für die Notiz",
+    "saving": "Notiz wird gespeichert…",
+    "saved": "Notiz gespeichert",
+    "savedTo": "In {{workspace}}",
+    "nothing": "Nichts verstanden",
+    "nothingSaved": "Es wurde nichts gespeichert.",
+    "failed": "Notiz nicht gespeichert",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "discard": "Verwerfen",
+    "close": "Schließen",
+    "openSettings": "Einstellungen öffnen",
+    "kept": "Die Aufnahme bleibt erhalten, bis Sie es erneut versuchen oder sie verwerfen.",
+    "keptForLater": "Die Aufnahme bleibt erhalten. Sie können es nach dem Meeting erneut versuchen.",
+    "hide": "Ausblenden",
+    "modelStartFailed": "Das Sprachmodell konnte nicht gestartet werden. Laden Sie es erneut herunter oder wählen Sie unter Einstellungen > STT-Anbieter eine andere Engine.",
+    "sentTo": "Der Ton wird an {{name}} gesendet"
   }
 }
