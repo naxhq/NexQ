@@ -56,12 +56,36 @@ unsafe extern "C" fn stop_requested(user_data: *mut std::ffi::c_void) -> bool {
 
 /// whisper.cpp over the whole recording.
 pub fn whisper_cpp(model_path: &Path, samples: &[i16], language: &str, prompt: &str, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
-    use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
+    check()?;
+    WhisperModel::load(model_path)?.lines(samples, language, prompt, check, progress)
+}
+
+/// A whisper.cpp model in memory, ready for one stretch of audio after another.
+pub struct WhisperModel {
+    state: whisper_rs::WhisperState,
+}
+
+impl WhisperModel {
+    pub fn load(model_path: &Path) -> Result<Self, JobError> {
+        use whisper_rs::{WhisperContext, WhisperContextParameters};
+
+        let model = model_path.to_string_lossy().to_string();
+        let ctx = WhisperContext::new_with_params(&model, WhisperContextParameters::default()).map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
+        // The state keeps the model loaded.
+        let state = ctx.create_state().map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
+        Ok(Self { state })
+    }
+
+    /// The lines of `samples`, dated from their start.
+    pub fn lines(&mut self, samples: &[i16], language: &str, prompt: &str, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
+        whisper_lines(&mut self.state, samples, language, prompt, check, progress)
+    }
+}
+
+fn whisper_lines(state: &mut whisper_rs::WhisperState, samples: &[i16], language: &str, prompt: &str, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
+    use whisper_rs::{FullParams, SamplingStrategy};
 
     check()?;
-    let model = model_path.to_string_lossy().to_string();
-    let ctx = WhisperContext::new_with_params(&model, WhisperContextParameters::default()).map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
-    let mut state = ctx.create_state().map_err(|e| JobError::Failed(UserError::because("import.whisperLoadFailed", e)))?;
     let audio: Vec<f32> = samples.iter().map(|&s| s as f32 / 32768.0).collect();
 
     let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });

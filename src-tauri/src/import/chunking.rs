@@ -75,7 +75,7 @@ pub fn rms(samples: &[i16]) -> f64 {
 }
 
 /// The start of the quietest 100 ms stretch in `from..to` (by RMS, in 10 ms steps).
-fn quietest_point(samples: &[i16], from: usize, to: usize) -> usize {
+pub(crate) fn quietest_point(samples: &[i16], from: usize, to: usize) -> usize {
     let window = SAMPLE_RATE as usize / 10;
     let step = SAMPLE_RATE as usize / 100;
     let mut best = (f64::MAX, to);

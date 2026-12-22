@@ -26,7 +26,7 @@ const BATCH_SECONDS: f32 = 3.0;
 const SAMPLE_RATE: u32 = 16_000;
 
 /// Model architecture type (determines CLI flags).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OfflineModelType {
     /// SenseVoice: `--sense-voice-model=...`
     SenseVoice,
