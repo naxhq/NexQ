@@ -9,8 +9,8 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 pub const WINDOW: &str = "voice-note";
-const WIDTH: f64 = 500.0;
-const HEIGHT: f64 = 64.0;
+const WIDTH: f64 = 560.0;
+const HEIGHT: f64 = 52.0;
 const TOP_MARGIN: f64 = 14.0;
 
 fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {

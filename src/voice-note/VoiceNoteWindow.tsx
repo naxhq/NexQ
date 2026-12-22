@@ -29,8 +29,8 @@ import type { MeetingAudioConfig, VoiceNoteEngine, VoiceNoteRetry, VoiceNoteStat
 const BARS = 7;
 
 /** The window's size (src-tauri/src/voice_note/window.rs): it grows downward while the workspace list is open, and for an error. */
-const WINDOW_WIDTH = 500;
-const WINDOW_HEIGHT = 64;
+const WINDOW_WIDTH = 560;
+const WINDOW_HEIGHT = 52;
 /** The space around the card, above and below together. */
 const CARD_PADDING = 8;
 /**
@@ -69,7 +69,7 @@ export const SETTINGS_CODES: ReadonlySet<string> = new Set([
 /** A model that wouldn't load: the backend's sentence carries paths and library errors (they are logged). */
 const BROKEN_MODEL_CODES = new Set(["import.modelStartFailed", "import.whisperLoadFailed"]);
 /** The list: where it starts under the card, its width, a row's height, and how many rows show before it scrolls. */
-const LIST_TOP = 66;
+const LIST_TOP = 54;
 const LIST_WIDTH = 264;
 const ROW_HEIGHT = 36;
 const MAX_ROWS = 6.5;
@@ -153,13 +153,11 @@ function Elapsed({ since }: { since: number }) {
   return <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/70">{elapsed(now - since)}</span>;
 }
 
-/** The service the note's audio is sent to, quietly, next to what is happening. */
+/** The service the note's audio is sent to, quietly (the status line says it to screen readers). */
 function SentTo({ engine }: { engine: VoiceNoteEngine }) {
-  const t = useT("app");
   return (
-    <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-muted-foreground/80">
+    <span className="flex max-w-[7rem] shrink-0 items-center gap-1 text-[11px] font-medium text-muted-foreground/80">
       <Cloud className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="sr-only">{t("voiceNote.sentTo", { name: engine.name })}</span>
       {/* Bare: no room for a tooltip in the card-sized window. */}
       <span className="min-w-0" aria-hidden="true">
         <TruncatedText bare text={engine.name} />
@@ -357,29 +355,6 @@ function WorkspacePicker({ current, workspaces }: { current: { id: string; name:
   );
 }
 
-/** "Note for <chip>": the sentence of the UI language, with the picker where the name goes. */
-function NoteFor({ current, workspaces }: { current: { id: string; name: string }; workspaces: WorkspaceSummary[] }) {
-  const t = useT("app");
-  const slot = "\u0000";
-  const [before = "", after = ""] = t("voiceNote.noteFor", { workspace: slot }).split(slot);
-  return (
-    <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-muted-foreground/80">
-      {/* The status line reads the whole sentence; the words around the chip are only seen. */}
-      {before.trim() && (
-        <span className="shrink-0" aria-hidden="true">
-          {before.trim()}
-        </span>
-      )}
-      <WorkspacePicker current={current} workspaces={workspaces} />
-      {after.trim() && (
-        <span className="shrink-0" aria-hidden="true">
-          {after.trim()}
-        </span>
-      )}
-    </span>
-  );
-}
-
 const ghost =
   "cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground outline-none transition-colors duration-150 hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60";
 const solid =
@@ -517,27 +492,27 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
 
   return (
     <div
-      className="dark island-pill-in relative flex h-14 max-w-full items-center gap-3 overflow-hidden rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.96)] pl-4 pr-2 text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+      className="dark island-pill-in relative mx-auto flex h-11 w-fit max-w-full items-center gap-3 overflow-hidden rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.96)] pl-4 pr-2 text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl"
     >
       {status.phase === "listening" && <LevelBars />}
       {status.phase === "saving" && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />}
       {status.phase === "saved" && <Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
       {status.phase === "nothing" && <MicOff className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 
-      <div className="min-w-0 flex-1 leading-tight">
-        <div role="status" aria-live="polite">
-          <div className="flex min-w-0 items-center gap-2">
-            <TruncatedText as="p" text={title} className="shrink-0 text-[13px] font-semibold" />
-            {"engine" in status && status.engine?.uploads && <SentTo engine={status.engine} />}
-          </div>
+      {/* One row: what is happening, where the note goes, who hears it. */}
+      <div className="flex min-w-0 items-center gap-2">
+        <div role="status" aria-live="polite" className={cn("flex items-center gap-2", picking ? "shrink-0" : "min-w-0")}>
+          <p className="shrink-0 whitespace-nowrap text-[13px] font-semibold">{title}</p>
           {picking ? (
             // The chip shows it; screen readers still hear where the note goes, and each change.
             <span className="sr-only">{detail}</span>
           ) : (
-            <TruncatedText text={detail} className="block text-[11px] font-medium text-muted-foreground/80" />
+            <TruncatedText text={detail} className="min-w-0 text-xs font-medium text-muted-foreground" />
           )}
+          {"engine" in status && status.engine?.uploads && <span className="sr-only">{t("voiceNote.sentTo", { name: status.engine.name })}</span>}
         </div>
-        {picking && "workspace" in status && <NoteFor current={status.workspace} workspaces={workspaces} />}
+        {picking && "workspace" in status && <WorkspacePicker current={status.workspace} workspaces={workspaces} />}
+        {"engine" in status && status.engine?.uploads && <SentTo engine={status.engine} />}
       </div>
 
       {status.phase === "listening" && <Elapsed since={status.started_at} />}

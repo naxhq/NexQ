@@ -164,7 +164,7 @@ it("while listening, the workspace can be changed from the card", async () => {
   await act(async () => backend.onStatus({ phase: "listening", workspace: acme, engine: onThisPc, started_at: Date.now() }));
   const list = await openList("Acme");
   // The window grew for the list before it showed.
-  expect(backend.sizes[backend.sizes.length - 1]).toBeGreaterThan(64);
+  expect(backend.sizes[backend.sizes.length - 1]).toBeGreaterThan(52);
   const options = screen.getAllByRole("option");
   expect(options.map((o) => o.textContent)).toEqual(["General", "Acme", "Globex"]);
   expect(options[1].getAttribute("aria-selected")).toBe("true");
@@ -174,7 +174,7 @@ it("while listening, the workspace can be changed from the card", async () => {
   expect(backend.sent).toEqual(["workspace:globex"]);
   expect(screen.queryByRole("listbox")).toBeNull();
   await act(async () => {});
-  expect(backend.sizes[backend.sizes.length - 1]).toBe(64);
+  expect(backend.sizes[backend.sizes.length - 1]).toBe(52);
   // The backend's status names the new workspace, and screen readers hear it.
   await act(async () => backend.onStatus({ phase: "listening", workspace: { id: "globex", name: "Globex" }, engine: onThisPc, started_at: Date.now() }));
   expect(screen.getByRole("button", { name: "Workspace for the note: Globex" })).toBeTruthy();
@@ -280,7 +280,7 @@ it("the window grows to the error card, and goes back for the retry", async () =
     expect(backend.sizes.length).toBeGreaterThan(before);
     await act(async () => backend.onStatus({ phase: "saving", workspace: acme, engine: onThisPc }));
     await act(async () => {});
-    expect(backend.sizes[backend.sizes.length - 1]).toBe(64);
+    expect(backend.sizes[backend.sizes.length - 1]).toBe(52);
   } finally {
     height.mockRestore();
   }
