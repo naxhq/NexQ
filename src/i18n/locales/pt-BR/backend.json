@@ -886,6 +886,8 @@
     "engineGone": "O mecanismo escolhido para notas de voz não pode ser usado agora. Escolha outro em Configurações > Provedores de STT.",
     "duringMeeting": "As notas de voz ficam desativadas durante uma reunião.",
     "noWorkspace": "Nenhum espaço de trabalho para salvar a nota.",
-    "cancelled": "Cancelado."
+    "cancelled": "Cancelado.",
+    "noWords": "Nenhuma palavra foi reconhecida.",
+    "stopped": "A transcrição parou inesperadamente."
   }
 }

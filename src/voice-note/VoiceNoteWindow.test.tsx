@@ -8,6 +8,8 @@ const backend = vi.hoisted(() => ({
   sent: [] as string[],
   workspaces: [] as unknown[],
   sizes: [] as number[],
+  /** What the settings file holds. */
+  saved: {} as Record<string, unknown>,
   /** Holds the next voiceNoteSetWorkspace answer back until released. */
   hold: null as null | (() => void),
 }));
@@ -25,6 +27,7 @@ vi.mock("@tauri-apps/api/window", () => ({
     },
   }),
 }));
+vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async (key: string) => backend.saved[key] }) }));
 vi.mock("../lib/events", () => ({
   onVoiceNoteStatus: (handler: (status: unknown) => void) => {
     backend.onStatus = handler;
@@ -51,12 +54,30 @@ vi.mock("../lib/ipc", () => ({
     });
   },
   listWorkspaces: () => Promise.resolve(backend.workspaces),
+  voiceNoteRetry: (settings: unknown) => {
+    backend.sent.push(`retry:${JSON.stringify(settings)}`);
+    return Promise.resolve();
+  },
+  voiceNoteDismiss: () => {
+    backend.sent.push("dismiss");
+    return Promise.resolve();
+  },
+  voiceNoteHold: (held: boolean) => {
+    backend.sent.push(`hold:${held}`);
+    return Promise.resolve();
+  },
+  voiceNoteOpenSettings: () => {
+    backend.sent.push("settings");
+    return Promise.resolve();
+  },
 }));
 
-import { noteWorkspaces, VoiceNoteWindow } from "./VoiceNoteWindow";
+import { elapsed, noteWorkspaces, VoiceNoteWindow } from "./VoiceNoteWindow";
 import type { WorkspaceSummary } from "../lib/types";
 
 const acme = { id: "acme", name: "Acme" };
+
+const failed = (code: string, retry = false) => ({ phase: "error", error: { code, params: {}, message: "" }, retry });
 
 const summary = (id: string, name: string, extra: Partial<WorkspaceSummary> = {}) =>
   ({ id, name, color: null, icon: null, archived: false, pinned: false, is_default: false, sort: 0, ...extra }) as WorkspaceSummary;
@@ -66,6 +87,7 @@ beforeEach(() => {
   backend.sent = [];
   backend.workspaces = [];
   backend.sizes = [];
+  backend.saved = {};
   backend.hold = null;
 });
 
@@ -82,7 +104,7 @@ it("shows nothing while no note is recorded", async () => {
 });
 
 it("picks up a note already being recorded when the page loads", async () => {
-  backend.status = { phase: "listening", workspace: acme };
+  backend.status = { phase: "listening", workspace: acme, started_at: Date.now() };
   render(<VoiceNoteWindow />);
   expect(await screen.findByText("Listening…")).toBeTruthy();
   expect(screen.getByText("Note for Acme")).toBeTruthy();
@@ -90,7 +112,7 @@ it("picks up a note already being recorded when the page loads", async () => {
 
 it("while listening, Save saves and Cancel drops the note", async () => {
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(backend.sent).toEqual(["save", "cancel"]);
@@ -112,7 +134,7 @@ it("names the default workspace as the app does, and an error in the person's wo
   render(<VoiceNoteWindow />);
   await act(async () => backend.onStatus({ phase: "saved", workspace: { id: "general", name: "General" } }));
   expect(screen.getByText("In General")).toBeTruthy();
-  await act(async () => backend.onStatus({ phase: "error", error: { code: "voiceNote.noMicrophone", params: {}, message: "" } }));
+  await act(async () => backend.onStatus(failed("voiceNote.noMicrophone")));
   expect(screen.getByText("Note not saved")).toBeTruthy();
   expect(screen.getByText("No microphone found.")).toBeTruthy();
 });
@@ -133,7 +155,7 @@ it("lists the workspaces a note can go to in the rail's order, without the archi
 it("while listening, the workspace can be changed from the card", async () => {
   backend.workspaces = [summary("general", "General", { is_default: true }), summary("acme", "Acme"), summary("globex", "Globex")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
   const list = await openList("Acme");
   // The window grew for the list before it showed.
   expect(backend.sizes[backend.sizes.length - 1]).toBeGreaterThan(64);
@@ -148,7 +170,7 @@ it("while listening, the workspace can be changed from the card", async () => {
   await act(async () => {});
   expect(backend.sizes[backend.sizes.length - 1]).toBe(64);
   // The backend's status names the new workspace, and screen readers hear it.
-  await act(async () => backend.onStatus({ phase: "listening", workspace: { id: "globex", name: "Globex" } }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: { id: "globex", name: "Globex" }, started_at: Date.now() }));
   expect(screen.getByRole("button", { name: "Workspace for the note: Globex" })).toBeTruthy();
   expect(screen.getByRole("status").textContent).toContain("Note for Globex");
 });
@@ -156,7 +178,7 @@ it("while listening, the workspace can be changed from the card", async () => {
 it("picking the workspace the note already goes to sends nothing; Escape and a click outside close the list", async () => {
   backend.workspaces = [summary("acme", "Acme"), summary("globex", "Globex")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
   await openList("Acme");
   fireEvent.click(screen.getAllByRole("option")[0]);
   expect(backend.sent).toEqual([]);
@@ -173,7 +195,7 @@ it("picking the workspace the note already goes to sends nothing; Escape and a c
 it("Save right after a pick waits for the pick, so the note is saved where it was moved", async () => {
   backend.workspaces = [summary("acme", "Acme"), summary("globex", "Globex")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
   await openList("Acme");
   backend.hold = () => {};
   fireEvent.click(screen.getAllByRole("option")[1]);
@@ -187,7 +209,7 @@ it("Save right after a pick waits for the pick, so the note is saved where it wa
 it("offers no choice with a single workspace, nor once the note is being saved", async () => {
   backend.workspaces = [summary("acme", "Acme")];
   render(<VoiceNoteWindow />);
-  await act(async () => backend.onStatus({ phase: "listening", workspace: acme }));
+  await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: Date.now() }));
   expect(screen.getByText("Note for Acme")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Workspace for the note/ })).toBeNull();
 
@@ -195,4 +217,80 @@ it("offers no choice with a single workspace, nor once the note is being saved",
   await act(async () => backend.onStatus({ phase: "saving", workspace: acme }));
   expect(screen.getByText("Note for Acme")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Workspace for the note/ })).toBeNull();
+});
+
+it("a kept note offers Retry and Discard, and Retry hears it with the settings saved now", async () => {
+  render(<VoiceNoteWindow />);
+  await act(async () => backend.onStatus(failed("voiceNote.noLocalModel", true)));
+  // The whole message, and that the recording is not lost.
+  expect(screen.getByRole("status").textContent).toContain("Download one, or choose an engine for voice notes in Settings > STT Providers.");
+  expect(screen.getByText("The recording is kept until you retry or discard it.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+
+  backend.saved = { voiceNoteEngine: { id: "groq", model: "whisper" }, sttLanguage: "de-DE" };
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await act(async () => {});
+  expect(backend.sent).toEqual([`retry:${JSON.stringify({ engine: { id: "groq", model: "whisper" }, language: "de-DE" })}`]);
+
+  backend.sent = [];
+  // Back to the best model on this PC, and the person's own language in a meeting wins.
+  backend.saved = { voiceNoteEngine: null, sttLanguage: "de-DE", meetingAudioConfig: { you: { language: "fr-FR" } } };
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await act(async () => {});
+  expect(backend.sent).toEqual([`retry:${JSON.stringify({ engine: null, language: "fr-FR" })}`]);
+
+  backend.sent = [];
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(backend.sent).toEqual(["cancel"]);
+});
+
+it("offers Settings only for errors another engine fixes; other errors have Close and are held while hovered", async () => {
+  render(<VoiceNoteWindow />);
+  await act(async () => backend.onStatus(failed("voiceNote.engineGone")));
+  fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+  await act(async () => backend.onStatus(failed("voiceNote.noMicrophone")));
+  expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  const card = screen.getByRole("status").closest(".rounded-2xl") as HTMLElement;
+  fireEvent.mouseEnter(card);
+  fireEvent.mouseLeave(card);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(backend.sent).toEqual(["settings", "hold:true", "hold:false", "dismiss"]);
+});
+
+it("the window grows to the error card, and goes back for the retry", async () => {
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(150);
+  try {
+    render(<VoiceNoteWindow />);
+    await act(async () => backend.onStatus(failed("voiceNote.noLocalModel", true)));
+    await act(async () => {});
+    expect(backend.sizes[backend.sizes.length - 1]).toBe(158);
+    // The same error again (a retry that fails at once) is sized again.
+    const before = backend.sizes.length;
+    await act(async () => backend.onStatus(failed("voiceNote.duringMeeting", true)));
+    await act(async () => {});
+    expect(backend.sizes.length).toBeGreaterThan(before);
+    await act(async () => backend.onStatus({ phase: "saving", workspace: acme }));
+    await act(async () => {});
+    expect(backend.sizes[backend.sizes.length - 1]).toBe(64);
+  } finally {
+    height.mockRestore();
+  }
+});
+
+it("shows how long the note has been recorded", async () => {
+  vi.useFakeTimers({ now: 1_000_000 });
+  try {
+    render(<VoiceNoteWindow />);
+    await act(async () => backend.onStatus({ phase: "listening", workspace: acme, started_at: 1_000_000 - 65_000 }));
+    expect(screen.getByText("1:05")).toBeTruthy();
+    await act(async () => void vi.advanceTimersByTime(2000));
+    expect(screen.getByText("1:07")).toBeTruthy();
+    // Outside the live region: a screen reader isn't told every second.
+    expect(screen.getByRole("status").textContent).not.toContain("1:07");
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(elapsed(-500)).toBe("0:00");
+  expect(elapsed(600_000)).toBe("10:00");
 });

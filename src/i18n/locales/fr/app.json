@@ -507,6 +507,11 @@
     "nothingSaved": "Rien n'a été enregistré.",
     "failed": "Note non enregistrée",
     "save": "Enregistrer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "discard": "Supprimer",
+    "close": "Fermer",
+    "openSettings": "Ouvrir les paramètres",
+    "kept": "L'enregistrement est conservé jusqu'à ce que vous réessayiez ou le supprimiez."
   }
 }

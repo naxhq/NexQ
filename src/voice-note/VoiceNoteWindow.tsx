@@ -2,7 +2,18 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { createPortal } from "react-dom";
 import { AlertCircle, Check, ChevronDown, Loader2, MicOff } from "lucide-react";
 import { useT } from "../i18n";
-import { getVoiceNoteStatus, listWorkspaces, voiceNoteCancel, voiceNoteSave, voiceNoteSetWorkspace } from "../lib/ipc";
+import { load } from "@tauri-apps/plugin-store";
+import {
+  getVoiceNoteStatus,
+  listWorkspaces,
+  voiceNoteCancel,
+  voiceNoteDismiss,
+  voiceNoteHold,
+  voiceNoteOpenSettings,
+  voiceNoteRetry,
+  voiceNoteSave,
+  voiceNoteSetWorkspace,
+} from "../lib/ipc";
 import { onVoiceNoteLevel, onVoiceNoteStatus, onWorkspacesChanged } from "../lib/events";
 import { backendTextNow } from "../lib/backendMessage";
 import { workspaceDisplayName } from "../lib/displayNames";
@@ -10,14 +21,18 @@ import { cn } from "../lib/utils";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useDismiss } from "../ui/portal";
 import { VoiceprintMark } from "../voiceprint/VoiceprintMark";
-import type { VoiceNoteStatus, WorkspaceSummary } from "../lib/types";
+import type { MeetingAudioConfig, VoiceNoteRetry, VoiceNoteStatus, WorkspaceSummary } from "../lib/types";
 
 /** Bars of the level meter, newest on the right. */
 const BARS = 7;
 
-/** The window's size (src-tauri/src/voice_note/window.rs): it grows downward while the workspace list is open. */
+/** The window's size (src-tauri/src/voice_note/window.rs): it grows downward while the workspace list is open, and for an error. */
 const WINDOW_WIDTH = 420;
 const WINDOW_HEIGHT = 64;
+/** The space around the card, above and below together. */
+const CARD_PADDING = 8;
+/** Errors a change of speech engine fixes: the card offers Settings for them. */
+const SETTINGS_CODES = new Set(["voiceNote.noLocalModel", "voiceNote.engineGone"]);
 /** The list: where it starts under the card, its width, a row's height, and how many rows show before it scrolls. */
 const LIST_TOP = 66;
 const LIST_WIDTH = 264;
@@ -57,6 +72,44 @@ function saveNote() {
   const save = () => void voiceNoteSave().catch(() => {});
   if (moving) void moving.then(save);
   else save();
+}
+
+/**
+ * The engine and language a retry uses: what is saved now, read from the settings file (this
+ * window doesn't load the settings store). `null` when it can't be read.
+ */
+async function retrySettings(): Promise<VoiceNoteRetry | null> {
+  try {
+    const store = await load("config.json", { autoSave: true, defaults: {} });
+    const engine = await store.get<VoiceNoteRetry["engine"]>("voiceNoteEngine");
+    const meeting = await store.get<MeetingAudioConfig>("meetingAudioConfig");
+    const language = meeting?.you?.language || (await store.get<string>("sttLanguage")) || "auto";
+    return { engine: engine?.id ? { id: engine.id, model: engine.model ?? null } : null, language };
+  } catch (e) {
+    console.warn("[voiceNote] could not read the settings for the retry", e);
+    return null;
+  }
+}
+function retryNote() {
+  void retrySettings()
+    .then(voiceNoteRetry)
+    .catch(() => {});
+}
+
+/** Pure: the time a note has been recorded, as m:ss. */
+export function elapsed(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** How long the microphone has been open. Not announced: it changes every second. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, []);
+  return <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/70">{elapsed(now - since)}</span>;
 }
 
 /** The default workspace's id (GENERAL_ID in workspaceStore; this window doesn't load the store). */
@@ -340,6 +393,68 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
   // While listening, the workspace can still be changed: when there is another one to pick.
   const picking = status.phase === "listening" && workspaces.length > 1;
 
+  // An error's card is as tall as its message: the window follows it, and goes back afterwards.
+  const errorCard = useRef<HTMLDivElement | null>(null);
+  const grown = useRef(false);
+  // A passive effect: it runs after the picker's own shrink when both change at once.
+  useEffect(() => {
+    const card = errorCard.current;
+    if (!card) {
+      if (grown.current) void resizeWindow(WINDOW_HEIGHT).catch(() => {});
+      grown.current = false;
+      return;
+    }
+    grown.current = true;
+    const fit = () => void resizeWindow(Math.max(WINDOW_HEIGHT, card.offsetHeight + CARD_PADDING)).catch(() => {});
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [status]);
+
+  if (status.phase === "error") {
+    return (
+      <div
+        ref={errorCard}
+        onMouseEnter={() => void voiceNoteHold(true).catch(() => {})}
+        onMouseLeave={() => void voiceNoteHold(false).catch(() => {})}
+        className="dark island-pill-in relative max-w-full rounded-2xl border border-white/10 bg-[hsl(228_22%_9%/0.96)] py-3 pl-4 pr-3 text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+      >
+        <div className="flex items-start gap-3">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+          <div role="status" aria-live="polite" className="min-w-0 flex-1 leading-snug">
+            <p className="text-[13px] font-semibold">{title}</p>
+            {/* The whole message: there is no room here to read a cut one on hover. */}
+            <p className="mt-0.5 max-h-40 overflow-y-auto text-xs text-foreground/80 [overflow-wrap:anywhere]">{detail}</p>
+            {status.retry && <p className="mt-1 text-[11px] font-medium text-muted-foreground/80">{t("voiceNote.kept")}</p>}
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+          {SETTINGS_CODES.has(status.error.code) && (
+            <button type="button" onClick={() => void voiceNoteOpenSettings().catch(() => {})} className={cn(ghost, "mr-auto")}>
+              {t("voiceNote.openSettings")}
+            </button>
+          )}
+          {status.retry ? (
+            <>
+              <button type="button" onClick={() => void voiceNoteCancel().catch(() => {})} className={cn(ghost, "hover:text-destructive")}>
+                {t("voiceNote.discard")}
+              </button>
+              <button type="button" onClick={retryNote} className={solid}>
+                {t("voiceNote.retry")}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => void voiceNoteDismiss().catch(() => {})} className={ghost}>
+              {t("voiceNote.close")}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className="dark island-pill-in relative flex h-14 max-w-full items-center gap-3 overflow-hidden rounded-full border border-white/10 bg-[hsl(228_22%_9%/0.96)] pl-4 pr-2 text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl"
@@ -348,7 +463,6 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
       {status.phase === "saving" && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />}
       {status.phase === "saved" && <Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
       {status.phase === "nothing" && <MicOff className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-      {status.phase === "error" && <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />}
 
       <div className="min-w-0 flex-1 leading-tight">
         <div role="status" aria-live="polite">
@@ -362,6 +476,8 @@ export function VoiceNote({ status, workspaces = [] }: { status: VoiceNoteStatus
         </div>
         {picking && "workspace" in status && <NoteFor current={status.workspace} workspaces={workspaces} />}
       </div>
+
+      {status.phase === "listening" && <Elapsed since={status.started_at} />}
 
       {(status.phase === "listening" || status.phase === "saving") && (
         <div className="ml-1 flex shrink-0 items-center gap-1">
@@ -412,7 +528,7 @@ export function VoiceNoteWindow() {
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
 
-    // Dev only: `?view=voice-note&demo=listening|saving|saved|nothing|error` previews the pill in a browser.
+    // Dev only: `?view=voice-note&demo=listening|saving|saved|nothing|error|retry` previews the pill in a browser.
     const demo = new URLSearchParams(window.location.search).get("demo");
     if (window.location.port === "5173" && demo) {
       const workspace = { id: "demo", name: "Acme" };
@@ -424,9 +540,15 @@ export function VoiceNoteWindow() {
         sample("globex", "Globex rollout", "teal"),
         sample("hiring", "Hiring 2027", "rose"),
       ]);
-      const error = { code: "voiceNote.noMicrophone", params: {}, message: "" };
+      const failed = (code: string, retry: boolean): VoiceNoteStatus => ({ phase: "error", error: { code, params: {}, message: "" }, retry });
       setStatus(
-        demo === "error" ? { phase: "error", error } : demo === "nothing" ? { phase: "nothing" } : ({ phase: demo, workspace } as VoiceNoteStatus),
+        demo === "error"
+          ? failed("voiceNote.noMicrophone", false)
+          : demo === "retry"
+            ? failed("voiceNote.noLocalModel", true)
+            : demo === "nothing"
+              ? { phase: "nothing" }
+              : ({ phase: demo, workspace, started_at: Date.now() } as VoiceNoteStatus),
       );
       return;
     }
@@ -454,7 +576,7 @@ export function VoiceNoteWindow() {
 
   if (status.phase === "idle") return null;
   return (
-    <div className="h-screen w-screen p-1">
+    <div className="h-screen w-screen overflow-hidden p-1">
       <VoiceNote status={status} workspaces={workspaces} />
     </div>
   );

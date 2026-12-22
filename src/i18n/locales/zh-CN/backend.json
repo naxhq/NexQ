@@ -886,6 +886,8 @@
     "engineGone": "为语音笔记选择的引擎现在无法使用。请在 设置 > STT 提供商 中另选一个。",
     "duringMeeting": "会议期间无法使用语音笔记。",
     "noWorkspace": "没有可保存笔记的工作区。",
-    "cancelled": "已取消。"
+    "cancelled": "已取消。",
+    "noWords": "没有识别出任何文字。",
+    "stopped": "转写意外停止。"
   }
 }

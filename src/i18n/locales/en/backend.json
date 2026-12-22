@@ -886,6 +886,8 @@
     "engineGone": "The engine chosen for voice notes can't be used now. Choose another in Settings > STT Providers.",
     "duringMeeting": "Voice notes are off during a meeting.",
     "noWorkspace": "No workspace to save the note to.",
-    "cancelled": "Cancelled."
+    "cancelled": "Cancelled.",
+    "noWords": "No words were recognized.",
+    "stopped": "Transcription stopped unexpectedly."
   }
 }

@@ -497,6 +497,11 @@
     "nothingSaved": "Nothing was saved.",
     "failed": "Note not saved",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "discard": "Discard",
+    "close": "Close",
+    "openSettings": "Open settings",
+    "kept": "The recording is kept until you retry or discard it."
   }
 }

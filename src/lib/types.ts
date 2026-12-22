@@ -3339,8 +3339,14 @@ export interface VoiceNoteWorkspace {
 /** What the voice note window shows (mirrors `voice_note::Status`). */
 export type VoiceNoteStatus =
   | { phase: "idle" }
-  | { phase: "listening"; workspace: VoiceNoteWorkspace }
+  | { phase: "listening"; workspace: VoiceNoteWorkspace; started_at: number }
   | { phase: "saving"; workspace: VoiceNoteWorkspace }
   | { phase: "saved"; workspace: VoiceNoteWorkspace }
   | { phase: "nothing" }
-  | { phase: "error"; error: import("./backendMessage").BackendMessage };
+  | { phase: "error"; error: import("./backendMessage").BackendMessage; retry: boolean };
+
+/** How a kept voice note is heard on a retry (mirrors `voice_note::RetryWith`). */
+export interface VoiceNoteRetry {
+  engine: { id: string; model: string | null } | null;
+  language: string;
+}

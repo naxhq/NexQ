@@ -6,7 +6,7 @@
 
 use tauri::{command, AppHandle};
 
-use crate::voice_note::{self, NoteTarget, Status};
+use crate::voice_note::{self, NoteTarget, RetryWith, Status};
 
 /// The voice note key was pressed: start a note in `target`'s workspace, or save the one being recorded.
 #[command]
@@ -20,7 +20,31 @@ pub async fn voice_note_save(app: AppHandle) {
     let _ = tauri::async_runtime::spawn_blocking(move || voice_note::save_now(&app)).await;
 }
 
-/// Drop the note being recorded or transcribed.
+/// Transcribe and save a note that failed again, with the engine and language chosen now.
+#[command]
+pub async fn voice_note_retry(settings: Option<RetryWith>, app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || voice_note::retry(&app, settings)).await;
+}
+
+/// Close a notice (the card's Close button). A note recorded, saved or kept is left alone.
+#[command]
+pub async fn voice_note_dismiss(app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || voice_note::dismiss(&app)).await;
+}
+
+/// The pointer is on the card: its notice doesn't close meanwhile.
+#[command]
+pub fn voice_note_hold(held: bool) {
+    voice_note::hold(held);
+}
+
+/// Open Settings on the speech engines, in the launcher.
+#[command]
+pub async fn voice_note_open_settings(app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || voice_note::open_settings(&app)).await;
+}
+
+/// Drop the note being recorded, transcribed or kept after a failure.
 #[command]
 pub async fn voice_note_cancel(app: AppHandle) {
     let _ = tauri::async_runtime::spawn_blocking(move || voice_note::cancel(&app)).await;

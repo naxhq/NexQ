@@ -507,6 +507,11 @@
     "nothingSaved": "Nada foi salvo.",
     "failed": "Nota não salva",
     "save": "Salvar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "retry": "Tentar novamente",
+    "discard": "Descartar",
+    "close": "Fechar",
+    "openSettings": "Abrir configurações",
+    "kept": "A gravação é mantida até você tentar novamente ou descartá-la."
   }
 }

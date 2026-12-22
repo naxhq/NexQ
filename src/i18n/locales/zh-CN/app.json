@@ -487,6 +487,11 @@
     "nothingSaved": "没有保存任何内容。",
     "failed": "笔记未保存",
     "save": "保存",
-    "cancel": "取消"
+    "cancel": "取消",
+    "retry": "重试",
+    "discard": "丢弃",
+    "close": "关闭",
+    "openSettings": "打开设置",
+    "kept": "录音会一直保留，直到你重试或丢弃。"
   }
 }

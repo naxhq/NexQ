@@ -886,6 +886,8 @@
     "engineGone": "Die für Sprachnotizen gewählte Engine kann gerade nicht verwendet werden. Wählen Sie unter Einstellungen > STT-Anbieter eine andere.",
     "duringMeeting": "Sprachnotizen sind während eines Meetings aus.",
     "noWorkspace": "Kein Arbeitsbereich, in dem die Notiz gespeichert werden kann.",
-    "cancelled": "Abgebrochen."
+    "cancelled": "Abgebrochen.",
+    "noWords": "Es wurden keine Wörter erkannt.",
+    "stopped": "Die Transkription wurde unerwartet beendet."
   }
 }

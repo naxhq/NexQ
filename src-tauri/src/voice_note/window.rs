@@ -31,12 +31,11 @@ fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .build()
 }
 
-/// Shows the window at the top center of the screen, without taking the focus. Not from a
+/// Shows the window at the top center of the screen, without taking the focus. Its height after
+/// that is the page's: it grows for the workspace list and for a long message. Not from a
 /// synchronous command: making a window there deadlocks on Windows.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let window = window(app)?;
-    // A window still up from the last note may have grown for its workspace list.
-    window.set_size(tauri::LogicalSize::new(WIDTH, HEIGHT))?;
     if let Some(monitor) = window.primary_monitor()?.or(window.current_monitor()?) {
         let scale = monitor.scale_factor();
         let size = monitor.size().to_logical::<f64>(scale);

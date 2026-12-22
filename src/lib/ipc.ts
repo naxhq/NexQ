@@ -19,6 +19,7 @@ import type {
   StoreRecovery,
   DetectedMeeting,
   IslandPill,
+  VoiceNoteRetry,
   VoiceNoteStatus,
   VoiceNoteTarget,
   MeetingDetectionConfig,
@@ -1275,7 +1276,23 @@ export async function voiceNoteToggle(target: VoiceNoteTarget): Promise<void> {
 export async function voiceNoteSave(): Promise<void> {
   return invoke("voice_note_save");
 }
-/** Drop the note being recorded or transcribed: nothing is saved. */
+/** Transcribe and save a note that failed again; `null`: heard as when it was recorded. */
+export async function voiceNoteRetry(settings: VoiceNoteRetry | null): Promise<void> {
+  return invoke("voice_note_retry", { settings });
+}
+/** Close a notice. A note recorded, saved or kept after a failure is left alone. */
+export async function voiceNoteDismiss(): Promise<void> {
+  return invoke("voice_note_dismiss");
+}
+/** The pointer is on the card: its notice doesn't close meanwhile. */
+export async function voiceNoteHold(held: boolean): Promise<void> {
+  return invoke("voice_note_hold", { held });
+}
+/** Open Settings on the speech engines, in the launcher. */
+export async function voiceNoteOpenSettings(): Promise<void> {
+  return invoke("voice_note_open_settings");
+}
+/** Drop the note being recorded, transcribed or kept after a failure: nothing is saved. */
 export async function voiceNoteCancel(): Promise<void> {
   return invoke("voice_note_cancel");
 }

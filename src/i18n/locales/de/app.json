@@ -497,6 +497,11 @@
     "nothingSaved": "Es wurde nichts gespeichert.",
     "failed": "Notiz nicht gespeichert",
     "save": "Speichern",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "discard": "Verwerfen",
+    "close": "Schließen",
+    "openSettings": "Einstellungen öffnen",
+    "kept": "Die Aufnahme bleibt erhalten, bis Sie es erneut versuchen oder sie verwerfen."
   }
 }
