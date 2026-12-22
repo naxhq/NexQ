@@ -24,7 +24,8 @@ It transcribes both sides of a call live and answers from your own notes, with l
 **[Docs](docs/user-guide/getting-started.md)** ·
 **[Guides](https://getnexq.com/guides/)** ·
 **[Changelog](CHANGELOG.md)** ·
-**[Report a bug](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml)**
+**[Report a bug](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml)** ·
+**[Sponsor](https://github.com/sponsors/naxhq)**
 
 <br>
 
@@ -355,6 +356,10 @@ Bug reports, docs, [translations](docs/contributing-translations.md), new provid
 - **Something broken:** check [Troubleshooting](docs/user-guide/troubleshooting.md), then open an [issue](https://github.com/naxhq/NexQ/issues/new/choose) with your log from **Settings → About → Diagnostics → Copy recent log** ([how](docs/user-guide/troubleshooting.md#collecting-logs-for-a-bug-report))
 - **Security reports:** privately, via [SECURITY.md](SECURITY.md)
 - More in [SUPPORT.md](SUPPORT.md)
+
+## Support NexQ
+
+NexQ is free and open source. If it helps you, you can [sponsor its development](https://github.com/sponsors/naxhq), monthly or once. A star or a good bug report helps too.
 
 ## Contributors
 
