@@ -18,6 +18,7 @@ It transcribes both sides of a call live and answers from your own notes, with l
 [![Built with Tauri 2](https://getnexq.com/badges/tauri.svg)](https://tauri.app)
 [![Stars](https://getnexq.com/badges/stars.svg)](https://github.com/naxhq/NexQ/stargazers)
 [![Discussions](https://getnexq.com/badges/discussions.svg)](https://github.com/naxhq/NexQ/discussions)
+[![Sponsor NexQ](https://getnexq.com/badges/sponsor.svg)](https://github.com/sponsors/naxhq)
 
 **[Website](https://getnexq.com/)** ·
 **[Download](https://github.com/naxhq/NexQ/releases/latest)** ·
@@ -357,10 +358,6 @@ Bug reports, docs, [translations](docs/contributing-translations.md), new provid
 - **Security reports:** privately, via [SECURITY.md](SECURITY.md)
 - More in [SUPPORT.md](SUPPORT.md)
 
-## Support NexQ
-
-NexQ is free and open source. If it helps you, you can [sponsor its development](https://github.com/sponsors/naxhq), monthly or once. A star or a good bug report helps too.
-
 ## Contributors
 
 <a href="https://github.com/naxhq/NexQ/graphs/contributors">
@@ -377,6 +374,20 @@ If NexQ helps you, a star helps others find it.
     <img alt="NexQ star history" src="https://api.star-history.com/svg?repos=naxhq/NexQ&type=Date" width="600">
   </picture>
 </a>
+
+## Support NexQ
+
+<div align="center">
+
+NexQ is free and open source, with no paid version. If it helps you, you can help keep it going.
+
+**[♥ Sponsor NexQ](https://github.com/sponsors/naxhq)** ·
+**[★ Star the repo](https://github.com/naxhq/NexQ)** ·
+**[Report a bug](https://github.com/naxhq/NexQ/issues/new/choose)**
+
+<sub>Sponsor monthly or once, from $5. Monthly sponsors from $10 can have their name listed here.</sub>
+
+</div>
 
 ## License
 
