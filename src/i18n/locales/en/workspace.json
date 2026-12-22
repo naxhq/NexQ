@@ -112,7 +112,7 @@
     "buildIndex": "Reads your files and builds the local knowledge base the AI searches. Large folders take a while.",
     "updateIndex": "Reads new and changed files into the knowledge base. Folders also update on their own.",
     "testSearch": "Try a search against your knowledge base to see what the AI would find.",
-    "addToWorkspace": "Add to this workspace: files, folders, tools, or pasted and spoken notes the AI can use here.",
+    "addToWorkspace": "Add to this workspace: files, folders, tools or pasted notes the AI can use here.",
     "workspaceActions": "Settings, pin, make default, clone, move, archive or delete this workspace.",
     "addRecording": "Add recording: turns an audio or video file into a meeting you can read and ask about.",
     "filterMeetings": "Filter meetings: show all, starred, with a summary, online or in person. Delete all meetings is in this menu too.",

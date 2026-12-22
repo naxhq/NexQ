@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { ClipboardPaste, FolderPlus, Library, LibraryBig, Mic, Plug, Plus } from "lucide-react";
+import { ClipboardPaste, FolderPlus, Library, LibraryBig, Plug, Plus } from "lucide-react";
 import { ConfirmDialog, IconButton, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { FileUpload } from "../context/FileUpload";
 import {
@@ -17,7 +17,6 @@ import { useWorkspaceStore } from "../stores/workspaceStore";
 import type { SkippedFile, WorkspaceItem } from "../lib/types";
 import { skippedByFolder, useWorkspaceIndex } from "./indexStatus";
 import { addFolderToWorkspace } from "./addMaterial";
-import { recordVoiceNote } from "../lib/voiceNote";
 import { RecordNoteButton } from "./RecordNoteButton";
 import { ContextMeter } from "./ContextMeter";
 import { lazyNamed } from "../lib/lazyNamed";
@@ -188,14 +187,6 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
     { id: "folder", label: t("kind.folder"), icon: FolderPlus, help: t("help.addFolder"), separatorBefore: true, onSelect: () => void addFolder() },
     { id: "server", label: t("library.addTool"), icon: Plug, help: t("help.addTool"), onSelect: () => setDialog("server") },
     { id: "paste", label: t("library.addPaste"), icon: ClipboardPaste, help: t("help.addPaste"), onSelect: () => setDialog("paste") },
-    {
-      id: "record",
-      label: t("library.recordNote"),
-      icon: Mic,
-      help: meetingRuns ? t("help.recordNoteMeeting") : t("help.recordNote"),
-      disabled: meetingRuns,
-      onSelect: () => void recordVoiceNote(workspaceId),
-    },
   ];
 
   const addMenu = (

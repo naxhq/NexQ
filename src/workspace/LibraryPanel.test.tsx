@@ -163,45 +163,10 @@ describe("the Library panel", () => {
     expect(screen.getByRole("note")).toHaveTextContent(/aren't available right now/);
   });
 
-  it("records a voice note into this workspace from the Add menu, whatever is open", async () => {
-    const b = backend({ get_voice_note_status: { phase: "idle" }, voice_note_toggle: null });
-    // Another workspace is the open one: the menu's own workspace gets the note.
-    useWorkspaceStore.setState({ openId: "general" });
-    render(<LibraryPanel workspaceId="acme" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Add to this workspace" }));
-    const record = screen.getByRole("menuitem", { name: "Record a note" });
-    expect(record).not.toHaveAttribute("aria-disabled");
-    await userEvent.click(record);
-    await waitFor(() => expect(b.called("voice_note_toggle")[0]?.args).toMatchObject({ target: { workspace_id: "acme" } }));
-  });
-
-  it("leaves a note that is already being recorded alone", async () => {
-    const b = backend({ get_voice_note_status: { phase: "listening" }, voice_note_toggle: null });
-    render(<LibraryPanel workspaceId="acme" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Add to this workspace" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Record a note" }));
-    await waitFor(() => expect(b.called("get_voice_note_status").length).toBeGreaterThan(1));
-    expect(b.called("voice_note_toggle")).toHaveLength(0);
-  });
-
-  it("says why Record a note is off during a meeting", async () => {
-    const b = backend();
-    useMeetingStore.setState({ activeMeeting: { id: "m1" } as never });
-    try {
-      render(<LibraryPanel workspaceId="acme" />);
-      await userEvent.click(await screen.findByRole("button", { name: "Add to this workspace" }));
-      const record = screen.getByRole("menuitem", { name: "Record a note" });
-      expect(record).toHaveAttribute("aria-disabled", "true");
-      expect(record).toHaveAccessibleDescription("Voice notes are off during a meeting.");
-      await userEvent.click(record);
-      expect(b.called("voice_note_toggle")).toHaveLength(0);
-    } finally {
-      useMeetingStore.setState({ activeMeeting: null });
-    }
-  });
-
   it("records from the microphone beside Add, and saves the note being recorded", async () => {
     const b = backend({ get_voice_note_status: { phase: "idle" }, voice_note_toggle: null });
+    // Another workspace is the open one: the Library's own workspace gets the note.
+    useWorkspaceStore.setState({ openId: "general" });
     const { unmount } = render(<LibraryPanel workspaceId="acme" />);
     await userEvent.click(await screen.findByRole("button", { name: "Record a note" }));
     await waitFor(() => expect(b.called("voice_note_toggle")[0]?.args).toMatchObject({ target: { workspace_id: "acme" } }));
@@ -238,6 +203,8 @@ describe("the Library panel", () => {
       render(<LibraryPanel workspaceId="acme" />);
       const mic = await screen.findByRole("button", { name: "Record a note" });
       expect(mic).toHaveAttribute("aria-disabled", "true");
+      await userEvent.hover(mic);
+      expect(await screen.findByText("Voice notes are off during a meeting.")).toBeInTheDocument();
       await userEvent.click(mic);
       expect(b.called("voice_note_toggle")).toHaveLength(0);
     } finally {

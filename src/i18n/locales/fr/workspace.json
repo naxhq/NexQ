@@ -117,7 +117,7 @@
     "buildIndex": "Lit vos fichiers et construit la base de connaissances locale que l'IA consulte. Les gros dossiers prennent un moment.",
     "updateIndex": "Ajoute à la base de connaissances les fichiers nouveaux et modifiés. Les dossiers se mettent aussi à jour seuls.",
     "testSearch": "Essayez une recherche dans votre base de connaissances pour voir ce que l'IA trouverait.",
-    "addToWorkspace": "Ajouter à cet espace de travail : fichiers, dossiers, outils, ou notes collées et dictées que l'IA peut utiliser ici.",
+    "addToWorkspace": "Ajouter à cet espace de travail : fichiers, dossiers, outils ou notes collées que l'IA peut utiliser ici.",
     "workspaceActions": "Paramètres, épingler, définir par défaut, dupliquer, déplacer, archiver ou supprimer cet espace de travail.",
     "addRecording": "Ajouter un enregistrement : transforme un fichier audio ou vidéo en réunion que vous pouvez lire et interroger.",
     "filterMeetings": "Filtrer les réunions : toutes, favorites, avec résumé, en ligne ou en présentiel. Supprimer toutes les réunions se trouve aussi dans ce menu.",

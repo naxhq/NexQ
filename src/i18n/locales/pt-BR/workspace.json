@@ -117,7 +117,7 @@
     "buildIndex": "Lê seus arquivos e cria a base de conhecimento local em que a IA pesquisa. Pastas grandes demoram um pouco.",
     "updateIndex": "Lê os arquivos novos e alterados para a base de conhecimento. As pastas também se atualizam sozinhas.",
     "testSearch": "Experimente uma pesquisa na sua base de conhecimento para ver o que a IA encontraria.",
-    "addToWorkspace": "Adicionar a este espaço de trabalho: arquivos, pastas, ferramentas ou notas coladas e faladas que a IA pode usar aqui.",
+    "addToWorkspace": "Adicionar a este espaço de trabalho: arquivos, pastas, ferramentas ou notas coladas que a IA pode usar aqui.",
     "workspaceActions": "Configurações, fixar, tornar padrão, duplicar, mover, arquivar ou excluir este espaço de trabalho.",
     "addRecording": "Adicionar gravação: transforma um arquivo de áudio ou vídeo em uma reunião que você pode ler e consultar.",
     "filterMeetings": "Filtrar reuniões: mostrar todas, com estrela, com resumo, online ou presenciais. Excluir todas as reuniões também está neste menu.",

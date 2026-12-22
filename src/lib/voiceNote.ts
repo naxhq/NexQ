@@ -34,7 +34,7 @@ export function pressVoiceNote(): void {
 }
 
 /**
- * "Record a note" in a workspace's Add menu: the key's press for that workspace. A note already
+ * The microphone beside a workspace's Library: the key's press for that workspace. A note already
  * being recorded is left running (the press would end it); its card is on screen.
  */
 export function recordVoiceNote(workspaceId: string): Promise<void> {

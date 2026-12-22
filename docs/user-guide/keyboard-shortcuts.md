@@ -52,7 +52,7 @@ You can change this under **Voice notes** in Settings > STT Providers:
 - **Best model on this PC**. The audio of your notes never leaves the PC.
 - One of the listed engines. If you pick a service, the audio of each note is sent to it.
 
-You can also start a note from the dashboard: click the microphone beside the Library's **Add** (+) button, or open that menu and choose **Record a note**. The note goes to that workspace, and this works even with the key off. Click the microphone again to stop and save.
+You can also start a note from the dashboard: click the microphone beside the Library's **Add** (+) button. The note goes to that workspace, and this works even with the key off. Click the microphone again to stop and save.
 
 If a note can't be transcribed or saved, it is not lost. The same goes for a note longer than a few seconds in which no words were recognized. The card stays on screen with the reason: press **Retry** (or the key) to try again, for example after you download a model or choose another engine, or **Discard** to throw the recording away. For a problem with the engine, **Open settings** takes you to Settings > STT Providers. NexQ won't restart for an update while a note is waiting. The kept note lives in memory only, so quitting NexQ drops it.
 

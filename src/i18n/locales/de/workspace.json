@@ -112,7 +112,7 @@
     "buildIndex": "Liest Ihre Dateien und baut die lokale Wissensdatenbank auf, die die KI durchsucht. Große Ordner brauchen eine Weile.",
     "updateIndex": "Liest neue und geänderte Dateien in die Wissensdatenbank ein. Ordner werden auch von selbst aktualisiert.",
     "testSearch": "Probieren Sie eine Suche in Ihrer Wissensdatenbank aus, um zu sehen, was die KI finden würde.",
-    "addToWorkspace": "Zu diesem Arbeitsbereich hinzufügen: Dateien, Ordner, Werkzeuge oder eingefügte und gesprochene Notizen, die die KI hier nutzen kann.",
+    "addToWorkspace": "Zu diesem Arbeitsbereich hinzufügen: Dateien, Ordner, Werkzeuge oder eingefügte Notizen, die die KI hier nutzen kann.",
     "workspaceActions": "Einstellungen, Anheften, als Standard festlegen, Duplizieren, Verschieben, Archivieren oder Löschen dieses Arbeitsbereichs.",
     "addRecording": "Aufnahme hinzufügen: macht aus einer Audio- oder Videodatei ein Meeting, das Sie lesen und zu dem Sie Fragen stellen können.",
     "filterMeetings": "Meetings filtern: alle, mit Stern, mit Zusammenfassung, online oder vor Ort anzeigen. Alle Meetings löschen finden Sie ebenfalls in diesem Menü.",
