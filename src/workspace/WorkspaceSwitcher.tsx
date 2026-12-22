@@ -30,7 +30,7 @@ export function filterWorkspaces<T extends { name: string; description?: string 
  * filter, arrows to move, Enter to open. A dialog, so it is reachable and
  * readable the same way as everything else.
  */
-export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function WorkspaceSwitcher({ open, onClose, onChoose }: { open: boolean; onClose: () => void; onChoose?: () => void }) {
   const t = useT("workspace");
   const switcherKey = useShortcutLabel("workspaceSwitcher");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
@@ -54,6 +54,7 @@ export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: (
   useEffect(() => setActive((a) => Math.min(a, Math.max(shown.length - 1, 0))), [shown.length]);
 
   const choose = (id: string) => {
+    onChoose?.();
     openWorkspace(id);
     onClose();
   };

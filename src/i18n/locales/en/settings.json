@@ -158,6 +158,10 @@
       "devLog": {
         "description": "Show or hide the developer log panel.",
         "help": "Shows or hides the developer log panel in a meeting window."
+      },
+      "voiceNote": {
+        "description": "Speak a note and save it to the workspace you're in. Off until you turn it on.",
+        "help": "Press {{keys}} in any app and speak; press it again to save. The note is transcribed by the engine you use in meetings (or the one you chose for voice notes in STT Providers) and saved to the workspace open in the dashboard. Off during meetings."
       }
     },
     "chordModifier": "This key needs Ctrl, Alt or Cmd held with it, so it can't get in the way of typing. Try Ctrl+Shift and a letter."

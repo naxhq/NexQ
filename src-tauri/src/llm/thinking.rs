@@ -251,8 +251,9 @@ pub fn apply_gemini(gen_config: &mut Value, model: &str, setting: ThinkingSettin
 /// Only the models that take them (Opus 4.6 and later, Sonnet 4.6 / 5 / 5.5,
 /// Haiku 5.x, Fable, Mythos): older ones don't think unless given a token
 /// budget, so nothing is sent. Off: Sonnet 5.5 can't send `disabled` (400), so
-/// `between_tools`; Opus 5.5 and Fable / Mythos think always, so the lowest
-/// effort; the rest take `disabled`. Returns whether anything was added.
+/// `between_tools`; Opus 5.5 / 5.6, Sonnet 5.6 and Fable / Mythos think always (`disabled`
+/// is a 400), so the lowest effort and no thinking field; the rest take
+/// `disabled`. Returns whether anything was added.
 pub fn apply_anthropic(body: &mut Value, model: &str, setting: ThinkingSetting) -> bool {
     const ADAPTIVE: [&str; 9] = [
         "sonnet-5", "opus-5", "haiku-5", "fable", "mythos", "opus-4-8", "opus-4-7", "opus-4-6", "sonnet-4-6",
@@ -265,7 +266,7 @@ pub fn apply_anthropic(body: &mut Value, model: &str, setting: ThinkingSetting) 
         ThinkingSetting::Off if m.contains("sonnet-5-5") => {
             body["thinking"] = json!({ "type": "between_tools" });
         }
-        ThinkingSetting::Off if m.contains("opus-5-5") || m.contains("fable") || m.contains("mythos") => {
+        ThinkingSetting::Off if m.contains("opus-5-5") || m.contains("opus-5-6") || m.contains("sonnet-5-6") || m.contains("fable") || m.contains("mythos") => {
             body["output_config"] = json!({ "effort": "low" });
         }
         ThinkingSetting::Off => {
@@ -553,6 +554,19 @@ mod tests {
         assert_eq!(run("claude-sonnet-5-5", Off).1["thinking"], json!({ "type": "between_tools" }));
         assert_eq!(run("claude-opus-5-5", Off).1["output_config"], json!({ "effort": "low" }));
         assert!(run("claude-opus-5-5", Off).1.get("thinking").is_none());
+        let (sent, b) = run("claude-opus-5-6", Off);
+        assert!(sent);
+        assert_eq!(b["output_config"], json!({ "effort": "low" }));
+        assert!(b.get("thinking").is_none());
+        assert_eq!(run("claude-opus-5", Off).1["thinking"], json!({ "type": "disabled" }));
+        let (sent, b) = run("claude-sonnet-5-6", Off);
+        assert!(sent);
+        assert_eq!(b["output_config"], json!({ "effort": "low" }));
+        assert!(b.get("thinking").is_none());
+        let (sent, b) = run("claude-opus-5-6", High);
+        assert!(sent);
+        assert_eq!(b["thinking"], json!({ "type": "adaptive" }));
+        assert_eq!(b["output_config"], json!({ "effort": "high" }));
         assert_eq!(run("claude-fable-5-2", Off).1["output_config"], json!({ "effort": "low" }));
         assert_eq!(run("claude-opus-4-8", Off).1["thinking"], json!({ "type": "disabled" }));
         assert_eq!(run("claude-haiku-5-5", Off).1["thinking"], json!({ "type": "disabled" }));

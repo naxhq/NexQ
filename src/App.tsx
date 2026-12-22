@@ -48,6 +48,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { AppView, Meeting, AudioMode, AIScenario, WindowMeetingEndedEvent } from "./lib/types";
 import { useDemoShortcut } from "./demo/useDemoShortcut";
 import { useDemoStore } from "./demo/demoStore";
+import { openSettingsTab } from "./settings/settingsNav";
 import { SCREENSHOT_EVENT, leaveSettingsForAsk } from "./lib/screenCapture";
 import { SHOW_MEETING_OVERLAY_EVENT, consumeQuietStart, noteMeetingWindow, showLauncherWindow, showMeetingOverlay, showOverlayWindow, waitForOverlayMeeting } from "./lib/windows";
 import type { ShowMeetingOverlayPayload } from "./lib/windows";
@@ -443,14 +444,13 @@ function App() {
       import("./lib/windowReset").then((m) => m.resetWindowPositions("cursor")).catch(() => {});
     }).then((unlisten) => unlisteners.push(unlisten));
 
-    listen("tray_open_settings", () => {
+    // Also the voice note card's "Open settings", which names the page to open.
+    listen<unknown>("tray_open_settings", (event) => {
       // Use getState() to avoid stale closure captures
-      const view = useMeetingStore.getState().currentView;
-      if (view === "overlay") {
-        useMeetingStore.getState().setSettingsOpen(true);
-      } else {
-        useMeetingStore.getState().setCurrentView("settings");
-      }
+      const tab = typeof event?.payload === "string" ? event.payload : undefined;
+      useMeetingStore.getState().openSettings(tab);
+      // Settings may already be open on another page: it listens for this.
+      if (tab) openSettingsTab(tab);
     }).then((unlisten) => unlisteners.push(unlisten));
 
     return () => unlisteners.stop();

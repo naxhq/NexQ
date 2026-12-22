@@ -27,6 +27,7 @@ Open a workspace. The **Library** is the first part of the panel on the right. I
 1. Click **Add** at the top of the Library, or **Choose files** under the list. You can also drop files on the window.
 2. NexQ reads PDF, text, Markdown, Word and Excel (`.xlsx`) files.
 3. To save something you typed, choose **Paste text**. It is saved as a Markdown document, shown as a **Note**.
+4. To speak a note, click the microphone beside **Add**, or turn on the **Voice note** key in Settings > Hotkeys to do it from any app. With a speech engine on this PC, the text is worked out while you speak. See [Voice notes](keyboard-shortcuts.md#voice-notes).
 
 A file you add here belongs to this workspace. The file on your disk is never changed.
 

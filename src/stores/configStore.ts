@@ -10,6 +10,8 @@ import {
   normalizeAppShortcuts,
   normalizeGlobalKey,
   normalizeGlobalOff,
+  normalizeGlobalOn,
+  OPT_IN_GLOBAL_ACTIONS,
   reconcileBindings,
   withBinding,
   type AppShortcuts,
@@ -347,6 +349,12 @@ export async function persistValue(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** The saved engine for voice notes; anything else is the default (null). */
+function readVoiceNoteEngine(value: unknown): ImportProviderChoice | null {
+  const saved = value as Partial<ImportProviderChoice> | null | undefined;
+  return typeof saved?.id === "string" && saved.id ? { id: saved.id, model: saved.model ?? null } : null;
+}
+
 function cleanStringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : [];
 }
@@ -530,6 +538,8 @@ interface ConfigState {
   rememberedMeetingSetup: { audioMode: AudioMode; scenario: AIScenario } | null;
   /** The transcription provider last used to add a meeting from a recording (null: the default is offered). */
   importProvider: ImportProviderChoice | null;
+  /** The engine chosen for voice notes ("best_local" or a file engine); null: the same as meetings. */
+  voiceNoteEngine: ImportProviderChoice | null;
   /**
    * Telling speakers apart (Them / the Room; You is always You). `deepgramConfig.diarize` is derived from it,
    * so change it only through `setSpeakers`. Replaces the older `diarizationEnabled`, which is no longer read.
@@ -614,6 +624,8 @@ interface ConfigState {
   keepOnTop?: boolean;
   /** System-wide shortcuts the person turned off (their key goes back to other apps), by action id. */
   globalShortcutsOff: GlobalActionId[];
+  /** The system-wide shortcuts that are off until turned on (`OPT_IN_GLOBAL_ACTIONS`) and the person turned on. */
+  globalShortcutsOn: GlobalActionId[];
   /**
    * Start/end meeting, switch overlay/dashboard, open settings and the overlay's single keys. Saved with
    * every entry; a config from before they could be changed has none and gets the original keys.
@@ -721,6 +733,7 @@ interface ConfigState {
   setVerifiedCloudProviders: (providers: string[]) => void;
   setRememberedMeetingSetup: (setup: { audioMode: AudioMode; scenario: AIScenario } | null) => void;
   setImportProvider: (choice: ImportProviderChoice | null) => void;
+  setVoiceNoteEngine: (choice: ImportProviderChoice | null) => void;
   /** Changes the speakers setting and derives `deepgramConfig.diarize` from it (saved and sent to the backend). */
   setSpeakers: (patch: Partial<SpeakersSetting>) => void;
   /** The notice about the moved keyterms was shown (what did not fit, how many moved): forget both. */
@@ -845,6 +858,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   hotkeys: DEFAULT_HOTKEYS,
   rememberedMeetingSetup: null,
   importProvider: null,
+  voiceNoteEngine: null,
   speakers: DEFAULT_SPEAKERS,
   vocabularyMerged: false,
   vocabularyOverflow: [],
@@ -886,6 +900,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   stealthMode: false,
   stealthShortcut: DEFAULT_STEALTH_SHORTCUT,
   globalShortcutsOff: [],
+  globalShortcutsOn: [],
   appShortcuts: { ...DEFAULT_APP_SHORTCUTS },
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
@@ -1298,6 +1313,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ importProvider: choice });
     persistValue("importProvider", choice);
   },
+  setVoiceNoteEngine: (choice) => {
+    set({ voiceNoteEngine: choice });
+    persistValue("voiceNoteEngine", choice);
+  },
   setSpeakers: (patch) => {
     const speakers: SpeakersSetting = { ...get().speakers, ...patch };
     const deepgramConfig = withDerivedDiarize(get().deepgramConfig, speakers);
@@ -1494,6 +1513,13 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     pushKeepOnTop(enabled);
   },
   setGlobalShortcutOn: (id, on) => {
+    if (OPT_IN_GLOBAL_ACTIONS.includes(id)) {
+      const turnedOn = get().globalShortcutsOn.filter((k) => k !== id);
+      if (on) turnedOn.push(id);
+      set({ globalShortcutsOn: turnedOn });
+      persistValue("globalShortcutsOn", turnedOn);
+      return;
+    }
     const off = get().globalShortcutsOff.filter((k) => k !== id);
     if (!on) off.push(id);
     set({ globalShortcutsOff: off });
@@ -1604,6 +1630,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const activeModelPerEngine = await store.get<Record<string, string>>("activeModelPerEngine");
       const rememberedMeetingSetup = await store.get<{ audioMode: AudioMode; scenario: AIScenario } | null>("rememberedMeetingSetup");
       const importProvider = await store.get<ImportProviderChoice | null>("importProvider");
+      const voiceNoteEngine = await store.get<ImportProviderChoice | null>("voiceNoteEngine");
       // 3.4.0 keys: a config saved before them has none of these (see the migrations below).
       const savedSpeakers = readSpeakers(await store.get<unknown>("speakers"));
       const vocabularyMergedSaved = (await store.get<boolean>("vocabularyMerged")) === true;
@@ -1644,6 +1671,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const trayStealthEnabled = await store.get<boolean>("trayStealthEnabled");
       const stealthShortcut = await store.get<string>("stealthShortcut");
       const savedGlobalShortcutsOff = await store.get<unknown>("globalShortcutsOff");
+      const globalShortcutsOn = normalizeGlobalOn(await store.get<unknown>("globalShortcutsOn"));
       const savedAppShortcuts = await store.get<unknown>("appShortcuts");
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
@@ -1861,6 +1889,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         assistShortcut: loadedBindings.assist,
         captureShortcut: loadedBindings.capture,
         globalShortcutsOff,
+        globalShortcutsOn,
         ...(activeWhisperModel !== undefined && { activeWhisperModel }),
         ...(activeModelPerEngine != null && { activeModelPerEngine }),
         ...(whisperDualPass != null && { whisperDualPass }),
@@ -1879,6 +1908,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(rememberedMeetingSetup !== undefined && { rememberedMeetingSetup: rememberedMeetingSetup ?? null }),
         // A config saved before this setting has no key: nothing is remembered, the default is offered.
         ...(importProvider != null && typeof importProvider.id === "string" && { importProvider: { id: importProvider.id, model: importProvider.model ?? null } }),
+        ...(voiceNoteEngine !== undefined && { voiceNoteEngine: readVoiceNoteEngine(voiceNoteEngine) }),
         ...(echoCancellation != null && { echoCancellation }),
         ...(noisePreset !== undefined && { noisePreset: noisePreset ?? null }),
         ...(confidenceThreshold != null && { confidenceThreshold }),
@@ -2072,6 +2102,11 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<unknown>("globalShortcutsOff", (val) => {
         if (Array.isArray(val)) set({ globalShortcutsOff: normalizeGlobalOff(val) });
       });
+      store.onKeyChange<unknown>("globalShortcutsOn", (val) => {
+        if (Array.isArray(val)) set({ globalShortcutsOn: normalizeGlobalOn(val) });
+      });
+      // The engine for voice notes, chosen in another window: the key must use it. Null is a choice.
+      store.onKeyChange<unknown>("voiceNoteEngine", (val) => set({ voiceNoteEngine: readVoiceNoteEngine(val) }));
       store.onKeyChange<unknown>("appShortcuts", (val) => {
         if (val != null) set({ appShortcuts: normalizeAppShortcuts(val) });
       });

@@ -158,6 +158,10 @@
       "devLog": {
         "description": "Afficher ou masquer le panneau du journal de développement.",
         "help": "Affiche ou masque le panneau du journal de développement dans une fenêtre de réunion."
+      },
+      "voiceNote": {
+        "description": "Dictez une note et enregistrez-la dans l'espace de travail où vous êtes. Désactivé tant que vous ne l'activez pas.",
+        "help": "Appuyez sur {{keys}} dans n'importe quelle application et parlez ; appuyez à nouveau pour enregistrer. La note est transcrite par le moteur que vous utilisez en réunion (ou par celui choisi pour les notes vocales dans Fournisseurs STT) et enregistrée dans l'espace de travail ouvert dans le tableau de bord. Désactivé pendant les réunions."
       }
     },
     "chordModifier": "Cette touche doit être pressée avec Ctrl, Alt ou Cmd, pour ne pas gêner la saisie. Essayez Ctrl+Shift et une lettre."

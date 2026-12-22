@@ -7,6 +7,8 @@ import {
   DEFAULT_CAPTURE_SHORTCUT,
   DEFAULT_STEALTH_SHORTCUT,
   GLOBAL_ACTION_IDS,
+  globalShortcutOn,
+  normalizeGlobalOn,
   SHORTCUT_DEFS,
   SHORTCUT_GROUPS,
   bindingFor,
@@ -63,6 +65,7 @@ describe("the shortcut table", () => {
       bookmarks: "K",
       mute: "M",
       notes: "N",
+      voiceNote: "CmdOrCtrl+Shift+U",
       workspaceSwitcher: "Ctrl+Shift+O",
       workspaceCreate: "Ctrl+Shift+N",
       workspaceLibrary: "Ctrl+Shift+Y",
@@ -74,6 +77,29 @@ describe("the shortcut table", () => {
       expect(shortcutConflict(bindingFor(d.id, b), d.id, b, false, true), d.id).toBeNull();
     }
     expect(reconcileBindings(b, false, true)).toEqual(b);
+  });
+});
+
+describe("system-wide keys that are off until turned on", () => {
+  it("Voice note is on only when listed as turned on; the others only when not turned off", () => {
+    expect(globalShortcutOn("voiceNote", [], [])).toBe(false);
+    expect(globalShortcutOn("voiceNote", [], ["voiceNote"])).toBe(true);
+    expect(globalShortcutOn("startEnd", [], [])).toBe(true);
+    expect(globalShortcutOn("startEnd", ["startEnd"], [])).toBe(false);
+  });
+
+  it("Voice note never takes a key the person already gave another action", () => {
+    const b = defaultBindings();
+    const mine = { ...b, hotkeys: { ...b.hotkeys, mode_ask: "Ctrl+Shift+U" } };
+    const settled = reconcileBindings(mine, false, true);
+    expect(settled.hotkeys.mode_ask).toBe("Ctrl+Shift+U");
+    expect(settled.app.voiceNote).toBe("");
+  });
+
+  it("the turned-on list keeps only those keys, once each", () => {
+    expect(normalizeGlobalOn(["voiceNote", "startEnd", "voiceNote", 3])).toEqual(["voiceNote"]);
+    expect(normalizeGlobalOn("voiceNote")).toEqual([]);
+    expect(normalizeGlobalOn(undefined)).toEqual([]);
   });
 });
 

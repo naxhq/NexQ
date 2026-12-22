@@ -233,3 +233,27 @@ describe("configStore: stealth mode and the custom endpoint across windows", () 
     });
   });
 });
+
+describe("configStore: the voice note engine across windows", () => {
+  beforeEach(() => {
+    saved.clear();
+    keyListeners.length = 0;
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a choice made in the overlay's Settings reaches the launcher, which holds the key", async () => {
+    saved.set("voiceNoteEngine", { id: "deepgram", model: "nova-3" });
+    const launcher = await openWindow();
+    const overlay = await openWindow();
+    expect(launcher.getState().voiceNoteEngine).toEqual({ id: "deepgram", model: "nova-3" });
+
+    overlay.getState().setVoiceNoteEngine({ id: "best_local", model: null });
+    await vi.waitFor(() => expect(launcher.getState().voiceNoteEngine).toEqual({ id: "best_local", model: null }));
+    // Back to the default: null is a choice too.
+    overlay.getState().setVoiceNoteEngine(null);
+    await vi.waitFor(() => expect(launcher.getState().voiceNoteEngine).toBeNull());
+  });
+});

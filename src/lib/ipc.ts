@@ -19,6 +19,11 @@ import type {
   StoreRecovery,
   DetectedMeeting,
   IslandPill,
+  VoiceNoteEngine,
+  ImportProviderChoice,
+  VoiceNoteRetry,
+  VoiceNoteStatus,
+  VoiceNoteTarget,
   MeetingDetectionConfig,
   MeetingDetectionSupport,
   ProxyConfig,
@@ -1272,6 +1277,52 @@ export async function dismissMeetingPrompt(): Promise<void> {
 /** The pill the meeting-prompt window should show ("Meeting started", "Call ended"), if it is one. */
 export async function getMeetingIsland(): Promise<IslandPill | null> {
   return invoke<IslandPill | null>("get_meeting_island");
+}
+
+// == IPC: Voice note ==
+
+/** The voice note key: start a note in `target`'s workspace, or save the one being recorded. */
+export async function voiceNoteToggle(target: VoiceNoteTarget): Promise<void> {
+  return invoke("voice_note_toggle", { target });
+}
+/** Stop listening and save the note. */
+export async function voiceNoteSave(): Promise<void> {
+  return invoke("voice_note_save");
+}
+/** Transcribe and save a note that failed again; `null`: heard as when it was recorded. */
+export async function voiceNoteRetry(settings: VoiceNoteRetry | null): Promise<void> {
+  return invoke("voice_note_retry", { settings });
+}
+/** Put a kept note's card away; the audio stays. */
+export async function voiceNoteHide(): Promise<void> {
+  return invoke("voice_note_hide");
+}
+/** Close a notice. A note recorded, saved or kept after a failure is left alone. */
+export async function voiceNoteDismiss(): Promise<void> {
+  return invoke("voice_note_dismiss");
+}
+/** The pointer is on the card: its notice doesn't close meanwhile. */
+export async function voiceNoteHold(held: boolean): Promise<void> {
+  return invoke("voice_note_hold", { held });
+}
+/** Open Settings on the speech engines, in the launcher. */
+export async function voiceNoteOpenSettings(): Promise<void> {
+  return invoke("voice_note_open_settings");
+}
+/** Drop the note being recorded, transcribed or kept after a failure: nothing is saved. */
+export async function voiceNoteCancel(): Promise<void> {
+  return invoke("voice_note_cancel");
+}
+/** The card's workspace picker: the note being recorded goes to this workspace instead. */
+export async function voiceNoteSetWorkspace(workspaceId: string): Promise<void> {
+  return invoke("voice_note_set_workspace", { workspaceId });
+}
+/** The engine "Same as your meetings" uses right now; rejects when nothing can transcribe. */
+export async function voiceNoteDefaultEngine(meetingEngine: ImportProviderChoice | null, language: string): Promise<VoiceNoteEngine> {
+  return invoke<VoiceNoteEngine>("voice_note_default_engine", { meetingEngine, language });
+}
+export async function getVoiceNoteStatus(): Promise<VoiceNoteStatus> {
+  return invoke<VoiceNoteStatus>("get_voice_note_status");
 }
 
 /** Start was pressed on the offer: the window stays as a pill while the meeting starts. */

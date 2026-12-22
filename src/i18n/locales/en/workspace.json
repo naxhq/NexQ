@@ -119,7 +119,15 @@
     "chip": "Shows which workspace this meeting is filed in. Open it to move the meeting or let answers also use other workspaces.",
     "moveMeeting": "Move to workspace: files this meeting in another workspace, so its answers use that workspace's files and instructions.",
     "startMeeting": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last. Shortcut: {{shortcut}}.",
-    "startMeetingNoKey": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last."
+    "startMeetingNoKey": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last.",
+    "addFromLibrary": "Use files, notes, folders or tools that are already in your library.",
+    "addFolder": "The AI can use the files in this folder. NexQ keeps up with changes.",
+    "addTool": "Connect an MCP server the AI can look things up with.",
+    "addPaste": "Type or paste text and keep it here as a note.",
+    "recordNote": "Speak a note. It is transcribed and saved to this workspace.",
+    "recordNoteMeeting": "Voice notes are off during a meeting.",
+    "recordNoteKeyOff": "To record from any app, turn on {{shortcut}} in Settings > Hotkeys.",
+    "stopNote": "The note being recorded is transcribed and saved."
   },
   "dbProblem": {
     "kind": {
@@ -325,7 +333,9 @@
     "empty": "Nothing here yet.",
     "yourFolders": "your folders",
     "removeConfirmTitle": "Remove {{title}} from the library?",
-    "removeConfirmBody": "It leaves every workspace that uses it, and its index is removed. The file on your disk is not touched."
+    "removeConfirmBody": "It leaves every workspace that uses it, and its index is removed. The file on your disk is not touched.",
+    "recordNote": "Record a note",
+    "stopNote": "Stop and save the note"
   },
   "footer": {
     "rebuild": "Settings changed, rebuild the knowledge base",
@@ -465,6 +475,7 @@
   "skip": {
     "rail": "Skip to workspaces and meetings",
     "main": "Skip to chat",
+    "meeting": "Skip to meeting",
     "library": "Skip to Library",
     "label": "Skip links"
   },

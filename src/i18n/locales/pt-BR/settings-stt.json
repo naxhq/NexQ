@@ -447,5 +447,17 @@
         "description": "Marcas de tempo de palavras + dados de segmentos"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Notas de voz",
+    "description": "O mecanismo que transcreve as notas que você dita com a tecla de nota de voz (Configurações > Atalhos).",
+    "engine": "Mecanismo para notas de voz",
+    "bestLocal": "Melhor modelo deste PC",
+    "bestLocalDetail": "Escolhido entre os modelos que você baixou.",
+    "staysHere": "O áudio das suas notas fica neste PC.",
+    "sentTo": "O áudio das suas notas é enviado para {{names}}.",
+    "help": "Por padrão, suas notas são transcritas pelo mecanismo que transcreve você nas reuniões, então o áudio delas vai para o mesmo lugar que o das reuniões. Se esse mecanismo não aceitar uma gravação, um modelo deste PC é usado. Melhor modelo deste PC mantém todas as notas nele e funciona offline.",
+    "sameAsMeetings": "Igual às suas reuniões",
+    "usesNow": "Usa {{name}} agora."
   }
 }

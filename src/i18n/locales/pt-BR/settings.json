@@ -158,6 +158,10 @@
       "devLog": {
         "description": "Mostrar ou ocultar o painel do log de desenvolvimento.",
         "help": "Mostra ou oculta o painel do log de desenvolvimento em uma janela de reunião."
+      },
+      "voiceNote": {
+        "description": "Dite uma nota e salve-a no espaço de trabalho em que você está. Desativado até você ativar.",
+        "help": "Pressione {{keys}} em qualquer app e fale; pressione de novo para salvar. A nota é transcrita pelo mecanismo que você usa nas reuniões (ou pelo escolhido para notas de voz em Provedores de STT) e salva no espaço de trabalho aberto no painel. Desativado durante reuniões."
       }
     },
     "chordModifier": "Esta tecla precisa de Ctrl, Alt ou Cmd pressionada junto, para não atrapalhar a digitação. Tente Ctrl+Shift e uma letra."

@@ -31,6 +31,7 @@
     "providerError": "The AI provider reported an error: {{reason}}",
     "providerSetupFailed": "Couldn't set up the AI provider: {{reason}}",
     "requestFailed": "The request to the AI provider failed: {{reason}}",
+    "safetyStopped": "An automated safety check stopped the response.",
     "scopeChanged": "The workspace changed while this was starting. Try again.",
     "setProviderFailed": "Couldn't switch the AI provider: {{reason}}",
     "toolsStopped": "The model stopped accepting tools in the middle of the answer.",
@@ -826,7 +827,8 @@
     "nothingDownloaded": "There is no downloaded update to install.",
     "packageInstall": "This copy of NexQ was installed from a package. Install the new .deb or .rpm to update.",
     "savingRecording": "NexQ is still saving the last recording. Try again in a moment.",
-    "setupFailed": "Couldn't start the update check: {{reason}}"
+    "setupFailed": "Couldn't start the update check: {{reason}}",
+    "voiceNoteFirst": "A voice note isn't saved yet. Save or discard it, then update."
   },
   "vocabulary": {
     "tooMany": "A vocabulary list holds up to {{max}} terms."
@@ -877,5 +879,19 @@
     "thisMeetingRunning": "This meeting is running. End it first.",
     "unavailable": "Workspaces are unavailable in this run.",
     "unavailableBecause": "Workspaces are unavailable: {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "No microphone found.",
+    "micNotFound": "The chosen microphone wasn't found.",
+    "micFailed": "The microphone didn't start: {{reason}}",
+    "noLocalModel": "Neither your meeting engine nor a model on this PC can transcribe this note. Download a model or choose an engine in Settings > STT Providers.",
+    "engineGone": "The engine chosen for voice notes can't be used now. Choose another in Settings > STT Providers.",
+    "duringMeeting": "Voice notes are off during a meeting.",
+    "noWorkspace": "No workspace to save the note to.",
+    "cancelled": "Cancelled.",
+    "noWords": "No words were recognized.",
+    "noCard": "The note card couldn't be opened, so nothing was recorded. Try again.",
+    "stopped": "Transcription stopped unexpectedly.",
+    "noModelOnPc": "No speech model on this PC can transcribe this language. Download one, or choose an engine for voice notes in Settings > STT Providers."
   }
 }

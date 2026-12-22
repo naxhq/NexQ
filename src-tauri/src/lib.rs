@@ -53,6 +53,7 @@ pub mod stt;
 pub mod translation;
 pub mod user_error;
 pub mod vocabulary;
+pub mod voice_note;
 pub mod tray;
 pub mod workspace;
 pub mod workspace_chat;
@@ -1012,6 +1013,18 @@ pub fn run() {
             global_shortcut_commands::get_portal_shortcuts,
             global_shortcut_commands::bind_portal_shortcuts,
             global_shortcut_commands::hold_global_shortcut,
+            // == COMMANDS: voice note ==
+            commands::voice_note_commands::voice_note_toggle,
+            commands::voice_note_commands::voice_note_save,
+            commands::voice_note_commands::voice_note_retry,
+            commands::voice_note_commands::voice_note_dismiss,
+            commands::voice_note_commands::voice_note_hide,
+            commands::voice_note_commands::voice_note_hold,
+            commands::voice_note_commands::voice_note_open_settings,
+            commands::voice_note_commands::voice_note_default_engine,
+            commands::voice_note_commands::voice_note_cancel,
+            commands::voice_note_commands::voice_note_set_workspace,
+            commands::voice_note_commands::get_voice_note_status,
             // == COMMANDS: keep on top ==
             keep_on_top_commands::set_keep_on_top,
             keep_on_top_commands::set_meeting_window_shown,

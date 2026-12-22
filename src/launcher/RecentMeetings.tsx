@@ -12,6 +12,8 @@ interface RecentMeetingsProps {
   favorites?: Set<string>;
   onToggleFavorite?: (meetingId: string) => void;
   activeMeetingId?: string | null;
+  /** The meeting open in the reader: its row is marked. */
+  selectedMeetingId?: string | null;
   /** Shown when the list is empty. */
   empty?: React.ReactNode;
   /** Search everywhere: name the workspace each meeting is filed in. */
@@ -35,6 +37,7 @@ export function RecentMeetings({
   favorites,
   onToggleFavorite,
   activeMeetingId,
+  selectedMeetingId,
   empty,
   workspaces,
   onSetPrivate,
@@ -79,6 +82,7 @@ export function RecentMeetings({
                 isFavorite={favorites?.has(meeting.id) ?? false}
                 onToggleFavorite={onToggleFavorite}
                 isLive={meeting.id === activeMeetingId}
+                selected={!!selectedMeetingId && meeting.id === selectedMeetingId}
                 canMove={!!workspaces && workspaces.length > 1}
                 onSetPrivate={onSetPrivate}
                 onSummarize={onSummarize}

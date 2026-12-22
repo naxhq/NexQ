@@ -119,7 +119,15 @@
     "chip": "Zeigt, in welchem Arbeitsbereich dieses Meeting abgelegt ist. Öffnen Sie es, um das Meeting zu verschieben oder Antworten auch andere Arbeitsbereiche nutzen zu lassen.",
     "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen des anderen Arbeitsbereichs nutzen.",
     "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkombination: {{shortcut}}.",
-    "startMeetingNoKey": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben."
+    "startMeetingNoKey": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben.",
+    "addFromLibrary": "Dateien, Notizen, Ordner oder Werkzeuge verwenden, die schon in Ihrer Bibliothek sind.",
+    "addFolder": "Die KI kann die Dateien in diesem Ordner verwenden. NexQ übernimmt Änderungen.",
+    "addTool": "Einen MCP-Server verbinden, über den die KI Dinge nachschlagen kann.",
+    "addPaste": "Text eingeben oder einfügen und hier als Notiz behalten.",
+    "recordNote": "Eine Notiz einsprechen. Sie wird transkribiert und in diesem Arbeitsbereich gespeichert.",
+    "recordNoteMeeting": "Sprachnotizen sind während eines Meetings aus.",
+    "recordNoteKeyOff": "Um aus jeder App aufzunehmen, schalten Sie {{shortcut}} unter Einstellungen > Hotkeys ein.",
+    "stopNote": "Die laufende Notiz wird transkribiert und gespeichert."
   },
   "dbProblem": {
     "kind": {
@@ -325,7 +333,9 @@
     "empty": "Hier ist noch nichts.",
     "yourFolders": "Ihre Ordner",
     "removeConfirmTitle": "{{title}} aus der Bibliothek entfernen?",
-    "removeConfirmBody": "Es wird aus jedem Arbeitsbereich entfernt, der es nutzt, und sein Index wird gelöscht. Die Datei auf Ihrem Datenträger bleibt unberührt."
+    "removeConfirmBody": "Es wird aus jedem Arbeitsbereich entfernt, der es nutzt, und sein Index wird gelöscht. Die Datei auf Ihrem Datenträger bleibt unberührt.",
+    "recordNote": "Notiz aufnehmen",
+    "stopNote": "Notiz beenden und speichern"
   },
   "footer": {
     "rebuild": "Einstellungen geändert, Wissensdatenbank neu aufbauen",
@@ -465,6 +475,7 @@
   "skip": {
     "rail": "Zu Arbeitsbereichen und Meetings springen",
     "main": "Zum Chat springen",
+    "meeting": "Zum Meeting springen",
     "library": "Zur Bibliothek springen",
     "label": "Sprunglinks"
   },

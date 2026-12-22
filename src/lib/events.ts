@@ -14,6 +14,7 @@ import type {
   RetentionTotals,
   SpeakerPersonMatchedEvent,
   LineSpeakerChangedEvent,
+  VoiceNoteStatus,
 } from "./types";
 import type {
   PortalShortcuts,
@@ -172,7 +173,11 @@ export function onMeetingEnded(
   return listen<string>("meeting_ended", (e) => handler(e.payload));
 }
 
-/** A meeting's title was replaced by the AI (never one the user typed). */
+/** The list and the open meeting share title changes, including manual renames. */
+export function emitMeetingTitleChanged(event: MeetingTitleChangedEvent): Promise<void> {
+  return emit("meeting_title_changed", event);
+}
+
 export function onMeetingTitleChanged(
   handler: (event: MeetingTitleChangedEvent) => void
 ): Promise<UnlistenFn> {
@@ -540,6 +545,16 @@ export function onMeetingIsland(handler: (pill: IslandPill) => void): Promise<Un
   return listen<IslandPill | null>("meeting_island", (e) => {
     if (e.payload) handler(e.payload);
   });
+}
+
+/** What the voice note window shows (`voice_note::Status`). */
+export function onVoiceNoteStatus(handler: (status: VoiceNoteStatus) => void): Promise<UnlistenFn> {
+  return listen<VoiceNoteStatus>("voice_note_status", (e) => handler(e.payload));
+}
+
+/** The loudness of the voice note being recorded, 0..1, about 30 times a second. */
+export function onVoiceNoteLevel(handler: (level: number) => void): Promise<UnlistenFn> {
+  return listen<number>("voice_note_level", (e) => handler(e.payload));
 }
 
 /** The pill is over (the call came back, Keep going, End now): the window closes. */

@@ -84,6 +84,7 @@ pub struct PortalShortcutPressed {
 /// The ids NexQ binds, and which window handles each.
 pub const TOGGLE_MEETING: &str = "toggle-meeting";
 pub const SWITCH_VIEW: &str = "switch-view";
+pub const VOICE_NOTE: &str = "voice-note";
 
 static STATUS: Mutex<PortalShortcuts> = Mutex::new(PortalShortcuts { state: PortalState::Off, shortcuts: Vec::new() });
 
@@ -378,12 +379,12 @@ fn bound_shortcuts(shortcuts: &[Shortcut]) -> Vec<BoundShortcut> {
     shortcuts.iter().map(|s| BoundShortcut { id: s.id().to_string(), trigger: s.trigger_description().to_string() }).collect()
 }
 
-/// Which window handles a press: Start/End meeting is the launcher's (it owns
-/// the meeting flow). Switch view goes to the NexQ window that has focus, so a
+/// Which window handles a press: Start/End meeting and Voice note are the
+/// launcher's (it owns the meeting flow and knows the open workspace). Switch view goes to the NexQ window that has focus, so a
 /// focused editor can keep Ctrl+B as bold, else to the launcher.
 pub fn target_window(id: &str, focused: Option<&str>) -> &'static str {
     match (id, focused) {
-        (TOGGLE_MEETING, _) => "launcher",
+        (TOGGLE_MEETING | VOICE_NOTE, _) => "launcher",
         (SWITCH_VIEW, Some("overlay")) => "overlay",
         _ => "launcher",
     }
@@ -427,6 +428,7 @@ mod tests {
         // Start/End meeting is always the launcher's.
         assert_eq!(target_window(TOGGLE_MEETING, Some("overlay")), "launcher");
         assert_eq!(target_window(TOGGLE_MEETING, None), "launcher");
+        assert_eq!(target_window(VOICE_NOTE, Some("overlay")), "launcher");
         // Switch view: the focused NexQ window, so its editor can keep Ctrl+B.
         assert_eq!(target_window(SWITCH_VIEW, Some("overlay")), "overlay");
         assert_eq!(target_window(SWITCH_VIEW, Some("launcher")), "launcher");

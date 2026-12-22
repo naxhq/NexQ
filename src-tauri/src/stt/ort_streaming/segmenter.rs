@@ -57,6 +57,9 @@ pub(super) struct SegmenterConfig {
     /// A final does not reuse a partial whose text `looks_collapsed`: it decodes again, as a final
     /// (the recognizer may then try harder, see `nemo::recognize_robust`).
     pub redecode_collapsed_partial: bool,
+    /// Decode a growing segment to show it as an interim line. Off for audio nobody is reading
+    /// while it is heard (a voice note): each segment is then decoded once, when it ends.
+    pub partials: bool,
 }
 
 impl Default for SegmenterConfig {
@@ -75,6 +78,7 @@ impl Default for SegmenterConfig {
             first_partial_speech_ms: 300,
             partial_max_silence_ms: 200,
             redecode_collapsed_partial: false,
+            partials: true,
         }
     }
 }
@@ -361,7 +365,7 @@ impl<'a, R: FnMut(&[f32], bool) -> Result<String, String>> Segmenter<'a, R> {
     }
 
     fn partial_due(&self) -> bool {
-        if !self.in_segment || !self.speech_since_decode || self.silence_run >= ms(self.cfg.partial_max_silence_ms) {
+        if !self.cfg.partials || !self.in_segment || !self.speech_since_decode || self.silence_run >= ms(self.cfg.partial_max_silence_ms) {
             return false;
         }
         match self.last_partial_at {
@@ -519,21 +523,9 @@ impl<'a, R: FnMut(&[f32], bool) -> Result<String, String>> Segmenter<'a, R> {
 /// pause (300 ms once it is 8 s long), at 15 s, when no audio has arrived for 0.8 s, or on stop; audio
 /// without speech is never decoded. While a segment grows it is decoded again
 /// about every 0.7 s (longer when decoding is slow) and sent as an interim
-/// line. `recognize` gets the audio as 16 kHz mono floats in [-1, 1]; segment
-/// ids (`ort_<n>`, from `segment`) advance only when a final has text.
-pub(super) fn segment_loop(
-    stop: &AtomicBool,
-    audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,
-    result_tx: &mpsc::Sender<TranscriptResult>,
-    segment: u64,
-    language: &str,
-    mut recognize: impl FnMut(&[f32]) -> Result<String, String>,
-) -> Result<(), String> {
-    segment_loop_with_pass(stop, audio_rx, result_tx, segment, language, SegmenterConfig::default(), move |audio, _| recognize(audio))
-}
-
-/// `segment_loop` for a recognizer that treats a final differently from a partial: `recognize`
-/// gets `true` when the text becomes the final line. `cfg` sets how finals reuse partials.
+/// line (unless `cfg.partials` is off). `recognize` gets the audio as 16 kHz mono floats in
+/// [-1, 1], and `true` when the text becomes the final line, so it may treat a final differently
+/// from a partial. Segment ids (`ort_<n>`, from `segment`) advance only when a final has text.
 pub(super) fn segment_loop_with_pass(
     stop: &AtomicBool,
     audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,
@@ -577,6 +569,10 @@ fn run_segments<'a>(
             Ok(AudioMessage::Samples(audio)) => {
                 received = Instant::now();
                 segmenter.feed(&audio, epoch_ms())?;
+            }
+            Ok(AudioMessage::Sync) => {
+                segmenter.flush(epoch_ms())?;
+                let _ = result_tx.blocking_send(super::synced());
             }
             Ok(AudioMessage::Stop) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 return segmenter.finish(epoch_ms());
@@ -985,6 +981,20 @@ mod tests {
         let mut results = Vec::new();
         while let Ok(result) = result_rx.try_recv() { results.push(result); }
         (lengths, results)
+    }
+
+    #[test]
+    fn a_sync_is_answered_after_every_line_of_the_audio_before_it() {
+        // Two lines in one stretch, the second still open when the mark arrives.
+        let messages = vec![
+            AudioMessage::Samples([speech(1000), silence(800), speech(1000)].concat()),
+            AudioMessage::Sync,
+            AudioMessage::Samples(speech(1000)),
+            AudioMessage::Sync,
+        ];
+        let (_, results) = run_queued(messages, &[], 0, "en");
+        let got: Vec<&str> = results.iter().filter(|r| r.is_final || r.segment_id.as_deref() == Some("synced")).map(|r| if r.is_final { "line" } else { "synced" }).collect();
+        assert_eq!(got, ["line", "line", "synced", "line", "synced"]);
     }
 
     #[test]

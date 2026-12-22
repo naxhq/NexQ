@@ -158,6 +158,10 @@
       "devLog": {
         "description": "Den Bereich mit dem Dev-Protokoll ein- oder ausblenden.",
         "help": "Blendet den Bereich mit dem Dev-Protokoll in einem Meeting-Fenster ein oder aus."
+      },
+      "voiceNote": {
+        "description": "Eine Notiz sprechen und im aktuellen Arbeitsbereich speichern. Aus, bis Sie sie einschalten.",
+        "help": "Drücken Sie {{keys}} in einer beliebigen App und sprechen Sie; drücken Sie erneut, um zu speichern. Die Notiz wird von der Engine transkribiert, die Sie in Meetings verwenden (oder von der, die Sie unter STT-Anbieter für Sprachnotizen gewählt haben), und im Arbeitsbereich gespeichert, der im Dashboard geöffnet ist. Während Meetings aus."
       }
     },
     "chordModifier": "Diese Taste braucht Ctrl, Alt oder Cmd dazu, damit sie dem Tippen nicht in die Quere kommt. Versuchen Sie Ctrl+Shift und einen Buchstaben."

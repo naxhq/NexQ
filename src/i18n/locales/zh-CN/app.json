@@ -435,7 +435,8 @@
       "workspaceSwitcher": "切换工作区",
       "workspaceCreate": "新建工作区",
       "workspaceLibrary": "显示资料库",
-      "devLog": "开发日志"
+      "devLog": "开发日志",
+      "voiceNote": "语音笔记"
     },
     "editing": {
       "copy": "复制",
@@ -474,5 +475,27 @@
     "limit": "已达到 {{agent}} 的使用限额",
     "limitUsing": "已达到 {{agent}} 的使用限额：改用 {{provider}}",
     "unavailableUsing": "{{agent}} 不可用（{{reason}}）：改用 {{provider}}"
+  },
+  "voiceNote": {
+    "listening": "正在聆听…",
+    "noteFor": "{{workspace}} 的笔记",
+    "chooseWorkspace": "笔记所在的工作区",
+    "saving": "正在保存笔记…",
+    "saved": "笔记已保存",
+    "savedTo": "保存在 {{workspace}}",
+    "nothing": "没听清",
+    "nothingSaved": "没有保存任何内容。",
+    "failed": "笔记未保存",
+    "save": "保存",
+    "cancel": "取消",
+    "retry": "重试",
+    "discard": "丢弃",
+    "close": "关闭",
+    "openSettings": "打开设置",
+    "kept": "录音会一直保留，直到你重试或丢弃。",
+    "keptForLater": "录音已保留。会议结束后可以重试。",
+    "hide": "隐藏",
+    "modelStartFailed": "语音模型无法启动。请重新下载，或在 设置 > STT 提供商 中选择其他引擎。",
+    "sentTo": "音频会发送给 {{name}}"
   }
 }

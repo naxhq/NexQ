@@ -30,8 +30,35 @@ These shortcuts are registered system-wide and work regardless of which applicat
 | `Ctrl+Shift+H` | Hide from screen share | Turns Hide from screen share on or off |
 | `Ctrl+Shift+Space` | Assist from any app | During a meeting, generates AI Assist without switching to NexQ. Stops an automatic answer that's running |
 | `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, freezes your screens so you can drag an area (`Enter` takes the whole screen your mouse is on, `Esc` or a right click cancels), then attaches a picture of that area to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. NexQ's own windows are left out of the picture. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps (use **Read screen text** there instead) |
+| `Ctrl+Shift+U` | Voice note | Off until you turn it on. Records a note from your microphone and saves it to the workspace open in the dashboard; press it again to save. See [Voice notes](#voice-notes) |
 
-**On Linux with Wayland**, **Start / end meeting** and **Switch overlay / dashboard** (`Ctrl+M` and `Ctrl+B` unless you changed them) go through your desktop's global shortcuts service (GNOME 48 or later, KDE Plasma 6), so they work from any app. The first time NexQ starts, the desktop asks you to confirm them (you can pick other keys there), and it remembers your choice. The desktop then owns the keys: Settings > Hotkeys shows the key it reports and sends you to the system settings to change it (GNOME: Settings > Apps > NexQ; KDE Plasma: System Settings > Keyboard > Shortcuts). Turning one off in Settings > Hotkeys gives the key back to other apps; turning it on again shows the desktop's dialog again. The other global shortcuts (Settings, Hide from screen share, Assist from any app) still go through X11 for now: on KDE Plasma and on X11 they work from any app, but on GNOME with Wayland only while an X11 app (one running through XWayland) has focus. The meeting shortcuts below work as usual inside the NexQ windows.
+**On Linux with Wayland**, **Start / end meeting**, **Switch overlay / dashboard** and **Voice note** (`Ctrl+M`, `Ctrl+B` and `Ctrl+Shift+U` unless you changed them; Voice note only once you turn it on) go through your desktop's global shortcuts service (GNOME 48 or later, KDE Plasma 6), so they work from any app. The first time NexQ starts, the desktop asks you to confirm them (you can pick other keys there), and it remembers your choice. The desktop then owns the keys: Settings > Hotkeys shows the key it reports and sends you to the system settings to change it (GNOME: Settings > Apps > NexQ; KDE Plasma: System Settings > Keyboard > Shortcuts). Turning one off in Settings > Hotkeys gives the key back to other apps; turning it on again shows the desktop's dialog again. The other global shortcuts (Settings, Hide from screen share, Assist from any app) still go through X11 for now: on KDE Plasma and on X11 they work from any app, but on GNOME with Wayland only while an X11 app (one running through XWayland) has focus. The meeting shortcuts below work as usual inside the NexQ windows.
+
+## Voice notes
+
+**Voice note** speaks a note straight into a workspace, so an idea you have between meetings is there for Ask and the next meeting. It is off until you turn on its switch in Settings > Hotkeys.
+
+1. Press `Ctrl+Shift+U` (`Cmd+Shift+U` on a Mac) in any app. A small card at the top of the screen shows **Listening…**, how long you have been speaking, and the workspace the note goes to: the one open in the dashboard, or your default workspace. To put the note somewhere else, click the workspace's name on the card and pick another one while you speak.
+2. Speak, then press the key again (or click **Save** on the card). **Cancel** drops the note.
+3. The note is transcribed and saved to the workspace's Library, titled with its first words. You can edit it there like any other note.
+
+With a speech engine on this PC, the text is worked out while you speak, so saving takes only a moment, however long the note is. A service receives nothing while you speak: the audio is sent once, after **Save**, and a cancelled note never leaves the PC.
+
+By default the note is transcribed by the engine that transcribes you in meetings (the **You** side), in the language of that side, using its microphone. If that engine is a service you have a key for, such as Deepgram or Groq, the audio of the note is sent to it, and the card shows its name while you speak. If it can't take a recording (Web Speech, Windows Speech, Azure, Cartesia, GigaAM), or has no key or model, the best speech model downloaded to this PC is used instead. NexQ never sends a note to a service you didn't pick. If neither works, the card says so before it records anything.
+
+You can change this under **Voice notes** in Settings > STT Providers:
+
+- **Same as your meetings** (the default). The line under it shows which engine that is right now and where the audio goes.
+- **Best model on this PC**. The audio of your notes never leaves the PC.
+- One of the listed engines. If you pick a service, the audio of each note is sent to it.
+
+You can also start a note from the dashboard: click the microphone beside the Library's **Add** (+) button. The note goes to that workspace, and this works even with the key off. Click the microphone again to stop and save.
+
+If a note can't be transcribed or saved, it is not lost. The same goes for a note longer than a few seconds in which no words were recognized. The card stays on screen with the reason: press **Retry** (or the key) to try again, for example after you download a model or choose another engine, or **Discard** to throw the recording away. For a problem with the engine, **Open settings** takes you to Settings > STT Providers. NexQ won't restart for an update while a note is waiting. The kept note lives in memory only, so quitting NexQ drops it.
+
+Voice notes are off while a meeting is running: the meeting's own transcription needs the PC's speech models then. A note you are still recording when a meeting starts stops and is saved. A note that is waiting for a retry can be hidden with **Hide**; its card comes back when the meeting ends. A note stops on its own after 10 minutes.
+
+NexQ keeps the audio in memory until the note is saved and writes no recording of it. Some speech engines on this PC need each piece of speech as a short-lived temporary file, which is deleted right after.
 
 ## Meeting Shortcuts
 

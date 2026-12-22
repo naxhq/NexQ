@@ -114,7 +114,15 @@
     "chip": "显示这场会议归在哪个工作区。打开它可以移动会议，或让回答同时使用其他工作区。",
     "moveMeeting": "移到工作区：把这场会议归入另一个工作区，这样它的回答就会使用那个工作区的文件和指令。",
     "startMeeting": "开始会议：在此工作区中开始一场会议，使用你上次用的音频模式和场景。快捷键：{{shortcut}}。",
-    "startMeetingNoKey": "开始会议：在此工作区中开始一场会议，使用你上次用的音频模式和场景。"
+    "startMeetingNoKey": "开始会议：在此工作区中开始一场会议，使用你上次用的音频模式和场景。",
+    "addFromLibrary": "使用资料库中已有的文件、笔记、文件夹或工具。",
+    "addFolder": "AI 可以使用此文件夹中的文件，NexQ 会跟进改动。",
+    "addTool": "连接一个 MCP 服务器，供 AI 查询信息。",
+    "addPaste": "输入或粘贴文本，作为笔记保存在这里。",
+    "recordNote": "说一条笔记，转写后保存到此工作区。",
+    "recordNoteMeeting": "会议期间无法使用语音笔记。",
+    "recordNoteKeyOff": "要在任何应用中录音，请在设置 > 快捷键中开启 {{shortcut}}。",
+    "stopNote": "正在录制的笔记会转写并保存。"
   },
   "dbProblem": {
     "kind": {
@@ -312,7 +320,9 @@
     "empty": "这里还没有内容。",
     "yourFolders": "你的文件夹",
     "removeConfirmTitle": "从资料库中移除 {{title}}？",
-    "removeConfirmBody": "它会从所有使用它的工作区中移除，它的索引也会被删除。你磁盘上的文件不会被改动。"
+    "removeConfirmBody": "它会从所有使用它的工作区中移除，它的索引也会被删除。你磁盘上的文件不会被改动。",
+    "recordNote": "录一条笔记",
+    "stopNote": "停止并保存笔记"
   },
   "footer": {
     "rebuild": "设置已更改，请重建知识库",
@@ -447,6 +457,7 @@
   "skip": {
     "rail": "跳到工作区和会议",
     "main": "跳到聊天",
+    "meeting": "跳到会议",
     "library": "跳到资料库",
     "label": "跳转链接"
   },
