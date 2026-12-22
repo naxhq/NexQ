@@ -1,7 +1,7 @@
 // README badges drawn at build time, in shields.io's flat-square style, so the README never waits on shields.io
 // (its GitHub-backed badges and its endpoint badge often time out). GitHub's image proxy fetches them from our site.
 // Layout copied from shields' own SVGs; text widths are Verdana 11px measured in Chrome (data/badge-assets.json),
-// within a pixel of shields' table. Logos are shields' Simple Icons (CC0) data URIs.
+// within a pixel of shields' table. Logos are shields' Simple Icons (CC0) data URIs, except the heart, which is ours.
 import assets from '../data/badge-assets.json';
 
 const WIDTHS = assets.widths as Record<string, number>;
