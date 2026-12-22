@@ -260,7 +260,7 @@ export function HotkeySettings() {
         </div>
       )}
 
-      <p className="ui-meta max-w-[70ch] text-muted-foreground/80">{t("hotkeys.footer")}</p>
+      <p className="ui-meta text-pretty text-muted-foreground/80">{t("hotkeys.footer")}</p>
     </div>
   );
 
