@@ -532,7 +532,7 @@ interface ConfigState {
   rememberedMeetingSetup: { audioMode: AudioMode; scenario: AIScenario } | null;
   /** The transcription provider last used to add a meeting from a recording (null: the default is offered). */
   importProvider: ImportProviderChoice | null;
-  /** The engine that transcribes voice notes; null: the best model on this PC (the audio stays on it). */
+  /** The engine chosen for voice notes ("best_local" or a file engine); null: the same as meetings. */
   voiceNoteEngine: ImportProviderChoice | null;
   /**
    * Telling speakers apart (Them / the Room; You is always You). `deepgramConfig.diarize` is derived from it,
