@@ -1,7 +1,18 @@
-import { expect, it } from "vitest";
-import { voiceNoteKeyGate } from "./voiceNote";
+import { expect, it, vi } from "vitest";
+import { useWorkspaceStore } from "../stores/workspaceStore";
+import { recordVoiceNote, voiceNoteKeyGate } from "./voiceNote";
 import { meetingEngine } from "./voiceNoteEngine";
 import type { PartyAudioConfig } from "./types";
+
+const backend = vi.hoisted(() => ({ presses: 0, done: () => {} }));
+vi.mock("./ipc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./ipc")>()),
+  getVoiceNoteStatus: async () => ({ phase: "idle" }),
+  voiceNoteToggle: () => {
+    backend.presses += 1;
+    return new Promise<void>((resolve) => (backend.done = resolve));
+  },
+}));
 
 it("a held key's repeats are one press; a press after the release counts", () => {
   let now = 0;
@@ -29,4 +40,16 @@ it("asks for the engine of the person's own side in meetings, with that engine's
   // A config saved before each side had its own: the shared provider.
   expect(meetingEngine(undefined, "groq_whisper", active)).toEqual({ id: "groq_whisper", model: null });
   expect(meetingEngine(null, "", {})).toBeNull();
+});
+
+it("a double click on Record a note presses once; the next click counts again", async () => {
+  useWorkspaceStore.setState({ workspaces: [{ id: "w", is_default: true, archived: false }] as never });
+  const first = recordVoiceNote("w");
+  const second = recordVoiceNote("w");
+  await vi.waitFor(() => expect(backend.presses).toBe(1));
+  backend.done();
+  await Promise.all([first, second]);
+  expect(backend.presses).toBe(1);
+  void recordVoiceNote("w");
+  await vi.waitFor(() => expect(backend.presses).toBe(2));
 });

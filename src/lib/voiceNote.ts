@@ -37,7 +37,17 @@ export function pressVoiceNote(): void {
  * "Record a note" in a workspace's Add menu: the key's press for that workspace. A note already
  * being recorded is left running (the press would end it); its card is on screen.
  */
-export async function recordVoiceNote(workspaceId: string): Promise<void> {
+export function recordVoiceNote(workspaceId: string): Promise<void> {
+  // A double click asks once: the second press would stop the note the first one starts.
+  starting ??= startNote(workspaceId).finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+let starting: Promise<void> | null = null;
+
+async function startNote(workspaceId: string): Promise<void> {
   try {
     const status = await getVoiceNoteStatus().catch(() => null);
     if (status?.phase === "listening") return;
