@@ -243,6 +243,8 @@
     "readScreenTextHelp": "Pick an area of the screen and read its text once. Review the recognized text before sending.",
     "screenshot": "Take screenshot",
     "screenshotHelp": "Pick an area of the screen and attach it to your question as a screenshot. NexQ's own windows are left out.",
+    "screenshotHelpMac": "Pick an area of the screen and attach it to your question as a screenshot. On macOS 14 or later, NexQ's own windows are left out.",
+    "screenshotHelpSeen": "Pick an area of the screen and attach it to your question as a screenshot. On this desktop, NexQ's own windows can show in the picture.",
     "screenTextTrimmed": "Screen text was trimmed to fit the question box."
   },
   "focusTooltip": {

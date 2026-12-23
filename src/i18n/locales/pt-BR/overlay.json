@@ -246,6 +246,8 @@
     "readScreenTextHelp": "Lê uma vez o texto de uma área da tela que você escolher. Confira o texto reconhecido antes de enviar.",
     "screenshot": "Tirar captura de tela",
     "screenshotHelp": "Tira uma captura de uma área da tela que você escolher e a anexa à sua pergunta. As janelas do próprio NexQ ficam de fora.",
+    "screenshotHelpMac": "Tira uma captura de uma área da tela que você escolher e a anexa à sua pergunta. No macOS 14 ou posterior, as janelas do próprio NexQ ficam de fora.",
+    "screenshotHelpSeen": "Tira uma captura de uma área da tela que você escolher e a anexa à sua pergunta. Neste desktop, as janelas do próprio NexQ podem aparecer na imagem.",
     "screenTextTrimmed": "O texto da tela foi cortado para caber na caixa de pergunta."
   },
   "focusTooltip": {

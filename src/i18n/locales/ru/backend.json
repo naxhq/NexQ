@@ -601,7 +601,7 @@
     "permissionMac": "NexQ нужно разрешение «Запись экрана». Разрешите NexQ в Системных настройках > Конфиденциальность и безопасность > Запись экрана, затем закройте и снова откройте NexQ (macOS применяет разрешение только после перезапуска) и попробуйте снова.",
     "portalDenied": "Снимок экрана отклонён. Разрешите NexQ делать снимки, когда рабочий стол спросит, и попробуйте снова.",
     "portalFailed": "Рабочий стол не смог сделать снимок экрана. Возможно, нет его службы снимков (xdg-desktop-portal).",
-    "ocrNeedsTesseract": "Для чтения текста с экрана нужен Tesseract. Установите его (Ubuntu и Debian: sudo apt install tesseract-ocr; Fedora: sudo dnf install tesseract; openSUSE: sudo zypper install tesseract-ocr; Arch: sudo pacman -S tesseract tesseract-data-eng) и попробуйте снова."
+    "ocrNeedsTesseract": "Для чтения текста с экрана нужен Tesseract с установленным языком. Установите пакет tesseract-ocr (в Fedora и Arch: tesseract) и попробуйте снова. Команды есть в руководстве пользователя, на странице о сочетаниях клавиш."
   },
   "settings": {
     "storeOpenFailed": "Не удалось открыть файл настроек: {{reason}}"
