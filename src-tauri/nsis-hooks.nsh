@@ -29,7 +29,9 @@
 
   ${If} $0 == "success"
     DetailPrint "Installing Visual C++ Runtime..."
+    SetDetailsPrint none ; keeps the raw command off the status line
     ExecWait '"$TEMP\vc_redist.x64.exe" /install /quiet /norestart' $1
+    SetDetailsPrint both
     Delete "$TEMP\vc_redist.x64.exe"
   ${Else}
     MessageBox MB_ICONEXCLAMATION "Could not download Visual C++ Runtime.$\nPlease install it manually from:$\nhttps://aka.ms/vs/17/release/vc_redist.x64.exe"
