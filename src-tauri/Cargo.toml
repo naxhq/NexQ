@@ -32,7 +32,7 @@ toml_edit = "0.25"
 tokio = { version = "1", features = ["full"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 reqwest = { version = "0.12", features = ["json", "stream", "multipart", "socks"] }
 async-trait = "0.1"
 futures = "0.3"
