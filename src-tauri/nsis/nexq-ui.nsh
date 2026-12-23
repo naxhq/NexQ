@@ -929,7 +929,7 @@ Function un.NqConfirmShow
   Call un.NqPaintPrimary
   ${NSD_OnClick} $NqPrimary un.NqGoNext
 
-  !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "This removes ${PRODUCTNAME} from this PC. Your meetings, recordings and settings stay, so reinstalling picks up where you left off." $NqFontBody ${NQ_TEXT} ${NQ_BG}
+  !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "This removes ${PRODUCTNAME} from this PC. Your meetings, recordings, settings and API keys stay, so reinstalling picks up where you left off." $NqFontBody ${NQ_TEXT} ${NQ_BG}
   !insertmacro NqText "un." $0 ${NQ_LEFT} 344 60 18 "Folder" $NqFontSmall ${NQ_TEXT3}
   !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC_PATH} ${NQ_TEXT_X} 344 500 18 "$INSTDIR" $NqFontSmall ${NQ_TEXT2} ${NQ_BG}
 
@@ -944,7 +944,7 @@ Function un.NqConfirmShow
   ${If} $DeleteAppDataCheckboxState = 1 ; Pre-checked by `/DELETEAPPDATA`
     SendMessage $DeleteAppDataCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
   ${EndIf}
-  !insertmacro NqText "un." $0 62 391 520 18 "Also delete my meetings, recordings and settings" $NqFontBody ${NQ_TEXT2}
+  !insertmacro NqText "un." $0 62 391 520 18 "Also delete my meetings, recordings, settings and API keys" $NqFontBody ${NQ_TEXT2}
   ${NSD_OnClick} $0 un.NqToggleDeleteData
 
   !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC_BUTTON} 400 ${NQ_ACTION_Y} 88 ${NQ_ACTION_H} "Cancel" $NqFontButton ${NQ_TEXT2} ${NQ_BG}
@@ -989,7 +989,7 @@ Function un.NqDoneShow
   ${If} $DeleteAppDataCheckboxState = 1
     !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "${PRODUCTNAME} and its data are gone from this PC." $NqFontBody ${NQ_TEXT} ${NQ_BG}
   ${Else}
-    !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "${PRODUCTNAME} is gone from this PC. Your meetings, recordings and settings are still here if you come back." $NqFontBody ${NQ_TEXT} ${NQ_BG}
+    !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "${PRODUCTNAME} is gone from this PC. Your meetings, recordings, settings and API keys are still here if you come back." $NqFontBody ${NQ_TEXT} ${NQ_BG}
   ${EndIf}
   ${NSD_CreateTimer} un.NqTick 16
   nsDialogs::Show
