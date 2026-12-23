@@ -199,20 +199,44 @@ mod portal {
     use super::*;
     use ashpd::desktop::screenshot::Screenshot;
 
+    /// The file the portal wrote its picture to.
+    fn picture_path(shot: &Screenshot) -> Option<std::path::PathBuf> {
+        tauri::Url::parse(shot.uri().as_str()).ok()?.to_file_path().ok()
+    }
+
+    fn delete_picture(path: &std::path::Path) {
+        if let Err(e) = std::fs::remove_file(path) {
+            log::warn!("screen capture: couldn't delete the portal's picture: {e}");
+        }
+    }
+
     /// The whole desktop, through the screenshot portal. Gives up when the
     /// desktop doesn't answer in time or `stop` is set (the pick was cancelled).
     pub fn grab_desktop(stop: &GrabStop) -> Result<Frame, UserError> {
         // Back to normal as soon as the portal is done (also when it fails).
         let left_out = crate::commands::stealth_commands::leave_out_of_screenshot();
         let started = Instant::now();
+        // A task of its own: a request can't be taken back, so one that is given up
+        // on is still waited for, to delete the picture the desktop may yet write.
+        let mut request = tauri::async_runtime::spawn(async {
+            Screenshot::request().interactive(false).modal(false).send().await?.response()
+        });
         let shot = tauri::async_runtime::block_on(async {
-            let request = async { Screenshot::request().interactive(false).modal(false).send().await?.response() };
             tokio::select! {
-                shot = tokio::time::timeout(PORTAL_TIMEOUT, request) => Some(shot),
+                shot = tokio::time::timeout(PORTAL_TIMEOUT, &mut request) => Some(shot),
                 () = stop.stopped() => None,
             }
         });
         drop(left_out);
+        if !matches!(shot, Some(Ok(_))) {
+            tauri::async_runtime::spawn(async move {
+                if let Ok(Ok(late)) = request.await {
+                    if let Some(path) = picture_path(&late) {
+                        delete_picture(&path);
+                    }
+                }
+            });
+        }
         let shot = match shot {
             None => {
                 log::debug!("screen capture: the pick ended while the portal was busy");
@@ -222,7 +246,11 @@ mod portal {
                 log::warn!("screen capture: the screenshot portal didn't answer in {PORTAL_TIMEOUT:?}");
                 return Err(UserError::new("screen.portalFailed"));
             }
-            Some(Ok(shot)) => shot,
+            Some(Ok(Err(e))) => {
+                log::warn!("screen capture: the screenshot portal task failed: {e}");
+                return Err(failed());
+            }
+            Some(Ok(Ok(shot))) => shot,
         };
         let shot = shot.map_err(|e| {
             log::warn!("screen capture: the screenshot portal failed: {e}");
@@ -231,15 +259,13 @@ mod portal {
                 _ => UserError::new("screen.portalFailed"),
             }
         })?;
-        let path = tauri::Url::parse(shot.uri().as_str()).ok().and_then(|u| u.to_file_path().ok()).ok_or_else(|| {
+        let path = picture_path(&shot).ok_or_else(|| {
             log::warn!("screen capture: the portal returned a picture that isn't a file");
             failed()
         })?;
         let image = image::open(&path);
         // The picture is ours alone and only needed in memory.
-        if let Err(e) = std::fs::remove_file(&path) {
-            log::warn!("screen capture: couldn't delete the portal's picture: {e}");
-        }
+        delete_picture(&path);
         let image = image
             .map_err(|e| {
                 log::warn!("screen capture: couldn't read the portal's picture: {e}");
