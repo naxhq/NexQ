@@ -44,7 +44,7 @@
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },
     "macOS": {
-      "minimumSystemVersion": "11.0",
+      "minimumSystemVersion": "12.3",
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist",
       "signingIdentity": "-"

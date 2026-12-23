@@ -7,10 +7,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
+import { isMacPlatform } from "../lib/shortcutLabel";
+import { useStealthSupported } from "../lib/stealthSupport";
 import { useMeetingStore } from "../stores/meetingStore";
 import { cancelGeneration, cancelScreenPicker, readScreenText } from "../lib/ipc";
 import { backendTextNow } from "../lib/backendMessage";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
@@ -207,6 +208,14 @@ export function ModeButtons() {
   const draftRef = useRef(askInputText);
   draftRef.current = askInputText;
   const captureKey = useShortcutLabel("capture");
+  // Whether NexQ's own windows stay out of the picture depends on the system: always on Windows, from macOS 14,
+  // and on Linux only where the desktop can hide a window from capture (KDE Plasma 6.6+).
+  const canLeaveNexqOut = useStealthSupported();
+  const screenshotHelp = isMacPlatform()
+    ? t("modeButtons.screenshotHelpMac")
+    : canLeaveNexqOut
+      ? t("modeButtons.screenshotHelp")
+      : t("modeButtons.screenshotHelpSeen");
   // Why a screenshot can't be taken now (null when it can): the same words as a refused paste.
   const screenshotRefusal = canAttachImage ? null : imageRefusal(useConfigStore.getState());
 
@@ -335,13 +344,13 @@ export function ModeButtons() {
             className="flex-1 min-w-[9rem] resize-none bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {meetingId && screenCaptureSupported() && (
+          {meetingId && (
             <Tooltip
               content={
                 screenshotRefusal ? (
                   <ActionTip name={t("modeButtons.screenshot")} help={screenshotRefusal} />
                 ) : (
-                  <ActionTip name={t("modeButtons.screenshot")} shortcut={captureKey} help={t("modeButtons.screenshotHelp")} />
+                  <ActionTip name={t("modeButtons.screenshot")} shortcut={captureKey} help={screenshotHelp} />
                 )
               }
             >
@@ -356,7 +365,7 @@ export function ModeButtons() {
               </IconButton>
             </Tooltip>
           )}
-          {meetingId && screenCaptureSupported() && (
+          {meetingId && (
             <Tooltip content={<ActionTip name={t("modeButtons.readScreenText")} help={t("modeButtons.readScreenTextHelp")} />}>
               <IconButton
                 onClick={() => void addScreenText()}

@@ -596,9 +596,12 @@
     "captureFailed": "O NexQ não conseguiu capturar a tela.",
     "meetingOnly": "A captura de tela só está disponível durante uma reunião.",
     "overlayOnly": "A captura de tela só está disponível na sobreposição da reunião.",
-    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto.",
     "ocrFailed": "O NexQ não conseguiu ler o texto da tela: {{reason}}",
-    "noText": "Nenhum texto legível foi encontrado na tela."
+    "noText": "Nenhum texto legível foi encontrado na tela.",
+    "permissionMac": "O NexQ precisa da permissão de Gravação de Tela. Permita o NexQ em Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela, feche e abra o NexQ de novo (o macOS só aplica a permissão depois de reiniciar o app) e tente de novo.",
+    "portalDenied": "A captura de tela foi recusada. Permita que o NexQ faça capturas quando o desktop perguntar e tente de novo.",
+    "portalFailed": "O desktop não conseguiu fazer a captura de tela. O serviço de captura (xdg-desktop-portal) pode estar faltando.",
+    "ocrNeedsTesseract": "Para ler o texto da tela é preciso o Tesseract com um idioma instalado. Instale o pacote tesseract-ocr (tesseract no Fedora e no Arch) e tente de novo. Os comandos estão no guia do usuário, na página de atalhos de teclado."
   },
   "settings": {
     "storeOpenFailed": "Não foi possível abrir o arquivo de configurações: {{reason}}"

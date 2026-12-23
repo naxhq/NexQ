@@ -13,11 +13,11 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
-import { normalizeAccelerator, screenCaptureSupported } from "../lib/shortcutLabel";
+import { normalizeAccelerator } from "../lib/shortcutLabel";
 import { globalShortcutOn, shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
 import { pressVoiceNote, voiceNoteKeyGate } from "../lib/voiceNote";
 import { useStealthSupported } from "../lib/stealthSupport";
-import { canAttachImages } from "../lib/imageAttachments";
+import { canAttachImages, providerReadsImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
@@ -206,13 +206,14 @@ export function useGlobalShortcut() {
   const off = useConfigStore((s) => s.globalShortcutsOff.join("|")).split("|");
   const turnedOn = useConfigStore((s) => s.globalShortcutsOn.join("|")).split("|");
   const isOn = (id: GlobalActionId) => globalShortcutOn(id, off, turnedOn);
-  // Wayland: the desktop portal holds Start/end and Switch view (see portalShortcuts.ts); the plugin takes
-  // them only where the portal is off, so a key is never grabbed twice.
+  // Wayland: the desktop portal holds Start/end, Switch view, Voice note and Capture (see portalShortcuts.ts);
+  // the plugin takes them only where the portal is off, so a key is never grabbed twice.
   const portal = usePortalShortcuts();
   const portalRef = useRef(portal);
   portalRef.current = portal;
   const configLoaded = useConfigStore((s) => s._loaded);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
+  const providerTakesImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
   const windowLabel = getCurrentWebviewWindow().label;
   const isLauncher = windowLabel === "launcher";
@@ -225,10 +226,10 @@ export function useGlobalShortcut() {
   const assistFree = !yieldsToBuiltin(assistShortcut) && !sameAccelerator(assistShortcut, stealthShortcut);
   const captureFree =
     !yieldsToBuiltin(captureShortcut) && !sameAccelerator(captureShortcut, stealthShortcut) && !sameAccelerator(captureShortcut, assistShortcut);
-  // Only keys that are really held here count: Hide from screen share and capture don't exist on every platform.
+  // Only keys that are really held here count: Hide from screen share doesn't exist on every platform.
   const voiceNoteFree =
     !yieldsToBuiltin(voiceNoteKey) &&
-    ![stealthKeySupported ? stealthShortcut : "", assistShortcut, screenCaptureSupported() ? captureShortcut : ""].some((k) => sameAccelerator(k, voiceNoteKey));
+    ![stealthKeySupported ? stealthShortcut : "", assistShortcut, captureShortcut].some((k) => sameAccelerator(k, voiceNoteKey));
   const clashes = [
     stealthFree ? "" : "stealth",
     assistFree ? "" : "assistAnyApp",
@@ -259,18 +260,26 @@ export function useGlobalShortcut() {
   // Wayland: the launcher asks the desktop for the keys the person hasn't turned off, once the saved settings
   // are in (the desktop never hears of a key that is off). Only the actions are re-bound when they change: the
   // desktop keeps the key the person chose, and Settings > Hotkeys sends them to the system settings to change it.
+  // Capture is asked for whenever the chosen provider takes images, not only during a meeting as the plugin does:
+  // GNOME forgets a shortcut that is missing from a bind, so asking per meeting would open its dialog every time.
   const portalOn = portal.state !== "off";
-  const portalKeys: Record<PortalActionId, string> = { startEnd: startEndKey, switchView: switchViewKey, voiceNote: voiceNoteKey };
+  const portalKeys: Record<PortalActionId, string> = {
+    startEnd: startEndKey,
+    switchView: switchViewKey,
+    voiceNote: voiceNoteKey,
+    capture: captureFree && providerTakesImages ? captureShortcut : "",
+  };
   const portalWanted = (Object.keys(PORTAL_ACTIONS) as PortalActionId[])
     .filter((id) => isOn(id) && !!portalKeys[id])
     .join("|");
   useEffect(() => {
     if (!isLauncher || !portalOn || !configLoaded) return;
-    const keys = useConfigStore.getState().appShortcuts;
+    const { appShortcuts, captureShortcut: captureKey } = useConfigStore.getState();
+    const keyOf = (id: PortalActionId) => (id === "capture" ? captureKey : appShortcuts[id]);
     const wanted = (portalWanted ? (portalWanted.split("|") as PortalActionId[]) : []).map((id) => ({
       id: portalIdFor(id)!,
       description: shortcutName(id),
-      preferred_trigger: xdgTrigger(keys[id]),
+      preferred_trigger: xdgTrigger(keyOf(id)),
     }));
     bindPortalShortcuts(wanted).catch(() => {});
   }, [isLauncher, portalOn, configLoaded, portalWanted]);
@@ -282,6 +291,8 @@ export function useGlobalShortcut() {
     onPortalShortcutPressed((id) => {
       const action = actionForPortalId(id);
       if (action === "startEnd") pressStartEnd();
+      // Sent to the overlay, which holds the meeting's Ask box (a no-op outside a meeting).
+      else if (action === "capture") pressCapture();
       // In a NexQ editor Ctrl+B is bold: when the desktop's key for this is Ctrl+B, the press goes to the editor.
       else if (action === "switchView") pressSwitchView(triggerIsCtrlLetter(triggerOf("switchView", portalRef.current), "b") ? "CmdOrCtrl+B" : "");
       else if (action === "voiceNote") pressVoiceNote();
@@ -306,11 +317,12 @@ export function useGlobalShortcut() {
   useSystemKey("assistAnyApp", assistShortcut, isOverlay && meetingActive && !off.includes("assistAnyApp") && assistFree, pressAssist);
 
   // Pick an area of the screen into the Ask box. Held only during a meeting, by the overlay window,
-  // and only while the chosen AI can read images. Hide from screen share and Assist win a clash.
+  // and only while the chosen AI can read images. Hide from screen share and Assist win a clash. On Wayland
+  // the desktop portal holds it instead (bound by the launcher, pressed into the overlay).
   useSystemKey(
     "capture",
     captureShortcut,
-    screenCaptureSupported() && isOverlay && meetingActive && canReadImages && !off.includes("capture") && captureFree,
+    isOverlay && meetingActive && canReadImages && !off.includes("capture") && captureFree && pluginRegisters("capture", portal),
     pressCapture,
   );
 

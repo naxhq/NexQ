@@ -12,15 +12,19 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   captureScreenUnderCursor: vi.fn(),
   cancelScreenPicker: vi.fn(() => Promise.resolve()),
 }));
-vi.mock("../lib/windows", () => ({ showMeetingOverlay: vi.fn(() => Promise.resolve()) }));
+const platform = vi.hoisted(() => ({ mac: false, hides: true }));
 vi.mock("../lib/shortcutLabel", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/shortcutLabel")>()),
-  screenCaptureSupported: vi.fn(() => true),
+  isMacPlatform: () => platform.mac,
 }));
+vi.mock("../lib/stealthSupport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/stealthSupport")>()),
+  useStealthSupported: () => platform.hides,
+}));
+vi.mock("../lib/windows", () => ({ showMeetingOverlay: vi.fn(() => Promise.resolve()) }));
 
 import { ModeButtons } from "./ModeButtons";
 import { cancelGeneration, cancelScreenPicker, captureScreenUnderCursor, readScreenText } from "../lib/ipc";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { runUserAction } from "../lib/userAction";
 import { useQuestionStore } from "../stores/questionStore";
 import { useStreamStore } from "../stores/streamStore";
@@ -275,7 +279,6 @@ describe("ModeButtons screen text", () => {
     useToastStore.setState({ toasts: [] });
     vi.mocked(readScreenText).mockReset();
     vi.mocked(cancelScreenPicker).mockClear();
-    vi.mocked(screenCaptureSupported).mockReturnValue(true);
   });
 
   afterEach(() => useMeetingStore.setState({ activeMeeting: null }));
@@ -342,14 +345,6 @@ describe("ModeButtons screen text", () => {
     expect(runUserAction).not.toHaveBeenCalled();
   });
 
-  it("does not offer OCR on platforms without screen capture", () => {
-    vi.mocked(screenCaptureSupported).mockReturnValue(false);
-    render(<ModeButtons />);
-    openAsk();
-    expect(screen.queryByRole("button", { name: "Read screen text" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Take screenshot" })).not.toBeInTheDocument();
-  });
-
   it("says so when the text was trimmed to fit the draft, and stays quiet when it fit", async () => {
     vi.mocked(readScreenText).mockResolvedValue("x".repeat(1995));
     render(<ModeButtons />);
@@ -379,10 +374,24 @@ describe("ModeButtons screenshot button", () => {
     useMeetingStore.setState({ activeMeeting: { id: "shot-meeting" } as never });
     useToastStore.setState({ toasts: [] });
     vi.mocked(captureScreenUnderCursor).mockReset().mockResolvedValue(new Uint8Array([1]).buffer);
-    vi.mocked(screenCaptureSupported).mockReturnValue(true);
+  });
+
+  it.each([
+    ["Windows and KDE Plasma 6.6+", false, true, /NexQ's own windows are left out\.$/],
+    ["macOS", true, true, /On macOS 14 or later, NexQ's own windows are left out\.$/],
+    ["other Linux desktops", false, false, /NexQ's own windows can show in the picture\.$/],
+  ])("the hover help says whether NexQ is in the picture: %s", async (_name, mac, hides, text) => {
+    Object.assign(platform, { mac, hides });
+    useConfigStore.setState({ llmProvider: "claude_cli" });
+    render(<ModeButtons />);
+    openAsk();
+    fireEvent.focus(button(/^Take screenshot$/));
+    fireEvent.mouseEnter(button(/^Take screenshot$/));
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   afterEach(() => {
+    Object.assign(platform, { mac: false, hides: true });
     useMeetingStore.setState({ activeMeeting: null });
     useConfigStore.setState({ llmProvider: "claude_cli" });
   });

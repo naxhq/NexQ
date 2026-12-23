@@ -51,9 +51,11 @@ describe("portal shortcuts", () => {
     expect(xdgTrigger("CmdOrCtrl+Shift+Space")).toBe("CTRL+SHIFT+space");
   });
 
-  it("takes only Start/end and Switch view from the plugin, whatever their keys, and only while it holds them", () => {
+  it("takes only Start/end, Switch view and Capture from the plugin, whatever their keys, and only while it holds them", () => {
     expect(portalIdFor("startEnd")).toBe("toggle-meeting");
     expect(portalIdFor("switchView")).toBe("switch-view");
+    expect(portalIdFor("capture")).toBe("capture-screen");
+    expect(actionForPortalId("capture-screen")).toBe("capture");
     expect(portalIdFor("settings")).toBeUndefined();
     expect(portalIdFor("toString")).toBeUndefined();
     expect(actionForPortalId("toggle-meeting")).toBe("startEnd");
@@ -68,6 +70,8 @@ describe("portal shortcuts", () => {
     // Wayland before the first bind: not yet, so a key is never grabbed twice.
     expect(pluginRegisters("switchView", pending)).toBe(false);
     expect(pluginRegisters("settings", active)).toBe(true);
+    expect(pluginRegisters("capture", active)).toBe(false);
+    expect(pluginRegisters("capture", off)).toBe(true);
     expect(pluginRegisters("stealth", pending)).toBe(true);
     expect(pluginRegisters("startEnd", off)).toBe(true);
   });

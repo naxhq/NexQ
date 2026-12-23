@@ -5,6 +5,7 @@ NexQ is an AI Meeting Assistant and Real-Time Interview Copilot for Windows, wit
 ## System Requirements
 
 - Windows 10 or Windows 11
+- macOS (beta, Apple Silicon): macOS 12.3 or later
 - Linux (beta, x86_64): Ubuntu 24.04 or later, Debian 13 or later, Fedora 40 or later (glibc 2.39 or newer), with PipeWire for the other side of the call and a Secret Service such as GNOME Keyring or KWallet for your API keys
 - 8 GB RAM minimum (16 GB recommended for local STT/LLM)
 - Microphone for voice capture
@@ -29,7 +30,7 @@ The installer uses NSIS and installs per-user (no admin rights required). The de
 
 ### Linux (beta)
 
-Download the AppImage, the `.deb` or the `.rpm` from the same releases page. For the AppImage, run `chmod +x NexQ_*.AppImage`, then start it. Only the AppImage updates itself; a `.deb` or `.rpm` install updates when you install the newer package. Listening to one app only and capturing the screen into Ask are not on Linux yet. What [meeting detection](meeting-detection.md#macos-and-linux) recognizes depends on your desktop. Hiding NexQ from screen share works on KDE Plasma 6.6 or later on Wayland ([other desktops](troubleshooting.md#hide-from-screen-share-on-linux)).
+Download the AppImage, the `.deb` or the `.rpm` from the same releases page. For the AppImage, run `chmod +x NexQ_*.AppImage`, then start it. Only the AppImage updates itself; a `.deb` or `.rpm` install updates when you install the newer package. Listening to one app only is not on Linux yet. [Screenshots and screen text](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux) work, and reading text needs Tesseract. What [meeting detection](meeting-detection.md#macos-and-linux) recognizes depends on your desktop. Hiding NexQ from screen share works on KDE Plasma 6.6 or later on Wayland ([other desktops](troubleshooting.md#hide-from-screen-share-on-linux)).
 
 ### 3. First Launch
 

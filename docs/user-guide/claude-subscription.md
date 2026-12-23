@@ -45,10 +45,10 @@ When the thing you need help with is only visible on screen (an exercise, a ques
 - **Esc**, a right click, or 60 seconds without an answer cancels. Nothing is captured and the Ask box stays as it was.
 - A drag smaller than about 8 by 8 pixels is ignored, so a stray click doesn't capture anything.
 
-NexQ then brings the overlay up, opens the Ask box, attaches the picture of the area and puts the cursor in the Ask box; press Enter to send. Nothing is sent until you do. Windows only for now. Change the key in Settings > Hotkeys. Ending the meeting closes an open picker.
+NexQ then brings the overlay up, opens the Ask box, attaches the picture of the area and puts the cursor in the Ask box; press Enter to send. Nothing is sent until you do. Change the key in Settings > Hotkeys. Ending the meeting closes an open picker.
 
 - Screenshots need a model that reads images (**Claude (subscription)**, or OpenCode with a vision model). With any other model the screenshot button in the Ask box is greyed out and tells you why, and `Ctrl+Shift+S` stays free for your other apps (Settings says why the shortcut is off). Use **Read screen text** there instead.
-- NexQ's own windows are left out of the picture, whether or not **Hide from screen share** is on. They aren't hidden or moved: for the instant the screens are copied for the picker, Windows is told to skip them, then their usual setting comes back. The picker windows themselves follow **Hide from screen share** like any other NexQ window.
+- On Windows, NexQ's own windows are left out of the picture, whether or not **Hide from screen share** is on. They aren't hidden or moved: for the instant the screens are copied for the picker, Windows is told to skip them, then their usual setting comes back. The picker windows themselves follow **Hide from screen share** like any other NexQ window. On macOS and Linux it [depends on the system](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux), and macOS asks for a permission first.
 - If the capture fails (for example the screen is locked or shows protected video), a short message says so.
 - You can attach up to 3 images (PNG, JPEG, GIF or WebP). NexQ shrinks large ones before sending, so a full-screen screenshot works. Click the **x** on a thumbnail to remove it.
 - With an empty box, the image itself is the question: Claude reads it and answers or solves it, rather than describing it.

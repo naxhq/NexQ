@@ -17,14 +17,20 @@
           "libdbus-1-3",
           "libssl3t64 | libssl3"
         ],
+        "recommends": [
+          "tesseract-ocr"
+        ],
         "section": "utils"
       },
       "rpm": {
         "depends": [
-          "pipewire-libs",
-          "dbus-libs",
+          "libpipewire-0.3.so.0()(64bit)",
+          "libdbus-1.so.3()(64bit)",
           "libssl.so.3()(64bit)",
           "libcrypto.so.3()(64bit)"
+        ],
+        "recommends": [
+          "/usr/bin/tesseract"
         ]
       },
       "appimage": {

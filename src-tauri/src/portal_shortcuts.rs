@@ -85,6 +85,7 @@ pub struct PortalShortcutPressed {
 pub const TOGGLE_MEETING: &str = "toggle-meeting";
 pub const SWITCH_VIEW: &str = "switch-view";
 pub const VOICE_NOTE: &str = "voice-note";
+pub const CAPTURE_SCREEN: &str = "capture-screen";
 
 static STATUS: Mutex<PortalShortcuts> = Mutex::new(PortalShortcuts { state: PortalState::Off, shortcuts: Vec::new() });
 
@@ -380,11 +381,14 @@ fn bound_shortcuts(shortcuts: &[Shortcut]) -> Vec<BoundShortcut> {
 }
 
 /// Which window handles a press: Start/End meeting and Voice note are the
-/// launcher's (it owns the meeting flow and knows the open workspace). Switch view goes to the NexQ window that has focus, so a
+/// launcher's (it owns the meeting flow and knows the open workspace), Capture
+/// the overlay's (it holds the meeting's Ask box and is the only window allowed
+/// to capture). Switch view goes to the NexQ window that has focus, so a
 /// focused editor can keep Ctrl+B as bold, else to the launcher.
 pub fn target_window(id: &str, focused: Option<&str>) -> &'static str {
     match (id, focused) {
         (TOGGLE_MEETING | VOICE_NOTE, _) => "launcher",
+        (CAPTURE_SCREEN, _) => "overlay",
         (SWITCH_VIEW, Some("overlay")) => "overlay",
         _ => "launcher",
     }
@@ -435,6 +439,9 @@ mod tests {
         assert_eq!(target_window(SWITCH_VIEW, None), "launcher");
         // A window NexQ doesn't route to (the dev log) leaves it to the launcher.
         assert_eq!(target_window(SWITCH_VIEW, Some("devlog")), "launcher");
+        // Capture is the overlay's: only it may capture, during a meeting.
+        assert_eq!(target_window(CAPTURE_SCREEN, Some("launcher")), "overlay");
+        assert_eq!(target_window(CAPTURE_SCREEN, None), "overlay");
     }
 
     #[test]

@@ -29,10 +29,10 @@ These shortcuts are registered system-wide and work regardless of which applicat
 | `Ctrl+,` | Open / Close Settings | Toggles the settings panel |
 | `Ctrl+Shift+H` | Hide from screen share | Turns Hide from screen share on or off |
 | `Ctrl+Shift+Space` | Assist from any app | During a meeting, generates AI Assist without switching to NexQ. Stops an automatic answer that's running |
-| `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, freezes your screens so you can drag an area (`Enter` takes the whole screen your mouse is on, `Esc` or a right click cancels), then attaches a picture of that area to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. NexQ's own windows are left out of the picture. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps (use **Read screen text** there instead) |
+| `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, freezes your screens so you can drag an area (`Enter` takes the whole screen your mouse is on, `Esc` or a right click cancels), then attaches a picture of that area to the Ask box, opens it and puts the cursor there; press Enter to send. NexQ's own windows are left out of the picture on Windows; [macOS and Linux](#screenshots-and-screen-text-on-macos-and-linux) depend on the system. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps (use **Read screen text** there instead) |
 | `Ctrl+Shift+U` | Voice note | Off until you turn it on. Records a note from your microphone and saves it to the workspace open in the dashboard; press it again to save. See [Voice notes](#voice-notes) |
 
-**On Linux with Wayland**, **Start / end meeting**, **Switch overlay / dashboard** and **Voice note** (`Ctrl+M`, `Ctrl+B` and `Ctrl+Shift+U` unless you changed them; Voice note only once you turn it on) go through your desktop's global shortcuts service (GNOME 48 or later, KDE Plasma 6), so they work from any app. The first time NexQ starts, the desktop asks you to confirm them (you can pick other keys there), and it remembers your choice. The desktop then owns the keys: Settings > Hotkeys shows the key it reports and sends you to the system settings to change it (GNOME: Settings > Apps > NexQ; KDE Plasma: System Settings > Keyboard > Shortcuts). Turning one off in Settings > Hotkeys gives the key back to other apps; turning it on again shows the desktop's dialog again. The other global shortcuts (Settings, Hide from screen share, Assist from any app) still go through X11 for now: on KDE Plasma and on X11 they work from any app, but on GNOME with Wayland only while an X11 app (one running through XWayland) has focus. The meeting shortcuts below work as usual inside the NexQ windows.
+**On Linux with Wayland**, **Start / end meeting**, **Switch overlay / dashboard**, **Capture screen into Ask** and **Voice note** (`Ctrl+M`, `Ctrl+B`, `Ctrl+Shift+S` and `Ctrl+Shift+U` unless you changed them; Capture only while your AI provider takes images, Voice note only once you turn it on) go through your desktop's global shortcuts service (GNOME 48 or later, KDE Plasma 6), so they work from any app. The first time NexQ starts, the desktop asks you to confirm them (you can pick other keys there), and it remembers your choice. The desktop then owns the keys: Settings > Hotkeys shows the key it reports and sends you to the system settings to change it (GNOME: Settings > Apps > NexQ; KDE Plasma: System Settings > Keyboard > Shortcuts). Turning one off in Settings > Hotkeys gives the key back to other apps; turning it on again shows the desktop's dialog again. On Wayland the desktop holds the Capture key between meetings too, when it does nothing in NexQ: if you need `Ctrl+Shift+S` in another app, such as for Save As, turn Capture off or give it another key. The other global shortcuts (Settings, Hide from screen share, Assist from any app) still go through X11 for now: on KDE Plasma and on X11 they work from any app, but on GNOME with Wayland only while an X11 app (one running through XWayland) has focus. The meeting shortcuts below work as usual inside the NexQ windows.
 
 ## Voice notes
 
@@ -90,9 +90,36 @@ With transcript lines picked (hover a line and click its circle, or `Ctrl`-click
 
 > In the Ask box, `Ctrl+V` attaches a copied screenshot (Claude subscription, or OpenCode with a model that reads images). `Ctrl+Shift+S` captures the screen for you; see [Asking about something on screen](claude-subscription.md#asking-about-something-on-screen). Screenshots can include other people's video or documents and go, with your question, to the company behind the model you chose (Anthropic for Claude, or the provider of your OpenCode model); NexQ doesn't save them.
 
-On Windows, **Read screen text** in Ask freezes your screens like the screenshot key: drag the area you want (a smaller area keeps unrelated text out), or press `Enter` for the whole screen your mouse is on, or `Esc` to cancel. NexQ recognizes the text locally, at the screen's full resolution, and only for that area. NexQ's own windows are left out of what it reads. It works with every model, since only the text is sent. The result appears in the editable draft (up to 2000 characters; NexQ tells you if the text was trimmed to fit). Review it before pressing Enter, since it can include text from other people's windows or documents. Sending the draft shares its text with your selected model. The captured area is discarded after recognition. Screenshots, by contrast, need a model that reads images; with any other model, use Read screen text.
+**Read screen text** in Ask freezes your screens like the screenshot key: drag the area you want (a smaller area keeps unrelated text out), or press `Enter` for the whole screen your mouse is on, or `Esc` to cancel. NexQ recognizes the text locally, at the screen's full resolution, and only for that area. NexQ's own windows are left out of what it reads on Windows; on macOS and Linux it depends on the system (see below). It works with every model, since only the text is sent. The result appears in the editable draft (up to 2000 characters; NexQ tells you if the text was trimmed to fit). Review it before pressing Enter, since it can include text from other people's windows or documents. Sending the draft shares its text with your selected model. The captured area is discarded after recognition. Screenshots, by contrast, need a model that reads images; with any other model, use Read screen text.
 
 > **Note:** The number keys (`1` to `5`) work with both the main keyboard and the numpad. They only trigger when no modifier keys (Ctrl, Alt, Meta, Shift) are held, and the same goes for the other action keys.
+
+### Screenshots and screen text on macOS and Linux
+
+The picker works the same way as on Windows. What differs is the permission, whether NexQ's own windows are in the picture, and what reads the text:
+
+| System | Permission | NexQ's own windows | Reads the text |
+|--------|------------|--------------------|----------------|
+| macOS 14 or later | Screen Recording | Left out | Apple's Vision, on your Mac |
+| macOS 12.3 to 13 | Screen Recording | Can show, unless **Hide from screen share** is on | Apple's Vision, on your Mac |
+| KDE Plasma 6.6 or later (Wayland) | None | Left out | Tesseract, on your PC |
+| GNOME and other Wayland desktops | The desktop may ask once | Can show | Tesseract, on your PC |
+| X11 | None | Can show | Tesseract, on your PC |
+
+Where NexQ's windows can show, a screenshot of an area under the meeting window includes your transcript and answers. Move the window aside first, or pick an area without it.
+
+**macOS:** allow NexQ under **System Settings > Privacy & Security > Screen Recording**, then quit and reopen it: macOS applies the permission only after a restart. If NexQ still says it needs the permission after an update although its switch is on, remove NexQ from that list, add it again and reopen it.
+
+**Linux:** screen text needs [Tesseract](https://github.com/tesseract-ocr/tesseract). The `.deb` and `.rpm` packages recommend it, so your package manager normally installs it with NexQ. With the AppImage, or if NexQ says it is missing, install it:
+
+- **Ubuntu and Debian:** `sudo apt install tesseract-ocr`
+- **Fedora:** `sudo dnf install tesseract`
+- **openSUSE:** `sudo zypper install tesseract-ocr`
+- **Arch:** `sudo pacman -S tesseract tesseract-data-eng`
+
+It reads English, NexQ's language and your system's language, when their language packs are installed (for German, `tesseract-ocr-deu` on Ubuntu, `tesseract-langpack-deu` on Fedora).
+
+On Wayland the picture comes from your desktop's screenshot service (`xdg-desktop-portal`). It arrives as a file, which NexQ deletes as soon as it has read it.
 
 ## Workspaces
 
