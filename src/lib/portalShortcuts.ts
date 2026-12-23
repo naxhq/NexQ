@@ -27,6 +27,10 @@ export type { BoundShortcut, PortalShortcuts, PortalState, WantedShortcut } from
 export const PORTAL_ACTIONS = {
   startEnd: "toggle-meeting",
   switchView: "switch-view",
+  voiceNote: "voice-note",
+  // Bound while the chosen provider takes images; a press outside a meeting does nothing
+  // (`captureScreenIntoAsk` checks).
+  capture: "capture-screen",
 } as const;
 
 export type PortalActionId = keyof typeof PORTAL_ACTIONS;

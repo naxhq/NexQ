@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { FilePlus2, X } from "lucide-react";
 import { SlideOver, IconButton } from "../ui";
 import { useTauriFileDrop, describeAdd } from "../context/FileUpload";
@@ -33,21 +33,34 @@ import { ResizeHandle } from "./ResizeHandle";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { WorkspaceRail } from "./WorkspaceRail";
 import { OpenFocusLayer } from "./OpenFocusLayer";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 /**
  * The launcher's home: the rail (workspaces, then the open one's meetings), the
  * middle (header and chat) and the Library. Three panels from 1100 px wide, the
  * Library as a sheet from 820, a rail of marks below that: measured on this
  * element, not on the window.
+ *
+ * A past meeting opens in the middle as the reader (`reader`): the rail and its meeting list stay, with
+ * their scroll, search and filter, and the Library steps aside so the meeting gets the width. Going to
+ * another workspace or view from the rail closes the reader.
  */
 export function WorkspaceHome({
   starting,
   onStart,
   onOpenMeeting,
+  reader = null,
+  readingId = null,
+  onCloseReader,
 }: {
   starting: boolean;
   onStart: () => void;
   onOpenMeeting: (meetingId: string, atMs?: number | null) => void;
+  /** The open meeting, shown in the middle in place of the chat. */
+  reader?: ReactNode;
+  /** The id of the meeting in `reader`. */
+  readingId?: string | null;
+  onCloseReader?: () => void;
 }) {
   const t = useT("workspace");
   const box = useRef<HTMLDivElement | null>(null);
@@ -84,6 +97,17 @@ export function WorkspaceHome({
   // Another workspace: a fresh search.
   useEffect(() => setMeetingQuery(""), [openId]);
 
+  // Going somewhere else (another workspace, Stats, All workspaces) closes the reader, unless a meeting was
+  // opened in the same step (a hit from All workspaces opens its workspace and the meeting together).
+  const reading = !!reader;
+  const place = `${openId}|${view}`;
+  const last = useRef({ place, readingId });
+  useEffect(() => {
+    const prev = last.current;
+    last.current = { place, readingId };
+    if (prev.place !== place && readingId && readingId === prev.readingId) onCloseReader?.();
+  }, [place, readingId, onCloseReader]);
+
   // Files dropped on the window go to the open workspace (Tauri's drop event: `File.path` is empty in WebView2).
   const { dragging, paths: dragPaths } = useTauriFileDrop(
     useCallback(
@@ -99,7 +123,7 @@ export function WorkspaceHome({
       },
       [open.id, openName, t],
     ),
-    view === "home",
+    view === "home" && !reading,
   );
 
   useEffect(() => {
@@ -109,14 +133,15 @@ export function WorkspaceHome({
       if (matchesHotkey(e, keys.workspaceSwitcher)) setSwitcher((v) => !v);
       else if (matchesHotkey(e, keys.workspaceCreate)) actions.create();
       else if (matchesHotkey(e, keys.workspaceLibrary)) {
-        if (mode === "wide") return;
+        // Wide: the Library is beside the chat. Reading a meeting: the Library is out of the way.
+        if (mode === "wide" || reading) return;
         setSheetOpen(!useWorkspaceStore.getState().librarySheetOpen);
       } else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [actions, mode, setSheetOpen]);
+  }, [actions, mode, reading, setSheetOpen]);
 
   const narrow = mode === "narrow";
   const railPx = narrow ? NARROW_RAIL : railWidth;
@@ -139,6 +164,7 @@ export function WorkspaceHome({
         <aside id="region-rail" data-region tabIndex={-1} style={{ width: railPx }} className="shrink-0 overflow-hidden bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label={t("shell.railRegion")}>
           <WorkspaceRail
             narrow={narrow}
+            onNavigate={reading ? onCloseReader : undefined}
             onOpenMeeting={onOpenMeeting}
             onShowMeetings={() => setMeetingsSheet(true)}
             meetingQuery={meetingQuery}
@@ -151,7 +177,9 @@ export function WorkspaceHome({
         {narrow && <div className="w-px shrink-0 bg-border" aria-hidden="true" />}
 
         <main id="region-main" data-region tabIndex={-1} aria-label={t("shell.mainRegion")} className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
-          {view === "unfiled" ? (
+          {reading ? (
+            reader
+          ) : view === "unfiled" ? (
             <UnfiledMeetings onOpenMeeting={onOpenMeeting} />
           ) : view === "stats" ? (
             <Suspense fallback={null}>
@@ -177,7 +205,7 @@ export function WorkspaceHome({
           )}
         </main>
 
-        {mode === "wide" && view === "home" && (
+        {mode === "wide" && view === "home" && !reading && (
           <>
             <ResizeHandle label={t("shell.resizeLibrary")} value={libraryWidth} min={LIBRARY_MIN} max={LIBRARY_MAX} fallback={LIBRARY_DEFAULT} grow={-1} onChange={setLibraryWidth} />
             <aside id="region-library" data-region tabIndex={-1} style={{ width: libraryWidth }} className="shrink-0 bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label={t("shell.libraryRegion")}>
@@ -188,7 +216,7 @@ export function WorkspaceHome({
       </div>
 
       {mode !== "wide" && (
-        <SlideOver open={sheetOpen && view === "home"} onClose={() => setSheetOpen(false)} title={t("shell.librarySheet", { name: openName })}>
+        <SlideOver open={sheetOpen && view === "home" && !reading} onClose={() => setSheetOpen(false)} title={t("shell.librarySheet", { name: openName })}>
           <div className="-mx-5 -my-3 h-[calc(100vh-7rem)]">
             <LibraryPanel workspaceId={open.id} inSheet />
           </div>
@@ -209,6 +237,9 @@ export function WorkspaceHome({
           </div>
         </SlideOver>
       )}
+
+      {/* The switcher key works while a meeting is open too (the middle pane, which also opens it, is not on screen then). */}
+      {reading && <WorkspaceSwitcher open={switcher} onChoose={onCloseReader} onClose={() => setSwitcher(false)} />}
 
       <OpenFocusLayer />
 

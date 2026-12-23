@@ -2,14 +2,14 @@
 
 When a call starts in Zoom, Microsoft Teams, Google Meet, Webex or another call app, NexQ notices. For each app you choose what happens: NexQ asks you, starts a meeting by itself, or leaves that app alone. When the call ends, NexQ can end the meeting too.
 
-Meeting detection is available on Windows. On macOS and Linux the switch is off and says so.
+Meeting detection works on Windows, on macOS 14 (Sonoma) or later, and on Linux with PipeWire. What it can recognize on a Mac or on Linux depends on your system: see [macOS and Linux](#macos-and-linux). Where it can't work, the switch is off and says why.
 
 ## How it works
 
 NexQ checks which app is using your microphone every 3 seconds (you can change this from every second to every 10 seconds). Each check takes a few milliseconds. When a call app holds the microphone for a few seconds, NexQ treats that as a meeting. **It never listens to audio before a meeting starts**: it only reads which process has the microphone open, and the titles of that app's windows.
 
 - **Desktop apps.** A call app counts as soon as it uses the microphone.
-- **Browsers.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Arc count only when their active tab is a call. Browsers use the microphone for other things too, such as voice typing and recorders.
+- **Browsers.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Arc and, on a Mac, Safari count only when their active tab is a call. Browsers use the microphone for other things too, such as voice typing and recorders.
 - **One prompt per call.** If you dismiss the prompt, it won't come back for the same call. A call counts as ended about 10 seconds after the app releases the microphone.
 - **Never while recording.** No prompt appears while a NexQ meeting is already running.
 
@@ -34,6 +34,21 @@ NexQ checks which app is using your microphone every 3 seconds (you can change t
 The chat apps are off by default because a call there is a side feature, and a voice message holds the microphone too. Turn one on in Settings if you hold meetings there.
 
 An app that is not in this list is not detected. To record it anyway, start the meeting yourself.
+
+## macOS and Linux
+
+Desktop call apps are recognized on every supported system. For a call in a browser tab, NexQ has to read the titles of the browser's windows, and not every system lets it:
+
+| System | Calls in a browser tab |
+|---|---|
+| macOS 14 or later | Once you allow NexQ under **System Settings > Privacy & Security > Accessibility**. Screen Recording access works too. |
+| Linux on X11 | Yes |
+| Linux on KDE Plasma (Wayland) | Yes |
+| Linux on another Wayland desktop, such as GNOME | In Firefox. In other browsers only when they run under XWayland. |
+
+When something is missing, **Settings > General > Detect meetings** says so. On a Mac, **Allow in System Settings** there asks for the access.
+
+If a call app lets go of the microphone while you are muted, NexQ can take that for the end of the call. Click **Keep going** when the countdown appears, or turn off [ending the meeting with the call](#ending-the-meeting-when-the-call-ends).
 
 ## Choose what happens for each app
 

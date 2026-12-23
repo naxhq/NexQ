@@ -63,6 +63,7 @@ import { LocalModelManager } from "./LocalModelManager";
 import { SettingsSection } from "./SettingsSection";
 import { DeepgramAdvancedSettings } from "./SttDeepgramCard";
 import { GroqAdvancedSettings } from "./SttGroqCard";
+import { VoiceNoteEngineSetting } from "./VoiceNoteEngineSetting";
 import { DualPassSettings, PauseThresholdSetting } from "./SttWhisperTuning";
 import { open } from "@tauri-apps/plugin-shell";
 
@@ -1227,6 +1228,10 @@ export function STTSettings() {
           </SettingRow>
         </SettingsSection>
       )}
+
+      <VoiceNoteEngineSetting
+        refreshKey={[hasStoredKey, whisperStoredKey, verifiedCloudProviders.join(), localEngines.flatMap((e) => e.models.filter((m) => m.is_downloaded).map((m) => m.id)).join()].join("|")}
+      />
     </div>
   );
 }

@@ -51,6 +51,8 @@ pub enum Msg {
     DialogExportFolder,
     // Title of the window that offers to start a meeting NexQ detected.
     WindowMeetingDetected,
+    // Title of the small window shown while a voice note is recorded and saved.
+    WindowVoiceNote,
 }
 
 impl Msg {
@@ -85,6 +87,7 @@ impl Msg {
             Msg::DialogMediaFilter => "dialogMediaFilter",
             Msg::DialogExportFolder => "dialogExportFolder",
             Msg::WindowMeetingDetected => "windowMeetingDetected",
+            Msg::WindowVoiceNote => "windowVoiceNote",
         }
     }
 }
@@ -196,6 +199,7 @@ mod tests {
         Msg::DialogMediaFilter,
         Msg::DialogExportFolder,
         Msg::WindowMeetingDetected,
+        Msg::WindowVoiceNote,
     ];
 
     /// The languages other than English that have a tray.json (any number of messages).
@@ -356,11 +360,12 @@ mod tests {
                 | Msg::DialogAddMeeting
                 | Msg::DialogMediaFilter
                 | Msg::DialogExportFolder
-                | Msg::WindowMeetingDetected => (),
+                | Msg::WindowMeetingDetected
+                | Msg::WindowVoiceNote => (),
             };
             assert!(seen.insert(*msg as usize), "{msg:?} is listed twice");
         }
-        assert_eq!(seen.len(), 27);
+        assert_eq!(seen.len(), 28);
     }
 
     #[test]

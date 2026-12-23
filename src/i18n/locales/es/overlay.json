@@ -246,6 +246,8 @@
     "readScreenTextHelp": "Lee una vez el texto de un área de la pantalla que elijas. Revisa el texto reconocido antes de enviarlo.",
     "screenshot": "Hacer captura de pantalla",
     "screenshotHelp": "Hace una captura de un área de la pantalla que elijas y la adjunta a tu pregunta. Las ventanas de NexQ no aparecen en ella.",
+    "screenshotHelpMac": "Hace una captura de un área de la pantalla que elijas y la adjunta a tu pregunta. En macOS 14 o posterior, las ventanas de NexQ no aparecen en ella.",
+    "screenshotHelpSeen": "Hace una captura de un área de la pantalla que elijas y la adjunta a tu pregunta. En este escritorio, las ventanas de NexQ pueden aparecer en ella.",
     "screenTextTrimmed": "El texto de la pantalla se recortó para que quepa en el cuadro de pregunta."
   },
   "focusTooltip": {

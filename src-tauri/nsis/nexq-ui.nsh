@@ -100,7 +100,6 @@ Var NqPrimaryDanger
 Var NqNoteY
 Var NqPrevious
 Var NqCompare
-Var NqWixKey
 Var NqUninstallChosen
 Var NqKicker
 Var NqFolderLabel
@@ -626,10 +625,9 @@ Function NqDetectInstalled
   StrCpy $NqCompare ""
   StrCpy $NqPrevious ""
   Call FindWixInstall
-  ${If} $R6 != ""
-    StrCpy $WixMode 1
-    StrCpy $NqWixKey $R6
-    ReadRegStr $NqPrevious HKLM "$R6" "DisplayVersion"
+  ${If} $WixSearchResult != ""
+    StrCpy $WixUninstallKey $WixSearchResult
+    ReadRegStr $NqPrevious HKLM "$WixUninstallKey" "DisplayVersion"
   ${Else}
     ReadRegStr $R0 SHCTX "${UNINSTKEY}" ""
     ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
@@ -730,7 +728,7 @@ FunctionEnd
 ; to uninstall first: an upgrade or downgrade replaces the files in place, the
 ; same way an automatic update does.
 Function NqApplyChoice
-  ${If} $WixMode = 1
+  ${If} $WixUninstallKey != ""
     Goto uninstall_first
   ${EndIf}
 
@@ -749,15 +747,15 @@ Function NqApplyChoice
     HideWindow
     ClearErrors
 
-    ${If} $WixMode = 1
-      ReadRegStr $R1 HKLM "$NqWixKey" "UninstallString"
+    ${If} $WixUninstallKey != ""
+      ReadRegStr $R1 HKLM "$WixUninstallKey" "UninstallString"
       ExecWait '$R1' $0
     ${Else}
-      ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
+      Call GetPreviousInstallLocation
       ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
       ${IfThen} $UpdateMode = 1 ${|} StrCpy $R1 "$R1 /UPDATE" ${|} ; append /UPDATE
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $R1 "$R1 /P" ${|} ; append /P
-      StrCpy $R1 "$R1 _?=$4" ; append uninstall directory
+      StrCpy $R1 "$R1 _?=$PreviousInstallDir" ; append uninstall directory
       ExecWait '$R1' $0
     ${EndIf}
 
@@ -767,7 +765,7 @@ Function NqApplyChoice
 
     ${If} $0 <> 0
     ${OrIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
-      ${If} $WixMode = 1
+      ${If} $WixUninstallKey != ""
       ${AndIf} $0 = 1602
         StrCpy $NqUninstallChosen 0
         Abort
@@ -785,10 +783,10 @@ Function NqApplyChoice
 
     ; The NSIS uninstaller was run in place (`_?=`), so it cannot delete itself
     ; and the install directory, clean them up here once the uninstall succeeded
-    ${If} $WixMode = 0
-    ${AndIf} $4 != ""
-      Delete "$4\uninstall.exe"
-      RMDir "$4"
+    ${If} $WixUninstallKey == ""
+    ${AndIf} $PreviousInstallDir != ""
+      Delete "$PreviousInstallDir\uninstall.exe"
+      RMDir "$PreviousInstallDir"
     ${EndIf}
 
     ; They asked to uninstall, not to install again.
@@ -931,7 +929,7 @@ Function un.NqConfirmShow
   Call un.NqPaintPrimary
   ${NSD_OnClick} $NqPrimary un.NqGoNext
 
-  !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "This removes ${PRODUCTNAME} from this PC. Your meetings, recordings and settings stay, so reinstalling picks up where you left off." $NqFontBody ${NQ_TEXT} ${NQ_BG}
+  !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "This removes ${PRODUCTNAME} from this PC. Your meetings, recordings, settings and API keys stay, so reinstalling picks up where you left off." $NqFontBody ${NQ_TEXT} ${NQ_BG}
   !insertmacro NqText "un." $0 ${NQ_LEFT} 344 60 18 "Folder" $NqFontSmall ${NQ_TEXT3}
   !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC_PATH} ${NQ_TEXT_X} 344 500 18 "$INSTDIR" $NqFontSmall ${NQ_TEXT2} ${NQ_BG}
 
@@ -943,7 +941,10 @@ Function un.NqConfirmShow
   Pop $DeleteAppDataCheckbox
   System::Call 'uxtheme::SetWindowTheme(p $DeleteAppDataCheckbox, w "DarkMode_Explorer", p 0)'
   SetCtlColors $DeleteAppDataCheckbox "" ${NQ_BG}
-  !insertmacro NqText "un." $0 62 391 520 18 "Also delete my meetings, recordings and settings" $NqFontBody ${NQ_TEXT2}
+  ${If} $DeleteAppDataCheckboxState = 1 ; Pre-checked by `/DELETEAPPDATA`
+    SendMessage $DeleteAppDataCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+  ${EndIf}
+  !insertmacro NqText "un." $0 62 391 520 18 "Also delete my meetings, recordings, settings and API keys" $NqFontBody ${NQ_TEXT2}
   ${NSD_OnClick} $0 un.NqToggleDeleteData
 
   !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC_BUTTON} 400 ${NQ_ACTION_Y} 88 ${NQ_ACTION_H} "Cancel" $NqFontButton ${NQ_TEXT2} ${NQ_BG}
@@ -988,7 +989,7 @@ Function un.NqDoneShow
   ${If} $DeleteAppDataCheckboxState = 1
     !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "${PRODUCTNAME} and its data are gone from this PC." $NqFontBody ${NQ_TEXT} ${NQ_BG}
   ${Else}
-    !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "${PRODUCTNAME} is gone from this PC. Your meetings, recordings and settings are still here if you come back." $NqFontBody ${NQ_TEXT} ${NQ_BG}
+    !insertmacro NqLabel "un." $0 STATIC ${NQ_STATIC} ${NQ_LEFT} ${NQ_INFO_Y} 620 44 "${PRODUCTNAME} is gone from this PC. Your meetings, recordings, settings and API keys are still here if you come back." $NqFontBody ${NQ_TEXT} ${NQ_BG}
   ${EndIf}
   ${NSD_CreateTimer} un.NqTick 16
   nsDialogs::Show

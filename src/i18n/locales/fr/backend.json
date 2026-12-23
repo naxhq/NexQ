@@ -31,6 +31,7 @@
     "providerError": "Le fournisseur d'IA a signalé une erreur : {{reason}}",
     "providerSetupFailed": "Impossible de configurer le fournisseur d'IA : {{reason}}",
     "requestFailed": "La requête envoyée au fournisseur d'IA a échoué : {{reason}}",
+    "safetyStopped": "Un contrôle de sécurité automatique a interrompu la réponse.",
     "scopeChanged": "L'espace de travail a changé pendant le démarrage. Réessayez.",
     "setProviderFailed": "Impossible de changer de fournisseur d'IA : {{reason}}",
     "toolsStopped": "Le modèle a cessé d'accepter les outils au milieu de la réponse.",
@@ -595,9 +596,12 @@
     "captureFailed": "NexQ n'a pas pu capturer l'écran.",
     "meetingOnly": "La capture d'écran n'est disponible que pendant une réunion.",
     "overlayOnly": "La capture d'écran n'est disponible que depuis l'overlay de réunion.",
-    "windowsOnly": "La capture d'écran n'est pour l'instant disponible que sous Windows.",
     "ocrFailed": "NexQ n’a pas pu lire le texte à l’écran : {{reason}}",
-    "noText": "Aucun texte lisible n’a été trouvé à l’écran."
+    "noText": "Aucun texte lisible n’a été trouvé à l’écran.",
+    "permissionMac": "NexQ a besoin de l'autorisation Enregistrement de l'écran. Autorisez NexQ dans Réglages Système > Confidentialité et sécurité > Enregistrement de l'écran, puis quittez et rouvrez NexQ (macOS ne l'applique qu'après un redémarrage de l'app) et réessayez.",
+    "portalDenied": "La capture d'écran a été refusée. Autorisez NexQ à faire des captures quand votre bureau le demande, puis réessayez.",
+    "portalFailed": "Votre bureau n'a pas pu faire la capture d'écran. Son service de capture (xdg-desktop-portal) manque peut-être.",
+    "ocrNeedsTesseract": "La lecture du texte à l'écran nécessite Tesseract avec une langue installée. Installez le paquet tesseract-ocr (tesseract sous Fedora et Arch), puis réessayez. Les commandes sont dans le guide d'utilisation, à la page des raccourcis clavier."
   },
   "settings": {
     "storeOpenFailed": "Impossible d'ouvrir le fichier des réglages : {{reason}}"
@@ -826,7 +830,8 @@
     "nothingDownloaded": "Aucune mise à jour téléchargée n'est prête à être installée.",
     "packageInstall": "Cette copie de NexQ a été installée depuis un paquet. Installez le nouveau .deb ou .rpm pour mettre à jour.",
     "savingRecording": "NexQ est encore en train de sauvegarder le dernier enregistrement. Réessayez dans un instant.",
-    "setupFailed": "Impossible de lancer la recherche de mises à jour : {{reason}}"
+    "setupFailed": "Impossible de lancer la recherche de mises à jour : {{reason}}",
+    "voiceNoteFirst": "Une note vocale n'est pas encore enregistrée. Enregistrez-la ou supprimez-la, puis mettez à jour."
   },
   "vocabulary": {
     "tooMany": "Une liste de vocabulaire peut contenir jusqu'à {{max}} termes."
@@ -877,5 +882,19 @@
     "thisMeetingRunning": "Cette réunion est en cours. Terminez-la d'abord.",
     "unavailable": "Les espaces de travail ne sont pas disponibles pour cette session.",
     "unavailableBecause": "Les espaces de travail ne sont pas disponibles : {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "Aucun microphone trouvé.",
+    "micNotFound": "Le microphone choisi est introuvable.",
+    "micFailed": "Le microphone n'a pas démarré\u00a0: {{reason}}",
+    "noLocalModel": "Ni votre moteur de réunion ni un modèle de ce PC ne peut transcrire cette note. Téléchargez un modèle ou choisissez un moteur dans Paramètres > Fournisseurs STT.",
+    "engineGone": "Le moteur choisi pour les notes vocales ne peut pas être utilisé pour l'instant. Choisissez-en un autre dans Paramètres > Fournisseurs STT.",
+    "duringMeeting": "Les notes vocales sont désactivées pendant une réunion.",
+    "noWorkspace": "Aucun espace de travail où enregistrer la note.",
+    "cancelled": "Annulé.",
+    "noWords": "Aucun mot n'a été reconnu.",
+    "noCard": "La carte de la note n'a pas pu s'ouvrir, rien n'a donc été enregistré. Réessayez.",
+    "stopped": "La transcription s'est arrêtée de façon inattendue.",
+    "noModelOnPc": "Aucun modèle vocal de ce PC ne peut transcrire cette langue. Téléchargez-en un, ou choisissez un moteur pour les notes vocales dans Paramètres > Fournisseurs STT."
   }
 }

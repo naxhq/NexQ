@@ -13,10 +13,11 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
-import { normalizeAccelerator, screenCaptureSupported } from "../lib/shortcutLabel";
-import { shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
+import { normalizeAccelerator } from "../lib/shortcutLabel";
+import { globalShortcutOn, shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
+import { pressVoiceNote, voiceNoteKeyGate } from "../lib/voiceNote";
 import { useStealthSupported } from "../lib/stealthSupport";
-import { canAttachImages } from "../lib/imageAttachments";
+import { canAttachImages, providerReadsImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
@@ -118,6 +119,15 @@ function sameAccelerator(a: string, b: string): boolean {
 /** The key presses of a system-wide shortcut (a held key repeats Pressed, the release is ignored). */
 type PressHandler = (key: string) => void;
 
+/** Voice note: a held key's repeated press must not stop the note it just started. */
+const voiceNoteGate = voiceNoteKeyGate();
+function pressVoiceNoteKey(): void {
+  if (voiceNoteGate.press()) pressVoiceNote();
+}
+function releaseVoiceNoteKey(): void {
+  voiceNoteGate.release();
+}
+
 function pressStartEnd(): void {
   toggleMeetingFromShortcut().catch(() => {});
 }
@@ -154,7 +164,7 @@ function pressCapture(): void {
  * back (unregister, then register). If the OS refuses the new key (another app has it) the person is told
  * once, with the name of the action, and the key stays free. Survives a restart because the key is saved.
  */
-function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler): void {
+function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler, onRelease?: PressHandler): void {
   useEffect(() => {
     if (!active || !key) return;
     let registered = false;
@@ -166,6 +176,7 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
         if (cancelled) return;
         await register(key, (event) => {
           if (event.state === "Pressed") onPress(key);
+          else onRelease?.(key);
         });
         registered = true;
         // The meeting ended or the key changed while registering.
@@ -179,7 +190,7 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
       cancelled = true;
       if (registered) unregister(key).catch(() => {});
     };
-  }, [id, key, active, onPress]);
+  }, [id, key, active, onPress, onRelease]);
 }
 
 export function useGlobalShortcut() {
@@ -190,15 +201,19 @@ export function useGlobalShortcut() {
   const startEndKey = useConfigStore((s) => s.appShortcuts.startEnd);
   const switchViewKey = useConfigStore((s) => s.appShortcuts.switchView);
   const settingsKey = useConfigStore((s) => s.appShortcuts.settings);
+  const voiceNoteKey = useConfigStore((s) => s.appShortcuts.voiceNote);
   // A plain string, so the effects below re-run only when the set really changes.
   const off = useConfigStore((s) => s.globalShortcutsOff.join("|")).split("|");
-  // Wayland: the desktop portal holds Start/end and Switch view (see portalShortcuts.ts); the plugin takes
-  // them only where the portal is off, so a key is never grabbed twice.
+  const turnedOn = useConfigStore((s) => s.globalShortcutsOn.join("|")).split("|");
+  const isOn = (id: GlobalActionId) => globalShortcutOn(id, off, turnedOn);
+  // Wayland: the desktop portal holds Start/end, Switch view, Voice note and Capture (see portalShortcuts.ts);
+  // the plugin takes them only where the portal is off, so a key is never grabbed twice.
   const portal = usePortalShortcuts();
   const portalRef = useRef(portal);
   portalRef.current = portal;
   const configLoaded = useConfigStore((s) => s._loaded);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
+  const providerTakesImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
   const windowLabel = getCurrentWebviewWindow().label;
   const isLauncher = windowLabel === "launcher";
@@ -211,7 +226,18 @@ export function useGlobalShortcut() {
   const assistFree = !yieldsToBuiltin(assistShortcut) && !sameAccelerator(assistShortcut, stealthShortcut);
   const captureFree =
     !yieldsToBuiltin(captureShortcut) && !sameAccelerator(captureShortcut, stealthShortcut) && !sameAccelerator(captureShortcut, assistShortcut);
-  const clashes = [stealthFree ? "" : "stealth", assistFree ? "" : "assistAnyApp", captureFree ? "" : "capture"].filter(Boolean).join(",");
+  // Only keys that are really held here count: Hide from screen share doesn't exist on every platform.
+  const voiceNoteFree =
+    !yieldsToBuiltin(voiceNoteKey) &&
+    ![stealthKeySupported ? stealthShortcut : "", assistShortcut, captureShortcut].some((k) => sameAccelerator(k, voiceNoteKey));
+  const clashes = [
+    stealthFree ? "" : "stealth",
+    assistFree ? "" : "assistAnyApp",
+    captureFree ? "" : "capture",
+    voiceNoteFree || !isOn("voiceNote") ? "" : "voiceNote",
+  ]
+    .filter(Boolean)
+    .join(",");
   useEffect(() => {
     if (clashes) console.warn(`[useGlobalShortcut] a shortcut collides with another one and is not registered: ${clashes}`);
   }, [clashes]);
@@ -222,21 +248,38 @@ export function useGlobalShortcut() {
   useSystemKey("settings", settingsKey, isLauncher && !off.includes("settings"), pressSettings);
   // Switch overlay / dashboard: every window holds it, the last to register answers.
   useSystemKey("switchView", switchViewKey, !off.includes("switchView") && pluginRegisters("switchView", portal), pressSwitchView);
+  // Voice note: off until turned on. Held by the launcher, which knows the workspace the person is in.
+  useSystemKey(
+    "voiceNote",
+    voiceNoteKey,
+    isLauncher && isOn("voiceNote") && voiceNoteFree && pluginRegisters("voiceNote", portal),
+    pressVoiceNoteKey,
+    releaseVoiceNoteKey,
+  );
 
   // Wayland: the launcher asks the desktop for the keys the person hasn't turned off, once the saved settings
   // are in (the desktop never hears of a key that is off). Only the actions are re-bound when they change: the
   // desktop keeps the key the person chose, and Settings > Hotkeys sends them to the system settings to change it.
+  // Capture is asked for whenever the chosen provider takes images, not only during a meeting as the plugin does:
+  // GNOME forgets a shortcut that is missing from a bind, so asking per meeting would open its dialog every time.
   const portalOn = portal.state !== "off";
+  const portalKeys: Record<PortalActionId, string> = {
+    startEnd: startEndKey,
+    switchView: switchViewKey,
+    voiceNote: voiceNoteKey,
+    capture: captureFree && providerTakesImages ? captureShortcut : "",
+  };
   const portalWanted = (Object.keys(PORTAL_ACTIONS) as PortalActionId[])
-    .filter((id) => !off.includes(id) && !!(id === "startEnd" ? startEndKey : switchViewKey))
+    .filter((id) => isOn(id) && !!portalKeys[id])
     .join("|");
   useEffect(() => {
     if (!isLauncher || !portalOn || !configLoaded) return;
-    const keys = useConfigStore.getState().appShortcuts;
+    const { appShortcuts, captureShortcut: captureKey } = useConfigStore.getState();
+    const keyOf = (id: PortalActionId) => (id === "capture" ? captureKey : appShortcuts[id]);
     const wanted = (portalWanted ? (portalWanted.split("|") as PortalActionId[]) : []).map((id) => ({
       id: portalIdFor(id)!,
       description: shortcutName(id),
-      preferred_trigger: xdgTrigger(keys[id]),
+      preferred_trigger: xdgTrigger(keyOf(id)),
     }));
     bindPortalShortcuts(wanted).catch(() => {});
   }, [isLauncher, portalOn, configLoaded, portalWanted]);
@@ -248,8 +291,11 @@ export function useGlobalShortcut() {
     onPortalShortcutPressed((id) => {
       const action = actionForPortalId(id);
       if (action === "startEnd") pressStartEnd();
+      // Sent to the overlay, which holds the meeting's Ask box (a no-op outside a meeting).
+      else if (action === "capture") pressCapture();
       // In a NexQ editor Ctrl+B is bold: when the desktop's key for this is Ctrl+B, the press goes to the editor.
       else if (action === "switchView") pressSwitchView(triggerIsCtrlLetter(triggerOf("switchView", portalRef.current), "b") ? "CmdOrCtrl+B" : "");
+      else if (action === "voiceNote") pressVoiceNote();
     })
       .then((fn) => { if (cancelled) fn(); else stop = fn; })
       .catch(() => {});
@@ -271,11 +317,12 @@ export function useGlobalShortcut() {
   useSystemKey("assistAnyApp", assistShortcut, isOverlay && meetingActive && !off.includes("assistAnyApp") && assistFree, pressAssist);
 
   // Pick an area of the screen into the Ask box. Held only during a meeting, by the overlay window,
-  // and only while the chosen AI can read images. Hide from screen share and Assist win a clash.
+  // and only while the chosen AI can read images. Hide from screen share and Assist win a clash. On Wayland
+  // the desktop portal holds it instead (bound by the launcher, pressed into the overlay).
   useSystemKey(
     "capture",
     captureShortcut,
-    screenCaptureSupported() && isOverlay && meetingActive && canReadImages && !off.includes("capture") && captureFree,
+    isOverlay && meetingActive && canReadImages && !off.includes("capture") && captureFree && pluginRegisters("capture", portal),
     pressCapture,
   );
 

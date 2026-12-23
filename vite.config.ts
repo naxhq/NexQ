@@ -25,7 +25,7 @@ export default defineConfig(async () => ({
     exclude: ["**/node_modules/**", "**/dist/**", ".claude/**"],
   },
   build: {
-    // Vite 6's defaults. Vite 8's need Safari 16.4, but we support macOS 11.
+    // Vite 6's defaults. Vite 8's need Safari 16.4, but we support macOS 12.3 (Safari 15.4).
     target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
     // The app, and the area picker window (a page of its own, so it opens fast).
     rollupOptions: {

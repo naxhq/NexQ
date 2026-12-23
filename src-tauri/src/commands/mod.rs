@@ -38,5 +38,6 @@ pub mod updater_commands;
 pub mod import_commands;
 pub mod transcript_commands;
 pub mod vocabulary_commands;
+pub mod voice_note_commands;
 pub mod workspace_chat_commands;
 pub mod workspace_commands;

@@ -446,5 +446,17 @@
         "description": "Word timestamps + segment data"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Voice notes",
+    "description": "The engine that transcribes the notes you speak with the Voice note key (Settings > Hotkeys).",
+    "engine": "Engine for voice notes",
+    "bestLocal": "Best model on this PC",
+    "bestLocalDetail": "Picked among the models you downloaded.",
+    "staysHere": "The audio of your notes stays on this PC.",
+    "sentTo": "The audio of your notes is sent to {{names}}.",
+    "help": "By default your notes are transcribed by the engine that transcribes you in meetings, so their audio goes where your meeting audio goes. If that engine can't take a recording, a model on this PC is used. Best model on this PC keeps every note on it and works offline.",
+    "sameAsMeetings": "Same as your meetings",
+    "usesNow": "Uses {{name}} now."
   }
 }

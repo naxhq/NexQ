@@ -68,7 +68,7 @@ const DEFAULT_PROMPTS: Record<string, string> = {
     "Do not include any preamble, explanation, or alternatives — output only the words to speak. " +
     "IMPORTANT: Respond in the same language used in the conversation transcript.",
   Shorten:
-    "Condense the following into a brief, clear response that could be spoken in under 30 seconds. " +
+    "Condense the following into a brief, clear response that could be spoken in about 20 seconds (around 50 words). " +
     "Preserve the core message and key points. Remove filler, redundancy, and secondary details. " +
     "Output only the shortened version — no commentary or explanation. " +
     "IMPORTANT: Respond in the same language used in the conversation transcript.",

@@ -91,6 +91,73 @@ pub fn kwin_script(pid: u32, hide: bool) -> String {
     )
 }
 
+/// The KWin script that keeps NexQ's small floating windows (the meeting prompt) above other
+/// windows, on every virtual desktop and out of the task switcher, placed at the top center of
+/// their screen. Wayland gives an app no way to ask for any of that (GTK's keep-above does
+/// nothing there), and KWin otherwise opens a window that doesn't take focus below the active one.
+/// It stays loaded, so it covers the windows as they are opened (they are destroyed after use).
+pub fn kwin_float_script(pid: u32, captions: &[String], top_margin: u32) -> String {
+    let captions = serde_json::to_string(captions).unwrap_or_else(|_| "[]".to_string());
+    // KWin shows a caption with its whitespace simplified (a translation's no-break space before
+    // a colon becomes a plain space), so both sides are compared that way.
+    format!(
+        "// NexQ: keep its floating windows on top.\n\
+         const pid = {pid};\n\
+         const norm = (s) => String(s || \"\").replace(/\\s+/g, \" \").trim();\n\
+         const captions = {captions}.map(norm);\n\
+         const margin = {top_margin};\n\
+         const ours = (w) => w.pid === pid && captions.includes(norm(w.caption));\n\
+         function apply(w) {{\n\
+         \x20   if (!ours(w)) return;\n\
+         \x20   w.keepAbove = true;\n\
+         \x20   w.onAllDesktops = true;\n\
+         \x20   w.skipTaskbar = true;\n\
+         \x20   w.skipSwitcher = true;\n\
+         \x20   w.skipPager = true;\n\
+         \x20   const area = workspace.clientArea(KWin.MaximizeArea, w);\n\
+         \x20   const g = w.frameGeometry;\n\
+         \x20   w.frameGeometry = {{ x: Math.round(area.x + (area.width - g.width) / 2), y: area.y + margin, width: g.width, height: g.height }};\n\
+         }}\n\
+         // A new window of ours doesn't keep the keyboard from the call: when KWin activates it, the\n\
+         // window that had the focus before gets it back, once (a click still focuses it).\n\
+         let lastOther = workspace.activeWindow && !ours(workspace.activeWindow) ? workspace.activeWindow : null;\n\
+         const handBack = new Set();\n\
+         function giveBack(w) {{\n\
+         \x20   handBack.delete(w);\n\
+         \x20   if (lastOther && lastOther !== w && workspace.activeWindow === w) workspace.activeWindow = lastOther;\n\
+         }}\n\
+         workspace.windowActivated.connect((active) => {{\n\
+         \x20   if (!active) return;\n\
+         \x20   if (handBack.has(active)) giveBack(active);\n\
+         \x20   else if (!ours(active)) lastOther = active;\n\
+         }});\n\
+         function follow(w) {{\n\
+         \x20   if (w.pid !== pid) return;\n\
+         \x20   apply(w);\n\
+         \x20   w.captionChanged.connect(() => apply(w));\n\
+         \x20   if (!ours(w)) return;\n\
+         \x20   handBack.add(w);\n\
+         \x20   if (workspace.activeWindow === w) giveBack(w);\n\
+         }}\n\
+         (workspace.windowList ? workspace.windowList() : workspace.clientList()).forEach(apply);\n\
+         (workspace.windowAdded || workspace.clientAdded).connect(follow);\n"
+    )
+}
+
+/// KDE Plasma under Wayland: keep the windows titled `captions` on top (see [`kwin_float_script`]).
+/// Elsewhere nothing: X11 window managers honor the window's own keep-above.
+pub fn float_on_top(captions: &[String], top_margin: u32) {
+    if !matches!(desktop(), Desktop::KdeWayland { .. }) {
+        return;
+    }
+    if let Err(e) = kwin::run_named_script(FLOAT_SCRIPT_NAME, &kwin_float_script(std::process::id(), captions, top_margin)) {
+        log::warn!("Couldn't keep NexQ's prompt on top through KWin: {e}");
+    }
+}
+
+/// The name the floating-windows script is loaded under.
+const FLOAT_SCRIPT_NAME: &str = "nexq-float-on-top";
+
 /// What was last applied, so the call for each window doesn't reload the script.
 static APPLIED: Mutex<Option<bool>> = Mutex::new(None);
 
@@ -147,15 +214,20 @@ mod kwin {
 
     /// Load `source` as NexQ's KWin script, replacing the one loaded before, and run it.
     pub fn run_script(source: &str) -> Result<(), String> {
+        run_named_script(SCRIPT_NAME, source)
+    }
+
+    /// Load `source` as the KWin script `name`, replacing the one loaded before under that name, and run it.
+    pub fn run_named_script(name: &str, source: &str) -> Result<(), String> {
         let dir = script_dir_in(std::env::var_os("XDG_RUNTIME_DIR"), std::env::temp_dir());
-        let path = dir.join(format!("{SCRIPT_NAME}-{}.js", std::process::id()));
+        let path = dir.join(format!("{name}-{}.js", std::process::id()));
         std::fs::write(&path, source).map_err(|e| format!("couldn't write the KWin script: {e}"))?;
         let conn = connect()?;
         let scripting = conn.with_proxy("org.kde.KWin", "/Scripting", TIMEOUT);
         let call = |e: dbus::Error| format!("KWin scripting failed: {e}");
-        let _: (bool,) = scripting.method_call("org.kde.kwin.Scripting", "unloadScript", (SCRIPT_NAME,)).map_err(call)?;
+        let _: (bool,) = scripting.method_call("org.kde.kwin.Scripting", "unloadScript", (name,)).map_err(call)?;
         let (id,): (i32,) = scripting
-            .method_call("org.kde.kwin.Scripting", "loadScript", (path.to_string_lossy().as_ref(), SCRIPT_NAME))
+            .method_call("org.kde.kwin.Scripting", "loadScript", (path.to_string_lossy().as_ref(), name))
             .map_err(call)?;
         if id < 0 {
             return Err("KWin refused the script".to_string());
@@ -229,6 +301,17 @@ mod tests {
         let off = kwin_script(4242, false);
         assert!(off.contains("window.excludeFromCapture = false"));
         assert!(!off.contains("windowAdded"));
+    }
+
+    #[test]
+    fn the_float_script_keeps_only_nexqs_titled_windows_on_top() {
+        let s = kwin_float_script(4242, &["Meeting detected".to_string(), "Quote \"x\"".to_string()], 14);
+        assert!(s.contains("const pid = 4242;"));
+        assert!(s.contains(r#"const captions = ["Meeting detected","Quote \"x\""].map(norm);"#));
+        assert!(s.contains(r#"String(s || "").replace(/\s+/g, " ").trim()"#));
+        assert!(s.contains("const margin = 14;"));
+        assert!(s.contains("w.keepAbove = true;"));
+        assert!(s.contains("workspace.windowAdded || workspace.clientAdded"));
     }
 
     #[test]

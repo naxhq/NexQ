@@ -18,6 +18,7 @@ It transcribes both sides of a call live and answers from your own notes, with l
 [![Built with Tauri 2](https://getnexq.com/badges/tauri.svg)](https://tauri.app)
 [![Stars](https://getnexq.com/badges/stars.svg)](https://github.com/naxhq/NexQ/stargazers)
 [![Discussions](https://getnexq.com/badges/discussions.svg)](https://github.com/naxhq/NexQ/discussions)
+[![Sponsor NexQ](https://getnexq.com/badges/sponsor.svg)](https://github.com/sponsors/naxhq)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-naxhq-nexq-837b4ada/badge.svg)](https://www.tensorblock.co/mcp/servers/github-naxhq-nexq-837b4ada)
 
@@ -26,7 +27,8 @@ It transcribes both sides of a call live and answers from your own notes, with l
 **[Docs](docs/user-guide/getting-started.md)** ·
 **[Guides](https://getnexq.com/guides/)** ·
 **[Changelog](CHANGELOG.md)** ·
-**[Report a bug](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml)**
+**[Report a bug](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml)** ·
+**[Sponsor](https://github.com/sponsors/naxhq)**
 
 <br>
 
@@ -99,9 +101,9 @@ Earlier releases:
 
 **macOS (Apple Silicon, beta)**
 
-1. Download the `.dmg` from the [releases page](https://github.com/naxhq/NexQ/releases) and drag NexQ into Applications.
+1. Needs macOS 12.3 or later. Download the `.dmg` from the [releases page](https://github.com/naxhq/NexQ/releases) and drag NexQ into Applications.
 2. The beta build is not notarized, so Gatekeeper blocks it. Clear the flag once: `xattr -cr /Applications/NexQ.app`
-3. Allow microphone and system-audio recording access when asked. System audio needs macOS 14.2 or later. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick macOS.
+3. Allow microphone and system-audio recording access when asked, and [Screen Recording](docs/user-guide/keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux) if you use screenshots in Ask. System audio needs macOS 14.2 or later, and [meeting detection](docs/user-guide/meeting-detection.md#macos-and-linux) needs macOS 14. Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick macOS.
 
 **Linux (x86_64, beta)**
 
@@ -109,7 +111,7 @@ Earlier releases:
 2. Download the AppImage, the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora, openSUSE) from the [releases page](https://github.com/naxhq/NexQ/releases). For the AppImage: `chmod +x NexQ_*.AppImage` and run it.
 3. Only the AppImage updates itself. A `.deb` or `.rpm` install updates when you install the newer package.
 4. NexQ needs PipeWire for the other side of the call (most distributions since 2022 use it) and a Secret Service such as GNOME Keyring or KWallet to keep your API keys.
-5. Not on Linux yet: capturing the screen into Ask, meeting detection, and listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); [other desktops](docs/user-guide/troubleshooting.md#hide-from-screen-share-on-linux). On Wayland, the meeting window can't keep itself on top ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)); Start/End meeting and Switch view go through the desktop's shortcut settings, and on GNOME the other global shortcuts only reach NexQ from X11 apps ([details](docs/user-guide/keyboard-shortcuts.md)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
+5. Not on Linux yet: listening to one app only. [Screenshots and screen text](docs/user-guide/keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux) work, and reading text needs Tesseract. [Meeting detection](docs/user-guide/meeting-detection.md#macos-and-linux) recognizes call apps on every desktop, and calls in a browser tab on X11, on KDE Plasma and in Firefox. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); [other desktops](docs/user-guide/troubleshooting.md#hide-from-screen-share-on-linux). On Wayland, the meeting window can't keep itself on top ([workarounds](docs/user-guide/troubleshooting.md#overlay-not-staying-on-top)); Start/End meeting, Switch view and Capture go through the desktop's shortcut settings, and on GNOME the other global shortcuts only reach NexQ from X11 apps ([details](docs/user-guide/keyboard-shortcuts.md)). Found a problem? [Open a bug report](https://github.com/naxhq/NexQ/issues/new?template=bug_report.yml) and pick Linux.
 
 **Your first meeting**
 
@@ -374,6 +376,20 @@ If NexQ helps you, a star helps others find it.
     <img alt="NexQ star history" src="https://api.star-history.com/svg?repos=naxhq/NexQ&type=Date" width="600">
   </picture>
 </a>
+
+## Support NexQ
+
+<div align="center">
+
+NexQ is free and open source, with no paid version. If it helps you, you can help keep it going.
+
+**[♥ Sponsor NexQ](https://github.com/sponsors/naxhq)** ·
+**[★ Star the repo](https://github.com/naxhq/NexQ)** ·
+**[Report a bug](https://github.com/naxhq/NexQ/issues/new/choose)**
+
+<sub>Sponsor monthly or once, from $5. Monthly sponsors from $10 can have their name listed here.</sub>
+
+</div>
 
 ## License
 

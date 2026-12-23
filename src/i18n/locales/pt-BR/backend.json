@@ -31,6 +31,7 @@
     "providerError": "O provedor de IA informou um erro: {{reason}}",
     "providerSetupFailed": "Não foi possível configurar o provedor de IA: {{reason}}",
     "requestFailed": "O pedido ao provedor de IA falhou: {{reason}}",
+    "safetyStopped": "Uma verificação de segurança automática interrompeu a resposta.",
     "scopeChanged": "O espaço de trabalho mudou enquanto isto iniciava. Tente de novo.",
     "setProviderFailed": "Não foi possível trocar o provedor de IA: {{reason}}",
     "toolsStopped": "O modelo deixou de aceitar ferramentas no meio da resposta.",
@@ -595,9 +596,12 @@
     "captureFailed": "O NexQ não conseguiu capturar a tela.",
     "meetingOnly": "A captura de tela só está disponível durante uma reunião.",
     "overlayOnly": "A captura de tela só está disponível na sobreposição da reunião.",
-    "windowsOnly": "A captura de tela só está disponível no Windows por enquanto.",
     "ocrFailed": "O NexQ não conseguiu ler o texto da tela: {{reason}}",
-    "noText": "Nenhum texto legível foi encontrado na tela."
+    "noText": "Nenhum texto legível foi encontrado na tela.",
+    "permissionMac": "O NexQ precisa da permissão de Gravação de Tela. Permita o NexQ em Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela, feche e abra o NexQ de novo (o macOS só aplica a permissão depois de reiniciar o app) e tente de novo.",
+    "portalDenied": "A captura de tela foi recusada. Permita que o NexQ faça capturas quando o desktop perguntar e tente de novo.",
+    "portalFailed": "O desktop não conseguiu fazer a captura de tela. O serviço de captura (xdg-desktop-portal) pode estar faltando.",
+    "ocrNeedsTesseract": "Para ler o texto da tela é preciso o Tesseract com um idioma instalado. Instale o pacote tesseract-ocr (tesseract no Fedora e no Arch) e tente de novo. Os comandos estão no guia do usuário, na página de atalhos de teclado."
   },
   "settings": {
     "storeOpenFailed": "Não foi possível abrir o arquivo de configurações: {{reason}}"
@@ -826,7 +830,8 @@
     "nothingDownloaded": "Não há atualização baixada para instalar.",
     "packageInstall": "Esta cópia do NexQ foi instalada a partir de um pacote. Instale o novo .deb ou .rpm para atualizar.",
     "savingRecording": "O NexQ ainda está salvando a última gravação. Tente de novo em um instante.",
-    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}"
+    "setupFailed": "Não foi possível iniciar a verificação de atualizações: {{reason}}",
+    "voiceNoteFirst": "Há uma nota de voz ainda não salva. Salve-a ou descarte-a e depois atualize."
   },
   "vocabulary": {
     "tooMany": "Uma lista de vocabulário comporta até {{max}} termos."
@@ -877,5 +882,19 @@
     "thisMeetingRunning": "Esta reunião está em andamento. Encerre-a primeiro.",
     "unavailable": "Os espaços de trabalho não estão disponíveis nesta execução.",
     "unavailableBecause": "Os espaços de trabalho não estão disponíveis: {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "Nenhum microfone encontrado.",
+    "micNotFound": "O microfone escolhido não foi encontrado.",
+    "micFailed": "O microfone não iniciou: {{reason}}",
+    "noLocalModel": "Nem o mecanismo das reuniões nem um modelo deste PC consegue transcrever esta nota. Baixe um modelo ou escolha um mecanismo em Configurações > Provedores de STT.",
+    "engineGone": "O mecanismo escolhido para notas de voz não pode ser usado agora. Escolha outro em Configurações > Provedores de STT.",
+    "duringMeeting": "As notas de voz ficam desativadas durante uma reunião.",
+    "noWorkspace": "Nenhum espaço de trabalho para salvar a nota.",
+    "cancelled": "Cancelado.",
+    "noWords": "Nenhuma palavra foi reconhecida.",
+    "noCard": "Não foi possível abrir o cartão da nota, então nada foi gravado. Tente novamente.",
+    "stopped": "A transcrição parou inesperadamente.",
+    "noModelOnPc": "Nenhum modelo de voz deste PC consegue transcrever este idioma. Baixe um ou escolha um mecanismo para notas de voz em Configurações > Provedores de STT."
   }
 }

@@ -31,6 +31,7 @@
     "providerError": "Der KI-Anbieter hat einen Fehler gemeldet: {{reason}}",
     "providerSetupFailed": "Der KI-Anbieter konnte nicht eingerichtet werden: {{reason}}",
     "requestFailed": "Die Anfrage an den KI-Anbieter ist fehlgeschlagen: {{reason}}",
+    "safetyStopped": "Eine automatische Sicherheitsprüfung hat die Antwort abgebrochen.",
     "scopeChanged": "Der Arbeitsbereich hat sich geändert, während dies gestartet wurde. Versuchen Sie es erneut.",
     "setProviderFailed": "Der KI-Anbieter konnte nicht gewechselt werden: {{reason}}",
     "toolsStopped": "Das Modell hat mitten in der Antwort aufgehört, Werkzeuge zu akzeptieren.",
@@ -595,9 +596,12 @@
     "captureFailed": "NexQ konnte den Bildschirm nicht aufnehmen.",
     "meetingOnly": "Die Bildschirmaufnahme ist nur während eines Meetings verfügbar.",
     "overlayOnly": "Die Bildschirmaufnahme ist nur im Meeting-Overlay verfügbar.",
-    "windowsOnly": "Die Bildschirmaufnahme ist vorerst nur unter Windows verfügbar.",
     "ocrFailed": "NexQ konnte den Bildschirmtext nicht lesen: {{reason}}",
-    "noText": "Auf dem Bildschirm wurde kein lesbarer Text gefunden."
+    "noText": "Auf dem Bildschirm wurde kein lesbarer Text gefunden.",
+    "permissionMac": "NexQ benötigt die Berechtigung zur Bildschirmaufnahme. Erlauben Sie NexQ unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirmaufnahme, beenden und öffnen Sie NexQ dann neu (macOS übernimmt sie erst nach einem Neustart) und versuchen Sie es erneut.",
+    "portalDenied": "Das Bildschirmfoto wurde abgelehnt. Erlauben Sie NexQ Bildschirmfotos, wenn Ihr Desktop fragt, und versuchen Sie es erneut.",
+    "portalFailed": "Ihr Desktop konnte kein Bildschirmfoto aufnehmen. Möglicherweise fehlt sein Bildschirmfoto-Dienst (xdg-desktop-portal).",
+    "ocrNeedsTesseract": "Zum Lesen von Bildschirmtext wird Tesseract mit einer installierten Sprache benötigt. Installieren Sie das Paket tesseract-ocr (tesseract unter Fedora und Arch) und versuchen Sie es erneut. Die Befehle stehen im Benutzerhandbuch unter „Tastenkombinationen“."
   },
   "settings": {
     "storeOpenFailed": "Die Einstellungsdatei konnte nicht geöffnet werden: {{reason}}"
@@ -826,7 +830,8 @@
     "nothingDownloaded": "Es gibt kein heruntergeladenes Update zum Installieren.",
     "packageInstall": "Diese Kopie von NexQ wurde aus einem Paket installiert. Installieren Sie das neue .deb- oder .rpm-Paket, um zu aktualisieren.",
     "savingRecording": "NexQ speichert noch die letzte Aufnahme. Versuchen Sie es gleich noch einmal.",
-    "setupFailed": "Die Suche nach Updates konnte nicht gestartet werden: {{reason}}"
+    "setupFailed": "Die Suche nach Updates konnte nicht gestartet werden: {{reason}}",
+    "voiceNoteFirst": "Eine Sprachnotiz ist noch nicht gespeichert. Speichern oder verwerfen Sie sie und aktualisieren Sie dann."
   },
   "vocabulary": {
     "tooMany": "Eine Vokabularliste kann höchstens {{max}} Begriffe enthalten."
@@ -877,5 +882,19 @@
     "thisMeetingRunning": "Dieses Meeting läuft gerade. Beenden Sie es zuerst.",
     "unavailable": "Arbeitsbereiche sind in dieser Sitzung nicht verfügbar.",
     "unavailableBecause": "Arbeitsbereiche sind nicht verfügbar: {{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "Kein Mikrofon gefunden.",
+    "micNotFound": "Das gewählte Mikrofon wurde nicht gefunden.",
+    "micFailed": "Das Mikrofon ist nicht gestartet: {{reason}}",
+    "noLocalModel": "Weder Ihre Meeting-Engine noch ein Modell auf diesem PC kann diese Notiz transkribieren. Laden Sie ein Modell herunter oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine.",
+    "engineGone": "Die für Sprachnotizen gewählte Engine kann gerade nicht verwendet werden. Wählen Sie unter Einstellungen > STT-Anbieter eine andere.",
+    "duringMeeting": "Sprachnotizen sind während eines Meetings aus.",
+    "noWorkspace": "Kein Arbeitsbereich, in dem die Notiz gespeichert werden kann.",
+    "cancelled": "Abgebrochen.",
+    "noWords": "Es wurden keine Wörter erkannt.",
+    "noCard": "Die Notizkarte konnte nicht geöffnet werden, daher wurde nichts aufgenommen. Versuchen Sie es erneut.",
+    "stopped": "Die Transkription wurde unerwartet beendet.",
+    "noModelOnPc": "Kein Sprachmodell auf diesem PC kann diese Sprache transkribieren. Laden Sie eines herunter, oder wählen Sie unter Einstellungen > STT-Anbieter eine Engine für Sprachnotizen."
   }
 }

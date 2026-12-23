@@ -447,5 +447,17 @@
         "description": "Horodatages des mots et données de segments"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Notes vocales",
+    "description": "Le moteur qui transcrit les notes que vous dictez avec la touche Note vocale (Paramètres > Raccourcis clavier).",
+    "engine": "Moteur des notes vocales",
+    "bestLocal": "Meilleur modèle de ce PC",
+    "bestLocalDetail": "Choisi parmi les modèles que vous avez téléchargés.",
+    "staysHere": "L'audio de vos notes reste sur ce PC.",
+    "sentTo": "L'audio de vos notes est envoyé à {{names}}.",
+    "help": "Par défaut, vos notes sont transcrites par le moteur qui vous transcrit en réunion : leur audio va donc au même endroit que celui de vos réunions. Si ce moteur ne peut pas traiter un enregistrement, un modèle de ce PC est utilisé. Meilleur modèle de ce PC garde chaque note sur celui-ci et fonctionne hors ligne.",
+    "sameAsMeetings": "Comme dans vos réunions",
+    "usesNow": "Utilise {{name}} actuellement."
   }
 }

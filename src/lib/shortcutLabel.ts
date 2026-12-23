@@ -10,11 +10,6 @@ export function isLinuxPlatform(): boolean {
   return typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 }
 
-/** Capturing the screen into Ask works on Windows only for now. */
-export function screenCaptureSupported(mac = isMacPlatform(), linux = isLinuxPlatform()): boolean {
-  return !mac && !linux;
-}
-
 const MAC_SYMBOLS: Record<string, string> = {
   CmdOrCtrl: "⌘",
   CommandOrControl: "⌘",

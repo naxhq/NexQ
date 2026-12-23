@@ -236,7 +236,7 @@ it("does not register Hide from screen share where the system cannot hide a wind
 });
 
 describe("capture screen shortcut", () => {
-  // Capturing is Windows only: pin the platform so the tests don't follow the host's.
+  // Pin the platform so the tests don't follow the host's.
   beforeEach(() => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
   });
@@ -333,19 +333,17 @@ describe("capture screen shortcut", () => {
     expect(captured()).toBe(false);
   });
 
-  it("is not registered on macOS (Windows only for now)", async () => {
+  it("is registered on macOS too", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)");
     const { overlay, key } = await overlayWithProvider("claude_cli");
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(shortcuts.has(key)).toBe(false);
+    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
   });
-  it("is not registered on Linux (Windows only for now)", async () => {
+  it("is registered on Linux too", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
     const { overlay, key } = await overlayWithProvider("claude_cli");
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(shortcuts.has(key)).toBe(false);
+    await waitFor(() => expect(shortcuts.has(key)).toBe(true));
   });
 
   it("tells the user once, pointing to Settings, when the key can't be registered", async () => {
@@ -570,6 +568,69 @@ it("a system-wide key turned off in Settings is left to other apps, and comes ba
   expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
 });
 
+describe("voice note shortcut", () => {
+  const toggles = () => invoked.filter(([c]) => c === "voice_note_toggle").map(([, a]) => a?.target);
+
+  it("is off until turned on, then held by the launcher only", async () => {
+    await mountWindow("launcher");
+    expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(false);
+    const { useConfigStore } = await import("../stores/configStore");
+    act(() => useConfigStore.getState().setGlobalShortcutOn("voiceNote", true));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(true));
+    act(() => useConfigStore.getState().setGlobalShortcutOn("voiceNote", false));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(false));
+  });
+
+  it("is not held by the overlay", async () => {
+    await mountHook("overlay", { globalShortcutsOn: ["voiceNote"] });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+B")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(false);
+  });
+
+  it("hears the note like the person's own side, by the engine chosen for voice notes", async () => {
+    const you = { role: "You", device_id: "usb-mic", is_input_device: true, stt_provider: "deepgram", language: "fr-FR" };
+    await mountHook("launcher", {
+      globalShortcutsOn: ["voiceNote"],
+      voiceNoteEngine: { id: "parakeet_tdt", model: "parakeet-v3" },
+      meetingAudioConfig: { you, them: { ...you, role: "Them", device_id: "out", is_input_device: false }, recording_enabled: false, preset_name: null },
+    });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(true));
+    await act(async () => { shortcuts.get("CmdOrCtrl+Shift+U")!({ state: "Pressed" }); });
+    await waitFor(() => expect(toggles()).toHaveLength(1));
+    // The meeting's own engine (a service here) is never what transcribes a note.
+    expect(toggles()[0]).toMatchObject({ microphone: "usb-mic", language: "fr-FR", engine: { id: "parakeet_tdt", model: "parakeet-v3" } });
+  });
+
+  it("a held key's repeated press doesn't stop the note; the next press after the release does", async () => {
+    await mountHook("launcher", { globalShortcutsOn: ["voiceNote"] });
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(true));
+    const key = shortcuts.get("CmdOrCtrl+Shift+U")!;
+    await act(async () => {
+      key({ state: "Pressed" });
+      key({ state: "Pressed" });
+      key({ state: "Pressed" });
+    });
+    await waitFor(() => expect(toggles()).toHaveLength(1));
+    await act(async () => {
+      key({ state: "Released" });
+      key({ state: "Pressed" });
+    });
+    await waitFor(() => expect(toggles()).toHaveLength(2));
+    await act(async () => { key({ state: "Released" }); });
+  });
+
+  it("sends it to the workspace open in the dashboard, by the best model on this PC unless one was chosen", async () => {
+    await mountHook("launcher", { globalShortcutsOn: ["voiceNote"], sttLanguage: "de-DE" });
+    const { useWorkspaceStore } = await import("../stores/workspaceStore");
+    const summary = (id: string, extra: Record<string, unknown> = {}) => ({ id, name: id, is_default: id === "general", archived: false, ...extra });
+    act(() => useWorkspaceStore.setState({ workspaces: [summary("general"), summary("acme")] as never, openId: "acme" }));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+U")).toBe(true));
+    await act(async () => { shortcuts.get("CmdOrCtrl+Shift+U")!({ state: "Pressed" }); });
+    await waitFor(() => expect(toggles()).toHaveLength(1));
+    expect(toggles()[0]).toMatchObject({ workspace_id: "acme", language: "de-DE", engine: null });
+  });
+});
+
 describe("a system-wide key changed in Settings > Hotkeys", () => {
   async function launcherWithStore() {
     vi.resetModules();
@@ -627,14 +688,15 @@ describe("a system-wide key changed in Settings > Hotkeys", () => {
 describe("on Wayland, through the desktop portal", () => {
   const bindCalls = () => invoked.filter(([c]) => c === "bind_portal_shortcuts").map(([, a]) => a?.shortcuts);
 
-  it("the launcher asks the desktop for Start/end and Switch view, and the plugin keeps only Settings", async () => {
+  it("the launcher asks the desktop for Start/end, Switch view and Capture, and the plugin keeps only Settings", async () => {
     portal.status = { state: "pending", shortcuts: [] };
-    await mountHook("launcher", { _loaded: true });
+    await mountHook("launcher", { _loaded: true, llmProvider: "claude_cli" });
     await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
     expect(bindCalls()).toEqual([
       [
         { id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+m" },
         { id: "switch-view", description: expect.any(String), preferred_trigger: "CTRL+b" },
+        { id: "capture-screen", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+s" },
       ],
     ]);
     expect(shortcuts.has("CmdOrCtrl+M")).toBe(false);
@@ -645,35 +707,77 @@ describe("on Wayland, through the desktop portal", () => {
     portal.status = { state: "pending", shortcuts: [] };
     const config = { appShortcuts: { ...(await import("../lib/shortcuts")).DEFAULT_APP_SHORTCUTS, startEnd: "CmdOrCtrl+Shift+M", switchView: "CmdOrCtrl+," } };
     config.appShortcuts.settings = "CmdOrCtrl+Shift+P";
-    await mountHook("launcher", { _loaded: true, ...config });
+    await mountHook("launcher", { _loaded: true, llmProvider: "claude_cli", ...config });
     await waitFor(() => expect(bindCalls().length).toBe(1));
     expect(bindCalls()[0]).toEqual([
       { id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+m" },
       { id: "switch-view", description: expect.any(String), preferred_trigger: "CTRL+comma" },
+      { id: "capture-screen", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+s" },
     ]);
     await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+P")).toBe(true));
     expect(shortcuts.has("CmdOrCtrl+Shift+M")).toBe(false);
     expect(shortcuts.has("CmdOrCtrl+,")).toBe(false);
   });
 
+  it("leaves the Capture key to other apps while the chosen AI can't read images, and asks once it can", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    await mountHook("launcher", { _loaded: true, llmProvider: "ollama" });
+    const ids = (call: unknown) => (call as Array<{ id: string }>).map((s) => s.id);
+    await waitFor(() => expect(bindCalls().length).toBe(1));
+    expect(ids(bindCalls()[0])).toEqual(["toggle-meeting", "switch-view"]);
+
+    const config = (await import("../stores/configStore")).useConfigStore;
+    act(() => config.setState({ llmProvider: "claude_cli" }));
+    await waitFor(() => expect(bindCalls().length).toBe(2));
+    expect(ids(bindCalls()[1])).toEqual(["toggle-meeting", "switch-view", "capture-screen"]);
+  });
+
+  it("a meeting starting or ending never re-binds (GNOME would ask again each time)", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    const launcher = await mountHook("launcher", { _loaded: true, llmProvider: "claude_cli" });
+    await waitFor(() => expect(bindCalls().length).toBe(1));
+    act(() => launcher.setState({ activeMeeting: { id: "m1" } as Meeting }));
+    act(() => launcher.setState({ activeMeeting: null }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(bindCalls().length).toBe(1);
+  });
+
   it("binds nothing before the saved settings are in, and never asks for an action turned off", async () => {
     portal.status = { state: "pending", shortcuts: [] };
-    await mountHook("launcher", { _loaded: false });
+    await mountHook("launcher", { _loaded: false, llmProvider: "claude_cli" });
     await new Promise((r) => setTimeout(r, 20));
     expect(bindCalls()).toEqual([]);
     expect(shortcuts.has("CmdOrCtrl+M") || shortcuts.has("CmdOrCtrl+B")).toBe(false);
 
     const config = (await import("../stores/configStore")).useConfigStore;
-    act(() => config.setState({ _loaded: true, globalShortcutsOff: ["switchView"] }));
+    act(() => config.setState({ _loaded: true, globalShortcutsOff: ["switchView", "capture"] }));
     await waitFor(() => expect(bindCalls().length).toBe(1));
     expect(bindCalls()[0]).toEqual([{ id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+m" }]);
     // Turned off: no X11 grab either.
     expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
 
-    // Turned on again: the desktop is asked again, with both.
+    // Turned on again: the desktop is asked again, with all three.
     act(() => config.setState({ globalShortcutsOff: [] }));
     await waitFor(() => expect(bindCalls().length).toBe(2));
-    expect(bindCalls()[1]).toHaveLength(2);
+    expect(bindCalls()[1]).toHaveLength(3);
+  });
+
+  it("the desktop holds Capture: the overlay never grabs it, and a press captures only in a meeting", async () => {
+    portal.status = { state: "active", shortcuts: [{ id: "capture-screen", trigger: "Ctrl+Shift+S" }] };
+    const overlay = await mountHook("overlay", { _loaded: true, llmProvider: "claude_cli" });
+    await waitFor(() => expect(windowHandlers.has("overlay:portal_shortcut_pressed")).toBe(true));
+    const press = () => windowHandlers.get("overlay:portal_shortcut_pressed")!({ payload: { id: "capture-screen" } });
+    const captured = () => invoked.some(([command]) => command === "capture_screen_under_cursor");
+
+    // Outside a meeting a press does nothing.
+    await act(async () => { press(); });
+    expect(captured()).toBe(false);
+
+    act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
+    await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+Space")).toBe(true));
+    expect(shortcuts.has("CmdOrCtrl+Shift+S")).toBe(false);
+    await act(async () => { press(); });
+    await waitFor(() => expect(captured()).toBe(true));
   });
 
   it("a press the desktop reports starts a meeting in the launcher", async () => {

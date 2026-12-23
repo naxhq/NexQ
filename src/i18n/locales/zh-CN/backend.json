@@ -31,6 +31,7 @@
     "providerError": "AI 提供商报告了错误：{{reason}}",
     "providerSetupFailed": "无法设置 AI 提供商：{{reason}}",
     "requestFailed": "发送给 AI 提供商的请求失败：{{reason}}",
+    "safetyStopped": "自动安全检查已中止此回答。",
     "scopeChanged": "启动期间工作区发生了变化。请重试。",
     "setProviderFailed": "无法切换 AI 提供商：{{reason}}",
     "toolsStopped": "回答进行到一半时，模型不再接受工具。",
@@ -595,9 +596,12 @@
     "captureFailed": "NexQ 无法截取屏幕。",
     "meetingOnly": "只有在会议期间才能截取屏幕。",
     "overlayOnly": "只有从会议悬浮窗才能截取屏幕。",
-    "windowsOnly": "目前只有在 Windows 上才能截取屏幕。",
     "ocrFailed": "NexQ 无法读取屏幕上的文字：{{reason}}",
-    "noText": "未在屏幕上找到可读文字。"
+    "noText": "未在屏幕上找到可读文字。",
+    "permissionMac": "NexQ 需要“录屏”权限。请在 系统设置 > 隐私与安全性 > 录屏 中允许 NexQ，然后退出并重新打开 NexQ（macOS 需要重启应用才会生效），再重试。",
+    "portalDenied": "截图被拒绝。桌面询问时请允许 NexQ 截图，然后重试。",
+    "portalFailed": "桌面无法截图。可能缺少其截图服务 (xdg-desktop-portal)。",
+    "ocrNeedsTesseract": "读取屏幕文字需要 Tesseract 及其语言包。请安装 tesseract-ocr 软件包（Fedora 和 Arch 上为 tesseract），然后重试。安装命令见用户指南的键盘快捷键页面。"
   },
   "settings": {
     "storeOpenFailed": "无法打开设置文件：{{reason}}"
@@ -826,7 +830,8 @@
     "nothingDownloaded": "没有已下载的更新可供安装。",
     "packageInstall": "此 NexQ 副本是通过软件包安装的。请安装新的 .deb 或 .rpm 进行更新。",
     "savingRecording": "NexQ 仍在保存最后一段录音。请稍后重试。",
-    "setupFailed": "无法开始检查更新：{{reason}}"
+    "setupFailed": "无法开始检查更新：{{reason}}",
+    "voiceNoteFirst": "还有一条语音笔记未保存。请先保存或丢弃，再进行更新。"
   },
   "vocabulary": {
     "tooMany": "一个词汇表最多可容纳 {{max}} 个术语。"
@@ -877,5 +882,19 @@
     "thisMeetingRunning": "这场会议正在进行。请先结束它。",
     "unavailable": "本次运行中工作区不可用。",
     "unavailableBecause": "工作区不可用：{{reason}}"
+  },
+  "voiceNote": {
+    "noMicrophone": "未找到麦克风。",
+    "micNotFound": "未找到所选的麦克风。",
+    "micFailed": "麦克风未能启动：{{reason}}",
+    "noLocalModel": "会议所用引擎和这台电脑上的模型都无法转写这条笔记。请下载一个模型，或在 设置 > STT 提供商 中选择引擎。",
+    "engineGone": "为语音笔记选择的引擎现在无法使用。请在 设置 > STT 提供商 中另选一个。",
+    "duringMeeting": "会议期间无法使用语音笔记。",
+    "noWorkspace": "没有可保存笔记的工作区。",
+    "cancelled": "已取消。",
+    "noWords": "没有识别出任何文字。",
+    "noCard": "无法打开笔记卡片，因此没有录音。请重试。",
+    "stopped": "转写意外停止。",
+    "noModelOnPc": "这台电脑上的语音模型都无法转写这种语言。请下载一个模型，或在 设置 > STT 提供商 中为语音笔记选择引擎。"
   }
 }

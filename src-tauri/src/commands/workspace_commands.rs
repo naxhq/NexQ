@@ -885,32 +885,35 @@ pub async fn add_workspace_text(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<String, UserError> {
-    tokio::task::block_in_place(|| {
-        change_and_restart(&state, &app, |_| Touch::ws(&id), || {
-            with_conn(&state, |conn| store::get_workspace(conn, &id).map(|_| ()))?;
-            let resource = {
-                let ctx = state.context.as_ref().ok_or_else(UserError::not_ready)?;
+    tokio::task::block_in_place(|| save_note(&state, &app, &id, &title, &markdown))
+}
+
+/// Saves `markdown` as a note of the library named `title` and files it in
+/// workspace `id` (pasted text, a voice note); returns the note's id. Blocking.
+pub(crate) fn save_note(state: &AppState, app: &AppHandle, id: &str, title: &str, markdown: &str) -> Result<String, UserError> {
+    change_and_restart(state, app, |_| Touch::ws(id), || {
+        with_conn(state, |conn| store::get_workspace(conn, id).map(|_| ()))?;
+        let resource = {
+            let ctx = state.context.as_ref().ok_or_else(UserError::not_ready)?;
+            let mut ctx = crate::context::lock_library(ctx);
+            ctx.add_note(title, markdown)?
+        };
+        let saved = with_conn(state, |conn| {
+            documents::add_document(conn, &resource, markdown, Some(id)).map_err(|e| UserError::because("library.noteSaveFailed", e))
+        });
+        if let Err(e) = saved {
+            // Don't leave a document the database doesn't know.
+            if let Some(ctx) = state.context.as_ref() {
                 let mut ctx = crate::context::lock_library(ctx);
-                ctx.add_note(&title, &markdown)?
-            };
-            let saved = with_conn(&state, |conn| {
-                documents::add_document(conn, &resource, &markdown, Some(&id)).map_err(|e| UserError::because("library.noteSaveFailed", e))
-            });
-            if let Err(e) = saved {
-                // Don't leave a document the database doesn't know.
-                if let Some(ctx) = state.context.as_ref() {
-                    { let mut ctx = crate::context::lock_library(ctx);
-                        let _ = ctx.remove_file(&resource.id);
-                    }
-                }
-                return Err(e);
+                let _ = ctx.remove_file(&resource.id);
             }
-            Ok(resource.id)
-        })
+            return Err(e);
+        }
+        Ok(resource.id)
     })
     .inspect(|_| {
         crate::workspace_chat::runtime::documents_changed(&state.workspace_chat);
-        emit_changed(&app, Some(&id));
+        emit_changed(app, Some(id));
     })
 }
 

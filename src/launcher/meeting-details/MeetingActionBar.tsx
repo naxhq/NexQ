@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { MEETING_SCOPE_EVENT, type MeetingScopeChanged } from "../../stores/workspaceStore";
 import { Lock, Pin } from "lucide-react";
 import type { Meeting } from "../../lib/types";
 import { setMeetingKeep } from "../../lib/ipc";
@@ -24,7 +26,7 @@ export type MeetingAiActions = Pick<
 const TOGGLE_ON = "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary";
 
 /**
- * The actions of a past meeting, in one row under its title and stats, in three groups:
+ * The actions of a past meeting, in one row beside its title, in three groups:
  *   AI (violet): everything the AI does with the meeting, in one menu.
  *   Organize: Keep, the workspace it is filed in, Keep out of AI.
  *   Share: Export.
@@ -35,6 +37,13 @@ export function MeetingActionBar({ meeting, ai }: { meeting: Meeting; ai?: Meeti
   const t = useT("meeting");
   const [home, setHome] = useState(meeting.workspace_id ?? "general");
   useEffect(() => setHome(meeting.workspace_id ?? "general"), [meeting.workspace_id, meeting.id]);
+  // The list beside the reader can move this meeting too.
+  useEffect(() => {
+    const stop = listen<MeetingScopeChanged>(MEETING_SCOPE_EVENT, ({ payload }) => {
+      if (payload.meetingId === meeting.id) setHome(payload.home);
+    }).catch(() => undefined);
+    return () => { void stop.then((unlisten) => unlisten?.()); };
+  }, [meeting.id]);
   const [kept, setKept] = useState(meeting.keep_forever === true);
   useEffect(() => setKept(meeting.keep_forever === true), [meeting.keep_forever, meeting.id]);
   const aiPrivate = useMeetingAiPrivate(meeting);
@@ -115,7 +124,7 @@ export function MeetingActionBar({ meeting, ai }: { meeting: Meeting; ai?: Meeti
             className={cn(aiPrivate && TOGGLE_ON, waitsForEnd && "opacity-60")}
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="meeting-actions-label">{t("header.aiPrivate")}</span>
+            <span className="meeting-actions-label meeting-actions-label-long">{t("header.aiPrivate")}</span>
           </Button>
         </Tooltip>
       </Group>

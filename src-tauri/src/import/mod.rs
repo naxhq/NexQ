@@ -15,6 +15,8 @@ pub mod chunking;
 pub mod cloud;
 pub mod decode;
 pub mod local;
+#[cfg(test)]
+mod local_eval;
 pub mod meeting;
 #[cfg(test)]
 pub(crate) mod mock_http;

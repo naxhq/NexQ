@@ -21,14 +21,14 @@
 //! stays with `screen_capture_commands::check_allowed` (overlay, in a meeting).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::{command, AppHandle, Manager, State, Window};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Notify};
 
-use crate::commands::screen_capture_commands::{self, Frame, Rect};
+use crate::commands::screen_capture_commands::{self, Frame, GrabStop, Rect};
 use crate::commands::stealth_commands;
 use crate::state::AppState;
 use crate::user_error::UserError;
@@ -39,8 +39,9 @@ pub const LABEL_PREFIX: &str = "screen-picker-";
 /// A selection smaller than this (CSS pixels, either side) is ignored.
 pub const MIN_SIDE: f64 = 8.0;
 
-/// How long a picker waits for the user before it cancels itself.
-const PICK_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a picker waits for the user before it cancels itself (and how
+/// long the desktop may take to hand over the screens).
+pub(crate) const PICK_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// How long the picker pages get to draw their frame before the pick fails
 /// (a page that never loads would otherwise leave nothing on screen to cancel).
@@ -207,6 +208,8 @@ pub struct PickerSlot {
     /// Id of the pick going on (0 when none): picker pages may wait for their session only while it is theirs.
     current: AtomicU64,
     session: Mutex<Option<Session>>,
+    /// Woken on every change above (a session opening or ending, a cancel), for whoever waits on one.
+    changed: Notify,
 }
 
 impl Default for PickerSlot {
@@ -229,6 +232,7 @@ impl Drop for PickerTurn<'_> {
         *self.slot.lock() = None;
         self.slot.current.store(0, Ordering::SeqCst);
         self.slot.busy.store(false, Ordering::SeqCst);
+        self.slot.changed.notify_waiters();
     }
 }
 
@@ -240,7 +244,28 @@ impl PickerSlot {
             next_id: AtomicU64::new(1),
             current: AtomicU64::new(0),
             session: Mutex::new(None),
+            changed: Notify::new(),
         }
+    }
+
+    /// Resolves once `check` holds, checked now and after every change of the slot.
+    async fn until(&self, check: impl Fn() -> bool) {
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            // Registered before the check, so a change in between is not missed.
+            changed.as_mut().enable();
+            if check() {
+                return;
+            }
+            changed.await;
+        }
+    }
+
+    /// Resolves once pick `id` is cancelled while its screens are still being
+    /// copied (or it is over).
+    pub async fn cancelled(&self, id: u64) {
+        self.until(|| self.cancel_requested.load(Ordering::SeqCst) || !self.is_current(id)).await
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<Session>> {
@@ -296,6 +321,7 @@ impl PickerSlot {
             tx,
             started: turn.started,
         });
+        self.changed.notify_waiters();
         rx
     }
 
@@ -382,6 +408,8 @@ impl PickerSlot {
         };
         let cropped = crop_frame(&shot.frame, area);
         let session = guard.take().expect("checked above");
+        drop(guard);
+        self.changed.notify_waiters();
         let _ = session.tx.send(Outcome::Picked(cropped));
         Submitted::Accepted
     }
@@ -396,6 +424,8 @@ impl PickerSlot {
             return Submitted::Stale;
         }
         let mut session = guard.take().expect("checked above");
+        drop(guard);
+        self.changed.notify_waiters();
         let shot = session.shots.swap_remove(monitor);
         let _ = session.tx.send(Outcome::Picked(shot.frame));
         Submitted::Accepted
@@ -403,12 +433,15 @@ impl PickerSlot {
 
     /// Cancels whatever pick is going on (also one still grabbing). Returns whether there was one.
     pub fn cancel(&self) -> bool {
-        if let Some(session) = self.lock().take() {
+        let taken = self.lock().take();
+        if let Some(session) = taken {
+            self.changed.notify_waiters();
             let _ = session.tx.send(Outcome::Cancelled);
             return true;
         }
         if self.busy.load(Ordering::SeqCst) {
             self.cancel_requested.store(true, Ordering::SeqCst);
+            self.changed.notify_waiters();
             return true;
         }
         false
@@ -419,6 +452,8 @@ impl PickerSlot {
         let mut guard = self.lock();
         if guard.as_ref().is_some_and(|s| s.id == id) {
             let session = guard.take().expect("checked above");
+            drop(guard);
+            self.changed.notify_waiters();
             let _ = session.tx.send(Outcome::Failed);
         }
     }
@@ -428,6 +463,8 @@ impl PickerSlot {
         let mut guard = self.lock();
         if guard.as_ref().is_some_and(|s| s.id == id) {
             *guard = None;
+            drop(guard);
+            self.changed.notify_waiters();
         }
     }
 }
@@ -462,30 +499,48 @@ pub async fn pick_area(
     let id = turn.id;
     let started = turn.started;
     let windows = stealth_commands::window_handles(app);
-    let (rects, pointer) = tokio::task::spawn_blocking(screen_capture_commands::monitor_layout)
+    let layout_app = app.clone();
+    // Also says a missing permission (macOS) before any window is built.
+    let (rects, pointer) = tokio::task::spawn_blocking(move || screen_capture_commands::monitor_layout(&layout_app))
         .await
         .map_err(|e| {
             log::warn!("screen picker: layout thread failed: {e}");
             failed()
         })??;
     let grab_rects = rects.clone();
+    let stop = Arc::new(GrabStop::default());
+    let grab_stop = stop.clone();
     let grab = tokio::task::spawn_blocking(move || {
-        screen_capture_commands::grab_without_nexq(&windows, &grab_rects)
+        screen_capture_commands::grab_without_nexq(&windows, &grab_rects, &grab_stop)
     });
+    // The copy can wait on the desktop (a permission prompt): a cancel (Esc in
+    // Ask, the meeting ending) ends the pick at once and tells the grab to stop.
+    let grabbing = async {
+        tokio::select! {
+            grabbed = grab => Some(grabbed),
+            () = slot.cancelled(id) => {
+                stop.stop();
+                None
+            }
+        }
+    };
     let build = build_windows(app, id, &rects);
-    let (grabbed, built) = tokio::join!(grab, build);
+    let (grabbed, built) = tokio::join!(grabbing, build);
     let frames = match grabbed {
-        Ok(Ok(frames)) => frames,
-        other => {
+        Some(Ok(Ok(frames))) => frames,
+        None => {
+            log::debug!("screen picker: cancelled while the screens were being copied");
             destroy_windows(app, id, rects.len());
-            return Err(match other {
-                Ok(Err(e)) => e,
-                Err(e) => {
-                    log::warn!("screen picker: grab thread failed: {e}");
-                    failed()
-                }
-                Ok(Ok(_)) => unreachable!(),
-            });
+            return Ok(None);
+        }
+        Some(Ok(Err(e))) => {
+            destroy_windows(app, id, rects.len());
+            return Err(e);
+        }
+        Some(Err(e)) => {
+            log::warn!("screen picker: grab thread failed: {e}");
+            destroy_windows(app, id, rects.len());
+            return Err(failed());
         }
     };
     if let Err(e) = built {
@@ -584,9 +639,78 @@ fn build_window(app: &AppHandle, id: u64, index: usize, rect: Rect) -> Result<()
     Ok(())
 }
 
-#[cfg(not(windows))]
+/// Linux: full screen on its monitor. Wayland doesn't let an app place a window,
+/// so it is put there as the monitor's full-screen window (GTK's monitor
+/// numbers are the order Tauri lists the monitors in, which `rect` came from).
+#[cfg(target_os = "linux")]
+fn build_window(app: &AppHandle, id: u64, index: usize, rect: Rect) -> Result<(), String> {
+    use tauri::{PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
+
+    let label = picker_label(id, index);
+    // Resizable: a fixed size makes some window managers refuse full screen.
+    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("picker.html".into()))
+        .title("NexQ")
+        .decorations(false)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .focused(false)
+        .visible(false)
+        .background_color(tauri::window::Color(8, 8, 10, 255))
+        .build()
+        .map_err(|e| e.to_string())?;
+    // X11 honors these; Wayland ignores them and full screen does the rest.
+    let _ = window.set_position(PhysicalPosition::new(rect.left, rect.top));
+    let _ = window.set_size(PhysicalSize::new(rect.width().max(1) as u32, rect.height().max(1) as u32));
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || {
+            use gtk::prelude::GtkWindowExt;
+            match target.gtk_window() {
+                Ok(gtk_window) => match gtk_window.screen() {
+                    Some(screen) => gtk_window.fullscreen_on_monitor(&screen, index as i32),
+                    None => gtk_window.fullscreen(),
+                },
+                Err(e) => log::warn!("screen picker: no GTK window for {index}: {e}"),
+            }
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// macOS: the window covers its display (points), above the menu bar and the Dock.
+#[cfg(target_os = "macos")]
+fn build_window(app: &AppHandle, id: u64, index: usize, rect: Rect) -> Result<(), String> {
+    use tauri::{LogicalPosition, LogicalSize, WebviewUrl, WebviewWindowBuilder};
+
+    let label = picker_label(id, index);
+    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("picker.html".into()))
+        .title("NexQ")
+        .decorations(false)
+        .resizable(false)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .focused(false)
+        .visible(false)
+        .background_color(tauri::window::Color(8, 8, 10, 255))
+        .build()
+        .map_err(|e| e.to_string())?;
+    // Above the menu bar first, so AppKit doesn't keep the window under it.
+    // Then the size (AppKit keeps the bottom-left corner when it resizes),
+    // then the top-left corner: the window ends up exactly on the display.
+    platform::cover_menu_bar(&window);
+    window
+        .set_size(LogicalSize::new(rect.width().max(1) as f64, rect.height().max(1) as f64))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_position(LogicalPosition::new(rect.left as f64, rect.top as f64))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn build_window(_app: &AppHandle, _id: u64, _index: usize, _rect: Rect) -> Result<(), String> {
-    Err("the area picker is Windows only".to_string())
+    Err("the area picker isn't available here".to_string())
 }
 
 fn destroy_windows(app: &AppHandle, id: u64, count: usize) {
@@ -603,7 +727,7 @@ fn focus_open_picker(app: &AppHandle, slot: &PickerSlot) {
         return;
     };
     let Some(rects) = slot.rects(id) else { return };
-    let focus = screen_capture_commands::pointer_monitor(&rects).unwrap_or(0);
+    let focus = screen_capture_commands::pointer_monitor(app, &rects).unwrap_or(0);
     if let Some(window) = app.get_webview_window(&picker_label(id, focus)) {
         let _ = window.set_focus();
     }
@@ -639,16 +763,26 @@ async fn when_open<T>(
     id: u64,
     read: impl Fn() -> Option<T>,
 ) -> Result<T, UserError> {
-    let deadline = Instant::now() + READY_TIMEOUT;
-    loop {
-        if let Some(value) = read() {
-            return Ok(value);
+    // The screens can take a while to copy: the desktop may first ask the
+    // person whether NexQ may record the screen. The pick being current is
+    // what counts (a failed or cancelled one ends it); the time limit only
+    // stops a page that outlives every pick.
+    let opened = async {
+        loop {
+            let changed = slot.changed.notified();
+            tokio::pin!(changed);
+            // Registered before the checks, so a session opening in between is not missed.
+            changed.as_mut().enable();
+            if let Some(value) = read() {
+                return Ok(value);
+            }
+            if !slot.is_current(id) {
+                return Err(UserError::busy());
+            }
+            changed.await;
         }
-        if !slot.is_current(id) || Instant::now() >= deadline {
-            return Err(UserError::busy());
-        }
-        tokio::time::sleep(Duration::from_millis(8)).await;
-    }
+    };
+    tokio::time::timeout(PICK_TIMEOUT, opened).await.unwrap_or_else(|_| Err(UserError::busy()))
 }
 
 /// The hint line and the frame size, for a picker page.
@@ -695,6 +829,10 @@ pub async fn screen_picker_ready(
         log::debug!("screen picker: window {monitor} on screen {took:?} after the request");
     }
     if focus {
+        // macOS: the window is at the screen saver level already (above the
+        // menu bar and the Dock); tao's always-on-top would put it back at the
+        // floating level, under them.
+        #[cfg(not(target_os = "macos"))]
         let _ = window.set_always_on_top(true);
         let _ = window.set_focus();
     }
@@ -722,7 +860,7 @@ pub async fn screen_picker_whole(
     let target = state
         .screen_picker
         .rects(id)
-        .and_then(|rects| screen_capture_commands::pointer_monitor(&rects))
+        .and_then(|rects| screen_capture_commands::pointer_monitor(window.app_handle(), &rects))
         .unwrap_or(monitor);
     state.screen_picker.submit_whole(id, target);
     Ok(())
@@ -757,7 +895,69 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+/// macOS: the app that had the keyboard is given it back after the pick
+/// (identified by its process), and the picker covers the menu bar.
+#[cfg(target_os = "macos")]
+mod platform {
+    use objc2::msg_send;
+    use objc2::rc::autoreleasepool;
+    use objc2::runtime::{AnyClass, AnyObject};
+
+    /// The process of the app in front now (0 when none). The autoreleased
+    /// objects AppKit hands back are released here, not left on a Tokio thread.
+    pub fn foreground_window() -> isize {
+        // SAFETY: plain AppKit queries; NSWorkspace is thread safe for these.
+        autoreleasepool(|_| unsafe {
+            let Some(class) = AnyClass::get(c"NSWorkspace") else { return 0 };
+            let workspace: *mut AnyObject = msg_send![class, sharedWorkspace];
+            if workspace.is_null() {
+                return 0;
+            }
+            let app: *mut AnyObject = msg_send![workspace, frontmostApplication];
+            if app.is_null() {
+                return 0;
+            }
+            let pid: i32 = msg_send![app, processIdentifier];
+            if pid == std::process::id() as i32 { 0 } else { pid as isize }
+        })
+    }
+
+    /// Brings the app with this process back to the front, if it still runs.
+    pub fn restore_foreground(pid: isize) {
+        if pid <= 0 {
+            return;
+        }
+        // SAFETY: the class method returns nil for a process that is gone.
+        autoreleasepool(|_| unsafe {
+            let Some(class) = AnyClass::get(c"NSRunningApplication") else { return };
+            let app: *mut AnyObject = msg_send![class, runningApplicationWithProcessIdentifier: pid as i32];
+            if !app.is_null() {
+                // NSApplicationActivateIgnoringOtherApps (deprecated but still honored).
+                let _: bool = msg_send![app, activateWithOptions: 1usize << 1];
+            }
+        })
+    }
+
+    /// Puts the picker above the menu bar and the Dock, on every Space.
+    pub fn cover_menu_bar<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+        crate::commands::stealth_commands::float_over_full_screen(&window.as_ref().window());
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(ptr) = target.ns_window() {
+                if !ptr.is_null() {
+                    // NSScreenSaverWindowLevel: above the menu bar (24) and the Dock (20).
+                    // SAFETY: the live NSWindow of this Tauri window, on the main thread.
+                    unsafe {
+                        let ns_window = &*(ptr as *const AnyObject);
+                        let _: () = msg_send![ns_window, setLevel: 1000isize];
+                    }
+                }
+            }
+        });
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod platform {
     pub fn foreground_window() -> isize {
         0
@@ -1156,8 +1356,8 @@ mod tests {
     fn picker_timing() {
         for run in 1..=3 {
             let t = Instant::now();
-            let (rects, _) = screen_capture_commands::monitor_layout().expect("monitors");
-            let frames = screen_capture_commands::grab_without_nexq(&[], &rects).expect("grab");
+            let (rects, _) = screen_capture_commands::windows_layout_for_tests().expect("monitors");
+            let frames = screen_capture_commands::grab_without_nexq(&[], &rects, &GrabStop::default()).expect("grab");
             let grab = t.elapsed();
             for (i, (rect, frame)) in rects.iter().zip(frames.iter()).enumerate() {
                 let t = Instant::now();

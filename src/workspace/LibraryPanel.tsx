@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Library, Plus } from "lucide-react";
+import { ClipboardPaste, FolderPlus, Library, LibraryBig, Plug, Plus } from "lucide-react";
 import { ConfirmDialog, IconButton, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { FileUpload } from "../context/FileUpload";
 import {
@@ -17,6 +17,7 @@ import { useWorkspaceStore } from "../stores/workspaceStore";
 import type { SkippedFile, WorkspaceItem } from "../lib/types";
 import { skippedByFolder, useWorkspaceIndex } from "./indexStatus";
 import { addFolderToWorkspace } from "./addMaterial";
+import { RecordNoteButton } from "./RecordNoteButton";
 import { ContextMeter } from "./ContextMeter";
 import { lazyNamed } from "../lib/lazyNamed";
 import { LibraryFooter } from "./LibraryFooter";
@@ -54,6 +55,8 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
   const loadResources = useContextStore((s) => s.loadResources);
   const refreshIndexStatus = useRagStore((s) => s.refreshIndexStatus);
   const contextStrategy = useConfigStore((s) => s.contextStrategy);
+  // Voice notes are off during a meeting: its transcription has the PC's speech models then.
+  const meetingRuns = useMeetingStore((s) => !!s.activeMeeting || s.meetingStarting);
   const { progress, skipped, folders } = useWorkspaceIndex(workspaceId);
   const [skippedOpen, setSkippedOpen] = useState<{ title: string; files: SkippedFile[] } | null>(null);
   const [dialog, setDialog] = useState<"paste" | "library" | "server" | null>(null);
@@ -180,10 +183,10 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
   };
 
   const addItems: MenuItemSpec[] = [
-    { id: "files", label: t("library.addFromLibrary"), onSelect: () => setDialog("library") },
-    { id: "folder", label: t("kind.folder"), separatorBefore: true, onSelect: () => void addFolder() },
-    { id: "server", label: t("library.addTool"), onSelect: () => setDialog("server") },
-    { id: "paste", label: t("library.addPaste"), onSelect: () => setDialog("paste") },
+    { id: "files", label: t("library.addFromLibrary"), icon: LibraryBig, help: t("help.addFromLibrary"), onSelect: () => setDialog("library") },
+    { id: "folder", label: t("kind.folder"), icon: FolderPlus, help: t("help.addFolder"), separatorBefore: true, onSelect: () => void addFolder() },
+    { id: "server", label: t("library.addTool"), icon: Plug, help: t("help.addTool"), onSelect: () => setDialog("server") },
+    { id: "paste", label: t("library.addPaste"), icon: ClipboardPaste, help: t("help.addPaste"), onSelect: () => setDialog("paste") },
   ];
 
   const addMenu = (
@@ -223,7 +226,12 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
           count={items.length}
           info={t("library.info")}
           infoLabel={t("library.infoLabel")}
-          action={addMenu}
+          action={
+            <>
+              <RecordNoteButton workspaceId={workspaceId} off={meetingRuns} />
+              {addMenu}
+            </>
+          }
         >
           {items.length === 0 ? (
             <PanelEmpty>{t("library.empty")}</PanelEmpty>

@@ -446,5 +446,17 @@
         "description": "Wort-Zeitstempel und Segmentdaten"
       }
     }
+  },
+  "voiceNote": {
+    "title": "Sprachnotizen",
+    "description": "Die Engine, die Notizen transkribiert, die Sie mit der Taste für Sprachnotizen sprechen (Einstellungen > Hotkeys).",
+    "engine": "Engine für Sprachnotizen",
+    "bestLocal": "Bestes Modell auf diesem PC",
+    "bestLocalDetail": "Ausgewählt unter den Modellen, die Sie heruntergeladen haben.",
+    "staysHere": "Der Ton Ihrer Notizen bleibt auf diesem PC.",
+    "sentTo": "Der Ton Ihrer Notizen wird an {{names}} gesendet.",
+    "help": "Standardmäßig werden Ihre Notizen von der Engine transkribiert, die Sie in Meetings transkribiert, der Ton geht also dorthin, wohin auch Ihr Meeting-Ton geht. Kann diese Engine keine Aufnahme verarbeiten, wird ein Modell auf diesem PC verwendet. Bestes Modell auf diesem PC behält jede Notiz auf dem Gerät und funktioniert offline.",
+    "sameAsMeetings": "Wie in Ihren Meetings",
+    "usesNow": "Verwendet jetzt {{name}}."
   }
 }

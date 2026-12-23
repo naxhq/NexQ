@@ -4,7 +4,6 @@ import { useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
 import { providerReadsImages } from "../lib/imageAttachments";
 import { useT } from "../i18n";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { osAcceptsKey } from "../lib/globalKeyProbe";
 import { loadKeyboardLayout } from "../lib/keyboardLayout";
@@ -14,6 +13,7 @@ import {
   SHORTCUT_GROUPS,
   bindingFor,
   defaultKeyFor,
+  globalShortcutOn,
   isGlobalAction,
   matchesQuery,
   recordKey,
@@ -45,18 +45,19 @@ export function HotkeySettings() {
   const assist = useConfigStore((s) => s.assistShortcut);
   const capture = useConfigStore((s) => s.captureShortcut);
   const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff);
+  const globalShortcutsOn = useConfigStore((s) => s.globalShortcutsOn);
+  const isOn = (id: ShortcutId) => !isGlobalAction(id) || globalShortcutOn(id, globalShortcutsOff, globalShortcutsOn);
   const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   const setShortcut = useConfigStore((s) => s.setShortcut);
   const resetShortcuts = useConfigStore((s) => s.resetShortcuts);
   const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
-  // No capture shortcut where capturing isn't supported: its row and its key don't exist.
-  const captureSupported = screenCaptureSupported();
   // Hiding from screen share works on Windows and macOS only: elsewhere its shortcut isn't taken.
   const stealthKeySupported = useStealthSupported();
 
   // Wayland: the desktop holds Start/end and Switch view, and its own settings decide their keys.
   const portal = usePortalShortcuts();
-  const heldByDesktop = (id: ShortcutId) => portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && !globalShortcutsOff.includes(id);
+  const heldByDesktop = (id: ShortcutId) =>
+    portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && isOn(id) && (id !== "capture" || canReadImages);
 
   const [editingId, setEditingId] = useState<ShortcutId | null>(null);
   const [query, setQuery] = useState("");
@@ -103,7 +104,7 @@ export function HotkeySettings() {
         setEditingId(null); // the same key again: nothing to change
         return;
       }
-      const taken = shortcutConflict(combo, id, bindings, undefined, captureSupported, stealthKeySupported);
+      const taken = shortcutConflict(combo, id, bindings, undefined, stealthKeySupported);
       if (taken) {
         // Keep listening: the current binding stays as it is.
         showToast(t("hotkeys.alreadyUsed", { keys: keyText(id, combo), action: taken }), "error");
@@ -125,10 +126,10 @@ export function HotkeySettings() {
 
     window.addEventListener("keydown", handler, { capture: true });
     return () => window.removeEventListener("keydown", handler, { capture: true });
-  }, [editingId, bindings, setShortcut, t, name, keyText, captureSupported, stealthKeySupported]);
+  }, [editingId, bindings, setShortcut, t, name, keyText, stealthKeySupported]);
 
-  const defs = useMemo(() => SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, captureSupported, stealthKeySupported)),
-    [captureSupported, stealthKeySupported],);
+  const defs = useMemo(() => SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, stealthKeySupported)),
+    [stealthKeySupported],);
   const anyChanged = defs.some((d) => d.kind !== "fixed" && bindingFor(d.id, bindings) !== defaultKeyFor(d.id));
 
   const visible = useMemo(() => {
@@ -243,7 +244,7 @@ export function HotkeySettings() {
                       value={value}
                       defaultValue={defaultKeyFor(d.id)}
                       recording={editingId === d.id}
-                      on={!(isGlobalAction(d.id) && globalShortcutsOff.includes(d.id))}
+                      on={isOn(d.id)}
                       onRecord={() => (heldByDesktop(d.id) ? showToast(t("hotkeys.portalChange"), "info") : setEditingId(d.id))}
                       onCancel={() => setEditingId(null)}
                       onReset={() => resetOne(d.id)}
@@ -257,14 +258,14 @@ export function HotkeySettings() {
         </div>
       )}
 
-      <p className="ui-meta max-w-[70ch] text-muted-foreground/80">{t("hotkeys.footer")}</p>
+      <p className="ui-meta text-pretty text-muted-foreground/80">{t("hotkeys.footer")}</p>
     </div>
   );
 
   /** One key back to its default, refused (and said so) when another action has it by now. */
   function resetOne(id: ShortcutId) {
     const fallback = defaultKeyFor(id);
-    const taken = shortcutConflict(fallback, id, bindings, undefined, captureSupported, stealthKeySupported);
+    const taken = shortcutConflict(fallback, id, bindings, undefined, stealthKeySupported);
     if (taken) {
       showToast(t("hotkeys.alreadyUsed", { keys: keyText(id, fallback), action: taken }), "error");
       return;

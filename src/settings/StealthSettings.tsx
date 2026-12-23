@@ -3,7 +3,6 @@ import { useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
 import { getStealthSupport } from "../lib/ipc";
 import { providerReadsImages } from "../lib/imageAttachments";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { useT } from "../i18n";
@@ -24,9 +23,7 @@ export function StealthSettings() {
   const setStealthMode = useConfigStore((s) => s.setStealthMode);
   const { on: keepOnTop, toggle: toggleKeepOnTop } = useKeepOnTop();
   const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
-  // The capture shortcut doesn't exist where capturing isn't supported: its key stays free there.
-  const captureSupported = screenCaptureSupported();
-  // The same for hiding from screen share: no shortcut where it doesn't work (Linux for now).
+  // No shortcut for hiding from screen share where it doesn't work (e.g. GNOME): its key stays free there.
   const stealthKeySupported = useStealthSupported();
 
   const [support, setSupport] = useState<StealthSupport | null>(null);
@@ -72,7 +69,7 @@ export function StealthSettings() {
       {/* The keys for these live on the Hotkeys page: one editor, a link here. */}
       {stealthKeySupported && <ShortcutLinkRow id="stealth" label={t("hotkeys.link.stealthLabel")} />}
       <ShortcutLinkRow id="assistAnyApp" />
-      {captureSupported && <ShortcutLinkRow id="capture" note={!canReadImages ? t("hotkeys.capture.noImages") : undefined} />}
+      <ShortcutLinkRow id="capture" note={!canReadImages ? t("hotkeys.capture.noImages") : undefined} />
 
       {supportNote && !unsupported && <p className="ui-meta text-muted-foreground/70">{supportNote}</p>}
     </SettingsSection>

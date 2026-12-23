@@ -25,5 +25,6 @@
   "dialogAddMeeting": "Ajouter une réunion à partir d'un enregistrement",
   "dialogMediaFilter": "Audio et vidéo",
   "dialogExportFolder": "Choisir un dossier pour les réunions exportées",
-  "windowMeetingDetected": "NexQ\u00a0: réunion détectée"
+  "windowMeetingDetected": "NexQ\u00a0: réunion détectée",
+  "windowVoiceNote": "NexQ\u00a0: note vocale"
 }

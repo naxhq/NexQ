@@ -28,7 +28,6 @@ import {
   isMacPlatform,
   isPunctuationKey,
   normalizeAccelerator,
-  screenCaptureSupported,
   shortcutCaps,
 } from "./shortcutLabel";
 import { symbolMovedByLayout } from "./keyboardLayout";
@@ -40,7 +39,7 @@ export const DEFAULT_ASSIST_SHORTCUT = "CmdOrCtrl+Shift+Space";
 /** Pick an area of the screen into the Ask box (Claude subscription, during a meeting). */
 export const DEFAULT_CAPTURE_SHORTCUT = "CmdOrCtrl+Shift+S";
 
-export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture";
+export type GlobalActionId = "startEnd" | "switchView" | "settings" | "stealth" | "assistAnyApp" | "capture" | "voiceNote";
 export type OverlayActionId = "bookmark" | "stats" | "bookmarks" | "mute" | "notes";
 export type ChordActionId = "workspaceSwitcher" | "workspaceCreate" | "workspaceLibrary" | "devLog";
 export type ShortcutId = keyof HotkeyConfig | GlobalActionId | OverlayActionId | ChordActionId | "closePanels";
@@ -59,6 +58,8 @@ export interface AppShortcuts {
   bookmarks: string;
   mute: string;
   notes: string;
+  /** Speak a note into the workspace you are in (off until turned on, see `OPT_IN_GLOBAL_ACTIONS`). */
+  voiceNote: string;
   workspaceSwitcher: string;
   workspaceCreate: string;
   workspaceLibrary: string;
@@ -74,6 +75,7 @@ export const DEFAULT_APP_SHORTCUTS: AppShortcuts = {
   bookmarks: "K",
   mute: "M",
   notes: "N",
+  voiceNote: "CmdOrCtrl+Shift+U",
   workspaceSwitcher: "Ctrl+Shift+O",
   workspaceCreate: "Ctrl+Shift+N",
   workspaceLibrary: "Ctrl+Shift+Y",
@@ -102,6 +104,7 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "bookmark", kind: "overlay", group: "meetings", scope: "overlay" },
   { id: "mute", kind: "overlay", group: "meetings", scope: "overlay" },
   { id: "notes", kind: "overlay", group: "meetings", scope: "meetingWindow" },
+  { id: "voiceNote", kind: "global", group: "meetings", scope: "anyApp" },
   { id: "switchView", kind: "global", group: "windows", scope: "anyApp" },
   { id: "settings", kind: "global", group: "windows", scope: "anyApp" },
   { id: "workspaceSwitcher", kind: "chord", group: "windows", scope: "inApp" },
@@ -128,7 +131,19 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroupId[] = ["meetings", "windows
 export const CLOSE_PANELS_KEY = "Escape";
 
 
-export const GLOBAL_ACTION_IDS: readonly GlobalActionId[] = ["startEnd", "switchView", "settings", "stealth", "assistAnyApp", "capture"];
+export const GLOBAL_ACTION_IDS: readonly GlobalActionId[] = ["startEnd", "switchView", "settings", "stealth", "assistAnyApp", "capture", "voiceNote"];
+
+/**
+ * System-wide keys that stay off until the person turns them on (saved in `globalShortcutsOn`); every
+ * other one is on until turned off (saved in `globalShortcutsOff`). A key NexQ didn't take before an
+ * update must not be taken from other apps by the update.
+ */
+export const OPT_IN_GLOBAL_ACTIONS: readonly GlobalActionId[] = ["voiceNote"];
+
+/** Is the system-wide key of `id` on, given the two saved lists? */
+export function globalShortcutOn(id: GlobalActionId, off: readonly string[], on: readonly string[]): boolean {
+  return OPT_IN_GLOBAL_ACTIONS.includes(id) ? on.includes(id) : !off.includes(id);
+}
 
 const DEF_BY_ID = new Map<ShortcutId, ShortcutDef>(SHORTCUT_DEFS.map((d) => [d.id, d]));
 
@@ -142,14 +157,9 @@ export function isGlobalAction(id: string): id is GlobalActionId {
   return (GLOBAL_ACTION_IDS as readonly string[]).includes(id);
 }
 
-/** Capturing the screen works on Windows only for now: elsewhere its row and its key do not exist. */
-export function shortcutAvailable(
-  id: ShortcutId,
-  captureSupported = screenCaptureSupported(),
-  stealthKeySupported = stealthSupported(),
-): boolean {
-  if (id === "stealth") return stealthKeySupported;
-  return id !== "capture" || captureSupported;
+/** Hide from screen share exists only where hiding works: elsewhere its row and its key do not exist. */
+export function shortcutAvailable(id: ShortcutId, stealthKeySupported = stealthSupported()): boolean {
+  return id !== "stealth" || stealthKeySupported;
 }
 
 /** The action's name in the window's language. */
@@ -186,6 +196,7 @@ export function bindingFor(id: ShortcutId, b: ShortcutBindings): string {
     case "bookmarks":
     case "mute":
     case "notes":
+    case "voiceNote":
     case "workspaceSwitcher":
     case "workspaceCreate":
     case "workspaceLibrary":
@@ -220,6 +231,7 @@ export function withBinding(b: ShortcutBindings, id: ShortcutId, key: string): S
     case "bookmarks":
     case "mute":
     case "notes":
+    case "voiceNote":
     case "workspaceSwitcher":
     case "workspaceCreate":
     case "workspaceLibrary":
@@ -301,8 +313,8 @@ function comparableKey(key: string, mac: boolean): string {
 }
 
 /** Every key bound right now, with its action (the platform decides whether capture counts). */
-function boundKeys(b: ShortcutBindings, captureSupported: boolean, stealthKeySupported: boolean): Array<{ id: ShortcutId; key: string }> {
-  return SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, captureSupported, stealthKeySupported)).map((d) => ({ id: d.id, key: bindingFor(d.id, b) }));
+function boundKeys(b: ShortcutBindings, stealthKeySupported: boolean): Array<{ id: ShortcutId; key: string }> {
+  return SHORTCUT_DEFS.filter((d) => shortcutAvailable(d.id, stealthKeySupported)).map((d) => ({ id: d.id, key: bindingFor(d.id, b) }));
 }
 
 /** The keys NexQ keeps for itself (dev log, the editing keys ...) with what each does. */
@@ -320,12 +332,11 @@ export function shortcutConflict(
   id: ShortcutId,
   b: ShortcutBindings,
   mac = isMacPlatform(),
-  captureSupported = screenCaptureSupported(),
   stealthKeySupported = stealthSupported(),
 ): string | null {
   if (!isValidKey(shortcutDef(id).kind, candidate)) return i18n.t("app:hotkeys.keyCantBeUsed");
   const wanted = comparableKey(candidate, mac);
-  for (const other of boundKeys(b, captureSupported, stealthKeySupported)) {
+  for (const other of boundKeys(b, stealthKeySupported)) {
     if (other.id !== id && other.key && comparableKey(other.key, mac) === wanted) return shortcutName(other.id);
   }
   for (const fixed of fixedKeys()) {
@@ -380,6 +391,12 @@ export function normalizeGlobalOff(saved: unknown): GlobalActionId[] {
   return out;
 }
 
+/** The list of opt-in system-wide keys that are turned on (`OPT_IN_GLOBAL_ACTIONS`). */
+export function normalizeGlobalOn(saved: unknown): GlobalActionId[] {
+  if (!Array.isArray(saved)) return [];
+  return OPT_IN_GLOBAL_ACTIONS.filter((id) => saved.includes(id));
+}
+
 /** Order in which a clash is settled: the first to claim a key keeps it; the later one loses it (see `reconcileBindings`). */
 const CLAIM_ORDER: readonly ShortcutId[] = [
   // The window keys first: they were keys NexQ kept for itself before they could be changed.
@@ -399,6 +416,8 @@ const CLAIM_ORDER: readonly ShortcutId[] = [
   "mute",
   "notes",
   ...HOTKEY_ACTIONS.map((a) => a.id),
+  // Off until turned on, and newer than the others: it never takes a key the person already gave another action.
+  "voiceNote",
 ];
 
 /**
@@ -407,13 +426,12 @@ const CLAIM_ORDER: readonly ShortcutId[] = [
  * key goes back to its default, or, when that is taken too, has no key (""): it is then not registered and
  * the Hotkeys page shows it as not set. Only the clashing action changes; nothing else is ever reset.
  */
-export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform(), captureSupported = screenCaptureSupported()): ShortcutBindings {
+export function reconcileBindings(b: ShortcutBindings, mac = isMacPlatform()): ShortcutBindings {
   const claimed = new Set(fixedKeys().map((f) => comparableKey(f.key, mac)));
   claimed.add(comparableKey(CLOSE_PANELS_KEY, mac));
   let result = b;
   for (const id of CLAIM_ORDER) {
-    // Hide-from-share counts as claimed everywhere: support is learned after load, and a clash must not appear then.
-    if (!shortcutAvailable(id, captureSupported, true)) continue;
+    // Hide from screen share claims its key everywhere: support is learned after load, and a clash must not appear then.
     const key = bindingFor(id, result);
     if (!key) continue; // no key: nothing to claim, nothing to clash with
     const cmp = comparableKey(key, mac);

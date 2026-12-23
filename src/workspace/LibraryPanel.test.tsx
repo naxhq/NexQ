@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { LibraryPanel } from "./LibraryPanel";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useContextStore } from "../stores/contextStore";
 import { useConfigStore } from "../stores/configStore";
+import { useMeetingStore } from "../stores/meetingStore";
 import { detailOf, item, mockBackend, seedWorkspaces, ws } from "./testUtils";
 
 const ACME = ws({ id: "acme", name: "Acme account", item_count: 4 });
@@ -160,6 +161,55 @@ describe("the Library panel", () => {
     useWorkspaceStore.setState({ unavailable: true });
     render(<LibraryPanel workspaceId="acme" />);
     expect(screen.getByRole("note")).toHaveTextContent(/aren't available right now/);
+  });
+
+  it("records from the microphone beside Add, and saves the note being recorded", async () => {
+    const b = backend({ get_voice_note_status: { phase: "idle" }, voice_note_toggle: null });
+    // Another workspace is the open one: the Library's own workspace gets the note.
+    useWorkspaceStore.setState({ openId: "general" });
+    const { unmount } = render(<LibraryPanel workspaceId="acme" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Record a note" }));
+    await waitFor(() => expect(b.called("voice_note_toggle")[0]?.args).toMatchObject({ target: { workspace_id: "acme" } }));
+    unmount();
+
+    const busy = backend({ get_voice_note_status: { phase: "listening" }, voice_note_save: null });
+    render(<LibraryPanel workspaceId="acme" />);
+    const stop = await screen.findByRole("button", { name: "Stop and save the note" });
+    expect(stop).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(stop);
+    expect(busy.called("voice_note_save")).toHaveLength(1);
+    expect(busy.called("voice_note_toggle")).toHaveLength(0);
+  });
+
+  it("shows the key on the microphone only when it is on, else how to turn it on", async () => {
+    backend({ get_voice_note_status: { phase: "idle" } });
+    render(<LibraryPanel workspaceId="acme" />);
+    const mic = await screen.findByRole("button", { name: "Record a note" });
+    await userEvent.hover(mic);
+    expect(await screen.findByText(/turn on Ctrl\+Shift\+U in Settings > Hotkeys/)).toBeInTheDocument();
+    act(() => useConfigStore.setState({ globalShortcutsOn: ["voiceNote"] }));
+    try {
+      expect(await screen.findByText("Ctrl+Shift+U")).toBeInTheDocument();
+      expect(screen.queryByText(/turn on Ctrl/)).toBeNull();
+    } finally {
+      act(() => useConfigStore.setState({ globalShortcutsOn: [] }));
+    }
+  });
+
+  it("turns the microphone off during a meeting", async () => {
+    const b = backend({ get_voice_note_status: { phase: "idle" } });
+    useMeetingStore.setState({ activeMeeting: { id: "m1" } as never });
+    try {
+      render(<LibraryPanel workspaceId="acme" />);
+      const mic = await screen.findByRole("button", { name: "Record a note" });
+      expect(mic).toHaveAttribute("aria-disabled", "true");
+      await userEvent.hover(mic);
+      expect(await screen.findByText("Voice notes are off during a meeting.")).toBeInTheDocument();
+      await userEvent.click(mic);
+      expect(b.called("voice_note_toggle")).toHaveLength(0);
+    } finally {
+      useMeetingStore.setState({ activeMeeting: null });
+    }
   });
 
   it("adds from the library: the ids picked, to this workspace", async () => {
