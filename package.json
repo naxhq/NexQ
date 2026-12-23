@@ -19,7 +19,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "^3.14.34",
+    "@tanstack/react-virtual": "^3.15.3",
     "@tauri-apps/api": "~2.13.0",
     "@tauri-apps/plugin-dialog": "~2.9.0",
     "@tauri-apps/plugin-fs": "~2.8.0",
@@ -45,8 +45,8 @@
     "@tiptap/react": "3.35.2",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
-    "i18next": "^27.2.12",
-    "lucide-react": "^1.90.0",
+    "i18next": "^27.2.14",
+    "lucide-react": "^1.94.0",
     "microsoft-cognitiveservices-speech-sdk": "1.53.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
@@ -58,7 +58,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "~2.13.0",
+    "@tauri-apps/cli": "~2.13.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -68,11 +68,11 @@
     "autoprefixer": "^10.7.1",
     "axe-core": "^4.14.1",
     "conventional-changelog-cli": "^5.0.0",
-    "jsdom": "^31.2.0",
-    "postcss": "^8.5.34",
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "overrides": {
