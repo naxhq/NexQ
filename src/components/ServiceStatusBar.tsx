@@ -7,13 +7,13 @@ import {
   Brain, Mic, MicOff, Volume2, VolumeX, Zap, Cpu,
   ChevronUp, CheckCircle, Globe, Monitor, HardDrive, Cloud, ArrowUpCircle,
 } from "lucide-react";
-import { useConfigStore } from "../stores/configStore";
+import { storedProviderConfig, useConfigStore } from "../stores/configStore";
 import { useLiveAudioConfig } from "../stores/liveAudioConfig";
 import { useStreamStore } from "../stores/streamStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useAudioLevel } from "../hooks/useAudioLevel";
-import { hasApiKey, listLocalSTTEngines, getApiKey } from "../lib/ipc";
+import { hasApiKey, listLocalSTTEngines } from "../lib/ipc";
 import { hasSttCredential } from "../lib/whisperApi";
 import type { STTProviderType, LLMProviderType, LocalSTTEngineInfo } from "../lib/types";
 import { STT_GROUPS, sttEngineOffered, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
@@ -956,7 +956,6 @@ function LLMPickerDropdown({
   const agentStatuses = useAgentStore((s) => s.statuses);
   const refreshAgentStatus = useAgentStore((s) => s.refreshStatus);
   const customBaseUrl = useConfigStore((s) => s.customLlmBaseUrl);
-  const customAuthType = useConfigStore((s) => s.customLlmAuthType);
   const lastModelByProvider = useConfigStore((s) => s.lastModelByProvider);
   // A local server that started after the app answers when the picker opens (never switches anything).
   const [reachable, setReachable] = useState<string[]>([]);
@@ -1015,13 +1014,7 @@ function LLMPickerDropdown({
     (async () => {
       try {
         const { listModels } = await import("../lib/ipc");
-        const key = await getApiKey(pendingProvider).catch(() => null);
-        const config = JSON.stringify({
-          provider_type: pendingProvider,
-          ...(key && { api_key: key }),
-          ...(pendingProvider === "custom" && customBaseUrl && { base_url: customBaseUrl, auth_type: customAuthType }),
-        });
-        const modelList = await listModels(config);
+        const modelList = await listModels(await storedProviderConfig(pendingProvider as LLMProviderType));
         if (cancelled) return;
         const chatModels = modelList.filter(
           (m: { id: string }) => !EMBEDDING_PATTERNS.some((p) => m.id.toLowerCase().includes(p))

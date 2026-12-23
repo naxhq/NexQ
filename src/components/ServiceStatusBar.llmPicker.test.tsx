@@ -8,6 +8,7 @@ const invoke = vi.hoisted(() =>
       if (p === "ollama") return "[]"; // a local server that is up
       throw new Error("not reachable");
     }
+    if (cmd === "get_api_key") return args?.provider === "custom" ? "server-token" : null;
     return null;
   }),
 );
@@ -48,6 +49,15 @@ describe("the AI provider picker in the footer", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Custom/ }));
     await waitFor(() => expect(screen.queryByText(/No models available/)).toBeNull());
     expect(await screen.findByText("mock-model")).toBeInTheDocument();
+  });
+
+  it("signs in to the Custom server when it asks for its models", async () => {
+    useConfigStore.setState({ customLlmAuthType: "bearer" });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: /Custom/ }));
+    const asked = () =>
+      invoke.mock.calls.filter((c) => c[0] === "list_models").map((c) => JSON.parse(c[1]?.provider ?? "{}")).find((c) => c.provider_type === "custom");
+    await waitFor(() => expect(asked()).toMatchObject({ base_url: "http://10.0.0.5:8080/v1", auth_type: "bearer", auth_value: "server-token" }));
   });
 
   it("a local server that came up while the app ran appears when the picker opens, labelled running", async () => {

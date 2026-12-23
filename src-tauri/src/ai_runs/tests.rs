@@ -1164,3 +1164,61 @@ async fn what_a_chats_agent_opens_becomes_steps_of_the_answer() {
     assert_eq!(steps[0].1.target, "plan.md", "a file is named, never its path");
     assert_eq!(steps[0].1.status, "running");
 }
+
+// The custom server (issue 322): usable for a chat while another provider is in use.
+
+fn saved_settings(json: serde_json::Value) -> Arc<Mutex<serde_json::Value>> {
+    Arc::new(Mutex::new(json))
+}
+
+fn configs_reading(settings: &Arc<Mutex<serde_json::Value>>) -> CredentialConfigs {
+    let settings = settings.clone();
+    CredentialConfigs::new(None).with_saved(Box::new(move |key| settings.lock().unwrap().get(key).cloned()))
+}
+
+#[test]
+fn a_custom_server_runs_from_the_saved_settings_without_ever_being_the_provider_in_use() {
+    let settings = saved_settings(serde_json::json!({
+        "customLlmBaseUrl": " http://10.0.0.5:8080/v1 ",
+        "customLlmAuthType": "none",
+        "llmThinking": { "custom": "off", "ollama": "high" },
+        "llmExtraRequestJson": { "custom": "{\"top_p\":0.5}" },
+    }));
+    let configs = configs_reading(&settings);
+    let pick = ModelSelection::new("custom", "qwen", None);
+    let config = configs.config_for(&pick).unwrap();
+    assert_eq!(config.base_url.as_deref(), Some("http://10.0.0.5:8080/v1"));
+    assert_eq!((config.auth_type, config.auth_value), (None, None));
+    assert_eq!(config.thinking, ThinkingSetting::Off);
+    assert_eq!(config.extra_request_json.as_deref(), Some("{\"top_p\":0.5}"));
+
+    // An address changed or removed in Settings counts at once, also over one registered earlier.
+    configs.set_hint(config_with_base("http://old.example/v1"));
+    settings.lock().unwrap()["customLlmBaseUrl"] = "http://10.0.0.9/v1".into();
+    assert_eq!(configs.config_for(&pick).unwrap().base_url.as_deref(), Some("http://10.0.0.9/v1"));
+    settings.lock().unwrap()["customLlmBaseUrl"] = "".into();
+    assert_eq!(configs.config_for(&pick).unwrap_err().user_error().code, "ai.customEndpointNoAddress");
+}
+
+fn config_with_base(base: &str) -> ProviderConfig {
+    serde_json::from_value(serde_json::json!({ "provider_type": "custom", "base_url": base })).unwrap()
+}
+
+#[test]
+fn a_custom_servers_key_is_read_only_when_it_signs_in() {
+    let with = |auth: &str, token: Option<&str>| {
+        let settings = serde_json::json!({ "customLlmBaseUrl": "http://x/v1", "customLlmAuthType": auth });
+        let c = saved_custom_config(|k| settings.get(k).cloned(), || token.map(String::from));
+        (c.auth_type, c.auth_value)
+    };
+    assert_eq!(with("bearer", Some(" tok ")), (Some("bearer".into()), Some("tok".into())));
+    assert_eq!(with("api_key", Some("tok")), (Some("api_key".into()), Some("tok".into())));
+    assert_eq!(with("bearer", None), (Some("bearer".into()), None));
+    assert_eq!(with("none", Some("tok")), (None, None));
+}
+
+#[test]
+fn other_providers_do_not_read_the_custom_servers_settings() {
+    let configs = configs_reading(&saved_settings(serde_json::json!({ "customLlmBaseUrl": "http://10.0.0.5/v1" })));
+    assert_eq!(configs.config_for(&ModelSelection::new("ollama", "m", None)).unwrap().base_url, None);
+}

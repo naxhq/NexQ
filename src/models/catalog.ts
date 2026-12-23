@@ -4,7 +4,7 @@ import { CLI_AGENTS, cliAgentInfo, cliEffectiveEffort, cliModelLabel, isCliAgent
 import { STATIC_CLAUDE_MODELS, findClaudeModel } from "../lib/claudeModels";
 import { isOutdated } from "../lib/agentUsage";
 import { getApiKey, listModels } from "../lib/ipc";
-import { useConfigStore } from "../stores/configStore";
+import { storedProviderConfig, useConfigStore } from "../stores/configStore";
 import { useAgentStore } from "../stores/agentStore";
 import { PROVIDER_LABELS, providerLabel } from "./labels";
 import { plainError } from "../lib/plainError";
@@ -112,27 +112,41 @@ const apiCache = new Map<string, ApiEntry>();
 const inflight = new Map<string, Promise<void>>();
 const STALE_MS = 60_000;
 
+/** A custom server's list belongs to its address and kind of sign-in: another address is another list. */
+function cacheKey(provider: string): string {
+  if (provider !== "custom") return provider;
+  const { customLlmBaseUrl, customLlmAuthType } = useConfigStore.getState();
+  return `custom|${customLlmAuthType}|${customLlmBaseUrl}`;
+}
+
+async function listConfig(provider: string): Promise<string> {
+  if (provider === "custom") return storedProviderConfig("custom");
+  const key = await getApiKey(provider).catch(() => null);
+  return JSON.stringify({ provider_type: provider, ...(key ? { api_key: key } : {}) });
+}
+
 async function loadApi(provider: string): Promise<void> {
-  const known = apiCache.get(provider);
-  if (known && Date.now() - known.at < STALE_MS) return;
-  const running = inflight.get(provider);
+  const cached = cacheKey(provider);
+  const known = apiCache.get(cached);
+  // A custom server that is off lists nothing instead of failing: ask it again at the next opening.
+  const retry = provider === "custom" && known?.models.length === 0;
+  if (known && !retry && Date.now() - known.at < STALE_MS) return;
+  const running = inflight.get(cached);
   if (running) return running;
   const job = (async () => {
     try {
-      const key = await getApiKey(provider).catch(() => null);
-      const config = JSON.stringify({ provider_type: provider, ...(key ? { api_key: key } : {}) });
-      const list: ModelInfo[] = await listModels(config);
+      const list: ModelInfo[] = await listModels(await listConfig(provider));
       const models = list
         .filter((m) => !EMBEDDING.some((p) => m.id.toLowerCase().includes(p)))
         .map((m) => ({ provider, model: m.id, label: m.name || m.id, efforts: [], window: m.context_window ?? null }));
-      apiCache.set(provider, { at: Date.now(), models, error: null });
+      apiCache.set(cached, { at: Date.now(), models, error: null });
     } catch (e) {
-      apiCache.set(provider, { at: Date.now(), models: [], error: plainError(e, i18n.t("app:models.listFailed")) });
+      apiCache.set(cached, { at: Date.now(), models: [], error: plainError(e, i18n.t("app:models.listFailed")) });
     } finally {
-      inflight.delete(provider);
+      inflight.delete(cached);
     }
   })();
-  inflight.set(provider, job);
+  inflight.set(cached, job);
   return job;
 }
 
@@ -169,12 +183,14 @@ function cliSection(kind: CliAgentKind, listed: ClaudeModelInfo[] | undefined, c
 }
 
 /**
- * Everything the chat can run on: logged-in subscriptions, verified cloud and local providers,
- * grouped. API model lists load when `open` turns true.
+ * Everything the chat can run on: logged-in subscriptions, verified cloud and local providers and
+ * the custom server once it has an address, grouped. API model lists load when `open` turns true.
  */
 export function useModelCatalog(open: boolean, current: { provider: string; model: string } | null): ProviderSection[] {
   const verified = useConfigStore((s) => s.verifiedCloudProviders);
-  const customBase = useConfigStore((s) => s.customLlmBaseUrl);
+  const customBase = useConfigStore((s) => s.customLlmBaseUrl.trim());
+  const customAuth = useConfigStore((s) => s.customLlmAuthType);
+  const customLastModel = useConfigStore((s) => s.lastModelByProvider.custom ?? "");
   const listed = useConfigStore((s) => s.cliAgentModels);
   const statuses = useAgentStore((s) => s.statuses);
   const refreshStatus = useAgentStore((s) => s.refreshStatus);
@@ -190,8 +206,9 @@ export function useModelCatalog(open: boolean, current: { provider: string; mode
   const apiProviders = useMemo(() => {
     const out = new Set(verified.filter(isLlmApiProvider));
     if (curProvider && isLlmApiProvider(curProvider)) out.add(curProvider);
+    if (customBase) out.add("custom");
     return [...out];
-  }, [verified, curProvider]);
+  }, [verified, curProvider, customBase]);
 
   useEffect(() => {
     if (!open) return;
@@ -200,7 +217,7 @@ export function useModelCatalog(open: boolean, current: { provider: string; mode
     return () => {
       alive = false;
     };
-  }, [open, apiProviders]);
+  }, [open, apiProviders, customBase, customAuth]);
 
   return useMemo(() => {
     const sections: ProviderSection[] = [];
@@ -210,8 +227,12 @@ export function useModelCatalog(open: boolean, current: { provider: string; mode
       if (usable || curProvider === a.id) sections.push(cliSection(a.id, listed[a.id], curProvider === a.id ? curModel : null));
     }
     for (const p of apiProviders) {
-      const entry = apiCache.get(p);
+      const entry = apiCache.get(cacheKey(p));
       const models = [...(entry?.models ?? [])];
+      // Not every custom server lists its models: the one last used with it stays on offer.
+      if (p === "custom" && customLastModel && !models.some((m) => m.model === customLastModel)) {
+        models.unshift({ provider: p, model: customLastModel, label: customLastModel, efforts: [], window: null });
+      }
       // The model in use is always offered, even before the list arrives.
       if (curProvider === p && curModel && !models.some((m) => m.model === curModel)) {
         models.unshift({ provider: p, model: curModel, label: curModel, efforts: [], window: null });
@@ -223,16 +244,18 @@ export function useModelCatalog(open: boolean, current: { provider: string; mode
         capability: "passages",
         models,
         loading: open && !entry,
-        error: entry?.error ?? null,
+        // A custom server that is off or refuses the key lists nothing: say so, never an empty heading.
+        error: entry?.error ?? (p === "custom" && entry && models.length === 0 ? i18n.t("app:models.listFailed") : null),
       });
     }
-    if (customBase || curProvider === "custom") {
+    // In use, but its address was removed since: only the model it runs.
+    if (curProvider === "custom" && !customBase) {
       sections.push({
         provider: "custom",
         label: providerLabel("custom"),
         group: "local",
         capability: "passages",
-        models: curProvider === "custom" && curModel ? [{ provider: "custom", model: curModel, label: curModel, efforts: [], window: null }] : [],
+        models: curModel ? [{ provider: "custom", model: curModel, label: curModel, efforts: [], window: null }] : [],
         loading: false,
         error: null,
       });
@@ -241,11 +264,11 @@ export function useModelCatalog(open: boolean, current: { provider: string; mode
     return sections.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
     // `bump` re-renders after a list arrives; apiCache is read here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statuses, listed, apiProviders, curProvider, curModel, customBase, open, bumpKey(apiProviders)]);
+  }, [statuses, listed, apiProviders, curProvider, curModel, customBase, customAuth, customLastModel, open, bumpKey(apiProviders)]);
 }
 
 function bumpKey(providers: string[]): string {
-  return providers.map((p) => `${p}:${apiCache.get(p)?.at ?? 0}`).join(",");
+  return providers.map((p) => `${p}:${apiCache.get(cacheKey(p))?.at ?? 0}`).join(",");
 }
 
 export interface Selection {

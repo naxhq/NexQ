@@ -192,7 +192,7 @@ function normalizeContextScope(value: Partial<ContextScopeSetting> | null | unde
  * the custom provider the persisted base URL, auth type and token (saved in
  * the credential manager under "custom").
  */
-async function storedProviderConfig(provider: LLMProviderType): Promise<string> {
+export async function storedProviderConfig(provider: LLMProviderType): Promise<string> {
   const { getApiKey } = await import("../lib/ipc");
   const config: Record<string, unknown> = { provider_type: provider };
   const { llmThinking, llmExtraRequestJson } = useConfigStore.getState();

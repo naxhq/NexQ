@@ -363,16 +363,65 @@ pub trait ConfigSource: Send + Sync {
     fn config_for(&self, selection: &ModelSelection) -> Result<ProviderConfig, AiRunError>;
 }
 
-/// Keys from the credential manager; endpoints (a custom or remote Ollama URL)
-/// from configs the app registered with [`CredentialConfigs::set_hint`].
+/// Reads one saved setting of the app by its name in `config.json`.
+pub type SavedSetting = Box<dyn Fn(&str) -> Option<serde_json::Value> + Send + Sync>;
+
+/// The custom server as it is saved now: address, sign-in and request options.
+/// It can be picked for a chat or for notes while another provider is in use,
+/// so nothing may have registered it as a hint. No address = `base_url: None`.
+fn saved_custom_config(
+    saved: impl Fn(&str) -> Option<serde_json::Value>,
+    token: impl FnOnce() -> Option<String>,
+) -> ProviderConfig {
+    let text = |v: Option<serde_json::Value>| {
+        v.and_then(|v| v.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty())
+    };
+    let of_custom = |key: &str| text(saved(key).and_then(|v| v.get("custom").cloned()));
+    let auth_type = text(saved("customLlmAuthType")).filter(|a| a != "none");
+    let auth_value = auth_type.as_ref().and_then(|_| token()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    ProviderConfig {
+        provider_type: ProviderType::Custom.as_str().to_string(),
+        api_key: None,
+        base_url: text(saved("customLlmBaseUrl")),
+        auth_type,
+        auth_value,
+        auth_header: None,
+        thinking: match of_custom("llmThinking").as_deref() {
+            Some("off") => ThinkingSetting::Off,
+            Some("low") => ThinkingSetting::Low,
+            Some("high") => ThinkingSetting::High,
+            _ => ThinkingSetting::Auto,
+        },
+        extra_request_json: of_custom("llmExtraRequestJson"),
+    }
+}
+
+/// Keys from the credential manager; the custom server from the saved settings;
+/// other endpoints (a remote Ollama URL) from configs the app registered with
+/// [`CredentialConfigs::set_hint`].
 pub struct CredentialConfigs {
     credentials: Option<Arc<Mutex<CredentialManager>>>,
     hints: RwLock<HashMap<String, ProviderConfig>>,
+    saved: Option<SavedSetting>,
 }
 
 impl CredentialConfigs {
     pub fn new(credentials: Option<Arc<Mutex<CredentialManager>>>) -> Self {
-        Self { credentials, hints: RwLock::new(HashMap::new()) }
+        Self { credentials, hints: RwLock::new(HashMap::new()), saved: None }
+    }
+
+    /// Read the custom server from the saved settings, fresh for every run.
+    pub fn with_saved(mut self, saved: SavedSetting) -> Self {
+        self.saved = Some(saved);
+        self
+    }
+
+    fn key(&self, provider: &str) -> Option<String> {
+        self.credentials
+            .as_ref()
+            .and_then(|c| c.lock().ok())
+            .and_then(|c| c.get_key(provider).ok().flatten())
+            .filter(|k| !k.trim().is_empty())
     }
 
     /// Remember a provider's endpoint and auth settings (its key is read fresh
@@ -398,14 +447,11 @@ impl ConfigSource for CredentialConfigs {
             thinking: Default::default(),
             extra_request_json: None,
         });
+        if let (ProviderType::Custom, Some(saved)) = (&ptype, &self.saved) {
+            config = saved_custom_config(saved, || self.key(provider));
+        }
         if ptype.requires_api_key() && config.api_key.is_none() {
-            let key = self
-                .credentials
-                .as_ref()
-                .and_then(|c| c.lock().ok())
-                .and_then(|c| c.get_key(provider).ok().flatten())
-                .filter(|k| !k.trim().is_empty());
-            match key {
+            match self.key(provider) {
                 Some(key) => config.api_key = Some(key),
                 None => {
                     return Err(AiRunError::NoKey {
@@ -617,7 +663,11 @@ impl AiRuns {
                 }
             }
         }));
-        let configs = Arc::new(CredentialConfigs::new(credentials));
+        let settings = app.clone();
+        let configs = Arc::new(CredentialConfigs::new(credentials).with_saved(Box::new(move |key| {
+            use tauri_plugin_store::StoreExt;
+            settings.store("config.json").ok()?.get(key)
+        })));
         let mut runs = Self::with_parts(Arc::new(LiveBackend::new(app)), cli, LiveGate::global(), configs.clone());
         runs.hints = Some(configs);
         runs
