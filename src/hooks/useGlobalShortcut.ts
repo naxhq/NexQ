@@ -17,7 +17,7 @@ import { normalizeAccelerator } from "../lib/shortcutLabel";
 import { globalShortcutOn, shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
 import { pressVoiceNote, voiceNoteKeyGate } from "../lib/voiceNote";
 import { useStealthSupported } from "../lib/stealthSupport";
-import { canAttachImages } from "../lib/imageAttachments";
+import { canAttachImages, providerReadsImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
@@ -213,6 +213,7 @@ export function useGlobalShortcut() {
   portalRef.current = portal;
   const configLoaded = useConfigStore((s) => s._loaded);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
+  const providerTakesImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
   const windowLabel = getCurrentWebviewWindow().label;
   const isLauncher = windowLabel === "launcher";
@@ -259,12 +260,14 @@ export function useGlobalShortcut() {
   // Wayland: the launcher asks the desktop for the keys the person hasn't turned off, once the saved settings
   // are in (the desktop never hears of a key that is off). Only the actions are re-bound when they change: the
   // desktop keeps the key the person chose, and Settings > Hotkeys sends them to the system settings to change it.
+  // Capture is asked for whenever the chosen provider takes images, not only during a meeting as the plugin does:
+  // GNOME forgets a shortcut that is missing from a bind, so asking per meeting would open its dialog every time.
   const portalOn = portal.state !== "off";
   const portalKeys: Record<PortalActionId, string> = {
     startEnd: startEndKey,
     switchView: switchViewKey,
     voiceNote: voiceNoteKey,
-    capture: captureFree ? captureShortcut : "",
+    capture: captureFree && providerTakesImages ? captureShortcut : "",
   };
   const portalWanted = (Object.keys(PORTAL_ACTIONS) as PortalActionId[])
     .filter((id) => isOn(id) && !!portalKeys[id])

@@ -690,7 +690,7 @@ describe("on Wayland, through the desktop portal", () => {
 
   it("the launcher asks the desktop for Start/end, Switch view and Capture, and the plugin keeps only Settings", async () => {
     portal.status = { state: "pending", shortcuts: [] };
-    await mountHook("launcher", { _loaded: true });
+    await mountHook("launcher", { _loaded: true, llmProvider: "claude_cli" });
     await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
     expect(bindCalls()).toEqual([
       [
@@ -707,7 +707,7 @@ describe("on Wayland, through the desktop portal", () => {
     portal.status = { state: "pending", shortcuts: [] };
     const config = { appShortcuts: { ...(await import("../lib/shortcuts")).DEFAULT_APP_SHORTCUTS, startEnd: "CmdOrCtrl+Shift+M", switchView: "CmdOrCtrl+," } };
     config.appShortcuts.settings = "CmdOrCtrl+Shift+P";
-    await mountHook("launcher", { _loaded: true, ...config });
+    await mountHook("launcher", { _loaded: true, llmProvider: "claude_cli", ...config });
     await waitFor(() => expect(bindCalls().length).toBe(1));
     expect(bindCalls()[0]).toEqual([
       { id: "toggle-meeting", description: expect.any(String), preferred_trigger: "CTRL+SHIFT+m" },
@@ -719,9 +719,32 @@ describe("on Wayland, through the desktop portal", () => {
     expect(shortcuts.has("CmdOrCtrl+,")).toBe(false);
   });
 
+  it("leaves the Capture key to other apps while the chosen AI can't read images, and asks once it can", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    await mountHook("launcher", { _loaded: true, llmProvider: "ollama" });
+    const ids = (call: unknown) => (call as Array<{ id: string }>).map((s) => s.id);
+    await waitFor(() => expect(bindCalls().length).toBe(1));
+    expect(ids(bindCalls()[0])).toEqual(["toggle-meeting", "switch-view"]);
+
+    const config = (await import("../stores/configStore")).useConfigStore;
+    act(() => config.setState({ llmProvider: "claude_cli" }));
+    await waitFor(() => expect(bindCalls().length).toBe(2));
+    expect(ids(bindCalls()[1])).toEqual(["toggle-meeting", "switch-view", "capture-screen"]);
+  });
+
+  it("a meeting starting or ending never re-binds (GNOME would ask again each time)", async () => {
+    portal.status = { state: "pending", shortcuts: [] };
+    const launcher = await mountHook("launcher", { _loaded: true, llmProvider: "claude_cli" });
+    await waitFor(() => expect(bindCalls().length).toBe(1));
+    act(() => launcher.setState({ activeMeeting: { id: "m1" } as Meeting }));
+    act(() => launcher.setState({ activeMeeting: null }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(bindCalls().length).toBe(1);
+  });
+
   it("binds nothing before the saved settings are in, and never asks for an action turned off", async () => {
     portal.status = { state: "pending", shortcuts: [] };
-    await mountHook("launcher", { _loaded: false });
+    await mountHook("launcher", { _loaded: false, llmProvider: "claude_cli" });
     await new Promise((r) => setTimeout(r, 20));
     expect(bindCalls()).toEqual([]);
     expect(shortcuts.has("CmdOrCtrl+M") || shortcuts.has("CmdOrCtrl+B")).toBe(false);

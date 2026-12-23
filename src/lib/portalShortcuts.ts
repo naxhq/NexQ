@@ -28,8 +28,8 @@ export const PORTAL_ACTIONS = {
   startEnd: "toggle-meeting",
   switchView: "switch-view",
   voiceNote: "voice-note",
-  // Bound for the session like the others; a press outside a meeting (or with an AI that can't read
-  // images) does nothing (`captureScreenIntoAsk` checks).
+  // Bound while the chosen provider takes images; a press outside a meeting does nothing
+  // (`captureScreenIntoAsk` checks).
   capture: "capture-screen",
 } as const;
 

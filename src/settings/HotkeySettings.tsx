@@ -56,7 +56,8 @@ export function HotkeySettings() {
 
   // Wayland: the desktop holds Start/end and Switch view, and its own settings decide their keys.
   const portal = usePortalShortcuts();
-  const heldByDesktop = (id: ShortcutId) => portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && isOn(id);
+  const heldByDesktop = (id: ShortcutId) =>
+    portal.state === "active" && !!portalIdFor(id) && isGlobalAction(id) && isOn(id) && (id !== "capture" || canReadImages);
 
   const [editingId, setEditingId] = useState<ShortcutId | null>(null);
   const [query, setQuery] = useState("");
