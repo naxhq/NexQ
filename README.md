@@ -20,8 +20,6 @@ It transcribes both sides of a call live and answers from your own notes, with l
 [![Discussions](https://getnexq.com/badges/discussions.svg)](https://github.com/naxhq/NexQ/discussions)
 [![Sponsor NexQ](https://getnexq.com/badges/sponsor.svg)](https://github.com/sponsors/naxhq)
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-naxhq-nexq-837b4ada/badge.svg)](https://www.tensorblock.co/mcp/servers/github-naxhq-nexq-837b4ada)
-
 **[Website](https://getnexq.com/)** ·
 **[Download](https://github.com/naxhq/NexQ/releases/latest)** ·
 **[Docs](docs/user-guide/getting-started.md)** ·
@@ -415,3 +413,5 @@ and [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT).
 Thanks to every contributor, including [@visitek](https://github.com/visitek) for the macOS port.
 
 </details>
+
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-naxhq-nexq-837b4ada/badge.svg)](https://www.tensorblock.co/mcp/servers/github-naxhq-nexq-837b4ada)
