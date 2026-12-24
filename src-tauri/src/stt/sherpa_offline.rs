@@ -11,7 +11,7 @@
 use async_trait::async_trait;
 use std::io::Write as IoWrite;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering as AtomicOrdering};
+use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::sync::Arc;
 use tauri::AppHandle;
 use tokio::sync::mpsc;
@@ -22,8 +22,19 @@ use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult};
 /// How many seconds of audio to accumulate before running offline recognition.
 const BATCH_SECONDS: f32 = 3.0;
 
+/// The least audio worth a run when the meeting stops: no word fits in less.
+const SHORTEST_SECONDS: f32 = 0.1;
+
+/// How long a stop waits for the last words. A PC that needs longer still gets them:
+/// the end of the meeting waits for the transcript itself (`transcribes_after_stop`).
+const STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(4);
+
 /// Sample rate expected by sherpa-onnx models.
 const SAMPLE_RATE: u32 = 16_000;
+
+fn seconds(seconds: f32) -> usize {
+    (seconds * SAMPLE_RATE as f32) as usize
+}
 
 /// Model architecture type (determines CLI flags).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,8 +68,6 @@ pub struct SherpaOfflineSTT {
     language: String,
     /// Whether the stream is currently active.
     is_streaming: bool,
-    /// Shared stop flag.
-    stop_flag: Arc<AtomicBool>,
     /// Channel for sending audio to the batch processing thread.
     audio_tx: Option<std::sync::mpsc::Sender<AudioMessage>>,
     /// Handle to the batch processing thread.
@@ -85,7 +94,6 @@ impl SherpaOfflineSTT {
             provider_type,
             language: "en".to_string(),
             is_streaming: false,
-            stop_flag: Arc::new(AtomicBool::new(false)),
             audio_tx: None,
             batch_thread: None,
             segment_counter: Arc::new(AtomicU64::new(0)),
@@ -131,8 +139,6 @@ impl STTProvider for SherpaOfflineSTT {
             .into());
         }
 
-        self.stop_flag.store(false, AtomicOrdering::SeqCst);
-
         let (audio_tx, audio_rx) = std::sync::mpsc::channel::<AudioMessage>();
         self.audio_tx = Some(audio_tx);
 
@@ -141,7 +147,6 @@ impl STTProvider for SherpaOfflineSTT {
         let tokens_path = self.tokens_path.clone();
         let model_type = self.model_type;
         let language = self.language.clone();
-        let stop_flag = Arc::clone(&self.stop_flag);
         let segment_counter = Arc::clone(&self.segment_counter);
         let app_handle = self.app_handle.clone();
 
@@ -152,65 +157,32 @@ impl STTProvider for SherpaOfflineSTT {
             .to_path_buf();
 
         let batch_thread = std::thread::spawn(move || {
-            let batch_samples = (BATCH_SECONDS * SAMPLE_RATE as f32) as usize;
-            let mut buffer: Vec<i16> = Vec::with_capacity(batch_samples);
+            let mut buffer: Vec<i16> = Vec::new();
             let mut segment_id = segment_counter.load(AtomicOrdering::Relaxed);
 
             loop {
-                if stop_flag.load(AtomicOrdering::SeqCst) {
-                    break;
-                }
-
-                // Receive audio samples
-                match audio_rx.recv_timeout(std::time::Duration::from_millis(100)) {
-                    Ok(AudioMessage::Samples(samples)) => {
-                        buffer.extend_from_slice(&samples);
+                // Everything waiting goes into one run: after a slow one this catches up, and
+                // once the meeting stops it is the last one.
+                let mut next = audio_rx.recv().unwrap_or(AudioMessage::Stop);
+                let ended = loop {
+                    match next {
+                        AudioMessage::Samples(samples) => buffer.extend_from_slice(&samples),
+                        AudioMessage::Stop => break true,
                     }
-                    Ok(AudioMessage::Stop) => break,
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
-                }
+                    match audio_rx.try_recv() {
+                        Ok(message) => next = message,
+                        Err(std::sync::mpsc::TryRecvError::Empty) => break false,
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => break true,
+                    }
+                };
 
-                // Process when we have enough audio
-                if buffer.len() >= batch_samples {
+                if buffer.len() >= seconds(if ended { SHORTEST_SECONDS } else { BATCH_SECONDS }) {
                     let chunk = std::mem::take(&mut buffer);
-
-                    // Write temp WAV file
-                    let temp_dir = std::env::temp_dir();
-                    let wav_path = temp_dir.join(format!(
-                        "nexq_offline_stt_{}.wav",
-                        std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap_or_default()
-                            .as_millis()
-                    ));
-
-                    if let Err(e) = write_wav(&wav_path, &chunk, SAMPLE_RATE) {
-                        log::error!("SherpaOfflineSTT: Failed to write temp WAV: {}", e);
-                        continue;
-                    }
-
-                    // Verify model file exists before calling sidecar
-                    if !model_path.exists() {
-                        log::error!("SherpaOfflineSTT: Model file not found: {}", model_path.display());
-                        if let Some(ref handle) = app_handle {
-                            crate::stt::emit_stt_debug(handle, "error", "sherpa_offline",
-                                &format!("Model file missing: {}", model_path.display()));
-                        }
-                        let _ = std::fs::remove_file(&wav_path);
-                        continue;
-                    }
-
-                    let args = offline_args(model_type, &working_dir, &model_path, &tokens_path, &language, &wav_path);
-
-                    log::debug!("SherpaOfflineSTT: cmd={} args={:?}", binary_path.display(), args);
-
-                    match recognize(&binary_path, &working_dir, &args) {
+                    match recognize_samples(&chunk, &binary_path, &working_dir, model_type, &model_path, &tokens_path, &language) {
                         Ok(text) if text.is_empty() => {} // no speech in it
                         Ok(text) => {
                             if let Err(e) = result_tx.blocking_send(spoken_line(&text, &language, segment_id)) {
                                 log::error!("SherpaOfflineSTT: Failed to send result: {}", e);
-                                let _ = std::fs::remove_file(&wav_path);
                                 break;
                             }
                             if let Some(ref handle) = app_handle {
@@ -226,25 +198,9 @@ impl STTProvider for SherpaOfflineSTT {
                             }
                         }
                     }
-
-                    // Clean up temp WAV
-                    let _ = std::fs::remove_file(&wav_path);
                 }
-            }
-
-            // Process any remaining audio in the buffer
-            if !buffer.is_empty() && !stop_flag.load(AtomicOrdering::SeqCst) {
-                let wav_path = std::env::temp_dir().join("nexq_offline_stt_final.wav");
-                if write_wav(&wav_path, &buffer, SAMPLE_RATE).is_ok() && model_path.exists() {
-                    let args = offline_args(model_type, &working_dir, &model_path, &tokens_path, &language, &wav_path);
-                    match recognize(&binary_path, &working_dir, &args) {
-                        Ok(text) if text.is_empty() => {}
-                        Ok(text) => {
-                            let _ = result_tx.blocking_send(spoken_line(&text, &language, segment_id));
-                        }
-                        Err(reason) => log::warn!("SherpaOfflineSTT: Offline recognizer failed on the last audio: {}", reason),
-                    }
-                    let _ = std::fs::remove_file(&wav_path);
+                if ended {
+                    break;
                 }
             }
 
@@ -272,23 +228,54 @@ impl STTProvider for SherpaOfflineSTT {
     }
 
     async fn stop_stream(&mut self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        self.stop_flag.store(true, AtomicOrdering::SeqCst);
-
         if let Some(tx) = self.audio_tx.take() {
             let _ = tx.send(AudioMessage::Stop);
         }
 
+        // Not `join`: the other side of the meeting stops at the same time.
         if let Some(thread) = self.batch_thread.take() {
-            let _ = thread.join();
+            let last_words = async {
+                while !thread.is_finished() {
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                }
+            };
+            if tokio::time::timeout(STOP_LIMIT, last_words).await.is_err() {
+                log::warn!("SherpaOfflineSTT: still transcribing the last words {:?} after the stop", STOP_LIMIT);
+            }
         }
 
         self.is_streaming = false;
         Ok(())
     }
 
+    fn transcribes_after_stop(&self) -> bool {
+        true
+    }
+
     fn set_language(&mut self, lang: &str) {
         self.language = lang.to_string();
     }
+}
+
+/// Runs the offline program on `samples`, through a file of its own that is gone afterwards.
+fn recognize_samples(
+    samples: &[i16],
+    binary: &std::path::Path,
+    working_dir: &std::path::Path,
+    model_type: OfflineModelType,
+    model: &std::path::Path,
+    tokens: &std::path::Path,
+    language: &str,
+) -> Result<String, String> {
+    if !model.exists() {
+        return Err(format!("Model file missing: {}", model.display()));
+    }
+    let wav_path = std::env::temp_dir().join(format!("nexq_offline_stt_{}.wav", uuid::Uuid::new_v4()));
+    let result = write_wav(&wav_path, samples, SAMPLE_RATE)
+        .map_err(|e| format!("Failed to write temp WAV: {e}"))
+        .and_then(|()| recognize(binary, working_dir, &offline_args(model_type, working_dir, model, tokens, language, &wav_path)));
+    let _ = std::fs::remove_file(&wav_path);
+    result
 }
 
 /// A finished transcript line from the offline program.
@@ -469,6 +456,62 @@ pub fn find_offline_binary(models_base_dir: &std::path::Path) -> Option<PathBuf>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A stream on a stand-in for the program that answers with the size of the
+    /// audio file it was given.
+    async fn stream(name: &str) -> (std::path::PathBuf, SherpaOfflineSTT, mpsc::Receiver<TranscriptResult>) {
+        let dir = std::env::temp_dir().join(format!("nexq-offline-live-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join(if cfg!(windows) { "program.cmd" } else { "program.sh" });
+        let script = if cfg!(windows) {
+            "@echo off\r\n:next\r\nif not \"%~2\"==\"\" (shift & goto next)\r\necho {\"text\": \"%~z1\"}\r\n"
+        } else {
+            "#!/bin/sh\nfor f; do :; done\necho \"{\\\"text\\\": \\\"$(wc -c < \"$f\" | tr -d ' ')\\\"}\"\n"
+        };
+        std::fs::write(&program, script).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let model = dir.join("model.onnx");
+        std::fs::write(&model, b"").unwrap();
+        let mut stt = SherpaOfflineSTT::new(program, model, dir.join("tokens.txt"), OfflineModelType::SenseVoice, STTProviderType::SherpaOnnx);
+        let (tx, rx) = mpsc::channel(16);
+        stt.start_stream(tx).await.unwrap();
+        (dir, stt, rx)
+    }
+
+    async fn hear(stt: &mut SherpaOfflineSTT, seconds: f32) {
+        let chunk = AudioChunk { pcm_data: vec![0; (seconds * SAMPLE_RATE as f32) as usize], source: crate::audio::AudioSource::Mic, timestamp_ms: 0, is_speech: true };
+        stt.feed_audio(chunk).await.unwrap();
+    }
+
+    /// Seconds of audio transcribed after the stop.
+    async fn seconds_heard(mut rx: mpsc::Receiver<TranscriptResult>) -> f32 {
+        let mut bytes = 0;
+        while let Some(line) = rx.recv().await {
+            bytes += line.text.parse::<usize>().unwrap() - 44;
+        }
+        bytes as f32 / 2.0 / SAMPLE_RATE as f32
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_last_words_are_transcribed_when_the_meeting_stops() {
+        // Both sides stop at the same moment, each with its own words.
+        let (you_dir, mut you, you_rx) = stream("you").await;
+        let (them_dir, mut them, them_rx) = stream("them").await;
+        hear(&mut you, 3.5).await;
+        hear(&mut you, 1.0).await;
+        hear(&mut them, 2.0).await;
+        let (a, b) = tokio::join!(you.stop_stream(), them.stop_stream());
+        a.unwrap();
+        b.unwrap();
+        assert_eq!((seconds_heard(you_rx).await, seconds_heard(them_rx).await), (4.5, 2.0));
+        let _ = std::fs::remove_dir_all(you_dir);
+        let _ = std::fs::remove_dir_all(them_dir);
+    }
 
     #[cfg(windows)]
     #[test]

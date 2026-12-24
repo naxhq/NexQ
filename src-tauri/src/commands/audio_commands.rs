@@ -59,53 +59,73 @@ impl Drop for TranscriptTally {
     }
 }
 
-// Above STOP_LIMIT (4s) + MAI_TRANSCRIPT_DRAIN_TIMEOUT (8s), with slack.
-const MAI_CAPTURE_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(14);
-const MAI_TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+// Above STOP_LIMIT (4s) + TRANSCRIPT_DRAIN_TIMEOUT (8s), with slack.
+const CAPTURE_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(14);
+const TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
 
-/// Wait only for captures that installed the MAI drain receiver. On timeout or
-/// a worker failure, preserve the receiver and fail the stop/restart instead
-/// of allowing post-stop transcript events to race persistence.
-async fn wait_for_mai_capture_drain(state: &AppState) -> Result<(), UserError> {
+/// Wait for the last words of a capture that installed a drain (`CaptureDrain`). With MAI, on
+/// timeout or a worker failure, preserve the receiver and fail the stop/restart instead
+/// of allowing post-stop transcript events to race persistence. `goes_on`: the meeting
+/// continues with another capture, so only lines that are `required` hold it up.
+async fn wait_for_capture_drain(state: &AppState, goes_on: bool) -> Result<(), UserError> {
     // Keep the async mutex for the entire wait so concurrent stop/restart
     // commands cannot observe an empty slot and pass the barrier.
-    let mut slot = state.mai_capture_drain.lock().await;
-    let Some(mut receiver) = slot.take() else {
+    let mut slot = state.capture_drain.lock().await;
+    let Some(mut drain) = slot.take() else {
         return Ok(());
     };
+    if goes_on && !drain.required {
+        return Ok(());
+    }
 
-    match tokio::time::timeout(MAI_CAPTURE_DRAIN_TIMEOUT, &mut receiver).await {
+    match tokio::time::timeout(CAPTURE_DRAIN_TIMEOUT, &mut drain.done).await {
         Ok(Ok(())) => Ok(()),
+        _ if !drain.required => {
+            log::warn!("The last words of the capture were not transcribed in time");
+            Ok(())
+        }
         // The worker closed the channel without confirming a successful drain.
         // Do not leave a closed receiver in AppState; surface the failure once.
         Ok(Err(_)) => Err(UserError::new("stt.maiDrainStopped")),
         Err(_) => {
             // Keep a still-live receiver so a retry can observe eventual
             // completion; it is not a consumed/closed oneshot.
-            *slot = Some(receiver);
+            *slot = Some(drain);
             Err(UserError::new("stt.maiDrainTimeout"))
         }
     }
 }
 
-async fn store_mai_capture_drain(
+async fn store_capture_drain(
     state: &AppState,
-    receiver: tokio::sync::oneshot::Receiver<()>,
+    drain: crate::state::CaptureDrain,
 ) -> Result<(), UserError> {
     // Called after the new capture is already running, so never fail here: an
     // older receiver still in the slot belongs to a capture that is gone.
-    let mut slot = state.mai_capture_drain.lock().await;
-    if slot.replace(receiver).is_some() {
-        log::warn!("Azure MAI Streaming: replaced a drain barrier from an earlier capture");
+    let mut slot = state.capture_drain.lock().await;
+    if slot.replace(drain).is_some() {
+        log::warn!("Replaced a drain barrier from an earlier capture");
     }
     Ok(())
+}
+
+/// Drains both kinds at once; only MAI's lines decide whether that worked (`CaptureDrain`).
+async fn drain_both(
+    mai: Vec<tokio::task::JoinHandle<()>>,
+    slow: Vec<tokio::task::JoinHandle<()>>,
+) -> bool {
+    let (mai_drained, slow_drained) = tokio::join!(drain_transcript_tasks(mai), drain_transcript_tasks(slow));
+    if !slow_drained {
+        log::warn!("The last words of a side were not transcribed in time");
+    }
+    mai_drained
 }
 
 async fn drain_transcript_tasks(
     mut tasks: Vec<tokio::task::JoinHandle<()>>,
 ) -> bool {
     let mut completed = vec![false; tasks.len()];
-    let drained = tokio::time::timeout(MAI_TRANSCRIPT_DRAIN_TIMEOUT, async {
+    let drained = tokio::time::timeout(TRANSCRIPT_DRAIN_TIMEOUT, async {
         for (index, task) in tasks.iter_mut().enumerate() {
             if (&mut *task).await.is_err() {
                 completed[index] = true;
@@ -221,7 +241,7 @@ pub async fn start_capture(
     // A prior stop may have ended the device streams while its MAI worker was
     // still draining the final SDK results. Do not start a replacement capture
     // until that capture's transcript pipeline has completed.
-    wait_for_mai_capture_drain(&state).await?;
+    wait_for_capture_drain(&state, false).await?;
 
     // Create the audio chunk channel
     let (tx, mut rx) = mpsc::channel::<crate::audio::AudioChunk>(256);
@@ -555,8 +575,8 @@ pub async fn start_capture(
         log::info!("Audio processing task exiting");
     });
 
-    if let Some(receiver) = mai_drain_rx {
-        store_mai_capture_drain(&state, receiver).await?;
+    if let Some(done) = mai_drain_rx {
+        store_capture_drain(&state, crate::state::CaptureDrain { done, required: true }).await?;
     }
 
     log::info!("Audio capture started via command");
@@ -611,9 +631,9 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
     }
 
     // MAI closes the SDK stream asynchronously and may emit its last transcript
-    // only after the capture device has stopped. Keep the UI and meeting
-    // persistence behind that bounded drain barrier.
-    wait_for_mai_capture_drain(&state).await?;
+    // only after the capture device has stopped; SenseVoice only transcribes it then.
+    // Keep the UI and meeting persistence behind that bounded drain barrier.
+    wait_for_capture_drain(&state, keep_recording.unwrap_or(false)).await?;
 
     // Every side's thread has stopped: the windows drop what they showed about reconnecting.
     let _ = app.emit("audio_capture_stopped", ());
@@ -1167,7 +1187,7 @@ pub async fn start_capture_per_party(
     if !was_capturing {
         // A previous stop can have closed the devices while its MAI transcript
         // task is still finishing. Do not replace that capture's resources.
-        wait_for_mai_capture_drain(&state).await?;
+        wait_for_capture_drain(&state, false).await?;
     }
     let you_result = if skip_you_stt {
         crate::stt::emit_stt_debug(&app, "info", "stt", "'You' STT skipped (in-person meeting)");
@@ -1230,9 +1250,9 @@ pub async fn start_capture_per_party(
         // The old capture is already stopped. If its MAI transcripts don't
         // drain in time, drop the barrier and start the new capture anyway:
         // a late transcript is better than a meeting left with no audio.
-        if let Err(e) = wait_for_mai_capture_drain(&state).await {
+        if let Err(e) = wait_for_capture_drain(&state, true).await {
             log::warn!("start_capture_per_party: {e}; restarting capture anyway");
-            state.mai_capture_drain.lock().await.take();
+            state.capture_drain.lock().await.take();
         }
     }
     if stopped_existing_capture {
@@ -1432,7 +1452,11 @@ pub async fn start_capture_per_party(
         you_stt_provider.is_some() && you.stt_provider == crate::stt::azure_mai_streaming::ID;
     let mai_them_active =
         them_stt_provider.is_some() && them.stt_provider == crate::stt::azure_mai_streaming::ID;
-    let (mai_drain_tx, mai_drain_rx) = if mai_you_active || mai_them_active {
+    let drain_required = mai_you_active || mai_them_active;
+    // SenseVoice too: its last words are transcribed after the stop.
+    let slow_you = you_stt_provider.as_ref().is_some_and(|p| p.transcribes_after_stop());
+    let slow_them = them_stt_provider.as_ref().is_some_and(|p| p.transcribes_after_stop());
+    let (drain_tx, drain_rx) = if drain_required || slow_you || slow_them {
         let (sender, receiver) = tokio::sync::oneshot::channel();
         (Some(sender), Some(receiver))
     } else {
@@ -1452,6 +1476,7 @@ pub async fn start_capture_per_party(
     // Skips accumulator for web_speech (browser handles segmentation)
     // and whisper_cpp (dual-pass engine manages its own line breaking).
     let mut mai_transcript_tasks = Vec::new();
+    let mut slow_transcript_tasks = Vec::new();
     if you_stt_provider.is_some() {
         let stt_app = app.clone();
         let prefix = session_prefix.clone();
@@ -1543,6 +1568,8 @@ pub async fn start_capture_per_party(
         });
         if mai_you_active {
             mai_transcript_tasks.push(transcript_task);
+        } else if slow_you {
+            slow_transcript_tasks.push(transcript_task);
         }
     }
 
@@ -1670,6 +1697,8 @@ pub async fn start_capture_per_party(
         });
         if mai_them_active {
             mai_transcript_tasks.push(transcript_task);
+        } else if slow_them {
+            slow_transcript_tasks.push(transcript_task);
         }
     }
 
@@ -1995,6 +2024,22 @@ pub async fn start_capture_per_party(
             }
         }
 
+        // Restore IPolicyConfig override if active (crash recovery for async task exit).
+        // Before the last words: after a device change the next capture sets its own meanwhile.
+        {
+            let original = app_handle
+                .try_state::<AppState>()
+                .and_then(|s| s.original_default_device.lock().ok()?.take());
+            if let Some(ref original_id) = original {
+                let _ = crate::audio::device_default::restore_default_capture_device(original_id);
+                log::info!("IPolicyConfig: restored default device on audio task exit");
+            }
+        }
+
+        // A side being swapped right now stops its new provider itself: put in this queue, it
+        // would hold the side's result channel open and the last words back.
+        drop(swap_rx);
+
         // Flush remaining mix buffers
         if let Some(ref rec) = recorder {
             recording_mixer.finish(&mut |b| rec.write_samples(b));
@@ -2025,30 +2070,19 @@ pub async fn start_capture_per_party(
         // The transcript tasks end (and flush) once no result channel is left open.
         drop(you_stt_tx);
         drop(them_stt_tx);
-        if let Some(drain_tx) = mai_drain_tx {
-            if drain_transcript_tasks(mai_transcript_tasks).await {
+        if let Some(drain_tx) = drain_tx {
+            if drain_both(mai_transcript_tasks, slow_transcript_tasks).await {
                 let _ = drain_tx.send(());
             } else {
                 log::error!("Azure MAI transcript task did not drain before timeout");
             }
         }
 
-        // Restore IPolicyConfig override if active (crash recovery for async task exit)
-        {
-            let original = app_handle
-                .try_state::<AppState>()
-                .and_then(|s| s.original_default_device.lock().ok()?.take());
-            if let Some(ref original_id) = original {
-                let _ = crate::audio::device_default::restore_default_capture_device(original_id);
-                log::info!("IPolicyConfig: restored default device on audio task exit");
-            }
-        }
-
         log::info!("Per-party audio processing task exiting");
     });
 
-    if let Some(receiver) = mai_drain_rx {
-        store_mai_capture_drain(&state, receiver).await?;
+    if let Some(done) = drain_rx {
+        store_capture_drain(&state, crate::state::CaptureDrain { done, required: drain_required }).await?;
     }
 
     log::info!("Per-party audio capture started");
@@ -3494,5 +3528,55 @@ mod tests {
         let headset = "Microphone (Logi USB Headset H340)";
         assert!(!needs_default_mic_override(&party("web_speech", headset, true), true));
         assert!(!needs_default_mic_override(&party("windows_native", headset, true), true));
+    }
+}
+
+#[cfg(test)]
+mod capture_drain_tests {
+    use super::*;
+    use crate::state::CaptureDrain;
+
+    /// What waiting gives for a capture whose lines came (`Some(true)`), failed (`Some(false)`)
+    /// or are still being worked on (`None`).
+    async fn wait(lines: Option<bool>, required: bool, goes_on: bool) -> Result<(), UserError> {
+        let state = AppState::new();
+        let (tx, done) = tokio::sync::oneshot::channel();
+        store_capture_drain(&state, CaptureDrain { done, required }).await.unwrap();
+        let mut pending = Some(tx);
+        if let Some(came) = lines {
+            let tx = pending.take().unwrap();
+            if came {
+                tx.send(()).unwrap();
+            }
+        }
+        wait_for_capture_drain(&state, goes_on).await
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn last_words_that_never_come_do_not_keep_a_meeting_from_ending() {
+        let started = tokio::time::Instant::now();
+        assert!(wait(Some(true), false, false).await.is_ok());
+        assert!(wait(Some(false), false, false).await.is_ok());
+        assert_eq!(started.elapsed().as_secs(), 0);
+        assert!(wait(None, false, false).await.is_ok());
+        assert_eq!(started.elapsed(), CAPTURE_DRAIN_TIMEOUT, "it did wait for them");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_side_too_slow_with_its_last_words_does_not_fail_the_mai_side() {
+        let done = || vec![tokio::spawn(async {})];
+        let stuck = || vec![tokio::spawn(std::future::pending::<()>())];
+        assert!(drain_both(done(), stuck()).await);
+        assert!(drain_both(vec![], stuck()).await);
+        assert!(!drain_both(stuck(), done()).await);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_meeting_that_goes_on_only_waits_for_required_lines() {
+        let started = tokio::time::Instant::now();
+        assert!(wait(None, false, true).await.is_ok());
+        assert_eq!(started.elapsed().as_secs(), 0);
+        assert_eq!(wait(None, true, true).await.unwrap_err().code, "stt.maiDrainTimeout");
+        assert_eq!(wait(Some(false), true, false).await.unwrap_err().code, "stt.maiDrainStopped");
     }
 }

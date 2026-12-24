@@ -251,6 +251,12 @@ pub trait STTProvider: Send + Sync {
     /// The party was muted or unmuted. A provider that bills for an open
     /// stream can close it while muted. Must not block: the audio loop calls it.
     fn set_muted(&mut self, _muted: bool) {}
+
+    /// The last words are only transcribed once the stream stops, with nothing shown for them
+    /// before. The end of a meeting then waits for them, or they would miss being saved.
+    fn transcribes_after_stop(&self) -> bool {
+        false
+    }
 }
 
 /// The language to put on a transcript line: the one the user picked, or
