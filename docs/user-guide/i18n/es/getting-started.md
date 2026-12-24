@@ -1,5 +1,5 @@
 ---
-sourceHash: 19569f8fa8ee
+sourceHash: 3587ee5b146e
 sidebarLabel: Primeros pasos
 description: Instala NexQ, recorre la configuración inicial, elige el reconocimiento de voz y el modelo de IA, e inicia tu primera reunión.
 ---
@@ -11,6 +11,7 @@ NexQ es un asistente de reuniones con IA y un copiloto de entrevistas en tiempo 
 ## Requisitos del sistema {#system-requirements}
 
 - Windows 10 o Windows 11
+- macOS (beta, Apple Silicon): macOS 12.3 o posterior
 - Linux (beta, x86_64): Ubuntu 24.04 o posterior, Debian 13 o posterior, Fedora 40 o posterior (glibc 2.39 o más reciente), con PipeWire para el otro lado de la llamada y un Secret Service, como GNOME Keyring o KWallet, para tus claves de API
 - 8 GB de RAM como mínimo (16 GB recomendados para STT/LLM locales)
 - Micrófono para capturar la voz
@@ -35,7 +36,7 @@ El instalador usa NSIS y se instala por usuario (no requiere derechos de adminis
 
 ### Linux (beta) {#linux-beta}
 
-Descarga el AppImage, el `.deb` o el `.rpm` desde la misma página de versiones. Para el AppImage, ejecuta `chmod +x NexQ_*.AppImage` y luego inícialo. Solo el AppImage se actualiza solo; una instalación con `.deb` o `.rpm` se actualiza cuando instalas el paquete más reciente. La detección de reuniones, escuchar una sola aplicación y capturar la pantalla en Preguntar todavía no están disponibles en Linux. Ocultar NexQ al compartir pantalla funciona en KDE Plasma 6.6 o posterior con Wayland ([otros escritorios](troubleshooting.md#hide-from-screen-share-on-linux)).
+Descarga el AppImage, el `.deb` o el `.rpm` desde la misma página de versiones. Para el AppImage, ejecuta `chmod +x NexQ_*.AppImage` y luego inícialo. Solo el AppImage se actualiza solo; una instalación con `.deb` o `.rpm` se actualiza cuando instalas el paquete más reciente. Escuchar una sola aplicación todavía no está disponible en Linux. Las [capturas y el texto de la pantalla](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux) funcionan, y para leer texto se necesita Tesseract. Lo que reconoce la [detección de reuniones](meeting-detection.md#macos-and-linux) depende de tu escritorio. Ocultar NexQ al compartir pantalla funciona en KDE Plasma 6.6 o posterior con Wayland ([otros escritorios](troubleshooting.md#hide-from-screen-share-on-linux)).
 
 ### 3. Primer inicio {#3-first-launch}
 

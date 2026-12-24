@@ -1,5 +1,5 @@
 ---
-sourceHash: 19569f8fa8ee
+sourceHash: 3587ee5b146e
 sidebarLabel: Erste Schritte
 description: NexQ installieren, die Ersteinrichtung durchlaufen, Spracherkennung und KI-Modell wählen und das erste Meeting starten.
 ---
@@ -11,6 +11,7 @@ NexQ ist ein KI-Meeting-Assistent und Echtzeit-Copilot für Vorstellungsgespräc
 ## Systemanforderungen {#system-requirements}
 
 - Windows 10 oder Windows 11
+- macOS (Beta, Apple Silicon): macOS 12.3 oder neuer
 - Linux (Beta, x86_64): Ubuntu 24.04 oder neuer, Debian 13 oder neuer, Fedora 40 oder neuer (glibc 2.39 oder neuer), mit PipeWire für die andere Seite des Gesprächs und einem Secret Service wie GNOME Keyring oder KWallet für Ihre API-Schlüssel
 - Mindestens 8 GB RAM (16 GB empfohlen für lokale STT/LLM)
 - Mikrofon für die Spracherfassung
@@ -35,7 +36,7 @@ Der Installer nutzt NSIS und installiert pro Benutzer (keine Administratorrechte
 
 ### Linux (Beta) {#linux-beta}
 
-Laden Sie das AppImage, das `.deb` oder das `.rpm` von derselben Releases-Seite herunter. Führen Sie beim AppImage `chmod +x NexQ_*.AppImage` aus und starten Sie es dann. Nur das AppImage aktualisiert sich selbst; eine Installation per `.deb` oder `.rpm` wird aktualisiert, wenn Sie das neuere Paket installieren. Meeting-Erkennung, das Mithören nur einer App und das Übernehmen des Bildschirms in „Fragen“ gibt es unter Linux noch nicht. NexQ bei der Bildschirmfreigabe auszublenden funktioniert unter KDE Plasma 6.6 oder neuer auf Wayland ([andere Desktops](troubleshooting.md#hide-from-screen-share-on-linux)).
+Laden Sie das AppImage, das `.deb` oder das `.rpm` von derselben Releases-Seite herunter. Führen Sie beim AppImage `chmod +x NexQ_*.AppImage` aus und starten Sie es dann. Nur das AppImage aktualisiert sich selbst; eine Installation per `.deb` oder `.rpm` wird aktualisiert, wenn Sie das neuere Paket installieren. Nur eine App mitzuhören, geht unter Linux noch nicht. [Screenshots und Bildschirmtext](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux) funktionieren, und zum Lesen von Text braucht es Tesseract. Was die [Meeting-Erkennung](meeting-detection.md#macos-and-linux) erkennt, hängt von Ihrem Desktop ab. NexQ bei der Bildschirmfreigabe auszublenden funktioniert unter KDE Plasma 6.6 oder neuer auf Wayland ([andere Desktops](troubleshooting.md#hide-from-screen-share-on-linux)).
 
 ### 3. Erster Start {#3-first-launch}
 

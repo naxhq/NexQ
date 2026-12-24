@@ -1,5 +1,5 @@
 ---
-sourceHash: 3a91f02642ad
+sourceHash: 78f4ec1f264e
 sidebarLabel: KI-Anbieter
 description: Spracherkennungs- und Sprachmodell-Anbieter im Vergleich, lokal oder in der Cloud, mit Einrichtung für Ollama, Whisper, GigaAM, Azure und API-Schlüssel.
 ---
@@ -153,7 +153,7 @@ Unter macOS sucht NexQ Codex zuerst in Ihrem PATH und dann in `~/.local/bin`, `/
 
 Live-Antworten nutzen den Anbieter, den Sie oben eingestellt haben. Drei neuere Funktionen können einen anderen nutzen, damit ein langsames, sorgfältiges Modell für Fragen nicht live antworten muss:
 
-- Der **[Chat im Arbeitsbereich](workspace-chat.md)** hat in jedem Chat eine Auswahl **Modell**. Ein neuer Chat startet mit Ihrem aktiven Anbieter und Modell (mit Ihrem Modell **Gründlich**, wenn der Anbieter ein Abonnement ist).
+- Der **[Chat im Arbeitsbereich](workspace-chat.md)** hat in jedem Chat eine Auswahl **Modell**. Ein neuer Chat startet mit Ihrem aktiven Anbieter und Modell (mit Ihrem Modell **Gründlich**, wenn der Anbieter ein Abonnement ist). Die Liste enthält jeden Anbieter, den Sie eingerichtet haben, auch einen eigenen Server, sobald seine Basis-URL unter **Einstellungen > LLM-Anbieter > Benutzerdefiniert** gespeichert ist, egal welcher Anbieter aktiv ist. Listet der Server seine Modelle nicht auf, wird das zuletzt mit ihm genutzte angeboten.
 - **[Live-Notizen und das Briefing](live-notes-and-brief.md)** haben ihr eigenes **Modell** unter **Einstellungen > Live-Notizen und Briefing**. Die Voreinstellung **Automatisch** nennt das Modell, das sie nutzen wird, und wird vor jedem Lauf neu bestimmt, sodass ein Wechsel Ihres Anbieters beim nächsten Lauf wirkt. Bei einem Abonnement ist es die schnelle Stufe der CLI. Bei OpenAI, Anthropic, Gemini oder Groq ist es ein kleines Modell aus der eigenen Liste Ihres Anbieters, sobald diese Liste bekannt ist (im Hintergrund abgerufen), sonst Ihr aktives Modell. Bei OpenRouter wird es nach dem gelisteten Preis gewählt. Bei Ollama, LM Studio oder einem eigenen Server ist es Ihr aktives Modell, wählen Sie also selbst ein kleineres, um weniger auszugeben.
 - **[Gedächtnisvorschläge](talking-points.md#memory)** haben ebenfalls ein eigenes Modell, standardmäßig **Automatisch**, während die Zusammenfassung nach jedem Meeting (**Nach jedem Meeting eine Zusammenfassung schreiben** unter **Einstellungen > Allgemein**) dasselbe Modell wie die Registerkarte Zusammenfassung nutzt und das Transkript dieses Meetings dorthin sendet.
 
@@ -304,6 +304,7 @@ Alle Cloud-Anbieter brauchen einen API-Schlüssel. Hier bekommen Sie sie:
 - Schlüssel bleiben über App-Updates hinweg erhalten
 - Um einen Schlüssel zu entfernen: Einstellungen > Anbieter > API-Schlüssel entfernen
 - Sie können Schlüssel auch über Windows-Einstellungen > Anmeldeinformationsverwaltung verwalten
+- Wenn Sie NexQ unter Windows deinstallieren, bleiben Ihre Schlüssel erhalten, außer Sie haken im Deinstallationsprogramm **Also delete my meetings, recordings, settings and API keys** an
 
 ## Jede OpenAI-kompatible API (Beispiel DeepSeek) {#any-openai-compatible-api-deepseek-example}
 

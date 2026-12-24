@@ -1,5 +1,5 @@
 ---
-sourceHash: 470eaa799fd6
+sourceHash: 3a5448556a77
 sidebarLabel: Meeting-Erkennung
 description: NexQ erkennt Anrufe in Zoom, Teams und Google Meet, startet und beendet Meetings automatisch und legt pro App fest, ob es vorher fragt.
 ---
@@ -8,14 +8,14 @@ description: NexQ erkennt Anrufe in Zoom, Teams und Google Meet, startet und bee
 
 Beginnt ein Anruf in Zoom, Microsoft Teams, Google Meet, Webex oder einer anderen Anruf-App, bemerkt NexQ das. Für jede App legen Sie fest, was geschieht: NexQ fragt Sie, startet ein Meeting von selbst oder lässt diese App in Ruhe. Wenn der Anruf endet, kann NexQ auch das Meeting beenden.
 
-Die Meeting-Erkennung gibt es unter Windows. Unter macOS und Linux ist der Schalter aus und sagt das auch.
+Die Meeting-Erkennung funktioniert unter Windows, unter macOS 14 (Sonoma) oder neuer und unter Linux mit PipeWire. Was sie auf einem Mac oder unter Linux erkennen kann, hängt von Ihrem System ab: siehe [macOS und Linux](#macos-and-linux). Wo sie nicht funktionieren kann, ist der Schalter aus und sagt, warum.
 
 ## So funktioniert es {#how-it-works}
 
 NexQ prüft alle 3 Sekunden, welche App Ihr Mikrofon nutzt (das lässt sich von jeder Sekunde bis alle 10 Sekunden ändern). Jede Prüfung dauert einige Millisekunden. Hält eine Anruf-App das Mikrofon einige Sekunden lang, wertet NexQ das als Meeting. **NexQ hört nie Audio, bevor ein Meeting beginnt**: Es liest nur, welcher Prozess das Mikrofon geöffnet hat, und die Titel der Fenster dieser App.
 
 - **Desktop-Apps.** Eine Anruf-App zählt, sobald sie das Mikrofon nutzt.
-- **Browser.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi und Arc zählen nur, wenn ihr aktiver Tab ein Anruf ist. Browser nutzen das Mikrofon auch für anderes, etwa Spracheingabe und Rekorder.
+- **Browser.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Arc und, auf einem Mac, Safari zählen nur, wenn ihr aktiver Tab ein Anruf ist. Browser nutzen das Mikrofon auch für anderes, etwa Spracheingabe und Rekorder.
 - **Eine Meldung pro Anruf.** Wenn Sie die Meldung schließen, kommt sie für denselben Anruf nicht wieder. Ein Anruf gilt etwa 10 Sekunden, nachdem die App das Mikrofon freigegeben hat, als beendet.
 - **Nie während einer Aufnahme.** Solange schon ein NexQ-Meeting läuft, erscheint keine Meldung.
 
@@ -40,6 +40,21 @@ NexQ prüft alle 3 Sekunden, welche App Ihr Mikrofon nutzt (das lässt sich von 
 Die Chat-Apps sind standardmäßig aus, weil ein Anruf dort eine Nebenfunktion ist und auch eine Sprachnachricht das Mikrofon belegt. Schalten Sie eine in den Einstellungen ein, wenn Sie dort Meetings abhalten.
 
 Eine App, die nicht in dieser Liste steht, wird nicht erkannt. Um sie trotzdem aufzunehmen, starten Sie das Meeting selbst.
+
+## macOS und Linux {#macos-and-linux}
+
+Anruf-Apps auf dem Desktop werden auf jedem unterstützten System erkannt. Für einen Anruf in einem Browser-Tab muss NexQ die Titel der Browserfenster lesen, und nicht jedes System lässt das zu:
+
+| System | Anrufe in einem Browser-Tab |
+|---|---|
+| macOS 14 oder neuer | Sobald Sie NexQ unter **Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen** erlauben. Der Zugriff auf die Bildschirmaufnahme genügt auch. |
+| Linux unter X11 | Ja |
+| Linux unter KDE Plasma (Wayland) | Ja |
+| Linux unter einem anderen Wayland-Desktop, etwa GNOME | In Firefox. In anderen Browsern nur, wenn sie unter XWayland laufen. |
+
+Fehlt etwas, sagt **Einstellungen > Allgemein > Meetings erkennen** das. Auf einem Mac fragt **In den Systemeinstellungen erlauben** dort nach dem Zugriff.
+
+Gibt eine Anruf-App das Mikrofon frei, während Sie stummgeschaltet sind, kann NexQ das für das Ende des Anrufs halten. Klicken Sie auf **Weitermachen**, wenn der Countdown erscheint, oder schalten Sie [das Beenden des Meetings mit dem Anruf](#ending-the-meeting-when-the-call-ends) aus.
 
 ## Pro App festlegen, was geschieht {#choose-what-happens-for-each-app}
 

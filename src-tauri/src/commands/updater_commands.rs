@@ -275,7 +275,7 @@ pub async fn get_pending_update(state: State<'_, AppState>) -> Result<Option<Upd
 /// Waits (up to 2 min) for post-meeting recording pipelines first, so ending a
 /// meeting right before the restart doesn't lose its recording.
 /// Refuses while a meeting is active, while a voice note is recorded, saved
-/// or kept (restarting would lose its audio), or if the recording is still
+/// or kept (the person finishes it first), or if the recording is still
 /// saving after the wait.
 #[command]
 pub async fn install_update_now(app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
@@ -299,7 +299,7 @@ pub async fn install_update_now(app: AppHandle, state: State<'_, AppState>) -> R
     }
 }
 
-/// A voice note that would be lost by restarting now: say so, and bring its card back.
+/// A voice note that isn't saved yet: say so, and bring its card back.
 fn refuse_over_a_voice_note(app: &AppHandle) -> Result<(), UserError> {
     if !crate::voice_note::holds_a_note() {
         return Ok(());

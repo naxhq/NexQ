@@ -1,5 +1,5 @@
 ---
-sourceHash: 0bbb95a4922a
+sourceHash: e3d8a35ef5af
 sidebarLabel: Espaços de trabalho
 description: Espaços de trabalho do NexQ: um lugar para as reuniões, chats e arquivos de cada trabalho, cliente ou curso. Crie, duplique, arquive e controle o que a IA lê.
 ---
@@ -30,6 +30,12 @@ O quanto você vê depende da largura da janela:
 | Menos de 820 px | A lista encolhe e mostra só as marcas. Passe o mouse sobre uma marca para ver o nome |
 
 O lançador abre com 1180 por 740 pixels, ou 92 por cento da sua tela se ela for menor. Ele lembra o tamanho e o lugar, e a janela da reunião faz o mesmo.
+
+## Leia reuniões passadas {#read-past-meetings}
+
+Clique em uma reunião passada, ou coloque o foco na linha dela e pressione `Enter`. A reunião abre ao lado da lista, com a linha dela destacada. A Biblioteca fica oculta enquanto você lê. Escolha outra linha para trocar de reunião, ou use a seta de voltar no cabeçalho da reunião para retornar ao espaço de trabalho. Em janelas com menos de 820 px de largura, use o botão de reuniões à esquerda para trazer a lista.
+
+Se você redimensionar a janela ou arrastar o divisor, o NexQ mantém no lugar, quando possível, a linha da transcrição selecionada ou o resultado de busca atual. Sem nada selecionado, ele usa uma linha perto do meio da transcrição visível.
 
 ## Geral {#general}
 

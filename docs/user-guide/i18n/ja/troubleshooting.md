@@ -1,5 +1,5 @@
 ---
-sourceHash: 95fffea782c9
+sourceHash: 45350f01d3ac
 sidebarLabel: トラブルシューティング
 description: NexQのよくある問題と解決方法、バグ報告のためにログを集める方法です。
 ---
@@ -399,7 +399,7 @@ Linuxでは：`~/.local/share/com.nexq.app/`
 
 ### APIキー {#api-keys}
 
-APIキーは、ファイルではなく、**Windowsの資格情報マネージャー**に保存されます。Windowsの設定 → 資格情報マネージャー、またはNexQの設定パネルから、表示や削除ができます。
+APIキーは、ファイルではなく、**Windowsの資格情報マネージャー**に保存されます。Windowsの設定 → 資格情報マネージャー、またはNexQの設定パネルから、表示や削除ができます。NexQをアンインストールしてもキーは残ります。ただし、アンインストーラーで**Also delete my meetings, recordings, settings and API keys**（会議、録音、設定、APIキーも削除する）にチェックを付けた場合は削除されます。このチェックボックスは会議、録音、設定も削除し、元に戻すことはできません。
 
 ## バグ報告のためにログを集める {#collecting-logs-for-a-bug-report}
 

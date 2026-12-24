@@ -1,5 +1,5 @@
 ---
-sourceHash: 0bbb95a4922a
+sourceHash: e3d8a35ef5af
 sidebarLabel: Espaces de travail
 description: Un espace de travail réunit les réunions, chats et fichiers d’un travail, d’un client ou d’un cours : création, Bibliothèque, partage, archivage et mise à jour.
 ---
@@ -30,6 +30,12 @@ Ce que vous voyez dépend de la largeur de la fenêtre :
 | Moins de 820 px | La liste se réduit aux seules marques. Survolez une marque pour voir le nom |
 
 Le lanceur s’ouvre en 1180 sur 740 pixels, ou 92 pour cent de votre écran si c’est plus petit. Il mémorise sa taille et son emplacement, et la fenêtre de réunion fait de même.
+
+## Lire les réunions passées {#read-past-meetings}
+
+Cliquez sur une réunion passée, ou donnez le focus à sa ligne et appuyez sur `Enter`. La réunion s’ouvre à côté de la liste, et sa ligne est mise en surbrillance. La Bibliothèque est masquée pendant la lecture. Choisissez une autre ligne pour changer de réunion, ou utilisez la flèche de retour dans l’en-tête de la réunion pour revenir à l’espace de travail. Dans les fenêtres de moins de 820 px de large, utilisez le bouton des réunions à gauche pour faire apparaître la liste.
+
+Si vous redimensionnez la fenêtre ou faites glisser le séparateur, NexQ garde en place, quand c’est possible, la ligne de transcription sélectionnée ou le résultat de recherche actuel. Sans sélection, il prend une ligne proche du milieu de la transcription visible.
 
 ## Général {#general}
 

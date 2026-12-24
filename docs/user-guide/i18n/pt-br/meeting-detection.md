@@ -1,5 +1,5 @@
 ---
-sourceHash: 470eaa799fd6
+sourceHash: 3a5448556a77
 sidebarLabel: Detecção de reuniões
 description: O NexQ percebe quando uma chamada começa no Zoom, Teams, Meet ou Webex e pergunta, inicia sozinho ou ignora. Escolha por aplicativo e encerre com a chamada.
 ---
@@ -8,14 +8,14 @@ description: O NexQ percebe quando uma chamada começa no Zoom, Teams, Meet ou W
 
 Quando uma chamada começa no Zoom, no Microsoft Teams, no Google Meet, no Webex ou em outro aplicativo de chamadas, o NexQ percebe. Para cada aplicativo, você escolhe o que acontece: o NexQ pergunta a você, inicia uma reunião sozinho ou deixa aquele aplicativo de lado. Quando a chamada termina, o NexQ também pode encerrar a reunião.
 
-A detecção de reuniões está disponível no Windows. No macOS e no Linux a chave fica desativada e diz isso.
+A detecção de reuniões funciona no Windows, no macOS 14 (Sonoma) ou posterior e no Linux com PipeWire. O que ela consegue reconhecer em um Mac ou no Linux depende do seu sistema: veja [macOS e Linux](#macos-and-linux). Onde não pode funcionar, a chave fica desativada e diz por quê.
 
 ## Como funciona {#how-it-works}
 
 O NexQ verifica qual aplicativo está usando o seu microfone a cada 3 segundos (você pode ajustar esse intervalo, de um segundo a 10 segundos). Cada verificação leva alguns milissegundos. Quando um aplicativo de chamadas mantém o microfone por alguns segundos, o NexQ trata isso como uma reunião. **Ele nunca escuta o áudio antes de uma reunião começar**: só lê qual processo está com o microfone aberto e os títulos das janelas desse aplicativo.
 
 - **Aplicativos de desktop.** Um aplicativo de chamadas conta assim que usa o microfone.
-- **Navegadores.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi e Arc só contam quando a aba ativa é uma chamada. Os navegadores usam o microfone para outras coisas também, como digitação por voz e gravadores.
+- **Navegadores.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Arc e, em um Mac, Safari só contam quando a aba ativa é uma chamada. Os navegadores usam o microfone para outras coisas também, como digitação por voz e gravadores.
 - **Um aviso por chamada.** Se você dispensa o aviso, ele não volta para a mesma chamada. Uma chamada conta como encerrada cerca de 10 segundos depois que o aplicativo libera o microfone.
 - **Nunca durante a gravação.** Nenhum aviso aparece enquanto uma reunião do NexQ já está em andamento.
 
@@ -40,6 +40,21 @@ O NexQ verifica qual aplicativo está usando o seu microfone a cada 3 segundos (
 Os aplicativos de chat ficam desativados por padrão porque uma chamada neles é um recurso secundário, e uma mensagem de voz também ocupa o microfone. Ative um nas Configurações se você faz reuniões ali.
 
 Um aplicativo que não está nesta lista não é detectado. Para gravá-lo mesmo assim, inicie a reunião você mesmo.
+
+## macOS e Linux {#macos-and-linux}
+
+Os aplicativos de chamada para desktop são reconhecidos em todos os sistemas compatíveis. Para uma chamada em uma aba do navegador, o NexQ precisa ler os títulos das janelas do navegador, e nem todo sistema permite isso:
+
+| Sistema | Chamadas em uma aba do navegador |
+|---|---|
+| macOS 14 ou posterior | Depois que você permite o NexQ em **Ajustes do Sistema > Privacidade e Segurança > Acessibilidade**. O acesso de Gravação de Tela também funciona. |
+| Linux no X11 | Sim |
+| Linux no KDE Plasma (Wayland) | Sim |
+| Linux em outro ambiente Wayland, como o GNOME | No Firefox. Em outros navegadores, só quando eles rodam no XWayland. |
+
+Quando falta alguma coisa, **Configurações > Geral > Detectar reuniões** avisa. Em um Mac, **Permitir nos Ajustes do Sistema**, ali, pede o acesso.
+
+Se um aplicativo de chamada soltar o microfone enquanto você está no mudo, o NexQ pode entender isso como o fim da chamada. Clique em **Continuar** quando a contagem regressiva aparecer, ou desative [encerrar a reunião com a chamada](#ending-the-meeting-when-the-call-ends).
 
 ## Escolha o que acontece em cada aplicativo {#choose-what-happens-for-each-app}
 

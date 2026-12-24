@@ -130,3 +130,21 @@ pub fn credential_delete(provider: &str) -> Result<(), String> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::target_name;
+
+    #[test]
+    fn the_uninstaller_deletes_the_names_the_app_saves_under() {
+        let hooks = include_str!("../../nsis-hooks.nsh");
+        assert!(
+            hooks.contains(&format!("NqDeleteCredentials \"{}\"", target_name("*"))),
+            "nsis-hooks.nsh must delete the credentials named like target_name()"
+        );
+        // Only the real app: a test build shares these names.
+        let conf = include_str!("../../tauri.conf.json");
+        assert!(conf.contains(r#""identifier": "com.nexq.app""#));
+        assert!(hooks.contains(r#"!if "${BUNDLEID}" == "com.nexq.app""#));
+    }
+}

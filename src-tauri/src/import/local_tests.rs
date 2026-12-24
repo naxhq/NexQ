@@ -169,16 +169,57 @@ fn a_model_that_cannot_start_fails_with_its_reason() {
 #[test]
 fn the_offline_program_is_called_with_flags_for_its_model_and_the_text_is_read_back() {
     use crate::stt::sherpa_offline::{offline_args, parse_offline_text, OfflineModelType};
-    let args = offline_args(OfflineModelType::SenseVoice, Path::new("C:/m/model.int8.onnx"), Path::new("C:/m/tokens.txt"), "ja-JP", Path::new("C:/t/piece.wav"));
-    assert_eq!(&args[..2], ["--sense-voice-model", "C:/m/model.int8.onnx"]);
-    assert!(args.windows(2).any(|w| w == ["--sense-voice-language", "ja"]));
-    assert_eq!(args.last().unwrap(), "C:/t/piece.wav");
-    let nemo = offline_args(OfflineModelType::NemoCtc, Path::new("m.onnx"), Path::new("t.txt"), "en", Path::new("p.wav"));
-    assert_eq!(nemo[0], "--nemo-ctc-model");
+    let args = offline_args(OfflineModelType::SenseVoice, Path::new("C:/bin"), Path::new("C:/m/model.int8.onnx"), Path::new("C:/m/tokens.txt"), "ja-JP", Path::new("C:/t/piece.wav"));
+    // The program refuses `--flag value`: only the file to read stands alone, at the end.
+    assert_eq!(args[0], "--sense-voice-model=C:/m/model.int8.onnx");
+    assert!(args.contains(&"--tokens=C:/m/tokens.txt".to_string()) && args.contains(&"--sense-voice-language=ja".to_string()));
+    let (file, flags) = args.split_last().unwrap();
+    assert_eq!(file, "C:/t/piece.wav");
+    assert!(flags.iter().all(|a| a.starts_with("--") && a.contains('=')), "{flags:?}");
+    let nemo = offline_args(OfflineModelType::NemoCtc, Path::new("bin"), Path::new("m.onnx"), Path::new("t.txt"), "en", Path::new("p.wav"));
+    assert_eq!(nemo[0], "--nemo-ctc-model=m.onnx");
     assert!(!nemo.iter().any(|a| a.contains("sense-voice")));
-    assert_eq!(parse_offline_text("started\n  text: hello there \nend", ""), "hello there");
-    assert_eq!(parse_offline_text("", "text : from stdout"), "from stdout");
-    assert_eq!(parse_offline_text("nothing", "here"), "");
+
+    let result = r#"{"lang": "<|en|>", "lang_probs": [], "emotion": "", "event": "", "text": " Say \"hello\" there. ", "timestamps": [0.10], "durations": [], "tokens":["Say"], "words": []}"#;
+    let log = "OfflineRecognizerConfig(feat_config=...)\nStarted\nDone!\n\nC:/t/piece.wav";
+    let heard = Some("Say \"hello\" there.".to_string());
+    assert_eq!(parse_offline_text(&format!("{log}\n----"), result), heard, "on stdout");
+    assert_eq!(parse_offline_text(&format!("{log}\n{result}\n----"), ""), heard, "on stderr, as older versions print it");
+    assert_eq!(parse_offline_text(log, r#"{"text": ""}"#), Some(String::new()), "no words is a result");
+    assert_eq!(parse_offline_text("started\n  text: hello there \nend", ""), Some("hello there".to_string()));
+    assert_eq!(parse_offline_text("Invalid option --tokens (option format is --x=y).", ""), None, "a failed run is not");
+}
+
+/// Runs the import over two stretches with a stand-in for the offline program.
+fn run_offline_program(windows: &str, unix: &str) -> Result<Vec<FileSegment>, JobError> {
+    let dir = TempAudio::new().unwrap();
+    let program = dir.0.join(if cfg!(windows) { "program.cmd" } else { "program.sh" });
+    std::fs::write(&program, if cfg!(windows) { format!("@echo off\r\n{windows}\r\n") } else { format!("#!/bin/sh\n{unix}\n") }).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let spans = [Span { start: 0, end: 16_000 }, Span { start: 16_000, end: 32_000 }];
+    let kind = crate::stt::sherpa_offline::OfflineModelType::SenseVoice;
+    sherpa_offline(&program, Path::new("m.onnx"), Path::new("t.txt"), kind, "en", &[0; 32_000], &spans, &no_stop, &|_| {})
+}
+
+#[test]
+fn the_offline_program_gives_a_line_for_each_stretch() {
+    let lines = run_offline_program(r#"echo {"text": "hello"}"#, r#"echo '{"text": "hello"}'"#).unwrap();
+    assert_eq!(lines.iter().map(|l| (l.text.as_str(), l.start_ms)).collect::<Vec<_>>(), [("hello", 0), ("hello", 1000)]);
+}
+
+#[test]
+fn an_offline_program_that_fails_fails_the_job_with_its_reason_instead_of_losing_a_line() {
+    // Also one that ends well without a result.
+    for code in [1, 0] {
+        let script = format!("echo out of memory 1>&2\nexit {}{code}", if cfg!(windows) { "/b " } else { "" });
+        let JobError::Failed(error) = run_offline_program(&script, &script).unwrap_err() else { panic!("not a failure") };
+        assert_eq!(error.code, "import.programFailed");
+        assert!(error.message.contains("out of memory"), "{}", error.message);
+    }
 }
 
 #[test]

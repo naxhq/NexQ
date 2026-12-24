@@ -14,7 +14,7 @@ import Guide from '../../layouts/Guide.astro';
 //   A fresh install is local, Parakeet on your PC for both sides, 466 MB: docs/user-guide/getting-started.md "The first-run setup"
 //   Summary after each meeting sends the transcript to your model; live notes and brief off until turned on: README.md "Privacy"
 //   Data folder, MIT, no account, no telemetry: README.md "Privacy", "Why NexQ"
-//   Meeting detection Windows only: docs/user-guide/meeting-detection.md line 5
+//   Meeting detection per system: docs/user-guide/meeting-detection.md "macOS and Linux"
 //   No phone app, no team sharing, Intel Macs unsupported: the existing guide open-source-otter-granola-alternative ("Don't pick NexQ if")
 //   Unsigned Windows installer, Mac beta not notarized, Linux beta: README.md "Quick start"
 //   Consent: README.md "Use it responsibly" ("Tell people", "Recording is off until you turn it on")
@@ -107,7 +107,8 @@ import Guide from '../../layouts/Guide.astro';
   <ul>
     <li><strong>Your computer has to be on the call.</strong> There is no cloud bot that attends for you when you can’t.</li>
     <li><strong>No phone app and no shared team notes.</strong> NexQ runs on one computer. Intel Macs aren’t supported.</li>
-    <li><strong>You start the meeting yourself</strong> on Mac and Linux. Meeting detection is Windows only.</li>
+    <li><strong>Call detection has limits on Mac and Linux.</strong> It needs macOS 14 or later, and on some Linux desktops it can’t
+      see calls in every browser. There you start the meeting yourself.</li>
     <li>
       <strong>Unsigned installers.</strong> The Windows installer isn’t code signed, the Mac beta isn’t notarized, and Linux is
       a beta. All builds are on the releases page.

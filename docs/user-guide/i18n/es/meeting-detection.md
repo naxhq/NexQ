@@ -1,21 +1,21 @@
 ---
-sourceHash: 470eaa799fd6
+sourceHash: 3a5448556a77
 sidebarLabel: Detección de reuniones
-description: Detecta llamadas de Zoom, Teams, Meet y Webex: NexQ pregunta, inicia la reunión solo o no hace nada, y la termina cuando acaba la llamada. Solo en Windows.
+description: Detecta llamadas de Zoom, Teams, Meet y Webex: NexQ pregunta, inicia la reunión solo o no hace nada, y la termina cuando acaba la llamada.
 ---
 
 # Detección de reuniones {#meeting-detection}
 
 Cuando empieza una llamada en Zoom, Microsoft Teams, Google Meet, Webex u otra aplicación de llamadas, NexQ lo nota. Para cada aplicación eliges qué pasa: NexQ te pregunta, inicia una reunión por sí solo o deja esa aplicación en paz. Cuando termina la llamada, NexQ también puede terminar la reunión.
 
-La detección de reuniones está disponible en Windows. En macOS y Linux el interruptor está desactivado y lo indica.
+La detección de reuniones funciona en Windows, en macOS 14 (Sonoma) o posterior y en Linux con PipeWire. Lo que puede reconocer en un Mac o en Linux depende de tu sistema: consulta [macOS y Linux](#macos-and-linux). Donde no puede funcionar, el interruptor está desactivado y dice por qué.
 
 ## Cómo funciona {#how-it-works}
 
 NexQ comprueba cada 3 segundos qué aplicación usa tu micrófono (puedes cambiarlo, de cada segundo a cada 10 segundos). Cada comprobación tarda unos milisegundos. Cuando una aplicación de llamadas mantiene el micrófono durante unos segundos, NexQ lo trata como una reunión. **Nunca escucha el audio antes de que empiece una reunión**: solo lee qué proceso tiene el micrófono abierto y los títulos de las ventanas de esa aplicación.
 
 - **Aplicaciones de escritorio.** Una aplicación de llamadas cuenta en cuanto usa el micrófono.
-- **Navegadores.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi y Arc cuentan solo cuando su pestaña activa es una llamada. Los navegadores también usan el micrófono para otras cosas, como el dictado por voz y las grabadoras.
+- **Navegadores.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Arc y, en un Mac, Safari cuentan solo cuando su pestaña activa es una llamada. Los navegadores también usan el micrófono para otras cosas, como el dictado por voz y las grabadoras.
 - **Un aviso por llamada.** Si descartas el aviso, no vuelve a aparecer para la misma llamada. Una llamada se considera terminada unos 10 segundos después de que la aplicación libere el micrófono.
 - **Nunca mientras grabas.** No aparece ningún aviso mientras ya hay una reunión de NexQ en marcha.
 
@@ -40,6 +40,21 @@ NexQ comprueba cada 3 segundos qué aplicación usa tu micrófono (puedes cambia
 Las aplicaciones de chat vienen desactivadas de forma predeterminada porque una llamada en ellas es una función secundaria, y un mensaje de voz también ocupa el micrófono. Activa una en Configuración si haces reuniones en ella.
 
 Una aplicación que no está en esta lista no se detecta. Para grabarla de todos modos, inicia tú mismo la reunión.
+
+## macOS y Linux {#macos-and-linux}
+
+Las aplicaciones de llamadas de escritorio se reconocen en todos los sistemas compatibles. Para una llamada en una pestaña del navegador, NexQ tiene que leer los títulos de las ventanas del navegador, y no todos los sistemas se lo permiten:
+
+| Sistema | Llamadas en una pestaña del navegador |
+|---|---|
+| macOS 14 o posterior | Una vez que autorizas a NexQ en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**. El acceso de Grabación de pantalla también sirve. |
+| Linux en X11 | Sí |
+| Linux en KDE Plasma (Wayland) | Sí |
+| Linux en otro escritorio Wayland, como GNOME | En Firefox. En otros navegadores, solo cuando se ejecutan con XWayland. |
+
+Cuando falta algo, **Configuración > General > Detectar reuniones** lo indica. En un Mac, ahí **Permitir en Ajustes del Sistema** pide el acceso.
+
+Si una aplicación de llamadas suelta el micrófono mientras estás en silencio, NexQ puede tomarlo como el final de la llamada. Haz clic en **Seguir** cuando aparezca la cuenta atrás, o desactiva [terminar la reunión con la llamada](#ending-the-meeting-when-the-call-ends).
 
 ## Elige qué pasa con cada aplicación {#choose-what-happens-for-each-app}
 

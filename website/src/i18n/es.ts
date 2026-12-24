@@ -203,7 +203,7 @@ const faq = {
     },
     {
       q: '¿Qué plataformas son compatibles?',
-      a: 'Windows 10 y 11 (x64), con un instalador por usuario que no necesita derechos de administrador. macOS en Apple Silicon y Linux (x86_64) están disponibles como versiones beta. Los Mac con Intel todavía no son compatibles. Las contribuciones son bienvenidas. La detección de llamadas para que NexQ ofrezca iniciarse es, por ahora, solo para Windows.',
+      a: 'Windows 10 y 11 (x64), con un instalador por usuario que no necesita derechos de administrador. macOS 12.3 o posterior en Apple Silicon y Linux (x86_64) están disponibles como versiones beta. Los Mac con Intel todavía no son compatibles. Las contribuciones son bienvenidas. NexQ puede detectar una llamada y ofrecer iniciarse en Windows, en macOS 14 o posterior y en Linux.',
     },
     {
       q: '¿Necesito una clave de API?',
@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: '¿Cómo instalo la versión beta para Linux?',
-      a: 'Necesitas Ubuntu 24.04 o posterior, Debian 13 o posterior, Fedora 40 o posterior, u otro sistema con glibc 2.39 o más reciente. En la página de la versión elige el AppImage, el .deb o el .rpm. Para el AppImage, ejecuta chmod +x sobre él e inícialo. Solo el AppImage se actualiza solo; un .deb o .rpm se actualiza cuando instalas el paquete más reciente. NexQ necesita PipeWire para el otro lado de la llamada y un llavero, como GNOME Keyring o KWallet, para tus claves de API. La captura de pantalla en Preguntar, la detección de reuniones y escuchar solo una app todavía no están disponibles en Linux. «Ocultar al compartir pantalla» funciona con KDE Plasma 6.6 o posterior (Wayland); en otros escritorios, comparte una sola ventana en su lugar.',
+      a: 'Necesitas Ubuntu 24.04 o posterior, Debian 13 o posterior, Fedora 40 o posterior, u otro sistema con glibc 2.39 o más reciente. En la página de la versión elige el AppImage, el .deb o el .rpm. Para el AppImage, ejecuta chmod +x sobre él e inícialo. Solo el AppImage se actualiza solo; un .deb o .rpm se actualiza cuando instalas el paquete más reciente. NexQ necesita PipeWire para el otro lado de la llamada y un llavero, como GNOME Keyring o KWallet, para tus claves de API. Para leer el texto de la pantalla se necesita Tesseract, que el .deb y el .rpm recomiendan. En GNOME, una llamada en una pestaña del navegador se detecta en Firefox, y en otros navegadores solo cuando se ejecutan con XWayland. Escuchar solo una app todavía no está disponible en Linux. «Ocultar al compartir pantalla» funciona con KDE Plasma 6.6 o posterior (Wayland); en otros escritorios, comparte una sola ventana en su lugar.',
     },
     {
       q: '¿Qué pasa con mis reuniones cuando actualizo a la 3.0?',
@@ -320,7 +320,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys} pregunta desde cualquier aplicación, sin cambiar de ventana.',
     fact2: 'El selector de alcance define qué mira la respuesta: los últimos minutos, desde tu última respuesta o toda la llamada.',
-    fact3: '{keys} te deja arrastrar sobre la parte de la pantalla que quieras y la pone en Preguntar en Windows, y también puedes pegar imágenes en Preguntar. Ambas opciones necesitan tu suscripción a Claude. «Leer texto de la pantalla» hace lo mismo solo con el texto y funciona con cualquier IA.',
+    fact3: '{keys} te deja arrastrar sobre la parte de la pantalla que quieras y la pone en Preguntar, y también puedes pegar imágenes en Preguntar. Ambas opciones necesitan tu suscripción a Claude. «Leer texto de la pantalla» hace lo mismo solo con el texto y funciona con cualquier IA.',
   },
   d: {
     hint: 'Conocimiento y Herramientas, en la respuesta',
@@ -613,7 +613,7 @@ const hotkeys = {
   overlay: { action: 'Alternar entre la superposición y el panel' },
   assistAny: { action: 'Ayudar desde cualquier aplicación', note: 'Responde sin cambiar a NexQ.' },
   hide: { action: 'Ocultar al compartir pantalla' },
-  capture: { action: 'Capturar la pantalla en Preguntar', note: 'Solo en Windows, solo con suscripción a Claude.' },
+  capture: { action: 'Capturar la pantalla en Preguntar', note: 'Solo con suscripción a Claude.' },
   assist: { action: 'Ayudar' },
   whatToSay: { action: 'Qué decir' },
   shorten: { action: 'Acortar' },
@@ -721,7 +721,7 @@ const madeFor = {
     label: 'Detección de llamadas',
     title: 'Zoom, Teams, Meet, Webex y más ofrecen iniciar NexQ',
     p1: 'Cuando una aplicación de llamadas empieza a usar tu micrófono, un pequeño aviso te pregunta si quieres empezar. <kbd>Enter</kbd> inicia, <kbd>Esc</kbd> lo descarta. En cada aplicación puedes, en su lugar, hacer que NexQ empiece sin preguntar o que nunca pregunte. Una pastilla «Reunión iniciada» tiene un Deshacer durante el primer minuto, y cuando termina la llamada también termina la reunión, tras una cuenta atrás de 30 segundos que puedes cancelar.',
-    p2: 'NexQ comprueba cada 3 segundos de forma predeterminada, y nunca escucha audio antes de que empiece una reunión: solo lee qué aplicación tiene el micrófono abierto y los títulos de las ventanas de esa aplicación. También se detectan GoTo, RingCentral, Whereby y Jitsi. Las llamadas de Slack, Discord, WhatsApp, Gather y Element se pueden activar. Por ahora, solo en Windows.',
+    p2: 'NexQ comprueba cada 3 segundos de forma predeterminada, y nunca escucha audio antes de que empiece una reunión: solo lee qué aplicación tiene el micrófono abierto y los títulos de las ventanas de esa aplicación. También se detectan GoTo, RingCentral, Whereby y Jitsi. Las llamadas de Slack, Discord, WhatsApp, Gather y Element se pueden activar. Funciona en Windows, en macOS 14 o posterior y en Linux, donde lo que puede detectar en un navegador depende de tu escritorio.',
     p3: 'Agrega un enlace de calendario de Google Calendar u Outlook, y una reunión que inicies cerca de un evento toma su título. La pantalla de inicio muestra tu próxima reunión con un botón Unirse. NexQ solo lee el calendario, y no inicias sesión en nada.',
     linkDetection: 'Cómo funciona la detección de llamadas',
     linkCalendar: 'Agrega tu calendario',
@@ -1049,6 +1049,8 @@ const releases = {
   more: 'y {n} más.',
   fullChangelog: 'Registro de cambios completo',
   oneLiners: {
+    // CHANGELOG.md 3.10.0: voice notes (#319), screen capture and call detection on macOS and Linux (#316, #317), the list beside a past meeting (#318).
+    '3.10.0': 'Dicta una nota en cualquier espacio de trabajo, y la captura de pantalla y la detección de llamadas llegan a Mac y Linux.',
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
     '3.9.1': 'Las notas en vivo siguen el idioma de la reunión y los atajos admiten teclas de símbolos, flechas y página.',
     '3.9.0': 'Elige una parte de la pantalla para leerla o adjuntarla, crea un espacio de trabajo a partir de otro y recibe un aviso cuando la IA no responde.',
@@ -1110,7 +1112,7 @@ const download = {
   },
   mac: {
     // src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Which platforms are supported?"
-    spec: 'Apple Silicon. Los Mac con Intel todavía no son compatibles.',
+    spec: 'macOS 12.3 o posterior en Apple Silicon. Los Mac con Intel todavía no son compatibles.',
     pick: 'En la página de la versión, elige el archivo que termina en <code>.dmg</code>.',
     gatekeeper: 'La beta no está notarizada, así que Gatekeeper bloquea el primer inicio. Después de arrastrar NexQ a Aplicaciones, quita una vez la marca de cuarentena:',
     microphone: 'Permite el acceso al micrófono cuando macOS te lo pida.',
@@ -1122,7 +1124,7 @@ const download = {
     pick: 'En la página de la versión, elige el <code>.AppImage</code>, el <code>.deb</code> (Debian, Ubuntu) o el <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Para el AppImage, hazlo ejecutable e inícialo:',
     appimageUpdates: 'Solo el AppImage se actualiza solo. Un .deb o .rpm se actualiza cuando instalas el paquete más reciente.',
-    needs: 'NexQ necesita PipeWire para el otro lado de la llamada y un llavero (GNOME Keyring o KWallet) para tus claves de API. Todavía no están disponibles en Linux: la captura de pantalla en Preguntar, la detección de reuniones y escuchar solo una app. «Ocultar al compartir pantalla» funciona con KDE Plasma 6.6 o posterior (Wayland).',
+    needs: 'NexQ necesita PipeWire para el otro lado de la llamada y un llavero (GNOME Keyring o KWallet) para tus claves de API. Para leer el texto de la pantalla se necesita Tesseract. Todavía no está disponible en Linux: escuchar solo una app. «Ocultar al compartir pantalla» funciona con KDE Plasma 6.6 o posterior (Wayland).',
     button: 'Descargar para Linux',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

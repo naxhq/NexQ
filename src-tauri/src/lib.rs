@@ -530,6 +530,8 @@ pub fn run() {
             // Models that stay loaded between meetings are freed when idle.
             commands::model_commands::init_idle_unload(app.handle(), &app_state);
             app.manage(app_state);
+            // A voice note kept when NexQ last closed, before a command can start another.
+            let kept_note = voice_note::restore_kept();
             // Commands that arrived while the state was being built run now.
             STATE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
             if !store_findings.is_empty() {
@@ -774,6 +776,14 @@ pub fn run() {
             // -- Stealth mode saved on: hide windows from capture before the webviews load --
             stealth_commands::restore_on_startup(app.handle());
 
+            // -- The card of a kept voice note (a window: made off this thread, after stealth).
+            //    Started at sign-in, NexQ opens no window by itself: the card comes with the launcher. --
+            let kept_card_waits = std::sync::atomic::AtomicBool::new(kept_note && login_item::is_launched_hidden());
+            if kept_note && !login_item::is_launched_hidden() {
+                let note_app = app.handle().clone();
+                tauri::async_runtime::spawn_blocking(move || voice_note::show_kept(&note_app));
+            }
+
             // -- Intercept launcher window close: hide instead of quit --
             if let Some(launcher) = app.get_webview_window("launcher") {
                 let close_app = app.handle().clone();
@@ -781,6 +791,10 @@ pub fn run() {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
                         hide_all(&close_app);
+                    }
+                    if matches!(event, tauri::WindowEvent::Focused(true)) && kept_card_waits.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                        let note_app = close_app.clone();
+                        tauri::async_runtime::spawn_blocking(move || voice_note::show_kept(&note_app));
                     }
                 });
             }
@@ -1239,6 +1253,8 @@ pub fn run() {
             if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
                 let meeting_active = app.state::<AppState>().meeting_active.load(std::sync::atomic::Ordering::SeqCst);
                 log::info!("Exit requested (code {code:?}, meeting active: {meeting_active})");
+                // First: a restart skips the step below, and an install on quit exits inside it.
+                voice_note::keep_for_quit();
                 if *code != Some(tauri::RESTART_EXIT_CODE) {
                     updater_commands::on_exit_requested(app, api);
                 }
@@ -1249,6 +1265,8 @@ pub fn run() {
             if let tauri::RunEvent::Exit = &event {
                 let meeting_active = app.state::<AppState>().meeting_active.load(std::sync::atomic::Ordering::SeqCst);
                 log::info!("NexQ is exiting (meeting active: {meeting_active})");
+                // For an exit that asked nothing first (the OS ending the app).
+                voice_note::keep_for_quit();
                 // Running notes and briefs are saved as interrupted (resumable).
                 if let Some(rt) = live_runtime::global() {
                     tauri::async_runtime::block_on(rt.shutdown(std::time::Duration::from_secs(2)));

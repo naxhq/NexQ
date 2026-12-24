@@ -1,5 +1,5 @@
 ---
-sourceHash: 3a91f02642ad
+sourceHash: 78f4ec1f264e
 sidebarLabel: Proveedores de IA
 description: Compara los proveedores de reconocimiento de voz y de modelos de lenguaje de NexQ, locales o en la nube, y elige los que mejor se adaptan a tu caso.
 ---
@@ -153,7 +153,7 @@ En macOS, NexQ busca Codex primero en tu PATH y luego en `~/.local/bin`, `/opt/h
 
 Las respuestas en vivo usan el proveedor que definiste arriba. Tres funciones más nuevas pueden usar otro distinto, así que un modelo lento y cuidadoso para las preguntas no tiene que responder en vivo:
 
-- El **[chat del espacio de trabajo](workspace-chat.md)** tiene un selector de **Modelo** en cada chat. Un chat nuevo empieza con tu proveedor y modelo activos (con tu modelo **Profundo** si el proveedor es una suscripción).
+- El **[chat del espacio de trabajo](workspace-chat.md)** tiene un selector de **Modelo** en cada chat. Un chat nuevo empieza con tu proveedor y modelo activos (con tu modelo **Profundo** si el proveedor es una suscripción). La lista tiene todos los proveedores que hayas configurado, incluido un servidor personalizado una vez que su URL base está guardada en **Configuración > Proveedores de LLM > Personalizado**, sea cual sea el proveedor activo. Si el servidor no enumera sus modelos, se ofrece el último que usaste con él.
 - Las **[notas en vivo y el briefing](live-notes-and-brief.md)** tienen su propio **Modelo** en **Configuración > Notas en vivo y briefing**. El valor predeterminado, **Automático**, indica qué modelo usará y se recalcula antes de cada ejecución, así que cambiar de proveedor se aplica a la siguiente ejecución. Con una suscripción es el nivel rápido de la CLI. Con OpenAI, Anthropic, Gemini o Groq es un modelo pequeño de la lista de tu propio proveedor una vez que se conoce esa lista (se obtiene en segundo plano), y si no, tu modelo activo. Con OpenRouter se elige por el precio indicado. Con Ollama, LM Studio o un servidor personalizado es tu modelo activo, así que elige tú uno más pequeño para gastar menos.
 - Las **[sugerencias de memoria](talking-points.md#memory)** también tienen su propio modelo, **Automático** de forma predeterminada, mientras que el resumen escrito después de cada reunión (**Escribir un resumen después de cada reunión** en **Configuración > General**) usa el mismo modelo que la pestaña Resumen y le envía la transcripción de esa reunión.
 
@@ -304,6 +304,7 @@ Todos los proveedores en la nube requieren una clave de API. Aquí tienes dónde
 - Las claves se conservan entre actualizaciones de la aplicación
 - Para quitar una clave: Configuración > Proveedor > Quitar clave de API
 - También puedes gestionar las claves en Configuración de Windows > Administrador de credenciales
+- Desinstalar NexQ en Windows conserva tus claves, a menos que marques **Also delete my meetings, recordings, settings and API keys** (eliminar también mis reuniones, grabaciones, ajustes y claves de API) en el desinstalador
 
 ## Cualquier API compatible con OpenAI (ejemplo con DeepSeek) {#any-openai-compatible-api-deepseek-example}
 

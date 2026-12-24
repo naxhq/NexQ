@@ -1,5 +1,5 @@
 ---
-sourceHash: 95fffea782c9
+sourceHash: 45350f01d3ac
 sidebarLabel: Fehlerbehebung
 description: Lösungen für häufige NexQ-Probleme bei Installation, Audio, Spracherkennung, KI, Arbeitsbereichen und Overlay, plus Protokolle für einen Fehlerbericht sammeln.
 ---
@@ -399,7 +399,7 @@ Der Hinweis nennt die beschädigte Datei und bleibt, bis Sie ihn schließen.
 
 ### API-Schlüssel {#api-keys}
 
-API-Schlüssel werden in der **Windows-Anmeldeinformationsverwaltung** gespeichert, nicht in Dateien. Sie können sie über Windows-Einstellungen > Anmeldeinformationsverwaltung oder über den Einstellungsbereich von NexQ einsehen oder entfernen.
+API-Schlüssel werden in der **Windows-Anmeldeinformationsverwaltung** gespeichert, nicht in Dateien. Sie können sie über Windows-Einstellungen > Anmeldeinformationsverwaltung oder über den Einstellungsbereich von NexQ einsehen oder entfernen. Beim Deinstallieren von NexQ bleiben sie erhalten, außer Sie haken im Deinstallationsprogramm **Also delete my meetings, recordings, settings and API keys** an. Dieses Kästchen löscht auch Ihre Meetings, Aufzeichnungen und Einstellungen, und das lässt sich nicht rückgängig machen.
 
 ## Protokolle für einen Fehlerbericht sammeln {#collecting-logs-for-a-bug-report}
 

@@ -7,8 +7,8 @@ import Guide from '../../layouts/Guide.astro';
 //   Pick the output your call app uses, headphones are best, echo cancellation: docs/user-guide/audio-setup.md "System Audio Capture", "Echo or Feedback"
 //   One app on Windows 11 (build 20348 or later), "Call app, found automatically" follows Zoom, Teams or the browser a Meet runs in,
 //     a browser is captured as a whole, not available on macOS: docs/user-guide/audio-setup.md "One app"
-//   Meeting detection (Windows only; Zoom, Teams, Meet in a browser tab, Webex and others; Ask by default; "Please always let the other
-//     participants know"): docs/user-guide/meeting-detection.md; Linux and macOS start by hand: same file, line 5
+//   Meeting detection (Windows, macOS 14+, Linux with PipeWire; Zoom, Teams, Meet in a browser tab, Webex and others; Ask by default; "Please always let the other
+//     participants know"): docs/user-guide/meeting-detection.md; limits per system: same file, "macOS and Linux"
 //   Meeting names: Teams from the window title, Meet from the tab title, Zoom is usually just "Zoom Meeting": meeting-detection.md "The meeting name"
 //   Windows Speech can't transcribe the other side: docs/user-guide/troubleshooting.md; local Parakeet 466 MB: docs/user-guide/getting-started.md
 //   Mac permissions, unsigned builds, Linux beta limits: README.md "Quick start"
@@ -83,7 +83,9 @@ import Guide from '../../layouts/Guide.astro';
 
   <h2>What differs by system</h2>
   <ul>
-    <li><strong>Meeting detection</strong> works on Windows only. On Mac and Linux you start the meeting yourself.</li>
+    <li><strong>Meeting detection</strong> works on Windows, on macOS 14 or later and on Linux. On a Mac, calls in a browser tab
+      need the Accessibility permission. On GNOME with Wayland, NexQ sees browser calls in Firefox, and in other browsers
+      only when they run under XWayland.</li>
     <li><strong>Mac:</strong> allow microphone and system-audio recording access when asked. The beta isn’t notarized.</li>
     <li><strong>Linux:</strong> PipeWire is needed for the other side, and the Linux guide lists what is still missing.</li>
     <li><strong>Windows Speech</strong> can’t transcribe the other side. Use Parakeet, Deepgram or Groq for it.</li>

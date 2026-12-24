@@ -298,6 +298,7 @@ All cloud providers require an API key. Here is where to get them:
 - Keys persist across app updates
 - To remove a key: Settings > Provider > Remove API Key
 - You can also manage keys through Windows Settings > Credential Manager
+- Uninstalling NexQ on Windows keeps your keys, unless you tick **Also delete my meetings, recordings, settings and API keys** in the uninstaller
 
 ## Any OpenAI-compatible API (DeepSeek example)
 

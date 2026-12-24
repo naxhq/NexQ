@@ -205,7 +205,7 @@ const faq = {
     },
     {
       q: 'Which platforms are supported?',
-      a: 'Windows 10 and 11 (x64), with a per-user installer that needs no admin rights. macOS on Apple Silicon and Linux (x86_64) are available as betas. Intel Macs are not supported yet. Contributions are welcome. Detecting calls so NexQ can offer to start is Windows only for now.',
+      a: 'Windows 10 and 11 (x64), with a per-user installer that needs no admin rights. macOS 12.3 or later on Apple Silicon and Linux (x86_64) are available as betas. Intel Macs are not supported yet. Contributions are welcome. NexQ can notice a call and offer to start on Windows, on macOS 14 or later and on Linux.',
     },
     {
       q: 'Do I need an API key?',
@@ -230,7 +230,7 @@ const faq = {
     },
     {
       q: 'How do I install the Linux beta?',
-      a: 'You need Ubuntu 24.04 or later, Debian 13 or later, Fedora 40 or later, or another system with glibc 2.39 or newer. On the release page pick the AppImage, the .deb or the .rpm. For the AppImage, run chmod +x on it and start it. Only the AppImage updates itself; a .deb or .rpm updates when you install the newer package. NexQ needs PipeWire for the other side of the call and a keyring such as GNOME Keyring or KWallet for your API keys. Capturing the screen into Ask, meeting detection and listening to one app only are not on Linux yet. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); on other desktops, share a single window instead.',
+      a: 'You need Ubuntu 24.04 or later, Debian 13 or later, Fedora 40 or later, or another system with glibc 2.39 or newer. On the release page pick the AppImage, the .deb or the .rpm. For the AppImage, run chmod +x on it and start it. Only the AppImage updates itself; a .deb or .rpm updates when you install the newer package. NexQ needs PipeWire for the other side of the call and a keyring such as GNOME Keyring or KWallet for your API keys. Reading text from the screen needs Tesseract, which the .deb and .rpm recommend. On GNOME, a call in a browser tab is noticed in Firefox, and in other browsers only when they run under XWayland. Listening to one app only is not on Linux yet. Hide from screen share works on KDE Plasma 6.6 or later (Wayland); on other desktops, share a single window instead.',
     },
     {
       q: 'What happens to my meetings when I update to 3.0?',
@@ -322,7 +322,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys} asks from any app, without switching windows.',
     fact2: 'The scope picker sets what the answer looks at: the last few minutes, since your last answer, or the whole call.',
-    fact3: '{keys} lets you drag over the part of the screen you want and puts it into Ask on Windows, and you can paste images into Ask too. Both need your Claude subscription. Read screen text does the same with the text alone and works with any AI.',
+    fact3: '{keys} lets you drag over the part of the screen you want and puts it into Ask, and you can paste images into Ask too. Both need your Claude subscription. Read screen text does the same with the text alone and works with any AI.',
   },
   d: {
     hint: 'Knowledge and Tools, in the answer',
@@ -615,7 +615,7 @@ const hotkeys = {
   overlay: { action: 'Switch between overlay and dashboard' },
   assistAny: { action: 'Assist from any app', note: 'Answers without switching to NexQ.' },
   hide: { action: 'Hide from screen share' },
-  capture: { action: 'Capture the screen into Ask', note: 'Windows only, Claude subscription only.' },
+  capture: { action: 'Capture the screen into Ask', note: 'Claude subscription only.' },
   assist: { action: 'Assist' },
   whatToSay: { action: 'What to say' },
   shorten: { action: 'Shorten' },
@@ -723,7 +723,7 @@ const madeFor = {
     label: 'Call detection',
     title: 'Zoom, Teams, Meet, Webex and more offer to start NexQ',
     p1: 'When a call app starts using your microphone, a small prompt asks if you want to begin. <kbd>Enter</kbd> starts, <kbd>Esc</kbd> dismisses. For each app you can instead let NexQ start without asking, or never ask. A “Meeting started” pill has an Undo for the first minute, and when the call ends the meeting ends too, after a 30 second countdown you can cancel.',
-    p2: 'NexQ checks every 3 seconds by default, and never listens to audio before a meeting starts: it only reads which app has the microphone open, and the titles of that app’s windows. GoTo, RingCentral, Whereby and Jitsi are detected too. Slack huddles, Discord, WhatsApp, Gather and Element can be switched on. Windows only for now.',
+    p2: 'NexQ checks every 3 seconds by default, and never listens to audio before a meeting starts: it only reads which app has the microphone open, and the titles of that app’s windows. GoTo, RingCentral, Whereby and Jitsi are detected too. Slack huddles, Discord, WhatsApp, Gather and Element can be switched on. It works on Windows, on macOS 14 or later and on Linux, where what it can notice in a browser depends on your desktop.',
     p3: 'Add a calendar link from Google Calendar or Outlook, and a meeting you start near an event takes its title. The home screen shows your next meeting with a Join button. NexQ only reads the calendar, and you sign in to nothing.',
     linkDetection: 'How call detection works',
     linkCalendar: 'Add your calendar',
@@ -1051,6 +1051,8 @@ const releases = {
   more: 'and {n} more.',
   fullChangelog: 'Full changelog',
   oneLiners: {
+    // CHANGELOG.md 3.10.0: voice notes (#319), screen capture and call detection on macOS and Linux (#316, #317), the list beside a past meeting (#318).
+    '3.10.0': 'Speak a note into any workspace, and screen capture and call detection come to Mac and Linux.',
     // CHANGELOG.md 3.9.1: more keys in the shortcut recorder, live notes language (#299).
     '3.9.1': 'Live notes keep to the meeting’s language, and shortcuts take symbol, arrow and page keys.',
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
@@ -1113,7 +1115,7 @@ const download = {
   },
   mac: {
     // src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Which platforms are supported?"
-    spec: 'Apple Silicon. Intel Macs are not supported yet.',
+    spec: 'macOS 12.3 or later on Apple Silicon. Intel Macs are not supported yet.',
     pick: 'On the release page, pick the file that ends in <code>.dmg</code>.',
     gatekeeper: 'The beta is not notarized, so Gatekeeper blocks the first launch. After you drag NexQ into Applications, clear the quarantine flag once:',
     microphone: 'Allow microphone access when macOS asks.',
@@ -1125,7 +1127,7 @@ const download = {
     pick: 'On the release page, pick the <code>.AppImage</code>, the <code>.deb</code> (Debian, Ubuntu) or the <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'For the AppImage, make it executable and start it:',
     appimageUpdates: 'Only the AppImage updates itself. A .deb or .rpm updates when you install the newer package.',
-    needs: 'NexQ needs PipeWire for the other side of the call and a keyring (GNOME Keyring or KWallet) for your API keys. Not on Linux yet: capturing the screen into Ask, meeting detection and listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland).',
+    needs: 'NexQ needs PipeWire for the other side of the call and a keyring (GNOME Keyring or KWallet) for your API keys. Reading text from the screen needs Tesseract. Not on Linux yet: listening to one app only. Hide from screen share works on KDE Plasma 6.6 or later (Wayland).',
     button: 'Download for Linux',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

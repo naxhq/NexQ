@@ -413,3 +413,5 @@ and [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT).
 Thanks to every contributor, including [@visitek](https://github.com/visitek) for the macOS port.
 
 </details>
+
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-naxhq-nexq-837b4ada/badge.svg)](https://www.tensorblock.co/mcp/servers/github-naxhq-nexq-837b4ada)

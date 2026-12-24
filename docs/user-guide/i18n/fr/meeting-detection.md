@@ -1,5 +1,5 @@
 ---
-sourceHash: 470eaa799fd6
+sourceHash: 3a5448556a77
 sidebarLabel: Détection des réunions
 description: NexQ repère un appel Zoom, Teams, Meet ou Webex et propose de démarrer la réunion, la démarre seul ou l’ignore, et la termine à la fin de l’appel.
 ---
@@ -8,14 +8,14 @@ description: NexQ repère un appel Zoom, Teams, Meet ou Webex et propose de dém
 
 Quand un appel démarre dans Zoom, Microsoft Teams, Google Meet, Webex ou une autre application d’appel, NexQ le remarque. Pour chaque application, vous choisissez ce qui se passe : NexQ vous demande, démarre une réunion tout seul, ou laisse cette application tranquille. Quand l’appel se termine, NexQ peut aussi terminer la réunion.
 
-La détection des réunions est disponible sous Windows. Sous macOS et Linux, l’interrupteur est désactivé et l’indique.
+La détection des réunions fonctionne sous Windows, sous macOS 14 (Sonoma) ou une version ultérieure, et sous Linux avec PipeWire. Ce qu’elle peut reconnaître sur un Mac ou sous Linux dépend de votre système : voir [macOS et Linux](#macos-and-linux). Là où elle ne peut pas fonctionner, l’interrupteur est désactivé et indique pourquoi.
 
 ## Comment ça marche {#how-it-works}
 
 NexQ vérifie toutes les 3 secondes quelle application utilise votre microphone (vous pouvez changer cette fréquence, de toutes les secondes à toutes les 10 secondes). Chaque vérification prend quelques millisecondes. Quand une application d’appel garde le microphone pendant quelques secondes, NexQ y voit une réunion. **Il n’écoute jamais l’audio avant le début d’une réunion** : il lit seulement quel processus a le microphone ouvert, et les titres des fenêtres de cette application.
 
 - **Applications de bureau.** Une application d’appel compte dès qu’elle utilise le microphone.
-- **Navigateurs.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi et Arc ne comptent que lorsque leur onglet actif est un appel. Les navigateurs utilisent aussi le microphone pour d’autres choses, comme la dictée vocale et les enregistreurs.
+- **Navigateurs.** Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Arc et, sur un Mac, Safari ne comptent que lorsque leur onglet actif est un appel. Les navigateurs utilisent aussi le microphone pour d’autres choses, comme la dictée vocale et les enregistreurs.
 - **Une invite par appel.** Si vous ignorez l’invite, elle ne reviendra pas pour le même appel. Un appel est considéré comme terminé environ 10 secondes après que l’application a libéré le microphone.
 - **Jamais pendant un enregistrement.** Aucune invite n’apparaît tant qu’une réunion NexQ est déjà en cours.
 
@@ -40,6 +40,21 @@ NexQ vérifie toutes les 3 secondes quelle application utilise votre microphone 
 Les applications de messagerie sont désactivées par défaut, car un appel y est une fonction secondaire, et un message vocal occupe lui aussi le microphone. Activez-en une dans les Paramètres si vous y tenez des réunions.
 
 Une application qui ne figure pas dans cette liste n’est pas détectée. Pour l’enregistrer quand même, démarrez la réunion vous-même.
+
+## macOS et Linux {#macos-and-linux}
+
+Les applications d’appel de bureau sont reconnues sur tous les systèmes pris en charge. Pour un appel dans un onglet du navigateur, NexQ doit lire les titres des fenêtres du navigateur, et tous les systèmes ne le permettent pas :
+
+| Système | Appels dans un onglet du navigateur |
+|---|---|
+| macOS 14 ou ultérieur | Une fois que vous avez autorisé NexQ sous **Réglages Système > Confidentialité et sécurité > Accessibilité**. L’accès à l’enregistrement de l’écran convient aussi. |
+| Linux sous X11 | Oui |
+| Linux sous KDE Plasma (Wayland) | Oui |
+| Linux sous un autre bureau Wayland, comme GNOME | Dans Firefox. Dans les autres navigateurs seulement s’ils tournent sous XWayland. |
+
+Quand il manque quelque chose, **Paramètres > Général > Détecter les réunions** le dit. Sur un Mac, **Autoriser dans les Réglages Système** y demande l’accès.
+
+Si une application d’appel libère le microphone pendant que votre son est coupé, NexQ peut y voir la fin de l’appel. Cliquez sur **Continuer** quand le compte à rebours apparaît, ou désactivez [la fin de la réunion avec l’appel](#ending-the-meeting-when-the-call-ends).
 
 ## Choisir ce qui se passe pour chaque application {#choose-what-happens-for-each-app}
 

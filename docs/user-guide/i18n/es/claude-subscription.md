@@ -1,5 +1,5 @@
 ---
-sourceHash: c0565a87ccbd
+sourceHash: b1e093ea69c5
 sidebarLabel: Suscripción a Claude
 description: Usa tu suscripción a Claude Pro o Max en NexQ sin clave de API: configuración, modelos Rápido y Profundo, capturas de pantalla, sesiones y privacidad.
 ---
@@ -51,10 +51,10 @@ Cuando lo que necesitas solo se ve en la pantalla (un ejercicio, una pregunta en
 - **Esc**, un clic derecho o 60 segundos sin respuesta cancelan. No se captura nada y el cuadro de Preguntar queda como estaba.
 - Un arrastre de menos de unos 8 por 8 píxeles se ignora, para que un clic accidental no capture nada.
 
-Después, NexQ muestra la superposición, abre el cuadro de Preguntar, adjunta la imagen de la zona y pone el cursor en el cuadro de Preguntar; pulsa Enter para enviar. No se envía nada hasta que lo hagas. Por ahora solo en Windows. Cambia la tecla en Configuración > Atajos. Al terminar la reunión se cierra cualquier selector abierto.
+Después, NexQ muestra la superposición, abre el cuadro de Preguntar, adjunta la imagen de la zona y pone el cursor en el cuadro de Preguntar; pulsa Enter para enviar. No se envía nada hasta que lo hagas. Cambia la tecla en Configuración > Atajos. Al terminar la reunión se cierra cualquier selector abierto.
 
 - Las capturas de pantalla necesitan un modelo que lea imágenes (**Claude (suscripción)**, u OpenCode con un modelo con visión). Con cualquier otro modelo, el botón de captura del cuadro de Preguntar aparece atenuado y te dice por qué, y `Ctrl+Shift+S` queda libre para tus otras aplicaciones (Configuración explica por qué el atajo está desactivado). Usa **Leer texto de la pantalla** en su lugar.
-- Las propias ventanas de NexQ no salen en la imagen, tengas o no activado **Ocultar al compartir pantalla**. No se ocultan ni se mueven: durante el instante en que se copian las pantallas para el selector, se le indica a Windows que las omita, y después vuelve su ajuste habitual. Las ventanas del selector sí siguen **Ocultar al compartir pantalla**, como cualquier otra ventana de NexQ.
+- En Windows, las propias ventanas de NexQ no salen en la imagen, tengas o no activado **Ocultar al compartir pantalla**. No se ocultan ni se mueven: durante el instante en que se copian las pantallas para el selector, se le indica a Windows que las omita, y después vuelve su ajuste habitual. Las ventanas del selector sí siguen **Ocultar al compartir pantalla**, como cualquier otra ventana de NexQ. En macOS y Linux [depende del sistema](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux), y macOS pide antes un permiso.
 - Si la captura falla (por ejemplo, porque la pantalla está bloqueada o muestra un vídeo protegido), un mensaje breve lo indica.
 - Puedes adjuntar hasta 3 imágenes (PNG, JPEG, GIF o WebP). NexQ reduce las grandes antes de enviarlas, así que una captura de pantalla completa funciona. Haz clic en la **x** de una miniatura para quitarla.
 - Con el cuadro vacío, la propia imagen es la pregunta: Claude la lee y responde o la resuelve, en lugar de describirla.

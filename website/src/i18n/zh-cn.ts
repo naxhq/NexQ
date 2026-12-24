@@ -203,7 +203,7 @@ const faq = {
     },
     {
       q: '支持哪些平台？',
-      a: 'Windows 10 和 11（x64），采用按用户安装的安装程序，不需要管理员权限。Apple Silicon 上的 macOS 和 Linux（x86_64）提供测试版。暂不支持 Intel Mac，欢迎贡献。检测通话以便 NexQ 提示开始，目前仅限 Windows。',
+      a: 'Windows 10 和 11（x64），采用按用户安装的安装程序，不需要管理员权限。Apple Silicon 上的 macOS 12.3 或更高版本以及 Linux（x86_64）提供测试版。暂不支持 Intel Mac，欢迎贡献。在 Windows、macOS 14 或更高版本以及 Linux 上，NexQ 可以注意到通话并提示开始。',
     },
     {
       q: '我需要 API 密钥吗？',
@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: '怎样安装 Linux 测试版？',
-      a: '你需要 Ubuntu 24.04 或更高版本、Debian 13 或更高版本、Fedora 40 或更高版本，或者 glibc 2.39 及以上的其他系统。在发布页选择 AppImage、.deb 或 .rpm。使用 AppImage 时，先对它运行 chmod +x，再启动。只有 AppImage 会自动更新；.deb 或 .rpm 则在你安装较新的软件包时更新。NexQ 需要 PipeWire 来采集通话的另一方，还需要 GNOME Keyring 或 KWallet 这样的密钥环来保存你的 API 密钥。把屏幕截图放进“提问”、会议检测以及只收听单个应用，目前在 Linux 上还没有。“共享屏幕时隐藏”在 KDE Plasma 6.6 或更高版本（Wayland）上可用；在其他桌面环境中，请改为共享单个窗口。',
+      a: '你需要 Ubuntu 24.04 或更高版本、Debian 13 或更高版本、Fedora 40 或更高版本，或者 glibc 2.39 及以上的其他系统。在发布页选择 AppImage、.deb 或 .rpm。使用 AppImage 时，先对它运行 chmod +x，再启动。只有 AppImage 会自动更新；.deb 或 .rpm 则在你安装较新的软件包时更新。NexQ 需要 PipeWire 来采集通话的另一方，还需要 GNOME Keyring 或 KWallet 这样的密钥环来保存你的 API 密钥。从屏幕读取文字需要 Tesseract，.deb 和 .rpm 软件包将它列为推荐依赖。在 GNOME 上，浏览器标签页中的通话在 Firefox 中能被检测到，在其他浏览器中只有当它们运行在 XWayland 下时才能检测到。只收听单个应用的功能在 Linux 上还没有。“共享屏幕时隐藏”在 KDE Plasma 6.6 或更高版本（Wayland）上可用；在其他桌面环境中，请改为共享单个窗口。',
     },
     {
       q: '更新到 3.0 后，我的会议会怎样？',
@@ -320,7 +320,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys} 可在任何应用中提问，无需切换窗口。',
     fact2: '范围选择器决定回答参考哪些内容：最近几分钟、自上次回答以来，或整场通话。',
-    fact3: '在 Windows 上，{keys} 让你拖出想要的屏幕区域并放进“提问”，你也可以把图片粘贴进“提问”。两者都需要你的 Claude 订阅。“读取屏幕文字”只取其中的文字，适用于任何 AI。',
+    fact3: '{keys} 让你拖出想要的屏幕区域并放进“提问”，你也可以把图片粘贴进“提问”。两者都需要你的 Claude 订阅。“读取屏幕文字”只取其中的文字，适用于任何 AI。',
   },
   d: {
     hint: '回答中的知识和工具',
@@ -613,7 +613,7 @@ const hotkeys = {
   overlay: { action: '在悬浮窗和仪表板之间切换' },
   assistAny: { action: '在任意应用中协助', note: '无需切换到 NexQ 就能得到回答。' },
   hide: { action: '共享屏幕时隐藏' },
-  capture: { action: '把屏幕截图放入提问框', note: '仅限 Windows，仅限 Claude 订阅。' },
+  capture: { action: '把屏幕截图放入提问框', note: '仅限 Claude 订阅。' },
   assist: { action: '协助' },
   whatToSay: { action: '说什么' },
   shorten: { action: '精简' },
@@ -721,7 +721,7 @@ const madeFor = {
     label: '通话检测',
     title: 'Zoom、Teams、Meet、Webex 等会提示启动 NexQ',
     p1: '当某个通话应用开始使用你的麦克风时，会弹出一个小提示问你是否要开始。<kbd>Enter</kbd> 开始，<kbd>Esc</kbd> 忽略。对每个应用，你也可以让 NexQ 不询问直接开始，或者永不询问。“会议已开始”标签在第一分钟内有“撤销”，通话结束时会议也会随之结束，之前有 30 秒倒计时，你可以取消。',
-    p2: 'NexQ 默认每 3 秒检查一次，会议开始之前从不收听音频：它只读取哪个应用打开了麦克风，以及该应用窗口的标题。GoTo、RingCentral、Whereby 和 Jitsi 也会被检测到。Slack 通话、Discord、WhatsApp、Gather 和 Element 可以手动开启。目前仅限 Windows。',
+    p2: 'NexQ 默认每 3 秒检查一次，会议开始之前从不收听音频：它只读取哪个应用打开了麦克风，以及该应用窗口的标题。GoTo、RingCentral、Whereby 和 Jitsi 也会被检测到。Slack 通话、Discord、WhatsApp、Gather 和 Element 可以手动开启。它适用于 Windows、macOS 14 或更高版本以及 Linux；在 Linux 上，能在浏览器中检测到什么取决于你的桌面环境。',
     p3: '添加 Google 日历或 Outlook 的日历链接后，你在某个日程前后开始的会议会采用它的标题。主屏幕会显示你的下一场会议，带有“加入”按钮。NexQ 只读取日历，你不需要登录任何账号。',
     linkDetection: '通话检测如何运作',
     linkCalendar: '添加你的日历',
@@ -1049,6 +1049,8 @@ const releases = {
   more: '另有 {n} 项。',
   fullChangelog: '完整更新日志',
   oneLiners: {
+    // CHANGELOG.md 3.10.0: voice notes (#319), screen capture and call detection on macOS and Linux (#316, #317), the list beside a past meeting (#318).
+    '3.10.0': '对着任意工作区说出一条笔记；屏幕截取和通话检测也来到了 Mac 和 Linux。',
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
     '3.9.1': '实时笔记使用会议的语言，快捷键支持符号键、方向键和翻页键。',
     '3.9.0': '选择屏幕的一部分来读取或附加，从一个工作区创建另一个工作区，并在 AI 不回答时收到提醒。',
@@ -1110,7 +1112,7 @@ const download = {
   },
   mac: {
     // src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Which platforms are supported?"
-    spec: 'Apple Silicon。暂不支持 Intel Mac。',
+    spec: 'Apple Silicon 上的 macOS 12.3 或更高版本。暂不支持 Intel Mac。',
     pick: '在发布页选择以 <code>.dmg</code> 结尾的文件。',
     gatekeeper: '测试版没有经过公证，所以 Gatekeeper 会拦截第一次启动。把 NexQ 拖进“应用程序”后，运行一次下面的命令清除隔离标记：',
     microphone: 'macOS 询问时，请允许麦克风访问。',
@@ -1122,7 +1124,7 @@ const download = {
     pick: '在发布页选择 <code>.AppImage</code>、<code>.deb</code>（Debian、Ubuntu）或 <code>.rpm</code>（Fedora、openSUSE）。',
     appimageRun: '使用 AppImage 时，先让它可执行，再启动：',
     appimageUpdates: '只有 AppImage 会自动更新。.deb 或 .rpm 在你安装较新的软件包时更新。',
-    needs: 'NexQ 需要 PipeWire 来采集通话的另一方，还需要密钥环（GNOME Keyring 或 KWallet）来保存你的 API 密钥。Linux 上目前还没有：把屏幕截图放进“提问”、会议检测以及只收听单个应用。“共享屏幕时隐藏”在 KDE Plasma 6.6 或更高版本（Wayland）上可用。',
+    needs: 'NexQ 需要 PipeWire 来采集通话的另一方，还需要密钥环（GNOME Keyring 或 KWallet）来保存你的 API 密钥。从屏幕读取文字需要 Tesseract。Linux 上目前还没有：只收听单个应用。“共享屏幕时隐藏”在 KDE Plasma 6.6 或更高版本（Wayland）上可用。',
     button: '下载 Linux 版',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

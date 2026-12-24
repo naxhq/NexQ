@@ -157,7 +157,7 @@ export interface Hotkey {
 
 // Verified against docs/user-guide/keyboard-shortcuts.md, src/hooks/useGlobalShortcut.ts and the
 // defaults in src/stores/configStore.ts (all CmdOrCtrl, so "Mod" below).
-// The notes: "Assist from any app" answers without switching to NexQ; "Capture the screen into Ask" is Windows only, Claude subscription only.
+// The notes: "Assist from any app" answers without switching to NexQ; "Capture the screen into Ask" is Claude subscription only.
 export const HOTKEYS: Hotkey[] = [
   { id: 'meeting', keys: ['Mod', 'M'], scope: 'global' },
   { id: 'overlay', keys: ['Mod', 'B'], scope: 'global' },

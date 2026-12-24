@@ -1,5 +1,5 @@
 ---
-sourceHash: 95fffea782c9
+sourceHash: 45350f01d3ac
 sidebarLabel: Dépannage
 description: Solutions aux problèmes courants de NexQ : installation, audio, STT, LLM, overlay, performances, données, et journaux pour un rapport de bug.
 ---
@@ -399,7 +399,7 @@ L’avis nomme le fichier endommagé et reste jusqu’à ce que vous le fermiez.
 
 ### Clés d’API {#api-keys}
 
-Les clés d’API sont stockées dans le **Gestionnaire d’informations d’identification de Windows**, pas dans des fichiers. Vous pouvez les consulter ou les supprimer via Paramètres Windows > Gestionnaire d’informations d’identification, ou via le panneau Paramètres de NexQ.
+Les clés d’API sont stockées dans le **Gestionnaire d’informations d’identification de Windows**, pas dans des fichiers. Vous pouvez les consulter ou les supprimer via Paramètres Windows > Gestionnaire d’informations d’identification, ou via le panneau Paramètres de NexQ. Désinstaller NexQ les conserve, sauf si vous cochez **Also delete my meetings, recordings, settings and API keys** dans le désinstalleur. Cette case supprime aussi vos réunions, vos enregistrements et vos paramètres, et c’est irréversible.
 
 ## Collecter les journaux pour un rapport de bug {#collecting-logs-for-a-bug-report}
 

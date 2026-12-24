@@ -1,5 +1,5 @@
 ---
-sourceHash: 0bbb95a4922a
+sourceHash: e3d8a35ef5af
 sidebarLabel: Arbeitsbereiche
 description: Arbeitsbereiche in NexQ: Meetings, Chats und Dateien pro Job, Kunde oder Kurs getrennt halten, Bibliothek, Standard-Arbeitsbereich, Archivieren und Löschen.
 ---
@@ -30,6 +30,12 @@ Wie viel Sie sehen, hängt von der Breite des Fensters ab:
 | Unter 820 px | Die Liste schrumpft auf die Symbole. Fahren Sie über ein Symbol, um den Namen zu sehen |
 
 Der Launcher öffnet sich mit 1180 mal 740 Pixeln oder mit 92 Prozent Ihres Bildschirms, wenn der kleiner ist. Er merkt sich Größe und Position, und das Meeting-Fenster tut dasselbe.
+
+## Frühere Meetings lesen {#read-past-meetings}
+
+Klicken Sie auf ein früheres Meeting oder setzen Sie den Fokus auf seine Zeile und drücken Sie `Enter`. Das Meeting öffnet sich neben der Liste, und seine Zeile ist hervorgehoben. Die Bibliothek ist ausgeblendet, während Sie lesen. Wählen Sie eine andere Zeile, um das Meeting zu wechseln, oder kehren Sie mit dem Zurück-Pfeil in der Kopfzeile des Meetings zum Arbeitsbereich zurück. In Fenstern, die schmaler als 820 px sind, holen Sie die Liste mit der Meetings-Schaltfläche links hervor.
+
+Wenn Sie die Größe des Fensters ändern oder den Trenner ziehen, behält NexQ die ausgewählte Transkriptzeile oder den aktuellen Suchtreffer nach Möglichkeit an Ort und Stelle. Ohne Auswahl nimmt es eine Zeile nahe der Mitte des sichtbaren Transkripts.
 
 ## Allgemein {#general}
 

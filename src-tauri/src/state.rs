@@ -46,6 +46,15 @@ pub struct ActiveScenario {
     pub standard_team_meeting: bool,
 }
 
+/// The last words of a capture that is stopping.
+pub struct CaptureDrain {
+    /// Answers once every line is out; closed without an answer when that failed.
+    pub done: tokio::sync::oneshot::Receiver<()>,
+    /// MAI: the stop fails when the lines don't come, and a restart waits for them too.
+    /// Otherwise they are worth a wait at the end, never a meeting that can't be ended.
+    pub required: bool,
+}
+
 /// Central application state managed by Tauri.
 /// Each manager is wrapped in Option<Arc<Mutex<>>> so sub-PRDs can
 /// initialize their own managers independently.
@@ -126,9 +135,9 @@ pub struct AppState {
     /// Where a language change for one side reaches the running audio loop
     /// (audio::side_swap). Replaced at every capture start; None before the first.
     pub side_swap: Mutex<Option<crate::audio::side_swap::SideSwapSender>>,
-    /// Completion signal for an active MAI capture's provider and transcript drain.
+    /// Completion signal for a capture whose last words come after it stops (MAI, SenseVoice).
     /// Stop/restart waits for this before emitting stopped or persisting the recording.
-    pub mai_capture_drain: tokio::sync::Mutex<Option<tokio::sync::oneshot::Receiver<()>>>,
+    pub capture_drain: tokio::sync::Mutex<Option<CaptureDrain>>,
     /// In-memory cache for OpenRouter model catalog (TTL: 4 hours).
     pub openrouter_cache: Arc<Mutex<Option<OpenRouterModelCache>>>,
     /// Tray icon manager — initialized after the tray handle is available.
@@ -257,7 +266,7 @@ impl AppState {
             pending_recording: Arc::new(Mutex::new(None)),
             auto_refusals: Mutex::new([None, None]),
             side_swap: Mutex::new(None),
-            mai_capture_drain: tokio::sync::Mutex::new(None),
+            capture_drain: tokio::sync::Mutex::new(None),
             openrouter_cache: Arc::new(Mutex::new(None)),
             tray_manager: Arc::new(Mutex::new(None)),
             gemini_cache: Arc::new(Mutex::new(None)),

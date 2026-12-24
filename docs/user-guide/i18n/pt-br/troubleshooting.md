@@ -1,5 +1,5 @@
 ---
-sourceHash: 95fffea782c9
+sourceHash: 45350f01d3ac
 sidebarLabel: Solução de problemas
 description: Problemas comuns do NexQ e como resolvê-los: instalação, áudio, fala, IA, espaços de trabalho, sobreposição, dados e como coletar logs para um relatório.
 ---
@@ -399,7 +399,7 @@ O aviso nomeia o arquivo danificado e fica até você fechá-lo.
 
 ### Chaves de API {#api-keys}
 
-As chaves de API são guardadas no **Gerenciador de Credenciais do Windows**, não em arquivos. Você pode vê-las ou removê-las em Configurações do Windows > Gerenciador de Credenciais, ou pelo painel de Configurações do NexQ.
+As chaves de API são guardadas no **Gerenciador de Credenciais do Windows**, não em arquivos. Você pode vê-las ou removê-las em Configurações do Windows > Gerenciador de Credenciais, ou pelo painel de Configurações do NexQ. Desinstalar o NexQ as mantém, a menos que você marque **Also delete my meetings, recordings, settings and API keys** (excluir também minhas reuniões, gravações, configurações e chaves de API) no desinstalador. Essa caixa também exclui as suas reuniões, gravações e configurações, e não dá para desfazer.
 
 ## Coletando logs para um relatório de bug {#collecting-logs-for-a-bug-report}
 

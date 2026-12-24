@@ -1,5 +1,5 @@
 ---
-sourceHash: 95fffea782c9
+sourceHash: 45350f01d3ac
 sidebarLabel: 故障排查
 description: NexQ 的常见问题和解决办法，以及如何为错误报告收集日志。
 ---
@@ -399,7 +399,7 @@ NexQ 把所有数据存放在应用数据目录中：
 
 ### API 密钥 {#api-keys}
 
-API 密钥存放在 **Windows 凭据管理器**中，而不是文件里。你可以通过 Windows 设置 > 凭据管理器，或通过 NexQ 的设置面板查看或移除它们。
+API 密钥存放在 **Windows 凭据管理器**中，而不是文件里。你可以通过 Windows 设置 > 凭据管理器，或通过 NexQ 的设置面板查看或移除它们。卸载 NexQ 会保留它们，除非你在卸载程序中勾选 **Also delete my meetings, recordings, settings and API keys**（同时删除我的会议、录音、设置和 API 密钥）。这个选项还会删除你的会议、录音和设置，且无法撤销。
 
 ## 为错误报告收集日志 {#collecting-logs-for-a-bug-report}
 

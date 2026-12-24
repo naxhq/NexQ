@@ -1,5 +1,5 @@
 ---
-sourceHash: 19569f8fa8ee
+sourceHash: 3587ee5b146e
 sidebarLabel: はじめに
 description: NexQをインストールし、初回セットアップで音声認識とAIモデルを選んで、最初の会議を始めます。
 ---
@@ -11,6 +11,7 @@ NexQは、Windows向けのAI会議アシスタント兼リアルタイム面接�
 ## システム要件 {#system-requirements}
 
 - Windows 10またはWindows 11
+- macOS（ベータ版、Apple Silicon）：macOS 12.3以降
 - Linux（ベータ版、x86_64）：Ubuntu 24.04以降、Debian 13以降、Fedora 40以降（glibc 2.39以降）。通話の相手側にPipeWire、APIキーの保管にGNOME KeyringやKWalletなどのSecret Serviceが必要です
 - 8 GB以上のRAM（ローカルのSTT/LLMには16 GBを推奨）
 - 音声を取り込むためのマイク
@@ -35,7 +36,7 @@ NexQは、Windows向けのAI会議アシスタント兼リアルタイム面接�
 
 ### Linux（ベータ版） {#linux-beta}
 
-同じリリースページから、AppImage、`.deb`、`.rpm`のいずれかをダウンロードします。AppImageは、`chmod +x NexQ_*.AppImage`を実行してから起動します。自動で更新されるのはAppImageだけで、`.deb`と`.rpm`は、新しいパッケージをインストールしたときに更新されます。会議の検出、1つのアプリだけの聞き取り、画面を「質問」に取り込む機能は、Linuxにはまだありません。NexQを画面共有から隠す機能は、WaylandのKDE Plasma 6.6以降で動作します（[他のデスクトップ](troubleshooting.md#hide-from-screen-share-on-linux)）。
+同じリリースページから、AppImage、`.deb`、`.rpm`のいずれかをダウンロードします。AppImageは、`chmod +x NexQ_*.AppImage`を実行してから起動します。自動で更新されるのはAppImageだけで、`.deb`と`.rpm`は、新しいパッケージをインストールしたときに更新されます。1つのアプリだけの聞き取りは、Linuxにはまだありません。[スクリーンショットと画面のテキスト](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux)は使えます。テキストの読み取りにはTesseractが必要です。[会議の検出](meeting-detection.md#macos-and-linux)が何を認識できるかは、デスクトップによって異なります。NexQを画面共有から隠す機能は、WaylandのKDE Plasma 6.6以降で動作します（[他のデスクトップ](troubleshooting.md#hide-from-screen-share-on-linux)）。
 
 ### 3. 初回の起動 {#3-first-launch}
 
