@@ -81,7 +81,7 @@ async function mountHook(label: "launcher" | "overlay", config: Record<string, u
   const { useGlobalShortcut } = await import("./useGlobalShortcut");
   const { useMeetingStore } = await import("../stores/meetingStore");
   const { useConfigStore } = await import("../stores/configStore");
-  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, ...config });
+  useConfigStore.setState({ _loaded: true, stealthShortcut: "", meetingAudioConfig: null, ...config });
   stores.push(useMeetingStore);
   renderHook(() => useGlobalShortcut());
   return useMeetingStore;
@@ -545,6 +545,22 @@ describe("Ctrl+B and the in-meeting keys leave editors and buttons alone", () =>
   });
 });
 
+it("a key turned off in Settings is not tried at startup, so no app is said to hold it", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  registerFailure.key = "CmdOrCtrl+B"; // another app has it
+  await mountHook("launcher", { _loaded: false });
+  const { useConfigStore } = await import("../stores/configStore");
+  const { useToastStore } = await import("../stores/toastStore");
+  useToastStore.setState({ toasts: [] });
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  expect(shortcuts.size).toBe(0);
+
+  act(() => useConfigStore.setState({ _loaded: true, globalShortcutsOff: ["switchView"] }));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(true));
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  expect(useToastStore.getState().toasts).toHaveLength(0);
+});
+
 it("a system-wide key turned off in Settings is left to other apps, and comes back when turned on", async () => {
   vi.resetModules();
   vi.doMock("@tauri-apps/api/webviewWindow", () => ({
@@ -555,7 +571,7 @@ it("a system-wide key turned off in Settings is left to other apps, and comes ba
   const { useConfigStore } = await import("../stores/configStore");
   const { useMeetingStore } = await import("../stores/meetingStore");
   stores.push(useMeetingStore);
-  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["switchView"] });
+  useConfigStore.setState({ _loaded: true, stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["switchView"] });
   renderHook(() => useGlobalShortcut());
   await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
   expect(shortcuts.has("CmdOrCtrl+M")).toBe(true);
@@ -642,7 +658,7 @@ describe("a system-wide key changed in Settings > Hotkeys", () => {
     const { useConfigStore } = await import("../stores/configStore");
     const { useMeetingStore } = await import("../stores/meetingStore");
     stores.push(useMeetingStore);
-    useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null });
+    useConfigStore.setState({ _loaded: true, stealthShortcut: "", meetingAudioConfig: null });
     renderHook(() => useGlobalShortcut());
     return useConfigStore;
   }

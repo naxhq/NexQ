@@ -163,10 +163,13 @@ function pressCapture(): void {
  * Holds one system-wide key while `active`. A changed key is registered at once and the old one given
  * back (unregister, then register). If the OS refuses the new key (another app has it) the person is told
  * once, with the name of the action, and the key stays free. Survives a restart because the key is saved.
+ * Nothing is held until the saved settings are in: the defaults would take a key the person turned off or
+ * changed, and say it is in use when another app has it.
  */
 function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress: PressHandler, onRelease?: PressHandler): void {
+  const configLoaded = useConfigStore((s) => s._loaded);
   useEffect(() => {
-    if (!active || !key) return;
+    if (!configLoaded || !active || !key) return;
     let registered = false;
     let cancelled = false;
     (async () => {
@@ -190,7 +193,7 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
       cancelled = true;
       if (registered) unregister(key).catch(() => {});
     };
-  }, [id, key, active, onPress, onRelease]);
+  }, [configLoaded, id, key, active, onPress, onRelease]);
 }
 
 export function useGlobalShortcut() {
