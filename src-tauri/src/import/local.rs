@@ -255,7 +255,7 @@ pub fn sherpa_offline(
     check: Check<'_>,
     progress: &(dyn Fn(f64) + Sync),
 ) -> Result<Vec<FileSegment>, JobError> {
-    use crate::stt::sherpa_offline::{offline_args, parse_offline_text};
+    use crate::stt::sherpa_offline::{offline_args, recognize};
     let working_dir = binary.parent().unwrap_or(binary).to_path_buf();
     let temp = TempAudio::new().map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
     let mut lines = Vec::new();
@@ -265,12 +265,9 @@ pub fn sherpa_offline(
             progress(n as f64 / spans.len().max(1) as f64);
             let wav = temp.0.join("piece.wav");
             std::fs::write(&wav, wav_bytes(&samples[span.start..span.end])).map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
-            let output = std::process::Command::new(binary)
-                .args(offline_args(model_type, model, tokens, language, &wav))
-                .current_dir(&working_dir)
-                .output()
-                .map_err(|e| JobError::Failed(UserError::because("import.programFailed", e)))?;
-            let text = parse_offline_text(&String::from_utf8_lossy(&output.stderr), &String::from_utf8_lossy(&output.stdout));
+            // No result fails the job: a stretch left out would be a line missing without a word.
+            let text = recognize(binary, &working_dir, &offline_args(model_type, model, tokens, language, &wav))
+                .map_err(|reason| JobError::Failed(UserError::because("import.programFailed", reason)))?;
             if !text.is_empty() {
                 lines.push(FileSegment { start_ms: span.start_ms(), end_ms: span.end_ms(), text, speaker: None });
             }

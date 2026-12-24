@@ -205,111 +205,24 @@ impl STTProvider for SherpaOfflineSTT {
 
                     log::debug!("SherpaOfflineSTT: cmd={} args={:?}", binary_path.display(), args);
 
-                    // Run sherpa-onnx-offline
-                    match std::process::Command::new(&binary_path)
-                        .args(&args)
-                        .current_dir(&working_dir)
-                        .stdout(std::process::Stdio::piped())
-                        .stderr(std::process::Stdio::piped())
-                        .output()
-                    {
-                        Ok(output) => {
-                            // Parse output — sherpa-onnx-offline prints result to stderr:
-                            //   filename.wav
-                            //     text: recognized text here
-                            let stderr = String::from_utf8_lossy(&output.stderr);
-                            let stdout = String::from_utf8_lossy(&output.stdout);
-
-                            let text = parse_offline_text(&stderr, &stdout);
-
-                            if !text.is_empty() {
-                                let timestamp_ms = std::time::SystemTime::now()
-                                    .duration_since(std::time::UNIX_EPOCH)
-                                    .unwrap_or_default()
-                                    .as_millis() as u64;
-
-                                let result = TranscriptResult {
-                                    text: text.clone(),
-                                    is_final: true,
-                                    confidence: 1.0,
-                                    timestamp_ms,
-                                    speaker: None,
-                                    language: Some(language.clone()),
-                                    segment_id: Some(segment_id.to_string()),
-                                    duration_ms: None,
-                                    speaker_tag: None,
-                                    turn: None,
-                                };
-
-                                if let Err(e) = result_tx.blocking_send(result) {
-                                    log::error!(
-                                        "SherpaOfflineSTT: Failed to send result: {}",
-                                        e
-                                    );
-                                    break;
-                                }
-
-                                if let Some(ref handle) = app_handle {
-                                    crate::stt::emit_stt_debug(
-                                        handle,
-                                        "info",
-                                        "sherpa_offline",
-                                        &format!("Recognized: {}", text),
-                                    );
-                                }
-
-                                segment_id += 1;
-                                segment_counter.store(segment_id, AtomicOrdering::Relaxed);
-                            } else if output.status.success() {
-                                // Sidecar succeeded but no "text:" line found — log full output for debugging
-                                let raw_stderr: String = stderr.chars().take(500).collect();
-                                let raw_stdout: String = stdout.chars().take(500).collect();
-                                log::warn!(
-                                    "SherpaOfflineSTT: No text found in output. stderr=[{}] stdout=[{}]",
-                                    raw_stderr, raw_stdout
-                                );
-                                if let Some(ref handle) = app_handle {
-                                    let snippet = if !raw_stderr.is_empty() { &raw_stderr } else { &raw_stdout };
-                                    crate::stt::emit_stt_debug(
-                                        handle,
-                                        "warn",
-                                        "sherpa_offline",
-                                        &format!("No text in output: {}", snippet.chars().take(300).collect::<String>()),
-                                    );
-                                }
+                    match recognize(&binary_path, &working_dir, &args) {
+                        Ok(text) if text.is_empty() => {} // no speech in it
+                        Ok(text) => {
+                            if let Err(e) = result_tx.blocking_send(spoken_line(&text, &language, segment_id)) {
+                                log::error!("SherpaOfflineSTT: Failed to send result: {}", e);
+                                let _ = std::fs::remove_file(&wav_path);
+                                break;
                             }
-
-                            if !output.status.success() {
-                                let err = String::from_utf8_lossy(&output.stderr);
-                                log::warn!(
-                                    "SherpaOfflineSTT: Process exited with {}: {}",
-                                    output.status,
-                                    err.chars().take(200).collect::<String>()
-                                );
-                                if let Some(ref handle) = app_handle {
-                                    crate::stt::emit_stt_debug(
-                                        handle,
-                                        "error",
-                                        "sherpa_offline",
-                                        &format!("Sidecar failed ({}): {}",
-                                            output.status,
-                                            err.chars().take(150).collect::<String>()),
-                                    );
-                                }
-                            }
-                        }
-                        Err(e) => {
-                            log::error!(
-                                "SherpaOfflineSTT: Failed to run binary: {}",
-                                e
-                            );
                             if let Some(ref handle) = app_handle {
-                                crate::stt::emit_stt_debug(
-                                    handle,
-                                    "error",
-                                    "sherpa_offline",
-                                    &format!("Failed to run offline recognizer: {}", e),
-                                );
+                                crate::stt::emit_stt_debug(handle, "info", "sherpa_offline", &format!("Recognized: {}", text));
+                            }
+                            segment_id += 1;
+                            segment_counter.store(segment_id, AtomicOrdering::Relaxed);
+                        }
+                        Err(reason) => {
+                            log::warn!("SherpaOfflineSTT: Offline recognizer failed: {}", reason);
+                            if let Some(ref handle) = app_handle {
+                                crate::stt::emit_stt_debug(handle, "error", "sherpa_offline", &format!("Offline recognizer failed: {}", reason));
                             }
                         }
                     }
@@ -323,76 +236,13 @@ impl STTProvider for SherpaOfflineSTT {
             if !buffer.is_empty() && !stop_flag.load(AtomicOrdering::SeqCst) {
                 let wav_path = std::env::temp_dir().join("nexq_offline_stt_final.wav");
                 if write_wav(&wav_path, &buffer, SAMPLE_RATE).is_ok() && model_path.exists() {
-                    let model_flag = match model_type {
-                        OfflineModelType::SenseVoice => "--sense-voice-model",
-                        OfflineModelType::NemoCtc => "--nemo-ctc-model",
-                    };
-                    let model_str = model_path.to_string_lossy().to_string();
-                    let tokens_str = tokens_path.to_string_lossy().to_string();
-
-                    let mut args: Vec<String> = vec![
-                        model_flag.to_string(), model_str,
-                        "--tokens".to_string(), tokens_str,
-                        "--num-threads".to_string(), "4".to_string(),
-                        "--provider".to_string(), "cpu".to_string(),
-                    ];
-
-                    if matches!(model_type, OfflineModelType::SenseVoice) {
-                        let sv_lang = match language.split('-').next().unwrap_or("en") {
-                            "zh" => "zh",
-                            "ja" => "ja",
-                            "ko" => "ko",
-                            "yue" => "yue",
-                            _ => "en",
-                        };
-                        args.push("--sense-voice-language".to_string());
-                        args.push(sv_lang.to_string());
-                        args.push("--sense-voice-use-itn".to_string());
-                        args.push("true".to_string());
-                    }
-
-                    args.push(wav_path.to_string_lossy().to_string());
-
-                    log::debug!("SherpaOfflineSTT: final cmd={} args={:?}", binary_path.display(), args);
-
-                    if let Ok(output) = std::process::Command::new(&binary_path)
-                        .args(&args)
-                        .current_dir(&working_dir)
-                        .stdout(std::process::Stdio::piped())
-                        .stderr(std::process::Stdio::piped())
-                        .output()
-                    {
-                        let stderr = String::from_utf8_lossy(&output.stderr);
-                        let stdout = String::from_utf8_lossy(&output.stdout);
-                        for line in stderr.lines().chain(stdout.lines()) {
-                            let trimmed = line.trim();
-                            if trimmed.starts_with("text:") || trimmed.starts_with("text :") {
-                                let text = trimmed
-                                    .trim_start_matches("text:")
-                                    .trim_start_matches("text :")
-                                    .trim()
-                                    .to_string();
-                                if !text.is_empty() {
-                                    let _ = result_tx.blocking_send(TranscriptResult {
-                                        text,
-                                        is_final: true,
-                                        confidence: 1.0,
-                                        timestamp_ms: std::time::SystemTime::now()
-                                            .duration_since(std::time::UNIX_EPOCH)
-                                            .unwrap_or_default()
-                                            .as_millis()
-                                            as u64,
-                                        speaker: None,
-                                        language: Some(language.clone()),
-                                        segment_id: Some(segment_id.to_string()),
-                                        duration_ms: None,
-                                        speaker_tag: None,
-                                        turn: None,
-                                    });
-                                }
-                                break;
-                            }
+                    let args = offline_args(model_type, &model_path, &tokens_path, &language, &wav_path);
+                    match recognize(&binary_path, &working_dir, &args) {
+                        Ok(text) if text.is_empty() => {}
+                        Ok(text) => {
+                            let _ = result_tx.blocking_send(spoken_line(&text, &language, segment_id));
                         }
+                        Err(reason) => log::warn!("SherpaOfflineSTT: Offline recognizer failed on the last audio: {}", reason),
                     }
                     let _ = std::fs::remove_file(&wav_path);
                 }
@@ -441,24 +291,38 @@ impl STTProvider for SherpaOfflineSTT {
     }
 }
 
-/// Write PCM i16 samples to a WAV file (mono, 16-bit, given sample rate).
-/// The command-line arguments that make the offline program recognize `wav_path`. Separate
-/// `--flag value` pairs, not `--flag=value`: sherpa-onnx's Kaldi-style option parser can
-/// misread a Windows path written with `=`.
+/// A finished transcript line from the offline program.
+fn spoken_line(text: &str, language: &str, segment_id: u64) -> TranscriptResult {
+    TranscriptResult {
+        text: text.to_string(),
+        is_final: true,
+        confidence: 1.0,
+        timestamp_ms: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64,
+        speaker: None,
+        language: Some(language.to_string()),
+        segment_id: Some(segment_id.to_string()),
+        duration_ms: None,
+        speaker_tag: None,
+        turn: None,
+    }
+}
+
+/// The command-line arguments that make the offline program recognize `wav_path`. Always
+/// `--flag=value`: sherpa-onnx's option parser refuses `--flag value` ("option format is --x=y")
+/// and takes everything after the first `=` as the value, Windows paths included.
 pub fn offline_args(model_type: OfflineModelType, model_path: &std::path::Path, tokens_path: &std::path::Path, language: &str, wav_path: &std::path::Path) -> Vec<String> {
     let model_flag = match model_type {
         OfflineModelType::SenseVoice => "--sense-voice-model",
         OfflineModelType::NemoCtc => "--nemo-ctc-model",
     };
-    let mut args: Vec<String> = vec![
-        model_flag.to_string(),
-        model_path.to_string_lossy().to_string(),
-        "--tokens".to_string(),
-        tokens_path.to_string_lossy().to_string(),
-        "--num-threads".to_string(),
-        "4".to_string(),
-        "--provider".to_string(),
-        "cpu".to_string(),
+    let mut args = vec![
+        format!("{model_flag}={}", model_path.to_string_lossy()),
+        format!("--tokens={}", tokens_path.to_string_lossy()),
+        "--num-threads=4".to_string(),
+        "--provider=cpu".to_string(),
     ];
     // SenseVoice-specific: set language and enable ITN
     if matches!(model_type, OfflineModelType::SenseVoice) {
@@ -467,29 +331,51 @@ pub fn offline_args(model_type: OfflineModelType, model_path: &std::path::Path, 
             "ja" => "ja",
             "ko" => "ko",
             "yue" => "yue",
+            "auto" => "auto",
             _ => "en",
         };
-        args.push("--sense-voice-language".to_string());
-        args.push(sv_lang.to_string());
-        args.push("--sense-voice-use-itn".to_string());
-        args.push("true".to_string());
+        args.push(format!("--sense-voice-language={sv_lang}"));
+        args.push("--sense-voice-use-itn=true".to_string());
     }
     args.push(wav_path.to_string_lossy().to_string());
     args
 }
 
-/// The recognized text in what the offline program printed (it writes `text: ...` to stderr).
-pub fn parse_offline_text(stderr: &str, stdout: &str) -> String {
-    for line in stderr.lines().chain(stdout.lines()) {
-        let trimmed = line.trim();
-        if trimmed.starts_with("text:") || trimmed.starts_with("text :") {
-            return trimmed.trim_start_matches("text:").trim_start_matches("text :").trim().to_string();
-        }
+/// Runs the offline program: the text it recognized (empty when it heard no words), or why it
+/// gave no result. A run without a result is never silence.
+pub fn recognize(binary: &std::path::Path, working_dir: &std::path::Path, args: &[String]) -> Result<String, String> {
+    let mut command = std::process::Command::new(binary);
+    command.args(args).current_dir(working_dir).stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console over the meeting
     }
-    String::new()
+    let output = command.output().map_err(|e| e.to_string())?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    parse_offline_text(&stderr, &stdout).ok_or_else(|| {
+        let last: String = stderr.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no result").chars().take(300).collect();
+        format!("{last} ({})", output.status)
+    })
 }
 
+/// The recognized text in what the offline program printed, or `None` when it printed no result.
+/// The result is a line of JSON with a `text` (on stdout since March 2026, on stderr before).
+pub fn parse_offline_text(stderr: &str, stdout: &str) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct Recognized {
+        text: String,
+    }
+    stdout.lines().chain(stderr.lines()).map(str::trim).find_map(|line| {
+        if line.starts_with('{') {
+            return serde_json::from_str::<Recognized>(line).ok().map(|r| r.text.trim().to_string());
+        }
+        line.strip_prefix("text:").or_else(|| line.strip_prefix("text :")).map(|text| text.trim().to_string())
+    })
+}
 
+/// Write PCM i16 samples to a WAV file (mono, 16-bit, given sample rate).
 fn write_wav(path: &std::path::Path, samples: &[i16], sample_rate: u32) -> std::io::Result<()> {
     let mut file = std::fs::File::create(path)?;
 
