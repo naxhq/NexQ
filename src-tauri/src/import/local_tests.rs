@@ -169,14 +169,14 @@ fn a_model_that_cannot_start_fails_with_its_reason() {
 #[test]
 fn the_offline_program_is_called_with_flags_for_its_model_and_the_text_is_read_back() {
     use crate::stt::sherpa_offline::{offline_args, parse_offline_text, OfflineModelType};
-    let args = offline_args(OfflineModelType::SenseVoice, Path::new("C:/m/model.int8.onnx"), Path::new("C:/m/tokens.txt"), "ja-JP", Path::new("C:/t/piece.wav"));
+    let args = offline_args(OfflineModelType::SenseVoice, Path::new("C:/bin"), Path::new("C:/m/model.int8.onnx"), Path::new("C:/m/tokens.txt"), "ja-JP", Path::new("C:/t/piece.wav"));
     // The program refuses `--flag value`: only the file to read stands alone, at the end.
     assert_eq!(args[0], "--sense-voice-model=C:/m/model.int8.onnx");
     assert!(args.contains(&"--tokens=C:/m/tokens.txt".to_string()) && args.contains(&"--sense-voice-language=ja".to_string()));
     let (file, flags) = args.split_last().unwrap();
     assert_eq!(file, "C:/t/piece.wav");
     assert!(flags.iter().all(|a| a.starts_with("--") && a.contains('=')), "{flags:?}");
-    let nemo = offline_args(OfflineModelType::NemoCtc, Path::new("m.onnx"), Path::new("t.txt"), "en", Path::new("p.wav"));
+    let nemo = offline_args(OfflineModelType::NemoCtc, Path::new("bin"), Path::new("m.onnx"), Path::new("t.txt"), "en", Path::new("p.wav"));
     assert_eq!(nemo[0], "--nemo-ctc-model=m.onnx");
     assert!(!nemo.iter().any(|a| a.contains("sense-voice")));
 

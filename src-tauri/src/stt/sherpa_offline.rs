@@ -201,7 +201,7 @@ impl STTProvider for SherpaOfflineSTT {
                         continue;
                     }
 
-                    let args = offline_args(model_type, &model_path, &tokens_path, &language, &wav_path);
+                    let args = offline_args(model_type, &working_dir, &model_path, &tokens_path, &language, &wav_path);
 
                     log::debug!("SherpaOfflineSTT: cmd={} args={:?}", binary_path.display(), args);
 
@@ -236,7 +236,7 @@ impl STTProvider for SherpaOfflineSTT {
             if !buffer.is_empty() && !stop_flag.load(AtomicOrdering::SeqCst) {
                 let wav_path = std::env::temp_dir().join("nexq_offline_stt_final.wav");
                 if write_wav(&wav_path, &buffer, SAMPLE_RATE).is_ok() && model_path.exists() {
-                    let args = offline_args(model_type, &model_path, &tokens_path, &language, &wav_path);
+                    let args = offline_args(model_type, &working_dir, &model_path, &tokens_path, &language, &wav_path);
                     match recognize(&binary_path, &working_dir, &args) {
                         Ok(text) if text.is_empty() => {}
                         Ok(text) => {
@@ -312,15 +312,16 @@ fn spoken_line(text: &str, language: &str, segment_id: u64) -> TranscriptResult 
 
 /// The command-line arguments that make the offline program recognize `wav_path`. Always
 /// `--flag=value`: sherpa-onnx's option parser refuses `--flag value` ("option format is --x=y")
-/// and takes everything after the first `=` as the value, Windows paths included.
-pub fn offline_args(model_type: OfflineModelType, model_path: &std::path::Path, tokens_path: &std::path::Path, language: &str, wav_path: &std::path::Path) -> Vec<String> {
+/// and takes everything after the first `=` as the value, Windows paths included. `working_dir` is
+/// the folder the program is run in.
+pub fn offline_args(model_type: OfflineModelType, working_dir: &std::path::Path, model_path: &std::path::Path, tokens_path: &std::path::Path, language: &str, wav_path: &std::path::Path) -> Vec<String> {
     let model_flag = match model_type {
         OfflineModelType::SenseVoice => "--sense-voice-model",
         OfflineModelType::NemoCtc => "--nemo-ctc-model",
     };
     let mut args = vec![
-        format!("{model_flag}={}", model_path.to_string_lossy()),
-        format!("--tokens={}", tokens_path.to_string_lossy()),
+        format!("{model_flag}={}", readable_path(working_dir, model_path)),
+        format!("--tokens={}", readable_path(working_dir, tokens_path)),
         "--num-threads=4".to_string(),
         "--provider=cpu".to_string(),
     ];
@@ -337,8 +338,28 @@ pub fn offline_args(model_type: OfflineModelType, model_path: &std::path::Path, 
         args.push(format!("--sense-voice-language={sv_lang}"));
         args.push("--sense-voice-use-itn=true".to_string());
     }
-    args.push(wav_path.to_string_lossy().to_string());
+    args.push(readable_path(working_dir, wav_path));
     args
+}
+
+/// `path` as the offline program can open it. On Windows it can't open a path with letters outside
+/// ASCII (a user folder named José or 张), so such a path is given from `working_dir` instead, which
+/// leaves the shared part out. Kept as it is when that doesn't help (another drive).
+fn readable_path(working_dir: &std::path::Path, path: &std::path::Path) -> String {
+    let full = path.to_string_lossy().to_string();
+    if !cfg!(windows) || full.is_ascii() {
+        return full;
+    }
+    let from: Vec<_> = working_dir.components().collect();
+    let to: Vec<_> = path.components().collect();
+    let shared = from.iter().zip(&to).take_while(|(a, b)| a.as_os_str().eq_ignore_ascii_case(b.as_os_str())).count();
+    if shared == 0 {
+        return full;
+    }
+    let up = std::iter::repeat_n(std::ffi::OsStr::new(".."), from.len() - shared);
+    let relative: PathBuf = up.chain(to[shared..].iter().map(|c| c.as_os_str())).collect();
+    let relative = relative.to_string_lossy().to_string();
+    if relative.is_ascii() { relative } else { full }
 }
 
 /// Runs the offline program: the text it recognized (empty when it heard no words), or why it
@@ -448,6 +469,18 @@ pub fn find_offline_binary(models_base_dir: &std::path::Path) -> Option<PathBuf>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_path_with_letters_the_program_cannot_open_is_given_from_its_own_folder() {
+        use std::path::Path;
+        let bin = Path::new(r"C:\Users\张\AppData\Roaming\nexq\models\sherpa_onnx\sherpa-onnx-v2.0.4\bin");
+        let given = |path: &str| readable_path(bin, Path::new(path));
+        assert_eq!(given(r"C:\Users\张\AppData\Roaming\nexq\models\sherpa_onnx\sense-voice-small\tokens.txt"), r"..\..\sense-voice-small\tokens.txt");
+        assert_eq!(given(r"c:\users\张\AppData\Local\Temp\piece.wav"), r"..\..\..\..\..\..\Local\Temp\piece.wav");
+        assert_eq!(given(r"C:\models\tokens.txt"), r"C:\models\tokens.txt", "one it can open is left alone");
+        assert_eq!(given(r"D:\模型\tokens.txt"), r"D:\模型\tokens.txt", "nothing shared with another drive");
+    }
 
     #[test]
     fn finds_the_offline_program_under_its_platform_name() {

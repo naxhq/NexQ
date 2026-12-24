@@ -266,7 +266,7 @@ pub fn sherpa_offline(
             let wav = temp.0.join("piece.wav");
             std::fs::write(&wav, wav_bytes(&samples[span.start..span.end])).map_err(|e| JobError::Failed(UserError::because("import.tempFailed", e)))?;
             // No result fails the job: a stretch left out would be a line missing without a word.
-            let text = recognize(binary, &working_dir, &offline_args(model_type, model, tokens, language, &wav))
+            let text = recognize(binary, &working_dir, &offline_args(model_type, &working_dir, model, tokens, language, &wav))
                 .map_err(|reason| JobError::Failed(UserError::because("import.programFailed", reason)))?;
             if !text.is_empty() {
                 lines.push(FileSegment { start_ms: span.start_ms(), end_ms: span.end_ms(), text, speaker: None });
