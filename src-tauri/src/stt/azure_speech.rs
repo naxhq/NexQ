@@ -197,6 +197,7 @@ impl AzureSpeechSTT {
                             }
                         }
                         Err(e) => {
+                            let e = e.without_url();
                             log::error!("AzureSpeechSTT: Failed to parse response: {}", e);
                         }
                     }

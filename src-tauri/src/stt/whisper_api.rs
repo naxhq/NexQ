@@ -466,6 +466,7 @@ impl WhisperApiSTT {
                             }
                         }
                         Err(e) => {
+                            let e = e.without_url();
                             log::error!("WhisperApiSTT: Failed to parse response: {}", e);
                             reporter.failure(&UserError::new("stt.serverBadReply"));
                         }

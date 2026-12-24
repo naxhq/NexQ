@@ -61,7 +61,7 @@ impl TranslationProvider for MicrosoftTranslator {
         }
 
         let json: Value = resp.json().await
-            .map_err(|e| TranslationError::Failed(e.to_string()))?;
+            .map_err(|e| TranslationError::Failed(e.without_url().to_string()))?;
 
         json[0]["translations"][0]["text"]
             .as_str()
@@ -107,7 +107,7 @@ impl TranslationProvider for MicrosoftTranslator {
         }
 
         let json: Vec<Value> = resp.json().await
-            .map_err(|e| TranslationError::Failed(e.to_string()))?;
+            .map_err(|e| TranslationError::Failed(e.without_url().to_string()))?;
 
         json.iter()
             .map(|item| {
@@ -133,7 +133,7 @@ impl TranslationProvider for MicrosoftTranslator {
             .map_err(|e| TranslationError::Http(e.to_string()))?;
 
         let json: Value = resp.json().await
-            .map_err(|e| TranslationError::Failed(e.to_string()))?;
+            .map_err(|e| TranslationError::Failed(e.without_url().to_string()))?;
 
         Ok(DetectedLanguage {
             lang: json[0]["language"].as_str().unwrap_or("unknown").to_string(),
@@ -149,7 +149,7 @@ impl TranslationProvider for MicrosoftTranslator {
             .map_err(|e| TranslationError::Http(e.to_string()))?;
 
         let json: Value = resp.json().await
-            .map_err(|e| TranslationError::Failed(e.to_string()))?;
+            .map_err(|e| TranslationError::Failed(e.without_url().to_string()))?;
 
         let translation_map = json["translation"].as_object()
             .ok_or_else(|| TranslationError::Failed("No translation languages".into()))?;

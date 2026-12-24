@@ -192,7 +192,7 @@ impl OllamaEmbedder {
             let embed_response: EmbedResponse = response
                 .json()
                 .await
-                .map_err(|e| UserError::because("rag.ollamaBadReply", e))?;
+                .map_err(|e| UserError::because("rag.ollamaBadReply", e.without_url()))?;
 
             return Ok(embed_response.embeddings);
         }
@@ -244,7 +244,7 @@ impl OllamaEmbedder {
         let tags: TagsResponse = response
             .json()
             .await
-            .map_err(|e| UserError::because("rag.ollamaBadReply", e))?;
+            .map_err(|e| UserError::because("rag.ollamaBadReply", e.without_url()))?;
 
         let model_names: Vec<String> = tags.models.into_iter().map(|m| m.name).collect();
 

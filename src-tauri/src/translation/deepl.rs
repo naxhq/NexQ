@@ -98,7 +98,7 @@ impl TranslationProvider for DeepLTranslator {
         let data: DeepLTranslateResponse = resp
             .json()
             .await
-            .map_err(|e| TranslationError::Http(e.to_string()))?;
+            .map_err(|e| TranslationError::Http(e.without_url().to_string()))?;
 
         data.translations
             .into_iter()
@@ -150,7 +150,7 @@ impl TranslationProvider for DeepLTranslator {
         let data: DeepLTranslateResponse = resp
             .json()
             .await
-            .map_err(|e| TranslationError::Http(e.to_string()))?;
+            .map_err(|e| TranslationError::Http(e.without_url().to_string()))?;
 
         Ok(data.translations.into_iter().map(|t| t.text).collect())
     }
@@ -186,7 +186,7 @@ impl TranslationProvider for DeepLTranslator {
         let data: DeepLTranslateResponse = resp
             .json()
             .await
-            .map_err(|e| TranslationError::Http(e.to_string()))?;
+            .map_err(|e| TranslationError::Http(e.without_url().to_string()))?;
 
         let detected = data
             .translations
@@ -224,7 +224,7 @@ impl TranslationProvider for DeepLTranslator {
         let languages: Vec<DeepLLanguage> = resp
             .json()
             .await
-            .map_err(|e| TranslationError::Http(e.to_string()))?;
+            .map_err(|e| TranslationError::Http(e.without_url().to_string()))?;
 
         Ok(languages
             .into_iter()

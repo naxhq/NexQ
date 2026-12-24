@@ -33,7 +33,10 @@ tokio = { version = "1", features = ["full"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
-reqwest = { version = "0.12", features = ["json", "stream", "multipart", "socks"] }
+# The OS TLS stack (SChannel, Security framework, OpenSSL), so company certificates and proxies keep
+# working. `native-tls-no-alpn` stays on HTTP/1.1, as with 0.12: plain `native-tls` now offers HTTP/2.
+# `rustls-no-provider` is only for the updater's client (`net::updater_tls`).
+reqwest = { version = "0.13", default-features = false, features = ["native-tls-no-alpn", "rustls-no-provider", "http2", "charset", "system-proxy", "json", "stream", "multipart", "socks", "query", "form"] }
 async-trait = "0.1"
 futures = "0.3"
 thiserror = "2"
@@ -207,3 +210,5 @@ opt-level = 3
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
+# The crypto provider the updater installs, for the test of its TLS setup.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }

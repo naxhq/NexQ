@@ -100,7 +100,7 @@ fn build_updater(
     installer_arg: Option<&str>,
     target: Option<&str>,
 ) -> tauri_plugin_updater::Result<tauri_plugin_updater::Updater> {
-    let mut builder = app.updater_builder();
+    let mut builder = app.updater_builder().configure_client(crate::net::updater_tls);
     if let Some(arg) = installer_arg {
         builder = builder.installer_arg(arg);
     }
