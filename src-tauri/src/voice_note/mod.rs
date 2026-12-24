@@ -16,19 +16,21 @@
 //! ([`NoteTarget`]); nothing is kept here between notes. An engine on this PC hears the take while
 //! it is recorded ([`live`]), so Save only has the last words left; a service gets the take once,
 //! after Save. The audio is held in memory and dropped
-//! once the note is saved. NexQ writes no recording of it; one kind of engine on this PC (the
-//! offline program of sherpa-onnx) is handed each stretch of speech as a short-lived temporary
+//! once the note is saved. A note that is saved writes no recording; one kind of engine on this PC
+//! (the offline program of sherpa-onnx) is handed each stretch of speech as a short-lived temporary
 //! file, deleted right after (`import::local`).
 //!
-//! A take that couldn't be transcribed or saved is never dropped: its audio stays in memory, and
-//! the card stays up until the person retries it or discards it.
+//! A take that couldn't be transcribed or saved is never dropped: it is kept, and the card stays up
+//! until the person retries it or discards it. So that it survives NexQ closing, it is also written
+//! to disk ([`kept`]), as is a note that quitting interrupts, and deleted once saved or discarded.
 
 pub mod capture;
+mod kept;
 mod live;
 pub mod window;
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -63,9 +65,14 @@ const HOLD_CAP: Duration = Duration::from_secs(60);
 const KEEP_EMPTY_OVER: usize = 5 * 16_000;
 /// How often a notice's time on screen is counted.
 const TICK: Duration = Duration::from_millis(250);
+/// How long quit waits for the key press in hand. Not longer: that one may be waiting for the main
+/// thread, which quit is on.
+const QUIT_PRESS_WAIT: Duration = Duration::from_millis(300);
+/// How long quit waits for a note that is being finished or written to the database.
+const QUIT_SAVE_WAIT: Duration = Duration::from_secs(2);
 
 /// Where a note goes and how it is heard, as the webview that holds the key knows it.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NoteTarget {
     /// The workspace the person is in; an unknown or archived one means the default workspace.
     pub workspace_id: String,
@@ -100,7 +107,7 @@ pub struct RetryWith {
 }
 
 /// The workspace a note goes to.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct NoteWorkspace {
     pub id: String,
     pub name: String,
@@ -144,9 +151,11 @@ struct Recording {
     live: Option<(LiveSpec, LiveSession)>,
 }
 
-/// A finished take on its way to being saved, or kept after that failed. Held in memory.
+/// A finished take on its way to being saved, or kept after that failed.
+#[derive(Clone)]
 struct Note {
-    samples: Vec<i16>,
+    /// Shared: a quit can keep a note its save thread is transcribing.
+    samples: Arc<Vec<i16>>,
     workspace: NoteWorkspace,
     target: NoteTarget,
 }
@@ -164,6 +173,8 @@ struct Controller {
     recording: Option<Recording>,
     /// A take is being transcribed and saved.
     saving: bool,
+    /// The note being saved, once its take is finished; gone once it is in the database.
+    in_flight: Option<Note>,
     /// A take that couldn't be saved, waiting to be retried or discarded.
     pending: Option<Note>,
     /// Why the kept take wasn't saved, to say it again when its card comes back.
@@ -175,6 +186,16 @@ struct Controller {
     status: Option<Status>,
     /// The pointer is on the card: a notice doesn't close under it.
     held: bool,
+}
+
+/// What a quit does next about the note there is.
+enum AtQuit {
+    /// Finish the take being recorded (of this generation) and keep it.
+    Finish(Box<Recording>, u64),
+    /// A note is being finished or written: look again.
+    Wait,
+    /// What is left to keep, if anything, is in `pending`.
+    Ready,
 }
 
 /// What a press of the key does now.
@@ -208,7 +229,88 @@ impl Controller {
         }
         let note = self.pending.take()?;
         self.saving = true;
+        self.in_flight = Some(note.clone());
         Some((note, self.generation))
+    }
+
+    /// The take of the note being saved is finished: a quit can keep it from here.
+    fn heard(&mut self, generation: u64, note: &Note) {
+        if self.generation == generation {
+            self.in_flight = Some(note.clone());
+        }
+    }
+
+    /// The note is in the database: there is nothing left to keep.
+    fn written(&mut self, generation: u64) {
+        if self.generation == generation {
+            self.in_flight = None;
+        }
+    }
+
+    /// Keeps a note that quitting interrupted. Its save, if one runs, comes too late from here:
+    /// it writes nothing, so no note is saved twice.
+    fn keep_unheard(&mut self, note: Note) {
+        let error = UserError::new("voiceNote.stopped");
+        self.saving = false;
+        self.pending = Some(note);
+        self.kept_error = Some(error.clone());
+        self.generation += 1;
+        self.status = Some(Status::Error { error, retry: true, meeting: false });
+    }
+
+    /// One step of a quit. Asking again changes nothing once it is `Ready`.
+    fn quit_step(&mut self) -> AtQuit {
+        if let Some(recording) = self.recording.take() {
+            self.saving = true;
+            return AtQuit::Finish(Box::new(recording), self.generation);
+        }
+        if self.committing {
+            return if self.in_flight.is_some() { AtQuit::Wait } else { AtQuit::Ready };
+        }
+        if let Some(note) = self.in_flight.take() {
+            self.keep_unheard(note);
+        }
+        if self.saving {
+            AtQuit::Wait
+        } else {
+            AtQuit::Ready
+        }
+    }
+
+    /// The take a quit finished: kept if it holds speech.
+    fn quit_finished(&mut self, generation: u64, note: Note, speech: bool) {
+        if self.generation != generation {
+            return;
+        }
+        if speech {
+            self.keep_unheard(note);
+        } else {
+            self.saving = false;
+            self.generation += 1;
+        }
+    }
+
+    /// What the disk should hold now.
+    fn for_disk(&self) -> kept::Want {
+        if let Some(note) = &self.pending {
+            let error = self.kept_error.clone().unwrap_or_else(|| UserError::new("voiceNote.stopped"));
+            kept::Want::Keep(Box::new(note.clone()), error)
+        } else if self.in_flight.is_some() {
+            kept::Want::Leave
+        } else {
+            kept::Want::Gone
+        }
+    }
+
+    /// Takes back the note of the last run, unless there is one already.
+    fn restore(&mut self, note: Note, error: UserError) -> bool {
+        if self.press() != Press::Start {
+            return false;
+        }
+        self.generation += 1;
+        self.pending = Some(note);
+        self.kept_error = Some(error);
+        true
     }
 
     /// The point of no return: the note is written from here, unless it was cancelled meanwhile.
@@ -229,6 +331,7 @@ impl Controller {
         }
         self.saving = false;
         self.committing = false;
+        self.in_flight = None;
         let error = match saved {
             Ok(true) => return Some(Status::Saved { workspace: note.workspace }),
             Ok(false) if !retried && note.samples.len() <= KEEP_EMPTY_OVER => return Some(Status::Nothing),
@@ -247,6 +350,7 @@ impl Controller {
             return false;
         }
         self.saving = false;
+        self.in_flight = None;
         self.pending = Some(note);
         true
     }
@@ -269,6 +373,7 @@ impl Controller {
         self.pending = None;
         self.kept_error = None;
         self.saving = false;
+        self.in_flight = None;
         self.generation += 1;
         true
     }
@@ -282,6 +387,9 @@ impl Controller {
 static CONTROLLER: Mutex<Option<Controller>> = Mutex::new(None);
 /// One press at a time: a start opens the microphone, which can take a moment.
 static PRESSES: Mutex<()> = Mutex::new(());
+/// The kept note's files hold the current note. Also the lock their writes and removals take
+/// turns on; taken before [`CONTROLLER`], never while holding it.
+static ON_DISK: Mutex<bool> = Mutex::new(false);
 /// A key press is being handled. One that arrives meanwhile (a second press while the microphone
 /// is opening) asked for the same note: it must not wait its turn and then stop it.
 static PRESSING: AtomicBool = AtomicBool::new(false);
@@ -305,6 +413,70 @@ impl Drop for Gate<'_> {
 fn with<T>(f: impl FnOnce(&mut Controller) -> T) -> T {
     let mut guard = CONTROLLER.lock().unwrap_or_else(|e| e.into_inner());
     f(guard.get_or_insert_with(Controller::default))
+}
+
+/// Brings the kept note's files in line with the controller: written while a note is kept,
+/// removed once it is saved or discarded. A note that saves at once never touches the disk.
+fn sync_disk() {
+    let mut on_disk = ON_DISK.lock().unwrap_or_else(|e| e.into_inner());
+    let want = with(|c| c.for_disk());
+    kept::sync(&kept::dir(), want, &mut on_disk);
+}
+
+/// Takes back the note that was kept when NexQ last closed; `true`: there is one, and
+/// [`show_kept`] shows its card. Called at startup, before any command runs.
+pub fn restore_kept() -> bool {
+    let mut on_disk = ON_DISK.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((note, error)) = kept::read(&kept::dir()) else {
+        return false;
+    };
+    log::info!("Voice note: {} s of audio kept from before", note.samples.len() / 16_000);
+    *on_disk = with(|c| c.restore(note, error));
+    *on_disk
+}
+
+/// NexQ is quitting: keeps a note that is still being recorded or transcribed, for the next start.
+/// One being written to the database is waited for instead. Safe to call again. On the main
+/// thread, so nothing here waits long or makes a window.
+pub fn keep_for_quit() {
+    let press = press_within(QUIT_PRESS_WAIT);
+    let mut waiting = quit_once();
+    // A save that is finishing needs the press lock.
+    drop(press);
+    let deadline = Instant::now() + QUIT_SAVE_WAIT;
+    while waiting && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+        waiting = quit_once();
+    }
+    sync_disk();
+}
+
+/// One [`Controller::quit_step`], carried out; `true`: look again.
+fn quit_once() -> bool {
+    match with(|c| c.quit_step()) {
+        AtQuit::Finish(recording, generation) => {
+            let Recording { take, workspace, target, .. } = *recording;
+            let recorded = take.finish();
+            let note = Note { samples: Arc::new(recorded.samples), workspace, target };
+            with(|c| c.quit_finished(generation, note, recorded.speech));
+            false
+        }
+        AtQuit::Wait => true,
+        AtQuit::Ready => false,
+    }
+}
+
+/// The press lock if it comes free within `limit`.
+fn press_within(limit: Duration) -> Option<std::sync::MutexGuard<'static, ()>> {
+    let deadline = Instant::now() + limit;
+    loop {
+        match PRESSES.try_lock() {
+            Ok(guard) => return Some(guard),
+            Err(TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(TryLockError::WouldBlock) if Instant::now() >= deadline => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(10)),
+        }
+    }
 }
 
 pub fn status() -> Status {
@@ -353,6 +525,7 @@ pub fn cancel(app: &AppHandle) {
     if !with(|c| c.discard()) {
         return;
     }
+    sync_disk();
     set_status(app, Status::Idle);
     window::close(app);
 }
@@ -386,8 +559,8 @@ pub fn show_kept(app: &AppHandle) {
     }
 }
 
-/// A note is being recorded or saved, or is kept after a failure: its audio would be lost if
-/// NexQ quit now.
+/// A note is being recorded or saved, or is kept after a failure: NexQ doesn't restart for an
+/// update over it.
 pub fn holds_a_note() -> bool {
     with(|c| c.press() != Press::Start)
 }
@@ -541,7 +714,10 @@ fn stop(app: &AppHandle) {
     tauri::async_runtime::spawn_blocking(move || {
         let Recording { take, workspace, engine, target, live, .. } = recording;
         let recorded = take.finish();
-        let note = Note { samples: recorded.samples, workspace, target };
+        let note = Note { samples: Arc::new(recorded.samples), workspace, target };
+        if recorded.speech {
+            with(|c| c.heard(generation, &note));
+        }
         complete(&app, note, engine, live, recorded.speech, pressed, generation, false);
     });
 }
@@ -561,6 +737,7 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
     let state = app.state::<AppState>();
     if state.meeting_active.load(Ordering::SeqCst) {
         if with(|c| c.put_back(generation, note)) {
+            sync_disk();
             let error = UserError::new("voiceNote.duringMeeting");
             show_notice(app, Status::Error { error, retry: true, meeting: true }, generation);
         }
@@ -577,6 +754,7 @@ fn retry_locked(app: &AppHandle, settings: Option<RetryWith>) {
         }
         Err(error) => {
             if let Some(status) = with(|c| c.settle(generation, note, Err(error), true)) {
+                sync_disk();
                 show_notice(app, status, generation);
             }
         }
@@ -591,12 +769,14 @@ fn complete(app: &AppHandle, mut note: Note, engine: Engine, live: Option<(LiveS
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| save(app, &note, &engine, live, pressed, generation)))
             .unwrap_or_else(|_| Err(UserError::new("voiceNote.stopped")))
     } else {
-        note.samples = Vec::new(); // silence: there is nothing to keep
+        note.samples = Arc::default(); // silence: there is nothing to keep
         Ok(false)
     };
     // Under the press lock: a note started from here on is newer and keeps its status.
     let _press = PRESSES.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(status) = with(|c| c.settle(generation, note, saved, retried)) {
+        // Before the card, which waits for the main thread.
+        sync_disk();
         show_notice(app, status, generation);
     }
 }
@@ -673,6 +853,8 @@ fn save(app: &AppHandle, note: &Note, engine: &Engine, live: Option<(LiveSpec, L
         return Err(UserError::new("voiceNote.cancelled"));
     }
     crate::commands::workspace_commands::save_note(&state, app, &note.workspace.id, &note_title(&text), &text)?;
+    with(|c| c.written(generation));
+    sync_disk(); // a retried note's files go at once
     log::info!("Voice note: {secs} s of audio saved as a note");
     Ok(true)
 }
@@ -1023,7 +1205,7 @@ mod tests {
 
     fn note() -> Note {
         Note {
-            samples: vec![7; 16_000],
+            samples: Arc::new(vec![7; 16_000]),
             workspace: NoteWorkspace { id: "w1".into(), name: "Acme".into() },
             target: serde_json::from_str(r#"{"workspace_id":"w1"}"#).unwrap(),
         }
@@ -1064,7 +1246,7 @@ mod tests {
         assert_eq!(c.settle(3, note(), Ok(false), false), Some(Status::Nothing));
         assert_eq!(c.press(), Press::Start);
 
-        let long = Note { samples: vec![7; KEEP_EMPTY_OVER + 1], ..note() };
+        let long = Note { samples: Arc::new(vec![7; KEEP_EMPTY_OVER + 1]), ..note() };
         let mut c = saving();
         let status = c.settle(3, long, Ok(false), false);
         assert!(matches!(status, Some(Status::Error { retry: true, ref error, .. }) if error.code == "voiceNote.noWords"));
@@ -1123,6 +1305,146 @@ mod tests {
         assert!(c.commit(3));
         c.settle(3, note(), Err(UserError::new("voiceNote.noWorkspace")), false);
         assert!(c.discard() && c.pending.is_none());
+    }
+
+    /// What the disk should hold: the reason of the note to write, else what to do.
+    fn disk(c: &Controller) -> String {
+        match c.for_disk() {
+            kept::Want::Keep(_, error) => error.code,
+            kept::Want::Gone => "gone".into(),
+            kept::Want::Leave => "leave".into(),
+        }
+    }
+
+    #[test]
+    fn the_files_stay_through_a_retry_and_go_once_saved_or_discarded() {
+        let mut c = saving();
+        c.heard(3, &note());
+        assert_eq!(disk(&c), "leave", "a note on its first save isn't written");
+        c.settle(3, note(), Err(UserError::new("voiceNote.noWorkspace")), false);
+        assert_eq!(disk(&c), "voiceNote.noWorkspace");
+
+        // A retry that fails keeps them, with the new reason.
+        let (kept, generation) = c.begin_retry().unwrap();
+        assert_eq!(disk(&c), "leave");
+        c.settle(generation, kept, Err(UserError::new("voiceNote.noLocalModel")), true);
+        assert_eq!(disk(&c), "voiceNote.noLocalModel");
+
+        // One that succeeds removes them as soon as the note is in the database.
+        let (kept, generation) = c.begin_retry().unwrap();
+        assert!(c.commit(generation));
+        c.written(generation);
+        assert_eq!(disk(&c), "gone");
+        c.settle(generation, kept, Ok(true), true);
+        assert_eq!(disk(&c), "gone");
+
+        // Discard, of a kept note or during its retry.
+        for retrying in [false, true] {
+            let mut c = saving();
+            c.settle(3, note(), Err(UserError::new("voiceNote.noWorkspace")), false);
+            if retrying {
+                c.begin_retry().unwrap();
+            }
+            assert!(c.discard());
+            assert_eq!(disk(&c), "gone");
+        }
+
+        // A note saved at once never asks for a write.
+        let mut c = saving();
+        c.heard(3, &note());
+        assert!(c.commit(3));
+        c.written(3);
+        assert_eq!(disk(&c), "gone");
+        assert!(matches!(c.settle(3, note(), Ok(true), false), Some(Status::Saved { .. })));
+    }
+
+    #[test]
+    fn a_quit_while_a_note_is_transcribed_keeps_it_and_stops_its_save() {
+        let mut c = saving();
+        c.heard(3, &note());
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!(disk(&c), "voiceNote.stopped");
+        assert!(matches!(c.status, Some(Status::Error { retry: true, .. })));
+        // The save thread neither writes the note nor settles it: it can't be saved twice.
+        assert!(!c.commit(3));
+        assert_eq!(c.settle(3, note(), Err(UserError::new("voiceNote.cancelled")), false), None);
+        // Asked again (a deferred quit): nothing changes.
+        let generation = c.generation;
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!((c.generation, disk(&c).as_str()), (generation, "voiceNote.stopped"));
+    }
+
+    #[test]
+    fn a_quit_waits_for_a_take_being_finished() {
+        let mut c = saving();
+        assert!(matches!(c.quit_step(), AtQuit::Wait));
+        assert_eq!(c.generation, 3, "the save thread can still hand its note over");
+        c.heard(3, &note());
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!(disk(&c), "voiceNote.stopped");
+    }
+
+    #[test]
+    fn a_quit_waits_for_a_note_being_written_instead_of_keeping_it() {
+        let mut c = saving();
+        c.heard(3, &note());
+        assert!(c.commit(3));
+        assert!(matches!(c.quit_step(), AtQuit::Wait));
+        // Still writing when the wait runs out: no copy that would be saved twice.
+        assert_eq!(disk(&c), "leave");
+        c.written(3);
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!(disk(&c), "gone");
+
+        // The write failed: it is kept like any other.
+        let mut c = saving();
+        c.heard(3, &note());
+        assert!(c.commit(3));
+        c.settle(3, note(), Err(UserError::new("voiceNote.noWorkspace")), false);
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!(disk(&c), "voiceNote.noWorkspace");
+    }
+
+    #[test]
+    fn a_quit_keeps_a_take_being_recorded_only_if_it_holds_speech() {
+        // As `quit_step` leaves it while the take is being finished.
+        let mut c = saving();
+        c.quit_finished(3, note(), true);
+        assert_eq!(disk(&c), "voiceNote.stopped");
+        assert_eq!(c.press(), Press::Retry);
+
+        let mut c = saving();
+        c.quit_finished(3, note(), false);
+        assert_eq!(disk(&c), "gone");
+        assert_eq!(c.press(), Press::Start);
+
+        // Discarded while the take was finished.
+        let mut c = saving();
+        c.discard();
+        c.quit_finished(3, note(), true);
+        assert_eq!(c.press(), Press::Start);
+    }
+
+    #[test]
+    fn a_quit_leaves_a_kept_note_and_an_idle_app_alone() {
+        let mut c = Controller::default();
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!(disk(&c), "gone");
+
+        let mut c = saving();
+        c.settle(3, note(), Err(UserError::new("voiceNote.noLocalModel")), false);
+        assert!(matches!(c.quit_step(), AtQuit::Ready));
+        assert_eq!(disk(&c), "voiceNote.noLocalModel");
+    }
+
+    #[test]
+    fn the_note_of_the_last_run_comes_back_unless_there_is_one_already() {
+        let mut c = Controller::default();
+        assert!(c.restore(note(), UserError::new("voiceNote.noWords")));
+        assert!(matches!(c.kept(), Some(Status::Error { retry: true, ref error, .. }) if error.code == "voiceNote.noWords"));
+        assert_eq!(c.press(), Press::Retry);
+        assert!(!c.restore(note(), UserError::new("voiceNote.stopped")));
+        assert!(!saving().restore(note(), UserError::new("voiceNote.stopped")));
     }
 
     #[test]

@@ -54,11 +54,11 @@ You can change this under **Voice notes** in Settings > STT Providers:
 
 You can also start a note from the dashboard: click the microphone beside the Library's **Add** (+) button. The note goes to that workspace, and this works even with the key off. Click the microphone again to stop and save.
 
-If a note can't be transcribed or saved, it is not lost. The same goes for a note longer than a few seconds in which no words were recognized. The card stays on screen with the reason: press **Retry** (or the key) to try again, for example after you download a model or choose another engine, or **Discard** to throw the recording away. For a problem with the engine, **Open settings** takes you to Settings > STT Providers. NexQ won't restart for an update while a note is waiting. The kept note lives in memory only, so quitting NexQ drops it.
+If a note can't be transcribed or saved, it is not lost. The same goes for a note longer than a few seconds in which no words were recognized. The card stays on screen with the reason: press **Retry** (or the key) to try again, for example after you download a model or choose another engine, or **Discard** to throw the recording away. For a problem with the engine, **Open settings** takes you to Settings > STT Providers. NexQ won't restart for an update while a note is waiting. A note that couldn't be transcribed or saved is stored on this PC, so it survives closing NexQ: its card comes back the next time you open it. The same happens to a note you are still recording, or that is still being transcribed, when you quit. NexQ deletes it once it is saved or you discard it.
 
 Voice notes are off while a meeting is running: the meeting's own transcription needs the PC's speech models then. A note you are still recording when a meeting starts stops and is saved. A note that is waiting for a retry can be hidden with **Hide**; its card comes back when the meeting ends. A note stops on its own after 10 minutes.
 
-NexQ keeps the audio in memory until the note is saved and writes no recording of it. Some speech engines on this PC need each piece of speech as a short-lived temporary file, which is deleted right after.
+A note that saves right away is never written to disk as a recording: NexQ keeps its audio in memory until then. Some speech engines on this PC need each piece of speech as a short-lived temporary file, which is deleted right after.
 
 ## Meeting Shortcuts
 
