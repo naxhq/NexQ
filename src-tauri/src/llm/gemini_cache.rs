@@ -131,7 +131,7 @@ impl GeminiCacheClient {
         let resp: CreateResponse = response
             .json()
             .await
-            .map_err(|e| format!("Failed to parse cache create response: {}", e))?;
+            .map_err(|e| format!("Failed to parse cache create response: {}", e.without_url()))?;
 
         Ok(CachedContent {
             name: resp.name,

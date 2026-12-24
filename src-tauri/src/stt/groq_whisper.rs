@@ -422,6 +422,7 @@ impl GroqWhisperSTT {
                             }
                         }
                         Err(e) => {
+                            let e = e.without_url();
                             log::error!("GroqWhisperSTT: Failed to parse response: {}", e);
                             if let Some(handle) = app_handle {
                                 super::emit_stt_debug(

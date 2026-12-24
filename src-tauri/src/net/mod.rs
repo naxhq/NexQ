@@ -7,7 +7,7 @@
 //! - WebSockets: [`ws::connect`] opens an HTTP CONNECT (or SOCKS5) tunnel first
 //!   when a proxy applies.
 //! - Child processes (CLI agents): [`apply_child_proxy_env`].
-//! - The updater: [`updater_choice`].
+//! - The updater: [`updater_choice`] and [`updater_tls`].
 //!
 //! Modes: `system` (environment variables, then the OS proxy setting),
 //! `none` (direct), `manual` (the address typed in the settings). This machine
@@ -376,6 +376,13 @@ pub fn updater_choice(url: &Url) -> UpdaterRoute {
     }
 }
 
+/// The updater plugin shares this app's `reqwest`, so its client would pick up
+/// the OS TLS stack and HTTP/2 from the app's features. This keeps it on rustls
+/// (checking against the OS certificate store) and HTTP/1.1.
+pub fn updater_tls(client: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+    client.tls_backend_rustls().http1_only()
+}
+
 // ---------------------------------------------------------------------------
 // Test connection
 // ---------------------------------------------------------------------------
@@ -611,6 +618,43 @@ mod tests {
         assert!(fallback_follows_system(ProxyMode::System));
         assert!(!fallback_follows_system(ProxyMode::None));
         assert!(!fallback_follows_system(ProxyMode::Manual));
+    }
+
+    /// The TLS ClientHello `client` sends, read from a local socket.
+    async fn client_hello(client: reqwest::Client) -> Vec<u8> {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = format!("https://127.0.0.1:{}/", listener.local_addr().unwrap().port());
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut head = [0; 5];
+            socket.read_exact(&mut head).await.unwrap();
+            let mut body = vec![0; usize::from(u16::from_be_bytes([head[3], head[4]]))];
+            socket.read_exact(&mut body).await.unwrap();
+            body
+        });
+        let _ = client.get(address).send().await;
+        server.await.unwrap()
+    }
+
+    /// Whether the ClientHello lists this ALPN protocol (length byte first).
+    fn offers(hello: &[u8], protocol: &[u8]) -> bool {
+        hello.windows(protocol.len()).any(|w| w == protocol)
+    }
+
+    #[tokio::test]
+    async fn the_app_client_does_not_ask_for_http2() {
+        let hello = client_hello(client()).await;
+        assert!(!offers(&hello, b"\x02h2"));
+        assert!(!offers(&hello, b"\x08http/1.1"), "the OS TLS stack sends no ALPN at all");
+    }
+
+    #[tokio::test]
+    async fn the_updater_client_stays_on_rustls_and_http1() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let hello = client_hello(updater_tls(reqwest::ClientBuilder::new().no_proxy()).build().unwrap()).await;
+        // only rustls sends ALPN here: see the test above
+        assert!(offers(&hello, b"\x08http/1.1"));
+        assert!(!offers(&hello, b"\x02h2"));
     }
 
     #[test]

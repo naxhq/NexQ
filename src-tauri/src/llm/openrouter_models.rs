@@ -225,7 +225,7 @@ pub async fn fetch_openrouter_models(
     let body: serde_json::Value = response
         .json()
         .await
-        .map_err(|e| UserError::because("ai.invalidResponse", e))?;
+        .map_err(|e| UserError::because("ai.invalidResponse", e.without_url()))?;
 
     Ok(parse_models_response(&body))
 }

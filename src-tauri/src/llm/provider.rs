@@ -323,7 +323,9 @@ pub fn error_text(e: &reqwest::Error) -> String {
             hidden.set_query(None);
             let _ = hidden.set_password(None);
             let _ = hidden.set_username("");
-            text.replace(url.as_str(), "[url hidden]").replace(hidden.as_str(), "[url hidden]")
+            text.replace(url.as_str(), "[url hidden]")
+                .replace(hidden.as_str(), "[url hidden]")
+                .replace(" for url ([url hidden])", "")
         }
         None => text,
     }
@@ -760,5 +762,20 @@ mod tests {
         assert!(err.to_string().contains("SECRETKEY123"), "reqwest itself would leak it");
         assert!(!error_text(&err).contains("SECRETKEY123"));
         assert!(!LLMError::from(err).to_string().contains("SECRETKEY123"));
+    }
+}
+
+#[cfg(test)]
+mod error_text_tests {
+    use super::error_text;
+
+    #[tokio::test]
+    async fn an_error_never_mentions_its_url() {
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        // a port that was free a moment ago refuses the connection
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let e = client.get(format!("http://127.0.0.1:{port}/v1?key=secret")).send().await.unwrap_err();
+        assert!(e.to_string().contains("secret"), "reqwest puts the URL in the message: {e}");
+        assert_eq!(error_text(&e), "error sending request");
     }
 }
