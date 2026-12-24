@@ -463,7 +463,7 @@ describe("InlineEdit", () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     render(<InlineEdit value="Acme" onCommit={onCommit} label="workspace" />);
-    const button = screen.getByRole("button", { name: "Rename workspace" });
+    const button = screen.getByRole("button", { name: "Rename workspace: Acme" });
     button.focus();
     await user.keyboard("{Enter}");
     const input = screen.getByRole("textbox", { name: "Rename workspace" });
@@ -480,7 +480,7 @@ describe("InlineEdit", () => {
     await user.click(screen.getByRole("button"));
     await user.keyboard("zzz{Escape}");
     expect(onCommit).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Rename workspace" })).toHaveTextContent("Acme");
+    expect(screen.getByRole("button", { name: "Rename workspace: Acme" })).toHaveTextContent("Acme");
   });
 
   it("refuses an empty name with a message the field points to", async () => {
@@ -505,7 +505,7 @@ describe("InlineEdit", () => {
         <button>other</button>
       </div>,
     );
-    await user.click(screen.getByRole("button", { name: "Rename workspace" }));
+    await user.click(screen.getByRole("button", { name: "Rename workspace: Acme" }));
     await user.keyboard("{Control>}a{/Control}General{Enter}");
     expect(screen.getByRole("alert")).toHaveTextContent("Taken");
     await user.keyboard("{Control>}a{/Control}Beta");

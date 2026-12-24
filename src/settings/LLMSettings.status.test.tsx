@@ -95,7 +95,7 @@ describe("LLM provider cards: in use, viewing, status", () => {
     await screen.findByText("Not running");
     expect(screen.getAllByText("In use")).toHaveLength(1);
     expect(within(card(/^Groq\b/)).getByText("In use")).toBeInTheDocument();
-    expect(card(/^Groq\b/)).toHaveAttribute("aria-label", "Groq, ready, in use");
+    expect(card(/^Groq\b/)).toHaveAccessibleName(/^Groq, in use, .+, ready$/);
     expect(screen.getByText(/In use: Groq · llama-3\.3-70b/)).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("LLM provider cards: in use, viewing, status", () => {
     await screen.findByText("Not running");
     expect(screen.getAllByText("In use")).toHaveLength(1);
     expect(within(card(/^Claude\b/)).getByText("In use")).toBeInTheDocument();
-    expect(card(/^Groq\b/)).toHaveAttribute("aria-label", "Groq, ready, not in use");
+    expect(card(/^Groq\b/)).toHaveAccessibleName(/^Groq, .+, ready, not in use$/);
     expect(screen.getByText(/In use: Claude \(subscription\) · Fast:/)).toBeInTheDocument();
   });
 
@@ -148,8 +148,8 @@ describe("LLM provider cards: in use, viewing, status", () => {
     expect(within(card(/^Groq\b/)).getByText("Ready")).toBeInTheDocument();
     expect(within(card(/^Ollama\b/)).getByText("Ready")).toBeInTheDocument();
     expect(within(card(/^Custom\b/)).getByText("Not set up")).toBeInTheDocument();
-    expect(card(/^OpenAI\b/)).toHaveAttribute("aria-label", "OpenAI, no key, not in use");
-    expect(card(/^LM Studio\b/)).toHaveAttribute("aria-label", "LM Studio, not running, not in use");
+    expect(card(/^OpenAI\b/)).toHaveAccessibleName(/^OpenAI, .+, no key, not in use$/);
+    expect(card(/^LM Studio\b/)).toHaveAccessibleName(/^LM Studio, .+, not running, not in use$/);
     // "Local" is not a status.
     expect(within(card(/^Ollama\b/)).queryByText(/^Local$/)).not.toBeInTheDocument();
   });

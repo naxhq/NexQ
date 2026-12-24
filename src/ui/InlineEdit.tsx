@@ -73,13 +73,15 @@ export function InlineEdit({
   };
 
   if (!editing) {
+    const text = value || placeholder || "";
+    const action = t("renameLabel", { label });
     return (
       <TruncatedText
         as="button"
         innerRef={button}
-        text={value || placeholder || ""}
+        text={text}
         type="button"
-        aria-label={t("renameLabel", { label })}
+        aria-label={text && !action.includes(text) ? `${action}: ${text}` : action}
         onClick={() => {
           cancelled.current = false;
           setEditing(true);

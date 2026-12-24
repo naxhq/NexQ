@@ -202,7 +202,7 @@ describe("Audio & Devices no longer holds the speakers", () => {
   it("has no speakers switch, Speakers card or People section", async () => {
     useConfigStore.setState({ speakers: { enabled: true, localOnly: false, recognizePeople: true } });
     const { container } = render(<MeetingAudioSettings />);
-    await screen.findByRole("button", { name: "You speech-to-text provider" });
+    await screen.findByRole("button", { name: /^You speech-to-text provider: .+/ });
     expect(screen.queryByRole("radio", { name: "Only on this PC" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Tell speakers apart" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Recognize people I've named" })).toBeNull();

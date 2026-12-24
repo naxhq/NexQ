@@ -57,6 +57,7 @@ export function ShortcutRow({
   const unset = !value && !locked;
   const keysText = unset ? t("hotkeys.notSet") : shortcutLabelOf(def.kind, value);
   const defaultText = shortcutLabelOf(def.kind, defaultValue);
+  const changeLabel = t("hotkeys.changeFor", { action: name, keys: keysText });
   const struck = isGlobal && !on;
 
   return (
@@ -110,7 +111,7 @@ export function ShortcutRow({
           <button
             type="button"
             onClick={onRecord}
-            aria-label={t("hotkeys.changeFor", { action: name, keys: keysText })}
+            aria-label={recording ? `${changeLabel}. ${t("hotkeys.pressKey")}` : changeLabel}
             className={cn(
               "ui-focus ui-r-md inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-1.5 transition-colors duration-150 hover:bg-accent",
               recording && "bg-primary/15 ring-1 ring-primary/30",
@@ -123,7 +124,7 @@ export function ShortcutRow({
             ) : (
               shortcutParts(def.kind, value).map((part, i) => (
                 <Kbd key={`${part}-${i}`} className={cn("h-6 min-w-6 px-1.5", struck && "line-through opacity-60")}>
-                  {part}
+                  {i > 0 && " "}{part}
                 </Kbd>
               ))
             )}

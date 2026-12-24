@@ -31,7 +31,7 @@ interface ProviderCardProps {
   inUse: boolean;
   viewing: boolean;
   onClick: () => void;
-  /** Accessible name; defaults to "<name>, <status>, in use | not in use". */
+  /** Optional override for the accessible name of the card. */
   ariaLabel?: string;
   /** Hover help: what picking this card does. */
   help?: ReactNode;
@@ -62,19 +62,20 @@ export function ProviderCard({
   dotState,
 }: ProviderCardProps) {
   const t = useT("settings-llm");
+  // Keep the visible words in reading order. Only inactive cards need an extra spoken status.
+  const cardLabel = inUse
+    ? [name, t("providerCard.ariaInUse"), detail, status.label.toLowerCase()].filter(Boolean).join(", ")
+    : t("providerCard.aria", {
+        name: detail ? `${name}, ${detail}` : name,
+        status: status.label.toLowerCase(),
+        use: t("providerCard.ariaNotInUse"),
+      });
   const card = (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={viewing}
-      aria-label={
-        ariaLabel ??
-        t("providerCard.aria", {
-          name,
-          status: status.label.toLowerCase(),
-          use: inUse ? t("providerCard.ariaInUse") : t("providerCard.ariaNotInUse"),
-        })
-      }
+      aria-label={ariaLabel ?? cardLabel}
       className={`relative flex flex-col items-start rounded-xl border p-3 text-left transition-all duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
         inUse
           ? "border-primary bg-primary/10"
@@ -84,11 +85,14 @@ export function ProviderCard({
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         {icon}
         <TruncatedText text={name} className="min-w-0 text-xs font-medium" />
+        {" "}
         {inUse && <InUsePill />}
       </div>
+      {" "}
       {detail && (
         <TruncatedText text={detail} lines={2} className="mt-0.5 text-meta text-muted-foreground" />
       )}
+      {" "}
       <span className="mt-1.5 flex w-full items-center gap-1.5 text-meta text-muted-foreground">
         <span
           data-testid={dotTestId}

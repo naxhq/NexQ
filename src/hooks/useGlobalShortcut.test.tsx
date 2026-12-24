@@ -88,6 +88,8 @@ async function mountHook(label: "launcher" | "overlay", config: Record<string, u
 }
 
 beforeEach(() => {
+  // The launcher tests require screen-share protection. Linux support depends on the compositor.
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
   portal.status = null;
   windowHandlers.clear();
   invoked.length = 0;

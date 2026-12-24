@@ -172,7 +172,7 @@ describe("Audio & Devices: help on every control and axe (no allowlist)", () => 
     const { container } = render(<MeetingAudioSettings />);
     await settled();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "You speech-to-text provider" }));
+    await user.click(screen.getByRole("button", { name: /^You speech-to-text provider: .+/ }));
     expect(await screen.findByRole("button", { name: "Parakeet TDT (Best Local)" })).toBeInTheDocument();
     await check(container);
   });
@@ -187,8 +187,8 @@ describe("Audio & Devices: help on every control and axe (no allowlist)", () => 
     const { container } = render(<MeetingAudioSettings />);
     await settled();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "You speech-to-text provider" }));
-    await user.click(await screen.findByRole("button", { name: /Windows Speech/ }));
+    await user.click(screen.getByRole("button", { name: /^You speech-to-text provider: .+/ }));
+    await user.click(await screen.findByRole("button", { name: /^Windows Speech/ }));
     expect(await screen.findByRole("button", { name: "Switch" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     await check(container);
@@ -266,8 +266,8 @@ describe("Audio & Devices: the placeholder is never saved before the saved confi
     render(<MeetingAudioSettings />);
     await settled();
     expect(setSpy).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "You speech-to-text provider" })).toHaveTextContent("Parakeet");
-    expect(screen.getByRole("button", { name: "Them speech-to-text provider" })).toHaveTextContent("Parakeet");
+    expect(screen.getByRole("button", { name: /^You speech-to-text provider: .+/ })).toHaveTextContent("Parakeet");
+    expect(screen.getByRole("button", { name: /^Them speech-to-text provider: .+/ })).toHaveTextContent("Parakeet");
   });
 });
 

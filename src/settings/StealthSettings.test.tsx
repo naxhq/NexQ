@@ -40,7 +40,7 @@ describe("StealthSettings shortcut link rows", () => {
     render(<StealthSettings />);
     expect(screen.queryByRole("button", { name: /^Change shortcut/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Change hotkey for/ })).toBeNull();
-    expect(screen.getAllByRole("button", { name: /in Hotkeys, currently/ })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Change in Hotkeys: .+, currently/ })).toHaveLength(3);
   });
 
   it("shows each key as it is now, and no note while the AI can read images", () => {
@@ -64,7 +64,7 @@ describe("StealthSettings shortcut link rows", () => {
     useConfigStore.setState({ assistShortcut: "" });
     render(<StealthSettings />);
     expect(screen.getByRole("img", { name: "Not set" }).textContent).toBe("Not set");
-    expect(screen.getByRole("button", { name: "Change Assist from any app in Hotkeys, currently Not set" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Change in Hotkeys: Assist from any app, currently Not set" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Ctrl+Shift+H" })).toBeTruthy();
   });
 
@@ -78,9 +78,9 @@ describe("StealthSettings shortcut link rows", () => {
     const requests: Array<[string, string | undefined]> = [];
     const stop = onOpenSettingsTab((tab, anchor) => requests.push([tab, anchor]));
     render(<StealthSettings />);
-    fireEvent.click(screen.getByRole("button", { name: /Change Hide from screen share in Hotkeys/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Change Assist from any app in Hotkeys/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Change Capture screen into Ask in Hotkeys/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Change in Hotkeys: Hide from screen share/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Change in Hotkeys: Assist from any app/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Change in Hotkeys: Capture screen into Ask/ }));
     stop();
     expect(requests).toEqual([
       ["hotkeys", hotkeyRowId("stealth")],

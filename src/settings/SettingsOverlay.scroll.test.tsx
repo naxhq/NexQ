@@ -33,6 +33,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView;
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   scrollIntoView.mockReset();
   useMeetingStore.setState({ settingsTab: null });
@@ -95,6 +96,8 @@ describe.each([
   });
 
   it("a General link opens Hotkeys at that action's row, centred and lit for a moment", () => {
+    // Linux without compositor support omits the stealth row.
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
     render(<SettingsOverlay isModal={isModal} />);
     act(() => openSettingsTab("hotkeys", hotkeyRowId("stealth")));
     const row = document.getElementById(hotkeyRowId("stealth"));

@@ -987,7 +987,7 @@ function ProviderSelect({
     <div className="relative" ref={ref}>
       <button
         type="button"
-        aria-label={ariaLabel}
+        aria-label={`${ariaLabel}: ${current?.label ?? value}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}

@@ -516,35 +516,34 @@ describe("configStore: a saved STT config loads exactly as saved", () => {
     }
   }
 
-  it("never writes a cloud provider onto a side that was local, whatever the pair and the devices", async () => {
+  const sttProviders = [
+    "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt", "windows_native",
+    "web_speech", "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
+  ];
+  // Keep all 576 combinations, with a separate timeout and failure report per source.
+  it.each(sttProviders)("never writes a cloud provider onto a local side with %s as the microphone provider", async (youProvider) => {
     const cloud = ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "web_speech"];
-    const all = [
-      "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt", "windows_native",
-      "web_speech", "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
-    ];
-    for (const youProvider of all) {
-      for (const themProvider of all) {
-        for (const themInput of [true, false]) {
-          for (const modelsPresent of [true, false]) {
-            saved.clear();
-            invoke.mockImplementation(async (cmd: string) => (cmd === "list_local_stt_engines" ? engines(modelsPresent) : null));
-            const config = v310(side("You", youProvider, true), side("Them", themProvider, themInput));
-            saved.set("meetingAudioConfig", structuredClone(config));
-            const store = await freshStore();
-            await store.getState().loadConfig();
-            const loaded = store.getState().meetingAudioConfig!;
-            const written = saved.get("meetingAudioConfig") as typeof config;
-            for (const [who, was] of [["you", youProvider], ["them", themProvider]] as const) {
-              const now = loaded[who].stt_provider;
-              expect(now, `${who}: ${youProvider}/${themProvider}`).toBe(was);
-              expect(written[who].stt_provider).toBe(was);
-              if (!cloud.includes(was)) expect(cloud, `${who} went from ${was} to ${now}`).not.toContain(now);
-            }
+    for (const themProvider of sttProviders) {
+      for (const themInput of [true, false]) {
+        for (const modelsPresent of [true, false]) {
+          saved.clear();
+          invoke.mockImplementation(async (cmd: string) => (cmd === "list_local_stt_engines" ? engines(modelsPresent) : null));
+          const config = v310(side("You", youProvider, true), side("Them", themProvider, themInput));
+          saved.set("meetingAudioConfig", structuredClone(config));
+          const store = await freshStore();
+          await store.getState().loadConfig();
+          const loaded = store.getState().meetingAudioConfig!;
+          const written = saved.get("meetingAudioConfig") as typeof config;
+          for (const [who, was] of [["you", youProvider], ["them", themProvider]] as const) {
+            const now = loaded[who].stt_provider;
+            expect(now, `${who}: ${youProvider}/${themProvider}`).toBe(was);
+            expect(written[who].stt_provider).toBe(was);
+            if (!cloud.includes(was)) expect(cloud, `${who} went from ${was} to ${now}`).not.toContain(now);
           }
         }
       }
     }
-  }, 20_000); // every pair and device combination: slow when the full suite shares the CPU
+  });
 
   it("a top-level whisper_cpp provider stays", async () => {
     saved.set("sttProvider", "whisper_cpp");

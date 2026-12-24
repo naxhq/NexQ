@@ -71,7 +71,7 @@ it("offers Azure MAI Streaming in each side's cloud provider picker when its key
   render(<MeetingAudioSettings />);
 
   for (const side of ["You", "Them"] as const) {
-    await user.click(screen.getByRole("button", { name: `${side} speech-to-text provider` }));
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${side} speech-to-text provider: .+`) }));
     const maiChoice = await screen.findByRole("button", { name: "Azure MAI Streaming" });
     await user.click(maiChoice);
     expect(useConfigStore.getState().meetingAudioConfig?.[side.toLowerCase() as "you" | "them"].stt_provider)
@@ -157,8 +157,8 @@ describe("the controls wait for the saved settings to load", () => {
   const gatedControls = () => [
     ...within(screen.getByRole("group", { name: "Presets" })).getAllByRole("button"),
     screen.getByRole("combobox", { name: "You source" }),
-    screen.getByRole("button", { name: "You speech-to-text provider" }),
-    screen.getByRole("button", { name: "Them speech-to-text provider" }),
+    screen.getByRole("button", { name: /^You speech-to-text provider: .+/ }),
+    screen.getByRole("button", { name: /^Them speech-to-text provider: .+/ }),
     screen.getByRole("switch", { name: /record/i }),
   ];
 
