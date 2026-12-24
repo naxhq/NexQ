@@ -1,5 +1,5 @@
 ---
-sourceHash: 0c5ad3c106be
+sourceHash: 496953d8561b
 sidebarLabel: Atajos de teclado
 description: Todos los atajos de teclado de NexQ: globales, de la reunión, de la superposición y del panel, con sus teclas predeterminadas y cómo cambiarlas.
 ---
@@ -35,9 +35,37 @@ Estos atajos están registrados en todo el sistema y funcionan sea cual sea la a
 | `Ctrl+,` | Abrir / cerrar Configuración | Alterna el panel de configuración |
 | `Ctrl+Shift+H` | Ocultar al compartir pantalla | Activa o desactiva Ocultar al compartir pantalla |
 | `Ctrl+Shift+Space` | Ayudar desde cualquier aplicación | Durante una reunión, genera la ayuda de IA sin cambiar a NexQ. Detiene una respuesta automática en curso |
-| `Ctrl+Shift+S` | Capturar la pantalla en Preguntar | Durante una reunión con Claude (suscripción) u OpenCode, congela tus pantallas para que arrastres un área (`Enter` toma toda la pantalla en la que está el ratón, `Esc` o un clic derecho cancelan), luego adjunta una imagen de esa área al cuadro Preguntar, lo abre y pone el cursor ahí; pulsa Enter para enviar. Por ahora solo en Windows. Las ventanas propias de NexQ se dejan fuera de la imagen. No se usa con otros proveedores, ni con un modelo de OpenCode que no puede ver imágenes, de modo que la tecla queda libre para tus otras aplicaciones (usa ahí **Leer texto de la pantalla**) |
+| `Ctrl+Shift+S` | Capturar la pantalla en Preguntar | Durante una reunión con Claude (suscripción) u OpenCode, congela tus pantallas para que arrastres un área (`Enter` toma toda la pantalla en la que está el ratón, `Esc` o un clic derecho cancelan), luego adjunta una imagen de esa área al cuadro Preguntar, lo abre y pone el cursor ahí; pulsa Enter para enviar. En Windows, las ventanas propias de NexQ se dejan fuera de la imagen; en [macOS y Linux](#screenshots-and-screen-text-on-macos-and-linux) depende del sistema. No se usa con otros proveedores, ni con un modelo de OpenCode que no puede ver imágenes, de modo que la tecla queda libre para tus otras aplicaciones (usa ahí **Leer texto de la pantalla**) |
+| `Ctrl+Shift+U` | Nota de voz | Desactivado hasta que lo actives. Graba una nota con tu micrófono y la guarda en el espacio de trabajo abierto en el panel; vuelve a pulsarlo para guardar. Consulta [Notas de voz](#voice-notes) |
 
-**En Linux con Wayland**, **Iniciar o finalizar reunión** y **Cambiar entre superposición y panel** (`Ctrl+M` y `Ctrl+B`, salvo que las hayas cambiado) pasan por el servicio de atajos globales de tu escritorio (GNOME 48 o posterior, KDE Plasma 6), así que funcionan desde cualquier aplicación. La primera vez que se inicia NexQ, el escritorio te pide que las confirmes (ahí puedes elegir otras teclas) y recuerda tu elección. A partir de entonces el escritorio es el dueño de las teclas: Configuración > Atajos muestra la tecla que informa y te envía a los ajustes del sistema para cambiarla (GNOME: Configuración > Aplicaciones > NexQ; KDE Plasma: Preferencias del sistema > Teclado > Atajos). Desactivar una en Configuración > Atajos devuelve la tecla a otras aplicaciones; volver a activarla muestra de nuevo el diálogo del escritorio. Los demás atajos globales (Configuración, Ocultar al compartir pantalla, Ayudar desde cualquier aplicación) siguen pasando por X11 por ahora: en KDE Plasma y en X11 funcionan desde cualquier aplicación, pero en GNOME con Wayland solo mientras una aplicación X11 (una que se ejecuta a través de XWayland) tiene el foco. Los atajos de la reunión de abajo funcionan como siempre dentro de las ventanas de NexQ.
+**En Linux con Wayland**, **Iniciar o finalizar reunión**, **Cambiar entre superposición y panel**, **Capturar la pantalla en Preguntar** y **Nota de voz** (`Ctrl+M`, `Ctrl+B`, `Ctrl+Shift+S` y `Ctrl+Shift+U`, salvo que las hayas cambiado; Capturar solo mientras tu proveedor de IA admite imágenes, Nota de voz solo una vez que la activas) pasan por el servicio de atajos globales de tu escritorio (GNOME 48 o posterior, KDE Plasma 6), así que funcionan desde cualquier aplicación. La primera vez que se inicia NexQ, el escritorio te pide que las confirmes (ahí puedes elegir otras teclas) y recuerda tu elección. A partir de entonces el escritorio es el dueño de las teclas: Configuración > Atajos muestra la tecla que informa y te envía a los ajustes del sistema para cambiarla (GNOME: Configuración > Aplicaciones > NexQ; KDE Plasma: Preferencias del sistema > Teclado > Atajos). Desactivar una en Configuración > Atajos devuelve la tecla a otras aplicaciones; volver a activarla muestra de nuevo el diálogo del escritorio. En Wayland el escritorio retiene la tecla de Capturar también entre reuniones, cuando no hace nada en NexQ: si necesitas `Ctrl+Shift+S` en otra aplicación, por ejemplo para Guardar como, desactiva Capturar o dale otra tecla. Los demás atajos globales (Configuración, Ocultar al compartir pantalla, Ayudar desde cualquier aplicación) siguen pasando por X11 por ahora: en KDE Plasma y en X11 funcionan desde cualquier aplicación, pero en GNOME con Wayland solo mientras una aplicación X11 (una que se ejecuta a través de XWayland) tiene el foco. Los atajos de la reunión de abajo funcionan como siempre dentro de las ventanas de NexQ.
+
+## Notas de voz {#voice-notes}
+
+**Nota de voz** dicta una nota directamente a un espacio de trabajo, para que una idea que tienes entre reuniones quede ahí para Preguntar y para la próxima reunión. Está desactivada hasta que actives su interruptor en Configuración > Atajos.
+
+1. Pulsa `Ctrl+Shift+U` (`Cmd+Shift+U` en un Mac) en cualquier aplicación. Una pequeña tarjeta en la parte superior de la pantalla muestra **Escuchando…**, cuánto llevas hablando y el espacio de trabajo al que va la nota: el que está abierto en el panel, o tu espacio de trabajo predeterminado. Para poner la nota en otro sitio, haz clic en el nombre del espacio de trabajo en la tarjeta y elige otro mientras hablas.
+2. Habla y vuelve a pulsar la tecla (o haz clic en **Guardar** en la tarjeta). **Cancelar** descarta la nota.
+3. La nota se transcribe y se guarda en la Biblioteca del espacio de trabajo, titulada con sus primeras palabras. Allí puedes editarla como cualquier otra nota.
+
+Con un motor de voz en este PC, el texto se va obteniendo mientras hablas, así que guardar tarda solo un momento, por larga que sea la nota. Un servicio no recibe nada mientras hablas: el audio se envía una sola vez, después de **Guardar**, y una nota cancelada nunca sale del PC.
+
+De forma predeterminada, la nota la transcribe el motor que te transcribe en las reuniones (el lado **Tú**), en el idioma de ese lado y con su micrófono. Si ese motor es un servicio para el que tienes una clave, como Deepgram o Groq, se le envía el audio de la nota, y la tarjeta muestra su nombre mientras hablas. Si no admite una grabación (Web Speech, Windows Speech, Azure, Cartesia, GigaAM), o no tiene clave o modelo, se usa en su lugar el mejor modelo de voz descargado en este PC. NexQ nunca envía una nota a un servicio que no hayas elegido. Si ninguno de los dos funciona, la tarjeta lo dice antes de grabar nada.
+
+Puedes cambiarlo en **Notas de voz**, en Configuración > Proveedores de STT:
+
+- **Igual que en tus reuniones** (predeterminado). La línea de debajo muestra qué motor es en este momento y adónde va el audio.
+- **Mejor modelo de este PC**. El audio de tus notas nunca sale del PC.
+- Uno de los motores de la lista. Si eliges un servicio, se le envía el audio de cada nota.
+
+También puedes empezar una nota desde el panel: haz clic en el micrófono que está junto al botón **Agregar** (+) de la Biblioteca. La nota va a ese espacio de trabajo, y esto funciona incluso con la tecla desactivada. Vuelve a hacer clic en el micrófono para detener y guardar.
+
+Si una nota no se puede transcribir o guardar, no se pierde. Lo mismo pasa con una nota de más de unos segundos en la que no se reconoció ninguna palabra. La tarjeta se queda en pantalla con el motivo: pulsa **Reintentar** (o la tecla) para volver a intentarlo, por ejemplo después de descargar un modelo o elegir otro motor, o **Descartar** para desechar la grabación. Si el problema es del motor, **Abrir ajustes** te lleva a Configuración > Proveedores de STT. NexQ no se reinicia para una actualización mientras haya una nota pendiente. Una nota que no se pudo transcribir o guardar se almacena en este PC, así que sobrevive al cierre de NexQ: su tarjeta vuelve la próxima vez que lo abras. Lo mismo ocurre con una nota que todavía estás grabando, o que todavía se está transcribiendo, cuando sales. NexQ la elimina una vez que se guarda o que la descartas.
+
+Las notas de voz están desactivadas mientras hay una reunión en curso: la transcripción de la propia reunión necesita entonces los modelos de voz del PC. Una nota que todavía estás grabando cuando empieza una reunión se detiene y se guarda. Una nota que espera un reintento se puede ocultar con **Ocultar**; su tarjeta vuelve cuando termina la reunión. Una nota se detiene sola a los 10 minutos.
+
+Una nota que se guarda enseguida nunca se escribe en disco como grabación: NexQ mantiene su audio en memoria hasta entonces. Algunos motores de voz de este PC necesitan cada fragmento de habla como un archivo temporal de corta duración, que se elimina justo después.
+
 
 ## Atajos de la reunión {#meeting-shortcuts}
 
@@ -69,9 +97,36 @@ Con líneas de la transcripción elegidas (pasa el cursor por una línea y haz c
 
 > En el cuadro Preguntar, `Ctrl+V` adjunta una captura de pantalla copiada (suscripción a Claude, u OpenCode con un modelo que lee imágenes). `Ctrl+Shift+S` captura la pantalla por ti; consulta [Preguntar por algo en la pantalla](claude-subscription.md#asking-about-something-on-screen). Las capturas pueden incluir el video o los documentos de otras personas y van, con tu pregunta, a la empresa que está detrás del modelo que elegiste (Anthropic para Claude, o el proveedor de tu modelo de OpenCode); NexQ no las guarda.
 
-En Windows, **Leer texto de la pantalla** en Preguntar congela tus pantallas como la tecla de captura: arrastra el área que quieras (un área más pequeña deja fuera el texto que no viene al caso), o pulsa `Enter` para toda la pantalla en la que está el ratón, o `Esc` para cancelar. NexQ reconoce el texto en local, a la resolución completa de la pantalla, y solo de esa área. Las ventanas propias de NexQ se dejan fuera de lo que lee. Funciona con todos los modelos, porque solo se envía el texto. El resultado aparece en el borrador editable (hasta 2000 caracteres; NexQ te avisa si el texto se recortó para que quepa). Revísalo antes de pulsar Enter, porque puede incluir texto de ventanas o documentos de otras personas. Enviar el borrador comparte su texto con el modelo que has elegido. El área capturada se descarta después del reconocimiento. Las capturas de pantalla, en cambio, necesitan un modelo que lea imágenes; con cualquier otro modelo, usa Leer texto de la pantalla.
+**Leer texto de la pantalla** en Preguntar congela tus pantallas como la tecla de captura: arrastra el área que quieras (un área más pequeña deja fuera el texto que no viene al caso), o pulsa `Enter` para toda la pantalla en la que está el ratón, o `Esc` para cancelar. NexQ reconoce el texto en local, a la resolución completa de la pantalla, y solo de esa área. En Windows, las ventanas propias de NexQ se dejan fuera de lo que lee; en macOS y Linux depende del sistema (ver abajo). Funciona con todos los modelos, porque solo se envía el texto. El resultado aparece en el borrador editable (hasta 2000 caracteres; NexQ te avisa si el texto se recortó para que quepa). Revísalo antes de pulsar Enter, porque puede incluir texto de ventanas o documentos de otras personas. Enviar el borrador comparte su texto con el modelo que has elegido. El área capturada se descarta después del reconocimiento. Las capturas de pantalla, en cambio, necesitan un modelo que lea imágenes; con cualquier otro modelo, usa Leer texto de la pantalla.
 
 > **Nota:** Las teclas numéricas (`1` a `5`) funcionan tanto con el teclado principal como con el teclado numérico. Solo se activan cuando no hay teclas modificadoras (Ctrl, Alt, Meta, Shift) pulsadas, y lo mismo vale para las demás teclas de acción.
+
+### Capturas y texto de la pantalla en macOS y Linux {#screenshots-and-screen-text-on-macos-and-linux}
+
+El selector funciona igual que en Windows. Lo que cambia es el permiso, si las ventanas propias de NexQ salen en la imagen y qué lee el texto:
+
+| Sistema | Permiso | Ventanas propias de NexQ | Lee el texto |
+|--------|------------|--------------------|----------------|
+| macOS 14 o posterior | Grabación de pantalla | Quedan fuera | Vision de Apple, en tu Mac |
+| macOS 12.3 a 13 | Grabación de pantalla | Pueden salir, salvo que **Ocultar al compartir pantalla** esté activado | Vision de Apple, en tu Mac |
+| KDE Plasma 6.6 o posterior (Wayland) | Ninguno | Quedan fuera | Tesseract, en tu PC |
+| GNOME y otros escritorios Wayland | El escritorio puede preguntar una vez | Pueden salir | Tesseract, en tu PC |
+| X11 | Ninguno | Pueden salir | Tesseract, en tu PC |
+
+Donde las ventanas de NexQ pueden salir, una captura de un área que está bajo la ventana de la reunión incluye tu transcripción y tus respuestas. Aparta antes la ventana, o elige un área sin ella.
+
+**macOS:** autoriza a NexQ en **Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla**, y después ciérralo y vuelve a abrirlo: macOS aplica el permiso solo después de un reinicio. Si tras una actualización NexQ sigue diciendo que necesita el permiso aunque su interruptor esté activado, quita NexQ de esa lista, agrégalo de nuevo y vuelve a abrirlo.
+
+**Linux:** el texto de la pantalla necesita [Tesseract](https://github.com/tesseract-ocr/tesseract). Los paquetes `.deb` y `.rpm` lo recomiendan, así que tu gestor de paquetes normalmente lo instala junto con NexQ. Con el AppImage, o si NexQ dice que falta, instálalo:
+
+- **Ubuntu y Debian:** `sudo apt install tesseract-ocr`
+- **Fedora:** `sudo dnf install tesseract`
+- **openSUSE:** `sudo zypper install tesseract-ocr`
+- **Arch:** `sudo pacman -S tesseract tesseract-data-eng`
+
+Lee inglés, el idioma de NexQ y el idioma de tu sistema, cuando sus paquetes de idioma están instalados (para el alemán, `tesseract-ocr-deu` en Ubuntu, `tesseract-langpack-deu` en Fedora).
+
+En Wayland la imagen viene del servicio de capturas de tu escritorio (`xdg-desktop-portal`). Llega como un archivo, que NexQ elimina en cuanto lo ha leído.
 
 ## Espacios de trabajo {#workspaces}
 

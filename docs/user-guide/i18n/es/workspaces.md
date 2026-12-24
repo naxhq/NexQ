@@ -1,5 +1,5 @@
 ---
-sourceHash: 0bbb95a4922a
+sourceHash: e3d8a35ef5af
 sidebarLabel: Espacios de trabajo
 description: Espacios de trabajo de NexQ: separa reuniones, chats y archivos por trabajo, cliente o curso, qué se comparte, mover, archivar y recuperar la base de datos.
 ---
@@ -30,6 +30,12 @@ Cuánto ves depende del ancho de la ventana:
 | Menos de 820 px | La lista se reduce a solo las marcas. Pasa el cursor por una marca para ver el nombre |
 
 El lanzador se abre a 1180 por 740 píxeles, o al 92 por ciento de tu pantalla si esta es más pequeña. Recuerda su tamaño y posición, y la ventana de la reunión hace lo mismo.
+
+## Leer reuniones anteriores {#read-past-meetings}
+
+Haz clic en una reunión anterior, o pon el foco en su fila y pulsa `Enter`. La reunión se abre junto a la lista, con su fila resaltada. La Biblioteca se oculta mientras lees. Elige otra fila para cambiar de reunión, o usa la flecha de volver en el encabezado de la reunión para regresar al espacio de trabajo. En ventanas de menos de 820 px de ancho, usa el botón de reuniones de la izquierda para mostrar la lista.
+
+Si cambias el tamaño de la ventana o arrastras el divisor, NexQ mantiene en su sitio, cuando es posible, la línea de la transcripción seleccionada o el resultado de búsqueda actual. Sin ninguna selección, usa una línea cercana al centro de la transcripción visible.
 
 ## General {#general}
 

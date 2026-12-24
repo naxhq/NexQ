@@ -1,5 +1,5 @@
 ---
-sourceHash: 0c5ad3c106be
+sourceHash: 496953d8561b
 sidebarLabel: Atalhos de teclado
 description: Todos os atalhos de teclado do NexQ: globais, da reunião, da sobreposição, dos espaços de trabalho e dos painéis, e como alterar cada tecla.
 ---
@@ -35,9 +35,37 @@ Estes atalhos são registrados em todo o sistema e funcionam qualquer que seja o
 | `Ctrl+,` | Abrir / fechar as Configurações | Liga e desliga o painel de configurações |
 | `Ctrl+Shift+H` | Ocultar no compartilhamento de tela | Liga ou desliga Ocultar no compartilhamento de tela |
 | `Ctrl+Shift+Space` | Ajuda de qualquer aplicativo | Durante uma reunião, gera a ajuda de IA sem passar para o NexQ. Interrompe uma resposta automática que esteja em andamento |
-| `Ctrl+Shift+S` | Capturar a tela para Perguntar | Durante uma reunião com o Claude (assinatura) ou o OpenCode, congela as suas telas para você arrastar uma área (`Enter` pega a tela inteira em que o mouse está, `Esc` ou um clique com o botão direito cancela), depois anexa uma imagem dessa área à caixa Perguntar, abre-a e coloca o cursor ali; pressione Enter para enviar. Só no Windows por enquanto. As janelas do próprio NexQ ficam fora da imagem. Não é usada com outros provedores, nem com um modelo do OpenCode que não vê imagens, então a tecla continua livre para os seus outros aplicativos (use **Ler o texto da tela** nesses casos) |
+| `Ctrl+Shift+S` | Capturar a tela para Perguntar | Durante uma reunião com o Claude (assinatura) ou o OpenCode, congela as suas telas para você arrastar uma área (`Enter` pega a tela inteira em que o mouse está, `Esc` ou um clique com o botão direito cancela), depois anexa uma imagem dessa área à caixa Perguntar, abre-a e coloca o cursor ali; pressione Enter para enviar. No Windows, as janelas do próprio NexQ ficam fora da imagem; no [macOS e no Linux](#screenshots-and-screen-text-on-macos-and-linux), depende do sistema. Não é usada com outros provedores, nem com um modelo do OpenCode que não vê imagens, então a tecla continua livre para os seus outros aplicativos (use **Ler o texto da tela** nesses casos) |
+| `Ctrl+Shift+U` | Nota de voz | Desativada até você ativar. Grava uma nota pelo seu microfone e a salva no espaço de trabalho aberto no painel; pressione de novo para salvar. Veja [Notas de voz](#voice-notes) |
 
-**No Linux com Wayland**, **Iniciar / encerrar reunião** e **Alternar entre sobreposição e painel** (`Ctrl+M` e `Ctrl+B`, a menos que você as tenha alterado) passam pelo serviço de atalhos globais do seu desktop (GNOME 48 ou posterior, KDE Plasma 6), então funcionam em qualquer aplicativo. Na primeira vez que o NexQ inicia, o desktop pede que você as confirme (você pode escolher outras teclas ali) e lembra da sua escolha. O desktop passa a ser o dono das teclas: Configurações > Atalhos mostra a tecla que ele informa e leva você às configurações do sistema para alterá-la (GNOME: Configurações > Aplicativos > NexQ; KDE Plasma: Configurações do Sistema > Teclado > Atalhos). Desativar uma em Configurações > Atalhos devolve a tecla a outros aplicativos; ativá-la de novo mostra de novo a janela do desktop. Os outros atalhos globais (Configurações, Ocultar no compartilhamento de tela, Ajuda de qualquer aplicativo) ainda passam pelo X11 por enquanto: no KDE Plasma e no X11 funcionam em qualquer aplicativo, mas no GNOME com Wayland só enquanto um aplicativo X11 (que roda pelo XWayland) está em foco. Os atalhos da reunião abaixo funcionam normalmente dentro das janelas do NexQ.
+**No Linux com Wayland**, **Iniciar / encerrar reunião**, **Alternar entre sobreposição e painel**, **Capturar a tela para Perguntar** e **Nota de voz** (`Ctrl+M`, `Ctrl+B`, `Ctrl+Shift+S` e `Ctrl+Shift+U`, a menos que você as tenha alterado; Capturar só enquanto o seu provedor de IA aceita imagens, Nota de voz só depois que você a ativa) passam pelo serviço de atalhos globais do seu desktop (GNOME 48 ou posterior, KDE Plasma 6), então funcionam em qualquer aplicativo. Na primeira vez que o NexQ inicia, o desktop pede que você as confirme (você pode escolher outras teclas ali) e lembra da sua escolha. O desktop passa a ser o dono das teclas: Configurações > Atalhos mostra a tecla que ele informa e leva você às configurações do sistema para alterá-la (GNOME: Configurações > Aplicativos > NexQ; KDE Plasma: Configurações do Sistema > Teclado > Atalhos). Desativar uma em Configurações > Atalhos devolve a tecla a outros aplicativos; ativá-la de novo mostra de novo a janela do desktop. No Wayland, o desktop segura a tecla de Capturar também entre as reuniões, quando ela não faz nada no NexQ: se você precisa de `Ctrl+Shift+S` em outro aplicativo, por exemplo para Salvar como, desative Capturar ou dê a ela outra tecla. Os outros atalhos globais (Configurações, Ocultar no compartilhamento de tela, Ajuda de qualquer aplicativo) ainda passam pelo X11 por enquanto: no KDE Plasma e no X11 funcionam em qualquer aplicativo, mas no GNOME com Wayland só enquanto um aplicativo X11 (que roda pelo XWayland) está em foco. Os atalhos da reunião abaixo funcionam normalmente dentro das janelas do NexQ.
+
+## Notas de voz {#voice-notes}
+
+**Nota de voz** dita uma nota direto para um espaço de trabalho, para que uma ideia que você tem entre reuniões fique lá para o Perguntar e para a próxima reunião. Ela fica desativada até você ligar a chave dela em Configurações > Atalhos.
+
+1. Pressione `Ctrl+Shift+U` (`Cmd+Shift+U` em um Mac) em qualquer aplicativo. Um pequeno cartão no alto da tela mostra **Ouvindo…**, há quanto tempo você está falando e o espaço de trabalho para onde a nota vai: o que está aberto no painel, ou o seu espaço de trabalho padrão. Para pôr a nota em outro lugar, clique no nome do espaço de trabalho no cartão e escolha outro enquanto fala.
+2. Fale e pressione a tecla de novo (ou clique em **Salvar** no cartão). **Cancelar** descarta a nota.
+3. A nota é transcrita e salva na Biblioteca do espaço de trabalho, com as primeiras palavras como título. Você pode editá-la ali como qualquer outra nota.
+
+Com um mecanismo de fala neste PC, o texto vai sendo obtido enquanto você fala, então salvar leva só um instante, por mais longa que seja a nota. Um serviço não recebe nada enquanto você fala: o áudio é enviado uma única vez, depois de **Salvar**, e uma nota cancelada nunca sai do PC.
+
+Por padrão, a nota é transcrita pelo mecanismo que transcreve você nas reuniões (o lado **Você**), no idioma desse lado e usando o microfone dele. Se esse mecanismo for um serviço para o qual você tem uma chave, como a Deepgram ou a Groq, o áudio da nota é enviado a ele, e o cartão mostra o nome dele enquanto você fala. Se ele não aceitar uma gravação (Web Speech, Windows Speech, Azure, Cartesia, GigaAM), ou não tiver chave ou modelo, é usado no lugar o melhor modelo de fala baixado neste PC. O NexQ nunca envia uma nota a um serviço que você não escolheu. Se nenhum dos dois funcionar, o cartão avisa antes de gravar qualquer coisa.
+
+Você pode mudar isso em **Notas de voz**, em Configurações > Provedores de STT:
+
+- **Igual às suas reuniões** (o padrão). A linha abaixo mostra qual mecanismo é esse agora e para onde o áudio vai.
+- **Melhor modelo deste PC**. O áudio das suas notas nunca sai do PC.
+- Um dos mecanismos da lista. Se você escolher um serviço, o áudio de cada nota é enviado a ele.
+
+Você também pode começar uma nota pelo painel: clique no microfone ao lado do botão **Adicionar** (+) da Biblioteca. A nota vai para esse espaço de trabalho, e isso funciona mesmo com a tecla desativada. Clique no microfone de novo para parar e salvar.
+
+Se uma nota não puder ser transcrita ou salva, ela não se perde. O mesmo vale para uma nota com mais de alguns segundos em que nenhuma palavra foi reconhecida. O cartão fica na tela com o motivo: pressione **Tentar novamente** (ou a tecla) para tentar de novo, por exemplo depois de baixar um modelo ou escolher outro mecanismo, ou **Descartar** para jogar a gravação fora. Se o problema for do mecanismo, **Abrir configurações** leva você a Configurações > Provedores de STT. O NexQ não reinicia para uma atualização enquanto houver uma nota pendente. Uma nota que não pôde ser transcrita ou salva fica armazenada neste PC, então ela sobrevive ao fechamento do NexQ: o cartão dela volta na próxima vez que você o abrir. O mesmo acontece com uma nota que você ainda está gravando, ou que ainda está sendo transcrita, quando você sai. O NexQ a exclui depois que ela é salva ou que você a descarta.
+
+As notas de voz ficam desativadas enquanto uma reunião está em andamento: a transcrição da própria reunião precisa nesse momento dos modelos de fala do PC. Uma nota que você ainda está gravando quando uma reunião começa para e é salva. Uma nota que está esperando uma nova tentativa pode ser ocultada com **Ocultar**; o cartão dela volta quando a reunião termina. Uma nota para sozinha depois de 10 minutos.
+
+Uma nota que é salva na hora nunca é gravada no disco como gravação: o NexQ mantém o áudio dela na memória até lá. Alguns mecanismos de fala deste PC precisam de cada trecho de fala como um arquivo temporário de curta duração, que é excluído logo em seguida.
+
 
 ## Atalhos da reunião {#meeting-shortcuts}
 
@@ -69,9 +97,36 @@ Com linhas da transcrição escolhidas (passe o mouse sobre uma linha e clique n
 
 > Na caixa Perguntar, `Ctrl+V` anexa uma captura de tela copiada (assinatura do Claude, ou OpenCode com um modelo que lê imagens). `Ctrl+Shift+S` captura a tela para você; veja [Perguntando sobre algo na tela](claude-subscription.md#asking-about-something-on-screen). As capturas de tela podem incluir o vídeo ou os documentos de outras pessoas e vão, com a sua pergunta, para a empresa por trás do modelo que você escolheu (a Anthropic para o Claude, ou o provedor do seu modelo do OpenCode); o NexQ não as guarda.
 
-No Windows, **Ler o texto da tela** em Perguntar congela as suas telas como a tecla de captura de tela: arraste a área que você quer (uma área menor deixa de fora o texto que não interessa), ou pressione `Enter` para a tela inteira em que o mouse está, ou `Esc` para cancelar. O NexQ reconhece o texto localmente, na resolução total da tela e só daquela área. As janelas do próprio NexQ ficam fora do que ele lê. Funciona com qualquer modelo, já que só o texto é enviado. O resultado aparece no rascunho editável (até 2000 caracteres; o NexQ avisa se o texto foi cortado para caber). Revise-o antes de pressionar Enter, pois ele pode incluir texto das janelas ou dos documentos de outras pessoas. Enviar o rascunho compartilha o texto dele com o modelo escolhido. A área capturada é descartada depois do reconhecimento. Já as capturas de tela precisam de um modelo que leia imagens; com qualquer outro modelo, use Ler o texto da tela.
+**Ler o texto da tela** em Perguntar congela as suas telas como a tecla de captura de tela: arraste a área que você quer (uma área menor deixa de fora o texto que não interessa), ou pressione `Enter` para a tela inteira em que o mouse está, ou `Esc` para cancelar. O NexQ reconhece o texto localmente, na resolução total da tela e só daquela área. No Windows, as janelas do próprio NexQ ficam fora do que ele lê; no macOS e no Linux, depende do sistema (veja abaixo). Funciona com qualquer modelo, já que só o texto é enviado. O resultado aparece no rascunho editável (até 2000 caracteres; o NexQ avisa se o texto foi cortado para caber). Revise-o antes de pressionar Enter, pois ele pode incluir texto das janelas ou dos documentos de outras pessoas. Enviar o rascunho compartilha o texto dele com o modelo escolhido. A área capturada é descartada depois do reconhecimento. Já as capturas de tela precisam de um modelo que leia imagens; com qualquer outro modelo, use Ler o texto da tela.
 
 > **Nota:** As teclas numéricas (`1` a `5`) funcionam tanto no teclado principal quanto no teclado numérico. Elas só disparam quando nenhuma tecla modificadora (Ctrl, Alt, Meta, Shift) está pressionada, e o mesmo vale para as outras teclas de ação.
+
+### Capturas de tela e texto da tela no macOS e no Linux {#screenshots-and-screen-text-on-macos-and-linux}
+
+O seletor funciona do mesmo jeito que no Windows. O que muda é a permissão, se as janelas do próprio NexQ aparecem na imagem e o que lê o texto:
+
+| Sistema | Permissão | Janelas do próprio NexQ | Lê o texto |
+|--------|------------|--------------------|----------------|
+| macOS 14 ou posterior | Gravação de Tela | Ficam fora | Vision da Apple, no seu Mac |
+| macOS 12.3 a 13 | Gravação de Tela | Podem aparecer, a menos que **Ocultar no compartilhamento de tela** esteja ativado | Vision da Apple, no seu Mac |
+| KDE Plasma 6.6 ou posterior (Wayland) | Nenhuma | Ficam fora | Tesseract, no seu PC |
+| GNOME e outros ambientes Wayland | O desktop pode perguntar uma vez | Podem aparecer | Tesseract, no seu PC |
+| X11 | Nenhuma | Podem aparecer | Tesseract, no seu PC |
+
+Onde as janelas do NexQ podem aparecer, uma captura de uma área que está sob a janela da reunião inclui a sua transcrição e as suas respostas. Tire a janela do caminho antes, ou escolha uma área sem ela.
+
+**macOS:** permita o NexQ em **Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela**, depois encerre-o e abra-o de novo: o macOS só aplica a permissão depois de reiniciar. Se depois de uma atualização o NexQ ainda disser que precisa da permissão, mesmo com a chave dele ativada, remova o NexQ dessa lista, adicione-o de novo e abra-o outra vez.
+
+**Linux:** o texto da tela precisa do [Tesseract](https://github.com/tesseract-ocr/tesseract). Os pacotes `.deb` e `.rpm` o recomendam, então o seu gerenciador de pacotes normalmente o instala junto com o NexQ. Com o AppImage, ou se o NexQ disser que ele está faltando, instale-o:
+
+- **Ubuntu e Debian:** `sudo apt install tesseract-ocr`
+- **Fedora:** `sudo dnf install tesseract`
+- **openSUSE:** `sudo zypper install tesseract-ocr`
+- **Arch:** `sudo pacman -S tesseract tesseract-data-eng`
+
+Ele lê inglês, o idioma do NexQ e o idioma do seu sistema, quando os pacotes de idioma deles estão instalados (para alemão, `tesseract-ocr-deu` no Ubuntu, `tesseract-langpack-deu` no Fedora).
+
+No Wayland, a imagem vem do serviço de captura de tela do seu desktop (`xdg-desktop-portal`). Ela chega como um arquivo, que o NexQ exclui assim que o lê.
 
 ## Espaços de trabalho {#workspaces}
 

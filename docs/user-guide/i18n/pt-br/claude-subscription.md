@@ -1,5 +1,5 @@
 ---
-sourceHash: c0565a87ccbd
+sourceHash: b1e093ea69c5
 sidebarLabel: Assinatura do Claude
 description: Use a sua assinatura Claude Pro ou Max no NexQ, sem chave de API: instalação do Claude Code, login, modelos rápido e profundo, sessões, privacidade e problemas.
 ---
@@ -51,10 +51,10 @@ Quando aquilo em que você precisa de ajuda só aparece na tela (um exercício, 
 - **Esc**, um clique com o botão direito ou 60 segundos sem resposta cancelam. Nada é capturado e a caixa Perguntar fica como estava.
 - Um arrasto menor que cerca de 8 por 8 pixels é ignorado, então um clique sem querer não captura nada.
 
-Em seguida, o NexQ traz a sobreposição para a frente, abre a caixa Perguntar, anexa a imagem da área e coloca o cursor na caixa Perguntar; pressione Enter para enviar. Nada é enviado até você fazer isso. Por enquanto, só no Windows. Mude a tecla em Configurações > Atalhos. Encerrar a reunião fecha um seletor aberto.
+Em seguida, o NexQ traz a sobreposição para a frente, abre a caixa Perguntar, anexa a imagem da área e coloca o cursor na caixa Perguntar; pressione Enter para enviar. Nada é enviado até você fazer isso. Mude a tecla em Configurações > Atalhos. Encerrar a reunião fecha um seletor aberto.
 
 - As capturas de tela precisam de um modelo que leia imagens (**Claude (assinatura)**, ou o OpenCode com um modelo com visão). Com qualquer outro modelo, o botão de captura na caixa Perguntar fica acinzentado e diz o motivo, e o `Ctrl+Shift+S` fica livre para os seus outros aplicativos (as Configurações dizem por que o atalho está desativado). Use **Ler o texto da tela** nesse caso.
-- As janelas do próprio NexQ ficam fora da imagem, com **Ocultar no compartilhamento de tela** ativado ou não. Elas não são ocultadas nem movidas: no instante em que as telas são copiadas para o seletor, o Windows é instruído a ignorá-las, e depois a configuração habitual volta. As próprias janelas do seletor seguem **Ocultar no compartilhamento de tela** como qualquer outra janela do NexQ.
+- No Windows, as janelas do próprio NexQ ficam fora da imagem, com **Ocultar no compartilhamento de tela** ativado ou não. Elas não são ocultadas nem movidas: no instante em que as telas são copiadas para o seletor, o Windows é instruído a ignorá-las, e depois a configuração habitual volta. As próprias janelas do seletor seguem **Ocultar no compartilhamento de tela** como qualquer outra janela do NexQ. No macOS e no Linux isso [depende do sistema](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux), e o macOS pede uma permissão antes.
 - Se a captura falhar (por exemplo, a tela está bloqueada ou mostra um vídeo protegido), uma mensagem curta avisa.
 - Você pode anexar até 3 imagens (PNG, JPEG, GIF ou WebP). O NexQ reduz as grandes antes de enviar, então uma captura de tela inteira funciona. Clique no **x** de uma miniatura para removê-la.
 - Com a caixa vazia, a própria imagem é a pergunta: o Claude a lê e responde ou resolve, em vez de descrevê-la.

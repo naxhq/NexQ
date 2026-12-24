@@ -1,5 +1,5 @@
 ---
-sourceHash: 470eaa799fd6
+sourceHash: 3a5448556a77
 sidebarLabel: 会议检测
 description: NexQ 检测 Zoom、Teams、Meet 等通话，自动开始并在通话结束时结束会议。
 ---
@@ -8,14 +8,14 @@ description: NexQ 检测 Zoom、Teams、Meet 等通话，自动开始并在通�
 
 当 Zoom、Microsoft Teams、Google Meet、Webex 或其他通话应用中开始通话时，NexQ 会注意到。对每个应用，你可以选择会发生什么：NexQ 询问你、自己开始会议，或者不去管这个应用。通话结束时，NexQ 也可以同时结束会议。
 
-会议检测在 Windows 上可用。在 macOS 和 Linux 上，开关是关闭的，并会这样说明。
+会议检测在 Windows、macOS 14（Sonoma）或更高版本，以及使用 PipeWire 的 Linux 上可用。它在 Mac 或 Linux 上能识别什么取决于你的系统：见 [macOS 和 Linux](#macos-and-linux)。在无法使用的地方，开关是关闭的，并会说明原因。
 
 ## 工作方式 {#how-it-works}
 
 NexQ 每 3 秒检查一次是哪个应用在使用你的麦克风（你可以把间隔改成每 1 秒到每 10 秒）。每次检查只需几毫秒。当一个通话应用占用麦克风达几秒时，NexQ 就把它当作一场会议。**在会议开始之前，它从不收听音频**：它只读取是哪个进程打开了麦克风，以及该应用的窗口标题。
 
 - **桌面应用。** 通话应用一旦使用麦克风就算数。
-- **浏览器。** Chrome、Edge、Firefox、Brave、Opera、Vivaldi 和 Arc 只有在当前标签页是通话时才算数。浏览器也会把麦克风用于其他用途，比如语音输入和录音工具。
+- **浏览器。** Chrome、Edge、Firefox、Brave、Opera、Vivaldi、Arc，以及 Mac 上的 Safari，只有在当前标签页是通话时才算数。浏览器也会把麦克风用于其他用途，比如语音输入和录音工具。
 - **每通电话只提示一次。** 如果你关掉了提示，同一通电话不会再次提示。应用释放麦克风约 10 秒后，通话就算结束。
 - **录制时绝不提示。** 已有 NexQ 会议在进行时，不会出现提示。
 
@@ -40,6 +40,21 @@ NexQ 每 3 秒检查一次是哪个应用在使用你的麦克风（你可以把
 聊天类应用默认是关闭的，因为那里的通话只是附带功能，而且语音消息也会占用麦克风。如果你在那里开会，请在设置中把它打开。
 
 不在这个列表里的应用不会被检测。如果仍想录制它，请自己开始会议。
+
+## macOS 和 Linux {#macos-and-linux}
+
+所有受支持的系统都能识别桌面通话应用。对于浏览器标签页中的通话，NexQ 必须读取浏览器窗口的标题，而并不是每个系统都允许这样做：
+
+| 系统 | 浏览器标签页中的通话 |
+|---|---|
+| macOS 14 或更高版本 | 在**系统设置 > 隐私与安全性 > 辅助功能**中允许 NexQ 之后即可识别。录屏权限也可以。 |
+| X11 上的 Linux | 可以 |
+| KDE Plasma（Wayland）上的 Linux | 可以 |
+| 其他 Wayland 桌面（例如 GNOME）上的 Linux | 在 Firefox 中可以。其他浏览器只有运行在 XWayland 下时才可以。 |
+
+缺少某项条件时，**设置 > 常规 > 检测会议**中会说明。在 Mac 上，那里的**在系统设置中允许**会请求该权限。
+
+如果通话应用在你静音时释放了麦克风，NexQ 可能把它当作通话结束。出现倒计时时点击**继续**，或者关闭[随通话一起结束会议](#ending-the-meeting-when-the-call-ends)。
 
 ## 为每个应用选择会发生什么 {#choose-what-happens-for-each-app}
 

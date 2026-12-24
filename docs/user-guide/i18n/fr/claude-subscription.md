@@ -1,5 +1,5 @@
 ---
-sourceHash: c0565a87ccbd
+sourceHash: b1e093ea69c5
 sidebarLabel: Abonnement Claude
 description: Utilisez votre abonnement Claude Pro ou Max dans NexQ sans clé d’API : installation de Claude Code, connexion, modèles Rapide et Approfondi, confidentialité.
 ---
@@ -51,10 +51,10 @@ Quand ce dont vous avez besoin n’est visible qu’à l’écran (un exercice, 
 - **Échap**, un clic droit ou 60 secondes sans réponse annulent. Rien n’est capturé et la zone Demander reste comme elle était.
 - Un glissement inférieur à environ 8 sur 8 pixels est ignoré, pour qu’un clic accidentel ne capture rien.
 
-NexQ fait ensuite apparaître l’overlay, ouvre la zone Demander, y joint l’image de la zone et place le curseur dans la zone Demander ; appuyez sur Entrée pour envoyer. Rien n’est envoyé tant que vous ne le faites pas. Pour l’instant, uniquement sous Windows. Changez la touche dans Paramètres > Raccourcis clavier. Terminer la réunion ferme un sélecteur ouvert.
+NexQ fait ensuite apparaître l’overlay, ouvre la zone Demander, y joint l’image de la zone et place le curseur dans la zone Demander ; appuyez sur Entrée pour envoyer. Rien n’est envoyé tant que vous ne le faites pas. Changez la touche dans Paramètres > Raccourcis clavier. Terminer la réunion ferme un sélecteur ouvert.
 
 - Les captures d’écran nécessitent un modèle qui lit les images (**Claude (abonnement)**, ou OpenCode avec un modèle de vision). Avec tout autre modèle, le bouton de capture dans la zone Demander est grisé et vous en donne la raison, et `Ctrl+Shift+S` reste libre pour vos autres applications (les Paramètres expliquent pourquoi le raccourci est désactivé). Utilisez plutôt **Lire le texte à l’écran** dans ce cas.
-- Les fenêtres de NexQ sont exclues de l’image, que **Masquer lors du partage d’écran** soit activé ou non. Elles ne sont ni masquées ni déplacées : pendant l’instant où les écrans sont copiés pour le sélecteur, Windows reçoit l’instruction de les ignorer, puis leur réglage habituel revient. Les fenêtres du sélecteur elles-mêmes suivent **Masquer lors du partage d’écran** comme toute autre fenêtre de NexQ.
+- Sous Windows, les fenêtres de NexQ sont exclues de l’image, que **Masquer lors du partage d’écran** soit activé ou non. Elles ne sont ni masquées ni déplacées : pendant l’instant où les écrans sont copiés pour le sélecteur, Windows reçoit l’instruction de les ignorer, puis leur réglage habituel revient. Les fenêtres du sélecteur elles-mêmes suivent **Masquer lors du partage d’écran** comme toute autre fenêtre de NexQ. Sous macOS et Linux, [cela dépend du système](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux), et macOS demande d’abord une autorisation.
 - Si la capture échoue (par exemple parce que l’écran est verrouillé ou affiche une vidéo protégée), un court message l’indique.
 - Vous pouvez joindre jusqu’à 3 images (PNG, JPEG, GIF ou WebP). NexQ réduit les grandes images avant l’envoi, donc une capture plein écran fonctionne. Cliquez sur le **x** d’une vignette pour la retirer.
 - Avec une zone vide, c’est l’image elle-même qui est la question : Claude la lit et y répond ou la résout, au lieu de la décrire.

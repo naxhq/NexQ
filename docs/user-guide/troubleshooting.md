@@ -393,7 +393,7 @@ The notice names the damaged file and stays until you close it.
 
 ### API Keys
 
-API keys are stored in **Windows Credential Manager**, not in files. You can view or remove them through Windows Settings > Credential Manager, or through NexQ's Settings panel.
+API keys are stored in **Windows Credential Manager**, not in files. You can view or remove them through Windows Settings > Credential Manager, or through NexQ's Settings panel. Uninstalling NexQ keeps them, unless you tick **Also delete my meetings, recordings, settings and API keys** in the uninstaller. That box also deletes your meetings, recordings and settings, and can't be undone.
 
 ## Collecting Logs for a Bug Report
 

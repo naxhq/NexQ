@@ -203,7 +203,7 @@ const faq = {
     },
     {
       q: '対応しているプラットフォームは？',
-      a: 'Windows 10と11（x64）に対応し、管理者権限が不要のユーザー単位のインストーラーを用意しています。Apple SiliconのmacOSとLinux（x86_64）はベータ版として提供しています。Intel Macにはまだ対応していません。コントリビューションを歓迎します。NexQが開始を提案できるように通話を検出する機能は、今のところWindowsのみです。',
+      a: 'Windows 10と11（x64）に対応し、管理者権限が不要のユーザー単位のインストーラーを用意しています。macOS 12.3以降（Apple Silicon）とLinux（x86_64）はベータ版として提供しています。Intel Macにはまだ対応していません。コントリビューションを歓迎します。NexQは、Windows、macOS 14以降、Linuxで通話に気づいて、開始を提案できます。',
     },
     {
       q: 'APIキーは必要ですか？',
@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: 'Linuxベータ版はどうインストールしますか？',
-      a: 'Ubuntu 24.04以降、Debian 13以降、Fedora 40以降、またはglibc 2.39以降の他のシステムが必要です。リリースページで、AppImage、.deb、.rpmのいずれかを選びます。AppImageは、chmod +x を実行してから起動します。自動で更新されるのはAppImageだけで、.debと.rpmは、新しいパッケージをインストールしたときに更新されます。通話の相手側にはPipeWire、APIキーにはGNOME KeyringやKWalletなどのキーリングが必要です。画面を「質問」に取り込む機能、会議の検出、特定アプリの音だけを聞き取る機能は、Linuxにはまだありません。「画面共有で非表示」は、KDE Plasma 6.6以降（Wayland）で使えます。他のデスクトップでは、代わりにウィンドウを1つだけ共有してください。',
+      a: 'Ubuntu 24.04以降、Debian 13以降、Fedora 40以降、またはglibc 2.39以降の他のシステムが必要です。リリースページで、AppImage、.deb、.rpmのいずれかを選びます。AppImageは、chmod +x を実行してから起動します。自動で更新されるのはAppImageだけで、.debと.rpmは、新しいパッケージをインストールしたときに更新されます。通話の相手側にはPipeWire、APIキーにはGNOME KeyringやKWalletなどのキーリングが必要です。画面のテキストの読み取りにはTesseractが必要で、.debと.rpmではTesseractが推奨パッケージになっています。GNOMEでは、ブラウザーのタブでの通話はFirefoxなら検出され、ほかのブラウザーではXWaylandで動作している場合にのみ検出されます。特定アプリの音だけを聞き取る機能は、Linuxにはまだありません。「画面共有で非表示」は、KDE Plasma 6.6以降（Wayland）で使えます。他のデスクトップでは、代わりにウィンドウを1つだけ共有してください。',
     },
     {
       q: '3.0に更新すると、会議はどうなりますか？',
@@ -320,7 +320,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys}を押すと、ウィンドウを切り替えずに、どのアプリからでも質問できます。',
     fact2: '「文字起こしの範囲」で、回答が参照する範囲を、直近の数分、前回の回答以降、通話全体から選べます。',
-    fact3: 'Windowsでは、{keys}で画面の範囲をドラッグして選ぶと「質問」に取り込まれ、画像を「質問」に貼り付けることもできます。どちらもClaudeサブスクリプションが必要です。「画面のテキストを読み取る」は、テキストだけを同じように扱い、どのAIでも使えます。',
+    fact3: '{keys}で画面の範囲をドラッグして選ぶと「質問」に取り込まれ、画像を「質問」に貼り付けることもできます。どちらもClaudeサブスクリプションが必要です。「画面のテキストを読み取る」は、テキストだけを同じように扱い、どのAIでも使えます。',
   },
   d: {
     hint: 'ナレッジとツールを、回答に',
@@ -613,7 +613,7 @@ const hotkeys = {
   overlay: { action: 'オーバーレイとダッシュボードの切り替え' },
   assistAny: { action: 'どのアプリからでもアシスト', note: 'NexQに切り替えずに回答します。' },
   hide: { action: '画面共有で非表示' },
-  capture: { action: '画面をキャプチャして質問に追加', note: 'Windowsのみ、Claudeサブスクリプションのみ。' },
+  capture: { action: '画面をキャプチャして質問に追加', note: 'Claudeサブスクリプションのみ。' },
   assist: { action: 'アシスト' },
   whatToSay: { action: '発言案' },
   shorten: { action: '短くする' },
@@ -721,7 +721,7 @@ const madeFor = {
     label: '通話の検出',
     title: 'Zoom、Teams、Meet、Webexなどで、NexQの開始を提案します',
     p1: '通話アプリがマイクを使い始めると、開始するかどうかを尋ねる小さなプロンプトが表示されます。<kbd>Enter</kbd>で開始、<kbd>Esc</kbd>で閉じます。アプリごとに、確認せずにNexQを開始する設定や、まったく尋ねない設定も選べます。「会議を開始しました」のピルには最初の1分間は「元に戻す」が付き、通話が終わると、キャンセルできる30秒のカウントダウンのあと、会議も終了します。',
-    p2: 'NexQは既定で3秒ごとに確認しますが、会議が始まる前に音声を聞くことはありません。読み取るのは、どのアプリがマイクを開いているかと、そのアプリのウィンドウのタイトルだけです。GoTo、RingCentral、Whereby、Jitsiも検出します。Slackのハドル、Discord、WhatsApp、Gather、Elementはオンにできます。今のところWindowsのみです。',
+    p2: 'NexQは既定で3秒ごとに確認しますが、会議が始まる前に音声を聞くことはありません。読み取るのは、どのアプリがマイクを開いているかと、そのアプリのウィンドウのタイトルだけです。GoTo、RingCentral、Whereby、Jitsiも検出します。Slackのハドル、Discord、WhatsApp、Gather、Elementはオンにできます。Windows、macOS 14以降、Linuxで動作します。Linuxでは、ブラウザーで何を検出できるかは、デスクトップ環境によって異なります。',
     p3: 'GoogleカレンダーやOutlookのカレンダーリンクを追加すると、予定の近くで始めた会議にその予定のタイトルが付きます。ホーム画面には次の会議が「参加」ボタンつきで表示されます。NexQはカレンダーを読み取るだけで、どこにもサインインしません。',
     linkDetection: '通話の検出の仕組み',
     linkCalendar: 'カレンダーを追加する',
@@ -1049,6 +1049,8 @@ const releases = {
   more: 'ほか{n}件。',
   fullChangelog: '変更履歴の全文',
   oneLiners: {
+    // CHANGELOG.md 3.10.0: voice notes (#319), screen capture and call detection on macOS and Linux (#316, #317), the list beside a past meeting (#318).
+    '3.10.0': 'どのワークスペースにもメモを声で残せます。画面のキャプチャと通話の検出が、MacとLinuxでも使えるようになりました。',
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
     '3.9.1': 'ライブノートは会議の言語で書かれます。ショートカットに記号、矢印、ページのキーを使えます。',
     '3.9.0': '画面のテキストの読み取りや添付に使う範囲を選べます。別のワークスペースからワークスペースを始められます。AIが応答しないときは通知が出ます。',
@@ -1110,7 +1112,7 @@ const download = {
   },
   mac: {
     // src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Which platforms are supported?"
-    spec: 'Apple Silicon。Intel Macにはまだ対応していません。',
+    spec: 'macOS 12.3以降（Apple Silicon）。Intel Macにはまだ対応していません。',
     pick: 'リリースページで、<code>.dmg</code>で終わるファイルを選びます。',
     gatekeeper: 'ベータ版は公証されていないため、初回の起動はGatekeeperにブロックされます。NexQをアプリケーションフォルダーにドラッグしたあと、隔離フラグを一度だけ解除します。',
     microphone: 'macOSから求められたら、マイクへのアクセスを許可してください。',
@@ -1122,7 +1124,7 @@ const download = {
     pick: 'リリースページで、<code>.AppImage</code>、<code>.deb</code>（Debian、Ubuntu）、<code>.rpm</code>（Fedora、openSUSE）のいずれかを選びます。',
     appimageRun: 'AppImageは、実行可能にしてから起動します。',
     appimageUpdates: '自動で更新されるのはAppImageだけです。.debと.rpmは、新しいパッケージをインストールしたときに更新されます。',
-    needs: 'NexQには、通話の相手側の音声にPipeWire、APIキーの保存にキーリング（GNOME KeyringまたはKWallet）が必要です。Linuxにまだない機能は、画面を「質問」に取り込む機能、会議の検出、特定アプリの音だけを聞き取る機能です。「画面共有で非表示」は、KDE Plasma 6.6以降（Wayland）で使えます。',
+    needs: 'NexQには、通話の相手側の音声にPipeWire、APIキーの保存にキーリング（GNOME KeyringまたはKWallet）が必要です。画面のテキストの読み取りにはTesseractが必要です。Linuxにまだない機能は、特定アプリの音だけを聞き取る機能です。「画面共有で非表示」は、KDE Plasma 6.6以降（Wayland）で使えます。',
     button: 'Linux版をダウンロード',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

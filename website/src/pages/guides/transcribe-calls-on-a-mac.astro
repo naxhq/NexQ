@@ -71,8 +71,15 @@ import { doc, REPO, RELEASES_LATEST } from '../../data/site';
 
   <h2>What the Mac version doesn’t do yet</h2>
   <ul>
-    <li>It doesn’t notice that a call started. You start the meeting yourself.</li>
-    <li>The shortcut that captures your screen for a question is Windows only.</li>
+    <li>
+      Before macOS 14 it doesn’t notice that a call started, so you start the meeting yourself. From macOS 14 on it does. For
+      calls in a browser tab, allow NexQ under <strong>System Settings, Privacy & Security, Accessibility</strong>.
+    </li>
+    <li>
+      Capturing your screen for a question needs the <strong>Screen Recording</strong> permission, and NexQ has to be reopened
+      after you allow it. On macOS 12.3 to 13, NexQ’s own windows can show in the picture unless Hide from screen share is on.
+    </li>
+    <li>It can’t listen to one app only.</li>
     <li>
       <strong>Hide from screen share</strong> isn’t complete: on macOS 14 and later some recorders can still capture NexQ.
       Run a test share first.

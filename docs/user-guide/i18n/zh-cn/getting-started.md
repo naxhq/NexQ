@@ -1,5 +1,5 @@
 ---
-sourceHash: 19569f8fa8ee
+sourceHash: 3587ee5b146e
 sidebarLabel: 入门指南
 description: 安装 NexQ，完成首次运行设置，选择语音引擎和 AI 模型，开始你的第一场会议。
 ---
@@ -11,6 +11,7 @@ NexQ 是适用于 Windows 的 AI 会议助手和实时面试副驾驶，另有 m
 ## 系统要求 {#system-requirements}
 
 - Windows 10 或 Windows 11
+- macOS（测试版，Apple Silicon）：macOS 12.3 或更高版本
 - Linux（测试版，x86_64）：Ubuntu 24.04 或更高版本、Debian 13 或更高版本、Fedora 40 或更高版本（glibc 2.39 或更高），用 PipeWire 采集通话的另一方，并需要 GNOME Keyring 或 KWallet 这样的 Secret Service 来保存你的 API 密钥
 - 至少 8 GB 内存（使用本地 STT/LLM 建议 16 GB）
 - 用于采集语音的麦克风
@@ -35,7 +36,7 @@ NexQ 是适用于 Windows 的 AI 会议助手和实时面试副驾驶，另有 m
 
 ### Linux（测试版） {#linux-beta}
 
-从同一个发布页下载 AppImage、`.deb` 或 `.rpm`。使用 AppImage 时，先运行 `chmod +x NexQ_*.AppImage`，再启动它。只有 AppImage 会自动更新；`.deb` 或 `.rpm` 则在你安装较新的软件包时更新。会议检测、只收听一个应用，以及把屏幕截图放入“提问”，目前在 Linux 上还没有。在 Wayland 上的 KDE Plasma 6.6 或更高版本中，可以把 NexQ 从屏幕共享中隐藏（[其他桌面环境](troubleshooting.md#hide-from-screen-share-on-linux)）。
+从同一个发布页下载 AppImage、`.deb` 或 `.rpm`。使用 AppImage 时，先运行 `chmod +x NexQ_*.AppImage`，再启动它。只有 AppImage 会自动更新；`.deb` 或 `.rpm` 则在你安装较新的软件包时更新。只收听一个应用的功能在 Linux 上还没有。[截图和屏幕文字](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux)可以使用，读取文字需要 Tesseract。[会议检测](meeting-detection.md#macos-and-linux)能识别什么取决于你的桌面环境。在 Wayland 上的 KDE Plasma 6.6 或更高版本中，可以把 NexQ 从屏幕共享中隐藏（[其他桌面环境](troubleshooting.md#hide-from-screen-share-on-linux)）。
 
 ### 3. 首次启动 {#3-first-launch}
 

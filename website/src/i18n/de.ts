@@ -203,7 +203,7 @@ const faq = {
     },
     {
       q: 'Welche Plattformen werden unterstützt?',
-      a: 'Windows 10 und 11 (x64), mit einem Installer pro Benutzer, der keine Administratorrechte braucht. macOS auf Apple Silicon und Linux (x86_64) gibt es als Betas. Intel-Macs werden noch nicht unterstützt. Beiträge sind willkommen. Die Anruferkennung, bei der NexQ anbietet zu starten, gibt es vorerst nur unter Windows.',
+      a: 'Windows 10 und 11 (x64), mit einem Installer pro Benutzer, der keine Administratorrechte braucht. macOS 12.3 oder neuer auf Apple Silicon und Linux (x86_64) gibt es als Betas. Intel-Macs werden noch nicht unterstützt. Beiträge sind willkommen. NexQ kann unter Windows, unter macOS 14 oder neuer und unter Linux einen Anruf bemerken und anbieten zu starten.',
     },
     {
       q: 'Brauche ich einen API-Schlüssel?',
@@ -228,7 +228,7 @@ const faq = {
     },
     {
       q: 'Wie installiere ich die Linux-Beta?',
-      a: 'Sie brauchen Ubuntu 24.04 oder neuer, Debian 13 oder neuer, Fedora 40 oder neuer oder ein anderes System mit glibc 2.39 oder neuer. Wählen Sie auf der Release-Seite das AppImage, das .deb oder das .rpm. Machen Sie das AppImage mit chmod +x ausführbar und starten Sie es. Nur das AppImage aktualisiert sich selbst; ein .deb oder .rpm wird aktualisiert, wenn Sie das neuere Paket installieren. NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund wie GNOME Keyring oder KWallet für Ihre API-Schlüssel. Die Bildschirmaufnahme in „Fragen“, die Anruferkennung und das Hören nur einer App gibt es unter Linux noch nicht. „Bei Bildschirmfreigabe ausblenden“ funktioniert mit KDE Plasma 6.6 oder neuer (Wayland); geben Sie auf anderen Desktops stattdessen ein einzelnes Fenster frei.',
+      a: 'Sie brauchen Ubuntu 24.04 oder neuer, Debian 13 oder neuer, Fedora 40 oder neuer oder ein anderes System mit glibc 2.39 oder neuer. Wählen Sie auf der Release-Seite das AppImage, das .deb oder das .rpm. Machen Sie das AppImage mit chmod +x ausführbar und starten Sie es. Nur das AppImage aktualisiert sich selbst; ein .deb oder .rpm wird aktualisiert, wenn Sie das neuere Paket installieren. NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund wie GNOME Keyring oder KWallet für Ihre API-Schlüssel. Um Text vom Bildschirm zu lesen, braucht es Tesseract, das das .deb und das .rpm empfehlen. Unter GNOME wird ein Anruf in einem Browser-Tab in Firefox bemerkt, in anderen Browsern nur, wenn sie unter XWayland laufen. Nur eine App zu hören, geht unter Linux noch nicht. „Bei Bildschirmfreigabe ausblenden“ funktioniert mit KDE Plasma 6.6 oder neuer (Wayland); geben Sie auf anderen Desktops stattdessen ein einzelnes Fenster frei.',
     },
     {
       q: 'Was passiert mit meinen Meetings, wenn ich auf 3.0 aktualisiere?',
@@ -320,7 +320,7 @@ const call = {
     /** {keys} is where the key combination goes. */
     fact1: '{keys} fragt aus jeder App, ohne das Fenster zu wechseln.',
     fact2: 'Mit der Umfangsauswahl legen Sie fest, worauf sich die Antwort stützt: die letzten Minuten, die Zeit seit Ihrer letzten Antwort oder der ganze Anruf.',
-    fact3: 'Mit {keys} ziehen Sie unter Windows einen Bereich des Bildschirms auf und legen ihn in „Fragen“ ab, und Sie können auch Bilder in „Fragen“ einfügen. Beides braucht Ihr Claude-Abonnement. „Bildschirmtext lesen“ macht dasselbe nur mit dem Text und funktioniert mit jeder KI.',
+    fact3: 'Mit {keys} ziehen Sie einen Bereich des Bildschirms auf und legen ihn in „Fragen“ ab, und Sie können auch Bilder in „Fragen“ einfügen. Beides braucht Ihr Claude-Abonnement. „Bildschirmtext lesen“ macht dasselbe nur mit dem Text und funktioniert mit jeder KI.',
   },
   d: {
     hint: 'Wissen und Werkzeuge, in der Antwort',
@@ -613,7 +613,7 @@ const hotkeys = {
   overlay: { action: 'Zwischen Overlay und Dashboard wechseln' },
   assistAny: { action: 'Aus jeder App helfen', note: 'Antwortet, ohne zu NexQ zu wechseln.' },
   hide: { action: 'Bei Bildschirmfreigabe ausblenden' },
-  capture: { action: 'Bildschirm in Fragen aufnehmen', note: 'Nur Windows, nur Claude-Abonnement.' },
+  capture: { action: 'Bildschirm in Fragen aufnehmen', note: 'Nur Claude-Abonnement.' },
   assist: { action: 'Helfen' },
   whatToSay: { action: 'Sagen' },
   shorten: { action: 'Kürzen' },
@@ -721,7 +721,7 @@ const madeFor = {
     label: 'Anruferkennung',
     title: 'Zoom, Teams, Meet, Webex und mehr bieten an, NexQ zu starten',
     p1: 'Beginnt eine Anruf-App, Ihr Mikrofon zu nutzen, fragt ein kleiner Hinweis, ob Sie anfangen wollen. <kbd>Enter</kbd> startet, <kbd>Esc</kbd> schließt. Für jede App können Sie NexQ stattdessen ohne Nachfrage starten lassen oder nie fragen. Ein Chip „Meeting gestartet“ bietet in der ersten Minute die Option „Rückgängig“, und wenn der Anruf endet, endet auch das Meeting, nach einem Countdown von 30 Sekunden, den Sie abbrechen können.',
-    p2: 'NexQ prüft standardmäßig alle 3 Sekunden und hört nie auf Audio, bevor ein Meeting startet: Es liest nur, welche App das Mikrofon geöffnet hat, und die Titel der Fenster dieser App. GoTo, RingCentral, Whereby und Jitsi werden ebenfalls erkannt. Slack Huddles, Discord, WhatsApp, Gather und Element lassen sich einschalten. Vorerst nur unter Windows.',
+    p2: 'NexQ prüft standardmäßig alle 3 Sekunden und hört nie auf Audio, bevor ein Meeting startet: Es liest nur, welche App das Mikrofon geöffnet hat, und die Titel der Fenster dieser App. GoTo, RingCentral, Whereby und Jitsi werden ebenfalls erkannt. Slack Huddles, Discord, WhatsApp, Gather und Element lassen sich einschalten. Das funktioniert unter Windows, unter macOS 14 oder neuer und unter Linux, wo es von Ihrem Desktop abhängt, was in einem Browser bemerkt werden kann.',
     p3: 'Fügen Sie einen Kalenderlink von Google Calendar oder Outlook hinzu, und ein Meeting, das Sie in der Nähe eines Termins starten, übernimmt dessen Titel. Der Startbildschirm zeigt Ihr nächstes Meeting mit einer Schaltfläche „Teilnehmen“. NexQ liest den Kalender nur, und Sie melden sich nirgends an.',
     linkDetection: 'So funktioniert die Anruferkennung',
     linkCalendar: 'Ihren Kalender hinzufügen',
@@ -1049,6 +1049,8 @@ const releases = {
   more: 'und {n} weitere.',
   fullChangelog: 'Vollständiges Änderungsprotokoll',
   oneLiners: {
+    // CHANGELOG.md 3.10.0: voice notes (#319), screen capture and call detection on macOS and Linux (#316, #317), the list beside a past meeting (#318).
+    '3.10.0': 'Sprechen Sie eine Notiz in jeden Arbeitsbereich, und Bildschirmaufnahme und Anruferkennung kommen auf Mac und Linux.',
     // CHANGELOG.md 3.9.0: area picker for screen text and screenshots (#266), workspaces from another, background AI check (#268).
     '3.9.1': 'Live-Notizen bleiben in der Sprache des Meetings, und Tastenkürzel nehmen Symbol-, Pfeil- und Bildtasten an.',
     '3.9.0': 'Wählen Sie einen Bildschirmbereich zum Lesen oder Anhängen, starten Sie einen Arbeitsbereich aus einem anderen und erhalten Sie einen Hinweis, wenn die KI nicht antwortet.',
@@ -1110,7 +1112,7 @@ const download = {
   },
   mac: {
     // src: README.md "Quick start" (Apple Silicon beta, the .dmg on the releases page, not notarized so Gatekeeper blocks it, xattr -cr, mic access); site FAQ "Which platforms are supported?"
-    spec: 'Apple Silicon. Intel-Macs werden noch nicht unterstützt.',
+    spec: 'macOS 12.3 oder neuer auf Apple Silicon. Intel-Macs werden noch nicht unterstützt.',
     pick: 'Wählen Sie auf der Release-Seite die Datei, die auf <code>.dmg</code> endet.',
     gatekeeper: 'Die Beta ist nicht notarisiert, daher blockiert Gatekeeper den ersten Start. Entfernen Sie, nachdem Sie NexQ in den Ordner „Programme“ gezogen haben, einmal die Quarantänemarkierung:',
     microphone: 'Erlauben Sie den Mikrofonzugriff, wenn macOS fragt.',
@@ -1122,7 +1124,7 @@ const download = {
     pick: 'Wählen Sie auf der Release-Seite das <code>.AppImage</code>, das <code>.deb</code> (Debian, Ubuntu) oder das <code>.rpm</code> (Fedora, openSUSE).',
     appimageRun: 'Machen Sie das AppImage ausführbar und starten Sie es:',
     appimageUpdates: 'Nur das AppImage aktualisiert sich selbst. Ein .deb oder .rpm wird aktualisiert, wenn Sie das neuere Paket installieren.',
-    needs: 'NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund (GNOME Keyring oder KWallet) für Ihre API-Schlüssel. Unter Linux gibt es noch nicht: die Bildschirmaufnahme in „Fragen“, die Anruferkennung und das Hören nur einer App. „Bei Bildschirmfreigabe ausblenden“ funktioniert mit KDE Plasma 6.6 oder neuer (Wayland).',
+    needs: 'NexQ braucht PipeWire für die andere Seite des Anrufs und einen Schlüsselbund (GNOME Keyring oder KWallet) für Ihre API-Schlüssel. Um Text vom Bildschirm zu lesen, braucht es Tesseract. Nur eine App zu hören, geht unter Linux noch nicht. „Bei Bildschirmfreigabe ausblenden“ funktioniert mit KDE Plasma 6.6 oder neuer (Wayland).',
     button: 'Für Linux herunterladen',
   },
   // src: src/components/UpdateDialog.tsx L16-33 (the release wave doubles as the progress bar), scripts/nsis-release-info.mjs L60 (the installer draws releaseWave(version, 72))

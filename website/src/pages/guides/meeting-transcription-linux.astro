@@ -2,14 +2,14 @@
 import Guide from '../../layouts/Guide.astro';
 import { REPO, RELEASES_LATEST } from '../../data/site';
 
-// Checked against the repo on 19 Dec 2026. Sources:
+// Checked against the repo on 24 Dec 2026. Sources:
 //   Install, glibc, packages, updates, PipeWire, Secret Service, "not on Linux yet", KDE hide:
 //     README.md "Quick start" > "Linux (x86_64, beta)"; docs/user-guide/getting-started.md "Linux (beta)"
 //   PipeWire for "Them", ALSA fallback: docs/user-guide/audio-setup.md "System Audio Capture" > "How It Works"
 //   First run is local (Parakeet, 466 MB, 110M English): docs/user-guide/getting-started.md "The first-run setup"
 //   Web Speech and Windows Speech not offered on Linux: src/lib/sttGroups.ts (sttEngineOffered)
-//   Meeting detection is Windows only: docs/user-guide/meeting-detection.md line 5
-//   Screen capture into Ask is Windows only for now: docs/user-guide/keyboard-shortcuts.md (Ctrl+Shift+S), claude-subscription.md
+//   Meeting detection per desktop: docs/user-guide/meeting-detection.md "macOS and Linux"
+//   Screen capture and screen text, Tesseract, own windows: docs/user-guide/keyboard-shortcuts.md "Screenshots and screen text on macOS and Linux"
 //   Wayland always on top: docs/user-guide/troubleshooting.md "Overlay not staying on top"
 //   Hide from screen share per desktop: docs/user-guide/troubleshooting.md "Hide from Screen Share on Linux"
 //   Wayland shortcuts: docs/user-guide/keyboard-shortcuts.md ("On Linux with Wayland")
@@ -22,7 +22,7 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
 
 <Guide
   slug="meeting-transcription-linux"
-  lede="NexQ runs on Linux as a beta. It transcribes your microphone and the sound of the call as two streams, on your own computer if you want, and answers questions from your notes while the call is still going. No bot joins. Several things Windows has are still missing, and they are listed below."
+  lede="NexQ runs on Linux as a beta. It transcribes your microphone and the sound of the call as two streams, on your own computer if you want, and answers questions from your notes while the call is still going. No bot joins. A few things work differently than on Windows, and they are listed below."
 >
   <h2>What you need</h2>
   <ul>
@@ -96,12 +96,20 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
     shortcut only reaches NexQ while an X11 app has focus (see the limits below).
   </p>
 
-  <h2>What isn’t on Linux yet</h2>
-  <p>This is a beta. These parts exist on Windows and not here:</p>
+  <h2>What is different on Linux</h2>
+  <p>This is a beta. These parts are missing or depend on your desktop:</p>
   <ul>
-    <li><strong>Capturing your screen into Ask.</strong> The one-key screen capture is Windows only for now.</li>
-    <li><strong>Meeting detection.</strong> You start the meeting yourself.</li>
-    <li><strong>Listening to one app only.</strong> NexQ records an output device, not a single app. Music or notification
+    <li>
+      <strong>Capturing your screen into Ask.</strong> It works, and reading the text of an area needs Tesseract, which the
+      .deb and .rpm recommend. NexQ’s own windows are left out of the picture only on KDE Plasma 6.6 or later with Wayland.
+      Elsewhere, move the meeting window aside first.
+    </li>
+    <li>
+      <strong>Meeting detection.</strong> NexQ notices desktop call apps everywhere, and calls in a browser tab on X11 and
+      KDE Plasma. On GNOME and other Wayland desktops it sees them in Firefox, and in other browsers only when they run under
+      XWayland.
+    </li>
+    <li><strong>Listening to one app only.</strong> Not on Linux yet. NexQ records an output device, not a single app. Music or notification
       sounds on the same device can end up in the transcript.</li>
     <li>
       <strong>Hide from screen share</strong> works only on KDE Plasma 6.6 or later with Wayland. On GNOME, share a single
@@ -113,7 +121,7 @@ import { REPO, RELEASES_LATEST } from '../../data/site';
       go behind the one you click. The troubleshooting guide shows how to pin it in GNOME and KDE Plasma.
     </li>
     <li>
-      <strong>Shortcuts.</strong> On Wayland, start or end meeting and switch view go through your desktop’s shortcut
+      <strong>Shortcuts.</strong> On Wayland, start or end meeting, switch view, capture and voice note go through your desktop’s shortcut
       settings (GNOME 48 or later, KDE Plasma 6), and the desktop asks you to confirm them the first time. The other global
       shortcuts reach NexQ on KDE Plasma and X11, but on GNOME with Wayland only from X11 apps.
     </li>

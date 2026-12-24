@@ -19,7 +19,7 @@ import Guide from '../../layouts/Guide.astro';
 //   Unsigned Windows installer, Mac beta not notarized; no phone app, no team sharing, Intel Macs unsupported: README.md; guide
 //     open-source-otter-granola-alternative ("Don't pick NexQ if")
 //   Summary after the meeting, workspace chat across meetings with sources: README.md "Privacy", docs/user-guide/workspace-chat.md
-//   Meeting detection Windows only: docs/user-guide/meeting-detection.md line 5
+//   Meeting detection per system: docs/user-guide/meeting-detection.md "macOS and Linux"
 ---
 
 <Guide
@@ -92,7 +92,10 @@ import Guide from '../../layouts/Guide.astro';
       The Windows installer isn’t code signed and the Mac beta isn’t notarized. Linux is a beta, and the
       <a class="link" href="../meeting-transcription-linux/">Linux guide</a> lists what is missing there.
     </li>
-    <li>Meeting detection works on Windows only. On Mac and Linux you start the meeting yourself.</li>
+    <li>
+      Meeting detection needs macOS 14 or later on a Mac, and on some Linux desktops it can’t see calls in every browser.
+      There you start the meeting yourself.
+    </li>
     <li>Local engines use your CPU during the call, and a small local model gets facts wrong more often than a large online one.</li>
   </ul>
 

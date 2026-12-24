@@ -1,5 +1,5 @@
 ---
-sourceHash: c0565a87ccbd
+sourceHash: b1e093ea69c5
 sidebarLabel: Claude-Abonnement
 description: Claude Pro oder Max in NexQ ohne API-Schlüssel nutzen: Claude Code installieren, anmelden, Modelle wählen, Screenshots senden und Probleme beheben.
 ---
@@ -51,10 +51,10 @@ Wenn das, wobei Sie Hilfe brauchen, nur auf dem Bildschirm zu sehen ist (eine Au
 - **Esc**, ein Rechtsklick oder 60 Sekunden ohne Eingabe brechen ab. Es wird nichts aufgenommen, und das Feld „Fragen“ bleibt, wie es war.
 - Ein Rechteck, das kleiner als etwa 8 mal 8 Pixel ist, wird ignoriert, sodass ein versehentlicher Klick nichts aufnimmt.
 
-NexQ holt dann das Overlay nach vorn, öffnet das Feld „Fragen“, hängt das Bild des Bereichs an und setzt den Cursor ins Feld „Fragen“; drücken Sie die Eingabetaste zum Senden. Vorher wird nichts gesendet. Vorerst nur unter Windows. Die Taste ändern Sie unter Einstellungen > Hotkeys. Beendet das Meeting, schließt sich eine offene Auswahl.
+NexQ holt dann das Overlay nach vorn, öffnet das Feld „Fragen“, hängt das Bild des Bereichs an und setzt den Cursor ins Feld „Fragen“; drücken Sie die Eingabetaste zum Senden. Vorher wird nichts gesendet. Die Taste ändern Sie unter Einstellungen > Hotkeys. Beendet das Meeting, schließt sich eine offene Auswahl.
 
 - Screenshots brauchen ein Modell, das Bilder lesen kann (**Claude (Abonnement)** oder OpenCode mit einem Vision-Modell). Bei jedem anderen Modell ist die Screenshot-Schaltfläche im Feld „Fragen“ ausgegraut und sagt Ihnen, warum, und `Ctrl+Shift+S` bleibt für Ihre anderen Apps frei (die Einstellungen sagen, warum die Tastenkombination aus ist). Nutzen Sie dort stattdessen **Bildschirmtext lesen**.
-- Die eigenen Fenster von NexQ bleiben im Bild außen vor, egal ob **Bei Bildschirmfreigabe ausblenden** an ist oder nicht. Sie werden nicht ausgeblendet oder verschoben: Für den Moment, in dem die Bildschirme für die Auswahl kopiert werden, wird Windows angewiesen, sie zu überspringen, danach gilt wieder ihre übliche Einstellung. Die Auswahlfenster selbst folgen wie jedes andere NexQ-Fenster der Einstellung **Bei Bildschirmfreigabe ausblenden**.
+- Unter Windows bleiben die eigenen Fenster von NexQ im Bild außen vor, egal ob **Bei Bildschirmfreigabe ausblenden** an ist oder nicht. Sie werden nicht ausgeblendet oder verschoben: Für den Moment, in dem die Bildschirme für die Auswahl kopiert werden, wird Windows angewiesen, sie zu überspringen, danach gilt wieder ihre übliche Einstellung. Die Auswahlfenster selbst folgen wie jedes andere NexQ-Fenster der Einstellung **Bei Bildschirmfreigabe ausblenden**. Unter macOS und Linux [hängt es vom System ab](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux), und macOS fragt vorher nach einer Berechtigung.
 - Schlägt die Aufnahme fehl (zum Beispiel weil der Bildschirm gesperrt ist oder geschütztes Video zeigt), sagt das eine kurze Meldung.
 - Sie können bis zu 3 Bilder anhängen (PNG, JPEG, GIF oder WebP). NexQ verkleinert große Bilder vor dem Senden, sodass auch ein Vollbild-Screenshot funktioniert. Klicken Sie auf das **x** an einer Vorschau, um sie zu entfernen.
 - Bei leerem Feld ist das Bild selbst die Frage: Claude liest es und beantwortet oder löst es, statt es zu beschreiben.

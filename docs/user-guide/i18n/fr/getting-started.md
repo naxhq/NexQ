@@ -1,5 +1,5 @@
 ---
-sourceHash: 19569f8fa8ee
+sourceHash: 3587ee5b146e
 sidebarLabel: Premiers pas
 description: Installez NexQ sous Windows, Mac ou Linux, suivez la configuration du premier lancement et démarrez votre première réunion avec transcription et aide de l’IA.
 ---
@@ -11,6 +11,7 @@ NexQ est un assistant de réunion IA et un copilote d’entretien en temps réel
 ## Configuration requise {#system-requirements}
 
 - Windows 10 ou Windows 11
+- macOS (bêta, Apple Silicon) : macOS 12.3 ou ultérieur
 - Linux (bêta, x86_64) : Ubuntu 24.04 ou ultérieur, Debian 13 ou ultérieur, Fedora 40 ou ultérieur (glibc 2.39 ou plus récent), avec PipeWire pour l’autre côté de l’appel et un Secret Service comme GNOME Keyring ou KWallet pour vos clés d’API
 - 8 Go de RAM au minimum (16 Go recommandés pour la reconnaissance vocale et les LLM locaux)
 - Un microphone pour la capture de la voix
@@ -35,7 +36,7 @@ L’installateur utilise NSIS et s’installe par utilisateur (aucun droit d’a
 
 ### Linux (bêta) {#linux-beta}
 
-Téléchargez l’AppImage, le `.deb` ou le `.rpm` depuis la même page des versions. Pour l’AppImage, exécutez `chmod +x NexQ_*.AppImage`, puis lancez-la. Seule l’AppImage se met à jour toute seule ; une installation `.deb` ou `.rpm` se met à jour quand vous installez le paquet plus récent. La détection des réunions, l’écoute d’une seule application et la capture de l’écran dans Demander ne sont pas encore disponibles sous Linux. Masquer NexQ du partage d’écran fonctionne sur KDE Plasma 6.6 ou ultérieur sous Wayland ([autres bureaux](troubleshooting.md#hide-from-screen-share-on-linux)).
+Téléchargez l’AppImage, le `.deb` ou le `.rpm` depuis la même page des versions. Pour l’AppImage, exécutez `chmod +x NexQ_*.AppImage`, puis lancez-la. Seule l’AppImage se met à jour toute seule ; une installation `.deb` ou `.rpm` se met à jour quand vous installez le paquet plus récent. L’écoute d’une seule application n’est pas encore disponible sous Linux. Les [captures d’écran et le texte à l’écran](keyboard-shortcuts.md#screenshots-and-screen-text-on-macos-and-linux) fonctionnent, et la lecture de texte nécessite Tesseract. Ce que la [détection des réunions](meeting-detection.md#macos-and-linux) reconnaît dépend de votre bureau. Masquer NexQ du partage d’écran fonctionne sur KDE Plasma 6.6 ou ultérieur sous Wayland ([autres bureaux](troubleshooting.md#hide-from-screen-share-on-linux)).
 
 ### 3. Premier lancement {#3-first-launch}
 
