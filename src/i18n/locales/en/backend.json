@@ -600,6 +600,7 @@
     "noText": "No readable text was found on the screen.",
     "permissionMac": "NexQ needs the Screen Recording permission. Allow NexQ in System Settings > Privacy & Security > Screen Recording, then quit and reopen NexQ (macOS applies it only after a restart) and try again.",
     "portalDenied": "The screenshot was refused. Allow NexQ to take screenshots when your desktop asks, then try again.",
+    "portalNoAnswer": "NexQ got no answer to the screenshot permission request in time. Try again, and allow NexQ when your desktop asks.",
     "portalFailed": "Your desktop couldn't take the screenshot. Its screenshot service (xdg-desktop-portal) may be missing.",
     "ocrNeedsTesseract": "Reading screen text needs Tesseract with a language installed. Install the tesseract-ocr package (tesseract on Fedora and Arch), then try again. The user guide has the commands, under Keyboard Shortcuts."
   },

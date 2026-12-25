@@ -600,6 +600,7 @@
     "noText": "Aucun texte lisible n’a été trouvé à l’écran.",
     "permissionMac": "NexQ a besoin de l'autorisation Enregistrement de l'écran. Autorisez NexQ dans Réglages Système > Confidentialité et sécurité > Enregistrement de l'écran, puis quittez et rouvrez NexQ (macOS ne l'applique qu'après un redémarrage de l'app) et réessayez.",
     "portalDenied": "La capture d'écran a été refusée. Autorisez NexQ à faire des captures quand votre bureau le demande, puis réessayez.",
+    "portalNoAnswer": "NexQ n'a pas reçu à temps de réponse à la demande d'autorisation de capture d'écran. Réessayez et autorisez NexQ quand votre bureau le demande.",
     "portalFailed": "Votre bureau n'a pas pu faire la capture d'écran. Son service de capture (xdg-desktop-portal) manque peut-être.",
     "ocrNeedsTesseract": "La lecture du texte à l'écran nécessite Tesseract avec une langue installée. Installez le paquet tesseract-ocr (tesseract sous Fedora et Arch), puis réessayez. Les commandes sont dans le guide d'utilisation, à la page des raccourcis clavier."
   },

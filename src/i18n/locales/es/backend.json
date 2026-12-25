@@ -600,6 +600,7 @@
     "noText": "No se encontró texto legible en la pantalla.",
     "permissionMac": "NexQ necesita el permiso de Grabación de pantalla. Permite NexQ en Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla, cierra NexQ y vuelve a abrirlo (macOS lo aplica solo tras reiniciar la app) y vuelve a intentarlo.",
     "portalDenied": "Se rechazó la captura de pantalla. Permite que NexQ haga capturas cuando el escritorio lo pregunte y vuelve a intentarlo.",
+    "portalNoAnswer": "NexQ no recibió a tiempo una respuesta a la solicitud de permiso para hacer capturas. Vuelve a intentarlo y permite que NexQ haga capturas cuando el escritorio lo pregunte.",
     "portalFailed": "El escritorio no pudo hacer la captura de pantalla. Puede que falte su servicio de capturas (xdg-desktop-portal).",
     "ocrNeedsTesseract": "Para leer el texto de la pantalla hace falta Tesseract con un idioma instalado. Instala el paquete tesseract-ocr (tesseract en Fedora y Arch) y vuelve a intentarlo. Los comandos están en la guía del usuario, en la página de atajos de teclado."
   },

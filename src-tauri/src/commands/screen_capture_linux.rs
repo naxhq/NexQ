@@ -244,7 +244,7 @@ mod portal {
             }
             Some(Err(_)) => {
                 log::warn!("screen capture: the screenshot portal didn't answer in {PORTAL_TIMEOUT:?}");
-                return Err(UserError::new("screen.portalFailed"));
+                return Err(UserError::new("screen.portalNoAnswer"));
             }
             Some(Ok(Err(e))) => {
                 log::warn!("screen capture: the screenshot portal task failed: {e}");

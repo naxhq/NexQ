@@ -600,6 +600,7 @@
     "noText": "Auf dem Bildschirm wurde kein lesbarer Text gefunden.",
     "permissionMac": "NexQ benötigt die Berechtigung zur Bildschirmaufnahme. Erlauben Sie NexQ unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirmaufnahme, beenden und öffnen Sie NexQ dann neu (macOS übernimmt sie erst nach einem Neustart) und versuchen Sie es erneut.",
     "portalDenied": "Das Bildschirmfoto wurde abgelehnt. Erlauben Sie NexQ Bildschirmfotos, wenn Ihr Desktop fragt, und versuchen Sie es erneut.",
+    "portalNoAnswer": "NexQ hat auf die Anfrage zur Bildschirmfoto-Berechtigung nicht rechtzeitig eine Antwort erhalten. Versuchen Sie es erneut und erlauben Sie NexQ das Bildschirmfoto, wenn Ihr Desktop fragt.",
     "portalFailed": "Ihr Desktop konnte kein Bildschirmfoto aufnehmen. Möglicherweise fehlt sein Bildschirmfoto-Dienst (xdg-desktop-portal).",
     "ocrNeedsTesseract": "Zum Lesen von Bildschirmtext wird Tesseract mit einer installierten Sprache benötigt. Installieren Sie das Paket tesseract-ocr (tesseract unter Fedora und Arch) und versuchen Sie es erneut. Die Befehle stehen im Benutzerhandbuch unter „Tastenkombinationen“."
   },
