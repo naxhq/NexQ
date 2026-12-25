@@ -46,7 +46,7 @@ Desktop call apps are recognized on every supported system. For a call in a brow
 | Linux on KDE Plasma (Wayland) | Yes |
 | Linux on another Wayland desktop, such as GNOME | In Firefox. In other browsers only when they run under XWayland. |
 
-When something is missing, **Settings > General > Detect meetings** says so. On a Mac, **Allow in System Settings** there asks for the access.
+When something is missing, **Settings > General > Detect meetings** says so. On a Mac, **Allow in System Settings** there asks for the access. If NexQ still says the access is missing after an update although its switch is on, remove NexQ from the Accessibility list and add it again.
 
 If a call app lets go of the microphone while you are muted, NexQ can take that for the end of the call. Click **Keep going** when the countdown appears, or turn off [ending the meeting with the call](#ending-the-meeting-when-the-call-ends).
 

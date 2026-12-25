@@ -1,5 +1,5 @@
 ---
-sourceHash: 3a5448556a77
+sourceHash: 94b1d9f135b5
 sidebarLabel: Detección de reuniones
 description: Detecta llamadas de Zoom, Teams, Meet y Webex: NexQ pregunta, inicia la reunión solo o no hace nada, y la termina cuando acaba la llamada.
 ---
@@ -52,7 +52,7 @@ Las aplicaciones de llamadas de escritorio se reconocen en todos los sistemas co
 | Linux en KDE Plasma (Wayland) | Sí |
 | Linux en otro escritorio Wayland, como GNOME | En Firefox. En otros navegadores, solo cuando se ejecutan con XWayland. |
 
-Cuando falta algo, **Configuración > General > Detectar reuniones** lo indica. En un Mac, ahí **Permitir en Ajustes del Sistema** pide el acceso.
+Cuando falta algo, **Configuración > General > Detectar reuniones** lo indica. En un Mac, ahí **Permitir en Ajustes del Sistema** pide el acceso. Si tras una actualización NexQ sigue diciendo que falta el acceso aunque su interruptor esté activado, quita NexQ de la lista de Accesibilidad y agrégalo de nuevo.
 
 Si una aplicación de llamadas suelta el micrófono mientras estás en silencio, NexQ puede tomarlo como el final de la llamada. Haz clic en **Seguir** cuando aparezca la cuenta atrás, o desactiva [terminar la reunión con la llamada](#ending-the-meeting-when-the-call-ends).
 

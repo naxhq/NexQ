@@ -1,5 +1,5 @@
 ---
-sourceHash: 3a5448556a77
+sourceHash: 94b1d9f135b5
 sidebarLabel: 会议检测
 description: NexQ 检测 Zoom、Teams、Meet 等通话，自动开始并在通话结束时结束会议。
 ---
@@ -52,7 +52,7 @@ NexQ 每 3 秒检查一次是哪个应用在使用你的麦克风（你可以把
 | KDE Plasma（Wayland）上的 Linux | 可以 |
 | 其他 Wayland 桌面（例如 GNOME）上的 Linux | 在 Firefox 中可以。其他浏览器只有运行在 XWayland 下时才可以。 |
 
-缺少某项条件时，**设置 > 常规 > 检测会议**中会说明。在 Mac 上，那里的**在系统设置中允许**会请求该权限。
+缺少某项条件时，**设置 > 常规 > 检测会议**中会说明。在 Mac 上，那里的**在系统设置中允许**会请求该权限。如果更新之后，开关明明是打开的，NexQ 仍说缺少该权限，请把 NexQ 从辅助功能列表中移除，再重新添加。
 
 如果通话应用在你静音时释放了麦克风，NexQ 可能把它当作通话结束。出现倒计时时点击**继续**，或者关闭[随通话一起结束会议](#ending-the-meeting-when-the-call-ends)。
 

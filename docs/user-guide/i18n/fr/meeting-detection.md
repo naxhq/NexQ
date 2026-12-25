@@ -1,5 +1,5 @@
 ---
-sourceHash: 3a5448556a77
+sourceHash: 94b1d9f135b5
 sidebarLabel: Détection des réunions
 description: NexQ repère un appel Zoom, Teams, Meet ou Webex et propose de démarrer la réunion, la démarre seul ou l’ignore, et la termine à la fin de l’appel.
 ---
@@ -52,7 +52,7 @@ Les applications d’appel de bureau sont reconnues sur tous les systèmes pris 
 | Linux sous KDE Plasma (Wayland) | Oui |
 | Linux sous un autre bureau Wayland, comme GNOME | Dans Firefox. Dans les autres navigateurs seulement s’ils tournent sous XWayland. |
 
-Quand il manque quelque chose, **Paramètres > Général > Détecter les réunions** le dit. Sur un Mac, **Autoriser dans les Réglages Système** y demande l’accès.
+Quand il manque quelque chose, **Paramètres > Général > Détecter les réunions** le dit. Sur un Mac, **Autoriser dans les Réglages Système** y demande l’accès. Si NexQ dit toujours que l’accès manque après une mise à jour alors que son interrupteur est activé, retirez NexQ de la liste Accessibilité et ajoutez-le de nouveau.
 
 Si une application d’appel libère le microphone pendant que votre son est coupé, NexQ peut y voir la fin de l’appel. Cliquez sur **Continuer** quand le compte à rebours apparaît, ou désactivez [la fin de la réunion avec l’appel](#ending-the-meeting-when-the-call-ends).
 

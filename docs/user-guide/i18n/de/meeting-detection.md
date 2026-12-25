@@ -1,5 +1,5 @@
 ---
-sourceHash: 3a5448556a77
+sourceHash: 94b1d9f135b5
 sidebarLabel: Meeting-Erkennung
 description: NexQ erkennt Anrufe in Zoom, Teams und Google Meet, startet und beendet Meetings automatisch und legt pro App fest, ob es vorher fragt.
 ---
@@ -52,7 +52,7 @@ Anruf-Apps auf dem Desktop werden auf jedem unterstützten System erkannt. Für 
 | Linux unter KDE Plasma (Wayland) | Ja |
 | Linux unter einem anderen Wayland-Desktop, etwa GNOME | In Firefox. In anderen Browsern nur, wenn sie unter XWayland laufen. |
 
-Fehlt etwas, sagt **Einstellungen > Allgemein > Meetings erkennen** das. Auf einem Mac fragt **In den Systemeinstellungen erlauben** dort nach dem Zugriff.
+Fehlt etwas, sagt **Einstellungen > Allgemein > Meetings erkennen** das. Auf einem Mac fragt **In den Systemeinstellungen erlauben** dort nach dem Zugriff. Sagt NexQ nach einem Update immer noch, dass der Zugriff fehlt, obwohl sein Schalter an ist, entfernen Sie NexQ aus der Liste der Bedienungshilfen und fügen Sie es erneut hinzu.
 
 Gibt eine Anruf-App das Mikrofon frei, während Sie stummgeschaltet sind, kann NexQ das für das Ende des Anrufs halten. Klicken Sie auf **Weitermachen**, wenn der Countdown erscheint, oder schalten Sie [das Beenden des Meetings mit dem Anruf](#ending-the-meeting-when-the-call-ends) aus.
 
