@@ -46,6 +46,10 @@ pub const GIVE_UP_AFTER: Duration = Duration::from_secs(60);
 /// A reconnected stream that fails again sooner than this is the same outage:
 /// the backoff and the minute keep running instead of starting over.
 const STABLE_AFTER: Duration = Duration::from_secs(5);
+/// How often "Them" checks that the call still plays on the output it listens to.
+const FOLLOW_EVERY: Duration = Duration::from_secs(2);
+/// Peaks (0 to 1) above this are sound.
+const AUDIBLE: f32 = 0.001;
 /// How long starting capture waits for a side to open (a slow Bluetooth
 /// device): past it the side carries on opening and start returns.
 pub const START_TIMEOUT: Duration = Duration::from_secs(5);
@@ -154,6 +158,10 @@ pub struct Opened<S> {
 pub trait CaptureOpener {
     type Stream;
     fn open(&mut self, choice: &DeviceChoice, generation: u64) -> Result<Opened<Self::Stream>, String>;
+    /// The peak each output plays at right now, by name. None: can't tell here.
+    fn output_levels(&mut self) -> Option<Vec<(String, f32)>> {
+        None
+    }
 }
 
 pub trait Clock {
@@ -245,6 +253,8 @@ type OpenedAt<S> = (u64, Opened<S>);
 pub struct Supervisor<O: CaptureOpener, C: Clock> {
     kind: CaptureKind,
     device_id: String,
+    /// Only the default output may follow sound; an explicit Settings choice stays pinned.
+    follow_output: bool,
     opener: O,
     clock: C,
     stream: Option<O::Stream>,
@@ -257,6 +267,10 @@ pub struct Supervisor<O: CaptureOpener, C: Clock> {
     phase: Phase,
     /// While running on a stand-in device: when to look for the chosen one again.
     stand_in_probe_due: Option<Instant>,
+    /// "Them" only: when to check which output plays, and the other output
+    /// that was playing at the last check while this one was silent.
+    follow_due: Option<Instant>,
+    follow_candidate: Option<String>,
     /// The last stream error that made the side rebuild: a refused permission
     /// is told apart from a device that went away.
     permission_denied: bool,
@@ -282,6 +296,7 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
         Self {
             kind,
             device_id: device_id.to_string(),
+            follow_output: kind == CaptureKind::Output && is_default_id(device_id),
             opener,
             clock,
             stream: None,
@@ -290,6 +305,8 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
             device: String::new(),
             phase: Phase::Stopped,
             stand_in_probe_due: None,
+            follow_due: None,
+            follow_candidate: None,
             permission_denied: false,
             counters,
             sink,
@@ -312,8 +329,9 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
     }
 
     /// The default device stands in for a chosen one that isn't there.
+    /// An automatically followed output returns only when its audio is heard again.
     fn on_stand_in(&self) -> bool {
-        self.kind.falls_back() && !is_default_id(&self.device_id) && self.device != self.device_id
+        !self.follow_output && self.kind.falls_back() && !is_default_id(&self.device_id) && self.device != self.device_id
     }
 
     /// Make `opened` the current stream. The previous one is dropped only now,
@@ -325,6 +343,8 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
         self.generation = generation;
         self.phase = Phase::Running;
         self.stand_in_probe_due = self.on_stand_in().then(|| self.clock.now() + STEADY_RETRY);
+        self.follow_due = self.follow_output.then(|| self.clock.now() + FOLLOW_EVERY);
+        self.follow_candidate = None;
         before
     }
 
@@ -458,7 +478,7 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
     pub fn poll(&mut self) -> Option<Instant> {
         match self.phase {
             Phase::Pending { due, outage_start, attempt } => self.poll_pending(due, outage_start, attempt),
-            Phase::Running => self.poll_stand_in(),
+            Phase::Running => self.poll_running(),
             Phase::Lost { probe_due } => self.poll_lost(probe_due),
             Phase::Stopped => None,
         }
@@ -492,7 +512,7 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
                 );
                 let message = recovered_message(self.kind, &self.device_id, &before, &device);
                 self.emit(CaptureState::Recovered, device, message);
-                self.poll_stand_in()
+                self.poll_running()
             }
             None => {
                 log::warn!("{label}: reconnect attempt {} failed: {}", attempt + 1, errors.join("; "));
@@ -506,6 +526,63 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
                 self.phase = Phase::Pending { due: next, outage_start, attempt: attempt + 1 };
                 Some(next)
             }
+        }
+    }
+
+    fn poll_running(&mut self) -> Option<Instant> {
+        self.poll_follow();
+        let probe = self.poll_stand_in();
+        [probe, self.follow_due].into_iter().flatten().min()
+    }
+
+    /// Connecting a headset mid-call moves the call's sound without any stream
+    /// error: the old output just goes silent. When another output plays while
+    /// this one is silent, in two checks, that output becomes the chosen one.
+    /// A hand-picked output stays pinned; multiple audible outputs are ambiguous.
+    /// A pause (nothing plays anywhere) neither counts nor starts over.
+    fn poll_follow(&mut self) {
+        let now = self.clock.now();
+        if self.follow_due.is_none_or(|due| now < due) {
+            return;
+        }
+        let Some(levels) = self.opener.output_levels() else {
+            self.follow_due = None;
+            return;
+        };
+        self.follow_due = Some(now + FOLLOW_EVERY);
+        if levels.iter().any(|(name, level)| *name == self.device && *level > AUDIBLE) {
+            self.follow_candidate = None;
+            return;
+        }
+        let mut audible = levels.into_iter().filter(|(_, level)| *level > AUDIBLE);
+        let Some((playing, _)) = audible.next() else {
+            return;
+        };
+        // Endpoint meters cannot tell a call from another app. Do not guess
+        // when several other outputs are audible.
+        if audible.next().is_some() {
+            self.follow_candidate = None;
+            return;
+        }
+        if self.follow_candidate.as_ref() != Some(&playing) {
+            self.follow_candidate = Some(playing);
+            return;
+        }
+        let label = self.kind.label();
+        match self.try_open(&DeviceChoice::Chosen(playing.clone())) {
+            Ok(opened) => {
+                if self.stopping() {
+                    return; // drops what opened; the thread stops next
+                }
+                self.device_id = playing;
+                let device = opened.1.device.clone();
+                let before = self.adopt(opened);
+                self.counters.rebuilds.fetch_add(1, Ordering::Relaxed);
+                log::info!("{label}: the call plays on '{device}' now, following it (was on '{before}')");
+                let message = recovered_message(self.kind, &self.device_id, &before, &device);
+                self.emit(CaptureState::Recovered, device, message);
+            }
+            Err(e) => log::warn!("{label}: '{playing}' plays but didn't open: {e}"),
         }
     }
 
@@ -571,7 +648,7 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
                     message = back_message(self.kind, &device);
                 }
                 self.emit(CaptureState::Recovered, device, message);
-                self.poll_stand_in()
+                self.poll_running()
             }
             None => {
                 log::debug!("{label}: still lost: {}", errors.join("; "));
@@ -1435,6 +1512,132 @@ pub(crate) mod tests {
         invalidated(&mut sup, CaptureSide::You);
         rig.run_for(&mut sup, Duration::from_secs(2));
         assert_eq!(rig.states(), vec![CaptureState::Recovering, CaptureState::Recovered]);
+    }
+
+    /// An opener whose outputs play at the levels a test sets.
+    struct Playing {
+        inner: FakeOpener,
+        levels: Arc<Mutex<Vec<(String, f32)>>>,
+    }
+
+    impl CaptureOpener for Playing {
+        type Stream = FakeStream;
+        fn open(&mut self, choice: &DeviceChoice, generation: u64) -> Result<Opened<FakeStream>, String> {
+            self.inner.open(choice, generation)
+        }
+        fn output_levels(&mut self) -> Option<Vec<(String, f32)>> {
+            Some(self.levels.lock().unwrap().clone())
+        }
+    }
+
+    #[test]
+    fn them_follows_the_call_to_a_headset_and_back() {
+        let rig = Rig::new(&["Speakers", "Headset"]);
+        let levels = Arc::new(Mutex::new(Vec::new()));
+        let play = |speakers: f32, headset: f32| {
+            *levels.lock().unwrap() = vec![("Speakers".to_string(), speakers), ("Headset".to_string(), headset)];
+        };
+        let opener = Playing { inner: rig.opener(CaptureSide::Them, "Speakers"), levels: Arc::clone(&levels) };
+        let mut sup = Supervisor::new(
+            CaptureKind::Output,
+            "default",
+            opener,
+            rig.clock.clone(),
+            Arc::clone(&rig.counters),
+            rig.sink(),
+        );
+        sup.start().unwrap();
+        // The call on the speakers (even with a sound on the headset), a pause, one stray sound.
+        for (speakers, headset, secs) in [(0.4, 0.0, 10), (0.4, 0.6, 10), (0.0, 0.0, 60), (0.0, 0.3, 2), (0.4, 0.0, 10)] {
+            play(speakers, headset);
+            rig.run_for(&mut sup, Duration::from_secs(secs));
+        }
+        assert_eq!(sup.device, "Speakers");
+        assert!(rig.statuses.lock().unwrap().is_empty());
+
+        play(0.0, 0.3);
+        rig.run_for(&mut sup, Duration::from_secs(5));
+        assert_eq!(sup.device, "Headset");
+        {
+            let statuses = rig.statuses.lock().unwrap();
+            assert_eq!(statuses.len(), 1);
+            assert_eq!(statuses[0].message, "Now listening on Headset for the other side.");
+        }
+        // It stays there: the speakers are no longer the chosen device to go back to.
+        rig.run_for(&mut sup, Duration::from_secs(30));
+        assert_eq!(sup.device, "Headset");
+
+        play(0.3, 0.0);
+        rig.run_for(&mut sup, Duration::from_secs(5));
+        assert_eq!(sup.device, "Speakers");
+        assert_eq!(rig.live(CaptureSide::Them), 1);
+    }
+
+    #[test]
+    fn explicit_output_never_follows_other_sound() {
+        let rig = Rig::new(&["Speakers", "Headset"]);
+        let opener = Playing {
+            inner: rig.opener(CaptureSide::Them, "Speakers"),
+            levels: Arc::new(Mutex::new(vec![("Headset".into(), 0.5)])),
+        };
+        let mut sup = Supervisor::new(
+            CaptureKind::Output, "Speakers", opener, rig.clock.clone(),
+            Arc::clone(&rig.counters), rig.sink(),
+        );
+        sup.start().unwrap();
+        rig.run_for(&mut sup, Duration::from_secs(30));
+        assert_eq!(sup.device, "Speakers");
+        assert_eq!(sup.counters.rebuilds(), 0);
+    }
+
+    #[test]
+    fn default_output_waits_when_other_outputs_are_ambiguous() {
+        let rig = Rig::new(&["Speakers", "Headset", "Display"]);
+        let levels = Arc::new(Mutex::new(vec![("Headset".into(), 0.5)]));
+        let opener = Playing {
+            inner: rig.opener(CaptureSide::Them, "Speakers"), levels: Arc::clone(&levels),
+        };
+        let mut sup = Supervisor::new(
+            CaptureKind::Output, "default", opener, rig.clock.clone(),
+            Arc::clone(&rig.counters), rig.sink(),
+        );
+        sup.start().unwrap();
+        rig.run_for(&mut sup, FOLLOW_EVERY);
+        levels.lock().unwrap().push(("Display".into(), 0.3));
+        rig.run_for(&mut sup, Duration::from_secs(10));
+        assert_eq!(sup.device, "Speakers");
+        levels.lock().unwrap().pop();
+        rig.run_for(&mut sup, FOLLOW_EVERY);
+        assert_eq!(sup.device, "Speakers");
+        rig.run_for(&mut sup, FOLLOW_EVERY);
+        assert_eq!(sup.device, "Headset");
+    }
+
+    #[test]
+    fn a_followed_output_returning_does_not_interrupt_the_playing_fallback() {
+        let rig = Rig::new(&["Speakers", "Headset"]);
+        let levels = Arc::new(Mutex::new(vec![("Headset".into(), 0.5)]));
+        let opener = Playing {
+            inner: rig.opener(CaptureSide::Them, "Speakers"), levels: Arc::clone(&levels),
+        };
+        let mut sup = Supervisor::new(
+            CaptureKind::Output, "default", opener, rig.clock.clone(),
+            Arc::clone(&rig.counters), rig.sink(),
+        );
+        sup.start().unwrap();
+        rig.run_for(&mut sup, Duration::from_secs(5));
+        assert_eq!(sup.device, "Headset");
+        rig.unplug("Headset");
+        *levels.lock().unwrap() = vec![("Speakers".into(), 0.5)];
+        let generation = sup.generation;
+        sup.on_stream_error(CaptureSide::Them, generation, &err(cpal::ErrorKind::StreamInvalidated));
+        rig.run_for(&mut sup, Duration::from_secs(2));
+        assert_eq!(sup.device, "Speakers");
+        let rebuilds = sup.counters.rebuilds();
+        rig.present.lock().unwrap().push("Headset".into());
+        rig.run_for(&mut sup, Duration::from_secs(10));
+        assert_eq!(sup.device, "Speakers");
+        assert_eq!(sup.counters.rebuilds(), rebuilds);
     }
 
     /// (k) After "lost" the device coming back reconnects, with a message even

@@ -51,6 +51,12 @@ impl CaptureOpener for OutputOpener {
         let stream = open_loopback_stream(&device, &device_name, self.tx.clone(), self.route.clone(), err_fn)?;
         Ok(Opened { stream, device: device_name })
     }
+
+    /// Read on a thread of its own: cpal set up this one's COM another way.
+    #[cfg(target_os = "windows")]
+    fn output_levels(&mut self) -> Option<Vec<(String, f32)>> {
+        std::thread::spawn(crate::commands::audio_commands::output_peak_levels).join().ok()
+    }
 }
 
 /// The macOS output tap runs on its own thread; dropping this stops it.

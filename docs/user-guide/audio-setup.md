@@ -354,3 +354,5 @@ NexQ can match the room you are in. Under **Settings > Noise Presets**, the **No
 - [Interview Copilot Guide](interview-copilot.md): Optimize audio for interviews
 - [Lecture Assistant Guide](lecture-assistant.md): Audio setup for lecture recording
 - [Troubleshooting](troubleshooting.md): More solutions for audio and other issues
+
+On Windows, choosing the default output lets Them follow sound to a headset during a call. NexQ switches after two checks with sound on just one other output while the current output is quiet. An output selected by name stays selected. If several outputs are playing, NexQ keeps listening to the current output.

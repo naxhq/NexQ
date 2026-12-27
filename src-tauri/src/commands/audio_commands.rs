@@ -775,7 +775,8 @@ pub struct DevicePeakLevel {
 pub async fn get_audio_peak_levels() -> Result<Vec<DevicePeakLevel>, UserError> {
     #[cfg(target_os = "windows")]
     {
-        tokio::task::spawn_blocking(get_all_peak_levels_win)
+        // EDataFlow::eAll = 2: both render and capture endpoints
+        tokio::task::spawn_blocking(|| get_peak_levels_win(windows::Win32::Media::Audio::EDataFlow(2)))
             .await
             .map_err(UserError::internal)?
     }
@@ -785,8 +786,18 @@ pub async fn get_audio_peak_levels() -> Result<Vec<DevicePeakLevel>, UserError> 
     }
 }
 
+/// The peak every output plays at right now. Outputs only: a headset's mic can share its name.
 #[cfg(target_os = "windows")]
-fn get_all_peak_levels_win() -> Result<Vec<DevicePeakLevel>, UserError> {
+pub(crate) fn output_peak_levels() -> Vec<(String, f32)> {
+    get_peak_levels_win(windows::Win32::Media::Audio::eRender)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|d| (d.device_id, d.level))
+        .collect()
+}
+
+#[cfg(target_os = "windows")]
+fn get_peak_levels_win(flow: windows::Win32::Media::Audio::EDataFlow) -> Result<Vec<DevicePeakLevel>, UserError> {
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
     unsafe {
         let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -794,7 +805,7 @@ fn get_all_peak_levels_win() -> Result<Vec<DevicePeakLevel>, UserError> {
         if hr.is_err() && hr.0 != 1 {
             return Err(UserError::internal(format!("COM init failed: {:?}", hr)));
         }
-        let results = read_all_peaks_raw();
+        let results = read_peaks_raw(flow);
         CoUninitialize();
         Ok(results)
     }
@@ -803,7 +814,7 @@ fn get_all_peak_levels_win() -> Result<Vec<DevicePeakLevel>, UserError> {
 /// Read peak levels for all active audio endpoints.
 /// Caller must have already called CoInitializeEx on this thread.
 #[cfg(target_os = "windows")]
-fn read_all_peaks_raw() -> Vec<DevicePeakLevel> {
+fn read_peaks_raw(flow: windows::Win32::Media::Audio::EDataFlow) -> Vec<DevicePeakLevel> {
     use windows::Win32::Media::Audio::{
         Endpoints::IAudioMeterInformation,
         IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
@@ -815,9 +826,7 @@ fn read_all_peaks_raw() -> Vec<DevicePeakLevel> {
                 Ok(e) => e,
                 Err(_) => return vec![],
             };
-        // EDataFlow::eAll = 2 — enumerate both render and capture endpoints
-        let e_all = windows::Win32::Media::Audio::EDataFlow(2);
-        let collection = match enumerator.EnumAudioEndpoints(e_all, DEVICE_STATE_ACTIVE) {
+        let collection = match enumerator.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE) {
             Ok(c) => c,
             Err(_) => return vec![],
         };
@@ -1004,7 +1013,7 @@ fn run_device_monitor_loop(app: tauri::AppHandle, run: Arc<std::sync::atomic::At
                 a.drain();
             }
 
-            let levels = read_all_peaks_raw();
+            let levels = read_peaks_raw(windows::Win32::Media::Audio::EDataFlow(2));
             if !levels.is_empty() {
                 let _ = app.emit("device_levels", &levels);
             }
