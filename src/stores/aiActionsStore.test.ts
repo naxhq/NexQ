@@ -33,7 +33,9 @@ describe("loadConfigs with saved settings", () => {
 
   it("turns on a setting that didn't exist when they were saved", async () => {
     await useAIActionsStore.getState().loadConfigs();
-    expect(useAIActionsStore.getState().configs.globalDefaults.questionDetection).toBe(true);
+    expect(useAIActionsStore.getState().configs.globalDefaults).toMatchObject({
+      questionDetection: true, ignoreCallChecks: true, ignoredQuestionPhrases: "",
+    });
   });
 
   it("keeps what was saved", async () => {

@@ -77,6 +77,16 @@
       "help": "Responde por sí sola a la pregunta detectada más reciente cuando la otra parte hace una pausa (al instante con Cartesia o Deepgram Flux). Pide algo por tu cuenta para tomar el control.",
       "disabledReason": "Activa la Detección de preguntas para usar esto."
     },
+    "ignoreCallChecks": {
+      "label": "Omitir comprobaciones de conexión",
+      "help": "Omite las comprobaciones habituales en inglés y ruso, como «Can you hear me?», al detectar preguntas. Se conservan en la transcripción."
+    },
+    "ignoredQuestionPhrases": {
+      "label": "Frases que se omiten",
+      "description": "Una frase completa por línea. Se ignoran las mayúsculas y los signos de puntuación finales.",
+      "help": "Las coincidencias completas permanecen en la transcripción sin tarjeta de pregunta ni respuesta automática. La lista funciona aunque desactives el filtro de conexión. Vacía el campo para borrarla.",
+      "placeholder": "¿Empezamos?\n¿Esperamos al resto?"
+    },
     "temperature": {
       "label": "Temperatura",
       "help": "Los valores bajos dan respuestas precisas y estables; los altos varían más y sirven para lluvia de ideas. La mayoría de las reuniones van bien con un valor cercano a 0.3.",

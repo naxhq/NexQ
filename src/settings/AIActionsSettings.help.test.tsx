@@ -65,6 +65,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AI Actions settings: help on every control", () => {
+  it("lets people edit their own phrases independently of connection checks", () => {
+    render(<AIActionsSettings />);
+    const toggle = screen.getByRole("switch", { name: "Skip connection checks" });
+    const field = screen.getByRole("textbox", { name: "Phrases to ignore" });
+    fireEvent.click(toggle);
+    fireEvent.change(field, { target: { value: "Ready?\nWaiting?" } });
+    expect(useAIActionsStore.getState().configs.globalDefaults).toMatchObject({
+      ignoreCallChecks: false, ignoredQuestionPhrases: "Ready?\nWaiting?",
+    });
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(toggle);
+    expect(useAIActionsStore.getState().configs.globalDefaults.ignoredQuestionPhrases).toBe("");
+  });
+
   it("collapsed page", () => {
     const { container } = render(<AIActionsSettings />);
     expectHelpOnEveryControl(container, {});

@@ -38,6 +38,8 @@ pub struct GlobalDefaults {
     pub temperature: f64,
     pub question_detection: bool,
     pub auto_trigger: bool,
+    pub ignore_call_checks: bool,
+    pub ignored_question_phrases: String,
 }
 
 impl Default for GlobalDefaults {
@@ -48,6 +50,8 @@ impl Default for GlobalDefaults {
             temperature: 0.3,
             question_detection: true,
             auto_trigger: false,
+            ignore_call_checks: true,
+            ignored_question_phrases: String::new(),
         }
     }
 }
@@ -303,6 +307,21 @@ mod tests {
 
     /// Configs saved before the setting existed: Auto-Answer off used to hide
     /// the question cards too, and now keeps them.
+    #[test]
+    fn question_filter_defaults_and_edits_round_trip() {
+        let mut settings: GlobalDefaults = serde_json::from_str(r#"{"autoTrigger":true}"#).unwrap();
+        assert!(settings.ignore_call_checks);
+        assert!(settings.ignored_question_phrases.is_empty());
+        settings.ignore_call_checks = false;
+        settings.ignored_question_phrases = "Начинаем?\nAll set?".into();
+        let wire = serde_json::to_value(&settings).unwrap();
+        assert_eq!(wire["ignoreCallChecks"], false);
+        assert_eq!(wire["ignoredQuestionPhrases"], "Начинаем?\nAll set?");
+        let read: GlobalDefaults = serde_json::from_value(wire).unwrap();
+        assert!(!read.ignore_call_checks);
+        assert_eq!(read.ignored_question_phrases, settings.ignored_question_phrases);
+    }
+
     #[test]
     fn saved_configs_without_question_detection_turn_it_on() {
         let defaults: GlobalDefaults = serde_json::from_str(r#"{"autoTrigger":false}"#).unwrap();

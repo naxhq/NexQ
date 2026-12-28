@@ -50,6 +50,7 @@ const setAutoTrigger = (on: boolean) => setDefaults({ autoTrigger: on });
 
 afterEach(() => {
   cleanup();
+  setDefaults({ ignoreCallChecks: true, ignoredQuestionPhrases: "" });
   vi.useRealTimers();
   vi.mocked(runUserAction).mockReset().mockImplementation(() => Promise.resolve());
   vi.mocked(cancelGeneration).mockClear();
@@ -436,6 +437,64 @@ describe("QuestionDetector", () => {
     expect(lastSentence("Is that what you were thinking about? Right?")).toBe("Is that what you were thinking about?");
     expect(lastSentence("Can something change? Okay? Yeah, right?")).toBe("Can something change?");
     expect(lastSentence("Right?")).toBe("Right?");
+  });
+
+  it("matches full literal phrases and keeps technical questions and built-in rules independent", () => {
+    setDefaults({ ignoreCallChecks: false, ignoredQuestionPhrases: " Когда, начинаем?\r\n \n HOW are you\nC++\n.*\n始めますか。" });
+    expect(looksLikeQuestion("Когда начинаем?")).toBe(false);
+    expect(looksLikeQuestion("How are you?")).toBe(false);
+    expect(looksLikeQuestion("Когда начинаем сборку?")).toBe(true);
+    expect(looksLikeQuestion("C++?")).toBe(false);
+    expect(looksLikeQuestion("始めますか？")).toBe(false);
+    expect(looksLikeQuestion("C?")).toBe(true);
+    expect(looksLikeQuestion("Ты здесь?")).toBe(true);
+    expect(looksLikeQuestion("Can you hear me?")).toBe(true);
+    expect(looksLikeQuestion("Right?")).toBe(false);
+    expect(lastSentence("Why use RAII? How are you?")).toBe("Why use RAII?");
+  });
+
+  it("uses the current list for quiet and provider turns, including a pending timer", async () => {
+    vi.useFakeTimers();
+    setDefaults({ questionDetection: true, autoTrigger: true, ignoredQuestionPhrases: "" });
+    useTranscriptStore.setState({ segments: [] });
+    render(<QuestionPanel />);
+    send(seg("Ready to start?"));
+    act(() => setDefaults({ ignoredQuestionPhrases: "Ready to start\nНачинаем?" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(AUTO_TRIGGER_DELAY_MS); });
+    send(turnLine("Начинаем?", "eager_end"));
+    send(turnLine("Начинаем?", "end"));
+    await settle();
+    expect(askedFor()).toEqual([]);
+    act(() => setDefaults({ ignoredQuestionPhrases: "" }));
+    send(turnLine("Начинаем?", "end", "new-turn"));
+    await settle();
+    expect(askedFor()).toEqual(["Начинаем?"]);
+  });
+
+  it("ignores a connection check on quiet and turn signals, then answers the real question", async () => {
+    vi.useFakeTimers();
+    setDefaults({ questionDetection: true, autoTrigger: true });
+    useTranscriptStore.setState({ segments: [] });
+    render(<QuestionPanel />);
+    send(seg("Ты здесь?"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(AUTO_TRIGGER_DELAY_MS); });
+    send(turnLine("Господи, меня слышно, да?", "eager_end"));
+    send(turnLine("Господи, меня слышно, да?", "end"));
+    await settle();
+    expect(askedFor()).toEqual([]);
+    expect(useQuestionStore.getState().questions).toHaveLength(0);
+    send(seg("Ты здесь? Где проект?"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(AUTO_TRIGGER_DELAY_MS); });
+    expect(askedFor()).toEqual(["Где проект?"]);
+  });
+
+  it("checks the whole sentence so audio, screen and short technical questions survive", () => {
+    for (const text of ["Алло, вы тут?", "Вы меня хорошо слышите?", "Видно мой экран?", "Can you hear me?", "Are you still there?"]) {
+      expect(looksLikeQuestion(text), text).toBe(false);
+    }
+    for (const text of ["Почему?", "Ты здесь используешь RAII?", "Вы меня слышите или как работает echo cancellation?", "Мой экран видно в OBS?", "Can you hear me in the recorded track?"]) {
+      expect(looksLikeQuestion(text), text).toBe(true);
+    }
   });
 
   it("finds a question a line gains after its first final", () => {

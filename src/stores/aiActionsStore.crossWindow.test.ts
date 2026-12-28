@@ -80,6 +80,15 @@ describe("AI action settings across windows", () => {
     vi.restoreAllMocks();
   });
 
+  it("syncs both question filters live and restores them in a new window", async () => {
+    const launcher = await openWindow();
+    const overlay = await openWindow();
+    const edited = { ignoreCallChecks: false, ignoredQuestionPhrases: "Когда начинаем?\nAll set?" };
+    launcher.getState().updateGlobalDefaults(edited);
+    await vi.waitFor(() => expect(overlay.getState().configs.globalDefaults).toMatchObject(edited));
+    expect((await openWindow()).getState().configs.globalDefaults).toMatchObject(edited);
+  });
+
   it("Auto-Answer switched on in the launcher's Settings reaches the overlay without a restart", async () => {
     const launcher = await openWindow();
     const overlay = await openWindow();

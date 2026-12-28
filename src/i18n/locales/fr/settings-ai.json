@@ -77,6 +77,16 @@
       "help": "Répond seule à la dernière question détectée dès que l'autre partie fait une pause (aussitôt avec Cartesia ou Deepgram Flux). Demandez quoi que ce soit vous-même pour reprendre la main.",
       "disabledReason": "Activez la détection des questions pour l'utiliser."
     },
+    "ignoreCallChecks": {
+      "label": "Ignorer les tests de connexion",
+      "help": "Ignore les vérifications courantes en anglais et en russe comme « Can you hear me? » lors de la détection des questions. Elles restent dans la transcription."
+    },
+    "ignoredQuestionPhrases": {
+      "label": "Phrases à ignorer",
+      "description": "Une phrase entière par ligne. La casse et la ponctuation finale sont ignorées.",
+      "help": "Si toute la phrase correspond, elle reste dans la transcription sans carte ni réponse automatique. Cette liste reste active même si le filtre de connexion est désactivé. Videz le champ pour la supprimer.",
+      "placeholder": "On commence ?\nOn attend les autres ?"
+    },
     "temperature": {
       "label": "Température",
       "help": "Les valeurs basses donnent des réponses précises et stables ; les valeurs hautes varient davantage et conviennent au brainstorming. Une valeur autour de 0,3 convient à la plupart des réunions.",
