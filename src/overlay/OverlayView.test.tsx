@@ -25,6 +25,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 import { OverlayView } from "./OverlayView";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useRegisteredShortcuts } from "../stores/registeredShortcuts";
 import { useScenarioStore } from "../stores/scenarioStore";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { showLauncherWindow } from "../lib/windows";
@@ -50,6 +51,7 @@ function renderOverlay(audioMode: AudioMode, scenario: AIScenario, meetingId = "
 // Kept for the whole file: listeners unsubscribe asynchronously, after cleanup.
 beforeAll(() => {
   mockWindows("overlay");
+  useRegisteredShortcuts.setState({ switchView: "CmdOrCtrl+B" });
   mockIPC(() => []);
   Object.assign(window, { __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} } });
   vi.stubGlobal(

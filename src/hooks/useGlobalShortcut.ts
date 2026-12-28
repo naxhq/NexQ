@@ -13,6 +13,7 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
+import { useRegisteredShortcuts } from "../stores/registeredShortcuts";
 import { normalizeAccelerator } from "../lib/shortcutLabel";
 import { globalShortcutOn, shortcutLabelOf, shortcutName, type GlobalActionId } from "../lib/shortcuts";
 import { pressVoiceNote, voiceNoteKeyGate } from "../lib/voiceNote";
@@ -181,9 +182,13 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
           if (event.state === "Pressed") onPress(key);
           else onRelease?.(key);
         });
-        registered = true;
         // The meeting ended or the key changed while registering.
-        if (cancelled) unregister(key).catch(() => {});
+        if (cancelled) {
+          unregister(key).catch(() => {});
+          return;
+        }
+        registered = true;
+        useRegisteredShortcuts.setState({ [id]: key });
       } catch (err) {
         console.warn(`Failed to register shortcut ${key} (${id}):`, err);
         if (!cancelled) announceKeyTaken(id, key);
@@ -191,7 +196,10 @@ function useSystemKey(id: GlobalActionId, key: string, active: boolean, onPress:
     })();
     return () => {
       cancelled = true;
-      if (registered) unregister(key).catch(() => {});
+      if (registered) {
+        useRegisteredShortcuts.setState({ [id]: undefined });
+        unregister(key).catch(() => {});
+      }
     };
   }, [configLoaded, id, key, active, onPress, onRelease]);
 }

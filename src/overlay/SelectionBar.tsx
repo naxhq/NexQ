@@ -11,7 +11,7 @@ import { actionDisplayName } from "../lib/actionNames";
 import { ActionTip } from "./ActionTip";
 import { MODE_ICONS } from "./ModeButtons";
 import { useAIActionsStore } from "../stores/aiActionsStore";
-import { useConfigStore } from "../stores/configStore";
+import { useMeetingShortcutHints } from "../hooks/useMeetingShortcutHints";
 import { useStreamStore } from "../stores/streamStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { useAutoAnswerRunning } from "../lib/autoAnswer";
@@ -28,7 +28,7 @@ const ACTION_ON = `${ACTION_BASE} bg-info/10 text-info`;
 export function SelectionBar({ count }: { count: number }) {
   const t = useT("overlay");
   const actions = useAIActionsStore((s) => s.configs.actions);
-  const hotkeys = useConfigStore((s) => s.hotkeys);
+  const { modeKeys: hotkeys } = useMeetingShortcutHints();
   const streaming = useStreamStore((s) => s.isStreaming || s.phase === "sending");
   const autoRunning = useAutoAnswerRunning();
   // An automatic answer gives way to what you ask for; an answer you asked for does not.
@@ -67,7 +67,7 @@ export function SelectionBar({ count }: { count: number }) {
   const askCfg = actions.AskQuestion;
   const askVisible = !askCfg || askCfg.visible;
   const askName = askCfg ? actionDisplayName(askCfg, t) : t("selectionBar.askName");
-  const askKey = modeHotkey("AskQuestion", hotkeys);
+  const askKey = locked ? "" : modeHotkey("AskQuestion", hotkeys);
 
   return (
     <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex justify-center">
@@ -125,7 +125,8 @@ export function SelectionBar({ count }: { count: number }) {
           <span className="px-2 text-meta font-semibold tabular-nums text-foreground" aria-hidden="true">
             {t("selectionBar.selected", { count })}
           </span>
-          {modes.map(({ mode, label, key, Icon }) => {
+          {modes.map(({ mode, label, key: shortcut, Icon }) => {
+            const key = locked ? "" : shortcut;
             const name = key ? `${label} (${key})` : label;
             return (
               <Tooltip key={mode} content={<ActionTip name={label} shortcut={key} help={t("selectionBar.help.mode", { label })} />}>

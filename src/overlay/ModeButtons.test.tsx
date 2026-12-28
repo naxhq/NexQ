@@ -482,9 +482,13 @@ describe("ModeButtons while an answer runs", () => {
 describe("ModeButtons hints follow the hotkey bindings", () => {
   afterEach(() => {
     useConfigStore.getState().setHotkeys(DEFAULT_HOTKEYS);
+    useMeetingStore.setState({ activeMeeting: null });
+    vi.restoreAllMocks();
   });
 
   it("shows the default keys, and a rebinding changes the name", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    useMeetingStore.setState({ activeMeeting: { id: "hints" } as never });
     render(<ModeButtons />);
     expect(button(/^Assist/).getAttribute("aria-label")!).toContain("(Space)");
     expect(button(/^Recap/).getAttribute("aria-label")!).toContain("(4)");
