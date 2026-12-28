@@ -97,6 +97,8 @@ A question may not show up as a card, or it may run across several lines, or you
 
 **Important**: use NexQ in an interview only where AI help is allowed, and tell the interviewer you are transcribing.
 
+While you browse history, the selected answer stays on screen as new answers arrive. Choose **Current** to follow the live response. Pinned answers stay available for the rest of the meeting, even after they leave the 100 most recent answers.
+
 ## After the Interview
 
 1. Press `Ctrl+M` to end the meeting

@@ -74,6 +74,21 @@ describe("AIResponsePanel", () => {
     expect(container.textContent).toContain("[Image: x]");
   });
 
+  it("keeps the selected answer across incoming responses, errors and panel remounts", () => {
+    const panel = render(<AIResponsePanel />);
+    answer("Assist", "original");
+    answer("Recap", "later");
+    fireEvent.click(screen.getByRole("tab", { name: "Assist" }));
+    panel.unmount();
+    render(<AIResponsePanel />);
+    answer("Recap", "incoming");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("original");
+    act(() => s().setError("generation failed"));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("original");
+    fireEvent.click(screen.getByRole("tab", { name: "Current" }));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("generation failed");
+  });
+
   it("Current is the newest answer and is not repeated as a tab", () => {
     render(<AIResponsePanel />);
     answer("Assist", "first");
