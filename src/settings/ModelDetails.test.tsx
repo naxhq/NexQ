@@ -48,7 +48,8 @@ describe("ModelDetails", () => {
     expect(screen.getByText("3 languages")).toBeTruthy();
     expect(screen.getByText("1.5 GB memory per side")).toBeTruthy();
     expect(screen.getByText("Languages")).toBeTruthy();
-    expect(screen.getByText(/English, Spanish, Japanese/)).toBeTruthy();
+    const names = new Intl.DisplayNames(undefined, { type: "language" });
+    expect(screen.getByText(["en", "es", "ja"].map((code) => names.of(code)).join(", "))).toBeTruthy();
   });
 
   it("does not claim Live for a model that is not", () => {

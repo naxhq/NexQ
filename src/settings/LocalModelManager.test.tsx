@@ -116,7 +116,7 @@ describe("sort and filter", () => {
 
     await choose("Language", "Multilingual");
     expect(names()).toEqual(["Big Multilingual", "NeMo Files Model"]);
-    await choose("Language", "Japanese");
+    await choose("Language", new Intl.DisplayNames(undefined, { type: "language" }).of("ja")!);
     expect(names()).toEqual(["Big Multilingual"]);
     await choose("Language", "Any");
 
