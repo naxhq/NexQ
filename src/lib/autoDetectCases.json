@@ -34,6 +34,7 @@
     { "provider": "ort_streaming", "model": "", "supported": false, "name": "ORT Streaming" },
     { "provider": "ort_streaming", "model": "zipformer-en-20M", "supported": false, "name": "ORT Streaming" },
     { "provider": "ort_streaming", "model": "nemotron-speech-streaming-en-0.6b-560ms", "supported": false, "name": "ORT Streaming" },
-    { "provider": "ort_streaming", "model": "nemotron-3.5-asr-streaming-0.6b-560ms", "supported": true }
+    { "provider": "ort_streaming", "model": "nemotron-3.5-asr-streaming-0.6b-560ms", "supported": true },
+    { "provider": "ort_streaming", "model": "cohere-transcribe-2.0-nano", "supported": true }
   ]
 }

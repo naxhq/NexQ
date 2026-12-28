@@ -856,7 +856,7 @@ const ai = {
   shortNotes: {
     Parakeet: 'includes Orukeet',
     GigaAM: 'Russian and English',
-    'ORT Streaming': 'includes Nemotron',
+    'ORT Streaming': 'includes Nemotron and Cohere Transcribe',
     'Whisper.cpp': 'recordings only',
     'Windows Speech': 'no key, but online, Windows, your mic only',
     'Web Speech': 'no key, but cloud, your mic only',
@@ -934,7 +934,7 @@ const providers = {
   notes: {
     stt: {
     'Parakeet': 'Includes Orukeet, a multilingual model for 25 European languages.',
-    'ORT Streaming': 'Includes Nemotron streaming, English or 28 languages.',
+    'ORT Streaming': 'Includes Nemotron streaming, English or 28 languages, and Cohere Transcribe 2 Nano, 14 languages.',
     'Whisper.cpp': 'Transcribes recordings only, not live calls.',
     'GigaAM': 'Streaming Russian and English.',
     'Windows Speech': 'No key, but the audio goes to Microsoft’s online speech service. Windows only, and only your side (the microphone).',

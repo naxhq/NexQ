@@ -21,19 +21,25 @@ use tokio::sync::mpsc;
 use crate::audio::AudioChunk;
 use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult};
 
+mod cohere;
 mod ctc;
 mod nemo;
 mod nemotron;
 mod segmenter;
 
 /// Which model layout a model directory holds: a transducer (encoder +
-/// decoder + joiner) or a single-file CTC encoder (no decoder/joiner).
+/// decoder + joiner), a single-file CTC encoder (no decoder/joiner) or
+/// Cohere Transcribe (encoder + decoder, its own vocabulary format).
 enum DiscoveredModel {
     Transducer(crate::stt::local_engines::model_discovery::ModelFiles),
     Ctc(crate::stt::local_engines::model_discovery::OfflineModelFiles),
+    Cohere(cohere::CohereFiles),
 }
 
 fn discover(model_dir: &std::path::Path) -> Result<DiscoveredModel, String> {
+    if let Some(files) = cohere::CohereFiles::find(model_dir) {
+        return Ok(DiscoveredModel::Cohere(files));
+    }
     match crate::stt::local_engines::model_discovery::discover_model_files(model_dir) {
         Ok(files) => Ok(DiscoveredModel::Transducer(files)),
         Err(transducer_err) => {
@@ -220,6 +226,9 @@ impl STTProvider for OrtStreamingSTT {
                     self.model_dir.display(),
                     files.model.file_name().unwrap_or_default().to_string_lossy(),
                 );
+            }
+            DiscoveredModel::Cohere(_) => {
+                log::info!("OrtStreamingSTT: Discovered Cohere Transcribe in {}", self.model_dir.display());
             }
         }
 
@@ -983,9 +992,37 @@ fn inference_thread_main(
 
     debug("info", "Inference thread started, loading models...");
 
+    // Cohere Transcribe shares only the segmenter with the others: its vocabulary and its two sessions
+    // are its own.
+    if let DiscoveredModel::Cohere(files) = &model {
+        let load = || {
+            Ok::<_, String>((
+                cohere::Vocab::load(&files.vocab)?,
+                load_ort_session_with_threads(&files.encoder, session_threads)?,
+                load_ort_session_with_threads(&files.decoder, session_threads)?,
+            ))
+        };
+        let (vocab, mut encoder, mut decoder) = match load() {
+            Ok(loaded) => loaded,
+            Err(e) => {
+                debug("error", &format!("Cohere Transcribe load failed: {e}"));
+                return;
+            }
+        };
+        let _resident = probe.mark_loaded();
+        if let Err(error) = cohere::run(
+            &mut encoder, &mut decoder, &vocab, &language,
+            &stop_flag, &audio_rx, &result_tx, segment_counter_start, &debug,
+        ) {
+            debug("error", &format!("Cohere Transcribe inference failed: {error}"));
+        }
+        return;
+    }
+
     let (encoder_path, tokens_path) = match &model {
         DiscoveredModel::Transducer(files) => (&files.encoder, &files.tokens),
         DiscoveredModel::Ctc(files) => (&files.model, &files.tokens),
+        DiscoveredModel::Cohere(_) => unreachable!("handled above"),
     };
 
     // Load tokens
@@ -1014,6 +1051,7 @@ fn inference_thread_main(
     // produces per-frame log-probs directly, decoded by greedy CTC search.
     let files = match model {
         DiscoveredModel::Transducer(files) => files,
+        DiscoveredModel::Cohere(_) => unreachable!("handled above"),
         DiscoveredModel::Ctc(_) => {
             let _resident = probe.mark_loaded();
             if let Err(error) = ctc::run(
@@ -1810,6 +1848,15 @@ mod discovery_tests {
     fn a_single_file_directory_is_discovered_as_ctc() {
         let dir = model_dir("ctc", &["model.int8.onnx", "tokens.txt"]);
         assert!(matches!(discover(&dir), Ok(DiscoveredModel::Ctc(_))));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_cohere_directory_is_discovered_only_when_all_its_files_are_there() {
+        let dir = model_dir("cohere", &["encoder_model_q4.onnx", "encoder_model_q4.onnx_data", "decoder_model_merged_q4.onnx", "decoder_model_merged_q4.onnx_data", "tokenizer.json"]);
+        assert!(matches!(discover(&dir), Ok(DiscoveredModel::Cohere(_))));
+        std::fs::remove_file(dir.join("decoder_model_merged_q4.onnx_data")).unwrap();
+        assert!(discover(&dir).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

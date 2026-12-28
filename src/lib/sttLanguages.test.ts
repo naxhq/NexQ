@@ -4,6 +4,7 @@ import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
 import {
   FLUX_MULTI_LANGUAGES,
+  COHERE_LANGUAGES,
   NEMOTRON_35_LANGUAGES,
   autoDetectModelFor,
   DEEPGRAM_MODEL_LABELS,
@@ -242,7 +243,7 @@ describe("sideLanguageHint", () => {
 describe("Nemotron 3.5 ASR Streaming (ORT Streaming, many languages)", () => {
   const nemotron = { provider: "ort_streaming" as const, localModel: "nemotron-3.5-asr-streaming-0.6b-560ms" };
 
-  it("is the one ORT Streaming model that can detect the language", () => {
+  it("can detect the language, unlike the English ORT Streaming models", () => {
     expect(supportsSTTAutoDetection("ort_streaming", "nemotron-3.5-asr-streaming-0.6b-560ms")).toBe(true);
     expect(supportsSTTAutoDetection("ort_streaming", "nemotron-speech-streaming-en-0.6b-560ms")).toBe(false);
     expect(supportsSTTAutoDetection("ort_streaming", "zipformer-en-20M")).toBe(false);
@@ -267,6 +268,26 @@ describe("Nemotron 3.5 ASR Streaming (ORT Streaming, many languages)", () => {
     expect(sideLanguageHint(nemotron, "he-IL", {})?.text).toMatch(/doesn't cover this language/);
     expect(sideLanguageHint(nemotron, "th-TH", {})?.tone).toBe("warning");
     expect(sideLanguageHint(nemotron, "auto", {})).toBeNull();
+  });
+});
+
+describe("Cohere Transcribe 2 Nano (ORT Streaming, 14 languages)", () => {
+  const cohere = { provider: "ort_streaming" as const, localModel: "cohere-transcribe-2.0-nano" };
+
+  it("can detect the language", () => {
+    expect(supportsSTTAutoDetection("ort_streaming", "cohere-transcribe-2.0-nano")).toBe(true);
+    expect(autoDetectProblem(cohere, {}, "Them")).toBeNull();
+    expect(sideLanguageHint(cohere, "auto", {})).toBeNull();
+  });
+
+  it("only warns about languages it doesn't cover", () => {
+    expect(COHERE_LANGUAGES).toHaveLength(14);
+    for (const language of ["en-GB", "fr-FR", "pt-BR", "zh-CN", "ja-JP", "vi-VN", "ar-SA"]) {
+      expect(sideLanguageHint(cohere, language, {}), language).toBeNull();
+    }
+    for (const language of ["ru-RU", "uk-UA", "hi-IN", "tr-TR"]) {
+      expect(sideLanguageHint(cohere, language, {})?.text, language).toMatch(/^Cohere Transcribe 2 Nano doesn't cover/);
+    }
   });
 });
 

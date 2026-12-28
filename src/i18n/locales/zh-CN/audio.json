@@ -244,6 +244,7 @@
     "fluxMultiNoCover": "Flux Multilingual 不涵盖此语言。请改用 Nova-3。",
     "deepgramVietnamese": "请选择支持越南语的 Deepgram 模型，例如 Nova-3。",
     "nemotronNoCover": "Nemotron 3.5 ASR Streaming 不涵盖此语言。请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
+    "cohereNoCover": "Cohere Transcribe 2 Nano 不涵盖此语言。请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
     "ortEnglishOnly": "此 ORT Streaming 模型仅支持英语。对于此语言，请选择 Nemotron 3.5 ASR Streaming 或其他提供商。",
     "sherpaSenseVoice": "此 Sherpa-ONNX 模型不涵盖此语言。请选择 SenseVoice Small，或为此语言选择其他提供商。",
     "sherpaOther": "此 Sherpa-ONNX 模型不涵盖此语言。请为此语言选择其他提供商。",

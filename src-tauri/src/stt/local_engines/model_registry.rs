@@ -17,8 +17,22 @@ pub struct ModelDefinition {
     pub filename: &'static str,
     /// Whether the download is a .tar.bz2 archive that needs extraction.
     pub is_archive: bool,
+    /// The files of a model that is published as separate files: each is downloaded into the folder
+    /// `filename`. Empty for a single file or an archive. `download_url` and `sha256` are then those of
+    /// the first file, and `size_bytes` is the sum.
+    pub files: &'static [ModelFile],
     /// What the model picker shows besides the ratings; `None` for models that predate it.
     pub info: Option<ModelInfo>,
+}
+
+/// One file of a model that is published as separate files.
+#[derive(Debug, Clone, Serialize)]
+pub struct ModelFile {
+    /// Name in the model's folder.
+    pub name: &'static str,
+    pub url: &'static str,
+    pub sha256: &'static str,
+    pub size_bytes: u64,
 }
 
 /// Picker details for a model: where it may be used and what it costs to run.
@@ -174,6 +188,12 @@ static NEMOTRON_ML_WER: &[PublishedWer] = &[
     wer("FLEURS, average of 19 languages", 9.12, "560 ms chunks, language given", "Model card", NEMOTRON_ML_URL),
 ];
 
+const COHERE_NANO_URL: &str = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano";
+static COHERE_NANO_WER: &[PublishedWer] = &[
+    wer("Open ASR Leaderboard, 9 English sets", 5.77, "full-precision model", "Model card", COHERE_NANO_URL),
+    wer("FLEURS, average of 14 languages", 4.51, "full-precision model; CER for Chinese, Japanese and Korean", "Model card", COHERE_NANO_URL),
+];
+
 /// Whisper.cpp GGML models hosted on HuggingFace.
 static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
@@ -188,6 +208,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-tiny.bin",
         is_archive: false,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_MIT.0,
             license_url: LIC_MIT.1,
@@ -210,6 +231,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-base.bin",
         is_archive: false,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_MIT.0,
             license_url: LIC_MIT.1,
@@ -232,6 +254,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-small.bin",
         is_archive: false,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_MIT.0,
             license_url: LIC_MIT.1,
@@ -254,6 +277,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-medium.bin",
         is_archive: false,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_MIT.0,
             license_url: LIC_MIT.1,
@@ -277,6 +301,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-distil-large-v3.bin",
         is_archive: false,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_MIT.0,
             license_url: LIC_MIT.1,
@@ -299,6 +324,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-large-v3-turbo.bin",
         is_archive: false,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_MIT.0,
             license_url: LIC_MIT.1,
@@ -331,6 +357,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-2023-06-26",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_APACHE.0,
             license_url: LIC_APACHE.1,
@@ -353,6 +380,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_APACHE.0,
             license_url: LIC_APACHE.1,
@@ -375,6 +403,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-multi-zh-hans-2023-12-12",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_APACHE.0,
             license_url: LIC_APACHE.1,
@@ -397,6 +426,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: "FunASR Model License",
             license_url: "https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE",
@@ -424,6 +454,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-2023-06-26",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_APACHE.0,
             license_url: LIC_APACHE.1,
@@ -446,6 +477,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_APACHE.0,
             license_url: LIC_APACHE.1,
@@ -471,6 +503,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: "NVIDIA Open Model License",
             license_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
@@ -493,6 +526,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: "OpenMDW-1.1",
             license_url: "https://openmdw.ai/license/1-1/",
@@ -503,6 +537,74 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
             benchmarks: NEMOTRON_ML_WER,
         }),
     },
+    // Cohere Transcribe 2 Nano: an offline encoder-decoder run by stt/ort_streaming/cohere.rs. Cohere
+    // publishes no ONNX files; these are the 4-bit files of the ONNX Community's conversion for
+    // Transformers.js. On Cohere's own 28 test clips they differ from the full-precision model in 0.8 % of
+    // the characters. Every file is pinned to a commit and a checksum.
+    ModelDefinition {
+        engine: "ort_streaming",
+        model_id: "cohere-transcribe-2.0-nano",
+        display_name: "Cohere Transcribe 2 Nano (14 languages)",
+        size_bytes: 545_625_179,
+        download_url: COHERE_NANO_FILES[0].url,
+        sha256: COHERE_NANO_FILES[0].sha256,
+        accuracy_rating: 5,
+        speed_rating: 3,
+        is_streaming: false,
+        filename: "cohere-transcribe-2.0-nano",
+        is_archive: false,
+        files: COHERE_NANO_FILES,
+        info: Some(ModelInfo {
+            license: LIC_APACHE.0,
+            license_url: LIC_APACHE.1,
+            ram_mb: COHERE_NANO_RAM_MB,
+            live: true,
+            languages: COHERE_LANGUAGES,
+            ram_source: RAM_MEASURED,
+            benchmarks: COHERE_NANO_WER,
+        }),
+    },
+];
+
+pub const COHERE_NANO_FILES: &[ModelFile] = &[
+    ModelFile {
+        name: "encoder_model_q4.onnx",
+        url: "https://huggingface.co/onnx-community/cohere-transcribe-2.0-nano-ONNX/resolve/772ddbc4c50b683b944afd58dc48e1bbc9040797/onnx/encoder_model_q4.onnx",
+        sha256: "785079b9d128be0c60875457f9d532d54a3877f9872a508618951c5806341030",
+        size_bytes: 963_817,
+    },
+    ModelFile {
+        name: "encoder_model_q4.onnx_data",
+        url: "https://huggingface.co/onnx-community/cohere-transcribe-2.0-nano-ONNX/resolve/772ddbc4c50b683b944afd58dc48e1bbc9040797/onnx/encoder_model_q4.onnx_data",
+        sha256: "455bd3e0856f847048a851f46bdbd1ae1b4e270ba2b1f0e9268bfc94a5e4cfaa",
+        size_bytes: 423_022_036,
+    },
+    ModelFile {
+        name: "decoder_model_merged_q4.onnx",
+        url: "https://huggingface.co/onnx-community/cohere-transcribe-2.0-nano-ONNX/resolve/772ddbc4c50b683b944afd58dc48e1bbc9040797/onnx/decoder_model_merged_q4.onnx",
+        sha256: "4cfefda868de8c21a6dc61f1b02866fa9a6a2a6adc665f3fa2ed7d7d4aae2a87",
+        size_bytes: 231_730,
+    },
+    ModelFile {
+        name: "decoder_model_merged_q4.onnx_data",
+        url: "https://huggingface.co/onnx-community/cohere-transcribe-2.0-nano-ONNX/resolve/772ddbc4c50b683b944afd58dc48e1bbc9040797/onnx/decoder_model_merged_q4.onnx_data",
+        sha256: "f16753ba8f7be5743b85430768d2f956aee6cf88bd16ca858e2234488a385a67",
+        size_bytes: 119_590_912,
+    },
+    ModelFile {
+        name: "tokenizer.json",
+        url: "https://huggingface.co/onnx-community/cohere-transcribe-2.0-nano-ONNX/resolve/772ddbc4c50b683b944afd58dc48e1bbc9040797/tokenizer.json",
+        sha256: "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+        size_bytes: 1_816_684,
+    },
+];
+
+// Peak working set of the real pipeline over six minutes of speech, 4 threads (860 MB).
+const COHERE_NANO_RAM_MB: u32 = 860;
+
+/// The 14 languages of Cohere Transcribe 2, as its model card lists them.
+pub const COHERE_LANGUAGES: &[&str] = &[
+    "en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar",
 ];
 
 const NEMOTRON_EN_RAM_MB: u32 = 750;
@@ -534,6 +636,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_CC_BY.0,
             license_url: LIC_CC_BY.1,
@@ -562,6 +665,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-orukeet-v0.1.0-int8",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_CC_BY_SA.0,
             license_url: LIC_CC_BY_SA.1,
@@ -585,6 +689,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8",
         is_archive: true,
+        files: &[],
         info: Some(ModelInfo {
             license: LIC_CC_BY.0,
             license_url: LIC_CC_BY.1,
@@ -618,6 +723,7 @@ static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
     is_streaming: false,
     filename: "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
     is_archive: false,
+    files: &[],
     info: None,
 }];
 
@@ -638,6 +744,7 @@ pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
     is_streaming: true,
     filename: "gigaam-v4-stream-int8",
     is_archive: true,
+    files: &[],
     info: Some(ModelInfo {
         license: LIC_MIT.0,
         license_url: "https://github.com/salute-developers/GigaAM/blob/main/LICENSE",
@@ -776,6 +883,27 @@ mod tests {
             assert!(model.sha256.len() == 64 && model.sha256.chars().all(|c| c.is_ascii_hexdigit()), "{id}");
             assert!(model.is_archive);
         }
+    }
+
+    #[test]
+    fn a_model_in_separate_files_pins_each_file_to_a_commit_and_a_checksum() {
+        let model = get_model("ort_streaming", "cohere-transcribe-2.0-nano").expect("Cohere Transcribe 2 Nano");
+        assert!(!model.is_archive && !model.is_streaming);
+        assert_eq!(model.files.len(), 5, "two graphs, their weights and the vocabulary");
+        assert_eq!(model.files.iter().map(|f| f.size_bytes).sum::<u64>(), model.size_bytes);
+        assert_eq!((model.download_url, model.sha256), (model.files[0].url, model.files[0].sha256));
+        for file in model.files {
+            let (repo, rest) = file.url.split_once("/resolve/").expect("a Hugging Face file");
+            let (commit, path) = rest.split_once('/').unwrap();
+            let name = path.rsplit('/').next().unwrap();
+            assert!(repo.starts_with("https://huggingface.co/"));
+            assert!(commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()), "{commit}");
+            assert_eq!(name, file.name);
+            assert!(file.sha256.len() == 64 && file.sha256.bytes().all(|b| b.is_ascii_hexdigit()), "{name}");
+        }
+        let info = model.info.as_ref().unwrap();
+        assert_eq!((info.license, info.languages.len(), info.live), ("Apache-2.0", 14, true));
+        assert!(every_model().iter().all(|m| m.files.is_empty() || !m.is_archive), "an archive is one download");
     }
 
     #[test]

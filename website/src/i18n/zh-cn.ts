@@ -854,7 +854,7 @@ const ai = {
   shortNotes: {
     Parakeet: '含 Orukeet',
     GigaAM: '俄语和英语',
-    'ORT Streaming': '含 Nemotron',
+    'ORT Streaming': '含 Nemotron 和 Cohere Transcribe',
     'Whisper.cpp': '仅限录音',
     'Windows Speech': '无需密钥，但在线，仅限 Windows 和你的麦克风',
     'Web Speech': '无需密钥，但在云端，仅限你的麦克风',
@@ -932,7 +932,7 @@ const providers = {
   notes: {
     stt: {
     'Parakeet': '含 Orukeet，一个支持 25 种欧洲语言的多语言模型。',
-    'ORT Streaming': '含 Nemotron 流式模型，支持英语或 28 种语言。',
+    'ORT Streaming': '含 Nemotron 流式模型（支持英语或 28 种语言）和 Cohere Transcribe 2 Nano（支持 14 种语言）。',
     'Whisper.cpp': '只转录录音，不转录实时通话。',
     'GigaAM': '流式俄语和英语。',
     'Windows Speech': '无需密钥，但音频会发送到 Microsoft 的在线语音服务。仅限 Windows，且仅限你这一方（麦克风）。',
