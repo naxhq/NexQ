@@ -1,6 +1,6 @@
 // Images pasted into the Ask box (Ctrl+V): validated, shrunk, turned into
 // base64 and sent with the question. Mirrors Rust
-// `cli_agent::protocol::ImageAttachment`.
+// `llm::images::ImageAttachment`.
 
 import i18n from "../i18n";
 import type { ClaudeModelInfo, ImageAttachment } from "./types";
@@ -8,7 +8,7 @@ import type { ClaudeModelInfo, ImageAttachment } from "./types";
 const say = (key: string, options?: Record<string, unknown>): string => i18n.t(key, { ns: "images", ...options });
 
 // The backend checks the same limits (`validate_images` in
-// src-tauri/src/llm/cli_agent/protocol.rs): keep the two in step.
+// src-tauri/src/llm/images.rs): keep the two in step.
 
 /** Image types the Claude API accepts. */
 export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
@@ -25,12 +25,21 @@ export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const imageTooLarge = (): string => say("tooLarge");
 
 /**
- * Whether the LLM provider can carry images at all: Claude (subscription) and OpenCode.
- * Pasting an image and the screen-capture shortcut both depend on this. OpenCode also
- * depends on its model, see `imageVision`.
+ * Whether the LLM provider can carry images at all: Claude (subscription), OpenCode and Gemini.
+ * Pasting an image and the screen-capture shortcut both depend on this. OpenCode and Gemini
+ * also depend on their model, see `imageVision`. Rust: `supports_images` and
+ * `stateless_takes_images`.
  */
 export function providerReadsImages(provider: string): boolean {
-  return provider === "claude_cli" || provider === "opencode_cli";
+  return provider === "claude_cli" || provider === "opencode_cli" || provider === "gemini";
+}
+
+/**
+ * Whether a GIF goes out as a PNG of its first frame. Google's pages disagree on whether Gemini
+ * takes GIF; the CLI agents get the file as pasted.
+ */
+export function sendsGifAsPng(provider: string): boolean {
+  return provider === "gemini";
 }
 
 /** What the chosen model does with an image: reads it, cannot, or nobody says (OpenCode drops it for a text-only model). */
@@ -39,6 +48,7 @@ export type ImageVision = "reads" | "blind" | "unknown";
 /** The part of the saved settings that decides it (the config store satisfies this). */
 export interface ImageProviderState {
   llmProvider: string;
+  llmModel?: string;
   cliAgentConfigs?: Partial<Record<string, { fast_model?: string }>>;
   cliAgentModels?: Partial<Record<string, ClaudeModelInfo[]>>;
 }
@@ -46,9 +56,12 @@ export interface ImageProviderState {
 /**
  * Claude reads images. OpenCode runs many models: the one that answers a live question is the
  * Fast model, and its catalog says (`takes_images`) whether it sees images. No answer: unknown.
+ * Google's model list doesn't say, but the Gemini models that answer text read images; the same key
+ * also lists others (Gemma), some of them text only.
  */
 export function imageVision(state: ImageProviderState): ImageVision {
   if (state.llmProvider === "claude_cli") return "reads";
+  if (state.llmProvider === "gemini") return state.llmModel?.startsWith("gemini-") ? "reads" : "unknown";
   if (state.llmProvider !== "opencode_cli") return "blind";
   const fast = state.cliAgentConfigs?.opencode_cli?.fast_model;
   const takes = state.cliAgentModels?.opencode_cli?.find((m) => m.value === fast)?.takes_images;
@@ -122,9 +135,10 @@ function encode(
  * A pasted image ready to send: as pasted when it is small, else shrunk to a
  * long edge of 1568 px and re-encoded (PNG for PNG, GIF and WebP; JPEG at 0.9
  * for JPEG, and for a PNG still too big), so one image stays well under the
- * API's 5 MB / 8000 px limits. Throws an `Error` with a message to show.
+ * API's 5 MB / 8000 px limits. With `gifAsPng` a small GIF is re-encoded too.
+ * Throws an `Error` with a message to show.
  */
-export async function prepareImage(file: File): Promise<ImageAttachment> {
+export async function prepareImage(file: File, gifAsPng = false): Promise<ImageAttachment> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -134,7 +148,8 @@ export async function prepareImage(file: File): Promise<ImageAttachment> {
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height);
     const resized = width !== bitmap.width || height !== bitmap.height;
-    if (!resized && file.size <= SEND_AS_IS_BYTES) return await readImage(file);
+    const asPasted = !(gifAsPng && file.type === "image/gif");
+    if (asPasted && !resized && file.size <= SEND_AS_IS_BYTES) return await readImage(file);
 
     const primary = file.type === "image/jpeg" ? "image/jpeg" : "image/png";
     let blob = await encode(bitmap, width, height, primary, primary === "image/jpeg" ? 0.9 : undefined);

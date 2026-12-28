@@ -138,6 +138,14 @@ describe("prepareImage", () => {
     expect((await prepareImage(file(2_000_000, "image/webp"))).media_type).toBe("image/png");
   });
 
+  it("sends a small GIF as pasted, or as a PNG for a provider that may not take GIF", async () => {
+    stubCanvas(100, 100, () => 1000);
+    expect((await prepareImage(file(500, "image/gif"))).media_type).toBe("image/gif");
+    expect((await prepareImage(file(500, "image/gif"), true)).media_type).toBe("image/png");
+    expect(encoded).toHaveLength(1);
+    expect((await prepareImage(file(500, "image/webp"), true)).media_type).toBe("image/webp");
+  });
+
   it("encodes a JPEG as JPEG at 0.9 on a white background", async () => {
     const ctx = stubCanvas(4000, 3000, () => 300_000);
     const image = await prepareImage(file(2_000_000, "image/jpeg"));
@@ -179,12 +187,27 @@ describe("clipboardHasText", () => {
 });
 
 describe("providerReadsImages", () => {
-  it("is true only for Claude (subscription) and OpenCode", () => {
+  it("is true only for Claude (subscription), OpenCode and Gemini", () => {
+    expect(providerReadsImages("gemini")).toBe(true);
     expect(providerReadsImages("claude_cli")).toBe(true);
     expect(providerReadsImages("opencode_cli")).toBe(true);
     for (const other of ["openai", "anthropic", "ollama", "groq", "custom", "codex_cli", "antigravity_cli", ""]) {
       expect(providerReadsImages(other)).toBe(false);
     }
+  });
+});
+
+describe("images with Gemini", () => {
+  it("a Gemini model reads images; another model on the same key is unknown and may still try", () => {
+    const gemini = { llmProvider: "gemini", llmModel: "gemini-3.8-flash" };
+    expect(imageVision(gemini)).toBe("reads");
+    expect(canAttachImages(gemini)).toBe(true);
+    expect(imageRefusal(gemini)).toBeNull();
+    expect(imageNote(gemini)).toBeNull();
+    const gemma = { llmProvider: "gemini", llmModel: "gemma-3-1b-it" };
+    expect(imageVision(gemma)).toBe("unknown");
+    expect(canAttachImages(gemma)).toBe(true);
+    expect(imageVision({ llmProvider: "gemini" })).toBe("unknown");
   });
 });
 
