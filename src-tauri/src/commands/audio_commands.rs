@@ -1135,6 +1135,41 @@ fn start_failed_event(provider: &str, party: &str, error: &(dyn std::error::Erro
     crate::stt::status_json(provider, party, "error", &crate::stt::user_error_or(error, "stt.startFailed"))
 }
 
+fn capture_queue_chunks(you: &str, them: &str) -> usize {
+    if you == "gigaam" || them == "gigaam" {
+        // Microphone, loopback, and (for a selected app) a separate echo reference.
+        3 * crate::stt::gigaam::AUDIO_QUEUE_CHUNKS
+    } else {
+        256
+    }
+}
+
+async fn start_party_stream(
+    app: &AppHandle,
+    provider: &mut Option<Box<dyn STTProvider>>,
+    party: &str,
+    engine: &str,
+    muted: bool,
+    signal: &SwapSignal,
+    results: &side_swap::SideTx,
+) {
+    let Some(stt) = provider.as_mut() else { return };
+    crate::stt::emit_stt_debug(app, "info", "stt", &format!("Starting '{party}' STT ({engine})"));
+    stt.set_muted(muted);
+    match stt.start_stream(signal.attach(results)).await {
+        Ok(()) => {
+            log::info!("'{party}' party STT started ({engine})");
+            crate::stt::emit_stt_debug(app, "info", "stt", &format!("'{party}' STT started: {engine}"));
+        }
+        Err(e) => {
+            log::warn!("Failed to start '{party}' STT: {e}");
+            crate::stt::emit_stt_debug(app, "error", "stt", &format!("'{party}' STT failed to start: {e}"));
+            let _ = app.emit("stt_connection_status", start_failed_event(engine, party, e.as_ref()));
+            *provider = None;
+        }
+    }
+}
+
 /// Pass a party's mute flag on to its provider when it changed.
 fn sync_mute(provider: &mut Option<Box<dyn STTProvider>>, applied: &mut bool, flag: &AtomicBool) {
     if crate::stt::provider::mute_changed(applied, flag.load(Ordering::Relaxed)) {
@@ -1273,8 +1308,9 @@ pub async fn start_capture_per_party(
         them.stt_provider
     );
 
-    // Create the audio chunk channel
-    let (tx, mut rx) = mpsc::channel::<crate::audio::AudioChunk>(256);
+    // Capture starts before model loading. Audio callbacks cannot wait for space.
+    let capacity = capture_queue_chunks(&you.stt_provider, &them.stt_provider);
+    let (tx, mut rx) = mpsc::channel::<crate::audio::AudioChunk>(capacity);
 
     // Use the existing AudioCaptureManager for the physical capture
     // Map "You" → mic device, "Them" → system device (backward compat with existing manager)
@@ -1408,44 +1444,17 @@ pub async fn start_capture_per_party(
     let you_muted_at_start = state.you_muted.load(Ordering::Relaxed);
     let them_muted_at_start = state.them_muted.load(Ordering::Relaxed);
 
-    if let Some(ref mut provider) = you_stt_provider {
-        crate::stt::emit_stt_debug(&app, "info", "stt",
-            &format!("Starting 'You' STT ({})", you.stt_provider));
-        provider.set_muted(you_muted_at_start);
-        match provider.start_stream(you_signal.attach(&you_stt_tx)).await {
-            Ok(()) => {
-                log::info!("'You' party STT started ({})", you.stt_provider);
-                crate::stt::emit_stt_debug(&app, "info", "stt",
-                    &format!("'You' STT started: {}", you.stt_provider));
-            }
-            Err(e) => {
-                log::warn!("Failed to start 'You' STT: {}", e);
-                crate::stt::emit_stt_debug(&app, "error", "stt",
-                    &format!("'You' STT failed to start: {}", e));
-                let _ = app.emit("stt_connection_status", start_failed_event(&you.stt_provider, "You", e.as_ref()));
-                you_stt_provider = None;
-            }
-        }
-    }
-
-    if let Some(ref mut provider) = them_stt_provider {
-        crate::stt::emit_stt_debug(&app, "info", "stt",
-            &format!("Starting 'Them' STT ({})", them.stt_provider));
-        provider.set_muted(them_muted_at_start);
-        match provider.start_stream(them_signal.attach(&them_stt_tx)).await {
-            Ok(()) => {
-                log::info!("'Them' party STT started ({})", them.stt_provider);
-                crate::stt::emit_stt_debug(&app, "info", "stt",
-                    &format!("'Them' STT started: {}", them.stt_provider));
-            }
-            Err(e) => {
-                log::warn!("Failed to start 'Them' STT: {}", e);
-                crate::stt::emit_stt_debug(&app, "error", "stt",
-                    &format!("'Them' STT failed to start: {}", e));
-                let _ = app.emit("stt_connection_status", start_failed_event(&them.stt_provider, "Them", e.as_ref()));
-                them_stt_provider = None;
-            }
-        }
+    let start_you = start_party_stream(&app, &mut you_stt_provider, "You", &you.stt_provider,
+        you_muted_at_start, &you_signal, &you_stt_tx);
+    let start_them = start_party_stream(&app, &mut them_stt_provider, "Them", &them.stt_provider,
+        them_muted_at_start, &them_signal, &them_stt_tx);
+    if you.stt_provider == "gigaam" && them.stt_provider == "gigaam" {
+        // Each GigaAM instance owns its own inference thread and readiness signal.
+        tokio::join!(start_you, start_them);
+        log::info!("GigaAM startup capture queue: {} / {capacity} chunks", rx.len());
+    } else {
+        start_you.await;
+        start_them.await;
     }
 
     let mai_you_active =
@@ -3092,6 +3101,36 @@ pub async fn get_mute_status(app: AppHandle) -> Result<String, UserError> {
 mod tests {
     use super::*;
     use crate::audio::{PartyAudioConfig, PartyRole};
+
+    #[test]
+    fn startup_buffer_applies_to_either_gigaam_side_only() {
+        assert_eq!(capture_queue_chunks("whisper", "deepgram"), 256);
+        for (you, them) in [("gigaam", "whisper"), ("whisper", "gigaam"), ("gigaam", "gigaam")] {
+            assert_eq!(capture_queue_chunks(you, them), 3 * crate::stt::gigaam::AUDIO_QUEUE_CHUNKS);
+        }
+    }
+
+    #[test]
+    fn dual_gigaam_buffers_the_first_five_seconds_while_loading() {
+        let (tx, mut rx) = mpsc::channel(capture_queue_chunks("gigaam", "gigaam"));
+        let (you, you_rx) = std::sync::mpsc::sync_channel(crate::stt::gigaam::AUDIO_QUEUE_CHUNKS);
+        let (them, them_rx) = std::sync::mpsc::sync_channel(crate::stt::gigaam::AUDIO_QUEUE_CHUNKS);
+        for frame in 0..500 {
+            for source in [AudioSource::Mic, AudioSource::System, AudioSource::SystemReference] {
+                tx.try_send((source, frame)).unwrap();
+            }
+        }
+        while let Ok((source, frame)) = rx.try_recv() {
+            match source {
+                AudioSource::Mic => you.try_send(frame).unwrap(),
+                AudioSource::System => them.try_send(frame).unwrap(),
+                _ => {}
+            }
+        }
+        assert!(you_rx.try_iter().eq(0..500));
+        assert!(them_rx.try_iter().eq(0..500));
+        assert_eq!(capture_queue_chunks("whisper_cpp", "parakeet"), 256);
+    }
 
     #[test]
     fn a_stop_ends_the_monitor_run_and_a_new_start_ends_the_one_before() {

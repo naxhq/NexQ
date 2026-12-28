@@ -228,6 +228,8 @@ Local Whisper provides high-accuracy transcription without sending audio to the 
 
 GigaAM Streaming is a local engine that writes Russian and English words while people speak. Its audio never leaves your PC.
 
+When both sides use GigaAM, their models load in parallel. NexQ buffers incoming speech in memory during startup. The buffer is bounded, so a long startup or a slow computer can still cause gaps.
+
 1. Open Settings > STT Providers and select **GigaAM Streaming**.
 2. Download the model (about 250 MB, once). NexQ checks it against a fixed checksum and keeps it in its own models folder; the engine only works once all five of its files are there.
 3. In Audio & Devices, pick **GigaAM Streaming** for a side and set that side's language to Russian or English. Auto-detect is not available for it, and NexQ warns you about any other language.
