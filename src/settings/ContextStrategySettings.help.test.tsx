@@ -58,6 +58,19 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+it("saves the BGE-M3 dimension with the model and checks the existing index", () => {
+  useConfigStore.setState({ contextStrategy: "local_rag" });
+  const save = vi.fn(async () => {});
+  useRagStore.setState({ saveRagConfigWithStaleCheck: save });
+  render(<ContextStrategySettings />);
+  fireEvent.click(screen.getByRole("combobox", { name: "Embedding Model" }));
+  fireEvent.click(screen.getByRole("option", { name: "bge-m3 (1024d)" }));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ embedding_model: "bge-m3", embedding_dimensions: 1024 }),
+    RAG,
+  );
+});
+
 describe("ContextStrategySettings help coverage", () => {
   it("strategy choice only (nothing chosen yet)", () => {
     useConfigStore.setState({ contextStrategy: "stuffing" });
