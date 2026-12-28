@@ -7,9 +7,9 @@ use std::time::Instant;
 
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, fail_stream, TokenSink,
 };
-use super::stream_parser::{LineBuffer, NDJSONParser, SSEParser};
+use super::stream_parser::{stream_error, LineBuffer, NDJSONParser, SSEParser, ERROR_DETAIL_MAX_CHARS};
 use super::thinking::{self, RequestOptions, ThinkingSetting};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -90,9 +90,6 @@ pub(crate) fn chat_completions_body(
     }
     (body, sent)
 }
-
-/// Longest part of an error body quoted in an error message.
-const ERROR_DETAIL_MAX_CHARS: usize = 300;
 
 /// How the client authenticates, for the log: the kind and the credential's
 /// length, never the credential itself.
@@ -248,78 +245,53 @@ impl CustomClient {
         }
     }
 
-    /// Detect whether a stream is SSE or NDJSON and parse tokens accordingly.
-    /// Returns (token_text, is_done).
-    fn try_extract_token(line: &str) -> Vec<(Option<String>, bool)> {
-        let mut results = Vec::new();
-
-        // Try SSE format first
+    /// The answer text in one line of a stream, SSE or NDJSON, in any of the
+    /// formats a custom server may use, or the reason when the line reports a
+    /// failure.
+    fn line_text(line: &str) -> Result<Vec<String>, String> {
         let sse_events = SSEParser::parse_chunk(line);
-        if !sse_events.is_empty() {
-            for event in sse_events {
-                match event {
-                    Some(data) => {
-                        // Try OpenAI-compat format
-                        if let Some(token) = SSEParser::extract_openai_token(&data) {
-                            results.push((Some(token), false));
-                            continue;
-                        }
-                        // Try Anthropic format
-                        if let Some(token) = SSEParser::extract_anthropic_token(&data) {
-                            results.push((Some(token), false));
-                            continue;
-                        }
-                        // Try Gemini format
-                        if let Some(token) = SSEParser::extract_gemini_token(&data) {
-                            results.push((Some(token), false));
-                            continue;
-                        }
-                        // Unknown SSE format - try generic text extraction
-                        if let Some(text) = data.get("text").and_then(|t| t.as_str()) {
-                            results.push((Some(text.to_string()), false));
-                            continue;
-                        }
-                        if let Some(content) = data.get("content").and_then(|t| t.as_str()) {
-                            results.push((Some(content.to_string()), false));
-                        }
-                    }
-                    None => {
-                        // [DONE]
-                        results.push((None, true));
-                    }
-                }
-            }
-            return results;
-        }
+        let is_sse = !sse_events.is_empty();
+        let events = if is_sse {
+            // `None` is the `[DONE]` line.
+            sse_events.into_iter().flatten().collect()
+        } else {
+            NDJSONParser::parse_chunk(line)
+        };
 
-        // Try NDJSON format
-        let ndjson_events = NDJSONParser::parse_chunk(line);
-        for data in ndjson_events {
-            if NDJSONParser::is_ollama_done(&data) {
-                results.push((None, true));
-                continue;
+        let mut tokens = Vec::new();
+        for data in events {
+            if let Some(reason) = stream_error(&data) {
+                return Err(reason);
             }
-            // Try Ollama format
-            if let Some(token) = NDJSONParser::extract_ollama_token(&data) {
-                results.push((Some(token), false));
-                continue;
-            }
-            // Try generic extraction
-            if let Some(text) = data.get("text").and_then(|t| t.as_str()) {
-                results.push((Some(text.to_string()), false));
-                continue;
-            }
-            if let Some(content) = data.get("content").and_then(|t| t.as_str()) {
-                results.push((Some(content.to_string()), false));
-                continue;
-            }
-            // Try OpenAI format in NDJSON (some servers do this)
-            if let Some(token) = SSEParser::extract_openai_token(&data) {
-                results.push((Some(token), false));
-            }
+            let token = if is_sse { Self::sse_text(&data) } else { Self::ndjson_text(&data) };
+            tokens.extend(token.filter(|t| !t.is_empty()));
         }
+        Ok(tokens)
+    }
 
-        results
+    /// The text of an SSE event: OpenAI, Anthropic or Gemini format, else a
+    /// plain `text` or `content` field.
+    fn sse_text(data: &serde_json::Value) -> Option<String> {
+        SSEParser::extract_openai_token(data)
+            .or_else(|| SSEParser::extract_anthropic_token(data))
+            .or_else(|| SSEParser::extract_gemini_token(data))
+            .or_else(|| Self::plain_text(data))
+    }
+
+    /// The text of an NDJSON object: Ollama format, a plain `text` or
+    /// `content` field, or OpenAI format (some servers do this).
+    fn ndjson_text(data: &serde_json::Value) -> Option<String> {
+        if NDJSONParser::is_ollama_done(data) {
+            return None;
+        }
+        NDJSONParser::extract_ollama_token(data)
+            .or_else(|| Self::plain_text(data))
+            .or_else(|| SSEParser::extract_openai_token(data))
+    }
+
+    fn plain_text(data: &serde_json::Value) -> Option<String> {
+        let field = |name: &str| data.get(name).and_then(|t| t.as_str()).map(str::to_string);
+        field("text").or_else(|| field("content"))
     }
 }
 
@@ -503,30 +475,22 @@ impl LLMProvider for CustomClient {
             let lines = line_buffer.push(&chunk_str);
 
             for line in lines {
-                let extractions = Self::try_extract_token(&line);
-                for (maybe_token, _is_done) in extractions {
-                    if let Some(token) = maybe_token {
-                        if !token.is_empty() {
-                            token_count += 1;
-                            check_cancelled(&params)?;
-                            emit_token(&app_handle, &params, &token, sink.as_ref());
-                        }
-                    }
+                let tokens = Self::line_text(&line).map_err(|reason| fail_stream(&app_handle, &params, reason))?;
+                for token in tokens {
+                    token_count += 1;
+                    check_cancelled(&params)?;
+                    emit_token(&app_handle, &params, &token, sink.as_ref());
                 }
             }
         }
 
         // Flush remaining
         if let Some(remaining) = line_buffer.flush() {
-            let extractions = Self::try_extract_token(&remaining);
-            for (maybe_token, _is_done) in extractions {
-                if let Some(token) = maybe_token {
-                    if !token.is_empty() {
-                        token_count += 1;
-                        check_cancelled(&params)?;
-                        emit_token(&app_handle, &params, &token, sink.as_ref());
-                    }
-                }
+            let tokens = Self::line_text(&remaining).map_err(|reason| fail_stream(&app_handle, &params, reason))?;
+            for token in tokens {
+                token_count += 1;
+                check_cancelled(&params)?;
+                emit_token(&app_handle, &params, &token, sink.as_ref());
             }
         }
 
@@ -931,5 +895,44 @@ mod tests {
             }
         }
         assert_eq!(ok, ["bearer, gemma4:31b-cloud", "bearer, gemma4:31b"]);
+    }
+
+    /// Every line of `body` read as the stream loop reads it, final flush included.
+    fn read(body: &str) -> Result<String, String> {
+        let mut buffer = LineBuffer::new();
+        let mut lines = buffer.push(body);
+        lines.extend(buffer.flush());
+        let mut text = String::new();
+        for line in lines {
+            text.extend(CustomClient::line_text(&line)?);
+        }
+        Ok(text)
+    }
+
+    #[test]
+    fn an_error_inside_a_200_stream_is_an_error_not_an_empty_answer() {
+        // As NVIDIA NIM sends it.
+        let sse = "data: {\"error\":{\"message\":\"multimodal processing is not enabled\",\"code\":400}}\n\ndata: [DONE]\n\n";
+        assert_eq!(read(sse), Err("multimodal processing is not enabled".into()));
+        // NDJSON, with no line break at the end.
+        assert_eq!(read(r#"{"error":"model runner stopped"}"#), Err("model runner stopped".into()));
+        // After some text.
+        let late = "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\ndata: {\"error\":\"overloaded\"}";
+        assert_eq!(read(late), Err("overloaded".into()));
+    }
+
+    #[test]
+    fn every_stream_format_still_gives_its_text() {
+        for body in [
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}],\"error\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"lo\"}}]}\n\ndata: [DONE]\n",
+            "data: {\"delta\":{\"text\":\"Hel\"}}\n\ndata: {\"delta\":{\"text\":\"lo\"}}\n",
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Hello\"}]}}]}\n",
+            "data: {\"text\":\"Hel\"}\n\ndata: {\"content\":\"lo\"}\n",
+            "{\"message\":{\"content\":\"Hel\"}}\n{\"message\":{\"content\":\"lo\"}}\n{\"message\":{\"content\":\"\"},\"done\":true}\n",
+            "{\"text\":\"Hel\"}\n{\"content\":\"lo\"}",
+            "{\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n",
+        ] {
+            assert_eq!(read(body), Ok("Hello".into()), "{body}");
+        }
     }
 }

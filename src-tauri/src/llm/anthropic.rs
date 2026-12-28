@@ -7,9 +7,9 @@ use std::time::Instant;
 
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_token, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_token, fail_stream, TokenSink,
 };
-use super::stream_parser::{LineBuffer, SSEParser};
+use super::stream_parser::{stream_error, LineBuffer, SSEParser};
 use super::thinking::{self, RequestOptions, Sent, ThinkingSetting};
 use crate::user_error::UserError;
 
@@ -427,6 +427,9 @@ impl LLMProvider for AnthropicClient {
         if let Some(remaining) = line_buffer.flush() {
             let events = Self::parse_anthropic_sse(&remaining);
             for event in events {
+                if let Some(reason) = stream_error(&event.data) {
+                    return Err(fail_stream(&app_handle, &params, reason));
+                }
                 if event.event_type == "content_block_delta" {
                     if let Some(token) = SSEParser::extract_anthropic_token(&event.data) {
                         if !token.is_empty() {
