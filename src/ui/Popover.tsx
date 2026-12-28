@@ -42,8 +42,23 @@ export function Popover({ open, onClose, anchorRef, label, align = "start", pref
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
   }, [open]);
-  if (!open || !anchorRef.current) return null;
-  const anchorBox = anchorOf(anchorRef.current);
+  // Measure after React commits the opener's label. A shorter label can
+  // move the button to a different row in the same update. Reading the old
+  // layout during render would move the menu on the next pointer press.
+  const [anchorBox, setAnchorBox] = useState<ReturnType<typeof anchorOf> | null>(null);
+  useLayoutEffect(() => {
+    const anchor = open && anchorRef.current;
+    if (!anchor) {
+      if (anchorBox) setAnchorBox(null);
+      return;
+    }
+    const next = anchorOf(anchor);
+    if (!anchorBox || next.left !== anchorBox.left || next.top !== anchorBox.top ||
+        next.width !== anchorBox.width || next.height !== anchorBox.height) {
+      setAnchorBox(next);
+    }
+  });
+  if (!open || !anchorBox) return null;
   const pos = placeBox(anchorBox, size, { align, prefer });
   return (
     <Portal>

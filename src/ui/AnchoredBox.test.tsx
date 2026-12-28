@@ -127,6 +127,27 @@ describe("AnchoredBox entrance", () => {
     root2.remove();
   });
 
+  it("repositions an open popover when the opener wraps during the same render", () => {
+    const anchor = { current: null as HTMLButtonElement | null };
+    const menu = (label: string, open = true) => <>
+      <button ref={anchor}>{label}</button>
+      <Popover open={open} onClose={() => {}} anchorRef={anchor} label="settings">
+        <button>Select</button>
+      </Popover>
+    </>;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const left = this.textContent === "Short" ? 200 : 50;
+      return { left, top: 50, right: left + 60, bottom: 70, width: 60, height: 20 } as DOMRect;
+    });
+    const { rerender } = render(menu("Long label", false));
+    rerender(menu("Long label"));
+    const box = screen.getByRole("dialog", { name: "settings" });
+    expect(box.style.left).toBe("50px");
+    rerender(menu("Short"));
+    expect(box.style.left).toBe("200px");
+    expect(screen.getByRole("dialog", { name: "settings" })).toBe(box);
+  });
+
   it("Popover has the same entrance contract", () => {
     mockLayout(rect(100, 660, 60, 24), rect(0, 0, 200, 120));
     const root = document.createElement("div");
