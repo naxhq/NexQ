@@ -925,6 +925,7 @@ pub fn run() {
             // == COMMANDS: llm ==
             llm_commands::set_llm_provider,
             llm_commands::list_models,
+            llm_commands::get_image_support,
             llm_commands::set_active_model,
             llm_commands::test_llm_connection,
             llm_commands::check_meeting_ai,

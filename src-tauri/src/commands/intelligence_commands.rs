@@ -553,10 +553,11 @@ pub(crate) fn is_sources_start_failure(err: &AgentError) -> bool {
 }
 
 /// Whether the full-prompt path sends images: only to the active provider, and
-/// only Gemini for now. Never to the fallback provider, whichever it is: the
+/// only the ones listed here for now. Never to the fallback provider, whichever it is: the
 /// user picked the active one for their screenshots, not the backup.
 pub(crate) fn stateless_takes_images(route: &Route, active: Option<&ProviderType>) -> bool {
-    matches!(route, Route::Stateless) && active == Some(&ProviderType::Gemini)
+    matches!(route, Route::Stateless)
+        && matches!(active, Some(ProviderType::Gemini | ProviderType::Ollama | ProviderType::Custom))
 }
 
 /// Why a request with images can't be answered statelessly: another provider
@@ -571,7 +572,7 @@ pub(crate) fn images_refusal(active: Option<&ProviderType>) -> &'static str {
         Some(ProviderType::OpenCodeCli) => {
             "OpenCode can't take images right now. Try again in a moment, or remove the image and ask again."
         }
-        _ => "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM, or remove the image and ask again.",
+        _ => "Images work with Claude (subscription), OpenCode, Gemini, Ollama or a custom server. Choose one in Settings > LLM Providers, or remove the image and ask again.",
     }
 }
 
@@ -2193,9 +2194,11 @@ mod tests {
     }
 
     #[test]
-    fn images_go_statelessly_to_an_active_gemini_only_and_never_to_the_fallback() {
-        assert!(stateless_takes_images(&Route::Stateless, Some(&ProviderType::Gemini)));
-        for other in [ProviderType::Openai, ProviderType::Ollama, ProviderType::Custom, ProviderType::ClaudeCli, ProviderType::CodexCli] {
+    fn images_go_statelessly_to_the_active_provider_only_and_never_to_the_fallback() {
+        for takes in [ProviderType::Gemini, ProviderType::Ollama, ProviderType::Custom] {
+            assert!(stateless_takes_images(&Route::Stateless, Some(&takes)));
+        }
+        for other in [ProviderType::Openai, ProviderType::LmStudio, ProviderType::ClaudeCli, ProviderType::CodexCli] {
             assert!(!stateless_takes_images(&Route::Stateless, Some(&other)));
         }
         assert!(!stateless_takes_images(&Route::Stateless, None));
@@ -2207,13 +2210,13 @@ mod tests {
 
     #[test]
     fn images_refusal_names_the_provider_problem() {
-        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription) or OpenCode"));
-        assert!(images_refusal(None).starts_with("Images work with Claude (subscription) or OpenCode"));
+        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription), OpenCode, Gemini"));
+        assert!(images_refusal(None).starts_with("Images work with Claude (subscription), OpenCode, Gemini"));
         assert!(images_refusal(Some(&ProviderType::ClaudeCli)).starts_with("Claude can't read images right now"));
         assert!(images_refusal(Some(&ProviderType::OpenCodeCli)).starts_with("OpenCode can't take images right now"));
         // Antigravity and Codex sessions never take images: they get the "which providers" message.
         for other in [ProviderType::AntigravityCli, ProviderType::CodexCli] {
-            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription) or OpenCode"));
+            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription), OpenCode, Gemini"));
         }
     }
 

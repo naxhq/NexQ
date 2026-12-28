@@ -9,7 +9,7 @@ use tokio::sync::Notify;
 
 use crate::user_error::UserError;
 
-use super::images::ImageAttachment;
+use super::images::{ImageAttachment, ImageSupport};
 pub use super::thinking::ThinkingSetting;
 
 /// Per-request generation parameters.
@@ -56,9 +56,8 @@ pub struct GenerationParams {
     /// sets it. Ignored by other providers.
     #[serde(default)]
     pub num_ctx: Option<u64>,
-    /// Images that go with the last user message. OpenAI-compatible providers,
-    /// Gemini and Anthropic send them; the others don't take any yet, so the
-    /// caller must refuse images for those. Never serialized.
+    /// Images that go with the last user message, for every HTTP provider. The
+    /// CLI agents' own `stream_completion` ignores them. Never serialized.
     #[serde(skip)]
     pub images: Vec<ImageAttachment>,
 }
@@ -587,6 +586,12 @@ pub trait LLMProvider: Send + Sync {
         app_handle: tauri::AppHandle,
         sink: Option<TokenSink>,
     ) -> Result<CompletionStats, LLMError>;
+
+    /// Whether `model` reads images, asked from the server. Providers that can
+    /// find out implement it.
+    async fn image_support(&self, _model: &str) -> ImageSupport {
+        ImageSupport::Unknown
+    }
 
     /// One complete (not streamed) answer that may ask for tools. Providers
     /// that can call tools implement it (see `tool_calls`); the default says

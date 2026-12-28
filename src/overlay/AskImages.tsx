@@ -10,8 +10,8 @@ import {
   canAttachImages,
   imageNote,
   imageRefusal,
+  needsPngOrJpeg,
   previewSrc,
-  sendsGifAsPng,
 } from "../lib/imageAttachments";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
@@ -71,8 +71,8 @@ export function useAskImages() {
     }
     if (accepted.length === 0) return false;
     void (async () => {
-      const gifAsPng = sendsGifAsPng(useConfigStore.getState().llmProvider);
-      const prepared = await Promise.allSettled(accepted.map((file) => prepareImage(file, gifAsPng)));
+      const onlyPngOrJpeg = needsPngOrJpeg(useConfigStore.getState().llmProvider);
+      const prepared = await Promise.allSettled(accepted.map((file) => prepareImage(file, onlyPngOrJpeg)));
       const added: ImageAttachment[] = [];
       for (const result of prepared) {
         if (result.status === "fulfilled") {

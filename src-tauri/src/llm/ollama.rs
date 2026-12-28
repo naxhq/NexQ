@@ -4,6 +4,7 @@ use futures::StreamExt;
 use serde_json::json;
 use std::time::{Duration, Instant};
 
+use super::images::{self, ImageSupport};
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
     cancellable, check_cancelled, is_cancelled, emit_end_with_usage, emit_error, emit_thinking, emit_token,
@@ -218,10 +219,11 @@ pub(crate) fn build_chat_body(
     extra: Option<&serde_json::Map<String, serde_json::Value>>,
     with_thinking: bool,
 ) -> (serde_json::Value, bool) {
-    let msgs: Vec<serde_json::Value> = messages
+    let mut msgs: Vec<serde_json::Value> = messages
         .iter()
         .map(|m| json!({ "role": m.role, "content": m.content }))
         .collect();
+    images::attach_ollama(&mut msgs, &params.images);
 
     let mut body = json!({
         "model": model,
@@ -286,6 +288,15 @@ impl OllamaClient {
 impl LLMProvider for OllamaClient {
     fn provider_name(&self) -> &str {
         "ollama"
+    }
+
+    async fn image_support(&self, model: &str) -> ImageSupport {
+        let request = self.client.post(format!("{}/api/show", self.base_url)).json(&json!({ "model": model }));
+        let Ok(response) = request.timeout(Duration::from_secs(5)).send().await else { return ImageSupport::Unknown };
+        match response.json::<serde_json::Value>().await {
+            Ok(body) => images::support_from_ollama_show(&body),
+            Err(_) => ImageSupport::Unknown,
+        }
     }
 
     async fn tool_completion(&self, req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
@@ -625,6 +636,37 @@ mod thinking_tests {
             assert!(progress.first_token_ms.is_some());
             assert!(progress.done);
         }
+    }
+
+    /// Opt-in: a real vision model reads a picture through NexQ's Ollama request.
+    #[tokio::test]
+    #[ignore = "needs NEXQ_OLLAMA_TEST_URL, NEXQ_VISION_TEST_MODEL, NEXQ_TEST_IMAGE and NEXQ_TEST_CODE"]
+    async fn live_ollama_reads_a_picture() {
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name}"));
+        let model = var("NEXQ_VISION_TEST_MODEL");
+        let client = OllamaClient::new(Some(&var("NEXQ_OLLAMA_TEST_URL")));
+        eprintln!("image support: {:?}", client.image_support(&model).await);
+        let (params, code) = images::live_image();
+        let messages = vec![LLMMessage { role: "user".into(), content: "What text is written in this image?".into() }];
+        let (body, _) = build_chat_body(&messages, &model, &params, Auto, None, true);
+        let chat = client.chat_client.as_ref().unwrap();
+        let url = format!("{}/api/chat", client.base_url);
+        let mut answer = String::new();
+        let mut emit = |event: ChatEvent<'_>| if let ChatEvent::Text(text) = event { answer.push_str(text) };
+        let response = chat.post(&url).json(&body).send().await.unwrap();
+        finish_chat(response, chat, &url, body, &params, Instant::now(), &mut emit).await.unwrap();
+        eprintln!("{answer:?}");
+        assert!(answer.to_uppercase().contains(&code), "expected {code} in {answer:?}");
+    }
+
+    #[test]
+    fn images_go_in_the_message_and_plain_text_has_no_images_field() {
+        let message = |n: usize| {
+            build_chat_body(&user(), "m", &images::params_with_images(n), Auto, None, true).0["messages"][0].clone()
+        };
+        assert_eq!(message(0), json!({ "role": "user", "content": "hi" }));
+        assert_eq!(message(1), json!({ "role": "user", "content": "hi", "images": ["AAAA"] }));
+        assert_eq!(message(3)["images"].as_array().unwrap().len(), 3);
     }
 
     /// What the background check of the AI says when Ollama is not running.

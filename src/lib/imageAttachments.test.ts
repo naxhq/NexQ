@@ -14,6 +14,7 @@ import {
   canAttachImages,
   imageNote,
   imageRefusal,
+  imageSupportKey,
   imageVision,
   imageProblem,
   prepareImage,
@@ -138,12 +139,16 @@ describe("prepareImage", () => {
     expect((await prepareImage(file(2_000_000, "image/webp"))).media_type).toBe("image/png");
   });
 
-  it("sends a small GIF as pasted, or as a PNG for a provider that may not take GIF", async () => {
+  it("sends a small GIF or WebP as pasted, or as a PNG for a provider that needs PNG or JPEG", async () => {
     stubCanvas(100, 100, () => 1000);
     expect((await prepareImage(file(500, "image/gif"))).media_type).toBe("image/gif");
     expect((await prepareImage(file(500, "image/gif"), true)).media_type).toBe("image/png");
-    expect(encoded).toHaveLength(1);
-    expect((await prepareImage(file(500, "image/webp"), true)).media_type).toBe("image/webp");
+    expect((await prepareImage(file(500, "image/webp"))).media_type).toBe("image/webp");
+    expect((await prepareImage(file(500, "image/webp"), true)).media_type).toBe("image/png");
+    expect(encoded).toHaveLength(2);
+    expect((await prepareImage(file(500, "image/jpeg"), true)).media_type).toBe("image/jpeg");
+    expect((await prepareImage(file(500, "image/png"), true)).media_type).toBe("image/png");
+    expect(encoded).toHaveLength(2);
   });
 
   it("encodes a JPEG as JPEG at 0.9 on a white background", async () => {
@@ -187,11 +192,11 @@ describe("clipboardHasText", () => {
 });
 
 describe("providerReadsImages", () => {
-  it("is true only for Claude (subscription), OpenCode and Gemini", () => {
-    expect(providerReadsImages("gemini")).toBe(true);
+  it("is true only for the providers NexQ can send images to", () => {
+    for (const takes of ["gemini", "ollama", "custom"]) expect(providerReadsImages(takes)).toBe(true);
     expect(providerReadsImages("claude_cli")).toBe(true);
     expect(providerReadsImages("opencode_cli")).toBe(true);
-    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", "codex_cli", "antigravity_cli", ""]) {
+    for (const other of ["openai", "anthropic", "lm_studio", "groq", "openrouter", "codex_cli", "antigravity_cli", ""]) {
       expect(providerReadsImages(other)).toBe(false);
     }
   });
@@ -207,7 +212,38 @@ describe("images with Gemini", () => {
     const gemma = { llmProvider: "gemini", llmModel: "gemma-3-1b-it" };
     expect(imageVision(gemma)).toBe("unknown");
     expect(canAttachImages(gemma)).toBe(true);
+    expect(imageNote(gemma)).toEqual({ tone: "info", text: "This model may not be able to read images." });
     expect(imageVision({ llmProvider: "gemini" })).toBe("unknown");
+  });
+});
+
+describe("images with Ollama and a custom server: their answer decides", () => {
+  const state = (llmProvider: string, support?: "reads" | "blind" | "unknown") => {
+    const base = { llmProvider, llmModel: "m", customLlmBaseUrl: "http://a/v1" };
+    return { ...base, modelImageSupport: support ? { [imageSupportKey(base)!]: support } : {} };
+  };
+
+  it("reads, refuses, or tries with a note", () => {
+    for (const provider of ["ollama", "custom"]) {
+      expect(imageVision(state(provider, "reads"))).toBe("reads");
+      expect(imageNote(state(provider, "reads"))).toBeNull();
+      expect(canAttachImages(state(provider, "blind"))).toBe(false);
+      expect(imageRefusal(state(provider, "blind"))).toMatch(/can't see images/);
+      for (const unsure of [state(provider), state(provider, "unknown")]) {
+        expect(canAttachImages(unsure)).toBe(true);
+        expect(imageNote(unsure)).toEqual({ tone: "info", text: "This model may not be able to read images." });
+      }
+    }
+  });
+
+  it("does not carry an answer over to another model or custom address", () => {
+    expect(imageVision({ ...state("custom", "blind"), llmModel: "other" })).toBe("unknown");
+    expect(imageVision({ ...state("custom", "blind"), customLlmBaseUrl: "http://b/v1" })).toBe("unknown");
+  });
+
+  it("asks nobody for other providers or without a model", () => {
+    expect(imageSupportKey({ llmProvider: "openai", llmModel: "m" })).toBeNull();
+    expect(imageSupportKey({ llmProvider: "ollama", llmModel: "" })).toBeNull();
   });
 });
 
@@ -246,7 +282,7 @@ describe("images with OpenCode: the Fast model decides", () => {
 
   it("says why, in the plain words", () => {
     expect(imageRefusal(state("a/x", [entry("a/x", false)]))).toBe("This model can't see images. Pick another model in Settings > LLM Providers.");
-    expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Claude \(subscription\) or OpenCode/);
+    expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Claude \(subscription\), OpenCode, Gemini, Ollama or a custom server/);
     expect(imageRefusal(state("a/x", [entry("a/x", true)]))).toBeNull();
   });
 

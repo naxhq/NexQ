@@ -129,6 +129,8 @@ export function docsStub(cmd: string, args: Json, params: URLSearchParams): unkn
       }
       return kind === "ollama" || kind === "openai";
     }
+    case "get_image_support":
+      return "unknown";
     case "list_models": {
       const provider = args.provider as string;
       if (provider === "ollama") {

@@ -51,6 +51,41 @@ pub fn validate_images(images: &[ImageAttachment]) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a model reads images, as far as its provider says. Mirrors the
+/// TypeScript `ImageSupport` in `src/lib/types.ts`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImageSupport {
+    Reads,
+    /// The provider lists what the model takes, and images are not in it.
+    Blind,
+    /// Nobody says: the image may still be tried.
+    Unknown,
+}
+
+/// From an Ollama `/api/show` body: `capabilities` holds `vision`. Older
+/// servers and some cloud models have no list, which says nothing.
+pub fn support_from_ollama_show(body: &Value) -> ImageSupport {
+    support_in(&body["capabilities"], "vision")
+}
+
+/// From one entry of a custom server's `/models` list: `input_modalities` as
+/// OpenRouter writes it, or NVIDIA's `model_type: "vlm"`. Other servers say nothing.
+pub fn support_from_model_entry(entry: &Value) -> ImageSupport {
+    if entry["model_type"] == "vlm" {
+        return ImageSupport::Reads;
+    }
+    support_in(&entry["architecture"]["input_modalities"], "image")
+}
+
+fn support_in(list: &Value, wanted: &str) -> ImageSupport {
+    match list.as_array() {
+        Some(items) if items.iter().any(|v| v == wanted) => ImageSupport::Reads,
+        Some(items) if !items.is_empty() => ImageSupport::Blind,
+        _ => ImageSupport::Unknown,
+    }
+}
+
 /// The last user message of a request: the question the images belong to.
 fn question(messages: &mut [Value]) -> Option<&mut Value> {
     messages.iter_mut().rev().find(|m| m["role"] == "user")
@@ -68,6 +103,15 @@ pub fn attach_openai(messages: &mut [Value], images: &[ImageAttachment]) {
         json!({ "type": "image_url", "image_url": { "url": format!("data:{};base64,{}", image.media_type, image.data) } })
     }));
     message["content"] = Value::Array(parts);
+}
+
+/// Ollama's own `/api/chat`: the pictures in an `images` list next to the text.
+pub fn attach_ollama(messages: &mut [Value], images: &[ImageAttachment]) {
+    if images.is_empty() {
+        return;
+    }
+    let Some(message) = question(messages) else { return };
+    message["images"] = images.iter().map(|image| Value::String(image.data.clone())).collect();
 }
 
 /// Gemini `contents`: one `inline_data` part per image, before the text.
@@ -120,6 +164,18 @@ pub(crate) fn params_with_images(n: usize) -> super::provider::GenerationParams 
     super::provider::GenerationParams { images: vec![png; n], ..Default::default() }
 }
 
+/// For the live tests: params with the picture at `NEXQ_TEST_IMAGE`, and the text written in it (`NEXQ_TEST_CODE`).
+#[cfg(test)]
+pub(crate) fn live_image() -> (super::provider::GenerationParams, String) {
+    use base64::Engine;
+    let path = std::env::var("NEXQ_TEST_IMAGE").expect("NEXQ_TEST_IMAGE: path of a png, jpeg or webp");
+    let media_type = format!("image/{}", path.rsplit('.').next().unwrap());
+    let data = base64::engine::general_purpose::STANDARD.encode(std::fs::read(&path).unwrap());
+    let images = vec![ImageAttachment { media_type, data }];
+    let code = std::env::var("NEXQ_TEST_CODE").expect("NEXQ_TEST_CODE: the text in the picture");
+    (super::provider::GenerationParams { images, temperature: Some(0.0), ..Default::default() }, code)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,6 +208,37 @@ mod tests {
                 { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,BBBB" } },
             ])
         );
+    }
+
+    #[test]
+    fn ollama_gets_an_images_list_on_the_last_question_only() {
+        let mut messages = conversation();
+        attach_ollama(&mut messages, &two());
+        assert_eq!(messages[..2], conversation()[..2]);
+        assert_eq!(messages[2], json!({ "role": "user", "content": "What is this?", "images": ["AAAA", "BBBB"] }));
+    }
+
+    #[test]
+    fn only_a_list_without_images_means_a_blind_model() {
+        use ImageSupport::*;
+        for (body, want) in [
+            (json!({ "capabilities": ["completion", "vision"] }), Reads),
+            (json!({ "capabilities": ["completion", "tools"] }), Blind),
+            (json!({ "capabilities": [] }), Unknown),
+            (json!({ "capabilities": null }), Unknown),
+            (json!({}), Unknown),
+        ] {
+            assert_eq!(support_from_ollama_show(&body), want, "{body}");
+        }
+        for (entry, want) in [
+            (json!({ "id": "m", "model_type": "vlm" }), Reads),
+            (json!({ "id": "m", "model_type": "llm" }), Unknown),
+            (json!({ "id": "m", "architecture": { "input_modalities": ["text", "image"] } }), Reads),
+            (json!({ "id": "m", "architecture": { "input_modalities": ["text"] } }), Blind),
+            (json!({ "id": "m" }), Unknown),
+        ] {
+            assert_eq!(support_from_model_entry(&entry), want, "{entry}");
+        }
     }
 
     #[test]
@@ -194,6 +281,7 @@ mod tests {
         let mut messages = conversation();
         attach_openai(&mut messages, &[]);
         attach_anthropic(&mut messages, &[]);
+        attach_ollama(&mut messages, &[]);
         assert_eq!(messages, conversation());
         let mut contents = vec![json!({ "role": "user", "parts": [{ "text": "hi" }] })];
         attach_gemini(&mut contents, &[]);

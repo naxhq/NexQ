@@ -368,7 +368,7 @@ describe("ModeButtons screen text", () => {
 
 describe("ModeButtons screenshot button", () => {
   const openAsk = () => fireEvent.click(button(/^Ask/));
-  const NEED_PROVIDER = "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers.";
+  const NEED_PROVIDER = "Images work with Claude (subscription), OpenCode, Gemini, Ollama or a custom server. Choose one in Settings > LLM Providers.";
 
   beforeEach(() => {
     useMeetingStore.setState({ activeMeeting: { id: "shot-meeting" } as never });

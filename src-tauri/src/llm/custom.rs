@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::time::Instant;
 
+use super::images::{self, ImageSupport};
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
     cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, fail_stream, TokenSink,
@@ -40,6 +41,17 @@ enum Attempt {
     Failed(String),
     /// No answer: "couldn't be reached (...)".
     Unreachable(String),
+}
+
+/// Longest wait for each lookup of what a model takes.
+const IMAGE_SUPPORT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The messages with the request's images, as `/chat/completions` and as Ollama's `/api/chat` take them.
+fn messages_with_images(msgs: &[serde_json::Value], params: &GenerationParams) -> (Vec<serde_json::Value>, Vec<serde_json::Value>) {
+    let (mut openai, mut native) = (msgs.to_vec(), msgs.to_vec());
+    images::attach_openai(&mut openai, &params.images);
+    images::attach_ollama(&mut native, &params.images);
+    (openai, native)
 }
 
 /// The Ollama-native `/api/chat` body (no OpenAI sampling options): `think`
@@ -148,9 +160,10 @@ impl CustomClient {
     ) -> Result<reqwest::Response, LLMError> {
         let setting = thinking::resolve(params, self.options.thinking);
         let extra = self.options.extra_request();
+        let (openai_msgs, native_msgs) = messages_with_images(msgs, params);
         let first = match self
             .attempt("/chat/completions", "custom", model, params, setting, |with_thinking| {
-                chat_completions_body(msgs, model, params, setting, extra.as_ref(), with_thinking)
+                chat_completions_body(&openai_msgs, model, params, setting, extra.as_ref(), with_thinking)
             })
             .await?
         {
@@ -161,7 +174,7 @@ impl CustomClient {
 
         let (second, unreachable) = match self
             .attempt("/api/chat", "custom:/api/chat", model, params, setting, |with_thinking| {
-                native_chat_body(msgs, model, setting, extra.as_ref(), with_thinking)
+                native_chat_body(&native_msgs, model, setting, extra.as_ref(), with_thinking)
             })
             .await?
         {
@@ -234,6 +247,12 @@ impl CustomClient {
     /// Apply authentication to a request based on the configured auth type.
     /// Spaces around the credential (a pasted key often has some) aren't sent,
     /// and a blank credential sends no header at all.
+    /// The JSON of a successful answer to a short lookup; `None` for anything else.
+    async fn json_answer(&self, request: reqwest::RequestBuilder) -> Option<serde_json::Value> {
+        let response = self.apply_auth(request).timeout(IMAGE_SUPPORT_TIMEOUT).send().await.ok()?;
+        response.error_for_status().ok()?.json().await.ok()
+    }
+
     fn apply_auth(&self, builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         let credential = self.config.auth_value.as_deref().map(str::trim).filter(|v| !v.is_empty());
         match (&self.config.auth_type, credential) {
@@ -390,6 +409,26 @@ impl LLMProvider for CustomClient {
                 }
             }
         }
+    }
+
+    /// What the server's `/models` list says about the model, else what an Ollama
+    /// server's `/api/show` says (it sits next to `/v1`, not under it).
+    async fn image_support(&self, model: &str) -> ImageSupport {
+        let base = self.config.base_url.trim_end_matches('/');
+        let listed = self.json_answer(self.client.get(format!("{base}/models"))).await;
+        let support = listed
+            .as_ref()
+            .and_then(|body| body["data"].as_array())
+            .and_then(|models| models.iter().find(|m| m["id"] == model))
+            .map_or(ImageSupport::Unknown, images::support_from_model_entry);
+        if support != ImageSupport::Unknown {
+            return support;
+        }
+        let root = base.strip_suffix("/v1").unwrap_or(base);
+        self.json_answer(self.client.post(format!("{root}/api/show")).json(&json!({ "model": model })))
+            .await
+            .as_ref()
+            .map_or(ImageSupport::Unknown, images::support_from_ollama_show)
     }
 
     async fn test_connection(&self) -> Result<bool, LLMError> {
@@ -633,6 +672,50 @@ mod tests {
         assert_eq!(response.status(), 200);
         let paths: Vec<String> = seen.lock().unwrap().iter().map(|(p, _)| p.clone()).collect();
         assert_eq!(paths, ["/v1/chat/completions", "/v1/api/chat"]);
+    }
+
+    #[test]
+    fn each_endpoint_gets_the_images_in_its_own_form() {
+        let (openai, native) = messages_with_images(&hi(), &images::params_with_images(1));
+        assert_eq!(openai[0]["content"][1]["image_url"]["url"], "data:image/png;base64,AAAA");
+        assert!(openai[0].get("images").is_none());
+        assert_eq!(native, [json!({ "role": "user", "content": "hi", "images": ["AAAA"] })]);
+        assert_eq!(messages_with_images(&hi(), &GenerationParams::default()), (hi(), hi()));
+    }
+
+    #[tokio::test]
+    async fn image_support_comes_from_the_model_list_else_from_an_ollama_server() {
+        let models = r#"{"data":[{"id":"sees","model_type":"vlm"},{"id":"text","architecture":{"input_modalities":["text"]}},{"id":"quiet"}]}"#;
+        let (base, seen) = server(vec![("/v1/models", 200, models), ("/api/show", 200, r#"{"capabilities":["completion","vision"]}"#)]).await;
+        let c = client(&base, CustomAuthType::Bearer, Some("tok"));
+        assert_eq!(c.image_support("sees").await, ImageSupport::Reads);
+        assert_eq!(c.image_support("text").await, ImageSupport::Blind);
+        assert!(!seen.lock().unwrap().iter().any(|(path, _)| path == "/api/show"), "the list answered");
+        assert_eq!(c.image_support("quiet").await, ImageSupport::Reads);
+        assert_eq!(seen.lock().unwrap().last().unwrap(), &("/api/show".to_string(), Some("Bearer tok".to_string())));
+
+        // A server that says nothing, and one that isn't there: unknown, never blind.
+        let (base, _) = server(vec![("/v1/models", 200, models)]).await;
+        assert_eq!(client(&base, CustomAuthType::None, None).image_support("quiet").await, ImageSupport::Unknown);
+        assert_eq!(client("http://127.0.0.1:1/v1", CustomAuthType::None, None).image_support("m").await, ImageSupport::Unknown);
+    }
+
+    /// Opt-in: a real vision model reads a picture through a custom endpoint. With an Ollama server, a
+    /// base URL ending in `/v1` tests the OpenAI form and one without it Ollama's own.
+    #[tokio::test]
+    #[ignore = "needs NEXQ_CUSTOM_TEST_URL, NEXQ_VISION_TEST_MODEL, NEXQ_TEST_IMAGE and NEXQ_TEST_CODE"]
+    async fn live_custom_reads_a_picture() {
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name}"));
+        let (base, model) = (var("NEXQ_CUSTOM_TEST_URL"), var("NEXQ_VISION_TEST_MODEL"));
+        let (params, code) = images::live_image();
+        let c = client(&base, CustomAuthType::None, None);
+        eprintln!("image support: {:?}", c.image_support(&model).await);
+        let msgs = vec![json!({ "role": "user", "content": "What text is written in this image?" })];
+        let response = c.open_chat_stream(&msgs, &model, &params).await.unwrap();
+        let path = response.url().path().to_string();
+        let answer: String = response.text().await.unwrap().lines().flat_map(|l| CustomClient::line_text(l).unwrap()).collect();
+        eprintln!("{path}: {answer:?}");
+        assert!(answer.to_uppercase().contains(&code), "expected {code} in {answer:?}");
     }
 
     #[test]

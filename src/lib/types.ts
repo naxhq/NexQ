@@ -1222,7 +1222,7 @@ export interface GenerateAssistOptions {
   pastMeetingId?: string;
   /** Transcript scope picked by the user; omitted (or `default`) keeps the action's own window. */
   scope?: ResolvedScope | null;
-  /** Images pasted into Ask; only Claude (subscription) and OpenCode can carry them (OpenCode drops them for a text-only model). */
+  /** Images pasted into Ask; not every provider can carry them, see `providerReadsImages`. */
   images?: ImageAttachment[];
   /**
    * The Knowledge / Tools pills as they are when the user asks. Leave it out for an
@@ -1274,7 +1274,10 @@ export interface SelectionAbout {
   count: number;
 }
 
-/** One image sent with a question. Mirrors Rust `cli_agent::protocol::ImageAttachment`. */
+/** Whether a model reads images, as far as its provider says. Mirrors Rust `llm::images::ImageSupport`. */
+export type ImageSupport = "reads" | "blind" | "unknown";
+
+/** One image sent with a question. Mirrors Rust `llm::images::ImageAttachment`. */
 export interface ImageAttachment {
   /** `image/png`, `image/jpeg`, `image/gif` or `image/webp`. */
   media_type: string;
