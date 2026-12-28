@@ -89,6 +89,7 @@ function webSpeechLanguage(cfg: ReturnType<typeof useConfigStore.getState>["meet
  */
 export function useSpeechRecognition() {
   const isRecording = useMeetingStore((s) => s.isRecording);
+  const meetingId = useMeetingStore((s) => s.activeMeeting?.id);
   // The live setup: in person, Them is the meeting's room microphone, whatever Them hears online.
   const liveConfig = useLiveAudioConfig();
   const sharedLanguage = useConfigStore((s) => s.sttLanguage);
@@ -156,7 +157,7 @@ export function useSpeechRecognition() {
       recognitionRef.current = null;
     }
 
-    if (!isRecording || !usesWebSpeech) {
+    if (!meetingId || !isRecording || !usesWebSpeech) {
       silencedRef.current = false;
       return;
     }
@@ -221,6 +222,7 @@ export function useSpeechRecognition() {
     const myInstanceId = ++instanceIdRef.current;
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
+      if (instanceIdRef.current !== myInstanceId || useMeetingStore.getState().activeMeeting?.id !== meetingId) return;
       // Reset fail count on successful result — recognition is healthy
       restartFailCountRef.current = 0;
 
@@ -247,8 +249,8 @@ export function useSpeechRecognition() {
           };
           updateInterimRef.current(finalSeg);
           // Broadcast to overlay window — it has its own Zustand store and needs events
-          emit("transcript_final", { segment: finalSeg }).catch(() => {});
-          pushTranscript(transcript, speakerLabel, now, true).catch(() => {});
+          emit("transcript_final", { meeting_id: meetingId, segment: finalSeg }).catch(() => {});
+          pushTranscript(meetingId, transcript, speakerLabel, now, true).catch(() => {});
         } else {
           const speakerId = speakerLabel === "User" ? "you" : "them";
           const interimSeg = {
@@ -262,7 +264,7 @@ export function useSpeechRecognition() {
           };
           updateInterimRef.current(interimSeg);
           // Broadcast to overlay window
-          emit("transcript_update", { segment: interimSeg }).catch(() => {});
+          emit("transcript_update", { meeting_id: meetingId, segment: interimSeg }).catch(() => {});
         }
       }
     };
@@ -361,11 +363,12 @@ export function useSpeechRecognition() {
     }
 
     return () => {
+      ++instanceIdRef.current;
       shouldRestartRef.current = false;
       if (recognitionRef.current) {
         try { recognitionRef.current.stop(); } catch {}
         recognitionRef.current = null;
       }
     };
-  }, [isRecording, usesWebSpeech, sttLanguage, captureReady]);
+  }, [meetingId, isRecording, usesWebSpeech, sttLanguage, captureReady]);
 }

@@ -45,6 +45,7 @@ interface MeetingState {
 
   // Active meeting
   activeMeeting: Meeting | null;
+  speechCapture: { meetingId: string; generation: number } | null;
   isRecording: boolean;
   meetingStartTime: number | null;
   elapsedMs: number;
@@ -142,6 +143,7 @@ let startingFlows = 0;
 export function endedMeetingState() {
   return {
     activeMeeting: null,
+    speechCapture: null,
     activeBorrowed: [] as string[],
     isRecording: false,
     meetingStartTime: null,
@@ -173,6 +175,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   settingsOpen: false,
   settingsTab: null,
   activeMeeting: null,
+  speechCapture: null,
   isRecording: false,
   meetingStartTime: null,
   elapsedMs: 0,
@@ -214,7 +217,10 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     if (get().currentView === "overlay") set({ settingsOpen: true });
     else get().setCurrentView("settings");
   },
-  setActiveMeeting: (meeting) => set({ activeMeeting: meeting }),
+  setActiveMeeting: (meeting) => set((s) => ({
+    activeMeeting: meeting,
+    speechCapture: meeting && s.activeMeeting?.id === meeting.id ? s.speechCapture : null,
+  })),
   setIsRecording: (recording) => set({ isRecording: recording }),
   setMeetingStartTime: (time) => set({ meetingStartTime: time }),
   setElapsedMs: (ms) => set({ elapsedMs: ms }),
@@ -380,7 +386,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             await startCapturePerParty(
               live.you,
               live.them,
-              { skipYouStt: skipYouStt(resolvedMode) }
+              { meetingId: meeting.id, skipYouStt: skipYouStt(resolvedMode) }
             );
             // In-person mode: mute "you" source — room mic captures everyone,
             // separate mic capture is redundant and creates duplicate "You" transcripts.
@@ -396,7 +402,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             // Legacy fallback: use old mic + system device IDs
             const micId = config.micDeviceId || "default";
             const sysId = config.systemDeviceId || "default";
-            await startCapture(micId, sysId);
+            await startCapture(micId, sysId, meeting.id);
           }
         } catch (err) {
           console.warn("[meetingStore] Audio capture failed to start:", err);
@@ -412,6 +418,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         (await import("../lib/transcriptPersistence")).resetSavedSegments();
         set({
           activeMeeting: meeting,
+          speechCapture: null,
           activeBorrowed: borrowed,
           isRecording: true,
           meetingStartTime: now,

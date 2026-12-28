@@ -865,6 +865,7 @@ pub(crate) async fn session_assist(state: &AppState, app: &AppHandle, req: Sessi
                 transcript_window_seconds: 0,
                 transcript_segments_count: new_count,
                 transcript_segments_total: finals.len(),
+                meeting_id: params.meeting_id(),
                 request_id: params.request_id.clone(),
                 session_key: Some(session_key.clone()),
                 scope_label: scope_label.clone(),
@@ -994,6 +995,7 @@ fn end_closed(app: &AppHandle, params: &GenerationParams, start: std::time::Inst
         StreamEndPayload {
             total_tokens: 0,
             latency_ms: start.elapsed().as_millis() as u64,
+            meeting_id: params.meeting_id(),
             request_id: params.request_id.clone(),
             cancelled: true,
             usage: None,
@@ -1157,6 +1159,7 @@ pub async fn generate_assist(
     transcript_segments: Option<String>,
     request_id: Option<String>,
     past_meeting_id: Option<String>,
+    live_meeting_id: Option<String>,
     scope: Option<ResolvedScope>,
     images: Option<Vec<ImageAttachment>>,
     sources: Option<SourceToggles>,
@@ -1197,7 +1200,7 @@ pub async fn generate_assist(
     let request_id = request_id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
     // Extract what we need from the intelligence engine under its lock
-    let (generation_guard, last_question, cancel_token, action_config_snapshot, composed_instructions, presets) = {
+    let (generation_guard, last_question, cancel_token, action_config_snapshot, composed_instructions, presets, route) = {
         let intel = state
             .intelligence
             .as_ref()
@@ -1209,11 +1212,19 @@ pub async fn generate_assist(
         // The guard releases the engine on every exit path (early returns included),
         // and only once this function, and so `stream_completion`, has finished.
         // It covers the Claude session path and the fallback alike.
+        let route = request_scope(&state, past_meeting_id.as_deref());
+        let owner = match &route.0 {
+            SessionScope::Live(id) => Some(id.as_str()),
+            _ => None,
+        };
+        if owner != live_meeting_id.as_deref() {
+            return Err(UserError::new("ai.cancelled"));
+        }
         let guard = if background {
             crate::intelligence::Claim::Background(engine.begin_background_generation(&request_id))
         } else {
             crate::intelligence::Claim::Foreground(
-                engine.begin_generation(&request_id).ok_or_else(|| UserError::new("ai.generationRunning"))?,
+                engine.begin_for_owner(&request_id, owner).ok_or_else(|| UserError::new("ai.generationRunning"))?,
             )
         };
 
@@ -1236,7 +1247,7 @@ pub async fn generate_assist(
             .flatten();
         let cancel = guard.cancel_token();
 
-        (guard, question, cancel, (action_cfg, global_defaults), composed, presets)
+        (guard, question, cancel, (action_cfg, global_defaults), composed, presets, route)
     };
 
     let (action_cfg, global_defaults) = action_config_snapshot;
@@ -1267,7 +1278,7 @@ pub async fn generate_assist(
         .unwrap_or(global_defaults.temperature);
 
     // ── Route: warm Claude session, fallback provider, or stateless ──
-    let (scope, epoch) = request_scope(&state, past_meeting_id.as_deref());
+    let (scope, epoch) = route;
     // What this request may use: its own meeting's scope (a past meeting's for
     // its summary and chat), never another workspace's material.
     let scoped = crate::workspace::runtime::for_request(&state, past_meeting_id.as_deref());
@@ -1645,18 +1656,16 @@ pub async fn cancel_generation(
     // Only sets the flag: providers stop at the next chunk and the generation guard is
     // released when `generate_assist` returns. The cancelled end event is emitted here so
     // the UI settles immediately, tagged with the in-flight request id.
-    let in_flight = match request_id.as_deref() {
-        Some(id) => engine.cancel_request(id),
-        None => engine.cancel(),
-    };
+    let in_flight = engine.cancel_owned(request_id.as_deref());
     drop(engine);
 
-    if let Some(request_id) = in_flight {
+    if let Some((request_id, meeting_id)) = in_flight {
         let _ = app_handle.emit(
             "llm_stream_end",
             StreamEndPayload {
                 total_tokens: 0,
                 latency_ms: 0,
+                meeting_id,
                 request_id: Some(request_id),
                 cancelled: true,
                 usage: None,
@@ -1709,6 +1718,7 @@ pub async fn set_context_window_seconds(
 /// Called from the frontend when Web Speech API produces results.
 #[command]
 pub async fn push_transcript(
+    meeting_id: String,
     text: String,
     speaker: String,
     timestamp_ms: u64,
@@ -1726,6 +1736,10 @@ pub async fn push_transcript(
         .lock()
         .map_err(|_| UserError::busy())?;
 
+    let owner = crate::state::SpeechOwner::browser(meeting_id);
+    if !owner.current(&state) {
+        return Err(UserError::new("ai.cancelled"));
+    }
     // Clone text and speaker before they are moved into push_transcript
     let text_clone = text.clone();
     let speaker_clone = speaker.clone();
@@ -1734,7 +1748,7 @@ pub async fn push_transcript(
 
     // Emit question detected events (with `speaker_tag` when the line had one)
     for q in questions {
-        let _ = app_handle.emit("question_detected", &q);
+        let _ = app_handle.emit("question_detected", owner.event(q));
     }
 
     // Feed transcript to RAG indexer if enabled
@@ -1750,7 +1764,7 @@ pub async fn push_transcript(
         }
         // Live notes and the brief take the same final line (two channel sends, never blocking).
         if let Some(rt) = crate::live_runtime::global() {
-            rt.feed_current(&speaker_clone, &text_clone, timestamp_ms);
+            rt.feed(&owner.meeting_id, &speaker_clone, &text_clone, timestamp_ms);
         }
     }
 

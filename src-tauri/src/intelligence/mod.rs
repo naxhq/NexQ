@@ -384,6 +384,7 @@ impl IntelligenceEngine {
                 transcript_window_seconds,
                 transcript_segments_count,
                 transcript_segments_total,
+                meeting_id: params.meeting_id(),
                 request_id: params.request_id.clone(),
                 session_key: None,
                 scope_label,
@@ -410,10 +411,14 @@ impl IntelligenceEngine {
     /// Creates a fresh cancel token and records it with `request_id` so `cancel_generation`
     /// can stop it and address its cancelled end event. The guard releases the engine on drop.
     pub fn begin_generation(&self, request_id: &str) -> Option<GenerationGuard> {
+        self.begin_for_owner(request_id, None)
+    }
+
+    pub(crate) fn begin_for_owner(&self, request_id: &str, owner: Option<&str>) -> Option<GenerationGuard> {
         self.is_generating
             .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
             .ok()?;
-        let cancel_token = Arc::new(CancelToken::new());
+        let cancel_token = Arc::new(CancelToken::for_owner(owner));
         if let Ok(mut slot) = self.in_flight.lock() {
             *slot = Some((request_id.to_string(), cancel_token.clone()));
         }
@@ -435,27 +440,19 @@ impl IntelligenceEngine {
         BackgroundGuard { id: request_id.to_string(), background: self.background.clone(), cancel_token }
     }
 
-    /// Ask the in-flight generation to stop. Returns its request id when one is running
-    /// (consuming it, so the cancelled end event is emitted once).
-    pub fn cancel(&self) -> Option<String> {
-        let (request_id, token) = self.in_flight.lock().ok()?.take()?;
-        token.cancel();
-        Some(request_id)
-    }
-
-    /// Like `cancel`, but only when `request_id` is the generation in flight,
-    /// so stopping one answer can never stop another that took its place.
-    pub fn cancel_request(&self, request_id: &str) -> Option<String> {
+    /// Return the original owner even if the window already moved on.
+    pub(crate) fn cancel_owned(&self, request: Option<&str>) -> Option<(String, Option<String>)> {
         let mut slot = self.in_flight.lock().ok()?;
-        if slot.as_ref().map(|(id, _)| id.as_str()) != Some(request_id) {
-            // A background generation (the automatic summary) is stopped by its own id.
-            let token = self.background.lock().ok()?.remove(request_id)?;
-            token.cancel();
-            return Some(request_id.to_string());
+        if let Some(id) = request {
+            if slot.as_ref().map(|(current, _)| current.as_str()) != Some(id) {
+                let token = self.background.lock().ok()?.remove(id)?;
+                token.cancel();
+                return Some((id.to_owned(), None));
+            }
         }
-        let (request_id, token) = slot.take()?;
+        let (id, token) = slot.take()?;
         token.cancel();
-        Some(request_id)
+        Some((id, token.owner().map(str::to_owned)))
     }
 
     /// Check if currently generating.
@@ -537,6 +534,20 @@ mod tests {
     }
 
     #[test]
+    fn cancellation_and_provider_events_share_the_original_live_owner() {
+        let engine = IntelligenceEngine::new();
+        let guard = engine.begin_for_owner("r", Some("a")).unwrap();
+        let params = crate::llm::provider::GenerationParams {
+            cancel: Some(guard.cancel_token()),
+            ..Default::default()
+        };
+        assert_eq!(params.meeting_id().as_deref(), Some("a"));
+        assert_eq!(engine.cancel_owned(Some("wrong")), None);
+        assert_eq!(engine.cancel_owned(Some("r")), Some(("r".into(), Some("a".into()))));
+        assert_eq!(engine.cancel_owned(None), None);
+    }
+
+    #[test]
     fn a_background_generation_never_blocks_a_question() {
         let engine = IntelligenceEngine::new();
         let summary = engine.begin_background_generation("auto-summary");
@@ -544,22 +555,22 @@ mod tests {
         let ask = engine.begin_generation("ask-1").expect("a question is not refused while the summary runs");
         assert!(engine.begin_generation("ask-2").is_none(), "a second question still waits for the first");
         // Stopping the question leaves the summary running, and the other way round.
-        assert_eq!(engine.cancel_request("ask-1"), Some("ask-1".to_string()));
+        assert_eq!(engine.cancel_owned(Some("ask-1")), Some(("ask-1".to_string(), None)));
         assert!(ask.cancel_token().is_cancelled() && !summary.cancel_token().is_cancelled());
         drop(ask);
-        assert_eq!(engine.cancel_request("auto-summary"), Some("auto-summary".to_string()));
+        assert_eq!(engine.cancel_owned(Some("auto-summary")), Some(("auto-summary".to_string(), None)));
         assert!(summary.cancel_token().is_cancelled());
-        assert_eq!(engine.cancel_request("auto-summary"), None, "stopped once");
+        assert_eq!(engine.cancel_owned(Some("auto-summary")), None, "stopped once");
     }
 
     #[test]
     fn a_finished_background_generation_is_forgotten() {
         let engine = IntelligenceEngine::new();
         drop(engine.begin_background_generation("auto-summary"));
-        assert_eq!(engine.cancel_request("auto-summary"), None);
+        assert_eq!(engine.cancel_owned(Some("auto-summary")), None);
         // a stop with no id never reaches a background generation
         let summary = engine.begin_background_generation("auto-summary");
-        assert_eq!(engine.cancel(), None);
+        assert_eq!(engine.cancel_owned(None), None);
         assert!(!summary.cancel_token().is_cancelled());
     }
 
@@ -578,33 +589,33 @@ mod tests {
     #[test]
     fn cancel_returns_request_id_once_and_fires_token() {
         let engine = IntelligenceEngine::new();
-        assert_eq!(engine.cancel(), None); // nothing running
+        assert_eq!(engine.cancel_owned(None), None); // nothing running
         let guard = engine.begin_generation("req-1").unwrap();
         let token = guard.cancel_token();
         assert!(!token.is_cancelled());
-        assert_eq!(engine.cancel(), Some("req-1".to_string()));
+        assert_eq!(engine.cancel_owned(None), Some(("req-1".to_string(), None)));
         assert!(token.is_cancelled());
-        assert_eq!(engine.cancel(), None);
+        assert_eq!(engine.cancel_owned(None), None);
     }
 
     #[test]
     fn cancelling_a_named_request_leaves_any_other_running() {
         let engine = IntelligenceEngine::new();
-        assert_eq!(engine.cancel_request("auto-1"), None); // nothing running
+        assert_eq!(engine.cancel_owned(Some("auto-1")), None); // nothing running
         let guard = engine.begin_generation("yours").unwrap();
         // An automatic answer that already ended must not stop yours.
-        assert_eq!(engine.cancel_request("auto-1"), None);
+        assert_eq!(engine.cancel_owned(Some("auto-1")), None);
         assert!(!guard.cancel_token().is_cancelled());
-        assert_eq!(engine.cancel_request("yours"), Some("yours".to_string()));
+        assert_eq!(engine.cancel_owned(Some("yours")), Some(("yours".to_string(), None)));
         assert!(guard.cancel_token().is_cancelled());
-        assert_eq!(engine.cancel_request("yours"), None);
+        assert_eq!(engine.cancel_owned(Some("yours")), None);
     }
 
     #[test]
     fn each_generation_gets_a_fresh_cancel_token() {
         let engine = IntelligenceEngine::new();
         let first = engine.begin_generation("req-1").unwrap();
-        engine.cancel();
+        engine.cancel_owned(None);
         assert!(first.cancel_token().is_cancelled());
         drop(first);
         let second = engine.begin_generation("req-2").unwrap();

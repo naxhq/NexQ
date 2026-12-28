@@ -42,10 +42,13 @@ class FakeRecognition {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The headset cases hold their restart promise. A later test must get a
+  // fresh, completing device even when the runner shuffles the suites.
+  vi.mocked(startCapturePerParty).mockReset().mockResolvedValue(undefined);
   vi.useFakeTimers();
   started.length = 0;
   (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeRecognition;
-  useMeetingStore.setState({ isRecording: true, audioMode: "online" });
+  useMeetingStore.setState({ activeMeeting: { id: "swap" } as import("../lib/types").Meeting, isRecording: true, audioMode: "online" });
   useConfigStore.setState({ meetingAudioConfig: config, sttLanguage: "en-US" });
 });
 
@@ -53,7 +56,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
-  useMeetingStore.setState({ isRecording: false });
+  useMeetingStore.setState({ activeMeeting: null, isRecording: false });
   useConfigStore.setState({ meetingAudioConfig: null, sttLanguage: "en-US" });
 });
 
@@ -82,7 +85,7 @@ it("tells the user once when Web Speech is set to Auto-detect mid-meeting, and l
   const spanish: MeetingAudioConfig = { ...auto, them: { ...auto.them, language: "es-ES" } };
   await change(spanish);
   expect(startCapturePerParty).toHaveBeenCalledTimes(2);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanish.you, spanish.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanish.you, spanish.them, { meetingId: "swap", skipYouStt: false });
   expect(warnings()).toHaveLength(1);
 });
 
@@ -107,7 +110,7 @@ it("tells the user once when Web Speech is chosen while Auto-detect is on, and l
   // A later change on Them swaps without another notice.
   const spanish: MeetingAudioConfig = { ...webSpeech, them: { ...webSpeech.them, language: "es-ES" } };
   await change(spanish);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanish.you, spanish.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanish.you, spanish.them, { meetingId: "swap", skipYouStt: false });
   expect(warnings()).toHaveLength(1);
 
   // Picking a language wakes it up; Auto-detect again says so again.
@@ -142,7 +145,7 @@ describe("leaving Auto-detect with a microphone Rust has to switch to", () => {
     await act(async () => useConfigStore.setState({ sttLanguage: "es-ES" }));
     await act(() => vi.advanceTimersByTimeAsync(300));
     expect(startCapturePerParty).toHaveBeenCalledTimes(1);
-    expect(startCapturePerParty).toHaveBeenLastCalledWith(headset.you, headset.them, { skipYouStt: false });
+    expect(startCapturePerParty).toHaveBeenLastCalledWith(headset.you, headset.them, { meetingId: "swap", skipYouStt: false });
     expect(started).toHaveLength(0); // still on the old default microphone
 
     await act(async () => finishSwap());

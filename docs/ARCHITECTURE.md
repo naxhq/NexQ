@@ -40,6 +40,10 @@ Both windows remember their size and place (`src/lib/windowPlacement.ts` and `pl
 
 ## The meeting pipeline
 
+Live stream events carry both `meeting_id` and `request_id`. The backend takes the owner from the generation at admission, including when cancellation emits the end event. Background and past-meeting streams keep their own request listeners. A live window drops events for another meeting and clears pending animation frames when the owner changes.
+
+Speech events carry the originating `meeting_id`. A native capture also has a monotonically increasing `capture_id`, shared by the two channels for that run. Web Speech uses its recognizer lifetime instead. Transcript listeners can stage early lines until the window attaches to the meeting. Replaying a line checks the same identity as a new arrival.
+
 ```mermaid
 flowchart LR
   MIC[Mic: You] --> CAP[audio capture + VAD]

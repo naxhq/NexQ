@@ -952,6 +952,7 @@ pub fn run() {
             credential_commands::delete_api_key,
             credential_commands::has_api_key,
             // == COMMANDS: meetings ==
+            meeting_commands::get_live_meeting_id,
             meeting_commands::start_meeting,
             meeting_commands::end_meeting,
             meeting_commands::retry_sources_session,
