@@ -158,7 +158,7 @@ dbus = "0.9"
 # Already in the tree through cpal's PipeWire host.
 pipewire = "0.10"
 # Meeting detection: X11 / XWayland window titles (already in the tree, pure Rust).
-x11rb = "0.13"
+x11rb = "0.14"
 
 # macOS-specific
 [target.'cfg(target_os = "macos")'.dependencies]
