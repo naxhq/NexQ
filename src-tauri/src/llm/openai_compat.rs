@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, fail_stream, TokenSink,
 };
 use super::stream_parser::{LineBuffer, SSEParser};
 use super::thinking::{self, RequestOptions, Sent, ThinkingSetting};
@@ -253,37 +253,22 @@ impl LLMProvider for OpenAICompatClient {
             let lines = line_buffer.push(&chunk_str);
 
             for line in lines {
-                let events = SSEParser::parse_chunk(&line);
-                for event in events {
-                    match event {
-                        Some(data) => {
-                            if let Some(token) = SSEParser::extract_openai_token(&data) {
-                                if !token.is_empty() {
-                                    token_count += 1;
-                                    check_cancelled(&params)?;
-                                    emit_token(&app_handle, &params, &token, sink.as_ref());
-                                }
-                            }
-                        }
-                        None => {
-                            // [DONE] signal
-                        }
-                    }
+                let tokens = SSEParser::openai_text(&line).map_err(|reason| fail_stream(&app_handle, &params, reason))?;
+                for token in tokens {
+                    token_count += 1;
+                    check_cancelled(&params)?;
+                    emit_token(&app_handle, &params, &token, sink.as_ref());
                 }
             }
         }
 
         // Flush any remaining data in the buffer
         if let Some(remaining) = line_buffer.flush() {
-            let events = SSEParser::parse_chunk(&remaining);
-            for data in events.into_iter().flatten() {
-                if let Some(token) = SSEParser::extract_openai_token(&data) {
-                    if !token.is_empty() {
-                        token_count += 1;
-                        check_cancelled(&params)?;
-                        emit_token(&app_handle, &params, &token, sink.as_ref());
-                    }
-                }
+            let tokens = SSEParser::openai_text(&remaining).map_err(|reason| fail_stream(&app_handle, &params, reason))?;
+            for token in tokens {
+                token_count += 1;
+                check_cancelled(&params)?;
+                emit_token(&app_handle, &params, &token, sink.as_ref());
             }
         }
 

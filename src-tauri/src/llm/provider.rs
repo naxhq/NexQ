@@ -270,6 +270,17 @@ pub fn emit_error(app: &AppHandle, params: &GenerationParams, message: &str) {
     );
 }
 
+/// Ends the request with an error the server sent inside its stream: tells the
+/// window and returns the error to pass on. A stopped request stays stopped.
+pub fn fail_stream(app: &AppHandle, params: &GenerationParams, reason: String) -> LLMError {
+    if is_cancelled(params) {
+        return LLMError::Cancelled;
+    }
+    log::warn!("LLM: the server sent an error inside its stream");
+    emit_error(app, params, &reason);
+    LLMError::ProviderError(reason)
+}
+
 /// Emits `llm_stream_sources` for this request (nothing for silent streams).
 pub fn emit_sources(app: &AppHandle, params: &GenerationParams, sources: Vec<StreamSource>) {
     if params.silent {
