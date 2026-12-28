@@ -5,6 +5,7 @@ use futures::StreamExt;
 use serde_json::json;
 use std::time::Instant;
 
+use super::images;
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
     cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, fail_stream, TokenSink,
@@ -45,10 +46,11 @@ pub(crate) fn build_chat_body(
     extra: Option<&serde_json::Map<String, serde_json::Value>>,
     with_thinking: bool,
 ) -> (serde_json::Value, bool) {
-    let msgs: Vec<serde_json::Value> = messages
+    let mut msgs: Vec<serde_json::Value> = messages
         .iter()
         .map(|m| json!({ "role": m.role, "content": m.content }))
         .collect();
+    images::attach_openai(&mut msgs, &params.images);
 
     // OpenRouter: ":online" suffix enables web search grounding (via Exa) for any model.
     let model_id = if params.enable_web_search && provider == "openrouter" {
@@ -360,6 +362,23 @@ mod thinking_tests {
             assert_eq!(b["temperature"], 0.3);
             assert_eq!(b["max_tokens"], 50);
             assert_eq!(b["stream"], true);
+        }
+    }
+
+    #[test]
+    fn every_provider_sends_the_images_and_plain_text_without_them() {
+        for provider in ["openai", "groq", "lm_studio", "openrouter"] {
+            let content = |n: usize| {
+                let params = images::params_with_images(n);
+                build_chat_body(provider, &user(), "m", &params, Auto, None, true).0["messages"][0]["content"].clone()
+            };
+            assert_eq!(content(0), "hi", "{provider}");
+            for n in [1, 3] {
+                let parts = content(n);
+                assert_eq!(parts.as_array().unwrap().len(), n + 1, "{provider}");
+                assert_eq!(parts[0], json!({ "type": "text", "text": "hi" }));
+                assert_eq!(parts[n]["image_url"]["url"], "data:image/png;base64,AAAA");
+            }
         }
     }
 

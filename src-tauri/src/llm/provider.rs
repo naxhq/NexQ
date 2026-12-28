@@ -9,6 +9,7 @@ use tokio::sync::Notify;
 
 use crate::user_error::UserError;
 
+use super::images::ImageAttachment;
 pub use super::thinking::ThinkingSetting;
 
 /// Per-request generation parameters.
@@ -55,6 +56,11 @@ pub struct GenerationParams {
     /// sets it. Ignored by other providers.
     #[serde(default)]
     pub num_ctx: Option<u64>,
+    /// Images that go with the last user message. OpenAI-compatible providers,
+    /// Gemini and Anthropic send them; the others don't take any yet, so the
+    /// caller must refuse images for those. Never serialized.
+    #[serde(skip)]
+    pub images: Vec<ImageAttachment>,
 }
 
 impl Default for GenerationParams {
@@ -71,6 +77,7 @@ impl Default for GenerationParams {
             thinking_auto_off: false,
             cache_system: false,
             num_ctx: None,
+            images: Vec::new(),
         }
     }
 }
