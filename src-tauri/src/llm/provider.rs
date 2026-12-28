@@ -9,6 +9,7 @@ use tokio::sync::Notify;
 
 use crate::user_error::UserError;
 
+use super::images::{ImageAttachment, ImageSupport};
 pub use super::thinking::ThinkingSetting;
 
 /// Per-request generation parameters.
@@ -55,6 +56,10 @@ pub struct GenerationParams {
     /// sets it. Ignored by other providers.
     #[serde(default)]
     pub num_ctx: Option<u64>,
+    /// Images that go with the last user message, for every HTTP provider. The
+    /// CLI agents' own `stream_completion` ignores them. Never serialized.
+    #[serde(skip)]
+    pub images: Vec<ImageAttachment>,
 }
 
 impl Default for GenerationParams {
@@ -71,6 +76,7 @@ impl Default for GenerationParams {
             thinking_auto_off: false,
             cache_system: false,
             num_ctx: None,
+            images: Vec::new(),
         }
     }
 }
@@ -268,6 +274,17 @@ pub fn emit_error(app: &AppHandle, params: &GenerationParams, message: &str) {
             request_id: params.request_id.clone(),
         },
     );
+}
+
+/// Ends the request with an error the server sent inside its stream: tells the
+/// window and returns the error to pass on. A stopped request stays stopped.
+pub fn fail_stream(app: &AppHandle, params: &GenerationParams, reason: String) -> LLMError {
+    if is_cancelled(params) {
+        return LLMError::Cancelled;
+    }
+    log::warn!("LLM: the server sent an error inside its stream");
+    emit_error(app, params, &reason);
+    LLMError::ProviderError(reason)
 }
 
 /// Emits `llm_stream_sources` for this request (nothing for silent streams).
@@ -569,6 +586,12 @@ pub trait LLMProvider: Send + Sync {
         app_handle: tauri::AppHandle,
         sink: Option<TokenSink>,
     ) -> Result<CompletionStats, LLMError>;
+
+    /// Whether `model` reads images, asked from the server. Providers that can
+    /// find out implement it.
+    async fn image_support(&self, _model: &str) -> ImageSupport {
+        ImageSupport::Unknown
+    }
 
     /// One complete (not streamed) answer that may ask for tools. Providers
     /// that can call tools implement it (see `tool_calls`); the default says

@@ -5,11 +5,12 @@ use serde::Deserialize;
 use serde_json::json;
 use std::time::Instant;
 
+use super::images;
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_token, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_token, fail_stream, TokenSink,
 };
-use super::stream_parser::{LineBuffer, SSEParser};
+use super::stream_parser::{stream_error, LineBuffer, SSEParser};
 use super::thinking::{self, RequestOptions, Sent, ThinkingSetting};
 use crate::user_error::UserError;
 
@@ -51,6 +52,8 @@ pub(crate) fn build_messages_body(
             }));
         }
     }
+
+    images::attach_anthropic(&mut api_messages, &params.images);
 
     let max_tokens = params.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS);
     // No `temperature`: current Claude models reject sampling parameters
@@ -427,6 +430,9 @@ impl LLMProvider for AnthropicClient {
         if let Some(remaining) = line_buffer.flush() {
             let events = Self::parse_anthropic_sse(&remaining);
             for event in events {
+                if let Some(reason) = stream_error(&event.data) {
+                    return Err(fail_stream(&app_handle, &params, reason));
+                }
                 if event.event_type == "content_block_delta" {
                     if let Some(token) = SSEParser::extract_anthropic_token(&event.data) {
                         if !token.is_empty() {
@@ -565,6 +571,27 @@ mod thinking_tests {
         assert!(!sent);
         assert!(b.get("thinking").is_none());
         assert!(b.get("output_config").is_none());
+    }
+
+    #[test]
+    fn images_go_in_the_user_message_and_plain_text_stays_a_string() {
+        let messages = vec![
+            LLMMessage { role: "system".into(), content: "sys".into() },
+            LLMMessage { role: "user".into(), content: "hi".into() },
+        ];
+        let build = |n: usize| {
+            let params = images::params_with_images(n);
+            build_messages_body(&messages, "claude-sonnet-5-5", &params, ThinkingSetting::Auto, true).0
+        };
+        assert_eq!(build(0)["messages"][0]["content"], "hi");
+        for n in [1, 3] {
+            let b = build(n);
+            assert_eq!(b["system"], "sys");
+            let blocks = b["messages"][0]["content"].as_array().unwrap();
+            assert_eq!(blocks.len(), n + 1);
+            assert_eq!(blocks[0]["source"]["data"], "AAAA");
+            assert_eq!(blocks[n], json!({ "type": "text", "text": "hi" }));
+        }
     }
 
     #[test]

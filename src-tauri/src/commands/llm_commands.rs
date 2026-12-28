@@ -5,6 +5,7 @@ use tokio::sync::Mutex as TokioMutex;
 
 use crate::llm::provider::{GenerationParams, LLMError, LLMMessage, LLMProvider, ThinkingSetting};
 use crate::llm::{create_provider, LLMRouter, ProviderConfig, ProviderType};
+use crate::llm::images::ImageSupport;
 use crate::llm::openrouter_models;
 use crate::state::AppState;
 
@@ -204,6 +205,21 @@ pub async fn set_llm_provider(
     }
     log::info!("LLM provider set to: {}", provider_type);
     Ok(())
+}
+
+/// Whether `model` reads images, asked from the provider's server (Ollama and
+/// custom endpoints say; the others answer `unknown`). `provider` is a JSON
+/// config, as for [`list_models`].
+#[command]
+pub async fn get_image_support(
+    provider: String,
+    model: String,
+    state: State<'_, AppState>,
+) -> Result<ImageSupport, UserError> {
+    let llm = state.llm.as_ref().ok_or_else(UserError::not_ready)?;
+    let provider_arc = resolve_provider(llm, &provider)?;
+    let provider_guard = provider_arc.lock().await;
+    Ok(provider_guard.image_support(&model).await)
 }
 
 #[command]

@@ -6,6 +6,7 @@
 import { invoke } from "./invoke";
 import { codedText } from "./sourcesText";
 import type {
+  ImageSupport,
   AutomaticModel, BriefHistoryOnly, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
   MemoryAutoRun, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind, CloneWorkspaceInput, CloneSelection, WorkspaceContents,
@@ -399,6 +400,11 @@ export async function setLLMProvider(provider: string): Promise<void> {
 export async function listModels(provider: string): Promise<ModelInfo[]> {
   const result = await invoke<string>("list_models", { provider });
   return JSON.parse(result);
+}
+
+/** Whether `model` reads images, asked from its server. `provider` is a JSON config, as for `listModels`. */
+export async function getImageSupport(provider: string, model: string): Promise<ImageSupport> {
+  return invoke("get_image_support", { provider, model });
 }
 
 export async function setActiveModel(

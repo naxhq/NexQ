@@ -2,6 +2,7 @@ import { Suspense, useEffect, useCallback, useState, useRef } from "react";
 import { ROOM_MIC_EVENT, endedMeetingState, useMeetingStore } from "./stores/meetingStore";
 import { useConfigStore } from "./stores/configStore";
 import { useAIActionsStore, watchSavedActionConfigs } from "./stores/aiActionsStore";
+import { watchImageSupport } from "./lib/imageSupport";
 import { useSourcesStore } from "./stores/sourcesStore";
 import { useWorkspaceStore, watchWorkspaces } from "./stores/workspaceStore";
 import { watchWorkspaceChats } from "./stores/workspaceChatStore";
@@ -152,6 +153,9 @@ function App() {
       watching.forEach((w) => w.then((stop) => stop?.()));
     };
   }, []);
+
+  // Whether the chosen model reads images decides what Ask and the capture key offer.
+  useEffect(() => watchImageSupport(), []);
 
   // Load recent meetings on app start
   useEffect(() => {

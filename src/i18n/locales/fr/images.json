@@ -1,6 +1,7 @@
 {
-  "needProvider": "Les images fonctionnent avec Claude (abonnement) ou OpenCode. Choisissez-en un dans Paramètres > Fournisseurs LLM.",
+  "needProvider": "Les images fonctionnent avec Claude (abonnement), OpenCode, Gemini, Ollama ou un serveur personnalisé. Choisissez-en un dans Paramètres > Fournisseurs LLM.",
   "blind": "Ce modèle ne peut pas voir les images. Choisissez un autre modèle dans Paramètres > Fournisseurs LLM.",
+  "mayNotRead": "Ce modèle ne peut peut-être pas lire les images.",
   "drops": "OpenCode laisse de côté les images quand son modèle ne gère que le texte.",
   "textOnlySuffix": " (texte seul)",
   "tooMany_one": "Vous pouvez joindre jusqu'à {{count}} image",

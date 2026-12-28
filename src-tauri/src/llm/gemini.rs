@@ -4,11 +4,12 @@ use futures::StreamExt;
 use serde_json::json;
 use std::time::Instant;
 
+use super::images;
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_sources, emit_token, StreamSource, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end_with_stats, emit_error, emit_sources, emit_token, fail_stream, StreamSource, TokenSink,
 };
-use super::stream_parser::{LineBuffer, SSEParser};
+use super::stream_parser::{stream_error, LineBuffer, SSEParser};
 use super::thinking::{self, RequestOptions, Sent, ThinkingSetting};
 
 pub struct GeminiClient {
@@ -46,12 +47,13 @@ pub(crate) fn with_instructions_in_first_message(
 /// whether `thinkingConfig` is in it.
 pub(crate) fn build_request_body(
     system_instruction: Option<String>,
-    contents: Vec<serde_json::Value>,
+    mut contents: Vec<serde_json::Value>,
     model: &str,
     params: &GenerationParams,
     thinking: ThinkingSetting,
     with_thinking: bool,
 ) -> (serde_json::Value, bool) {
+    images::attach_gemini(&mut contents, &params.images);
     let max_output = params.max_tokens.unwrap_or(4096);
     let mut gen_config = json!({
         "maxOutputTokens": max_output
@@ -320,6 +322,9 @@ impl LLMProvider for GeminiClient {
                 for event in events {
                     match event {
                         Some(data) => {
+                            if let Some(reason) = stream_error(&data) {
+                                return Err(fail_stream(&app_handle, &params, reason));
+                            }
                             // Extract token from Gemini format
                             if let Some(token) = SSEParser::extract_gemini_token(&data) {
                                 if !token.is_empty() {
@@ -359,6 +364,9 @@ impl LLMProvider for GeminiClient {
         if let Some(remaining) = line_buffer.flush() {
             let events = SSEParser::parse_chunk(&remaining);
             for data in events.into_iter().flatten() {
+                if let Some(reason) = stream_error(&data) {
+                    return Err(fail_stream(&app_handle, &params, reason));
+                }
                 if let Some(token) = SSEParser::extract_gemini_token(&data) {
                     if !token.is_empty() {
                         token_count += 1;
@@ -478,6 +486,21 @@ mod cache_instruction_tests {
 
     fn build(system: Option<&str>, contents: Vec<serde_json::Value>, params: &GenerationParams) -> serde_json::Value {
         build_request_body(system.map(String::from), contents, "gemini-2.5-flash", params, ThinkingSetting::Auto, true).0
+    }
+
+    #[test]
+    fn images_go_before_the_question_and_after_the_cached_instructions() {
+        let parts = |params: &GenerationParams| build(Some("sys"), vec![user("hi")], params)["contents"][0]["parts"].clone();
+        assert_eq!(parts(&images::params_with_images(0)), json!([{ "text": "hi" }]));
+        let blob = json!({ "inline_data": { "mime_type": "image/png", "data": "AAAA" } });
+        assert_eq!(parts(&images::params_with_images(1)), json!([blob, { "text": "hi" }]));
+        assert_eq!(parts(&images::params_with_images(3)), json!([blob, blob, blob, { "text": "hi" }]));
+
+        let with_cache = GenerationParams { images: images::params_with_images(1).images, ..cached() };
+        let p = parts(&with_cache);
+        assert!(p[0]["text"].as_str().unwrap().contains("Instructions for this answer"));
+        assert_eq!(p[1], blob);
+        assert_eq!(p[2]["text"], "hi");
     }
 
     #[test]

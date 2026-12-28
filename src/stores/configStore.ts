@@ -21,6 +21,7 @@ import {
 } from "../lib/shortcuts";
 import { DEFAULT_MEETING_DETECTION, normalizeMeetingDetection } from "../lib/meetingApps";
 import type {
+  ImageSupport,
   ThemeMode,
   LLMProviderType,
   CustomLlmAuthType,
@@ -472,6 +473,8 @@ interface ConfigState {
   // Custom LLM provider (persisted so a custom endpoint survives restarts).
   // The auth token itself is stored via the credential manager under "custom".
   customLlmBaseUrl: string;
+  /** What servers said about their models reading images, by `imageSupportKey`. Not saved. */
+  modelImageSupport: Record<string, ImageSupport>;
   customLlmAuthType: CustomLlmAuthType;
 
   // Audio (legacy — kept for backward compat, new code uses meetingAudioConfig)
@@ -831,6 +834,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   cliFallbackPinned: {},
   cliAgentModels: {},
   customLlmBaseUrl: "",
+  modelImageSupport: {},
   customLlmAuthType: "none",
   micDeviceId: null,
   systemDeviceId: null,

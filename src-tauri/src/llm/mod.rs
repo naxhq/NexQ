@@ -3,6 +3,7 @@ pub mod cli_agent;
 pub mod custom;
 pub mod gemini;
 pub mod gemini_cache;
+pub mod images;
 pub mod ollama;
 pub mod openai_compat;
 pub mod openrouter_models;

@@ -10,6 +10,7 @@ import {
   canAttachImages,
   imageNote,
   imageRefusal,
+  needsPngOrJpeg,
   previewSrc,
 } from "../lib/imageAttachments";
 import { showToast } from "../stores/toastStore";
@@ -27,9 +28,9 @@ export function askPlaceholder(canAttach: boolean): string {
 
 /**
  * Images pasted (Ctrl+V) into an Ask box. A paste that carries text, or no
- * image, is left alone, so plain text pastes as usual. Only the Claude
- * (subscription) provider can read images: with another one a pasted image is
- * refused with a hint instead of being attached and failing on send.
+ * image, is left alone, so plain text pastes as usual. With a provider that
+ * can't carry images (see `providerReadsImages`) a pasted image is refused with
+ * a hint instead of being attached and failing on send.
  */
 export function useAskImages() {
   const t = useT("images");
@@ -70,7 +71,8 @@ export function useAskImages() {
     }
     if (accepted.length === 0) return false;
     void (async () => {
-      const prepared = await Promise.allSettled(accepted.map(prepareImage));
+      const onlyPngOrJpeg = needsPngOrJpeg(useConfigStore.getState().llmProvider);
+      const prepared = await Promise.allSettled(accepted.map((file) => prepareImage(file, onlyPngOrJpeg)));
       const added: ImageAttachment[] = [];
       for (const result of prepared) {
         if (result.status === "fulfilled") {

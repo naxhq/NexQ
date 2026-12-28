@@ -5,11 +5,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::time::Instant;
 
+use super::images::{self, ImageSupport};
 use super::provider::{
     CompletionStats, GenerationParams, LLMError, LLMMessage, LLMProvider, ModelInfo,
-    cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, TokenSink,
+    cancellable, check_cancelled, is_cancelled, emit_end, emit_error, emit_token, fail_stream, TokenSink,
 };
-use super::stream_parser::{LineBuffer, NDJSONParser, SSEParser};
+use super::stream_parser::{stream_error, LineBuffer, NDJSONParser, SSEParser, ERROR_DETAIL_MAX_CHARS};
 use super::thinking::{self, RequestOptions, ThinkingSetting};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +41,17 @@ enum Attempt {
     Failed(String),
     /// No answer: "couldn't be reached (...)".
     Unreachable(String),
+}
+
+/// Longest wait for each lookup of what a model takes.
+const IMAGE_SUPPORT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The messages with the request's images, as `/chat/completions` and as Ollama's `/api/chat` take them.
+fn messages_with_images(msgs: &[serde_json::Value], params: &GenerationParams) -> (Vec<serde_json::Value>, Vec<serde_json::Value>) {
+    let (mut openai, mut native) = (msgs.to_vec(), msgs.to_vec());
+    images::attach_openai(&mut openai, &params.images);
+    images::attach_ollama(&mut native, &params.images);
+    (openai, native)
 }
 
 /// The Ollama-native `/api/chat` body (no OpenAI sampling options): `think`
@@ -90,9 +102,6 @@ pub(crate) fn chat_completions_body(
     }
     (body, sent)
 }
-
-/// Longest part of an error body quoted in an error message.
-const ERROR_DETAIL_MAX_CHARS: usize = 300;
 
 /// How the client authenticates, for the log: the kind and the credential's
 /// length, never the credential itself.
@@ -151,9 +160,10 @@ impl CustomClient {
     ) -> Result<reqwest::Response, LLMError> {
         let setting = thinking::resolve(params, self.options.thinking);
         let extra = self.options.extra_request();
+        let (openai_msgs, native_msgs) = messages_with_images(msgs, params);
         let first = match self
             .attempt("/chat/completions", "custom", model, params, setting, |with_thinking| {
-                chat_completions_body(msgs, model, params, setting, extra.as_ref(), with_thinking)
+                chat_completions_body(&openai_msgs, model, params, setting, extra.as_ref(), with_thinking)
             })
             .await?
         {
@@ -164,7 +174,7 @@ impl CustomClient {
 
         let (second, unreachable) = match self
             .attempt("/api/chat", "custom:/api/chat", model, params, setting, |with_thinking| {
-                native_chat_body(msgs, model, setting, extra.as_ref(), with_thinking)
+                native_chat_body(&native_msgs, model, setting, extra.as_ref(), with_thinking)
             })
             .await?
         {
@@ -237,6 +247,12 @@ impl CustomClient {
     /// Apply authentication to a request based on the configured auth type.
     /// Spaces around the credential (a pasted key often has some) aren't sent,
     /// and a blank credential sends no header at all.
+    /// The JSON of a successful answer to a short lookup; `None` for anything else.
+    async fn json_answer(&self, request: reqwest::RequestBuilder) -> Option<serde_json::Value> {
+        let response = self.apply_auth(request).timeout(IMAGE_SUPPORT_TIMEOUT).send().await.ok()?;
+        response.error_for_status().ok()?.json().await.ok()
+    }
+
     fn apply_auth(&self, builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         let credential = self.config.auth_value.as_deref().map(str::trim).filter(|v| !v.is_empty());
         match (&self.config.auth_type, credential) {
@@ -248,78 +264,53 @@ impl CustomClient {
         }
     }
 
-    /// Detect whether a stream is SSE or NDJSON and parse tokens accordingly.
-    /// Returns (token_text, is_done).
-    fn try_extract_token(line: &str) -> Vec<(Option<String>, bool)> {
-        let mut results = Vec::new();
-
-        // Try SSE format first
+    /// The answer text in one line of a stream, SSE or NDJSON, in any of the
+    /// formats a custom server may use, or the reason when the line reports a
+    /// failure.
+    fn line_text(line: &str) -> Result<Vec<String>, String> {
         let sse_events = SSEParser::parse_chunk(line);
-        if !sse_events.is_empty() {
-            for event in sse_events {
-                match event {
-                    Some(data) => {
-                        // Try OpenAI-compat format
-                        if let Some(token) = SSEParser::extract_openai_token(&data) {
-                            results.push((Some(token), false));
-                            continue;
-                        }
-                        // Try Anthropic format
-                        if let Some(token) = SSEParser::extract_anthropic_token(&data) {
-                            results.push((Some(token), false));
-                            continue;
-                        }
-                        // Try Gemini format
-                        if let Some(token) = SSEParser::extract_gemini_token(&data) {
-                            results.push((Some(token), false));
-                            continue;
-                        }
-                        // Unknown SSE format - try generic text extraction
-                        if let Some(text) = data.get("text").and_then(|t| t.as_str()) {
-                            results.push((Some(text.to_string()), false));
-                            continue;
-                        }
-                        if let Some(content) = data.get("content").and_then(|t| t.as_str()) {
-                            results.push((Some(content.to_string()), false));
-                        }
-                    }
-                    None => {
-                        // [DONE]
-                        results.push((None, true));
-                    }
-                }
-            }
-            return results;
-        }
+        let is_sse = !sse_events.is_empty();
+        let events = if is_sse {
+            // `None` is the `[DONE]` line.
+            sse_events.into_iter().flatten().collect()
+        } else {
+            NDJSONParser::parse_chunk(line)
+        };
 
-        // Try NDJSON format
-        let ndjson_events = NDJSONParser::parse_chunk(line);
-        for data in ndjson_events {
-            if NDJSONParser::is_ollama_done(&data) {
-                results.push((None, true));
-                continue;
+        let mut tokens = Vec::new();
+        for data in events {
+            if let Some(reason) = stream_error(&data) {
+                return Err(reason);
             }
-            // Try Ollama format
-            if let Some(token) = NDJSONParser::extract_ollama_token(&data) {
-                results.push((Some(token), false));
-                continue;
-            }
-            // Try generic extraction
-            if let Some(text) = data.get("text").and_then(|t| t.as_str()) {
-                results.push((Some(text.to_string()), false));
-                continue;
-            }
-            if let Some(content) = data.get("content").and_then(|t| t.as_str()) {
-                results.push((Some(content.to_string()), false));
-                continue;
-            }
-            // Try OpenAI format in NDJSON (some servers do this)
-            if let Some(token) = SSEParser::extract_openai_token(&data) {
-                results.push((Some(token), false));
-            }
+            let token = if is_sse { Self::sse_text(&data) } else { Self::ndjson_text(&data) };
+            tokens.extend(token.filter(|t| !t.is_empty()));
         }
+        Ok(tokens)
+    }
 
-        results
+    /// The text of an SSE event: OpenAI, Anthropic or Gemini format, else a
+    /// plain `text` or `content` field.
+    fn sse_text(data: &serde_json::Value) -> Option<String> {
+        SSEParser::extract_openai_token(data)
+            .or_else(|| SSEParser::extract_anthropic_token(data))
+            .or_else(|| SSEParser::extract_gemini_token(data))
+            .or_else(|| Self::plain_text(data))
+    }
+
+    /// The text of an NDJSON object: Ollama format, a plain `text` or
+    /// `content` field, or OpenAI format (some servers do this).
+    fn ndjson_text(data: &serde_json::Value) -> Option<String> {
+        if NDJSONParser::is_ollama_done(data) {
+            return None;
+        }
+        NDJSONParser::extract_ollama_token(data)
+            .or_else(|| Self::plain_text(data))
+            .or_else(|| SSEParser::extract_openai_token(data))
+    }
+
+    fn plain_text(data: &serde_json::Value) -> Option<String> {
+        let field = |name: &str| data.get(name).and_then(|t| t.as_str()).map(str::to_string);
+        field("text").or_else(|| field("content"))
     }
 }
 
@@ -420,6 +411,26 @@ impl LLMProvider for CustomClient {
         }
     }
 
+    /// What the server's `/models` list says about the model, else what an Ollama
+    /// server's `/api/show` says (it sits next to `/v1`, not under it).
+    async fn image_support(&self, model: &str) -> ImageSupport {
+        let base = self.config.base_url.trim_end_matches('/');
+        let listed = self.json_answer(self.client.get(format!("{base}/models"))).await;
+        let support = listed
+            .as_ref()
+            .and_then(|body| body["data"].as_array())
+            .and_then(|models| models.iter().find(|m| m["id"] == model))
+            .map_or(ImageSupport::Unknown, images::support_from_model_entry);
+        if support != ImageSupport::Unknown {
+            return support;
+        }
+        let root = base.strip_suffix("/v1").unwrap_or(base);
+        self.json_answer(self.client.post(format!("{root}/api/show")).json(&json!({ "model": model })))
+            .await
+            .as_ref()
+            .map_or(ImageSupport::Unknown, images::support_from_ollama_show)
+    }
+
     async fn test_connection(&self) -> Result<bool, LLMError> {
         // The first 401/403 any probe gets: reported if nothing succeeds.
         let mut refused: Option<reqwest::StatusCode> = None;
@@ -503,30 +514,22 @@ impl LLMProvider for CustomClient {
             let lines = line_buffer.push(&chunk_str);
 
             for line in lines {
-                let extractions = Self::try_extract_token(&line);
-                for (maybe_token, _is_done) in extractions {
-                    if let Some(token) = maybe_token {
-                        if !token.is_empty() {
-                            token_count += 1;
-                            check_cancelled(&params)?;
-                            emit_token(&app_handle, &params, &token, sink.as_ref());
-                        }
-                    }
+                let tokens = Self::line_text(&line).map_err(|reason| fail_stream(&app_handle, &params, reason))?;
+                for token in tokens {
+                    token_count += 1;
+                    check_cancelled(&params)?;
+                    emit_token(&app_handle, &params, &token, sink.as_ref());
                 }
             }
         }
 
         // Flush remaining
         if let Some(remaining) = line_buffer.flush() {
-            let extractions = Self::try_extract_token(&remaining);
-            for (maybe_token, _is_done) in extractions {
-                if let Some(token) = maybe_token {
-                    if !token.is_empty() {
-                        token_count += 1;
-                        check_cancelled(&params)?;
-                        emit_token(&app_handle, &params, &token, sink.as_ref());
-                    }
-                }
+            let tokens = Self::line_text(&remaining).map_err(|reason| fail_stream(&app_handle, &params, reason))?;
+            for token in tokens {
+                token_count += 1;
+                check_cancelled(&params)?;
+                emit_token(&app_handle, &params, &token, sink.as_ref());
             }
         }
 
@@ -669,6 +672,50 @@ mod tests {
         assert_eq!(response.status(), 200);
         let paths: Vec<String> = seen.lock().unwrap().iter().map(|(p, _)| p.clone()).collect();
         assert_eq!(paths, ["/v1/chat/completions", "/v1/api/chat"]);
+    }
+
+    #[test]
+    fn each_endpoint_gets_the_images_in_its_own_form() {
+        let (openai, native) = messages_with_images(&hi(), &images::params_with_images(1));
+        assert_eq!(openai[0]["content"][1]["image_url"]["url"], "data:image/png;base64,AAAA");
+        assert!(openai[0].get("images").is_none());
+        assert_eq!(native, [json!({ "role": "user", "content": "hi", "images": ["AAAA"] })]);
+        assert_eq!(messages_with_images(&hi(), &GenerationParams::default()), (hi(), hi()));
+    }
+
+    #[tokio::test]
+    async fn image_support_comes_from_the_model_list_else_from_an_ollama_server() {
+        let models = r#"{"data":[{"id":"sees","model_type":"vlm"},{"id":"text","architecture":{"input_modalities":["text"]}},{"id":"quiet"}]}"#;
+        let (base, seen) = server(vec![("/v1/models", 200, models), ("/api/show", 200, r#"{"capabilities":["completion","vision"]}"#)]).await;
+        let c = client(&base, CustomAuthType::Bearer, Some("tok"));
+        assert_eq!(c.image_support("sees").await, ImageSupport::Reads);
+        assert_eq!(c.image_support("text").await, ImageSupport::Blind);
+        assert!(!seen.lock().unwrap().iter().any(|(path, _)| path == "/api/show"), "the list answered");
+        assert_eq!(c.image_support("quiet").await, ImageSupport::Reads);
+        assert_eq!(seen.lock().unwrap().last().unwrap(), &("/api/show".to_string(), Some("Bearer tok".to_string())));
+
+        // A server that says nothing, and one that isn't there: unknown, never blind.
+        let (base, _) = server(vec![("/v1/models", 200, models)]).await;
+        assert_eq!(client(&base, CustomAuthType::None, None).image_support("quiet").await, ImageSupport::Unknown);
+        assert_eq!(client("http://127.0.0.1:1/v1", CustomAuthType::None, None).image_support("m").await, ImageSupport::Unknown);
+    }
+
+    /// Opt-in: a real vision model reads a picture through a custom endpoint. With an Ollama server, a
+    /// base URL ending in `/v1` tests the OpenAI form and one without it Ollama's own.
+    #[tokio::test]
+    #[ignore = "needs NEXQ_CUSTOM_TEST_URL, NEXQ_VISION_TEST_MODEL, NEXQ_TEST_IMAGE and NEXQ_TEST_CODE"]
+    async fn live_custom_reads_a_picture() {
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name}"));
+        let (base, model) = (var("NEXQ_CUSTOM_TEST_URL"), var("NEXQ_VISION_TEST_MODEL"));
+        let (params, code) = images::live_image();
+        let c = client(&base, CustomAuthType::None, None);
+        eprintln!("image support: {:?}", c.image_support(&model).await);
+        let msgs = vec![json!({ "role": "user", "content": "What text is written in this image?" })];
+        let response = c.open_chat_stream(&msgs, &model, &params).await.unwrap();
+        let path = response.url().path().to_string();
+        let answer: String = response.text().await.unwrap().lines().flat_map(|l| CustomClient::line_text(l).unwrap()).collect();
+        eprintln!("{path}: {answer:?}");
+        assert!(answer.to_uppercase().contains(&code), "expected {code} in {answer:?}");
     }
 
     #[test]
@@ -931,5 +978,44 @@ mod tests {
             }
         }
         assert_eq!(ok, ["bearer, gemma4:31b-cloud", "bearer, gemma4:31b"]);
+    }
+
+    /// Every line of `body` read as the stream loop reads it, final flush included.
+    fn read(body: &str) -> Result<String, String> {
+        let mut buffer = LineBuffer::new();
+        let mut lines = buffer.push(body);
+        lines.extend(buffer.flush());
+        let mut text = String::new();
+        for line in lines {
+            text.extend(CustomClient::line_text(&line)?);
+        }
+        Ok(text)
+    }
+
+    #[test]
+    fn an_error_inside_a_200_stream_is_an_error_not_an_empty_answer() {
+        // As NVIDIA NIM sends it.
+        let sse = "data: {\"error\":{\"message\":\"multimodal processing is not enabled\",\"code\":400}}\n\ndata: [DONE]\n\n";
+        assert_eq!(read(sse), Err("multimodal processing is not enabled".into()));
+        // NDJSON, with no line break at the end.
+        assert_eq!(read(r#"{"error":"model runner stopped"}"#), Err("model runner stopped".into()));
+        // After some text.
+        let late = "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\ndata: {\"error\":\"overloaded\"}";
+        assert_eq!(read(late), Err("overloaded".into()));
+    }
+
+    #[test]
+    fn every_stream_format_still_gives_its_text() {
+        for body in [
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}],\"error\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"lo\"}}]}\n\ndata: [DONE]\n",
+            "data: {\"delta\":{\"text\":\"Hel\"}}\n\ndata: {\"delta\":{\"text\":\"lo\"}}\n",
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Hello\"}]}}]}\n",
+            "data: {\"text\":\"Hel\"}\n\ndata: {\"content\":\"lo\"}\n",
+            "{\"message\":{\"content\":\"Hel\"}}\n{\"message\":{\"content\":\"lo\"}}\n{\"message\":{\"content\":\"\"},\"done\":true}\n",
+            "{\"text\":\"Hel\"}\n{\"content\":\"lo\"}",
+            "{\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n",
+        ] {
+            assert_eq!(read(body), Ok("Hello".into()), "{body}");
+        }
     }
 }

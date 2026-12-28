@@ -563,6 +563,9 @@ it("an action with no key reads Not set, can be set by clicking it, and has a re
 it("on Wayland the desktop holds Start / end and Switch view: the row shows its key and sends the person to the system settings", async () => {
   portal.status = { state: "active", shortcuts: [{ id: "toggle-meeting", trigger: "Ctrl+Alt+M" }, { id: "switch-view", trigger: "" }] };
   const config = await mount();
+  // An AI that can't read images: the desktop doesn't hold the Capture key.
+  const { useConfigStore } = await import("../stores/configStore");
+  act(() => useConfigStore.setState({ llmProvider: "openai" }));
   expect(await screen.findByText(/Your desktop holds this key: Ctrl[+]Alt[+]M/)).toBeTruthy();
   expect(screen.getByText(/Your desktop holds this key: Not set/)).toBeTruthy();
   // Clicking the key records nothing: the desktop decides.

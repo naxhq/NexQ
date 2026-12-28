@@ -737,7 +737,7 @@ describe("on Wayland, through the desktop portal", () => {
 
   it("leaves the Capture key to other apps while the chosen AI can't read images, and asks once it can", async () => {
     portal.status = { state: "pending", shortcuts: [] };
-    await mountHook("launcher", { _loaded: true, llmProvider: "ollama" });
+    await mountHook("launcher", { _loaded: true, llmProvider: "openai" });
     const ids = (call: unknown) => (call as Array<{ id: string }>).map((s) => s.id);
     await waitFor(() => expect(bindCalls().length).toBe(1));
     expect(ids(bindCalls()[0])).toEqual(["toggle-meeting", "switch-view"]);

@@ -552,10 +552,18 @@ pub(crate) fn is_sources_start_failure(err: &AgentError) -> bool {
     )
 }
 
+/// Whether the full-prompt path sends images: only to the active provider, and
+/// only the ones listed here for now. Never to the fallback provider, whichever it is: the
+/// user picked the active one for their screenshots, not the backup.
+pub(crate) fn stateless_takes_images(route: &Route, active: Option<&ProviderType>) -> bool {
+    matches!(route, Route::Stateless)
+        && matches!(active, Some(ProviderType::Gemini | ProviderType::Ollama | ProviderType::Custom))
+}
+
 /// Why a request with images can't be answered statelessly: another provider
-/// is active (it can't take images; of the CLI agents only Claude and OpenCode
-/// do), or it is one of those two but its session isn't available for this
-/// request (outage, fallback, meeting too long).
+/// is active that can't take images (see [`stateless_takes_images`]; of the CLI
+/// agents only Claude and OpenCode do), or it is one of those two but its
+/// session isn't available for this request (outage, fallback, meeting too long).
 pub(crate) fn images_refusal(active: Option<&ProviderType>) -> &'static str {
     match active {
         Some(ProviderType::ClaudeCli) => {
@@ -564,7 +572,7 @@ pub(crate) fn images_refusal(active: Option<&ProviderType>) -> &'static str {
         Some(ProviderType::OpenCodeCli) => {
             "OpenCode can't take images right now. Try again in a moment, or remove the image and ask again."
         }
-        _ => "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM, or remove the image and ask again.",
+        _ => "Images work with Claude (subscription), OpenCode, Gemini, Ollama or a custom server. Choose one in Settings > LLM Providers, or remove the image and ask again.",
     }
 }
 
@@ -1285,8 +1293,8 @@ pub async fn generate_assist(
     let with_sources = plan.with_sources();
     let (no_library, no_tools) = plan.key_flags();
     let mut route = request_route_locked(&state, &mode, &scope, with_sources, no_library, no_tools);
-    // Only a Claude session carries images: the other CLI agents' requests with
-    // images take the stateless path, which says so.
+    // Of the CLI agents only Claude and OpenCode carry images: the others' requests
+    // with images take the stateless path, which says so.
     if !images.is_empty() && matches!(route, Route::ClaudeSession(_)) && !state.cli_settings.active().supports_images() {
         route = Route::Stateless;
     }
@@ -1368,15 +1376,10 @@ pub async fn generate_assist(
         emit_activity(&app_handle, &params, sources_unavailable_notice());
     }
 
-    // Only a Claude session carries images; no other route can send them, and
-    // answering without the image would silently ignore what the user attached.
-    if !images.is_empty() {
-        let active = state
-            .llm
-            .as_ref()
-            .and_then(|l| l.lock().ok())
-            .and_then(|r| r.active_provider_type().cloned());
-        let message = images_refusal(active.as_ref()).to_string();
+    // Answering without the image would silently ignore what the user attached, so a
+    // provider that can't take it is refused.
+    let refuse_images = |active: Option<&ProviderType>| {
+        let message = images_refusal(active).to_string();
         // End the stream too: a session attempt above may already have started
         // it, and the frontend ignores errors for streams it never started, so
         // this is harmless otherwise (the rejection below reports it then).
@@ -1389,8 +1392,17 @@ pub async fn generate_assist(
             },
             &message,
         );
-        drop(generation_guard);
-        return Err(UserError::from(message));
+        UserError::from(message)
+    };
+    if !images.is_empty() {
+        let active = state
+            .llm
+            .as_ref()
+            .and_then(|l| l.lock().ok())
+            .and_then(|r| r.active_provider_type().cloned());
+        if !stateless_takes_images(&route, active.as_ref()) {
+            return Err(refuse_images(active.as_ref()));
+        }
     }
 
     // Determine transcript window: per-action override or global default,
@@ -1479,6 +1491,10 @@ pub async fn generate_assist(
         };
         stateless_provider(&state, &app_handle, &route, &params).await?
     };
+    // The provider that answers is read here: it may have been switched since the check above.
+    if !images.is_empty() && !stateless_takes_images(&route, provider_type.as_ref()) {
+        return Err(refuse_images(provider_type.as_ref()));
+    }
 
     // Check for active Gemini context cache — only applies when Gemini is the provider
     // and only for a request whose scope is the one the cache was built from.
@@ -1507,6 +1523,7 @@ pub async fn generate_assist(
         thinking: Default::default(),
         // The background JSON tasks want no thinking unless the user chose otherwise.
         thinking_auto_off: matches!(mode.as_str(), "ActionItemsExtraction" | "BookmarkSuggestions"),
+        images,
         ..Default::default()
     };
 
@@ -2177,14 +2194,29 @@ mod tests {
     }
 
     #[test]
+    fn images_go_statelessly_to_the_active_provider_only_and_never_to_the_fallback() {
+        for takes in [ProviderType::Gemini, ProviderType::Ollama, ProviderType::Custom] {
+            assert!(stateless_takes_images(&Route::Stateless, Some(&takes)));
+        }
+        for other in [ProviderType::Openai, ProviderType::LmStudio, ProviderType::ClaudeCli, ProviderType::CodexCli] {
+            assert!(!stateless_takes_images(&Route::Stateless, Some(&other)));
+        }
+        assert!(!stateless_takes_images(&Route::Stateless, None));
+        let config: ProviderConfig = serde_json::from_value(serde_json::json!({ "provider_type": "gemini" })).unwrap();
+        for active in [ProviderType::ClaudeCli, ProviderType::Gemini] {
+            assert!(!stateless_takes_images(&Route::Fallback(config.clone()), Some(&active)));
+        }
+    }
+
+    #[test]
     fn images_refusal_names_the_provider_problem() {
-        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription) or OpenCode"));
-        assert!(images_refusal(None).starts_with("Images work with Claude (subscription) or OpenCode"));
+        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription), OpenCode, Gemini"));
+        assert!(images_refusal(None).starts_with("Images work with Claude (subscription), OpenCode, Gemini"));
         assert!(images_refusal(Some(&ProviderType::ClaudeCli)).starts_with("Claude can't read images right now"));
         assert!(images_refusal(Some(&ProviderType::OpenCodeCli)).starts_with("OpenCode can't take images right now"));
         // Antigravity and Codex sessions never take images: they get the "which providers" message.
         for other in [ProviderType::AntigravityCli, ProviderType::CodexCli] {
-            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription) or OpenCode"));
+            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription), OpenCode, Gemini"));
         }
     }
 
