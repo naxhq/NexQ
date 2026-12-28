@@ -442,7 +442,7 @@ pub fn codex_models(models: &[CodexModel]) -> Vec<ClaudeModelInfo> {
             supports_effort: !m.efforts.is_empty(),
             effort_levels: m.efforts.clone(),
             default_effort: Some(m.default_effort.clone()).filter(|e| !e.is_empty()),
-            takes_images: None,
+            takes_images: m.takes_images,
         })
         .collect()
 }
@@ -717,8 +717,10 @@ mod tests {
             display_name: "GPT-6.2-Sol".into(),
             efforts: vec!["low".into(), "ultra".into()],
             default_effort: "low".into(),
+            takes_images: Some(true),
         }]);
         assert_eq!(codex[0].value, "gpt-6.2-sol");
+        assert_eq!(codex[0].takes_images, Some(true));
         assert!(codex[0].supports_effort);
         assert_eq!(codex[0].effort_levels, ["low", "ultra"]);
         assert_eq!(codex[0].default_effort.as_deref(), Some("low"));
@@ -728,6 +730,7 @@ mod tests {
             display_name: "m".into(),
             efforts: vec![],
             default_effort: String::new(),
+            takes_images: None,
         }]);
         assert_eq!(no_default[0].default_effort, None);
         assert!(!no_default[0].supports_effort);

@@ -38,7 +38,7 @@ pub struct ClaudeModelInfo {
     /// The effort the model uses when none is asked for (Codex reports one).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_effort: Option<String>,
-    /// Whether the model reads images, when the agent says so (OpenCode reports it per model);
+    /// Whether the model reads images, when the agent says so (Codex and OpenCode report it per model);
     /// `None` means the agent does not say, and an image is sent anyway.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_images: Option<bool>,

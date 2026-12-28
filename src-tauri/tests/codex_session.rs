@@ -10,7 +10,8 @@
 use nexq_lib::llm::cli_agent::codex::launch::{discover_user_mcp_servers, find_codex};
 use nexq_lib::llm::cli_agent::codex::models::probe_models;
 use nexq_lib::llm::cli_agent::codex::{CodexLaunch, CodexPolicy, CodexSession};
-use nexq_lib::llm::cli_agent::protocol::AgentErrorKind;
+use nexq_lib::llm::cli_agent::manager::SessionHandle;
+use nexq_lib::llm::cli_agent::protocol::{AgentErrorKind, ImageAttachment};
 use nexq_lib::llm::cli_agent::session::{
     decode_activity, decode_tool_result, is_activity, AgentError, SessionTimeouts, THINKING_SIGNAL,
 };
@@ -99,7 +100,7 @@ fn token() -> Arc<CancelToken> {
 }
 
 fn text_of(deltas: &Deltas) -> String {
-    deltas.lock().unwrap().iter().filter(|d| !is_activity(d)).cloned().collect()
+    deltas.lock().unwrap().iter().filter(|d| !is_activity(d) && d.as_str() != THINKING_SIGNAL).cloned().collect()
 }
 
 #[tokio::test]
@@ -217,6 +218,40 @@ async fn context_is_queued_and_sent_with_the_next_question_only() {
     let last_turn = rec_text.lines().rfind(|l| l.contains("\"turn/start\"")).unwrap();
     assert!(!last_turn.contains("Them: what is the budget?"), "{last_turn}");
     s.close().await;
+}
+
+#[tokio::test]
+async fn images_follow_only_the_submitted_question_through_the_session_handle() {
+    let record = record_path("images");
+    let rec = format!("fake_record={}", record.display());
+    let s = spawn(&[&rec]).await;
+    let handle: &dyn SessionHandle = &s;
+    let images = [ImageAttachment { media_type: "image/png".into(), data: "YQ==".into() }];
+    s.append_context("Them: compare the charts").await.unwrap();
+
+    let cancelled = token();
+    cancelled.cancel();
+    let err = handle.ask_with_images("cancelled", &images, collector().1, cancelled).await.unwrap_err();
+    assert!(matches!(err, AgentError::CancelledBeforeSend));
+    let (deltas, on_delta) = collector();
+    let turn = handle.ask_with_images("Compare", &images, on_delta, token()).await.unwrap();
+    assert_eq!(turn.text, "answer:Compare");
+    assert_eq!(text_of(&deltas), turn.text);
+    handle.ask("Next", collector().1, token()).await.unwrap();
+    s.close().await;
+
+    let requests: Vec<serde_json::Value> = recorded(&record)
+        .lines()
+        .filter(|line| line.contains("\"turn/start\""))
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(requests.len(), 2);
+    let input = &requests[0]["params"]["input"];
+    assert!(input[0]["text"].as_str().unwrap().contains("Them: compare the charts"));
+    assert_eq!(input[1]["type"], "image");
+    assert_eq!(input[1]["url"], "data:image/png;base64,YQ==");
+    assert_eq!(requests[1]["params"]["input"].as_array().unwrap().len(), 1);
+    assert_eq!(requests[1]["params"]["input"][0]["text"], "Next");
 }
 
 #[tokio::test]
@@ -598,6 +633,45 @@ async fn live_real_codex_starts_fast_and_answers_or_reports_the_limit() {
     }
     eprintln!("LIVE: text so far: {:?}", text_of(&deltas));
     s.close().await;
+}
+
+#[tokio::test]
+#[ignore = "sends two synthetic PNGs to the user's ChatGPT subscription"]
+async fn live_real_codex_reads_inline_images_in_order() {
+    use base64::Engine;
+
+    // The colors exist only in the pixels. No desktop capture, file path or image tool.
+    fn stripes(colors: [[u8; 3]; 3]) -> ImageAttachment {
+        let image = image::RgbImage::from_fn(384, 128, |x, _| image::Rgb(colors[x as usize / 128]));
+        let mut png = std::io::Cursor::new(Vec::new());
+        image.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        ImageAttachment {
+            media_type: "image/png".into(),
+            data: base64::engine::general_purpose::STANDARD.encode(png.into_inner()),
+        }
+    }
+
+    let (program, prefix) = find_codex().expect("Codex CLI is required for the live test");
+    let model = std::env::var("NEXQ_TEST_CODEX_MODEL").unwrap_or_default();
+    let mut launch = CodexLaunch::new(program, prefix, scratch("live-images"), model);
+    launch.effort = Some("low".into());
+    launch.system_prompt = "Answer exactly as requested. Do not use tools.".into();
+    let s = CodexSession::spawn(launch).await.expect("start subscription session");
+    let images = [
+        stripes([[0, 0, 255], [255, 255, 0], [255, 0, 0]]),
+        stripes([[0, 255, 0], [0, 0, 0], [0, 0, 255]]),
+    ];
+    let question = "Назови цвета трёх полос слева направо на каждой из двух картинок по порядку. \
+                    Ответь только шестью английскими словами через пробел.";
+    let (deltas, on_delta) = collector();
+    let started = Instant::now();
+    let result = SessionHandle::ask_with_images(&s, question, &images, on_delta, token()).await;
+    let elapsed = started.elapsed();
+    s.close().await;
+    let answer = result.expect("answer with images");
+    eprintln!("LIVE: {} answered in {elapsed:?}: {}", s.model(), answer.text);
+    assert_eq!(text_of(&deltas).trim(), answer.text.trim());
+    assert_eq!(answer.text.trim().to_lowercase(), "blue yellow red green black blue");
 }
 
 #[tokio::test]

@@ -128,10 +128,9 @@ impl CliAgentKind {
         }
     }
 
-    /// Claude and OpenCode sessions take image attachments (OpenCode says so
-    /// in `initialize`: `promptCapabilities.image`; the model must read them).
+    /// Session transports that carry attachments. The model must also read them.
     pub fn supports_images(self) -> bool {
-        matches!(self, CliAgentKind::Claude | CliAgentKind::OpenCode)
+        matches!(self, CliAgentKind::Claude | CliAgentKind::Codex | CliAgentKind::OpenCode)
     }
 
     /// Only Claude has a thinking toggle (Antigravity encodes it in the model
@@ -169,12 +168,11 @@ mod tests {
     }
 
     #[test]
-    fn only_claude_and_opencode_take_images_and_only_claude_the_thinking_toggle() {
+    fn image_and_thinking_capabilities_are_independent() {
         assert!(CliAgentKind::Claude.supports_images() && CliAgentKind::Claude.supports_thinking_toggle());
         assert!(CliAgentKind::OpenCode.supports_images() && !CliAgentKind::OpenCode.supports_thinking_toggle());
-        for kind in [CliAgentKind::Antigravity, CliAgentKind::Codex] {
-            assert!(!kind.supports_images() && !kind.supports_thinking_toggle());
-        }
+        assert!(CliAgentKind::Codex.supports_images() && !CliAgentKind::Codex.supports_thinking_toggle());
+        assert!(!CliAgentKind::Antigravity.supports_images() && !CliAgentKind::Antigravity.supports_thinking_toggle());
         assert!(!CliAgentKind::Antigravity.has_effort_param() && !CliAgentKind::OpenCode.has_effort_param());
         assert!(CliAgentKind::Codex.has_effort_param() && CliAgentKind::Claude.has_effort_param());
     }

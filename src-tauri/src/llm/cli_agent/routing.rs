@@ -833,11 +833,10 @@ fn delivered(result: &Result<TurnResult, AgentError>) -> bool {
     )
 }
 
-/// What the user sees when Claude answers a request with images by an error
-/// result: a hint about the image when the error mentions one, else Claude's text.
+/// Show an attachment hint for image errors, otherwise preserve the agent's error.
 fn image_refusal(raw: &str) -> String {
     if raw.to_lowercase().contains("image") {
-        "Claude couldn't use the attached image. Remove it or paste a smaller one, then send again.".to_string()
+        "The model couldn't use the attached image. Remove it or paste a smaller one, then send again.".to_string()
     } else {
         raw.to_string()
     }
@@ -938,7 +937,7 @@ pub async fn ask_meeting_session(
             let result = manager
                 .ask_with_images(key, &text, images, on_delta, cancel.clone())
                 .await;
-            // An image Claude refused (too big, unreadable) is not in a usable
+            // An image the agent refused (too big, unreadable) is not in a usable
             // history: roll the request back like an undelivered one.
             let refused = !images.is_empty()
                 && !streamed.load(Ordering::SeqCst)
@@ -981,7 +980,7 @@ pub async fn ask_meeting_session(
             return Err(AskFailure::AfterOutput(err));
         }
         if let (false, AgentError::Cli(AgentErrorKind::Other, raw)) = (images.is_empty(), &err) {
-            log::warn!("Claude refused a request with images: {raw}");
+            log::warn!("CLI agent refused a request with images");
             retire(manager, key);
             return Err(AskFailure::Error(AgentError::Cli(AgentErrorKind::Other, image_refusal(raw))));
         }
@@ -2154,7 +2153,7 @@ mod tests {
             AskFailure::Error(AgentError::Cli(AgentErrorKind::Other, msg)) => {
                 assert_eq!(
                     msg,
-                    "Claude couldn't use the attached image. Remove it or paste a smaller one, then send again."
+                    "The model couldn't use the attached image. Remove it or paste a smaller one, then send again."
                 );
             }
             _ => panic!("expected the image refusal"),

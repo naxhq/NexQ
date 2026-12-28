@@ -25,7 +25,9 @@ use super::protocol::{
 };
 use crate::llm::cli_agent::manager::{OnDelta, SessionHandle};
 use crate::llm::cli_agent::process_tree::ProcessTree;
-use crate::llm::cli_agent::protocol::{classify_error, AgentErrorKind, McpServerState, ToolResult, ToolUse, TurnResult};
+use crate::llm::cli_agent::protocol::{
+    classify_error, AgentErrorKind, ImageAttachment, McpServerState, ToolResult, ToolUse, TurnResult,
+};
 use crate::llm::cli_agent::session::{
     encode_activity, encode_tool_result, failed_server_names, nothing_usable, strip_marker, AgentError, InitInfo,
     SessionTimeouts, THINKING_SIGNAL,
@@ -400,7 +402,17 @@ impl CodexSession {
         on_delta: Box<dyn Fn(&str) + Send + Sync>,
         cancel: Arc<CancelToken>,
     ) -> Result<TurnResult, AgentError> {
-        let mut rx = self.start_turn(prompt, &cancel).await?;
+        self.ask_with_images(prompt, &[], on_delta, cancel).await
+    }
+
+    async fn ask_with_images(
+        &self,
+        prompt: &str,
+        images: &[ImageAttachment],
+        on_delta: OnDelta,
+        cancel: Arc<CancelToken>,
+    ) -> Result<TurnResult, AgentError> {
+        let mut rx = self.start_turn(prompt, images, &cancel).await?;
         // Thinking is reported once, and only before any text.
         let mut quiet = false;
         loop {
@@ -480,6 +492,7 @@ impl CodexSession {
     async fn start_turn(
         &self,
         prompt: &str,
+        images: &[ImageAttachment],
         cancel: &CancelToken,
     ) -> Result<mpsc::UnboundedReceiver<TurnMsg>, AgentError> {
         let guard = tokio::select! {
@@ -496,7 +509,7 @@ impl CodexSession {
         let context: Vec<String> = std::mem::take(&mut *self.pending_context.lock().unwrap());
         let text = compose_prompt(&context, prompt);
         let (id, response) = self.shared.register();
-        let line = protocol::turn_start_request(id, &self.thread_id, &text, None, self.effort.as_deref());
+        let line = protocol::turn_start_request(id, &self.thread_id, &text, images, None, self.effort.as_deref());
         if !self.shared.send_line(line) {
             self.shared.pending.lock().unwrap().remove(&id);
             // The context was not delivered: keep it for the next ask.
@@ -529,6 +542,16 @@ impl SessionHandle for CodexSession {
 
     async fn ask(&self, prompt: &str, on_delta: OnDelta, cancel: Arc<CancelToken>) -> Result<TurnResult, AgentError> {
         CodexSession::ask(self, prompt, on_delta, cancel).await
+    }
+
+    async fn ask_with_images(
+        &self,
+        prompt: &str,
+        images: &[ImageAttachment],
+        on_delta: OnDelta,
+        cancel: Arc<CancelToken>,
+    ) -> Result<TurnResult, AgentError> {
+        CodexSession::ask_with_images(self, prompt, images, on_delta, cancel).await
     }
 
     fn is_alive(&self) -> bool {
@@ -886,6 +909,7 @@ fn start_process(launch: &CodexLaunch, args: &[String], approvals: Arc<Approvals
                 if line.is_empty() {
                     return;
                 }
+                let line = protocol::diagnostic(line);
                 log::debug!("codex stderr: {line}");
                 let mut tail = err_shared.stderr_tail.lock().unwrap();
                 if tail.len() == STDERR_TAIL_LINES {

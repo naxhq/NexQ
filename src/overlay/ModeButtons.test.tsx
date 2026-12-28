@@ -176,7 +176,8 @@ describe("ModeButtons Ask box with a pasted image", () => {
     expect(await screen.findByRole("group", { name: "Attached images" })).toBeTruthy();
   });
 
-  it("an empty box with an image sends the default question with the image", async () => {
+  it.each(["claude_cli", "codex_cli"] as const)("sends the default question with a pasted image via %s", async (llmProvider) => {
+    useConfigStore.setState({ llmProvider });
     render(<ModeButtons />);
     openAsk();
     await pasteImage("a");
@@ -201,8 +202,9 @@ describe("ModeButtons Ask box with a pasted image", () => {
     expect(chips()).toBeNull();
   });
 
-  it("keeps the typed text and the image when the send fails", async () => {
-    vi.mocked(runUserAction).mockRejectedValueOnce("Images work only with Claude (subscription).");
+  it.each(["claude_cli", "codex_cli"] as const)("keeps the text and image when %s fails", async (llmProvider) => {
+    useConfigStore.setState({ llmProvider });
+    vi.mocked(runUserAction).mockRejectedValueOnce("Image request failed.");
     render(<ModeButtons />);
     openAsk();
     fireEvent.change(input(), { target: { value: "what is this?" } });
@@ -210,7 +212,7 @@ describe("ModeButtons Ask box with a pasted image", () => {
     fireEvent.click(button(/^Send question/));
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map((t) => t.message)).toContain(
-        "Images work only with Claude (subscription).",
+        "Image request failed.",
       ),
     );
     openAsk();
@@ -259,7 +261,7 @@ describe("ModeButtons Ask box with a pasted image", () => {
     window.removeEventListener("keydown", onWindowKey);
   });
 
-  it("names the paste shortcut only with Claude (subscription)", () => {
+  it("names the paste shortcut only for compatible providers", () => {
     const { unmount } = render(<ModeButtons />);
     openAsk();
     expect(input().placeholder).toBe("Ask or paste a screenshot");
@@ -368,7 +370,7 @@ describe("ModeButtons screen text", () => {
 
 describe("ModeButtons screenshot button", () => {
   const openAsk = () => fireEvent.click(button(/^Ask/));
-  const NEED_PROVIDER = "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers.";
+  const NEED_PROVIDER = "Images work with Claude (subscription), Codex (subscription) or OpenCode. Choose one in Settings > LLM Providers.";
 
   beforeEach(() => {
     useMeetingStore.setState({ activeMeeting: { id: "shot-meeting" } as never });
@@ -396,8 +398,8 @@ describe("ModeButtons screenshot button", () => {
     useConfigStore.setState({ llmProvider: "claude_cli" });
   });
 
-  it("is enabled with a model that reads images, and takes the screenshot", async () => {
-    useConfigStore.setState({ llmProvider: "claude_cli" });
+  it.each(["claude_cli", "codex_cli"] as const)("enables screenshots for %s and takes the screenshot", async (llmProvider) => {
+    useConfigStore.setState({ llmProvider });
     render(<ModeButtons />);
     openAsk();
     const shot = button(/^Take screenshot$/);
@@ -425,11 +427,11 @@ describe("ModeButtons screenshot button", () => {
     expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([NEED_PROVIDER]);
   });
 
-  it("gives OpenCode's own reason for a model that can't see images", () => {
+  it.each(["opencode_cli", "codex_cli"] as const)("explains why a text-only %s model can't see images", (llmProvider) => {
     useConfigStore.setState({
-      llmProvider: "opencode_cli",
-      cliAgentConfigs: { opencode_cli: { fast_model: "text-only" } } as never,
-      cliAgentModels: { opencode_cli: [{ value: "text-only", takes_images: false }] } as never,
+      llmProvider,
+      cliAgentConfigs: { [llmProvider]: { fast_model: "text-only" } } as never,
+      cliAgentModels: { [llmProvider]: [{ value: "text-only", takes_images: false }] } as never,
     });
     render(<ModeButtons />);
     openAsk();

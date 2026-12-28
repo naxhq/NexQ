@@ -27,9 +27,8 @@ export function askPlaceholder(canAttach: boolean): string {
 
 /**
  * Images pasted (Ctrl+V) into an Ask box. A paste that carries text, or no
- * image, is left alone, so plain text pastes as usual. Only the Claude
- * (subscription) provider can read images: with another one a pasted image is
- * refused with a hint instead of being attached and failing on send.
+ * image, is left alone, so plain text pastes as usual. Unsupported providers
+ * and text-only models get a hint before anything is sent.
  */
 export function useAskImages() {
   const t = useT("images");

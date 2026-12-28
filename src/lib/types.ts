@@ -551,7 +551,7 @@ export interface ClaudeModelInfo {
   /** The effort the model uses when none is asked for (Codex reports one); absent otherwise. */
   default_effort?: string;
   /**
-   * Whether the model reads images, when the agent says so (OpenCode reports it per model).
+   * Whether the model reads images, when the agent says so (Codex and OpenCode report it per model).
    * Absent: the agent does not say, so an image is sent anyway.
    */
   takes_images?: boolean;
@@ -1222,7 +1222,7 @@ export interface GenerateAssistOptions {
   pastMeetingId?: string;
   /** Transcript scope picked by the user; omitted (or `default`) keeps the action's own window. */
   scope?: ResolvedScope | null;
-  /** Images pasted into Ask; only Claude (subscription) and OpenCode can carry them (OpenCode drops them for a text-only model). */
+  /** Images attached to Ask for Claude, Codex or a compatible OpenCode model. */
   images?: ImageAttachment[];
   /**
    * The Knowledge / Tools pills as they are when the user asks. Leave it out for an

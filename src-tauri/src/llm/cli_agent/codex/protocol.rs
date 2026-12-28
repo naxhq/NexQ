@@ -9,6 +9,7 @@
 //! approval requests). Parsers read `serde_json::Value`s and ignore unknown
 //! fields, so a newer Codex that adds fields keeps working.
 
+use crate::llm::cli_agent::protocol::ImageAttachment;
 use serde_json::{json, Map, Value};
 
 /// `clientInfo.name`; Codex reports it as the thread's `originator`.
@@ -97,12 +98,18 @@ pub fn turn_start_request(
     id: u64,
     thread_id: &str,
     text: &str,
+    images: &[ImageAttachment],
     model: Option<&str>,
     effort: Option<&str>,
 ) -> String {
     let mut p = Map::new();
     p.insert("threadId".into(), json!(thread_id));
-    p.insert("input".into(), json!([{ "type": "text", "text": text, "text_elements": [] }]));
+    // Inline data URLs keep attachments on stdin, with no temporary files or file tools.
+    let mut input = vec![json!({ "type": "text", "text": text, "text_elements": [] })];
+    input.extend(images.iter().map(|image| {
+        json!({ "type": "image", "url": format!("data:{};base64,{}", image.media_type, image.data) })
+    }));
+    p.insert("input".into(), Value::Array(input));
     if let Some(m) = model.filter(|m| !m.is_empty()) {
         p.insert("model".into(), json!(m));
     }
@@ -159,10 +166,7 @@ pub fn parse_line(line: &str) -> Option<Incoming> {
                     id,
                     result: Err(RpcError {
                         code: err.get("code").and_then(Value::as_i64).unwrap_or(0),
-                        message: err
-                            .get("message")
-                            .and_then(Value::as_str)
-                            .unwrap_or("unknown error")
+                        message: diagnostic(err.get("message").and_then(Value::as_str).unwrap_or("unknown error"))
                             .to_string(),
                     }),
                 })
@@ -231,11 +235,20 @@ pub struct TurnError {
     pub info: Option<String>,
 }
 
+/// A CLI diagnostic can quote the failed request. Keep image data out of logs and UI.
+pub(super) fn diagnostic(text: &str) -> &str {
+    if text.contains("data:image/") {
+        "Codex rejected a request with an image."
+    } else {
+        text
+    }
+}
+
 fn parse_turn_error(v: &Value) -> Option<TurnError> {
     if v.is_null() {
         return None;
     }
-    let message = v.get("message").and_then(Value::as_str).unwrap_or("").to_string();
+    let message = diagnostic(v.get("message").and_then(Value::as_str).unwrap_or("")).to_string();
     let info = match v.get("codexErrorInfo") {
         Some(Value::String(s)) => Some(s.clone()),
         Some(Value::Object(o)) => o.keys().next().cloned(),
@@ -675,14 +688,39 @@ mod tests {
 
     #[test]
     fn turn_start_carries_text_and_optional_effort() {
-        let v: Value = serde_json::from_str(&turn_start_request(3, "th", "hi", None, Some("low"))).unwrap();
+        let v: Value = serde_json::from_str(&turn_start_request(3, "th", "hi", &[], None, Some("low"))).unwrap();
         assert_eq!(v["params"]["threadId"], "th");
-        assert_eq!(v["params"]["input"][0], json!({ "type": "text", "text": "hi", "text_elements": [] }));
+        assert_eq!(v["params"]["input"], json!([{ "type": "text", "text": "hi", "text_elements": [] }]));
         assert_eq!(v["params"]["effort"], "low");
         assert!(v["params"].get("model").is_none());
-        let v: Value = serde_json::from_str(&turn_start_request(4, "th", "hi", Some("m"), None)).unwrap();
+        let v: Value = serde_json::from_str(&turn_start_request(4, "th", "hi", &[], Some("m"), None)).unwrap();
         assert_eq!(v["params"]["model"], "m");
         assert!(v["params"].get("effort").is_none());
+    }
+
+    #[test]
+    fn turn_start_preserves_the_question_and_image_order() {
+        let images = [
+            ImageAttachment { media_type: "image/png".into(), data: "YQ==".into() },
+            ImageAttachment { media_type: "image/jpeg".into(), data: "Yg==".into() },
+        ];
+        let line = turn_start_request(3, "th", "Compare", &images, None, Some("low"));
+        let v: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(v["method"], "turn/start");
+        assert_eq!(v["params"]["effort"], "low");
+        assert_eq!(v["params"]["input"], json!([
+            { "type": "text", "text": "Compare", "text_elements": [] },
+            { "type": "image", "url": "data:image/png;base64,YQ==" },
+            { "type": "image", "url": "data:image/jpeg;base64,Yg==" }
+        ]));
+    }
+
+    #[test]
+    fn attachment_errors_do_not_echo_the_image() {
+        let raw = "Invalid data:image/png;base64,PRIVATE";
+        let err = parse_turn_error(&json!({ "message": raw })).unwrap();
+        assert!(!err.message.contains("PRIVATE"));
+        assert_eq!(diagnostic("usage limit"), "usage limit");
     }
 
     #[test]

@@ -3,6 +3,7 @@
 // `cli_agent::protocol::ImageAttachment`.
 
 import i18n from "../i18n";
+import { resolveListedModel } from "./cliAgents";
 import type { ClaudeModelInfo, ImageAttachment } from "./types";
 
 const say = (key: string, options?: Record<string, unknown>): string => i18n.t(key, { ns: "images", ...options });
@@ -10,7 +11,7 @@ const say = (key: string, options?: Record<string, unknown>): string => i18n.t(k
 // The backend checks the same limits (`validate_images` in
 // src-tauri/src/llm/cli_agent/protocol.rs): keep the two in step.
 
-/** Image types the Claude API accepts. */
+/** Shared Ask attachment formats, checked again in Rust. */
 export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
 export const MAX_IMAGES = 3;
 /** Longest base64 body for one image: the API's 5 MB limit (Rust `MAX_IMAGE_BASE64_LEN`). */
@@ -25,12 +26,11 @@ export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const imageTooLarge = (): string => say("tooLarge");
 
 /**
- * Whether the LLM provider can carry images at all: Claude (subscription) and OpenCode.
- * Pasting an image and the screen-capture shortcut both depend on this. OpenCode also
- * depends on its model, see `imageVision`.
+ * Whether the provider can carry pasted images and screenshots.
+ * For the individual Fast model, see `imageVision`.
  */
 export function providerReadsImages(provider: string): boolean {
-  return provider === "claude_cli" || provider === "opencode_cli";
+  return provider === "claude_cli" || provider === "codex_cli" || provider === "opencode_cli";
 }
 
 /** What the chosen model does with an image: reads it, cannot, or nobody says (OpenCode drops it for a text-only model). */
@@ -43,15 +43,14 @@ export interface ImageProviderState {
   cliAgentModels?: Partial<Record<string, ClaudeModelInfo[]>>;
 }
 
-/**
- * Claude reads images. OpenCode runs many models: the one that answers a live question is the
- * Fast model, and its catalog says (`takes_images`) whether it sees images. No answer: unknown.
- */
+/** A live question uses Fast. Codex falls back to the first listed model, like Rust's usable_model. */
 export function imageVision(state: ImageProviderState): ImageVision {
-  if (state.llmProvider === "claude_cli") return "reads";
-  if (state.llmProvider !== "opencode_cli") return "blind";
-  const fast = state.cliAgentConfigs?.opencode_cli?.fast_model;
-  const takes = state.cliAgentModels?.opencode_cli?.find((m) => m.value === fast)?.takes_images;
+  const provider = state.llmProvider;
+  if (provider === "claude_cli") return "reads";
+  if (provider !== "opencode_cli" && provider !== "codex_cli") return "blind";
+  const fast = state.cliAgentConfigs?.[provider]?.fast_model;
+  const catalog = state.cliAgentModels?.[provider];
+  const takes = resolveListedModel(catalog, fast ?? "", provider)?.takes_images;
   return takes === true ? "reads" : takes === false ? "blind" : "unknown";
 }
 
@@ -70,7 +69,7 @@ export function imageRefusal(state: ImageProviderState): string | null {
 /** The note under attached images: a model that cannot see them, or OpenCode's warning that it drops them. */
 export function imageNote(state: ImageProviderState): { tone: "warning" | "info"; text: string } | null {
   const vision = imageVision(state);
-  if (state.llmProvider === "opencode_cli" && vision === "blind") return { tone: "warning", text: say("blind") };
+  if (providerReadsImages(state.llmProvider) && vision === "blind") return { tone: "warning", text: say("blind") };
   if (state.llmProvider === "opencode_cli" && vision === "unknown") return { tone: "info", text: say("drops") };
   return null;
 }
