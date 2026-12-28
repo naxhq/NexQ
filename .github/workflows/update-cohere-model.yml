@@ -1,0 +1,58 @@
+name: Update Cohere model
+
+# Once a week, opens a pull request when the ONNX files of Cohere Transcribe 2 Nano changed on Hugging Face.
+# Needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General.
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-cohere-model
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Look for new model files
+        id: update
+        run: node scripts/update-cohere-model.mjs
+        env:
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body.md
+
+      - name: Open a pull request
+        if: steps.update.outputs.commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ steps.update.outputs.commit }}
+          BASE: ${{ github.event.repository.default_branch }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body.md
+        run: |
+          branch="chore/cohere-model-${COMMIT:0:8}"
+          # One pull request per model version, also after someone closed it.
+          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo "There already is a pull request for $branch."
+            exit 0
+          fi
+          title="fix(stt): update the Cohere Transcribe 2 Nano files to ${COMMIT:0:8}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "$title"
+          # --force: a run that failed between the push and the pull request leaves the branch behind.
+          git push --force origin "$branch"
+          gh pr create --base "$BASE" --head "$branch" --title "$title" --body-file "$PR_BODY_FILE"
