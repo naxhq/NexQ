@@ -2564,8 +2564,8 @@ fn supports_auto_language(provider: &crate::stt::provider::STTProviderType, mode
         | STTProviderType::Cartesia
         | STTProviderType::AzureMaiStreaming => true,
         STTProviderType::ParakeetTdt => is_multilingual_parakeet_model(model),
-        // Only the multilingual Nemotron prompts the language "auto"; the zipformers and the English Nemotron are English.
-        STTProviderType::OrtStreaming => model.starts_with("nemotron-3.5-asr-streaming"),
+        // The multilingual Nemotron and Cohere Transcribe take "auto"; the zipformers and the English Nemotron are English.
+        STTProviderType::OrtStreaming => model.starts_with("nemotron-3.5-asr-streaming") || model.starts_with("cohere-transcribe"),
         _ => false,
     }
 }
@@ -3404,10 +3404,11 @@ mod tests {
     }
 
     #[test]
-    fn ort_streaming_detects_the_language_only_with_the_multilingual_nemotron() {
+    fn ort_streaming_detects_the_language_only_with_a_multilingual_model() {
         use crate::stt::provider::STTProviderType as P;
         let multilingual = Some("nemotron-3.5-asr-streaming-0.6b-560ms");
         assert!(check_auto_language("auto", &P::OrtStreaming, multilingual, None, "You").is_ok());
+        assert!(check_auto_language("auto", &P::OrtStreaming, Some("cohere-transcribe-2.0-nano"), None, "You").is_ok());
         assert!(check_auto_language("auto", &P::OrtStreaming, Some("nemotron-speech-streaming-en-0.6b-560ms"), None, "You").is_err());
         assert!(check_auto_language("auto", &P::OrtStreaming, Some("zipformer-en-20M"), None, "You").is_err());
         // No model chosen yet: the default zipformer, which is English.

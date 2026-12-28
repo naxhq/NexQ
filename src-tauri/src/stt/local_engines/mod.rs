@@ -21,6 +21,11 @@ fn unknown_model(engine: &str, model_id: &str) -> UserError {
     UserError::new("model.unknown").with("model", format!("{engine}:{model_id}"))
 }
 
+/// Whether the folder of a model that is published as separate files has all of them.
+fn has_files(dir: &std::path::Path, def: &ModelDefinition) -> bool {
+    def.files.iter().all(|f| dir.join(f.name).is_file())
+}
+
 /// Manages local STT model downloads, verification, and storage.
 ///
 /// Storage layout: `{app_data_dir}/models/{engine}/{filename}`
@@ -65,6 +70,9 @@ impl ModelManager {
             if engine == "gigaam" {
                 return crate::stt::gigaam::validate(&path).is_ok();
             }
+            if !def.files.is_empty() {
+                return has_files(&path, def);
+            }
             if def.is_archive {
                 // Archive models are extracted to a directory
                 path.is_dir()
@@ -85,6 +93,9 @@ impl ModelManager {
         let path = self.model_file_path(engine, def.filename);
         if engine == "gigaam" {
             return crate::stt::gigaam::validate(&path).ok().map(|_| path);
+        }
+        if !def.files.is_empty() {
+            return has_files(&path, def).then_some(path);
         }
         if def.is_archive {
             if path.is_dir() {
@@ -118,7 +129,11 @@ impl ModelManager {
             .map_err(|e| UserError::because("model.folderFailed", e))?;
 
         let download_key = format!("{}:{}", engine, model_id);
-        if self.active_downloads.contains_key(&download_key) {
+        if let Some(running) = self.active_downloads.get(&download_key) {
+            // The task of a model in separate files holds its flag until it ends.
+            if !def.files.is_empty() && Arc::strong_count(running) > 1 {
+                return Err(UserError::new("model.downloadRunning"));
+            }
             // Check if the download or extraction is actually still running
             let check_path = if def.is_archive {
                 engine_dir.join(format!("{}.tar.bz2", def.filename))
@@ -157,17 +172,24 @@ impl ModelManager {
         // Also capture the expected model directory path for cleanup of old files
         let model_dir_path = engine_dir.join(def.filename);
 
+        let files = def.files;
+
         tokio::spawn(async move {
-            let result = downloader::download_file(
-                &url,
-                &dest_path,
-                &sha256,
-                &engine_str,
-                &model_id_str,
-                cancel_flag,
-                app_handle.clone(),
-            )
-            .await;
+            let result = if files.is_empty() {
+                downloader::download_file(
+                    &url,
+                    &dest_path,
+                    &sha256,
+                    &engine_str,
+                    &model_id_str,
+                    downloader::PartOf::default(),
+                    cancel_flag,
+                    app_handle.clone(),
+                )
+                .await
+            } else {
+                downloader::download_files(files, &model_dir_path, &engine_str, &model_id_str, cancel_flag, app_handle.clone()).await
+            };
 
             if let Err(e) = result {
                 log::error!(
@@ -567,6 +589,26 @@ mod tests {
         assert!(!manager.is_model_downloaded("whisper_cpp", &whisper.id));
         assert!(manager.get_model_path("parakeet_tdt", &ctc.id).is_none());
         assert!(whisper_src.is_file() && ctc_src.is_dir(), "the originals are untouched");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_model_in_separate_files_is_there_only_with_all_of_them() {
+        let root = temp_dir("separate-files");
+        let mut manager = ModelManager::new(root.join("models"));
+        let (engine, id) = ("ort_streaming", "cohere-transcribe-2.0-nano");
+        let dir = root.join("models").join(engine).join(id);
+        std::fs::create_dir_all(&dir).unwrap();
+        let files = get_model(engine, id).unwrap().files;
+        for file in &files[1..] {
+            write(&dir.join(file.name), b"x");
+        }
+        assert!(!manager.is_model_downloaded(engine, id) && manager.get_model_path(engine, id).is_none());
+        write(&dir.join(files[0].name), b"x");
+        assert!(manager.is_model_downloaded(engine, id));
+        assert_eq!(manager.get_model_path(engine, id), Some(dir.clone()));
+        manager.delete_model(engine, id).unwrap();
+        assert!(!dir.exists() && !manager.is_model_downloaded(engine, id));
         let _ = std::fs::remove_dir_all(&root);
     }
 

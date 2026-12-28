@@ -17,6 +17,24 @@
       "source_url": "https://huggingface.co/ai-sage/GigaAM-v4"
     }
   ],
+  "ort_streaming/cohere-transcribe-2.0-nano": [
+    {
+      "dataset": "Open ASR Leaderboard, 9 English sets",
+      "metric": "WER",
+      "note": "full-precision model",
+      "percent": 5.77,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+    },
+    {
+      "dataset": "FLEURS, average of 14 languages",
+      "metric": "WER",
+      "note": "full-precision model; CER for Chinese, Japanese and Korean",
+      "percent": 4.51,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+    }
+  ],
   "ort_streaming/nemotron-3.5-asr-streaming-0.6b-560ms": [
     {
       "dataset": "FLEURS English (en-US)",

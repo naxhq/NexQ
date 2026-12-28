@@ -119,7 +119,7 @@ export function supportsSTTAutoDetection(
       return !model || (!model.includes("parakeet") && !model.includes("nemo") && !model.startsWith("orukeet"))
         || model.startsWith("parakeet-tdt-0.6b-v3") || model.startsWith("orukeet");
     case "ort_streaming":
-      return isMultilingualNemotron(model);
+      return isMultilingualNemotron(model) || isCohereTranscribe(model);
     case "whisper_api":
     case "groq_whisper":
     case "cartesia":
@@ -130,7 +130,7 @@ export function supportsSTTAutoDetection(
   }
 }
 
-/** Nemotron 3.5 ASR Streaming: the one ORT Streaming model that handles many languages and can detect them. */
+/** Nemotron 3.5 ASR Streaming: the ORT Streaming model that writes words live in many languages and can detect them. */
 export function isMultilingualNemotron(model?: string | null): boolean {
   return !!model && model.startsWith("nemotron-3.5-asr-streaming");
 }
@@ -144,6 +144,17 @@ export const NEMOTRON_35_LANGUAGES = [
   "en", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "ja", "ko", "vi", "uk",
   "pl", "sv", "cs", "nb", "da", "bg", "fi", "hr", "sk", "zh", "hu", "ro", "et",
 ];
+
+/** Cohere Transcribe 2 Nano: an ORT Streaming model for 14 languages that can detect them. */
+export function isCohereTranscribe(model?: string | null): boolean {
+  return !!model && model.startsWith("cohere-transcribe");
+}
+
+/**
+ * Languages (two-letter codes) Cohere Transcribe 2 Nano transcribes. Mirrors COHERE_LANGUAGES in
+ * src-tauri/src/stt/local_engines/model_registry.rs.
+ */
+export const COHERE_LANGUAGES = ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"];
 
 /** The models a side falls back to when its own config doesn't name one. */
 export interface AutoDetectModels {
@@ -338,7 +349,13 @@ export function sideLanguageHint(
       return null;
     }
     case "ort_streaming":
-      // The zipformers and Nemotron Speech Streaming EN are English; Nemotron 3.5 covers NEMOTRON_35_LANGUAGES.
+      // The zipformers and Nemotron Speech Streaming EN are English; Nemotron 3.5 covers NEMOTRON_35_LANGUAGES
+      // and Cohere Transcribe COHERE_LANGUAGES.
+      if (isCohereTranscribe(model)) {
+        return COHERE_LANGUAGES.includes(languageCode(language))
+          ? null
+          : { tone: "warning", text: i18n.t("audio:sttHint.cohereNoCover") };
+      }
       if (isMultilingualNemotron(model)) {
         return NEMOTRON_35_LANGUAGES.includes(languageCode(language))
           ? null

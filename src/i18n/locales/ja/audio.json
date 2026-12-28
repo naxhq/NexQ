@@ -244,6 +244,7 @@
     "fluxMultiNoCover": "Flux Multilingualは、この言語に対応していません。Nova-3に切り替えてください。",
     "deepgramVietnamese": "ベトナム語に対応したDeepgramモデル（Nova-3など）を選択してください。",
     "nemotronNoCover": "Nemotron 3.5 ASR Streamingは、この言語に対応していません。多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
+    "cohereNoCover": "Cohere Transcribe 2 Nanoは、この言語に対応していません。多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
     "ortEnglishOnly": "このORT Streamingモデルは英語専用です。この言語には、Nemotron 3.5 ASR Streamingか、別のプロバイダーを選択してください。",
     "sherpaSenseVoice": "このSherpa-ONNXモデルは、この言語に対応していません。SenseVoice Smallか、この言語に対応した別のプロバイダーを選択してください。",
     "sherpaOther": "このSherpa-ONNXモデルは、この言語に対応していません。この言語には、別のプロバイダーを選択してください。",

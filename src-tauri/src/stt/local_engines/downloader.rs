@@ -1,12 +1,13 @@
 // HTTP download with streaming progress and SHA256 verification.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+use super::model_registry::ModelFile;
 use crate::user_error::UserError;
 
 #[derive(Debug, Clone, Serialize)]
@@ -29,13 +30,87 @@ pub struct DownloadFailure {
     pub error: UserError,
 }
 
+/// Where one file stands in a download of several, so the progress covers all of them.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PartOf {
+    /// Bytes of the files before this one.
+    pub before: u64,
+    /// Bytes of all the files; 0 when this file is the whole download.
+    pub total: u64,
+}
+
+impl PartOf {
+    /// Downloaded and total bytes of the whole download, when this file has `downloaded` of `size`.
+    fn overall(&self, downloaded: u64, size: u64) -> (u64, u64) {
+        if self.total == 0 { (downloaded, size) } else { (self.before + downloaded, self.total) }
+    }
+}
+
+/// Download the files of a model into a new folder next to `model_dir`, and move the folder into place
+/// once every file has arrived and matches its checksum: a partial model never looks ready.
+pub async fn download_files(
+    files: &[ModelFile],
+    model_dir: &Path,
+    engine: &str,
+    model_id: &str,
+    cancel_flag: Arc<AtomicBool>,
+    app_handle: AppHandle,
+) -> Result<(), UserError> {
+    let staging = new_staging_dir(model_dir)?;
+    let total = files.iter().map(|f| f.size_bytes).sum();
+    let mut before = 0;
+    let mut result = Ok(());
+    for file in files {
+        let part = PartOf { before, total };
+        result = download_file(file.url, &staging.join(file.name), file.sha256, engine, model_id, part, Arc::clone(&cancel_flag), app_handle.clone()).await;
+        if result.is_err() {
+            break;
+        }
+        before += file.size_bytes;
+    }
+    let result = result.and_then(|()| publish_staging_dir(&staging, model_dir));
+    if result.is_err() {
+        let _ = std::fs::remove_dir_all(&staging);
+    }
+    result
+}
+
+/// A new, empty folder next to `model_dir`. Folders that earlier downloads left (the app was closed
+/// halfway) are removed first.
+fn new_staging_dir(model_dir: &Path) -> Result<PathBuf, UserError> {
+    let failed = |e: &dyn std::fmt::Display| UserError::because("model.folderFailed", e);
+    let (Some(parent), Some(name)) = (model_dir.parent(), model_dir.file_name()) else {
+        return Err(failed(&"the model path has no parent folder"));
+    };
+    let prefix = format!(".{}-", name.to_string_lossy());
+    for entry in std::fs::read_dir(parent).map_err(|e| failed(&e))?.flatten() {
+        if entry.file_name().to_string_lossy().starts_with(&prefix) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+    let staging = parent.join(format!("{prefix}{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir(&staging).map_err(|e| failed(&e))?;
+    Ok(staging)
+}
+
+fn publish_staging_dir(staging: &Path, model_dir: &Path) -> Result<(), UserError> {
+    let failed = |e: std::io::Error| UserError::because("model.installFailed", e);
+    // A folder left by an earlier, incomplete install would block the rename.
+    if model_dir.exists() {
+        std::fs::remove_dir_all(model_dir).map_err(failed)?;
+    }
+    std::fs::rename(staging, model_dir).map_err(failed)
+}
+
 /// Download a file with progress reporting and optional SHA256 verification.
+#[allow(clippy::too_many_arguments)]
 pub async fn download_file(
     url: &str,
     dest: &Path,
     sha256_expected: &str,
     engine: &str,
     model_id: &str,
+    part: PartOf,
     cancel_flag: Arc<AtomicBool>,
     app_handle: AppHandle,
 ) -> Result<(), UserError> {
@@ -46,6 +121,7 @@ pub async fn download_file(
     log::info!("Starting download: {} -> {}", url, dest.display());
 
     let emit = |downloaded: u64, total: u64, status: &str| {
+        let (downloaded, total) = part.overall(downloaded, total);
         let percent = if total > 0 {
             (downloaded as f32 / total as f32) * 100.0
         } else {
@@ -267,6 +343,33 @@ mod tests {
         assert_eq!(extract_gigaam(&archive, &dest).unwrap(), dest);
         assert!(crate::stt::gigaam::validate(&dest).is_ok());
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn separate_files_become_a_model_folder_only_when_published() {
+        let root = std::env::temp_dir().join(format!("nexq-model-files-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&root).unwrap();
+        let model = root.join("some-model");
+        let abandoned = new_staging_dir(&model).unwrap();
+        std::fs::write(abandoned.join("half"), b"x").unwrap();
+        std::fs::create_dir(root.join("another-model")).unwrap();
+
+        let staging = new_staging_dir(&model).unwrap();
+        assert!(!abandoned.exists(), "what a closed app left is cleaned up");
+        assert!(root.join("another-model").is_dir());
+        assert!(!model.exists());
+        std::fs::write(staging.join("encoder.onnx"), b"new").unwrap();
+        std::fs::create_dir(&model).unwrap();
+        std::fs::write(model.join("stale"), b"old").unwrap();
+        publish_staging_dir(&staging, &model).unwrap();
+        assert!(model.join("encoder.onnx").is_file() && !model.join("stale").exists() && !staging.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn progress_covers_every_file_of_a_download() {
+        assert_eq!(PartOf::default().overall(10, 100), (10, 100));
+        assert_eq!(PartOf { before: 400, total: 500 }.overall(10, 100), (410, 500));
     }
 
     #[test]

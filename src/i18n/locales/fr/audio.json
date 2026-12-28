@@ -244,6 +244,7 @@
     "fluxMultiNoCover": "Flux Multilingual ne couvre pas cette langue. Passez à Nova-3.",
     "deepgramVietnamese": "Sélectionnez un modèle Deepgram qui prend en charge le vietnamien, comme Nova-3.",
     "nemotronNoCover": "Nemotron 3.5 ASR Streaming ne couvre pas cette langue. Choisissez un modèle Whisper multilingue, Deepgram Nova-3 ou Azure Speech.",
+    "cohereNoCover": "Cohere Transcribe 2 Nano ne couvre pas cette langue. Choisissez un modèle Whisper multilingue, Deepgram Nova-3 ou Azure Speech.",
     "ortEnglishOnly": "Ce modèle ORT Streaming ne gère que l'anglais. Pour cette langue, choisissez Nemotron 3.5 ASR Streaming ou un autre fournisseur.",
     "sherpaSenseVoice": "Ce modèle Sherpa-ONNX ne couvre pas cette langue. Pour cette langue, choisissez SenseVoice Small ou un autre fournisseur.",
     "sherpaOther": "Ce modèle Sherpa-ONNX ne couvre pas cette langue. Choisissez un autre fournisseur pour cette langue.",

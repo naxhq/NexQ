@@ -244,6 +244,7 @@
     "fluxMultiNoCover": "Flux Multilingual не поддерживает этот язык. Перейдите на Nova-3.",
     "deepgramVietnamese": "Выберите модель Deepgram с поддержкой вьетнамского, например Nova-3.",
     "nemotronNoCover": "Nemotron 3.5 ASR Streaming не поддерживает этот язык. Выберите многоязычную модель Whisper, Deepgram Nova-3 или Azure Speech.",
+    "cohereNoCover": "Cohere Transcribe 2 Nano не поддерживает этот язык. Выберите многоязычную модель Whisper, Deepgram Nova-3 или Azure Speech.",
     "ortEnglishOnly": "Эта модель ORT Streaming работает только с английским. Для этого языка выберите Nemotron 3.5 ASR Streaming или другого поставщика.",
     "sherpaSenseVoice": "Эта модель Sherpa-ONNX не поддерживает этот язык. Выберите SenseVoice Small или другого поставщика для этого языка.",
     "sherpaOther": "Эта модель Sherpa-ONNX не поддерживает этот язык. Выберите другого поставщика для этого языка.",

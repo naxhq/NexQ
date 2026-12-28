@@ -136,6 +136,7 @@ const AUTO_DETECT: { name: string; provider: string; model?: string }[] = [
   { name: 'Azure MAI Streaming', provider: 'azure_mai_streaming' },
   // Added to autoDetectCases.json in 3.3.0 (docs/user-guide/ai-providers.md: Nemotron 3.5 ASR Streaming covers 28 languages).
   { name: 'Nemotron 3.5 ASR Streaming', provider: 'ort_streaming', model: 'nemotron-3.5-asr-streaming-0.6b-560ms' },
+  { name: 'Cohere Transcribe 2 Nano', provider: 'ort_streaming', model: 'cohere-transcribe-2.0-nano' },
 ];
 for (const e of AUTO_DETECT) {
   const ok = autoDetectCases.cases.some((c) => c.supported && c.provider === e.provider && (e.model === undefined || c.model === e.model));

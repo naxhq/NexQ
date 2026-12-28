@@ -45,10 +45,13 @@ pub(super) struct SegmenterConfig {
     pub tail_keep_ms: usize,
     /// Shortest gap between two partial decodes of a segment.
     pub partial_min_interval_ms: u64,
+    /// The gap is also at least this many times what the last decode took, so partials never take
+    /// more than one part in this many of the time.
+    pub partial_decode_factor: u64,
     /// Wait before trying again after a partial decode came back empty: the
     /// first words are usually a moment away (a soft onset can take a second
-    /// to show up), so this is shorter. Still never less than twice the last
-    /// decode, so the retries cannot crowd out the audio.
+    /// to show up), so this is shorter. Still never less than `partial_decode_factor`
+    /// times the last decode, so the retries cannot crowd out the audio.
     pub empty_partial_retry_ms: u64,
     /// Speech a segment needs before its first partial.
     pub first_partial_speech_ms: usize,
@@ -74,6 +77,7 @@ impl Default for SegmenterConfig {
             preroll_ms: 300,
             tail_keep_ms: 200,
             partial_min_interval_ms: 600,
+            partial_decode_factor: 2,
             empty_partial_retry_ms: 150,
             first_partial_speech_ms: 300,
             partial_max_silence_ms: 200,
@@ -371,9 +375,9 @@ impl<'a, R: FnMut(&[f32], bool) -> Result<String, String>> Segmenter<'a, R> {
         match self.last_partial_at {
             None => self.speech_samples >= ms(self.cfg.first_partial_speech_ms.max(self.cfg.min_speech_ms)),
             Some(at) => {
-                // An empty decode is not a partial: retry soon, still never faster than twice the decode.
+                // An empty decode is not a partial: retry soon, still no faster than the decode allows.
                 let wait = if self.last_partial_empty { self.cfg.empty_partial_retry_ms } else { self.cfg.partial_min_interval_ms };
-                self.fed_ms().saturating_sub(at) >= wait.max(2 * self.last_decode_ms)
+                self.fed_ms().saturating_sub(at) >= wait.max(self.cfg.partial_decode_factor * self.last_decode_ms)
             }
         }
     }
