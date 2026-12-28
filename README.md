@@ -415,3 +415,4 @@ Thanks to every contributor, including [@visitek](https://github.com/visitek) fo
 </details>
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-naxhq-nexq-837b4ada/badge.svg)](https://www.tensorblock.co/mcp/servers/github-naxhq-nexq-837b4ada)
+[![NexQ MCP server on Glama](https://glama.ai/mcp/servers/naxhq/NexQ/badges/score.svg)](https://glama.ai/mcp/servers/naxhq/NexQ)
