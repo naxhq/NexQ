@@ -91,6 +91,20 @@ describe("AI action settings across windows", () => {
     await vi.waitFor(() => expect(overlay.getState().configs.globalDefaults.autoTrigger).toBe(true));
   });
 
+  it("saves the last slider values across windows, toggle changes and restart", async () => {
+    const launcher = await openWindow();
+    const overlay = await openWindow();
+    overlay.getState().updateGlobalDefaults({ autoTrigger: true, gigaamSilenceMs: 650 });
+    overlay.getState().updateGlobalDefaults({ gigaamSilenceMs: 500 });
+    overlay.getState().updateGlobalDefaults({ autoAnswerDelayMs: 300 });
+    const timing = { gigaamSilenceMs: 500, autoAnswerDelayMs: 300 };
+    await vi.waitFor(() => expect(launcher.getState().configs.globalDefaults).toMatchObject({ ...timing, autoTrigger: true }));
+    launcher.getState().updateGlobalDefaults({ autoTrigger: false });
+    await vi.waitFor(() => expect(overlay.getState().configs.globalDefaults).toMatchObject({ ...timing, autoTrigger: false }));
+    const nextStart = await openWindow();
+    expect(nextStart.getState().configs.globalDefaults).toMatchObject({ ...timing, autoTrigger: false });
+  });
+
   it("a change made in the overlay afterwards doesn't switch Auto-Answer back off", async () => {
     const launcher = await openWindow();
     const overlay = await openWindow();

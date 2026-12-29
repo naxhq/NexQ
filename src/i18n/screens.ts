@@ -41,7 +41,7 @@ export const SCREENS = {
   },
   overlay: {
     entry: "overlay/OverlayView.tsx",
-    namespaces: ["overlay", "talkingPoints", "liveBrief", "context", "settings", "settings-sources", "audio", "calllog"],
+    namespaces: ["overlay", "settings-ai", "talkingPoints", "liveBrief", "context", "settings", "settings-sources", "audio", "calllog"],
   },
   settings: {
     entry: "settings/SettingsOverlay.tsx",

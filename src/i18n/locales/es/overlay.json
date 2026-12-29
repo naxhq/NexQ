@@ -1,4 +1,12 @@
 {
+  "assistTiming": {
+    "menu": "Ajustes de Ayuda",
+    "gigaamSilenceMs": "Silencio GigaAM",
+    "gigaamSilenceMsHelp": "Tiempo de silencio que espera GigaAM para cerrar una intervención. Se aplica a ambos canales incluso con la respuesta automática desactivada.",
+    "autoAnswerDelayMs": "Espera",
+    "autoAnswerDelayMsHelp": "Tiempo de espera tras detectar una pregunta. Si el interlocutor sigue hablando, la espera se reinicia. Los motores con señal de fin de turno usan esa señal.",
+    "value": "{{ms}} ms"
+  },
   "aiResponse": {
     "tabsLabel": "Pestañas de respuestas de IA",
     "current": "Actual",

@@ -108,7 +108,10 @@ describe("modeDisplayName and actionNameForMode", () => {
 
 // Saved by v3.1.0 and v3.3.0 (the same shape): the built-ins carry their English names, plus a custom action.
 const savedConfig = (): AllActionConfigs => ({
-  globalDefaults: { transcriptWindowSeconds: 300, temperature: 0.3, questionDetection: true, autoTrigger: false },
+  globalDefaults: {
+    transcriptWindowSeconds: 300, temperature: 0.3, questionDetection: true, autoTrigger: false,
+    gigaamSilenceMs: 1000, autoAnswerDelayMs: 1500,
+  },
   customInstructions: "",
   instructionPresets: { tone: null, format: null, length: null, opinion: null },
   actions: {

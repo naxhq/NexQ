@@ -11,6 +11,21 @@ import { updateActionConfigs, getActionConfigs, setCustomInstructions as ipcSetC
 const STORE_FILE = "config.json";
 const STORE_KEY = "ai_action_configs";
 
+// Existing profiles without these settings keep the original endpoint and quiet wait.
+export const ASSIST_TIMING = {
+  gigaamSilenceMs: { min: 100, max: 3000, step: 50, initial: 1000 },
+  autoAnswerDelayMs: { min: 0, max: 3000, step: 50, initial: 1500 },
+} as const;
+
+function normalizeDefaults(settings: GlobalDefaults): GlobalDefaults {
+  const timing = (key: keyof typeof ASSIST_TIMING) => {
+    const { min, max, step, initial } = ASSIST_TIMING[key];
+    const value = settings[key];
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value / step) * step)) : initial;
+  };
+  return { ...settings, gigaamSilenceMs: timing("gigaamSilenceMs"), autoAnswerDelayMs: timing("autoAnswerDelayMs") };
+}
+
 let storeInstance: Store | null = null;
 
 async function getStore(): Promise<Store> {
@@ -34,7 +49,7 @@ function withDefaults(saved: AllActionConfigs): AllActionConfigs {
     ...defaults,
     ...saved,
     actions: { ...defaults.actions, ...actions },
-    globalDefaults: { ...defaults.globalDefaults, ...saved.globalDefaults },
+    globalDefaults: normalizeDefaults({ ...defaults.globalDefaults, ...saved.globalDefaults }),
   };
 }
 
@@ -100,6 +115,8 @@ function createDefaultConfigs(): AllActionConfigs {
       temperature: 0.3,
       questionDetection: true,
       autoTrigger: false,
+      gigaamSilenceMs: ASSIST_TIMING.gigaamSilenceMs.initial,
+      autoAnswerDelayMs: ASSIST_TIMING.autoAnswerDelayMs.initial,
     },
     customInstructions: "",
     instructionPresets: { tone: null, format: null, length: null, opinion: null },
@@ -240,7 +257,7 @@ export const useAIActionsStore = create<AIActionsState>((set, get) => ({
         // No saved config — try loading from backend
         try {
           const backendConfigs = await getActionConfigs();
-          set({ configs: backendConfigs, isLoaded: true });
+          set({ configs: withDefaults(backendConfigs), isLoaded: true });
         } catch {
           // Use defaults
           set({ isLoaded: true });
@@ -271,7 +288,8 @@ export const useAIActionsStore = create<AIActionsState>((set, get) => ({
       }
       console.error("[aiActionsStore] Failed to persist:", e);
     }
-    // Sync to backend
+    // A newer slider position can be saved before an older write resolves.
+    if (configs !== get().configs) return;
     updateActionConfigs(configs).catch((e) =>
       console.warn("[aiActionsStore] Failed to sync to backend:", e)
     );
@@ -281,7 +299,7 @@ export const useAIActionsStore = create<AIActionsState>((set, get) => ({
     set((state) => ({
       configs: {
         ...state.configs,
-        globalDefaults: { ...state.configs.globalDefaults, ...defaults },
+        globalDefaults: normalizeDefaults({ ...state.configs.globalDefaults, ...defaults }),
       },
     }));
     // Auto-save after state update

@@ -1,9 +1,10 @@
+import { AssistTimingMenu } from "./AssistTiming";
 import { Tooltip } from "../ui/Tooltip";
 import { IconButton } from "../ui";
 import { useT } from "../i18n";
 import { actionDisplayName } from "../lib/actionNames";
 import { ActionTip } from "./ActionTip";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
@@ -283,26 +284,29 @@ export function ModeButtons() {
               ? t("modeButtons.help.custom")
               : t(`modeButtons.help.${mode}`, { defaultValue: t("modeButtons.help.custom") });
           return (
-            <Tooltip key={mode} content={<ActionTip name={name} shortcut={shortcut} help={help} />}>
-            <button
-              onClick={() => handleClick(mode)}
-              disabled={locked && !isActive}
-              aria-label={shortcut ? `${name} (${shortcut})` : name}
-              aria-pressed={isActive || isAskActive}
-              className={`flex items-center gap-1 rounded-lg px-2 py-1 text-meta font-medium transition-all duration-150 cursor-pointer ${
-                isActive
-                  ? "bg-primary/20 text-primary ring-1 ring-primary/30 shadow-sm shadow-primary/10"
-                  : isAskActive
-                    ? "bg-info/10 text-info ring-1 ring-info/20 shadow-sm shadow-info/10"
-                    : isCustom
-                      ? "text-warning/60 hover:bg-warning/10 hover:text-warning border border-warning/10"
-                      : "text-muted-foreground/60 hover:bg-accent/50 hover:text-foreground"
-              } ${locked && !isActive ? "opacity-40 cursor-not-allowed" : ""}`}
-            >
-              {isActive ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Icon className="h-3 w-3" aria-hidden="true" />}
-              <span>{label}</span>
-            </button>
-            </Tooltip>
+            <Fragment key={mode}>
+              <Tooltip content={<ActionTip name={name} shortcut={shortcut} help={help} />}>
+              <button
+                onClick={() => handleClick(mode)}
+                disabled={locked && !isActive}
+                aria-label={shortcut ? `${name} (${shortcut})` : name}
+                aria-pressed={isActive || isAskActive}
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-meta font-medium transition-all duration-150 cursor-pointer ${
+                  isActive
+                    ? "bg-primary/20 text-primary ring-1 ring-primary/30 shadow-sm shadow-primary/10"
+                    : isAskActive
+                      ? "bg-info/10 text-info ring-1 ring-info/20 shadow-sm shadow-info/10"
+                      : isCustom
+                        ? "text-warning/60 hover:bg-warning/10 hover:text-warning border border-warning/10"
+                        : "text-muted-foreground/60 hover:bg-accent/50 hover:text-foreground"
+                } ${locked && !isActive ? "opacity-40 cursor-not-allowed" : ""}`}
+              >
+                {isActive ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Icon className="h-3 w-3" aria-hidden="true" />}
+                <span>{label}</span>
+              </button>
+              </Tooltip>
+              {mode === "Assist" && <AssistTimingMenu />}
+            </Fragment>
           );
         })}
         <ContextScopePicker />

@@ -1,4 +1,12 @@
 {
+  "assistTiming": {
+    "menu": "辅助设置",
+    "gigaamSilenceMs": "GigaAM 静音时长",
+    "gigaamSilenceMsHelp": "GigaAM 根据这段静音时间判断发言结束。即使关闭自动回答，该设置也对两个声道生效。",
+    "autoAnswerDelayMs": "回答延迟",
+    "autoAnswerDelayMsHelp": "识别到问题后的等待时间。对方继续说话时重新计时。支持发言结束信号的引擎使用该信号。",
+    "value": "{{ms}} 毫秒"
+  },
   "aiResponse": {
     "tabsLabel": "AI 回答选项卡",
     "current": "当前",

@@ -1,4 +1,12 @@
 {
+  "assistTiming": {
+    "menu": "Einstellungen für Hilfe",
+    "gigaamSilenceMs": "GigaAM-Stille",
+    "gigaamSilenceMsHelp": "So lange wartet GigaAM bei Stille auf beiden Kanälen, bevor es eine Äußerung abschließt. Gilt auch bei ausgeschalteter automatischer Antwort.",
+    "autoAnswerDelayMs": "Antwortpause",
+    "autoAnswerDelayMsHelp": "Wartezeit nach einer erkannten Frage. Spricht die andere Person weiter, beginnt die Pause erneut. Dienste mit eigenem Signal für das Ende des Redebeitrags verwenden dieses Signal.",
+    "value": "{{ms}} ms"
+  },
   "aiResponse": {
     "tabsLabel": "Registerkarten der KI-Antworten",
     "current": "Aktuell",

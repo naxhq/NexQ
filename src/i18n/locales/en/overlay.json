@@ -1,4 +1,12 @@
 {
+  "assistTiming": {
+    "menu": "Settings for Assist",
+    "gigaamSilenceMs": "GigaAM silence",
+    "gigaamSilenceMsHelp": "How long GigaAM waits in silence to finalize speech. Applies immediately to both channels, even with Auto-Answer off.",
+    "autoAnswerDelayMs": "Answer delay",
+    "autoAnswerDelayMsHelp": "How long to wait after a recognized question. More speech restarts the wait. Engines with turn signals use those signals instead.",
+    "value": "{{ms}} ms"
+  },
   "aiResponse": {
     "tabsLabel": "AI response tabs",
     "current": "Current",

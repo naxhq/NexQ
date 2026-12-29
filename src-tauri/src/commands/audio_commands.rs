@@ -2287,6 +2287,7 @@ async fn create_stt_provider_for_party(
             let mut p = crate::stt::gigaam::GigaAmSTT::with_context_ms(
                 config.gigaam_context_ms.unwrap_or(crate::stt::gigaam::DEFAULT_CONTEXT_MS),
             );
+            p.set_silence_threshold(state.gigaam_silence.clone());
             let dir = get_local_model_path(state, "gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID)
                 .map_err(|_| UserError::new("stt.gigaamNotInstalled").with("side", party_role))?;
             p.set_model_dir(dir);

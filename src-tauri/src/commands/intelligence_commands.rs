@@ -1779,6 +1779,7 @@ pub async fn update_action_configs(
     // Also sync global defaults to intelligence engine settings
     engine.set_auto_trigger(configs.global_defaults.auto_trigger);
     engine.set_context_window(configs.global_defaults.transcript_window_seconds);
+    state.gigaam_silence.set_ms(configs.global_defaults.gigaam_silence_ms);
 
     engine.set_action_configs(configs);
 

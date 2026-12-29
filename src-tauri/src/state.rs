@@ -82,6 +82,8 @@ pub struct AppState {
     /// Universal pause threshold for transcript line-breaking (ms).
     /// Read lock-free by the system STT task; written by the settings IPC.
     pub pause_threshold_ms: Arc<AtomicU64>,
+    /// Finalizes GigaAM speech on both sides independently of transcript line breaks.
+    pub(crate) gigaam_silence: crate::stt::gigaam::SilenceThreshold,
     /// Which Live Monitor run is current. Every start and every stop moves it on; a monitor thread
     /// keeps going only while it still holds the current number, so a stale thread or start can't
     /// bring a stopped monitor back.
@@ -249,6 +251,7 @@ impl AppState {
             whisper_config: Arc::new(RwLock::new(DualPassConfig::default())),
             shared_groq_config: Arc::new(RwLock::new(GroqConfig::default())),
             pause_threshold_ms: Arc::new(AtomicU64::new(3000)),
+            gigaam_silence: Default::default(),
             device_monitor_run: Arc::new(AtomicU64::new(0)),
             you_muted: Arc::new(AtomicBool::new(false)),
             them_muted: Arc::new(AtomicBool::new(false)),

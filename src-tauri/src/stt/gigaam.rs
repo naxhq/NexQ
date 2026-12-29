@@ -10,7 +10,10 @@ use ort::{
 use rustfft::{num_complex::Complex, FftPlanner};
 use std::{
     path::{Path, PathBuf},
-    sync::mpsc as std_mpsc,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc as std_mpsc, Arc,
+    },
     thread,
 };
 use tokio::sync::mpsc;
@@ -18,6 +21,28 @@ use tokio::sync::mpsc;
 const WINDOW: usize = 320;
 const HOP: usize = 160;
 pub const DEFAULT_CONTEXT_MS: u32 = 160;
+pub(crate) const DEFAULT_SILENCE_MS: u64 = 1_000;
+
+/// The two workers share only the live setting. Speech history is per stream.
+#[derive(Clone)]
+pub(crate) struct SilenceThreshold(Arc<AtomicU64>);
+
+impl Default for SilenceThreshold {
+    fn default() -> Self {
+        Self(Arc::new(AtomicU64::new(DEFAULT_SILENCE_MS)))
+    }
+}
+
+impl SilenceThreshold {
+    pub(crate) fn set_ms(&self, ms: u64) {
+        self.0.store(ms.clamp(100, 3_000), Ordering::Relaxed);
+    }
+
+    fn ms(&self) -> u64 {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
 /// No line runs longer than this, as with the other live engines: a speaker who never pauses
 /// still gets a final line, and the model's text does not grow without end.
 const MAX_SEGMENT_SAMPLES: usize = 15 * 16_000;
@@ -340,14 +365,16 @@ impl Stream {
 // A token also proves that the model is still hearing speech, even if the VAD
 // is uncertain (for example with a quiet microphone).
 struct Endpoint {
+    threshold: SilenceThreshold,
     vad: Box<dyn super::vad::Vad>,
     pending: Vec<f32>,
     silence: usize,
 }
 
 impl Endpoint {
-    fn new(vad: Box<dyn super::vad::Vad>) -> Self {
+    fn new(vad: Box<dyn super::vad::Vad>, threshold: SilenceThreshold) -> Self {
         Self {
+            threshold,
             vad,
             pending: Vec::new(),
             silence: 0,
@@ -374,7 +401,7 @@ impl Endpoint {
         self.silence = 0;
     }
     fn should_finish(&self) -> bool {
-        self.silence >= 16_000
+        self.silence >= self.threshold.ms() as usize * 16
     }
     fn reset(&mut self) {
         self.silence = 0;
@@ -399,6 +426,7 @@ fn queue_chunk(tx: &std_mpsc::SyncSender<AudioChunk>, chunk: AudioChunk, dropped
 }
 
 pub struct GigaAmSTT {
+    silence_threshold: SilenceThreshold,
     context_ms: u32,
     model_dir: PathBuf,
     language: String,
@@ -422,6 +450,7 @@ impl GigaAmSTT {
     pub fn with_context_ms(context_ms: u32) -> Self {
         Self {
             context_ms,
+            silence_threshold: SilenceThreshold::default(),
             model_dir: PathBuf::new(),
             language: "ru".into(),
             tx: None,
@@ -430,6 +459,10 @@ impl GigaAmSTT {
             _local_session: crate::stt::local_threads::LocalSession::register(),
         }
     }
+    pub(crate) fn set_silence_threshold(&mut self, threshold: SilenceThreshold) {
+        self.silence_threshold = threshold;
+    }
+
     pub fn set_model_dir(&mut self, dir: PathBuf) {
         self.model_dir = dir;
     }
@@ -449,6 +482,7 @@ impl STTProvider for GigaAmSTT {
         let dir = self.model_dir.clone();
         context_frames(self.context_ms)?;
         let context_ms = self.context_ms;
+        let threshold = self.silence_threshold.clone();
         let language = super::provider::reported_language(&self.language);
         validate(&dir)?;
         let (tx, rx) = std_mpsc::sync_channel::<AudioChunk>(AUDIO_QUEUE_CHUNKS);
@@ -469,7 +503,7 @@ impl STTProvider for GigaAmSTT {
                 let mut start = 0;
                 let detector = super::vad::create();
                 log::info!("GigaAM endpointing uses {} VAD", detector.name());
-                let mut endpoint = Endpoint::new(detector);
+                let mut endpoint = Endpoint::new(detector, threshold);
                 let mut last_text = String::new();
                 let mut segment = 0u64;
                 let mut segment_samples = 0usize;
@@ -695,8 +729,31 @@ mod endpoint_tests {
     }
 
     #[test]
+    fn live_channels_share_silence_settings_but_not_speech_history() {
+        let threshold = SilenceThreshold::default();
+        let mut you = Endpoint::new(Box::new(NoSpeech), threshold.clone());
+        let mut them = Endpoint::new(Box::new(NoSpeech), threshold.clone());
+        you.feed(&[0; 8192]);
+        them.feed(&[0; 512]);
+        assert!(!you.should_finish());
+        threshold.set_ms(500);
+        assert!(you.should_finish());
+        assert!(!them.should_finish());
+        them.feed(&[0; 7680]);
+        you.recognized();
+        assert!(!you.should_finish());
+        assert!(them.should_finish());
+        threshold.set_ms(800);
+        assert!(!them.should_finish());
+        threshold.set_ms(u64::MAX);
+        assert_eq!(threshold.ms(), 3_000);
+        threshold.set_ms(0);
+        assert_eq!(threshold.ms(), 100);
+    }
+
+    #[test]
     fn recognized_words_prevent_false_silence_from_cutting_off_speech() {
-        let mut endpoint = Endpoint::new(Box::new(NoSpeech));
+        let mut endpoint = Endpoint::new(Box::new(NoSpeech), SilenceThreshold::default());
         endpoint.feed(&vec![0; 16_384]);
         assert!(endpoint.should_finish());
         endpoint.recognized();
