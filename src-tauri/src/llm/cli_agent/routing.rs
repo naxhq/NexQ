@@ -445,7 +445,7 @@ pub struct SessionRecord {
     /// What the session was sent of each final transcript segment (by id):
     /// its text, and whether the context still holds it.
     pub sent: HashMap<String, SentLine>,
-    /// Context documents were over the cap: requests run RAG retrieval.
+    /// Use retrieval for this session (explicit local search or documents over the cap).
     pub rag_mode: bool,
     /// The preload alone overflows the context: requests skip the session
     /// and go down the stateless path.
@@ -1115,11 +1115,13 @@ pub fn head_preload(head: &str) -> Vec<String> {
     build_document_preload(head, PRELOAD_MESSAGE_CHARS)
 }
 
-/// A session's preload: the always-given head (instructions and context talking points), then the
-/// documents, and whether the documents are over the cap and go to retrieval instead (the head
-/// is preloaded either way).
-pub fn session_preload(head: &str, documents: &str) -> (Vec<String>, bool) {
+/// Instructions and talking points always stay in the session. Search replaces
+/// document preload if explicitly selected or if the documents exceed the cap.
+pub fn session_preload(head: &str, documents: &str, local_search: bool) -> (Vec<String>, bool) {
     let mut preload = head_preload(head);
+    if local_search {
+        return (preload, true);
+    }
     let (docs, rag_mode) = document_preload(documents);
     preload.extend(docs);
     (preload, rag_mode)
@@ -2594,15 +2596,18 @@ be brief
 [[DATA point n]]
 CANARY_POINT
 [[END point n]]";
-        let (small, rag) = session_preload(head, "short document");
+        let (excerpts, rag) = session_preload(head, "short document", true);
+        assert!(rag && excerpts.iter().any(|m| m.contains("CANARY_POINT")));
+        assert!(!excerpts.iter().any(|m| m.contains("short document")));
+        let (small, rag) = session_preload(head, "short document", false);
         assert!(!rag && small.iter().any(|m| m.contains("CANARY_POINT")) && small.iter().any(|m| m.contains("short document")));
         let huge = "word ".repeat(DOC_PRELOAD_TOKEN_CAP);
-        let (preload, rag) = session_preload(head, &huge);
+        let (preload, rag) = session_preload(head, &huge, false);
         assert!(rag, "the documents are over the cap: retrieval");
         assert!(preload.iter().any(|m| m.contains("CANARY_POINT")), "the points stay in the session");
         assert!(!preload.iter().any(|m| m.contains("word word")), "the documents do not");
         // nothing at all
-        assert_eq!(session_preload("", ""), (Vec::new(), false));
+        assert_eq!(session_preload("", "", false), (Vec::new(), false));
     }
 
     #[test]

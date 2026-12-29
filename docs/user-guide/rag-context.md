@@ -71,6 +71,12 @@ Context Intelligence is what **live answers** use during a meeting. The [workspa
 
 Whichever strategy you use in **Settings > Context Strategy** (**Local RAG**, **Gemini Context Cache**, or sending the documents whole), the documents a live answer can use are filtered to the meeting's workspace first, before anything is ranked or sent. Instructions you wrote for the workspace are added after your general custom instructions.
 
+### Codex subscription in a live meeting
+
+Select **Local RAG** before starting the session and leave **Knowledge** on. Codex receives matching indexed excerpts for each answer even when the entire library would fit in the session. Workspace instructions and talking points still load at the start. Search runs locally. The selected excerpts go to Codex with the question.
+
+Index your documents first. If search finds nothing, the session does not send the whole library as a fallback. Turn Knowledge off to exclude library documents. To preload small documents in full, select the whole-document strategy and start a new session.
+
 The Gemini Context Cache cannot be used by an answer that has web search on (Gemini does not allow both). That answer gets what the cache would have held instead: your documents as plain text, read from your library as it is now (files added since the cache was made are included). It is the first 32,000 characters of them, or 6,000 for the short answers, and the rest is left out. The local search is not used for it. To have every document searched for such answers, use Local RAG.
 
 ## Configuration

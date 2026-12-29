@@ -763,7 +763,7 @@ pub(crate) async fn session_assist(state: &AppState, app: &AppHandle, req: Sessi
     }
     let record = state.meeting_sessions.get(key).unwrap_or_default();
 
-    // Documents over the preload cap: retrieve the relevant excerpts per request.
+    // Retrieve per request when the session uses search instead of document preload.
     let mut rag = RagRetrieval::default();
     if record.rag_mode && !key.no_library && (req.include_rag || is_answer_mode(mode)) {
         let question_text = req
@@ -789,7 +789,7 @@ pub(crate) async fn session_assist(state: &AppState, app: &AppHandle, req: Sessi
         let top_k = if is_small_mode(mode) { req.rag_top_k.min(SMALL_MODE_TOP_K) } else { req.rag_top_k };
         match retrieve_rag(state, question_text, tail_chars(&recent, 500), top_k, &req_scope.scope, live_owner(&key.scope)).await {
             Ok(found) => rag = found,
-            Err(e) => log::warn!("RAG retrieval for the Claude session failed: {e}"),
+            Err(e) => log::warn!("RAG retrieval for the CLI session failed: {e}"),
         }
     }
     // Bookmark suggestions cite segment ids: the session already holds every
