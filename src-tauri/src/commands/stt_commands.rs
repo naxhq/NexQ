@@ -29,6 +29,10 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), Us
         .lock()
         .map_err(|_| UserError::busy())?;
 
+    if provider_type == STTProviderType::GoogleLive {
+        router.set_google_live_service_account(google_live_credentials(&state).as_deref());
+    }
+
     // Load API key from credentials for the selected provider
     if let Some(ref cred_arc) = state.credentials {
         if let Ok(cred) = cred_arc.lock() {
@@ -63,6 +67,7 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), Us
                         router.set_cartesia_api_key(&key);
                     }
                 }
+                STTProviderType::GoogleLive => {},
                 STTProviderType::WindowsNative | STTProviderType::WhisperCpp => {
                     // No API key needed for local providers
                 }
@@ -107,6 +112,10 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
     if provider_type == STTProviderType::AzureMaiStreaming {
         let (key, region) = get_azure_mai_credentials(&state)?;
         return crate::stt::azure_mai_streaming::test_azure_mai_connection(app, key, region).await;
+    }
+
+    if provider_type == STTProviderType::GoogleLive {
+        return test_google_live_connection(google_live_credentials(&state).unwrap_or_default()).await;
     }
 
     // Initialize STTRouter if needed
@@ -155,6 +164,7 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
                         router.set_cartesia_api_key(&key);
                     }
                 }
+                STTProviderType::GoogleLive => {},
                 STTProviderType::WindowsNative | STTProviderType::WhisperCpp => {}
                 STTProviderType::WebSpeech => {}
                 STTProviderType::GigaAm | STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
@@ -397,4 +407,15 @@ pub async fn estimate_deepgram_cost(duration_minutes: f32) -> Result<String, Use
     });
     serde_json::to_string(&result)
         .map_err(UserError::internal)
+}
+
+fn google_live_credentials(state: &AppState) -> Option<String> {
+    state.credentials.as_ref()?.lock().ok()?.get_key("google_live").ok().flatten()
+}
+
+/// Probe supplied credentials without replacing a working credential in secure storage.
+#[command]
+pub async fn test_google_live_connection(credentials: String) -> Result<bool, UserError> {
+    let p = crate::stt::google_live::GoogleLiveSTT::with_service_account(&credentials);
+    crate::stt::provider::STTProvider::test_connection(&p).await.map_err(|e| crate::stt::user_error_of(e.as_ref()))
 }

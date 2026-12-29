@@ -105,6 +105,10 @@
         "cartesia": {
           "audio": "Das Audio geht online an Cartesia.",
           "help": "Ink-2-Streaming, das jede Zeile dort beendet, wo ein Gedanke endet. Braucht Ihren Cartesia-Schlüssel und berechnet jede Sekunde empfangenen Audios."
+        },
+        "google_live": {
+          "audio": "Audio wird online an Google gesendet.",
+          "help": "Transkribiert Englisch und Amharisch in der gesprochenen Sprache, ohne Übersetzung. Audio wird bei Pausen und für eine Live-Vorschau auch während längerer Redebeiträge an Google gesendet, zusammen mit den Wörtern Ihres Vokabulars; amharische Zeilen können nachträglich korrigiert werden. Dienstkonto-JSON einfügen, um es im System-Anmeldedatenspeicher zu speichern."
         }
       },
       "youBadge": "Ich",

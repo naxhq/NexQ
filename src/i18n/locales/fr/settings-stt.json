@@ -91,6 +91,13 @@
     "gigaam": {
       "description": "Russe et anglais, en direct, hors ligne",
       "help": "Un modèle de streaming pour le russe et l'anglais qui fonctionne sur ce PC : l'audio reste ici et les mots apparaissent pendant que l'on parle. Gratuit, mais vous devez d'abord télécharger le modèle (environ 250 Mo)."
+    },
+    "google_live": {
+      "description": "Transcription de l’anglais et de l’amharique",
+      "help": "Transcrit l’anglais et l’amharique dans la langue parlée, sans traduction. L’audio est envoyé à Google aux pauses et, pour l’aperçu en direct, pendant les longues prises de parole, avec les mots de votre vocabulaire ; les lignes en amharique peuvent être corrigées ensuite. Collez le JSON du compte de service pour le conserver dans le gestionnaire d’identifiants du système.",
+      "credentialLabel": "JSON du compte de service",
+      "placeholder": "Collez le JSON du compte de service",
+      "invalidCredentials": "Collez un JSON de compte de service valide. Les identifiants enregistrés n’ont pas changé."
     }
   },
   "models": {

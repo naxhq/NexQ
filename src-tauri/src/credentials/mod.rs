@@ -106,6 +106,7 @@ impl CredentialManager {
     /// same normalization every read applies, so look-alike spellings match).
     pub fn is_backend_only(provider: &str) -> bool {
         Self::matches_reserved(provider, crate::stt::azure_mai_streaming::ID)
+            || Self::matches_reserved(provider, crate::stt::google_live::ID)
             || Self::matches_reserved(provider, crate::net::PASSWORD_KEY)
             || Self::matches_reserved(provider, crate::export_file::FOLDER_KEY)
             || crate::calendar::is_feed_key(provider)
@@ -167,6 +168,9 @@ mod backend_only_tests {
         assert!(CredentialManager::is_backend_only(
             &crate::stt::azure_mai_streaming::ID.replace('s', "\u{17F}")
         ));
+        assert!(CredentialManager::is_backend_only("google_live"));
+        assert!(CredentialManager::is_backend_only(" GOOGLE_LIVE "));
+        assert!(!CredentialManager::is_write_protected("google_live"));
         assert!(!CredentialManager::is_backend_only("deepgram"));
     }
 

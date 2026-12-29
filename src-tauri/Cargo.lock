@@ -3355,6 +3355,7 @@ dependencies = [
  "quick-xml",
  "regex",
  "reqwest",
+ "ring",
  "rrule",
  "rusqlite",
  "rustfft",

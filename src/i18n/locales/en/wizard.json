@@ -102,6 +102,10 @@
           "audio": "Audio goes to Groq, online.",
           "help": "Very fast Whisper. Needs your Groq key; it works in short chunks, so lines arrive a little later than with streaming services."
         },
+        "google_live": {
+          "audio": "Audio goes to Google, online.",
+          "help": "Transcribes English and Amharic in the language spoken, without translation. Audio goes to Google at pauses and, for a live preview, during long speech, together with your vocabulary words; Amharic lines can be corrected afterwards. Paste service account JSON to store it in the system credential store."
+        },
         "cartesia": {
           "audio": "Audio goes to Cartesia, online.",
           "help": "Ink-2 streaming that ends each line where a thought ends. Needs your Cartesia key and bills every second of audio it receives."

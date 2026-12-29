@@ -380,6 +380,11 @@ export async function testSTTConnection(provider: string): Promise<boolean> {
   return invoke("test_stt_connection", { provider });
 }
 
+/** Test Google service account credentials before saving them. */
+export async function testGoogleLiveConnection(credentials: string): Promise<boolean> {
+  return invoke("test_google_live_connection", { credentials });
+}
+
 /** Test Azure MAI Streaming credentials before saving them to the credential store. */
 export async function testAzureMaiConnection(key: string, region: string): Promise<boolean> {
   return invoke("test_azure_mai_connection", { key, region });

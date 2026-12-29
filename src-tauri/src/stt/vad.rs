@@ -60,6 +60,8 @@ impl Hysteresis {
 const SILERO_START: f32 = 0.5;
 /// Probability below which ongoing speech ends.
 const SILERO_END: f32 = 0.35;
+const SENSITIVE_START: f32 = 0.1;
+const SENSITIVE_END: f32 = 0.05;
 /// The model and its 64-sample context (v5, 16 kHz).
 const SILERO_CONTEXT: usize = 64;
 const SILERO_STATE: usize = 2 * 128;
@@ -231,7 +233,17 @@ impl Vad for AdaptiveEnergyVad {
 /// The best detector available: Silero when it loads, the adaptive energy
 /// detector otherwise (never a fixed threshold).
 pub fn create() -> Box<dyn Vad> {
-    match SileroVad::load() {
+    create_at(SILERO_START, SILERO_END)
+}
+
+/// For a listener that would rather send a noise than miss a quiet voice
+/// far from the microphone.
+pub fn create_sensitive() -> Box<dyn Vad> {
+    create_at(SENSITIVE_START, SENSITIVE_END)
+}
+
+fn create_at(start: f32, end: f32) -> Box<dyn Vad> {
+    match SileroVad::load().map(|vad| SileroVad { gate: Hysteresis { start, end, active: false }, ..vad }) {
         Ok(vad) => Box::new(vad),
         Err(error) => {
             log::warn!("Silero VAD unavailable ({error}); using the adaptive energy detector");

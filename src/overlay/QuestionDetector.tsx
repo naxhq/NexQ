@@ -27,6 +27,11 @@ import { useSpeakerStore } from "../stores/speakerStore";
  */
 export const AUTO_TRIGGER_DELAY_MS = 1500;
 
+const questionText = (seg: TranscriptSegment) => seg.question_context ?? seg.text;
+function mayAnswerReplacement(seg: TranscriptSegment): boolean {
+  const lines = useTranscriptStore.getState().segments.filter((s) => s.is_final && !s.hidden && isOtherParty(s.speaker));
+  return lines[lines.length - 1]?.id === seg.id && !useQuestionStore.getState().hasAnsweredLine(seg.id);
+}
 const isOtherParty = (speaker: string) => speaker === "Them" || speaker === "Interviewer";
 
 // Chinese and Japanese question signals, kept in step with
@@ -65,7 +70,8 @@ function isCjkQuestion(sentence: string): boolean {
 export function looksLikeQuestion(text: string): boolean {
   const trimmed = text.trim();
   if (isTagQuestion(trimmed)) return false;
-  if (/[?？]$/u.test(trimmed) || isCjkQuestion(trimmed)) return true;
+  if (/[?？፧]$/u.test(trimmed) || isCjkQuestion(trimmed)) return true;
+  if (["ምን", "ለምን", "እንዴት", "መቼ", "የት", "ማን", "ስንት"].includes(trimmed.split(/\s+/u)[0])) return true;
   const lower = trimmed.toLowerCase();
   const qWords = [
     "what ", "how ", "why ", "when ", "where ", "who ", "which ",
@@ -81,7 +87,7 @@ export function looksLikeQuestion(text: string): boolean {
  * ("Is that what you meant? Right?") doesn't count as the newest sentence.
  */
 export function lastSentence(text: string): string {
-  const sentences = text.trim().match(/[^.?!。？！\n]+[.?!。？！]*/gu) ?? [];
+  const sentences = text.trim().match(/[^.?!。？！፧።\n]+[.?!。？！፧።]*/gu) ?? [];
   let last = sentences.length - 1;
   while (last > 0 && isTagQuestion(sentences[last])) last--;
   return (sentences[last] ?? "").trim();
@@ -116,8 +122,14 @@ function startAutoAnswer(question: DetectedQuestion, segmentId: string | undefin
 async function onTurnSignal(seg: TranscriptSegment, signalAt: number) {
   if (!seg.turn || !useAIActionsStore.getState().configs.globalDefaults.autoTrigger) return;
   const store = useQuestionStore.getState();
-  const sentence = lastSentence(seg.text);
+  const sentence = lastSentence(questionText(seg));
   const question = sentence && looksLikeQuestion(sentence) ? sentence : null;
+  if (seg.turn === "replacement") {
+    if (!question || !mayAnswerReplacement(seg) || answerRunning()) return;
+    const q = { text: question, confidence: 0.9, timestamp_ms: seg.timestamp_ms, source: seg.speaker, speakerKey: askerKeyOf(seg) };
+    startAutoAnswer(q, seg.id, false, "after a correction");
+    return;
+  }
   const current = store.autoAnswer;
   const step = decideTurnStep(seg.turn, seg.id, question, current);
   if (step.kind === "none") return;
@@ -159,11 +171,17 @@ export function QuestionDetector() {
   const justMountedRef = useRef(true);
   const segments = useTranscriptStore((s) => s.segments);
   const autoTrigger = useAIActionsStore((s) => s.configs.globalDefaults.autoTrigger);
+  useEffect(() => {
+    const finals = onTranscriptFinal(({ segment }) => {
+      if (segment.turn === "removed") useQuestionStore.getState().removeLine(segment.id);
+    });
+    return () => { void finals.then((u) => u()); };
+  }, []);
   // Changes whenever the other party says more (a new line, or a line growing).
   const otherPartyActivity = useTranscriptStore((s) => {
     for (let i = s.segments.length - 1; i >= 0; i--) {
       const seg = s.segments[i];
-      if (isOtherParty(seg.speaker)) return `${seg.id}:${seg.text.length}`;
+      if (!seg.hidden && isOtherParty(seg.speaker)) return `${seg.id}:${seg.text.length}`;
     }
     return "";
   });
@@ -182,7 +200,7 @@ export function QuestionDetector() {
   useEffect(() => {
     if (!autoTrigger) return;
     const onLine = ({ segment }: TranscriptUpdateEvent) => {
-      if (!segment.turn || !isOtherParty(segment.speaker)) return;
+      if (!segment.turn || segment.turn === "removed" || segment.hidden || !isOtherParty(segment.speaker)) return;
       useQuestionStore.getState().markTurnLine(segment.id);
       const at = Date.now();
       void inTurn(() => onTurnSignal(segment, at));
@@ -199,21 +217,26 @@ export function QuestionDetector() {
     const store = useQuestionStore.getState();
     const { checkLine, panelSeen, setPanelSeen, holdBackUnanswered } = store;
     for (const seg of segments) {
-      if (!seg.is_final || !checkLine(seg.id, seg.text)) continue;
+      if (!seg.is_final || seg.hidden || !checkLine(seg.id, questionText(seg))) continue;
       if (!isOtherParty(seg.speaker)) continue;
-      const sentence = lastSentence(seg.text);
+      const sentence = lastSentence(questionText(seg));
       if (sentence && looksLikeQuestion(sentence)) {
         addQuestion({ text: sentence, confidence: 0.8, timestamp_ms: seg.timestamp_ms, source: seg.speaker, speakerKey: askerKeyOf(seg) }, seg.id);
         // The line grew into another question after Auto-Answer answered it:
         // that answer was for an incomplete question and gives way. (Lines
         // with turn signals are handled on those signals.)
         const ref = store.autoAnswer;
-        if (autoTrigger && ref && ref.segmentId === seg.id && !sameQuestion(ref.question, sentence) && !store.isTurnLine(seg.id)) {
+        if (autoTrigger && seg.turn !== "replacement" && ref && ref.segmentId === seg.id && !sameQuestion(ref.question, sentence) && !store.isTurnLine(seg.id)) {
           store.setAutoAnswer(null);
           store.reviseLine(seg.id, sentence);
           logAutoAnswer("withdrawn");
           void inTurn(() => stopAutoAnswer(ref));
         }
+      } else if (seg.turn === "replacement") {
+        // Corrected into something that is no question: its unanswered card goes.
+        const { questions, dismiss } = useQuestionStore.getState();
+        const card = questions.findIndex((q) => q.segmentId === seg.id && !q.assisted);
+        if (card >= 0) dismiss(card);
       }
     }
     // Back from a layout switch or Settings: what is unanswered now can be

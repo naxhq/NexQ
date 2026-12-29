@@ -891,6 +891,7 @@ pub fn run() {
             stt::azure_mai_streaming::test_azure_mai_connection,
             stt_commands::set_stt_language,
             stt_commands::test_stt_connection,
+            stt_commands::test_google_live_connection,
             stt_commands::get_available_stt_providers,
             stt_commands::update_whisper_dual_pass_config,
             stt_commands::estimate_deepgram_cost,

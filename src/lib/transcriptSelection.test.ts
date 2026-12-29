@@ -24,6 +24,11 @@ const seg = (id: string, text: string, t: number, extra: Partial<TranscriptSegme
 const line = (n: number) => seg(`s${n}`, `line ${n}`, n * 10_000);
 
 describe("bubbles", () => {
+  it("does not render or select a covered line's hidden removal", () => {
+    const all = [seg("owner", "መጀመሪያ ቀጣይ", 1000), seg("covered", "", 3500, { hidden: true, turn: "removed" })];
+    expect(transcriptBubbles(all, []).map(bubbleIds)).toEqual([["owner"]]);
+    expect(isPickable(all[1])).toBe(false);
+  });
   it("merges neighbours of one speaker, but never across the edge of the picked lines", () => {
     const all = [seg("a", "One", 1000), seg("b", "Two", 2000), seg("c", "Three", 3000)];
     expect(transcriptBubbles(all, []).map(bubbleIds)).toEqual([["a", "b", "c"]]);

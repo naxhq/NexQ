@@ -52,6 +52,9 @@ export function decideTurnStep(
   // Only an early answer for this line can turn out to be premature.
   const early = current && current.early && current.segmentId === segmentId ? current : null;
   switch (turn) {
+    case "replacement":
+    case "removed":
+      return { kind: "none" };
     case "eager_end":
       if (!question || sameQuestion(early?.question, question)) return { kind: "none" };
       return { kind: "answer", question, early: true, replaces: !!early };

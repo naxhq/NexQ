@@ -51,6 +51,7 @@ url = "2"
 hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
 tokio-socks = "0.5"
 base64 = "0.23"
+ring = "0.17.14"
 unicode-normalization = "0.1"
 quick-xml = "0.42"
 whisper-rs = "0.16"

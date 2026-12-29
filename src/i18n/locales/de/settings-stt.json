@@ -91,6 +91,13 @@
     "gigaam": {
       "description": "Russisch und Englisch, live, offline",
       "help": "Ein Streaming-Modell für Russisch und Englisch, das auf diesem PC läuft. Das Audio bleibt hier, und die Wörter erscheinen schon während des Sprechens. Kostenlos, aber Sie laden zuerst das Modell herunter (etwa 250 MB)."
+    },
+    "google_live": {
+      "description": "Transkription von Englisch und Amharisch",
+      "help": "Transkribiert Englisch und Amharisch in der gesprochenen Sprache, ohne Übersetzung. Audio wird bei Pausen und für eine Live-Vorschau auch während längerer Redebeiträge an Google gesendet, zusammen mit den Wörtern Ihres Vokabulars; amharische Zeilen können nachträglich korrigiert werden. Dienstkonto-JSON einfügen, um es im System-Anmeldedatenspeicher zu speichern.",
+      "credentialLabel": "Dienstkonto-JSON",
+      "placeholder": "Dienstkonto-JSON einfügen",
+      "invalidCredentials": "Fügen Sie gültiges Dienstkonto-JSON ein. Die gespeicherten Zugangsdaten wurden nicht geändert."
     }
   },
   "models": {

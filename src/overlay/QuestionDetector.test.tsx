@@ -585,3 +585,57 @@ describe("who asked", () => {
     expect(useQuestionStore.getState().questions[0]).toMatchObject({ speakerKey: "them:S1", assisted: true });
   });
 });
+
+
+describe("corrected Google lines", () => {
+  it("keeps an answered line answered after its correction", async () => {
+    vi.useFakeTimers();
+    setAutoTrigger(true);
+    useTranscriptStore.getState().clearSegments();
+    render(<QuestionDetector />);
+    send({ ...turnLine("What should we do?", "end", "google_1"), is_final: true });
+    await settle();
+    expect(runUserAction).toHaveBeenCalledTimes(1);
+    send({ ...turnLine("What should the team do?", "replacement", "google_1"), is_final: true });
+    await settle();
+    expect(runUserAction).toHaveBeenCalledTimes(1);
+    expect(cancelGeneration).not.toHaveBeenCalled();
+  });
+
+  it("answers a newly recognized question on the newest unanswered line", async () => {
+    vi.useFakeTimers();
+    setAutoTrigger(true);
+    useTranscriptStore.getState().clearSegments();
+    render(<QuestionDetector />);
+    send({ ...turnLine("The team should continue.", "end", "google_2"), is_final: true });
+    await settle();
+    expect(runUserAction).not.toHaveBeenCalled();
+    send({ ...turnLine("ምን እናድርግ፧", "replacement", "google_2"), is_final: true });
+    await settle();
+    expect(runUserAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the card of a question that was corrected to a statement, unless it was answered", () => {
+    setAutoTrigger(false);
+    useTranscriptStore.getState().clearSegments();
+    render(<QuestionDetector />);
+    send({ ...turnLine("What should we do?", "end", "google_4"), is_final: true });
+    send({ ...turnLine("Nothing to do there.", "replacement", "google_4"), is_final: true });
+    expect(useQuestionStore.getState().questions).toHaveLength(0);
+    send({ ...turnLine("When do we ship it?", "end", "google_5"), is_final: true });
+    act(() => useQuestionStore.getState().markAssisted(0));
+    send({ ...turnLine("We ship it then.", "replacement", "google_5"), is_final: true });
+    expect(useQuestionStore.getState().questions).toHaveLength(1);
+  });
+
+  it("removes a withdrawn line from question cards", async () => {
+    vi.useFakeTimers();
+    setAutoTrigger(false);
+    useTranscriptStore.getState().clearSegments();
+    render(<QuestionDetector />);
+    send({ ...turnLine("What should we do?", "end", "google_3"), is_final: true });
+    expect(useQuestionStore.getState().questions).toHaveLength(1);
+    send({ ...turnLine("", "removed", "google_3"), is_final: true, hidden: true });
+    expect(useQuestionStore.getState().questions).toHaveLength(0);
+  });
+});

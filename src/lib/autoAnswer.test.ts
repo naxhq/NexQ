@@ -27,6 +27,12 @@ const ref = (over: Partial<AutoAnswerRef> = {}): AutoAnswerRef => ({
 });
 
 describe("decideTurnStep", () => {
+  it("a text replacement carries no new end or withdrawal", () => {
+    expect(decideTurnStep("replacement", "line", "Different question?", ref()))
+      .toEqual({ kind: "none" });
+    expect(decideTurnStep("replacement", "line", "Different question?", null))
+      .toEqual({ kind: "none" });
+  });
   it("answers a question on 'done' at once", () => {
     expect(decideTurnStep("end", "line", "What would you do?", null))
       .toEqual({ kind: "answer", question: "What would you do?", early: false, replaces: false });

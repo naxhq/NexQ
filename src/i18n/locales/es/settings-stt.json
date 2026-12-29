@@ -91,6 +91,13 @@
     "gigaam": {
       "description": "Ruso e inglés, en vivo, sin conexión",
       "help": "Un modelo de streaming para ruso e inglés que se ejecuta en este PC, así que el audio se queda aquí y las palabras aparecen mientras se habla. Gratis, pero antes tienes que descargar el modelo (unos 250 MB)."
+    },
+    "google_live": {
+      "description": "Transcripción de inglés y amárico",
+      "help": "Transcribe inglés y amárico en el idioma hablado, sin traducción. Envía el audio a Google en las pausas y, para la vista previa en directo, también durante intervenciones largas, junto con las palabras de tu vocabulario; las líneas en amárico pueden corregirse después. Pega el JSON de la cuenta de servicio para guardarlo en el almacén de credenciales del sistema.",
+      "credentialLabel": "JSON de la cuenta de servicio",
+      "placeholder": "Pega el JSON de la cuenta de servicio",
+      "invalidCredentials": "Pega un JSON de cuenta de servicio válido. Las credenciales guardadas no han cambiado."
     }
   },
   "models": {

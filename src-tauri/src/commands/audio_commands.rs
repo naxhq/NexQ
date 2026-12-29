@@ -59,53 +59,46 @@ impl Drop for TranscriptTally {
     }
 }
 
-// Above STOP_LIMIT (4s) + TRANSCRIPT_DRAIN_TIMEOUT (8s), with slack.
-const CAPTURE_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(14);
-const TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+// Above the slowest provider stop plus transcript draining, with slack.
+const CAPTURE_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(crate::stt::google_live::STOPPED.as_secs() + 14);
+const TRANSCRIPT_DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
 
 /// Wait for the last words of a capture that installed a drain (`CaptureDrain`). With MAI, on
 /// timeout or a worker failure, preserve the receiver and fail the stop/restart instead
 /// of allowing post-stop transcript events to race persistence. `goes_on`: the meeting
 /// continues with another capture, so only lines that are `required` hold it up.
 async fn wait_for_capture_drain(state: &AppState, goes_on: bool) -> Result<(), UserError> {
-    // Keep the async mutex for the entire wait so concurrent stop/restart
-    // commands cannot observe an empty slot and pass the barrier.
-    let mut slot = state.capture_drain.lock().await;
-    let Some(mut drain) = slot.take() else {
-        return Ok(());
-    };
-    if goes_on && !drain.required {
-        return Ok(());
-    }
-
-    match tokio::time::timeout(CAPTURE_DRAIN_TIMEOUT, &mut drain.done).await {
-        Ok(Ok(())) => Ok(()),
-        _ if !drain.required => {
-            log::warn!("The last words of the capture were not transcribed in time");
-            Ok(())
-        }
-        // The worker closed the channel without confirming a successful drain.
-        // Do not leave a closed receiver in AppState; surface the failure once.
-        Ok(Err(_)) => Err(UserError::new("stt.maiDrainStopped")),
-        Err(_) => {
-            // Keep a still-live receiver so a retry can observe eventual
-            // completion; it is not a consumed/closed oneshot.
-            *slot = Some(drain);
-            Err(UserError::new("stt.maiDrainTimeout"))
-        }
-    }
+    wait_for_drains(&state.capture_drain, |d| !goes_on || d.required).await
 }
 
-async fn store_capture_drain(
-    state: &AppState,
-    drain: crate::state::CaptureDrain,
+async fn wait_for_drains(
+    drains: &tokio::sync::Mutex<Vec<crate::state::CaptureDrain>>,
+    include: impl Fn(&crate::state::CaptureDrain) -> bool,
 ) -> Result<(), UserError> {
-    // Called after the new capture is already running, so never fail here: an
-    // older receiver still in the slot belongs to a capture that is gone.
-    let mut slot = state.capture_drain.lock().await;
-    if slot.replace(drain).is_some() {
-        log::warn!("Replaced a drain barrier from an earlier capture");
+    // Hold the list while waiting so another stop cannot bypass the barrier.
+    let mut drains = drains.lock().await;
+    let deadline = tokio::time::Instant::now() + CAPTURE_DRAIN_TIMEOUT;
+    let mut stopped = false;
+    while let Some(index) = drains.iter().position(&include) {
+        match tokio::time::timeout_at(deadline, &mut drains[index].done).await {
+            Ok(result) => {
+                let drain = drains.remove(index);
+                stopped |= drain.required && result.is_err();
+            }
+            Err(_) if drains[index].required => return Err(UserError::new("stt.maiDrainTimeout")),
+            Err(_) => {
+                drains.remove(index);
+                log::warn!("The last words of the capture were not transcribed in time");
+            }
+        }
     }
+    if stopped { Err(UserError::new("stt.maiDrainStopped")) } else { Ok(()) }
+}
+
+async fn store_capture_drain(state: &AppState, drain: crate::state::CaptureDrain) -> Result<(), UserError> {
+    let mut drains = state.capture_drain.lock().await;
+    drains.retain_mut(|d| matches!(d.done.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty)));
+    drains.push(drain);
     Ok(())
 }
 
@@ -170,6 +163,7 @@ fn accumulator_segment_json(id: &str, speaker: &str, output: &AccumulatorOutput)
             seg["speaker_id"] = serde_json::json!(speaker_id);
         }
     }
+    if let Some(ref context) = output.question_context { seg["question_context"] = serde_json::json!(context); }
     with_turn(seg, output.turn)
 }
 
@@ -224,7 +218,8 @@ pub async fn start_capture(
     }
     let shared_language = get_stt_language(&state);
     set_question_language(&state, "You", &shared_language);
-    set_question_language(&state, "Them", &shared_language);
+    let them_language = state.stt.as_ref().and_then(|stt| stt.lock().ok().map(|router| if router.active_provider_type() == Some(&crate::stt::provider::STTProviderType::GoogleLive) { "auto".to_string() } else { shared_language.clone() })).unwrap_or_else(|| shared_language.clone());
+    set_question_language(&state, "Them", &them_language);
 
     // Check if already capturing
     {
@@ -266,6 +261,7 @@ pub async fn start_capture(
     // cloud STT provider (Deepgram/Whisper/Azure/Groq) configured in Settings.
     // If no cloud provider is configured, system audio won't be transcribed.
     let mut system_mai_selected = false;
+    let mut system_drain_required = false;
     let system_stt: Option<Box<dyn STTProvider>> = {
         let stt_config = state.stt.as_ref().and_then(|stt_arc| {
             let router = stt_arc.lock().ok()?;
@@ -289,7 +285,8 @@ pub async fn start_capture(
         match stt_config {
             Some((pt, dk, dg_cfg, ak, ar, gk, ck, lang)) => {
                 use crate::stt::provider::STTProviderType;
-                system_mai_selected = pt == STTProviderType::AzureMaiStreaming;
+                system_mai_selected = matches!(pt, STTProviderType::AzureMaiStreaming | STTProviderType::GoogleLive);
+                system_drain_required = pt == STTProviderType::AzureMaiStreaming;
                 let p: Box<dyn STTProvider> = match pt {
                     STTProviderType::Deepgram => {
                         let mut p = match dk.as_deref() {
@@ -342,6 +339,11 @@ pub async fn start_capture(
                             None => crate::stt::groq_whisper::GroqWhisperSTT::new(),
                         };
                         p.set_language(&lang);
+                        Box::new(p)
+                    }
+                    STTProviderType::GoogleLive => {
+                        let mut p = crate::stt::google_live::GoogleLiveSTT::with_service_account(get_credential_key(&state, "google_live").as_deref().unwrap_or_default());
+                        p.set_app_handle(app.clone());
                         Box::new(p)
                     }
                     STTProviderType::Cartesia => {
@@ -406,12 +408,17 @@ pub async fn start_capture(
             let threshold = pause_threshold.load(Ordering::Relaxed);
             let mut accumulator =
                 crate::stt::segment_accumulator::SegmentAccumulator::new(threshold);
+            // Lines the live notes have: a correction is no new line, a late one is.
+            let mut noted = std::collections::HashSet::new();
 
             while let Some(result) = sys_stt_rx.recv().await {
                 // Check for runtime threshold changes
                 let current_threshold = pause_threshold.load(Ordering::Relaxed);
                 accumulator.set_pause_threshold(current_threshold);
 
+                if let (Some(language), Some(intel)) = (result.language.as_deref(), intel_arc.as_ref()) {
+                    if let Ok(mut engine) = intel.lock() { engine.note_reported_language("Them", language); }
+                }
                 let outputs = accumulator.feed_result(result);
                 for output in outputs {
                     let event_name = if output.is_final {
@@ -426,10 +433,10 @@ pub async fn start_capture(
 
                     // A new line from Them replaces the old detected question.
                     let is_interim_clear = !output.is_final && output.text.is_empty();
-                    if !is_interim_clear {
+                    if !is_interim_clear && !matches!(output.turn, Some(crate::stt::provider::TurnSignal::Replacement | crate::stt::provider::TurnSignal::Removed)) {
                         if let Some(ref intel) = intel_arc {
                             if let Ok(mut engine) = intel.lock() {
-                                engine.note_them_line(&output.id, &output.text, output.is_final);
+                                engine.note_them_line(&output.id, output.question_context.as_deref().unwrap_or(&output.text), output.is_final);
                             }
                         }
                     }
@@ -439,15 +446,10 @@ pub async fn start_capture(
                     if output.is_final && !is_interim_clear {
                         if let Some(ref intel) = intel_arc {
                             if let Ok(mut engine) = intel.lock() {
-                                engine.push_transcript(
-                                    output.text.clone(),
-                                    "Them".to_string(),
-                                    output.timestamp_ms,
-                                    true,
-                                );
+                                engine.push_accumulated_transcript(&output, "Them", &output.id);
                             }
                         }
-                        if let Some(rt) = crate::live_runtime::global() {
+                        if let Some(rt) = crate::live_runtime::global().filter(|_| !output.context_only && output.turn != Some(crate::stt::provider::TurnSignal::Removed) && (noted.insert(output.id.clone()) || output.turn != Some(crate::stt::provider::TurnSignal::Replacement))) {
                             rt.feed_current("Them", &output.text, output.timestamp_ms);
                         }
                     }
@@ -576,7 +578,7 @@ pub async fn start_capture(
     });
 
     if let Some(done) = mai_drain_rx {
-        store_capture_drain(&state, crate::state::CaptureDrain { done, required: true }).await?;
+        store_capture_drain(&state, crate::state::CaptureDrain { done, required: system_drain_required }).await?;
     }
 
     log::info!("Audio capture started via command");
@@ -1223,8 +1225,8 @@ pub async fn start_capture_per_party(
     let them_stt = them_side.provider;
     // Question detection reads each side's lines with the words of the language it is transcribed in.
     let shared_language = get_stt_language(&state);
-    set_question_language(&state, "You", &you.effective_language(&shared_language));
-    set_question_language(&state, "Them", &them.effective_language(&shared_language));
+    set_question_language(&state, "You", &question_output_language(&you, &shared_language));
+    set_question_language(&state, "Them", &question_output_language(&them, &shared_language));
 
     // If already capturing, stop first (allows mid-meeting hot-swap).
     let mut stopped_existing_capture = false;
@@ -1252,7 +1254,7 @@ pub async fn start_capture_per_party(
         // a late transcript is better than a meeting left with no audio.
         if let Err(e) = wait_for_capture_drain(&state, true).await {
             log::warn!("start_capture_per_party: {e}; restarting capture anyway");
-            state.capture_drain.lock().await.take();
+            state.capture_drain.lock().await.retain(|d| !d.required);
         }
     }
     if stopped_existing_capture {
@@ -1609,6 +1611,8 @@ pub async fn start_capture_per_party(
             let threshold = pause_threshold.load(Ordering::Relaxed);
             let mut accumulator =
                 crate::stt::segment_accumulator::SegmentAccumulator::new(threshold);
+            // Lines the live notes have: a correction is no new line, a late one is.
+            let mut noted = std::collections::HashSet::new();
 
             side_swap::pump_accumulated_labelled(
                 &mut them_stt_rx,
@@ -1645,10 +1649,10 @@ pub async fn start_capture_per_party(
 
                     // A new line from Them replaces the old detected question.
                     let is_interim_clear = !output.is_final && output.text.is_empty();
-                    if !is_interim_clear {
+                    if !is_interim_clear && !matches!(output.turn, Some(crate::stt::provider::TurnSignal::Replacement | crate::stt::provider::TurnSignal::Removed)) {
                         if let Some(ref intel) = intel_arc {
                             if let Ok(mut engine) = intel.lock() {
-                                engine.note_them_line(&seg_id, &output.text, output.is_final);
+                                engine.note_them_line(&seg_id, output.question_context.as_deref().unwrap_or(&output.text), output.is_final);
                             }
                         }
                     }
@@ -1657,15 +1661,10 @@ pub async fn start_capture_per_party(
                     if output.is_final && !is_interim_clear {
                         if let Some(ref intel) = intel_arc {
                             if let Ok(mut engine) = intel.lock() {
-                                engine.push_transcript(
-                                    output.text.clone(),
-                                    "Them".to_string(),
-                                    output.timestamp_ms,
-                                    true,
-                                );
+                                engine.push_accumulated_transcript(&output, "Them", &seg_id);
                             }
                         }
-                        if let Some(rt) = crate::live_runtime::global() {
+                        if let Some(rt) = crate::live_runtime::global().filter(|_| !output.context_only && output.turn != Some(crate::stt::provider::TurnSignal::Removed) && (noted.insert(output.id.clone()) || output.turn != Some(crate::stt::provider::TurnSignal::Replacement))) {
                             rt.feed_current("Them", &output.text, output.timestamp_ms);
                         }
                     }
@@ -2270,6 +2269,12 @@ async fn create_stt_provider_for_party(
             p.set_party(party_role);
             Ok(Some(Box::new(p)))
         }
+        STTProviderType::GoogleLive => {
+            let mut p = crate::stt::google_live::GoogleLiveSTT::with_service_account(get_credential_key(&state, "google_live").as_deref().unwrap_or_default());
+            p.set_party(party_role);
+            p.set_app_handle(app.clone());
+            Ok(Some(Box::new(p)))
+        }
         STTProviderType::Cartesia => {
             let lang = stt_language.clone();
             let key = get_credential_key(state, "cartesia");
@@ -2503,6 +2508,15 @@ fn get_local_model_path(
         .ok_or_else(|| format!("Model {}:{} not downloaded", engine, model_id))
 }
 
+/// The detector's language, without changing the saved source-language selection.
+fn question_output_language(config: &crate::audio::PartyAudioConfig, shared: &str) -> String {
+    if config.stt_provider == crate::stt::google_live::ID {
+        "auto".into()
+    } else {
+        config.effective_language(shared)
+    }
+}
+
 /// Tell the intelligence engine the language a side ("You" or "Them") is
 /// transcribed in, so question detection reads its lines with that language's words.
 fn set_question_language(state: &AppState, speaker: &str, language: &str) {
@@ -2561,6 +2575,7 @@ fn supports_auto_language(provider: &crate::stt::provider::STTProviderType, mode
         STTProviderType::WhisperCpp => is_multilingual_whisper_model(model),
         STTProviderType::GroqWhisper
         | STTProviderType::WhisperApi
+        | STTProviderType::GoogleLive
         | STTProviderType::Cartesia
         | STTProviderType::AzureMaiStreaming => true,
         STTProviderType::ParakeetTdt => is_multilingual_parakeet_model(model),
@@ -2997,7 +3012,7 @@ pub async fn set_party_language(
     // Question detection follows the side's language: right away when the browser runs its
     // speech recognition (no Rust provider restarts), else once the new provider is running.
     let speaker = if side == Side::You { "You" } else { "Them" };
-    let side_language = config.effective_language(&get_stt_language(&state));
+    let side_language = question_output_language(&config, &get_stt_language(&state));
     if uses_frontend_stt(&config) {
         set_question_language(&state, speaker, &side_language);
     }
@@ -3111,6 +3126,8 @@ mod tests {
 
     fn output(turn: Option<TurnSignal>) -> AccumulatorOutput {
         AccumulatorOutput {
+            question_context: None,
+            context_only: false,
             id: "acc_1".into(),
             text: "What would you do?".into(),
             speaker: "Them".into(),
@@ -3129,6 +3146,34 @@ mod tests {
         assert_eq!(seg["text"], "What would you do?");
         let plain = accumulator_segment_json("them_x_acc_1", "Them", &output(None));
         assert!(plain.get("turn").is_none());
+    }
+
+    #[test]
+    fn review_split_question_context_crosses_display_ids_once() {
+        use crate::stt::segment_accumulator::SegmentAccumulator;
+        let mut accumulator = SegmentAccumulator::new(3000);
+        for (first, second, expected) in [
+            ("Tell", "me about the migration.", "Tell me about the migration."),
+            ("ስለ ሥራው", "ምን ታስባለህ፧", "ስለ ሥራው ምን ታስባለህ፧"),
+        ] {
+            let make = |text: &str, start, id: &str| TranscriptResult {
+                text: text.into(), is_final: true, confidence: 1.0, timestamp_ms: start,
+                duration_ms: Some(1000), speaker: Some("Them".into()), language: None,
+                segment_id: Some(id.into()), speaker_tag: None, turn: Some(TurnSignal::End),
+            };
+            let a = accumulator.feed_result(make(first, 1000, "google_first")).pop().unwrap();
+            let b = accumulator.feed_result(make(second, 3800, "google_second")).pop().unwrap();
+            assert_ne!(a.id, b.id);
+            assert_eq!(b.text, second);
+            assert_eq!(accumulator_segment_json(&b.id, "Them", &b)["question_context"], expected);
+            let mut engine = crate::intelligence::IntelligenceEngine::new();
+            engine.note_them_line(&a.id, &a.text, true);
+            engine.push_accumulated_transcript(&a, "Them", &a.id);
+            engine.note_them_line(&b.id, b.question_context.as_deref().unwrap(), true);
+            let detected = engine.push_accumulated_transcript(&b, "Them", &b.id);
+            assert!(detected.iter().any(|q| q.text.contains(expected)), "{detected:?}");
+            accumulator = SegmentAccumulator::new(3000);
+        }
     }
 
     #[test]
@@ -3529,10 +3574,45 @@ mod tests {
         assert!(!needs_default_mic_override(&party("web_speech", headset, true), true));
         assert!(!needs_default_mic_override(&party("windows_native", headset, true), true));
     }
+
+    #[test]
+    fn google_question_language_follows_the_line() {
+        let config = party("google_live", "default", false);
+        let mut engine = crate::intelligence::IntelligenceEngine::new();
+        engine.set_side_language("Them", &question_output_language(&config, "de-DE"));
+        for (language, text) in [("en", "What should we do?"), ("am", "ምን እናድርግ፧")] {
+            engine.note_reported_language("Them", language);
+            assert!(!engine.push_transcript(text.into(), "Them".into(), 1000, true).is_empty());
+        }
+    }
+
 }
 
 #[cfg(test)]
 mod capture_drain_tests {
+    #[tokio::test]
+    async fn a_device_change_leaves_a_draining_capture_for_the_end_of_the_meeting() {
+        use crate::state::CaptureDrain;
+        let (first_tx, first) = tokio::sync::oneshot::channel();
+        let (second_tx, second) = tokio::sync::oneshot::channel();
+        let drains = tokio::sync::Mutex::new(vec![
+            CaptureDrain { done: first, required: false },
+            CaptureDrain { done: second, required: true },
+        ]);
+        second_tx.send(()).unwrap();
+        // The change does not wait for the first one, which is still busy.
+        assert!(super::wait_for_drains(&drains, |d| d.required).await.is_ok());
+        assert_eq!(drains.lock().await.len(), 1);
+        // The end of the meeting does.
+        let end = super::wait_for_drains(&drains, |_| true);
+        tokio::pin!(end);
+        assert!(tokio::time::timeout(std::time::Duration::from_millis(50), &mut end).await.is_err());
+        first_tx.send(()).unwrap();
+        assert!(end.await.is_ok());
+        assert!(drains.lock().await.is_empty());
+    }
+
+
     use super::*;
     use crate::state::CaptureDrain;
 

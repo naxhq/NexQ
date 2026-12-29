@@ -36,6 +36,8 @@ const checkedText = new Map<string, string>();
  * follows the provider's signals there, not the quiet wait.
  */
 const turnLines = new Set<string>();
+// Kept for the meeting, including after a card is dismissed or evicted.
+const answeredLines = new Set<string>();
 
 interface QuestionState {
   questions: TrackedQuestion[];
@@ -49,6 +51,7 @@ interface QuestionState {
   holdBackUnanswered: () => void;
   markAssisted: (index: number) => void;
   dismiss: (index: number) => void;
+  removeLine: (segmentId: string) => void;
   clear: () => void;
 
   /** The newest automatic answer NexQ started (it may have finished since). */
@@ -62,6 +65,7 @@ interface QuestionState {
   reviseLine: (segmentId: string, text: string) => void;
   markTurnLine: (segmentId: string) => void;
   isTurnLine: (segmentId: string | undefined) => boolean;
+  hasAnsweredLine: (segmentId: string) => boolean;
 }
 
 // The panel unmounts on a layout switch and while Settings is open, so what it
@@ -107,15 +111,22 @@ export const useQuestionStore = create<QuestionState>((set) => ({
 
   markAssisted: (index) =>
     set((state) => ({
-      questions: state.questions.map((q, i) => (i === index ? { ...q, assisted: true } : q)),
+      questions: state.questions.map((q, i) => {
+        if (i !== index) return q;
+        if (q.segmentId) answeredLines.add(q.segmentId);
+        return { ...q, assisted: true };
+      }),
     })),
 
   dismiss: (index) =>
     set((state) => ({ questions: state.questions.filter((_, i) => i !== index) })),
+  removeLine: (segmentId) =>
+    set((state) => ({ questions: state.questions.filter((q) => q.segmentId !== segmentId) })),
 
   clear: () => {
     checkedText.clear();
     turnLines.clear();
+    answeredLines.clear();
     set({ questions: [], panelSeen: false, autoAnswer: null });
   },
 
@@ -123,6 +134,7 @@ export const useQuestionStore = create<QuestionState>((set) => ({
 
   answerLine: (q, segmentId) =>
     set((state) => {
+      answeredLines.add(segmentId);
       const i = state.questions.findIndex((p) => p.segmentId === segmentId);
       if (i < 0) {
         return { questions: [{ ...q, assisted: true, segmentId }, ...state.questions].slice(0, 10) };
@@ -152,4 +164,5 @@ export const useQuestionStore = create<QuestionState>((set) => ({
   },
 
   isTurnLine: (segmentId) => segmentId !== undefined && turnLines.has(segmentId),
+  hasAnsweredLine: (segmentId) => answeredLines.has(segmentId),
 }));

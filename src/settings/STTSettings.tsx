@@ -21,7 +21,7 @@ import {
 import {
   setSTTProvider,
   testSTTConnection,
-  testAzureMaiConnection,
+  testAzureMaiConnection, testGoogleLiveConnection,
   listLocalSTTEngines,
   deleteApiKey,
 } from "../lib/ipc";
@@ -126,6 +126,7 @@ const PROVIDER_OPTIONS: ProviderOption[] = [
     regionOptions: AZURE_MAI_REGIONS,
   },
   { value: "groq_whisper", label: "Groq Whisper", requiresApiKey: true, credentialKey: "groq_whisper" },
+  { value: "google_live", label: "Google transcription", requiresApiKey: true, credentialKey: "google_live" },
   { value: "cartesia", label: "Cartesia", requiresApiKey: true, credentialKey: "cartesia" },
 ];
 
@@ -372,7 +373,7 @@ export function STTSettings() {
         setHasStoredKey(keyExists);
         // MAI keys are write-only in the UI: discover presence, but never
         // read the long-lived secret back into JavaScript or the input field.
-        if (keyExists && selectedProvider !== "azure_mai_streaming" && !keepTyped) {
+        if (keyExists && selectedProvider !== "azure_mai_streaming" && selectedProvider !== "google_live" && !keepTyped) {
           const stored = await getApiKey(credKey);
           if (cancelled) return;
           if (stored) setApiKey(stored);
@@ -671,6 +672,39 @@ export function STTSettings() {
       return;
     }
 
+    if (provider === "google_live") {
+      let credentials: string;
+      try {
+        credentials = JSON.stringify(JSON.parse(apiKey.trim()));
+      } catch {
+        setConnectionStatus("error");
+        setStatusMessage(t("provider.google_live.invalidCredentials"));
+        return;
+      }
+      try {
+        if (!await testGoogleLiveConnection(credentials)) {
+          if (isStillSelected()) {
+            setConnectionStatus("error");
+            setStatusMessage(t("apiKey.messages.keptCreds"));
+          }
+          return;
+        }
+        await storeApiKey(option.credentialKey, credentials);
+        updateVerifiedProvider(provider, true);
+        if (!isStillSelected()) return;
+        setHasStoredKey(true);
+        setKeyDirty(false);
+        setConnectionStatus("success");
+        setStatusMessage(t("apiKey.messages.success"));
+      } catch (e) {
+        if (isStillSelected()) {
+          setConnectionStatus("error");
+          setStatusMessage(t("apiKey.messages.testFailed", { error: e instanceof Error ? e.message : String(e) }));
+        }
+      }
+      return;
+    }
+
     // Legacy cloud-provider flow remains unchanged.
     try {
       // Temporarily store so the backend can read it during test
@@ -787,8 +821,8 @@ export function STTSettings() {
   const showModelPanel = !!currentProviderOption?.requiresModels;
   const modelEngineId = currentProviderOption?.requiresModels;
   const providerName = (value: string) => PROVIDER_OPTIONS.find((o) => o.value === value)?.label ?? value;
-  const keyLabel = whisperEndpointSet ? t("apiKey.labelOptional") : t("apiKey.label");
-  const keyBusy = whisperTesting || (selectedProvider === "azure_mai_streaming" && shownConnectionStatus === "testing");
+  const keyLabel = selectedProvider === "google_live" ? t("provider.google_live.credentialLabel") : whisperEndpointSet ? t("apiKey.labelOptional") : t("apiKey.label");
+  const keyBusy = whisperTesting || ((selectedProvider === "azure_mai_streaming" || selectedProvider === "google_live") && shownConnectionStatus === "testing");
   const showSaveTest =
     shownKeyDirty ||
     (!shownHasStoredKey && shownApiKey.trim()) ||
@@ -962,7 +996,9 @@ export function STTSettings() {
                               ? t("apiKey.placeholder.stored")
                               : whisperEndpointSet
                                 ? t("apiKey.placeholder.optional")
-                                : t("apiKey.placeholder.enter", { provider: currentProviderOption.label })
+                                : selectedProvider === "google_live"
+                                  ? t("provider.google_live.placeholder")
+                                  : t("apiKey.placeholder.enter", { provider: currentProviderOption.label })
                       }
                       aria-describedby={showMaiKeyReentryHint ? "stt-mai-key-reentry-hint" : undefined}
                       className={`${FIELD} pr-10`}
@@ -1162,7 +1198,7 @@ export function STTSettings() {
               value={sttLanguage}
               onChange={setSTTLanguage}
               describedBy={autoDetectionSelected || showAutoDetectionWarning ? "provider-stt-auto-description" : undefined}
-              options={sttLanguageOptions()}
+              options={sttLanguageOptions(undefined, selectedProvider)}
             />
             {(autoDetectionSelected || showAutoDetectionWarning) && (
               <div
@@ -1318,6 +1354,7 @@ function ProviderIcon({ value, isSelected }: { value: STTProviderType; isSelecte
     case "whisper_api":
     case "azure_speech":
     case "azure_mai_streaming":
+    case "google_live":
     case "cartesia":
       return <Cloud className={cls} aria-hidden />;
     case "groq_whisper":

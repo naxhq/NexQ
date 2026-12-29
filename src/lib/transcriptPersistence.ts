@@ -10,7 +10,7 @@ const savedSignatures = new Map<string, string>();
 
 function signature(segment: TranscriptSegment): string {
   // The speaker is part of what was saved: a line given to another person by hand is saved again.
-  return `${segment.text}\u0000${segment.speaker_tag ?? ""}\u0000${segment.speaker_id ?? ""}`;
+  return `${segment.text}\u0000${segment.speaker_tag ?? ""}\u0000${segment.speaker_id ?? ""}\u0000${segment.turn === "removed"}`;
 }
 
 /**

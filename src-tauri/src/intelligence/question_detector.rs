@@ -134,7 +134,7 @@ struct QuestionMark;
 
 impl Signal for QuestionMark {
     fn score(&self, line: &Line<'_>) -> f64 {
-        if line.text.ends_with(['?', '？']) { CONFIDENCE_MARK } else { 0.0 }
+        if line.text.ends_with(['?', '？', '፧']) { CONFIDENCE_MARK } else { 0.0 }
     }
 }
 
@@ -178,7 +178,13 @@ impl Signal for InterviewPattern {
 
 /// Every signal, and the only place they are listed. Their scores are combined
 /// by `question_score`.
-const SIGNALS: &[&dyn Signal] = &[&QuestionMark, &CjkQuestion, &Starter, &InterviewPattern];
+struct AmharicQuestion;
+impl Signal for AmharicQuestion {
+    fn score(&self, line: &Line<'_>) -> f64 {
+        if line.words.first().is_some_and(|word| matches!(*word, "ምን" | "ለምን" | "እንዴት" | "መቼ" | "የት" | "ማን" | "ስንት")) { CONFIDENCE_WEAK } else { 0.0 }
+    }
+}
+const SIGNALS: &[&dyn Signal] = &[&QuestionMark, &CjkQuestion, &AmharicQuestion, &Starter, &InterviewPattern];
 
 /// How sure the signals are that a sentence is a question: the strongest of them.
 fn question_score(line: &Line<'_>) -> f64 {
@@ -374,7 +380,7 @@ fn split_sentences(text: &str) -> Vec<String> {
 
     for ch in text.chars() {
         current.push(ch);
-        if matches!(ch, '.' | '?' | '!' | '。' | '？' | '！' | '\n') {
+        if matches!(ch, '.' | '?' | '!' | '。' | '？' | '！' | '፧' | '።' | '\n') {
             let trimmed = current.trim().to_string();
             if !trimmed.is_empty() {
                 sentences.push(trimmed);

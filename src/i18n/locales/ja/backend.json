@@ -777,7 +777,9 @@
     "winSessionEnded": "Windows Speechが聞き取りを停止しました。{{reason}}",
     "winSetupFailed": "Windows Speechのセットアップに失敗しました（{{status}}）。音声認識の結果が得られない可能性があります。",
     "winSpeechUnavailable": "Windows Speech Recognitionを利用できません。設定 > 時刻と言語 > 音声で、言語パックをインストールする必要がある場合があります。",
-    "writeError": "音声認識サービスに音声を送信できませんでした。{{reason}}"
+    "writeError": "音声認識サービスに音声を送信できませんでした。{{reason}}",
+    "googleLiveKeyMissing": "有効なサービス アカウントの JSON が指定されていません。「設定」の「音声認識」に貼り付けてください。",
+    "googleLiveLoginRefused": "Google へのログインが拒否されました。サービス アカウントのキー、Vertex AI へのアクセス権、プロジェクトの課金設定を確認してください。"
   },
   "transcript": {
     "alreadyRunning": "この会議の文字起こしは、すでに実行中です。",

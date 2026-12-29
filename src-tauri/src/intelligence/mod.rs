@@ -223,6 +223,43 @@ impl IntelligenceEngine {
         is_final: bool,
         speaker_tag: Option<&str>,
     ) -> Vec<DetectedQuestion> {
+        self.push_transcript_with_context(text, speaker, timestamp_ms, is_final, speaker_tag, None)
+    }
+
+    pub fn push_accumulated_transcript(
+        &mut self,
+        output: &crate::stt::segment_accumulator::AccumulatorOutput,
+        speaker: &str,
+        line_id: &str,
+    ) -> Vec<DetectedQuestion> {
+        use crate::stt::provider::TurnSignal;
+        if output.turn == Some(TurnSignal::Removed) {
+            self.transcript_buffer.remove_segment(speaker, output.timestamp_ms);
+            if self.them_final_line.as_deref() == Some(line_id) { self.them_final_line = None; }
+            if self.last_detected_question.as_ref().is_some_and(|q| q.source == speaker && q.timestamp_ms == output.timestamp_ms) {
+                self.last_detected_question = None;
+            }
+            return Vec::new();
+        }
+        // The corrected text decides again whether its line is the current question.
+        let was_current = output.turn == Some(TurnSignal::Replacement)
+            && self.last_detected_question.as_ref().is_some_and(|q| q.source == speaker && q.timestamp_ms == output.timestamp_ms);
+        if was_current { self.last_detected_question = None; }
+        if output.turn == Some(TurnSignal::Replacement) && !was_current && self.them_final_line.as_deref().is_some_and(|id| id != line_id) {
+            self.transcript_buffer.push_segment(output.text.clone(), speaker.into(), output.timestamp_ms, output.is_final);
+            return Vec::new();
+        }
+        if output.turn == Some(TurnSignal::Replacement) && self.them_final_line.is_none() {
+            self.them_final_line = Some(line_id.to_string());
+        }
+        self.push_transcript_with_context(output.text.clone(), speaker.into(), output.timestamp_ms, output.is_final,
+            output.speaker_tag.as_deref(), output.question_context.as_deref())
+    }
+
+    fn push_transcript_with_context(
+        &mut self, text: String, speaker: String, timestamp_ms: u64, is_final: bool,
+        speaker_tag: Option<&str>, question_context: Option<&str>,
+    ) -> Vec<DetectedQuestion> {
         self.transcript_buffer
             .push_segment(text.clone(), speaker.clone(), timestamp_ms, is_final);
 
@@ -233,7 +270,7 @@ impl IntelligenceEngine {
 
         let mut questions = self
             .question_detector
-            .detect_questions_in(&text, timestamp_ms, &speaker, self.question_language(&speaker));
+            .detect_questions_in(question_context.unwrap_or(&text), timestamp_ms, &speaker, self.question_language(&speaker));
         if let Some(tag) = speaker_tag.filter(|t| !t.is_empty()) {
             for q in &mut questions {
                 q.speaker_tag = Some(tag.to_string());
@@ -524,6 +561,31 @@ impl IntelligenceEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_question_corrected_to_a_statement_is_no_longer_the_question() {
+        use crate::stt::{provider::TurnSignal, segment_accumulator::AccumulatorOutput};
+        let line = |id: &str, text: &str, timestamp_ms, turn| AccumulatorOutput {
+            id: id.into(), text: text.into(), speaker: "Them".into(), speaker_tag: None, timestamp_ms,
+            is_final: true, confidence: 1.0, turn: Some(turn), question_context: None, context_only: false,
+        };
+        let mut engine = IntelligenceEngine::new();
+        let say = |engine: &mut IntelligenceEngine, id: &str, text: &str, ms| {
+            engine.note_them_line(id, text, true);
+            engine.push_accumulated_transcript(&line(id, text, ms, TurnSignal::End), "Them", id);
+        };
+        say(&mut engine, "a", "What is blocking the release?", 1_000);
+        assert!(engine.last_detected_question.is_some());
+        // Talk that asks nothing keeps the question; correcting the question itself does not.
+        say(&mut engine, "b", "Mm-hmm.", 3_000);
+        assert!(engine.last_detected_question.is_some());
+        engine.push_accumulated_transcript(&line("a", "Nothing is blocking the release.", 1_000, TurnSignal::Replacement), "Them", "a");
+        assert!(engine.last_detected_question.is_none());
+        // Correcting an older line leaves a newer question alone.
+        say(&mut engine, "c", "When do we ship it?", 5_000);
+        engine.push_accumulated_transcript(&line("a", "Something is blocking it.", 1_000, TurnSignal::Replacement), "Them", "a");
+        assert_eq!(engine.last_detected_question.as_ref().unwrap().timestamp_ms, 5_000);
+    }
 
     #[test]
     fn guard_blocks_second_generation_until_dropped() {

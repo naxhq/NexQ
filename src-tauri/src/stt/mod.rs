@@ -13,6 +13,7 @@ pub mod word_diff;
 pub mod azure_mai_streaming;
 pub mod azure_speech;
 pub mod cartesia;
+pub mod google_live;
 pub mod groq_whisper;
 pub mod whisper_api;
 // STT Engine Overhaul: New streaming providers
@@ -173,6 +174,7 @@ pub struct STTRouter {
     pub(crate) groq_config: groq_whisper::GroqConfig,
     /// Cartesia API key (cached from credential store)
     pub(crate) cartesia_api_key: Option<String>,
+    pub(crate) google_live_service_account: Option<String>,
     /// Counter for generating unique segment IDs
     segment_counter: u64,
     /// Reference to the Tauri app handle for emitting events
@@ -204,6 +206,7 @@ impl STTRouter {
             groq_whisper_api_key: None,
             groq_config: groq_whisper::GroqConfig::default(),
             cartesia_api_key: None,
+            google_live_service_account: None,
             segment_counter: 0,
             app_handle: None,
         }
@@ -299,6 +302,11 @@ impl STTRouter {
                 p.set_language(&self.language); // must be after set_config — set_config overwrites language
                 Box::new(p)
             }
+            STTProviderType::GoogleLive => {
+                let mut p = google_live::GoogleLiveSTT::with_service_account(self.google_live_service_account.as_deref().unwrap_or_default());
+                if let Some(app) = &self.app_handle { p.set_app_handle(app.clone()); }
+                Box::new(p)
+            },
             STTProviderType::Cartesia => {
                 let mut p = cartesia::CartesiaSTT::new();
                 if let Some(ref key) = self.cartesia_api_key {
@@ -565,6 +573,11 @@ impl STTRouter {
         }
     }
 
+    /// Set the explicitly supplied service account JSON.
+    pub fn set_google_live_service_account(&mut self, raw: Option<&str>) {
+        self.google_live_service_account = raw.filter(|v| !v.trim().is_empty()).map(str::to_string);
+    }
+
     /// Set the Cartesia API key.
     pub fn set_cartesia_api_key(&mut self, key: &str) {
         self.cartesia_api_key = Some(key.to_string());
@@ -651,6 +664,7 @@ impl STTRouter {
                     .await
                     .map_err(failed)
             }
+            STTProviderType::GoogleLive => google_live::GoogleLiveSTT::with_service_account(self.google_live_service_account.as_deref().unwrap_or_default()).test_connection().await.map_err(failed),
             STTProviderType::Cartesia => {
                 let key = self
                     .cartesia_api_key

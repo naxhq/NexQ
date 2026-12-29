@@ -9,12 +9,20 @@ import {
   DEEPGRAM_MODEL_LABELS,
   WHISPER_MODEL_LABELS,
   STT_LANGUAGES,
+  sttLanguageOptions,
   autoDetectProblem,
   cartesiaSupportsLanguage,
   sideLanguage,
   sideLanguageHint,
   supportsSTTAutoDetection,
 } from "./sttLanguages";
+
+it("Google detects English and Amharic in the language spoken", () => {
+  expect(sttLanguageOptions("en", "google_live").map((l) => l.value)).toEqual(["auto", "en-US", "en-GB", "am-ET"]);
+  expect(supportsSTTAutoDetection("google_live")).toBe(true);
+  expect(sideLanguageHint({ provider: "google_live" }, "am-ET", {})).toBeNull();
+  expect(autoDetectProblem({ provider: "google_live" }, {}, "You")).toBeNull();
+});
 
 /**
  * autoDetectCases.json is the provider/model table the Rust side checks too

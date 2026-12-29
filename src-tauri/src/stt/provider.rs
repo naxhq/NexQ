@@ -67,6 +67,10 @@ pub enum TurnSignal {
     Resumed,
     /// The speaker has finished the turn.
     End,
+    /// Text of an already shown final changed; this is not new speech.
+    Replacement,
+    /// This line is now covered by another final and must leave the transcript.
+    Removed,
 }
 
 impl TurnSignal {
@@ -76,6 +80,8 @@ impl TurnSignal {
             TurnSignal::EagerEnd => "eager_end",
             TurnSignal::Resumed => "resumed",
             TurnSignal::End => "end",
+            TurnSignal::Replacement => "replacement",
+            TurnSignal::Removed => "removed",
         }
     }
 }
@@ -89,6 +95,8 @@ mod turn_signal_tests {
         assert_eq!(serde_json::to_string(&TurnSignal::EagerEnd).unwrap(), "\"eager_end\"");
         assert_eq!(serde_json::to_string(&TurnSignal::Resumed).unwrap(), "\"resumed\"");
         assert_eq!(serde_json::to_string(&TurnSignal::End).unwrap(), "\"end\"");
+        assert_eq!(serde_json::to_string(&TurnSignal::Replacement).unwrap(), "\"replacement\"");
+        assert_eq!(serde_json::to_string(&TurnSignal::Removed).unwrap(), "\"removed\"");
     }
 
     #[test]
@@ -173,6 +181,7 @@ pub enum STTProviderType {
     ParakeetTdt,
     /// Cartesia ink-2 over WebSocket, with Cartesia's own turn detection.
     Cartesia,
+    GoogleLive,
 }
 
 impl STTProviderType {
@@ -191,6 +200,7 @@ impl STTProviderType {
             STTProviderType::OrtStreaming => "ort_streaming",
             STTProviderType::ParakeetTdt => "parakeet_tdt",
             STTProviderType::Cartesia => "cartesia",
+            STTProviderType::GoogleLive => "google_live",
         }
     }
 
@@ -211,6 +221,7 @@ impl STTProviderType {
             "ort_streaming" => Some(STTProviderType::OrtStreaming),
             "parakeet_tdt" => Some(STTProviderType::ParakeetTdt),
             "cartesia" => Some(STTProviderType::Cartesia),
+            "google_live" => Some(STTProviderType::GoogleLive),
             _ => None,
         }
     }
@@ -451,6 +462,7 @@ pub fn list_available_providers() -> Vec<STTProviderInfo> {
                 "vi".to_string(),
             ],
         },
+        STTProviderInfo { provider_type: "google_live".into(), name: "Google transcription".into(), requires_api_key: true, is_local: false, supported_languages: super::google_live::SUPPORTED_LANGUAGES.iter().map(|c| (*c).to_string()).collect() },
         STTProviderInfo {
             provider_type: "cartesia".to_string(),
             name: "Cartesia".to_string(),

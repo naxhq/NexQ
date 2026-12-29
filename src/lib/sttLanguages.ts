@@ -33,6 +33,11 @@ export const STT_LANGUAGES = [
   { value: "vi-VN", names: "vi" },
 ];
 
+const GOOGLE_STT_LANGUAGES = [
+  ...STT_LANGUAGES.filter((l) => ["auto", "en-US", "en-GB"].includes(l.value)),
+  { value: "am-ET", names: "am" },
+];
+
 /** The BCP 47 tag Intl should use for the current UI language. */
 function uiLocale(): string {
   return intlLocale(i18n.language || SOURCE_LANGUAGE);
@@ -45,7 +50,7 @@ function uiLocale(): string {
  */
 export function sttLanguageName(value: string, locale: string = uiLocale()): string {
   if (value === AUTO_STT_LANGUAGE) return i18n.t("common:language.autoDetect");
-  const entry = STT_LANGUAGES.find((l) => l.value === value);
+  const entry = [...STT_LANGUAGES, ...GOOGLE_STT_LANGUAGES].find((l) => l.value === value);
   if (!entry) return value;
   try {
     return new Intl.DisplayNames([locale], { type: "language" }).of(entry.names) ?? value;
@@ -55,7 +60,7 @@ export function sttLanguageName(value: string, locale: string = uiLocale()): str
 }
 
 /** The options of a transcription-language picker, named in the UI language (Auto-detect first). */
-export function sttLanguageOptions(locale: string = uiLocale()): { value: string; label: string }[] {
+export function sttLanguageOptions(locale: string = uiLocale(), provider?: STTProviderType): { value: string; label: string }[] {
   const names = (() => {
     try {
       return new Intl.DisplayNames([locale], { type: "language" });
@@ -63,7 +68,8 @@ export function sttLanguageOptions(locale: string = uiLocale()): { value: string
       return null;
     }
   })();
-  return STT_LANGUAGES.map((l) => {
+  const languages = provider === "google_live" ? GOOGLE_STT_LANGUAGES : STT_LANGUAGES;
+  return languages.map((l) => {
     if (l.value === AUTO_STT_LANGUAGE) return { value: l.value, label: i18n.t("common:language.autoDetect") };
     try {
       return { value: l.value, label: names?.of(l.names) ?? l.value };
@@ -122,6 +128,7 @@ export function supportsSTTAutoDetection(
       return isMultilingualNemotron(model);
     case "whisper_api":
     case "groq_whisper":
+    case "google_live":
     case "cartesia":
     case "azure_mai_streaming":
       return true;
@@ -374,6 +381,8 @@ export function sideLanguageHint(
             text: i18n.t("audio:sttHint.whisperEnglishOnly", { model: whisperLabel(whisperModelId(model)) }),
           }
         : null;
+    case "google_live":
+      return null;
     case "cartesia":
       return cartesiaSupportsLanguage(language)
         ? null

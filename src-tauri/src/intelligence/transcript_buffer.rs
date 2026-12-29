@@ -2,9 +2,6 @@
 
 use std::collections::VecDeque;
 
-/// How many recent segments are checked for a paragraph being pushed again.
-const GROWN_LOOKBACK: usize = 16;
-
 /// A single transcript segment stored in the buffer.
 #[derive(Debug, Clone)]
 pub struct BufferSegment {
@@ -49,7 +46,9 @@ impl TranscriptBuffer {
         // A paragraph that grew is pushed again as a final with the same
         // speaker and start time: replace it instead of keeping both copies.
         if is_final {
-            if let Some(existing) = self.segments.iter_mut().rev().take(GROWN_LOOKBACK).find(|s| {
+            // A background correction can return after many short new lines.
+            // The ring itself is bounded, so check every retained final.
+            if let Some(existing) = self.segments.iter_mut().rev().find(|s| {
                 s.is_final && s.timestamp_ms == timestamp_ms && s.speaker == speaker
             }) {
                 existing.text = text;
@@ -120,6 +119,11 @@ impl TranscriptBuffer {
         parts.join("\n")
     }
 
+    /// Remove an absorbed line without touching the other party at that time.
+    pub fn remove_segment(&mut self, speaker: &str, timestamp_ms: u64) {
+        self.segments.retain(|s| s.speaker != speaker || s.timestamp_ms != timestamp_ms);
+    }
+
     /// Clear all segments from the buffer.
     pub fn clear(&mut self) {
         self.segments.clear();
@@ -173,5 +177,17 @@ mod tests {
         // Another speaker's line at the same time is its own segment.
         buf.push_segment("Hm".into(), "User".into(), 1_000, true);
         assert_eq!(buf.len(), 3);
+    }
+
+    #[test]
+    fn review_absorbed_line_is_removed_only_from_its_own_party() {
+        let mut buf = TranscriptBuffer::new();
+        buf.push_segment("መጀመሪያ ቀጣይ".into(), "Them".into(), 1000, true);
+        buf.push_segment("Duplicate fallback".into(), "Them".into(), 3500, true);
+        buf.push_segment("Still here".into(), "User".into(), 3500, true);
+        buf.remove_segment("Them", 3500);
+        assert_eq!(buf.len(), 2);
+        assert!(!buf.get_all_text().contains("Duplicate"));
+        assert!(buf.get_all_text().contains("Still here"));
     }
 }
