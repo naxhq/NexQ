@@ -22,10 +22,9 @@ pub const DEFAULT_CONTEXT_MS: u32 = 160;
 /// still gets a final line, and the model's text does not grow without end.
 const MAX_SEGMENT_SAMPLES: usize = 15 * 16_000;
 
-/// How many audio chunks wait for the model: about 5 s of the 20 ms pieces the capture sends. A
-/// model that falls behind (a slow PC) drops the newest audio and says so in the log, instead of
-/// letting the queue, and the memory it holds, grow for as long as the meeting runs.
-const AUDIO_QUEUE_CHUNKS: usize = 250;
+/// Windows delivers 10 ms packets. Keep the same startup allowance at both
+/// queue boundaries so draining capture cannot overrun the decoder immediately.
+pub(crate) const AUDIO_QUEUE_CHUNKS: usize = 1_000;
 
 fn context_frames(context_ms: u32) -> Result<usize, UserError> {
     match context_ms {
@@ -642,6 +641,69 @@ mod endpoint_tests {
             println!("GigaAM {ms} ms: {seconds:.1} s of speech in {took:.2} s (x{:.2} real time): {}", took / seconds, stream.text());
             assert!(!stream.text().is_empty(), "{ms} ms wrote nothing for clear English speech");
         }
+    }
+
+    #[test]
+    #[ignore = "needs NEXQ_GIGAAM_SMOKE_DIR and NEXQ_GIGAAM_SMOKE_WAV (synthetic mono i16 speech)"]
+    fn dual_stream_recognizes_initial_and_late_speech() {
+        let dir = PathBuf::from(std::env::var_os("NEXQ_GIGAAM_SMOKE_DIR").unwrap());
+        let mut wav = hound::WavReader::open(std::env::var_os("NEXQ_GIGAAM_SMOKE_WAV").unwrap()).unwrap();
+        let spec = wav.spec();
+        assert_eq!((spec.channels, spec.bits_per_sample), (1, 16));
+        let samples = wav.samples::<i16>().collect::<Result<Vec<_>, _>>().unwrap();
+        let clip = crate::audio::resampler::resample(&samples, spec.sample_rate, 16_000, 1);
+        let mut you = GigaAmSTT::new();
+        let mut them = GigaAmSTT::new();
+        you.set_model_dir(dir.clone());
+        them.set_model_dir(dir);
+        let (y, mut yr) = mpsc::channel(256);
+        let (t, mut tr) = mpsc::channel(256);
+        let now = std::time::Instant::now();
+        tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
+            let (a, b) = tokio::join!(you.start_stream(y), them.start_stream(t));
+            a.unwrap();
+            b.unwrap();
+            println!("Both engines ready in {} ms", now.elapsed().as_millis());
+            let mut first = [None; 2];
+            let mut finals = [0; 2];
+            let mut echo = crate::audio::echo_cancel::MicEchoFilter::new();
+            // Replay the startup backlog, then keep pace with 10 ms Windows packets.
+            // The other side starts after a long quiet period.
+            for tick in 0..(4000 + clip.len() / 160 + 250) {
+                let ms = tick as u64 * 10;
+                if let Some(wait) = std::time::Duration::from_millis(ms).checked_sub(now.elapsed()) {
+                    std::thread::sleep(wait);
+                }
+                let packet = |at: usize| -> Vec<i16> {
+                    (0..160).map(|i| (tick * 160 + i).checked_sub(at * 160)
+                        .and_then(|pos| clip.get(pos)).copied().unwrap_or(0)).collect()
+                };
+                let system = packet(4000);
+                echo.reference(true, &system);
+                let mic = echo.mic(true, packet(0));
+                them.feed_audio(AudioChunk { pcm_data: system, timestamp_ms: ms + 10,
+                    source: crate::audio::AudioSource::System, is_speech: false }).await.unwrap();
+                if !mic.is_empty() {
+                    you.feed_audio(AudioChunk { pcm_data: mic, timestamp_ms: ms + 10,
+                        source: crate::audio::AudioSource::Mic, is_speech: false }).await.unwrap();
+                }
+                for (index, receiver) in [&mut yr, &mut tr].into_iter().enumerate() {
+                    while let Ok(result) = receiver.try_recv() {
+                        if !result.text.trim().is_empty() {
+                            first[index].get_or_insert(now.elapsed().as_millis());
+                            if result.is_final { finals[index] += 1; }
+                        }
+                    }
+                }
+            }
+            you.stop_stream().await.unwrap();
+            them.stop_stream().await.unwrap();
+            println!("First text ms {first:?}, final segments {finals:?}, dropped chunks {} / {}",
+                you.dropped_chunks, them.dropped_chunks);
+            assert_eq!((you.dropped_chunks, them.dropped_chunks), (0, 0));
+            assert!(first[0].unwrap() < 10_000 && (40_000..50_000).contains(&first[1].unwrap()));
+            assert!(finals.iter().all(|&n| n > 0));
+        });
     }
 
     #[test]
