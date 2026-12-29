@@ -105,6 +105,10 @@
         "cartesia": {
           "audio": "O áudio vai para a Cartesia, online.",
           "help": "Streaming Ink-2 que encerra cada linha onde um pensamento termina. Precisa da sua chave da Cartesia e cobra cada segundo de áudio recebido."
+        },
+        "google_live": {
+          "audio": "O áudio é enviado ao Google pela internet.",
+          "help": "Transcreve inglês e amárico no idioma falado, sem tradução. Envia o áudio ao Google nas pausas e, para a prévia ao vivo, também durante falas longas, junto com as palavras do seu vocabulário; linhas em amárico podem ser corrigidas depois. Cole o JSON da conta de serviço para salvá-lo no armazenamento de credenciais do sistema."
         }
       },
       "youBadge": "Você",

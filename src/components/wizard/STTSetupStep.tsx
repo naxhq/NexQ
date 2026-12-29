@@ -33,6 +33,7 @@ export const WIZARD_STT_PROVIDERS: ProviderChoice[] = [
   { value: "whisper_api", label: "Whisper API", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false },
   { value: "azure_mai_streaming", label: "Azure MAI Streaming", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false, preview: true },
   { value: "groq_whisper", label: "Groq Whisper", icon: <Zap className="h-4 w-4" />, requiresKey: true, free: false },
+  { value: "google_live", label: "Google transcription", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false },
   { value: "cartesia", label: "Cartesia", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false },
 ];
 
@@ -52,7 +53,7 @@ export function STTSetupStep() {
   useEffect(() => {
     let gone = false;
     async function check() {
-      const providers = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia"];
+      const providers = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "google_live", "cartesia"];
       const status: Record<string, boolean> = {};
       for (const p of providers) {
         try {

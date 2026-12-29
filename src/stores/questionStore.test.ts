@@ -8,6 +8,17 @@ const q = (text: string, speakerKey?: string): DetectedQuestion =>
 describe("questionStore: the same words from another person", () => {
   beforeEach(() => useQuestionStore.getState().clear());
 
+  it("remembers answered lines after their cards leave, until the meeting clears", () => {
+    const store = useQuestionStore.getState();
+    store.addQuestion(q("What changed?"), "answered");
+    store.markAssisted(0);
+    store.dismiss(0);
+    expect(store.hasAnsweredLine("answered")).toBe(true);
+    expect(store.hasAnsweredLine("unanswered")).toBe(false);
+    store.clear();
+    expect(store.hasAnsweredLine("answered")).toBe(false);
+  });
+
   it("a known different speaker asking the same thing gets a new card", () => {
     const s = useQuestionStore.getState();
     s.addQuestion(q("What is the budget?", "alice"), "seg-1");

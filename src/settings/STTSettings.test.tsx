@@ -9,6 +9,7 @@ const azureMai = vi.hoisted(() => ({
   has: vi.fn(),
   get: vi.fn(),
   probe: vi.fn(),
+  googleProbe: vi.fn(),
   sttTest: vi.fn(),
   store: vi.fn(),
   delete: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   storeApiKey: (provider: string, key: string) => azureMai.store(provider, key),
   deleteApiKey: (provider: string) => azureMai.delete(provider),
   testAzureMaiConnection: (key: string, region: string) => azureMai.probe(key, region),
+  testGoogleLiveConnection: (credentials: string) => azureMai.googleProbe(credentials),
   testSTTConnection: (provider: string) => azureMai.sttTest(provider),
   listLocalSTTEngines: async () => [],
 }));
@@ -49,6 +51,7 @@ const config: MeetingAudioConfig = {
 
 beforeEach(() => {
   azureMai.credentials.clear();
+  azureMai.googleProbe.mockReset().mockResolvedValue(true);
   azureMai.has.mockReset().mockImplementation(async (provider: string) => azureMai.credentials.has(provider));
   azureMai.get.mockReset().mockImplementation(async (provider: string) => azureMai.credentials.get(provider) ?? null);
   azureMai.probe.mockReset().mockResolvedValue(true);
@@ -767,4 +770,62 @@ it("does not claim GigaAM is ready when its model is missing", async () => {
   const card = screen.getByRole("button", { name: /GigaAM Streaming/ });
   expect(within(card).getByText("No Model")).toBeInTheDocument();
   expect(screen.getByText("GigaAM Streaming models")).toBeInTheDocument();
+});
+
+const googleAccount = { type: "service_account", project_id: "client-a", client_email: "test-account", private_key: "fake-key", private_key_id: "fake-id", token_uri: "https://oauth2.googleapis.com/token" };
+
+function selectGoogleLive() {
+  useConfigStore.setState({ meetingAudioConfig: { ...config, you: { ...config.you, stt_provider: "google_live" } } });
+}
+
+it("keeps stored Google credentials out of the webview and clears them on request", async () => {
+  azureMai.credentials.set("google_live", JSON.stringify(googleAccount));
+  selectGoogleLive();
+  const user = userEvent.setup();
+  render(<STTSettings />);
+  const key = await screen.findByLabelText("Service account JSON", INPUT);
+  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored. Type to replace"));
+  expect(key).toHaveValue("");
+  expect(azureMai.get).not.toHaveBeenCalledWith("google_live");
+  await user.click(screen.getByRole("button", { name: "Clear" }));
+  await waitFor(() => expect(azureMai.credentials.has("google_live")).toBe(false));
+  expect(azureMai.get).not.toHaveBeenCalledWith("google_live");
+});
+
+it("probes pasted Google JSON before saving and preserves the saved account on a failed probe", async () => {
+  azureMai.credentials.set("google_live", "previous-account");
+  azureMai.googleProbe.mockResolvedValue(false);
+  selectGoogleLive();
+  const user = userEvent.setup();
+  render(<STTSettings />);
+  const key = await screen.findByLabelText("Service account JSON", INPUT);
+  await waitFor(() => expect(key).not.toBeDisabled());
+  await user.click(key);
+  await user.paste(JSON.stringify(googleAccount, null, 2));
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  await waitFor(() => expect(azureMai.googleProbe).toHaveBeenCalledWith(JSON.stringify(googleAccount)));
+  expect(azureMai.credentials.get("google_live")).toBe("previous-account");
+  expect(azureMai.store).not.toHaveBeenCalled();
+  azureMai.googleProbe.mockImplementation(async () => {
+    expect(azureMai.credentials.get("google_live")).toBe("previous-account");
+    return true;
+  });
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  await waitFor(() => expect(azureMai.credentials.get("google_live")).toBe(JSON.stringify(googleAccount)));
+  expect(useConfigStore.getState().verifiedCloudProviders).toContain("google_live");
+});
+
+it("rejects malformed Google JSON locally without showing the supplied value", async () => {
+  selectGoogleLive();
+  const user = userEvent.setup();
+  render(<STTSettings />);
+  const key = await screen.findByLabelText("Service account JSON", INPUT);
+  await waitFor(() => expect(key).not.toBeDisabled());
+  await user.click(key);
+  await user.paste("invalid fake credential");
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  expect(await screen.findByText("Paste valid service account JSON. Your saved credential has not changed.")).toBeInTheDocument();
+  expect(azureMai.googleProbe).not.toHaveBeenCalled();
+  expect(azureMai.store).not.toHaveBeenCalled();
+  expect(screen.queryByText("invalid fake credential")).not.toBeInTheDocument();
 });

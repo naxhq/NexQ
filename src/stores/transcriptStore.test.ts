@@ -10,6 +10,20 @@ function seg(text: string, is_final: boolean, id = "them_1_acc_1"): TranscriptSe
 describe("transcript selection", () => {
   beforeEach(() => useTranscriptStore.getState().clearSegments());
 
+  it("keeps an absorbed line as a hidden removal for persistence and drops its selection", () => {
+    const store = useTranscriptStore.getState();
+    store.updateInterimSegment(seg("መጀመሪያ ቀጣይ", true, "owner"));
+    store.updateInterimSegment(seg("Duplicated fallback", true, "covered"));
+    store.setSelectedSegmentIds(["covered"]);
+    store.updateInterimSegment({ ...seg("", true, "covered"), turn: "removed" as TranscriptSegment["turn"] });
+    const state = useTranscriptStore.getState();
+    expect(state.segments.filter((s) => !s.hidden).map((s) => s.text)).toEqual(["መጀመሪያ ቀጣይ"]);
+    expect(state.segments.find((s) => s.id === "covered")).toMatchObject({ is_final: true, hidden: true, turn: "removed" });
+    expect(state.selectedSegmentIds).toEqual([]);
+    store.updateInterimSegment(seg("A late stale fallback", true, "covered"));
+    expect(useTranscriptStore.getState().segments.filter((s) => !s.hidden).map((s) => s.text)).toEqual(["መጀመሪያ ቀጣይ"]);
+  });
+
   it("selects only existing final segments, deduplicates, and excludes incoming lines", () => {
     const store = useTranscriptStore.getState();
     store.appendSegment(seg("First", true, "a"));
@@ -92,6 +106,24 @@ describe("transcriptStore upsert", () => {
   it("an interim for a new line is added as interim", () => {
     useTranscriptStore.getState().updateInterimSegment(seg("hel", false));
     expect(useTranscriptStore.getState().segments[0]).toMatchObject({ text: "hel", is_final: false });
+  });
+
+  it("puts a line that comes out late where it was spoken, and still saves it", () => {
+    resetSavedSegments();
+    const at = (id: string, timestamp_ms: number) => ({ ...seg(id, true, id), timestamp_ms });
+    const store = useTranscriptStore.getState();
+    store.updateInterimSegment(at("first", 1_000));
+    store.updateInterimSegment(at("third", 9_000));
+    const { nextIndex } = segmentsToSave(useTranscriptStore.getState().segments, 0);
+    store.updateInterimSegment({ ...at("second", 5_000), is_final: false });
+    store.updateInterimSegment(at("second", 5_000));
+    const lines = useTranscriptStore.getState().segments;
+    expect(lines.map((s) => s.id)).toEqual(["first", "second", "third"]);
+    expect(segmentsToSave(lines, nextIndex).toSave.map((s) => s.id)).toContain("second");
+    // A line on another clock stays at the end.
+    store.updateInterimSegment(at("epoch", 1_700_000_000_000));
+    store.updateInterimSegment(at("relative", 3));
+    expect(useTranscriptStore.getState().segments.map((s) => s.id).slice(3)).toEqual(["epoch", "relative"]);
   });
 
   it("finalizing interims commits pending words", () => {

@@ -15,6 +15,14 @@ function save(segments: TranscriptSegment[], lastIndex: number, all = false) {
 describe("transcript persistence", () => {
   beforeEach(() => resetSavedSegments());
 
+  it("persists a removal even if its empty text was already saved", () => {
+    const original = seg("covered", "");
+    markSegmentSaved(original);
+    const removed = { ...original, hidden: true, turn: "removed" as TranscriptSegment["turn"] };
+    expect(segmentsToSave([removed], 1).toSave).toEqual([removed]);
+    expect(JSON.parse(segmentForSave(removed))).toMatchObject({ id: "covered", turn: "removed", hidden: true });
+  });
+
   it("saves new finals up to an open interim", () => {
     const segments = [seg("a", "one"), seg("b", "two"), seg("c", "thr", false), seg("d", "four")];
     expect(save(segments, 0)).toEqual({ ids: ["a:one", "b:two"], nextIndex: 2 });

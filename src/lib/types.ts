@@ -81,13 +81,17 @@ export interface TranscriptSegment {
    * Live events only (never saved): the STT provider's own turn detection
    * (Cartesia, Deepgram Flux). "eager_end": the speaker has probably
    * finished; "resumed": they kept talking after that; "end": they finished.
+   * "replacement" updates an already finalized line without reporting new speech.
+   * "removed" absorbs a covered line into another final; its empty tombstone is hidden.
    * Absent for providers without turn detection.
    */
   turn?: TurnSignal;
+  /** Adjacent same-speaker finals joined for detection, without merging display IDs. */
+  question_context?: string;
 }
 
 /** Mirrors `TurnSignal` in src-tauri/src/stt/provider.rs. */
-export type TurnSignal = "eager_end" | "resumed" | "end";
+export type TurnSignal = "eager_end" | "resumed" | "end" | "replacement" | "removed";
 
 export type Speaker = "User" | "Interviewer" | "Them" | "Unknown";
 
@@ -780,6 +784,7 @@ export type STTProviderType =
   | "azure_mai_streaming"
   | "groq_whisper"
   | "cartesia"
+  | "google_live"
   | "web_speech"
   | "gigaam"
   | "sherpa_onnx"

@@ -777,7 +777,9 @@
     "winSessionEnded": "Windows Speech hat aufgehört zuzuhören: {{reason}}",
     "winSetupFailed": "Die Einrichtung von Windows Speech ist fehlgeschlagen ({{status}}). Die Spracherkennung liefert möglicherweise keine Ergebnisse.",
     "winSpeechUnavailable": "Windows Speech ist nicht verfügbar. Möglicherweise müssen Sie das Sprachpaket unter Einstellungen > Zeit und Sprache > Spracherkennung installieren.",
-    "writeError": "Das Audio konnte nicht an den Sprachdienst gesendet werden: {{reason}}"
+    "writeError": "Das Audio konnte nicht an den Sprachdienst gesendet werden: {{reason}}",
+    "googleLiveKeyMissing": "Es wurde kein gültiges JSON für ein Dienstkonto angegeben. Fügen Sie es unter Einstellungen, Spracherkennung ein.",
+    "googleLiveLoginRefused": "Die Anmeldung bei Google wurde abgelehnt. Prüfen Sie den Dienstkontoschlüssel, den Zugriff auf Vertex AI und die Projektabrechnung."
   },
   "transcript": {
     "alreadyRunning": "Dieses Meeting wird bereits erneut transkribiert.",

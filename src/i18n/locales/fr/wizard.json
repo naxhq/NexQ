@@ -105,6 +105,10 @@
         "cartesia": {
           "audio": "L'audio est envoyé à Cartesia, en ligne.",
           "help": "Streaming Ink-2 qui termine chaque ligne là où une idée se termine. Nécessite votre clé Cartesia et facture chaque seconde d'audio reçue."
+        },
+        "google_live": {
+          "audio": "L’audio est envoyé à Google par Internet.",
+          "help": "Transcrit l’anglais et l’amharique dans la langue parlée, sans traduction. L’audio est envoyé à Google aux pauses et, pour l’aperçu en direct, pendant les longues prises de parole, avec les mots de votre vocabulaire ; les lignes en amharique peuvent être corrigées ensuite. Collez le JSON du compte de service pour le conserver dans le gestionnaire d’identifiants du système."
         }
       },
       "youBadge": "Vous",

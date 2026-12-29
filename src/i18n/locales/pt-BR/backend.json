@@ -777,7 +777,9 @@
     "winSessionEnded": "O Windows Speech parou de ouvir: {{reason}}",
     "winSetupFailed": "A configuração do Windows Speech falhou ({{status}}). O reconhecimento de fala pode não gerar resultados.",
     "winSpeechUnavailable": "O Reconhecimento de fala do Windows não está disponível. Talvez seja preciso instalar o pacote de idioma em Configurações > Hora e idioma > Fala.",
-    "writeError": "Não foi possível enviar o áudio ao serviço de fala: {{reason}}"
+    "writeError": "Não foi possível enviar o áudio ao serviço de fala: {{reason}}",
+    "googleLiveKeyMissing": "Nenhum JSON válido de conta de serviço foi informado. Cole-o em Configurações, Fala para texto.",
+    "googleLiveLoginRefused": "O Google recusou o login. Verifique a chave da conta de serviço, o acesso ao Vertex AI e o faturamento do projeto."
   },
   "transcript": {
     "alreadyRunning": "Esta reunião já está sendo transcrita de novo.",

@@ -15,6 +15,13 @@
     }
   },
   "provider": {
+    "google_live": {
+      "description": "Transcription of English and Amharic",
+      "help": "Transcribes English and Amharic in the language spoken, without translation. Audio goes to Google at pauses and, for a live preview, during long speech, together with your vocabulary words; Amharic lines can be corrected afterwards. Paste service account JSON to store it in the system credential store.",
+      "credentialLabel": "Service account JSON",
+      "placeholder": "Paste service account JSON",
+      "invalidCredentials": "Paste valid service account JSON. Your saved credential has not changed."
+    },
     "title": "Speech-to-text engine",
     "description": "The engine that listens to you. The other side picks its engine in Audio & Devices.",
     "groups": {

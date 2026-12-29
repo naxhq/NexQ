@@ -152,6 +152,7 @@ const STT_OPTIONS: {
     icon: <Zap className="h-3.5 w-3.5" />,
     requiresKey: true,
   },
+  { value: "google_live", label: "Google transcription", shortLabel: "Google transcription", icon: <Cloud className="h-3.5 w-3.5" />, requiresKey: true },
   {
     value: "cartesia",
     label: "Cartesia",
@@ -679,7 +680,7 @@ function PartyPanel({
 
   const languageOptions: SelectOption[] = [
     { value: SAME_AS_SHARED_LANGUAGE, label: t("language.defaultOption", { language: sharedLanguageLabel }) },
-    ...sttLanguageOptions(),
+    ...sttLanguageOptions(undefined, party.stt_provider),
   ];
 
   return (

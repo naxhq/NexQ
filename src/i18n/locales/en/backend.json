@@ -719,6 +719,8 @@
     "noteX11": "Not available on X11, where any app can capture the whole screen. KDE Plasma 6.6 or later on Wayland can hide NexQ."
   },
   "stt": {
+    "googleLiveKeyMissing": "No valid service account JSON was supplied. Paste it in Settings, Speech-to-text.",
+    "googleLiveLoginRefused": "Google sign-in was refused. Check the service account key, Vertex AI access and project billing.",
     "autoDetect": {
       "needsSeparateSetup": "Auto-detect needs You and Them to be set up separately. Open Audio & Devices, choose a speech-to-text provider for each side, then start again.",
       "notTranscribed": "{{side}} won't be transcribed: {{name}} can't detect the language. Change it in Audio & Devices or pick a language.",

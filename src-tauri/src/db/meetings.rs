@@ -650,8 +650,8 @@ pub fn append_transcript_segment(
         // meeting has ended its speaker stays too: the speakers are checked then, and a late save must not undo that.
         conn.execute(
             "INSERT INTO transcript_segments
-                (id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, version_id)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+                (id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, hidden, version_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
                      (SELECT v.id FROM transcript_versions v WHERE v.meeting_id = ?2 AND v.is_active = 1))
              ON CONFLICT(id) DO UPDATE SET
                 meeting_id = excluded.meeting_id, text = excluded.text, speaker = excluded.speaker,
@@ -659,6 +659,7 @@ pub fn append_transcript_segment(
                 timestamp_ms = excluded.timestamp_ms, is_final = excluded.is_final, confidence = excluded.confidence,
                 created_at = excluded.created_at,
                 speaker_tag = CASE WHEN (SELECT m.end_time FROM meetings m WHERE m.id = ?2) IS NOT NULL THEN transcript_segments.speaker_tag ELSE excluded.speaker_tag END,
+                hidden = MAX(transcript_segments.hidden, excluded.hidden),
                 version_id = COALESCE(transcript_segments.version_id, excluded.version_id)",
             params![
                 segment.id,
@@ -671,6 +672,7 @@ pub fn append_transcript_segment(
                 segment.confidence,
                 segment.created_at,
                 segment.speaker_tag,
+                segment.hidden,
             ],
         )?;
         return Ok(());
@@ -1283,6 +1285,23 @@ mod tests {
         let json = get_meeting(&conn, &meeting.id).unwrap().transcript;
         assert_eq!(json[0]["speaker_tag"], "S2");
         assert!(json[1].get("speaker_tag").is_none(), "untagged lines omit the field");
+    }
+
+    #[test]
+    fn review_absorbed_live_line_stays_hidden_after_a_stale_save() {
+        let conn = db();
+        crate::db::workspace_migrations::run_steps(&conn, None, crate::db::workspace_migrations::STEPS).unwrap();
+        let meeting = create_meeting(&conn, "Sync").unwrap();
+        let owner = segment(&meeting.id, "owner", "መጀመሪያ ቀጣይ", None, 1000);
+        let old = segment(&meeting.id, "covered", "Duplicate fallback", None, 3500);
+        append_transcript_segment(&conn, &meeting.id, &owner).unwrap();
+        append_transcript_segment(&conn, &meeting.id, &old).unwrap();
+        let removed = TranscriptSegment { text: String::new(), hidden: true, ..old.clone() };
+        append_transcript_segment(&conn, &meeting.id, &removed).unwrap();
+        append_transcript_segment(&conn, &meeting.id, &old).unwrap();
+        let visible: Vec<_> = list_transcript_segments(&conn, &meeting.id).unwrap().into_iter().filter(|s| !s.hidden).collect();
+        assert_eq!(visible.len(), 1);
+        assert_eq!(visible[0].text, owner.text);
     }
 
     #[test]

@@ -354,3 +354,12 @@ NexQ can match the room you are in. Under **Settings > Noise Presets**, the **No
 - [Interview Copilot Guide](interview-copilot.md): Optimize audio for interviews
 - [Lecture Assistant Guide](lecture-assistant.md): Audio setup for lecture recording
 - [Troubleshooting](troubleshooting.md): More solutions for audio and other issues
+
+
+### Google transcription
+
+Google transcribes English and Amharic in the language spoken, without translation. It cuts audio at the speaker’s pauses with Silero VAD and sends each piece to `gemini-3.5-transcribe`. While someone speaks for longer than a few seconds, it also sends what was said so far, to show a live preview. Amharic lines can be corrected afterwards by `gemini-4-argon` on the same line. Choose Auto-detect, English or Amharic for a Google side; the provider detects English, Amharic and mixed speech automatically.
+
+Select Google transcription for the desired side in Audio & Devices. In Settings, Speech-to-text, paste service account JSON into its credential field and choose Save & Test. A successful test saves it in the system credential store. A failed replacement keeps the previous account. Clear removes the stored account. Stored service account JSON is not read back into the settings window.
+
+Use a Google Cloud project with both transcription models available and a service account allowed to use them. The project comes from the supplied account. The provider uses the public global endpoint and the app proxy setting. Google receives the audio and your vocabulary words, and may charge for their use.

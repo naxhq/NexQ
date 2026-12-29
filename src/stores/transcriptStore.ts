@@ -159,6 +159,20 @@ function recomputeAll(
   return { segments: next, joinedDetected: nextJoined };
 }
 
+/** A line may come out this much later than one spoken after it. More means another clock. */
+const LATE_LINE_MS = 90_000;
+
+/** A new line goes where it was spoken: one side's text can come out after a later line of the other side. */
+function insertByTime(segments: TranscriptSegment[], line: TranscriptSegment): TranscriptSegment[] {
+  let at = segments.length;
+  while (at > 0) {
+    const later = segments[at - 1].timestamp_ms - line.timestamp_ms;
+    if (!(later > 0 && later <= LATE_LINE_MS)) break;
+    at -= 1;
+  }
+  return [...segments.slice(0, at), line, ...segments.slice(at)];
+}
+
 interface TranscriptState {
   segments: TranscriptSegment[];
   searchQuery: string;
@@ -221,7 +235,7 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
   appendSegment: (segment) =>
     set((state) => {
       const applied = withCorrections(segment, corrections(state));
-      return { segments: [...state.segments, applied.segment], speakerOverrides: applied.overrides, joinedDetected: applied.joinedDetected };
+      return { segments: insertByTime(state.segments, applied.segment), speakerOverrides: applied.overrides, joinedDetected: applied.joinedDetected };
     }),
 
   // Upsert by id: a final with an existing id (a line that grew) replaces it.
@@ -229,6 +243,7 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
   // words as `pending_text`: the line keeps its final text for persistence
   // while the speaker keeps talking.
   updateInterimSegment: (segment) => {
+    if (segment.turn === "removed") segment = { ...segment, text: "", hidden: true, is_final: true };
     if (segment.is_final) interimUpdatedAt.delete(segment.id);
     else interimUpdatedAt.set(segment.id, Date.now());
     set((state) => {
@@ -237,6 +252,7 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
       );
       if (existing >= 0) {
         const current = state.segments[existing];
+        if (current.turn === "removed" && segment.turn !== "removed") return state;
         const updated = [...state.segments];
         const replaced = current.is_final && !segment.is_final ? null : withCorrections(segment, corrections(state));
         updated[existing] = replaced ? replaced.segment : { ...current, pending_text: segment.text };
@@ -246,13 +262,13 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
           segments: updated,
           // A final can keep growing under the same ID. Do not silently add
           // those new words to a selection the user already made.
-          selectedSegmentIds: segment.is_final && current.text !== segment.text
+          selectedSegmentIds: segment.hidden || (segment.is_final && current.text !== segment.text)
             ? state.selectedSegmentIds.filter((id) => id !== segment.id)
             : state.selectedSegmentIds,
         };
       }
       const applied = withCorrections(segment, corrections(state));
-      return { segments: [...state.segments, applied.segment], speakerOverrides: applied.overrides, joinedDetected: applied.joinedDetected };
+      return { segments: insertByTime(state.segments, applied.segment), speakerOverrides: applied.overrides, joinedDetected: applied.joinedDetected };
     });
   },
 
@@ -388,7 +404,7 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
 useTranscriptStore.subscribe((state, previous) => {
   if (state.segments === previous.segments || state.selectedSegmentIds.length === 0) return;
   const present = new Set<string>();
-  for (const s of state.segments) if (s.is_final) present.add(s.id);
+  for (const s of state.segments) if (s.is_final && !s.hidden) present.add(s.id);
   const kept = state.selectedSegmentIds.filter((id) => present.has(id));
   if (kept.length !== state.selectedSegmentIds.length) useTranscriptStore.setState({ selectedSegmentIds: kept });
 });

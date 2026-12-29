@@ -48,6 +48,7 @@ export const STT_LABELS: Record<string, string> = {
   azure_speech: "Azure",
   azure_mai_streaming: "Azure MAI Streaming",
   groq_whisper: "Groq STT",
+  google_live: "Google transcription",
   cartesia: "Cartesia",
   gigaam: "GigaAM Streaming",
   sherpa_onnx: "Sherpa-ONNX",
@@ -78,6 +79,7 @@ const STT_PROVIDER_OPTIONS: {
   { value: "azure_speech", label: "Azure Speech", IconComponent: Cloud, requiresKey: true },
   { value: "azure_mai_streaming", label: "Azure MAI Streaming", IconComponent: Cloud, requiresKey: true },
   { value: "groq_whisper", label: "Groq Whisper", IconComponent: Zap, requiresKey: true },
+  { value: "google_live", label: "Google transcription", IconComponent: Cloud, requiresKey: true },
   { value: "cartesia", label: "Cartesia", IconComponent: Cloud, requiresKey: true },
 ];
 

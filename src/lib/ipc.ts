@@ -110,6 +110,11 @@ export async function startCapture(
   });
 }
 
+/** Consumes one pending Start Meeting click from the tray. */
+export async function takeTrayStart(): Promise<boolean> {
+  return invoke("take_tray_start");
+}
+
 /** `keepRecording`: a device change mid-meeting; the recording continues after the restart. */
 export async function stopCapture(keepRecording = false): Promise<void> {
   return invoke("stop_capture", { keepRecording });
@@ -378,6 +383,11 @@ export async function setSTTLanguage(language: string): Promise<void> {
 
 export async function testSTTConnection(provider: string): Promise<boolean> {
   return invoke("test_stt_connection", { provider });
+}
+
+/** Test Google service account credentials before saving them. */
+export async function testGoogleLiveConnection(credentials: string): Promise<boolean> {
+  return invoke("test_google_live_connection", { credentials });
 }
 
 /** Test Azure MAI Streaming credentials before saving them to the credential store. */

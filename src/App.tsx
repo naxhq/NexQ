@@ -21,6 +21,7 @@ import {
   preloadForWindow,
 } from "./lazyViews";
 import { showToast } from "./stores/toastStore";
+import { takeTrayStart } from "./lib/ipc";
 import { unlistenerBag } from "./lib/unlistenerBag";
 import { meetingIsStarting, meetingRuns } from "./lib/meetingRuns";
 import { SttSetupBlockedError } from "./lib/sttSetup";
@@ -421,7 +422,9 @@ function App() {
     if (windowLabel !== "launcher") return;
     const unlisteners = unlistenerBag();
 
-    listen("tray_start_meeting", () => {
+    let disposed = false;
+    const startFromTray = async () => {
+      if (disposed || (await takeTrayStart()) !== true) return;
       // Never a second meeting: one is running or starting (the tray shows Start only while idle).
       const meetings = useMeetingStore.getState();
       if (meetingRuns()) {
@@ -431,14 +434,22 @@ function App() {
       if (meetingIsStarting()) return;
       // The windows stay as they are until the meeting runs (then the launcher swaps them). When the start fails,
       // the reason is shown here, so this window must be the one in front.
-      meetings.startMeetingFlow().catch((err) => {
+      return meetings.startMeetingFlow().catch((err) => {
         console.error("[App] Tray start meeting failed:", err);
         showLauncherWindow().catch(() => {});
         // A side that needs setup was already told, with a button to its settings.
         if (err instanceof SttSetupBlockedError) return;
         showToast(err instanceof Error ? err.message : i18n.t("app:app.couldntStartMeeting"), "error");
       });
-    }).then((unlisten) => unlisteners.push(unlisten));
+    };
+    const onTrayStart = () => startFromTray().catch((err) => {
+      console.error("[App] Tray start meeting failed:", err);
+    });
+    listen("tray_start_meeting", onTrayStart).then((unlisten) => {
+      unlisteners.push(unlisten);
+      // A click may have arrived before the launcher was listening.
+      void onTrayStart();
+    });
 
     listen("tray_bring_windows", () => {
       import("./lib/windowReset").then((m) => m.resetWindowPositions("cursor")).catch(() => {});
@@ -453,7 +464,7 @@ function App() {
       if (tab) openSettingsTab(tab);
     }).then((unlisten) => unlisteners.push(unlisten));
 
-    return () => unlisteners.stop();
+    return () => { disposed = true; unlisteners.stop(); };
   }, [windowLabel]);
 
   // Listen for the tray actions every window handles, and the capture events of the backend

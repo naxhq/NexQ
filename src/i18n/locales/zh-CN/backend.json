@@ -777,7 +777,9 @@
     "winSessionEnded": "Windows Speech 已停止收听：{{reason}}",
     "winSetupFailed": "Windows Speech 设置失败（{{status}}）。语音识别可能不会产生结果。",
     "winSpeechUnavailable": "Windows Speech Recognition 不可用。你可能需要在 Windows 的“设置 > 时间和语言 > 语音”中安装语言包。",
-    "writeError": "无法向语音服务发送音频：{{reason}}"
+    "writeError": "无法向语音服务发送音频：{{reason}}",
+    "googleLiveKeyMissing": "未提供有效的服务账号 JSON。请在“设置”的“语音转文字”中粘贴。",
+    "googleLiveLoginRefused": "Google 拒绝了登录。请检查服务账号密钥、Vertex AI 访问权限和项目结算设置。"
   },
   "transcript": {
     "alreadyRunning": "这场会议已在重新转录中。",

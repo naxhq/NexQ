@@ -70,6 +70,10 @@ pub struct AccumulatorOutput {
     /// The provider's turn signal for the result this output reports. A
     /// paragraph closed by a new one carries none.
     pub turn: Option<TurnSignal>,
+    /// Detection context only; display and persistence retain each utterance ID.
+    pub question_context: Option<String>,
+    /// Recomputed detection context; the spoken text itself did not change.
+    pub context_only: bool,
 }
 
 pub struct SegmentAccumulator {
@@ -99,6 +103,7 @@ pub struct SegmentAccumulator {
     /// by the first of them. None until an interim arrives after a final.
     interim_new_line: Option<bool>,
     clock: Clock,
+    google_finals: std::collections::VecDeque<TranscriptResult>,
 }
 
 impl SegmentAccumulator {
@@ -121,6 +126,7 @@ impl SegmentAccumulator {
             last_interim: None,
             interim_new_line: None,
             clock,
+            google_finals: std::collections::VecDeque::new(),
         }
     }
 
@@ -134,6 +140,8 @@ impl SegmentAccumulator {
             is_final,
             confidence,
             turn: None,
+            question_context: None,
+            context_only: false,
         }
     }
 
@@ -146,6 +154,45 @@ impl SegmentAccumulator {
     pub fn feed_result(&mut self, result: TranscriptResult) -> Vec<AccumulatorOutput> {
         if result.is_interim_clear() {
             return self.discard_interim().into_iter().collect();
+        }
+        // Google owns utterance IDs, including background replacements of an
+        // older final. Merging one into the current paragraph would corrupt
+        // both lines. Other providers retain paragraph accumulation.
+        if result.segment_id.as_deref().is_some_and(|id| id.starts_with("google_")) {
+            let mut result = result;
+            let question_context = self.google_question_context(&mut result);
+            let id = result.segment_id.as_deref().unwrap();
+            let output = AccumulatorOutput {
+                id: id.into(), text: result.text, speaker: result.speaker.unwrap_or_else(|| "Unknown".into()),
+                speaker_tag: result.speaker_tag, timestamp_ms: result.timestamp_ms,
+                is_final: result.is_final, confidence: result.confidence, turn: result.turn,
+                question_context,
+                context_only: false,
+            };
+            if output.is_final {
+                if self.last_interim.as_ref().is_some_and(|line| line.id == output.id) { self.last_interim = None; }
+            } else { self.last_interim = Some(output.clone()); }
+            let mut outputs = vec![output];
+            // A correction to an earlier fragment also changes the context of
+            // later fragments. Keep their IDs and display text unchanged.
+            if result.turn == Some(TurnSignal::Replacement) {
+                let trailing: Vec<_> = self.google_finals.iter()
+                    .skip_while(|r| r.segment_id.as_deref() != Some(id)).skip(1).cloned().collect();
+                for mut next in trailing {
+                    let context = self.google_question_context(&mut next);
+                    outputs.push(AccumulatorOutput {
+                        id: next.segment_id.unwrap(), text: next.text,
+                        speaker: next.speaker.unwrap_or_else(|| "Unknown".into()), speaker_tag: next.speaker_tag,
+                        timestamp_ms: next.timestamp_ms, is_final: true, confidence: next.confidence,
+                        turn: Some(TurnSignal::Replacement), question_context: context,
+                        context_only: true,
+                    });
+                }
+                // Keep the incoming line last, as callers taking the primary
+                // output have always done. Context refreshes are ancillary.
+                outputs.rotate_left(1);
+            }
+            return outputs;
         }
         let speaker = result
             .speaker
@@ -175,7 +222,7 @@ impl SegmentAccumulator {
                 out
             } else {
                 AccumulatorOutput {
-                    id: format!("acc_{}", self.segment_counter + 1),
+                            id: format!("acc_{}", self.segment_counter + 1),
                     text: result.text.clone(),
                     speaker,
                     speaker_tag: result.speaker_tag.clone(),
@@ -183,6 +230,8 @@ impl SegmentAccumulator {
                     is_final: false,
                     confidence: result.confidence,
                     turn: result.turn,
+                    question_context: None,
+                    context_only: false,
                 }
             };
             self.last_interim = Some(out.clone());
@@ -266,6 +315,36 @@ impl SegmentAccumulator {
         speaker_changed || tag_changed || pause || long
     }
 
+    fn google_question_context(&mut self, result: &mut TranscriptResult) -> Option<String> {
+        if !result.is_final { return None; }
+        if result.turn == Some(TurnSignal::Removed) {
+            self.google_finals.retain(|r| r.segment_id != result.segment_id);
+            return None;
+        }
+        if let Some(existing) = self.google_finals.iter_mut().find(|r| r.segment_id == result.segment_id) {
+            result.turn = Some(TurnSignal::Replacement);
+            *existing = result.clone();
+        } else {
+            self.google_finals.push_back(result.clone());
+        }
+        while self.google_finals.len() > 64 { self.google_finals.pop_front(); }
+        let last = self.google_finals.iter().position(|r| r.segment_id == result.segment_id)?;
+        let mut first = last;
+        while first > 0 {
+            let previous = &self.google_finals[first - 1];
+            let next = &self.google_finals[first];
+            let end = previous.timestamp_ms + previous.duration_ms.unwrap_or_else(|| estimated_speech_ms(&previous.text));
+            if previous.text.trim_end().ends_with(['.', '?', '!', '፧', '።', '。', '？', '！'])
+                || previous.speaker != next.speaker
+                || (next.speaker_tag.is_some() && next.speaker_tag != previous.speaker_tag)
+                || next.timestamp_ms.saturating_sub(end) >= self.pause_threshold_ms
+                || result.timestamp_ms.saturating_sub(previous.timestamp_ms) >= MAX_PARAGRAPH_MS
+            { break; }
+            first -= 1;
+        }
+        Some(self.google_finals.iter().skip(first).take(last - first + 1).map(|r| r.text.trim()).collect::<Vec<_>>().join(" "))
+    }
+
     /// Force-finalize the current accumulated segment (e.g., on meeting end).
     pub fn flush(&mut self) -> Option<AccumulatorOutput> {
         if self.has_active && !self.current_text.is_empty() {
@@ -324,6 +403,66 @@ mod tests {
     use std::sync::Arc;
 
     const T0: u64 = 1_700_000_000_000;
+
+    #[test]
+    fn fix2_complete_question_is_not_context_for_next_statement() {
+        let mut acc=SegmentAccumulator::new(3000);
+        let mut a=TranscriptResult::clear_interim(); a.is_final=true; a.text="What is blocking the release?".into(); a.segment_id=Some("google_a".into()); a.timestamp_ms=1000; a.duration_ms=Some(1000);
+        acc.feed_result(a.clone()); a.text="The deployment is tomorrow.".into(); a.segment_id=Some("google_b".into()); a.timestamp_ms=3800;
+        assert_eq!(acc.feed_result(a)[0].question_context.as_deref(),Some("The deployment is tomorrow."));
+    }
+    #[test]
+    fn a_removed_google_line_keeps_its_original_id() {
+        let mut accumulator = acc();
+        let mut result = fin("Earlier text", T0, Some(1000), None);
+        result.segment_id = Some("google_removed".into());
+        accumulator.feed_result(result.clone());
+        result.text.clear();
+        result.turn = Some(TurnSignal::Removed);
+        let removed = accumulator.feed_result(result).pop().unwrap();
+        assert_eq!(removed.id, "google_removed");
+        assert_eq!(removed.turn, Some(TurnSignal::Removed));
+        assert!(removed.text.is_empty());
+        assert!(removed.question_context.is_none());
+    }
+
+    #[test]
+    fn review_corrected_fragment_refreshes_context_without_changing_display_ids() {
+        let mut accumulator = acc();
+        let mut first = fin("Wrong", T0, Some(1000), None);
+        first.segment_id = Some("google_first".into());
+        let mut second = fin("me about the migration.", T0 + 2800, Some(1000), None);
+        second.segment_id = Some("google_second".into());
+        accumulator.feed_result(first.clone());
+        accumulator.feed_result(second.clone());
+        first.text = "Tell".into();
+        let outputs = accumulator.feed_result(first);
+        assert_eq!(outputs.len(), 2);
+        assert_eq!(outputs[0].id, "google_second");
+        assert_eq!(outputs[0].text, second.text);
+        assert_eq!(outputs[0].question_context.as_deref(), Some("Tell me about the migration."));
+        assert_eq!(outputs[0].turn, Some(TurnSignal::Replacement));
+        assert!(outputs[0].context_only);
+        assert_eq!(outputs[1].id, "google_first");
+    }
+
+    #[test]
+    fn review_question_context_respects_pause_tag_and_speaker_boundaries() {
+        for (pause, speaker, tag, joined) in [
+            (1800, "Them", None, true), (3000, "Them", None, false),
+            (1800, "User", None, false), (1800, "Them", Some("S2"), false),
+        ] {
+            let mut accumulator = acc();
+            let mut first = fin("Tell", T0, Some(1000), Some("S1"));
+            first.segment_id = Some("google_first".into());
+            let mut second = fin("me about the migration.", T0 + 1000 + pause, Some(1000), tag);
+            second.segment_id = Some("google_second".into());
+            second.speaker = Some(speaker.into());
+            accumulator.feed_result(first);
+            let output = accumulator.feed_result(second).pop().unwrap();
+            assert_eq!(output.question_context.as_deref(), Some(if joined { "Tell me about the migration." } else { "me about the migration." }));
+        }
+    }
 
     /// One paragraph per id, as the transcript shows them after these finals.
     fn shown(finals: &[(&str, u64, u64, &str)]) -> Vec<(String, String)> {

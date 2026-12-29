@@ -21,7 +21,7 @@ export const SELECTION_MODES = ["Assist", "WhatToSay", "FollowUp"] as const;
 
 /** A line you can pick: final, and not growing with words still being transcribed. */
 export function isPickable(segment: TranscriptSegment): boolean {
-  return segment.is_final && segment.pending_text === undefined && segment.text.trim().length > 0;
+  return !segment.hidden && segment.is_final && segment.pending_text === undefined && segment.text.trim().length > 0;
 }
 
 /** The segment ids behind one bubble (a bubble can merge several lines). */
@@ -36,8 +36,8 @@ export function bubbleIds(bubble: TranscriptSegment): string[] {
  * silently join a highlighted bubble. Interim lines stay at the end, on their own.
  */
 export function transcriptBubbles(segments: TranscriptSegment[], selectedIds: readonly string[]): TranscriptSegment[] {
-  const finals = segments.filter((s) => s.is_final);
-  const interims = segments.filter((s) => !s.is_final);
+  const finals = segments.filter((s) => s.is_final && !s.hidden);
+  const interims = segments.filter((s) => !s.is_final && !s.hidden);
   const selected = new Set(selectedIds);
   const runs: TranscriptSegment[][] = [];
   for (const segment of finals) {

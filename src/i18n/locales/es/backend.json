@@ -777,7 +777,9 @@
     "winSessionEnded": "Windows Speech dejó de escuchar: {{reason}}",
     "winSetupFailed": "Falló la configuración de Windows Speech ({{status}}). Puede que el reconocimiento de voz no dé resultados.",
     "winSpeechUnavailable": "El reconocimiento de voz de Windows no está disponible. Puede que tengas que instalar el paquete de idioma en Configuración de Windows > Hora e idioma > Voz.",
-    "writeError": "No se pudo enviar el audio al servicio de voz: {{reason}}"
+    "writeError": "No se pudo enviar el audio al servicio de voz: {{reason}}",
+    "googleLiveKeyMissing": "No se ha proporcionado un JSON de cuenta de servicio válido. Pégalo en Ajustes, Voz a texto.",
+    "googleLiveLoginRefused": "Google ha rechazado el inicio de sesión. Comprueba la clave de la cuenta de servicio, el acceso a Vertex AI y la facturación del proyecto."
   },
   "transcript": {
     "alreadyRunning": "Esta reunión ya se está transcribiendo de nuevo.",

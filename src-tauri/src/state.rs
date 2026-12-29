@@ -135,9 +135,9 @@ pub struct AppState {
     /// Where a language change for one side reaches the running audio loop
     /// (audio::side_swap). Replaced at every capture start; None before the first.
     pub side_swap: Mutex<Option<crate::audio::side_swap::SideSwapSender>>,
-    /// Completion signal for a capture whose last words come after it stops (MAI, SenseVoice).
+    /// Completion signals for captures whose last words come after they stop (MAI, Google, SenseVoice).
     /// Stop/restart waits for this before emitting stopped or persisting the recording.
-    pub capture_drain: tokio::sync::Mutex<Option<CaptureDrain>>,
+    pub capture_drain: tokio::sync::Mutex<Vec<CaptureDrain>>,
     /// In-memory cache for OpenRouter model catalog (TTL: 4 hours).
     pub openrouter_cache: Arc<Mutex<Option<OpenRouterModelCache>>>,
     /// Tray icon manager — initialized after the tray handle is available.
@@ -266,7 +266,7 @@ impl AppState {
             pending_recording: Arc::new(Mutex::new(None)),
             auto_refusals: Mutex::new([None, None]),
             side_swap: Mutex::new(None),
-            capture_drain: tokio::sync::Mutex::new(None),
+            capture_drain: tokio::sync::Mutex::new(Vec::new()),
             openrouter_cache: Arc::new(Mutex::new(None)),
             tray_manager: Arc::new(Mutex::new(None)),
             gemini_cache: Arc::new(Mutex::new(None)),

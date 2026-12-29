@@ -26,6 +26,7 @@ const ENGINE_NAMES: Record<STTProviderType, string> = {
   azure_speech: "Azure Speech",
   azure_mai_streaming: "Azure MAI Transcribe",
   groq_whisper: "Groq Whisper",
+  google_live: "Google transcription",
   cartesia: "Cartesia",
   web_speech: "Web Speech",
   get sherpa_onnx() {
@@ -61,6 +62,9 @@ export function sideUse(provider: STTProviderType, deepgramModel: string, usage:
       return { key: "used.deepgramNoList", values: { engine: `${engine} ${model}` } };
     }
     return { key: "used.deepgram", values: { engine: `${engine} ${model}`, count: usage?.deepgram ?? 0, max: DEEPGRAM_MAX_KEYTERMS } };
+  }
+  if (provider === "google_live") {
+    return { key: "used.deepgram", values: { engine, count: Math.min(usage?.total ?? 0, 100), max: 100 } };
   }
   if (PROMPT_PROVIDERS.includes(provider)) {
     return { key: "used.whisper", values: { engine, n: usage?.whisper ?? 0, total: usage?.total ?? 0, tokens: WHISPER_PROMPT_TOKENS } };
