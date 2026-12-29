@@ -1,4 +1,12 @@
 {
+  "assist": {
+    "title": "Modell für die Hilfe",
+    "reasoning": "Denkaufwand",
+    "hint": "Gilt für die nächste Hilfe und automatische Antworten in diesem Meeting.",
+    "unavailable": "Das Modell oder die Stufe ist nicht verfügbar. Bitte neu wählen oder zurücksetzen.",
+    "refresh": "Modelle aktualisieren",
+    "empty": "Keine Modelle. Bitte die Liste aktualisieren."
+  },
   "stt": {
     "speakers": {
       "label": "Sprecher der Gegenseite unterscheiden",

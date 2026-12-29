@@ -88,7 +88,7 @@ fn valid_model(model: &str) -> bool {
 /// [`valid_model`], and for OpenCode also the `/` and `@` of `provider/model`
 /// ids such as `openrouter/anthropic/claude-sonnet-4.5` (the id goes in a
 /// JSON message, never on a command line).
-fn valid_model_for(kind: CliAgentKind, model: &str) -> bool {
+pub(super) fn valid_model_for(kind: CliAgentKind, model: &str) -> bool {
     if kind != CliAgentKind::OpenCode {
         return valid_model(model);
     }
@@ -98,7 +98,7 @@ fn valid_model_for(kind: CliAgentKind, model: &str) -> bool {
 }
 
 /// The efforts a kind's configuration may hold.
-fn efforts_of(kind: CliAgentKind) -> &'static [&'static str] {
+pub(super) fn efforts_of(kind: CliAgentKind) -> &'static [&'static str] {
     match kind {
         CliAgentKind::Codex => &CODEX_EFFORTS,
         // Antigravity's effort is part of the model id and ignored, but kept valid.

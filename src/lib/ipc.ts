@@ -482,6 +482,7 @@ export async function generateAssist(
     customQuestion,
     transcriptSegments: JSON.stringify(segments),
     requestId,
+    ...(opts.assistModel && { assistModel: opts.assistModel }),
     ...(opts.pastMeetingId ? { pastMeetingId: opts.pastMeetingId } : {}),
     // No `sources`: an automatic answer, which never uses personal sources.
     ...(opts.sources ? { sources: opts.sources } : {}),

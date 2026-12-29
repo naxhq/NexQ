@@ -23,7 +23,7 @@ use super::context::{
 use super::status::probe_kind_for;
 use super::CliAgentKind;
 use super::manager::{
-    tier_for, AgentSessionManager, ClaudeCliConfig, OnDelta, SessionInit, SessionKey,
+    tier_for, AgentSessionManager, AssistModel, ClaudeCliConfig, OnDelta, SessionInit, SessionKey, SessionOverride,
     SessionScope, Tier,
 };
 use super::protocol::{AgentErrorKind, ImageAttachment, TurnResult};
@@ -869,6 +869,7 @@ pub async fn ask_meeting_session(
     manager: &AgentSessionManager,
     sessions: &MeetingSessions,
     key: &SessionKey,
+    choice: Option<&AssistModel>,
     finals: &[Seg],
     compose: impl FnOnce(&[Seg]) -> String,
     on_sent: impl FnOnce(&str, &str, usize),
@@ -904,7 +905,8 @@ pub async fn ask_meeting_session(
             )));
         }
         let attempt = async {
-            let handle = manager.ensure_at(key, init, None, Some(generation)).await?;
+            let overrides = choice.cloned().map(|live| SessionOverride { live: Some(live), ..Default::default() });
+            let handle = manager.ensure_at(key, init, overrides, Some(generation)).await?;
             if cancel.is_cancelled() {
                 return Err(AgentError::CancelledBeforeSend);
             }
@@ -1773,6 +1775,7 @@ mod tests {
             manager,
             sessions,
             key,
+            None,
             finals,
             |new| compose_delta(new, &[], "Help.", None, None),
             |_prompt, model, _n| assert_eq!(model, "haiku"),
@@ -1807,6 +1810,7 @@ mod tests {
             &manager,
             &sessions,
             &key,
+            None,
             &[seg("a", 0)],
             |new| compose_delta(new, &[], "Help.", Some("What is this?"), None),
             |_, _, _| {},
@@ -2141,6 +2145,7 @@ mod tests {
             &manager,
             &sessions,
             &key,
+            None,
             &[seg("a", 0)],
             |new| compose_delta(new, &[], "Help.", Some("What is this?"), None),
             |_, _, _| {},
@@ -2182,6 +2187,7 @@ mod tests {
             &manager,
             &sessions,
             &key,
+            None,
             &[seg("a", 0)],
             |_| String::from("p"),
             |_, _, _| panic!("nothing is sent once cancelled"),

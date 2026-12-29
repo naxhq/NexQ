@@ -6,7 +6,7 @@ import type { CliLogoId } from "../components/icons/ProviderLogos";
 import { CLAUDE_EFFORT_VALUES, CLI_EFFORT_RANKS, effectiveEffort, findClaudeModel, isClaudeAlias } from "./claudeModels";
 import { isLinuxPlatform, isMacPlatform } from "./shortcutLabel";
 import i18n from "../i18n";
-import type { ClaudeCliConfig, ClaudeModelInfo, CliAgentKind } from "./types";
+import type { AssistModel, ClaudeCliConfig, ClaudeModelInfo, CliAgentKind } from "./types";
 
 export interface CliAgentInfo {
   /** Provider id, the same as the backend's `CliAgentKind`. */
@@ -189,6 +189,31 @@ export function cliEffectiveEffort(kind: CliAgentKind, model: ClaudeModelInfo | 
   return effectiveEffort(model, saved, effortRanks(kind));
 }
 
+/** Settings and the live picker keep a supported level, else prefer the model's own default. */
+export function effortForNewModel(kind: CliAgentKind, model: ClaudeModelInfo, saved: string): string | null {
+  if (!cliAgentInfo(kind).supportsEffort || !model.supports_effort) return null;
+  if (model.effort_levels.includes(saved)) return saved;
+  if (model.default_effort && model.effort_levels.includes(model.default_effort)) return model.default_effort;
+  return cliEffectiveEffort(kind, model, saved);
+}
+
+/** The overlay label and the IPC snapshot must agree on the recipient. */
+export function liveModel(
+  kind: CliAgentKind, tier: "fast_model" | "deep_model", config: ClaudeCliConfig | undefined,
+  models: ClaudeModelInfo[] | undefined, choice?: AssistModel | null,
+) {
+  const pin = choice?.provider === kind ? choice : undefined;
+  const selected = pin?.selected ?? config?.[tier] ?? "";
+  const effort = pin?.effort ?? (tier === "deep_model" ? config?.deep_effort : config?.fast_effort);
+  const model = pin
+    ? models?.find((m) => m.value === selected)
+    : kind === "claude_cli" ? findClaudeModel(models ?? [], selected) : resolveListedModel(models, selected, kind);
+  const levels = model?.supports_effort && cliAgentInfo(kind).supportsEffort ? model.effort_levels : [];
+  const unavailable = !!pin && (!config || !model || pin.pinnedRevision !== model.resolved_model
+    || (levels.length ? !levels.includes(pin.effort) : pin.effort !== ""));
+  return { pin, selected, effort, model, levels, unavailable };
+}
+
 /** What the backend says under an OpenCode model that is on offer only because of a key in the environment. */
 export const OPENCODE_ENV_KEY_NOTE = "Uses a key from this PC's environment. This provider bills you per use.";
 
@@ -215,9 +240,12 @@ export function opencodeModelName(m: ClaudeModelInfo): string {
 }
 
 /** The name in a model list: a model that is known not to read images says so, so nobody pastes a screenshot into it. */
-export function opencodeModelLabel(m: ClaudeModelInfo): string {
-  const name = opencodeModelName(m);
+export function modelOptionLabel(m: ClaudeModelInfo, name = m.display_name || m.value): string {
   return m.takes_images === false ? `${name}${i18n.t("textOnlySuffix", { ns: "images" })}` : name;
+}
+
+export function opencodeModelLabel(m: ClaudeModelInfo): string {
+  return modelOptionLabel(m, opencodeModelName(m));
 }
 
 /** OpenCode's models grouped by provider, in the order the providers first appear. */

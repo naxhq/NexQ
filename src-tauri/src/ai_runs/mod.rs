@@ -1105,6 +1105,7 @@ impl AiRuns {
         });
         let expected = req.expected_generation.unwrap_or_else(|| self.cli.generation_for(&key));
         let overrides = SessionOverride {
+            live: None,
             kind: Some(kind),
             model: Some(req.selection.model.clone()).filter(|m| !m.trim().is_empty()),
             effort: req.selection.effort.clone().filter(|e| !e.trim().is_empty()),

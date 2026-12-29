@@ -20,6 +20,7 @@ import { useShortcutLabel } from "../hooks/useShortcutLabel";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
 import { showToast } from "../stores/toastStore";
+import { AssistModelPicker } from "./AssistModelPicker";
 import { ContextScopePicker } from "./ContextScopePicker";
 import { SourcePills } from "../sources/SourcePills";
 import type { IntelligenceMode } from "../lib/types";
@@ -305,6 +306,7 @@ export function ModeButtons() {
             </Tooltip>
           );
         })}
+        {meetingId && <AssistModelPicker meetingId={meetingId} />}
         <ContextScopePicker />
         <SourcePills scope="live" />
       </div>

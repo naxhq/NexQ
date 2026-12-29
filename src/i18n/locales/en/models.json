@@ -1,4 +1,12 @@
 {
+  "assist": {
+    "title": "Model for Assist",
+    "reasoning": "Reasoning effort",
+    "hint": "Applies to the next Assist request and automatic answers in this meeting.",
+    "unavailable": "The model or effort is no longer available. Choose another or reset to default.",
+    "refresh": "Refresh models",
+    "empty": "No models yet. Refresh the list."
+  },
   "stt": {
     "speakers": {
       "label": "Tell remote speakers apart",

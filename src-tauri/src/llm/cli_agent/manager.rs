@@ -262,10 +262,47 @@ pub fn tier_for(mode: &str, scope: &SessionScope, cfg: &ClaudeCliConfig) -> Tier
 /// the live provider leaves it alone), a model and an effort.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SessionOverride {
+    pub live: Option<AssistModel>,
     pub kind: Option<CliAgentKind>,
     pub model: Option<String>,
     pub effort: Option<String>,
     pub thinking: Option<bool>,
+}
+
+/// A live selection is scoped to its originating meeting and catalog revision.
+/// Unlike a workspace override, it cannot outlive a provider change.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssistModel {
+    pub meeting_id: String,
+    pub provider: CliAgentKind,
+    pub selected: String,
+    pub effort: String,
+    pub pinned_revision: String,
+}
+
+impl AssistModel {
+    pub(crate) fn validate(&self, settings: &CliSettings, key: &SessionKey) -> Result<(), AgentError> {
+        let unavailable = || AgentError::Cli(
+            AgentErrorKind::Other, "The selected Assist model or effort is unavailable. Choose another model.".into(),
+        );
+        if !matches!(&key.scope, SessionScope::Live(id) if id == &self.meeting_id)
+            || settings.active() != self.provider
+        {
+            return Err(unavailable());
+        }
+        let entry = settings.catalog(self.provider).find(&self.selected).ok_or_else(unavailable)?;
+        if entry.value != self.selected || entry.resolved_model != self.pinned_revision
+            || (self.provider == CliAgentKind::OpenCode && entry.description == super::acp::opencode::ENV_KEY_NOTE)
+        {
+            return Err(unavailable());
+        }
+        let resolved = settings.resolve(self.provider, &self.selected, &self.effort);
+        if resolved.model != self.selected || resolved.effort.as_deref().unwrap_or_default() != self.effort {
+            return Err(unavailable());
+        }
+        Ok(())
+    }
 }
 
 /// Cumulative token/cost/timing accounting for one scope (estimate from the
@@ -726,6 +763,7 @@ impl AgentSessionManager {
         expected: Option<u64>,
     ) -> Result<Arc<dyn SessionHandle>, AgentError> {
         let overrides = overrides.filter(|o| *o != SessionOverride::default());
+        let live = overrides.as_ref().and_then(|o| o.live.as_ref());
         let pinned_kind = overrides.as_ref().and_then(|o| o.kind);
         let lock = self.spawn_lock(key);
         let _spawning = lock.lock().await;
@@ -748,6 +786,9 @@ impl AgentSessionManager {
         }
 
         let mut kind = pinned_kind.unwrap_or_else(|| self.settings.active());
+        if let Some(choice) = live {
+            choice.validate(&self.settings, key)?;
+        }
         let stale = {
             let mut entries = self.entries.lock().unwrap();
             match entries.get_mut(key) {
@@ -783,7 +824,16 @@ impl AgentSessionManager {
                     Some(o) => (o.model.as_deref().unwrap_or(m), o.effort.as_deref().unwrap_or(e)),
                     None => (m, e),
                 };
-                let resolved = self.settings.resolve(kind, m, e);
+                // Do not fall back to a different model when the list is refreshed.
+                let resolved = if let Some(choice) = live {
+                    choice.validate(&self.settings, key)?;
+                    super::settings::ResolvedModel {
+                        model: choice.selected.clone(),
+                        effort: (!choice.effort.is_empty()).then(|| choice.effort.clone()),
+                    }
+                } else {
+                    self.settings.resolve(kind, m, e)
+                };
                 // The thinking toggle is Claude's alone.
                 let wanted = overrides
                     .as_ref()
@@ -833,6 +883,12 @@ impl AgentSessionManager {
             };
             // Check the kind and insert under one lock: a switch after this
             // point runs `close_other_kinds`, which then finds the entry.
+            if let Some(choice) = live {
+                if let Err(err) = choice.validate(&self.settings, key) {
+                    handle.close().await;
+                    return Err(err);
+                }
+            }
             let mut stale = false;
             let inserted = {
                 let mut entries = self.entries.lock().unwrap();
@@ -1818,6 +1874,43 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn live_choice_reuses_only_its_own_session_and_never_changes_the_saved_tiers() {
+        let spawner = Arc::new(FakeSpawner::default());
+        let settings = Arc::new(CliSettings::isolated());
+        let kind = CliAgentKind::Codex;
+        settings.set_active(kind);
+        let saved = settings.config(kind);
+        let catalog = settings.catalog(kind);
+        catalog.set(vec![catalog_entry("normal", &["low"]), catalog_entry("picked", &["low", "high"])]);
+        let mgr = AgentSessionManager::new(spawner.clone(), Arc::new(NoopStatusSink), settings.clone());
+        let live = key(SessionScope::Live("meeting".into()), Tier::Fast);
+        let mut choice = AssistModel {
+            meeting_id: "meeting".into(), provider: kind, selected: "picked".into(),
+            effort: "high".into(), pinned_revision: "picked".into(),
+        };
+        let pin = |c: &AssistModel| Some(SessionOverride { live: Some(c.clone()), ..Default::default() });
+        let default = mgr.ensure(&live, init(&[])).await.unwrap();
+        let picked = mgr.ensure_with(&live, init(&[]), pin(&choice)).await.unwrap();
+        assert!(!same_session(&default, &picked));
+        assert!(same_session(&picked, &mgr.ensure_with(&live, init(&[]), pin(&choice)).await.unwrap()));
+        assert_eq!(picked.model(), "picked");
+        assert_eq!(spawner.spawned.lock().unwrap()[1].0.effort.as_deref(), Some("high"));
+        assert!(choice.validate(&settings, &key(SessionScope::Past("meeting".into()), Tier::Fast)).is_err());
+        assert!(choice.validate(&settings, &key(SessionScope::Live("other".into()), Tier::Fast)).is_err());
+        choice.effort = "removed".into();
+        assert!(mgr.ensure_with(&live, init(&[]), pin(&choice)).await.is_err());
+        choice.effort = "high".into();
+        let mut changed = catalog_entry("picked", &["high"]);
+        changed.resolved_model = "revision-two".into();
+        catalog.set(vec![catalog_entry("normal", &["low"]), changed]);
+        assert!(mgr.ensure_with(&live, init(&[]), pin(&choice)).await.is_err());
+        assert_eq!(mgr.ensure(&live, init(&[])).await.unwrap().model(), "normal");
+        assert_eq!(settings.config(kind), saved);
+        settings.set_active(CliAgentKind::Claude);
+        assert!(choice.validate(&settings, &live).is_err());
+    }
+
+    #[tokio::test]
     async fn the_active_kind_decides_what_is_spawned_and_with_which_model() {
         let spawner = Arc::new(FakeSpawner::default());
         let settings = Arc::new(CliSettings::isolated());
@@ -2586,6 +2679,7 @@ mod tests {
 
     fn over(kind: Option<CliAgentKind>, model: &str, effort: &str) -> Option<SessionOverride> {
         Some(SessionOverride {
+            live: None,
             kind,
             model: Some(model).filter(|m| !m.is_empty()).map(str::to_string),
             effort: Some(effort).filter(|e| !e.is_empty()).map(str::to_string),
@@ -2630,6 +2724,7 @@ mod tests {
         let (mgr, spawner, _sink) = setup();
         let chat = key(SessionScope::Workspace("c1".into()), Tier::Deep);
         let o = SessionOverride {
+            live: None,
             kind: Some(CliAgentKind::Claude),
             model: Some("opus".into()),
             effort: Some("high".into()),
