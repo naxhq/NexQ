@@ -14,7 +14,7 @@ use crate::audio::side_swap::{self, Side, SideSwapMsg, SwapSignal, Tagged};
 use crate::audio::{AudioCaptureManager, AudioLevel, AudioSource};
 use crate::stt::provider::STTProvider;
 use crate::stt::segment_accumulator::AccumulatorOutput;
-use crate::state::AppState;
+use crate::state::{AppState, SpeechOwner};
 
 /// The `segment` of a `transcript_update` / `transcript_final` payload for an
 /// accumulator output, under `id` and labelled `speaker`. A diarized line
@@ -155,6 +155,40 @@ async fn drain_transcript_tasks(
     drained
 }
 
+// Every native delivery (including accumulator flush) takes the same route.
+// Meeting-scoped consumers use the original owner, never the current UI focus.
+fn publish_segment(app: &AppHandle, owner: &SpeechOwner, segment: serde_json::Value, is_final: bool) {
+    let name = if is_final { "transcript_final" } else { "transcript_update" };
+    let _ = app.emit(name, owner.event(serde_json::json!({ "segment": segment })));
+}
+
+pub(super) fn publish_line(
+    app: &AppHandle,
+    owner: &SpeechOwner,
+    speaker: &str,
+    id: &str,
+    output: &AccumulatorOutput,
+) {
+    let state = app.state::<AppState>();
+    if !owner.current(&state) {
+        return;
+    }
+    if speaker == "Them" && (output.is_final || !output.text.is_empty()) {
+        let _ = owner.with_engine(&state, |engine| {
+            engine.note_them_line(id, &output.text, output.is_final);
+            if output.is_final {
+                engine.push_transcript(output.text.clone(), speaker.to_owned(), output.timestamp_ms, true);
+            }
+        });
+        if output.is_final {
+            if let Some(rt) = crate::live_runtime::global() {
+                rt.feed(&owner.meeting_id, speaker, &output.text, output.timestamp_ms);
+            }
+        }
+    }
+    publish_segment(app, owner, accumulator_segment_json(id, speaker, output), output.is_final);
+}
+
 fn accumulator_segment_json(id: &str, speaker: &str, output: &AccumulatorOutput) -> serde_json::Value {
     let mut seg = serde_json::json!({
         "id": id,
@@ -206,10 +240,13 @@ pub async fn list_audio_devices() -> Result<String, UserError> {
 #[command]
 pub async fn start_capture(
     app: AppHandle,
+    meeting_id: String,
     mic_device_id: String,
     system_device_id: String,
 ) -> Result<(), UserError> {
     let state = app.state::<AppState>();
+    let _transition = state.capture_transition.lock().await;
+    state.require_meeting(&meeting_id)?;
 
     // The legacy single-provider route also uses browser Web Speech for the
     // microphone and may use providers/models that cannot honor `auto`.
@@ -397,9 +434,9 @@ pub async fn start_capture(
     // Emit transcript events from system audio STT (speaker = "Them")
     // Uses the SegmentAccumulator to merge consecutive segments within a
     // configurable pause threshold, producing longer, more readable lines.
+    let owner = state.begin_capture(&meeting_id)?;
     let system_transcript_task = if has_system_stt {
         let stt_app = app.clone();
-        let intel_arc = app.state::<AppState>().intelligence.clone();
         let pause_threshold = app.state::<AppState>().pause_threshold_ms.clone();
         Some(tokio::spawn(async move {
             use std::sync::atomic::Ordering;
@@ -414,43 +451,8 @@ pub async fn start_capture(
 
                 let outputs = accumulator.feed_result(result);
                 for output in outputs {
-                    let event_name = if output.is_final {
-                        "transcript_final"
-                    } else {
-                        "transcript_update"
-                    };
-                    let payload = serde_json::json!({
-                        "segment": accumulator_segment_json(&output.id, &output.speaker, &output)
-                    });
-                    let _ = stt_app.emit(event_name, &payload);
-
-                    // A new line from Them replaces the old detected question.
-                    let is_interim_clear = !output.is_final && output.text.is_empty();
-                    if !is_interim_clear {
-                        if let Some(ref intel) = intel_arc {
-                            if let Ok(mut engine) = intel.lock() {
-                                engine.note_them_line(&output.id, &output.text, output.is_final);
-                            }
-                        }
-                    }
-
-                    // Push final segments to the intelligence engine's
-                    // transcript buffer so the AI has access to what "Them" said.
-                    if output.is_final && !is_interim_clear {
-                        if let Some(ref intel) = intel_arc {
-                            if let Ok(mut engine) = intel.lock() {
-                                engine.push_transcript(
-                                    output.text.clone(),
-                                    "Them".to_string(),
-                                    output.timestamp_ms,
-                                    true,
-                                );
-                            }
-                        }
-                        if let Some(rt) = crate::live_runtime::global() {
-                            rt.feed_current("Them", &output.text, output.timestamp_ms);
-                        }
-                    }
+                    let id = format!("them_{}_{}", owner.capture_id.unwrap_or_default(), output.id);
+                    publish_line(&stt_app, &owner, "Them", &id, &output);
                 }
             }
         }))
@@ -588,6 +590,8 @@ pub async fn start_capture(
 #[command]
 pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Result<(), UserError> {
     let state = app.state::<AppState>();
+    let _transition = state.capture_transition.lock().await;
+    let owner = state.capture_owner();
 
     // Restore original default capture device if IPolicyConfig override was active
     restore_default_device_if_overridden(&state, &app);
@@ -634,6 +638,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
     // only after the capture device has stopped; SenseVoice only transcribes it then.
     // Keep the UI and meeting persistence behind that bounded drain barrier.
     wait_for_capture_drain(&state, keep_recording.unwrap_or(false)).await?;
+    if let Some(owner) = owner { state.finish_capture(&owner); }
 
     // Every side's thread has stopped: the windows drop what they showed about reconnecting.
     let _ = app.emit("audio_capture_stopped", ());
@@ -1157,6 +1162,7 @@ fn sync_mute(provider: &mut Option<Box<dyn STTProvider>>, applied: &mut bool, fl
 #[command]
 pub async fn start_capture_per_party(
     app: AppHandle,
+    meeting_id: String,
     you_config: String,
     them_config: String,
     skip_you_stt: Option<bool>,
@@ -1170,6 +1176,8 @@ pub async fn start_capture_per_party(
     let skip_you_stt = skip_you_stt.unwrap_or(false);
 
     let state = app.state::<AppState>();
+    let _transition = state.capture_transition.lock().await;
+    state.require_meeting(&meeting_id)?;
 
     // Validate provider/model combinations before stopping an existing meeting,
     // switching the default microphone, or starting new audio capture.
@@ -1257,6 +1265,7 @@ pub async fn start_capture_per_party(
     }
     if stopped_existing_capture {
         // The old sides have stopped; the new capture starts with a clean slate.
+        if let Some(owner) = state.capture_owner() { state.finish_capture(&owner); }
         let _ = app.emit("audio_capture_stopped", ());
         // Give WASAPI time to release the previous stream before reopening the devices.
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
@@ -1463,13 +1472,8 @@ pub async fn start_capture_per_party(
         (None, None)
     };
 
-    // Unique session prefix to avoid segment ID collisions across mid-meeting restarts.
-    // Each restart of start_capture_per_party gets a distinct prefix, so segment IDs
-    // like "you_a3_1" won't collide with "you_b7_1" from a previous session.
-    let session_prefix = format!("{:x}", std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() % 0xFFFF);
+    let owner = state.begin_capture(&meeting_id)?;
+    let session_prefix = owner.capture_id.unwrap_or_default().to_string();
 
     // Emit transcript events from "You" STT (speaker = "User")
     // Uses SegmentAccumulator for cloud providers (Deepgram, Groq, etc.)
@@ -1479,6 +1483,7 @@ pub async fn start_capture_per_party(
     let mut slow_transcript_tasks = Vec::new();
     if you_stt_provider.is_some() {
         let stt_app = app.clone();
+        let owner = owner.clone();
         let prefix = session_prefix.clone();
         let use_accumulator = you.stt_provider != "web_speech"
             && you.stt_provider != "whisper_cpp";
@@ -1508,27 +1513,16 @@ pub async fn start_capture_per_party(
                         }
                     },
                     |output| {
-                        let event_name = if output.is_final {
-                            "transcript_final"
-                        } else {
-                            "transcript_update"
-                        };
-                        let seg_id = format!("you_{}_{}", prefix, output.id);
-                        let payload = serde_json::json!({
-                            "segment": accumulator_segment_json(&seg_id, "User", &output)
-                        });
-                        let _ = stt_app.emit(event_name, &payload);
+                        let id = format!("you_{}_{}", prefix, output.id);
+                        publish_line(&stt_app, &owner, "User", &id, &output);
                     },
                 )
                 .await;
 
                 // Flush remaining accumulated segment on meeting end
                 if let Some(output) = accumulator.flush() {
-                    let seg_id = format!("you_{}_{}", prefix, output.id);
-                    let payload = serde_json::json!({
-                        "segment": accumulator_segment_json(&seg_id, "User", &output)
-                    });
-                    let _ = stt_app.emit("transcript_final", &payload);
+                    let id = format!("you_{}_{}", prefix, output.id);
+                    publish_line(&stt_app, &owner, "User", &id, &output);
                 }
             } else {
                 // Direct path: web_speech / whisper_cpp handle their own segmentation
@@ -1552,15 +1546,9 @@ pub async fn start_capture_per_party(
                                 format!("you_{}_{}", prefix, counter + 1)
                             }
                         };
-                        let event_name = if result.is_final {
-                            "transcript_final"
-                        } else {
-                            "transcript_update"
-                        };
-                        let payload = serde_json::json!({
-                            "segment": result_segment_json(&seg_id, "User", &result)
-                        });
-                        let _ = stt_app.emit(event_name, &payload);
+                        if owner.current(&stt_app.state::<AppState>()) {
+                            publish_segment(&stt_app, &owner, result_segment_json(&seg_id, "User", &result), result.is_final);
+                        }
                     },
                 )
                 .await;
@@ -1596,8 +1584,8 @@ pub async fn start_capture_per_party(
     // within the configurable pause threshold, producing longer lines.
     if them_stt_provider.is_some() {
         let stt_app = app.clone();
+        let owner = owner.clone();
         let prefix = session_prefix.clone();
-        let intel_arc = app.state::<AppState>().intelligence.clone();
         let pause_threshold = app.state::<AppState>().pause_threshold_ms.clone();
         let mut tally = TranscriptTally::new("Them", &them.stt_provider);
         let them_signal_for_task = them_signal.clone();
@@ -1624,75 +1612,23 @@ pub async fn start_capture_per_party(
                     if !result.is_interim_clear() {
                         tally.record(result.is_final);
                         // On Auto-detect the engine says what it heard; question detection reads with that language.
-                        if let (Some(language), Some(intel)) = (result.language.as_deref(), intel_arc.as_ref()) {
-                            if let Ok(mut engine) = intel.lock() {
+                        if let Some(language) = result.language.as_deref() {
+                            let _ = owner.with_engine(&stt_app.state::<AppState>(), |engine| {
                                 engine.note_reported_language("Them", language);
-                            }
+                            });
                         }
                     }
                 },
                 |output| {
-                    let event_name = if output.is_final {
-                        "transcript_final"
-                    } else {
-                        "transcript_update"
-                    };
-                    // Namespace IDs to avoid collision with "You" accumulator
-                    let seg_id = format!("them_{}_{}", prefix, output.id);
-                    let seg = accumulator_segment_json(&seg_id, "Them", &output);
-                    let payload = serde_json::json!({ "segment": seg });
-                    let _ = stt_app.emit(event_name, &payload);
-
-                    // A new line from Them replaces the old detected question.
-                    let is_interim_clear = !output.is_final && output.text.is_empty();
-                    if !is_interim_clear {
-                        if let Some(ref intel) = intel_arc {
-                            if let Ok(mut engine) = intel.lock() {
-                                engine.note_them_line(&seg_id, &output.text, output.is_final);
-                            }
-                        }
-                    }
-
-                    // Push final segments to the intelligence engine
-                    if output.is_final && !is_interim_clear {
-                        if let Some(ref intel) = intel_arc {
-                            if let Ok(mut engine) = intel.lock() {
-                                engine.push_transcript(
-                                    output.text.clone(),
-                                    "Them".to_string(),
-                                    output.timestamp_ms,
-                                    true,
-                                );
-                            }
-                        }
-                        if let Some(rt) = crate::live_runtime::global() {
-                            rt.feed_current("Them", &output.text, output.timestamp_ms);
-                        }
-                    }
+                    let id = format!("them_{}_{}", prefix, output.id);
+                    publish_line(&stt_app, &owner, "Them", &id, &output);
                 },
             )
             .await;
 
-            // Flush remaining accumulated segment on meeting end
             if let Some(output) = accumulator.flush() {
-                let seg_id = format!("them_{}_{}", prefix, output.id);
-                let seg = accumulator_segment_json(&seg_id, "Them", &output);
-                let payload = serde_json::json!({ "segment": seg });
-                let _ = stt_app.emit("transcript_final", &payload);
-
-                if let Some(ref intel) = intel_arc {
-                    if let Ok(mut engine) = intel.lock() {
-                        engine.push_transcript(
-                            output.text.clone(),
-                            "Them".to_string(),
-                            output.timestamp_ms,
-                            true,
-                        );
-                    }
-                }
-                if let Some(rt) = crate::live_runtime::global() {
-                    rt.feed_current("Them", &output.text, output.timestamp_ms);
-                }
+                let id = format!("them_{}_{}", prefix, output.id);
+                publish_line(&stt_app, &owner, "Them", &id, &output);
             }
         });
         if mai_them_active {

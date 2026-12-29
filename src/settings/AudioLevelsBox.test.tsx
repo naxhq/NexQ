@@ -278,7 +278,7 @@ describe("a click that changes nothing never restarts the capture (mid-meeting)"
   const settle = () => new Promise((r) => setTimeout(r, 450)); // longer than the 300 ms debounce
 
   async function openInMeeting() {
-    useMeetingStore.setState({ audioMode: "online", isRecording: true });
+    useMeetingStore.setState({ activeMeeting: { id: "levels" } as import("../lib/types").Meeting, audioMode: "online", isRecording: true });
     render(<Meeting />);
     await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
     await waitFor(() => expect(useThemSourceStore.getState().support).not.toBeNull());
@@ -288,7 +288,7 @@ describe("a click that changes nothing never restarts the capture (mid-meeting)"
     return box;
   }
 
-  afterEach(() => useMeetingStore.setState({ isRecording: false }));
+  afterEach(() => useMeetingStore.setState({ activeMeeting: null, isRecording: false }));
 
   it("pressing a chip that is lit changes no config and starts no capture", async () => {
     useConfigStore.setState({ meetingAudioConfig: audio(you("default"), them("default")), themAudioSource: { mode: "all" } });

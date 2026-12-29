@@ -2,7 +2,9 @@
 // Connects the Tauri IPC event stream to the Zustand transcript store.
 // Also processes speaker_id through speakerStore for enrichment and stats.
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useMeetingStore } from "../stores/meetingStore";
+import { getLiveMeetingId } from "../lib/ipc";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { onTranscriptUpdate, onTranscriptFinal, onLineSpeakerChanged } from "../lib/events";
 import { applyLineSpeakerEvent, syncJoinMark, tellJoinedFinal } from "../lib/lineSpeaker";
@@ -14,9 +16,6 @@ import { chooseSpeakerMethod, methodNamesSpeakers } from "../lib/speakerMethod";
 import type { TranscriptSegment, TranscriptUpdateEvent } from "../lib/types";
 
 const STALE_INTERIM_CHECK_MS = 2_000;
-
-// Cache reference to avoid repeated imports
-let _meetingStoreRef: typeof import("../stores/meetingStore") | null = null;
 
 // Dev log helper — imported lazily to avoid circular deps
 function devLog(msg: string) {
@@ -33,18 +32,9 @@ function devLog(msg: string) {
  * - Update speaker stats on final segments
  * - Return enriched segment with speaker_id set, or null to discard
  */
-function currentIsInPerson(): boolean {
-  try {
-    if (_meetingStoreRef) {
-      return _meetingStoreRef.useMeetingStore.getState().audioMode === "in_person";
-    }
-  } catch { /* fallback to online mode */ }
-  return false;
-}
-
 export function processSpeaker(
   segment: TranscriptSegment,
-  isInPerson: boolean = currentIsInPerson()
+  isInPerson: boolean = useMeetingStore.getState().audioMode === "in_person"
 ): TranscriptSegment | null {
   const speakerStore = useSpeakerStore.getState();
 
@@ -140,26 +130,6 @@ export function processSpeaker(
  * In in-person mode, "User" segments from mic are discarded.
  */
 export function useTranscript() {
-  const appendSegment = useTranscriptStore((s) => s.appendSegment);
-  const updateInterimSegment = useTranscriptStore(
-    (s) => s.updateInterimSegment
-  );
-
-  // Lazy-load meetingStore reference for mode-aware speaker processing
-  if (!_meetingStoreRef) {
-    import("../stores/meetingStore").then((mod) => { _meetingStoreRef = mod; });
-  }
-
-  // Use refs to avoid re-subscribing when store actions change reference
-  const appendRef = useRef(appendSegment);
-  const updateRef = useRef(updateInterimSegment);
-
-  useEffect(() => {
-    appendRef.current = appendSegment;
-    updateRef.current = updateInterimSegment;
-  }, [appendSegment, updateInterimSegment]);
-
-  // Runs in each window: the launcher and the overlay keep their own transcript.
   useEffect(() => {
     const timer = setInterval(
       () => useTranscriptStore.getState().dropStaleInterim(),
@@ -184,55 +154,55 @@ export function useTranscript() {
     };
   }, []);
 
+
   useEffect(() => {
-    let unlistenUpdate: UnlistenFn | null = null;
-    let unlistenFinal: UnlistenFn | null = null;
     let mounted = true;
-
-    const setup = async () => {
-      // Subscribe to interim transcript updates — upsert by id
-      const unlisten1 = await onTranscriptUpdate(
-        (event: TranscriptUpdateEvent) => {
-          if (!mounted) return;
-          if (event.segment.text === "") {
-            useTranscriptStore.getState().clearInterimSegment(event.segment.id);
-            return;
-          }
-          const enriched = processSpeaker(event.segment);
-          if (!enriched) return; // Discarded (e.g., "User" in in-person mode)
-          updateRef.current(enriched);
-        }
-      );
-
-      // Subscribe to final transcript results — replace interim in-place (same id)
-      const unlisten2 = await onTranscriptFinal(
-        (event: TranscriptUpdateEvent) => {
-          if (!mounted) return;
-          const enriched = processSpeaker(event.segment);
-          if (!enriched) return; // Discarded
-          // Use updateInterimSegment so it replaces the interim with same id,
-          // or appends if no interim existed (e.g., very short utterance)
-          updateRef.current(enriched);
-          // A later line that a join moved: the backend hears it is by hand, like the lines the join moved at once.
-          tellJoinedFinal(enriched.id);
-        }
-      );
-
-      if (mounted) {
-        unlistenUpdate = unlisten1;
-        unlistenFinal = unlisten2;
-      } else {
-        unlisten1();
-        unlisten2();
+    // Only the transcript consumer stages early frames. Replay passes
+    // through the very same owner and capture-generation checks. This
+    // prevents old speech signals from triggering tools on a later mount.
+    const inbox = new Map<string, Array<() => void>>();
+    const stage = (owner: string, deliver: () => void) => {
+      if (!mounted) return;
+      const waiting = inbox.get(owner);
+      if (waiting) {
+        waiting.push(deliver);
+        return;
       }
+      const frames = [deliver];
+      inbox.set(owner, frames);
+      // Devices can start before either window knows the meeting. Keep only
+      // a real opening owner, never anonymous or retired generations.
+      void getLiveMeetingId().catch(() => null).then(live => {
+        if (live !== owner && inbox.get(owner) === frames) inbox.delete(owner);
+      });
     };
-
-    setup();
-
+    const unsubscribe = useMeetingStore.subscribe((state, previous) => {
+      const id = state.activeMeeting?.id;
+      if (previous.activeMeeting?.id === id) return;
+      if (previous.activeMeeting) inbox.delete(previous.activeMeeting.id);
+      if (!id) return;
+      const frames = inbox.get(id);
+      inbox.delete(id);
+      frames?.forEach(deliver => deliver());
+    });
+    const accept = ({ segment }: TranscriptUpdateEvent) => {
+      if (!mounted) return;
+      const transcript = useTranscriptStore.getState();
+      if (!segment.is_final && segment.text === "") {
+        transcript.clearInterimSegment(segment.id);
+        return;
+      }
+      const enriched = processSpeaker(segment);
+      if (!enriched) return;
+      transcript.updateInterimSegment(enriched);
+      if (segment.is_final) tellJoinedFinal(enriched.id);
+    };
+    const subscriptions = [onTranscriptUpdate(accept, stage), onTranscriptFinal(accept, stage)];
     return () => {
       mounted = false;
-      if (unlistenUpdate) unlistenUpdate();
-      if (unlistenFinal) unlistenFinal();
+      unsubscribe();
+      inbox.clear();
+      subscriptions.forEach(p => p.then(stop => stop()).catch(() => {}));
     };
   }, []);
 }

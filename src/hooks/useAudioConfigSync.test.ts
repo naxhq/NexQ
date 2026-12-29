@@ -47,14 +47,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(setPartyLanguage).mockResolvedValue(true);
   vi.useFakeTimers();
-  useMeetingStore.setState({ isRecording: true, audioMode: "online" });
+  useMeetingStore.setState({ activeMeeting: { id: "live" } as import("../lib/types").Meeting, isRecording: true, audioMode: "online" });
   useConfigStore.setState({ meetingAudioConfig: config });
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  useMeetingStore.setState({ isRecording: false });
+  useMeetingStore.setState({ activeMeeting: null, isRecording: false });
   useConfigStore.setState({ meetingAudioConfig: null });
 });
 
@@ -69,7 +69,7 @@ it("tells the user about a refused switch and keeps the running capture's config
 
   await change(changed);
   expect(startCapturePerParty).toHaveBeenCalledTimes(1);
-  expect(startCapturePerParty).toHaveBeenCalledWith(changed.you, changed.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenCalledWith(changed.you, changed.them, { meetingId: "live", skipYouStt: false });
   expect(stopCapture).not.toHaveBeenCalled();
   expect(emit).toHaveBeenCalledWith(
     "capture_warning",
@@ -89,7 +89,7 @@ it("can switch again after a refusal", async () => {
   const other: MeetingAudioConfig = { ...config, you: { ...config.you, stt_provider: "groq_whisper" } };
   await change(other);
   expect(startCapturePerParty).toHaveBeenCalledTimes(2);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(other.you, other.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(other.you, other.them, { meetingId: "live", skipYouStt: false });
 });
 
 it("applies a change made while a swap is running once that swap ends", async () => {
@@ -109,7 +109,7 @@ it("applies a change made while a swap is running once that swap ends", async ()
   await act(async () => finishFirst());
   await act(() => vi.advanceTimersByTimeAsync(300));
   expect(startCapturePerParty).toHaveBeenCalledTimes(2);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(later.you, later.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(later.you, later.them, { meetingId: "live", skipYouStt: false });
 });
 
 it("restarts the whole capture when Rust can't restart a side's language on its own", async () => {
@@ -127,7 +127,7 @@ it("restarts the whole capture when Rust can't restart a side's language on its 
   expect(startCapturePerParty).toHaveBeenLastCalledWith(
     config.you,
     { ...config.them, language: "es-ES" },
-    { skipYouStt: false },
+    { meetingId: "live", skipYouStt: false },
   );
   expect(vi.mocked(startCapturePerParty).mock.calls[0][0]).not.toHaveProperty("language");
 
@@ -147,7 +147,7 @@ it("retries a failure that may have stopped the capture, and says so", async () 
 
   await change(config);
   expect(startCapturePerParty).toHaveBeenCalledTimes(2);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(config.you, config.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(config.you, config.them, { meetingId: "live", skipYouStt: false });
 });
 
 const spanishThem: MeetingAudioConfig = { ...config, them: { ...config.them, language: "es-ES" } };
@@ -214,7 +214,7 @@ it("restarts the whole capture when the replacement provider can't start", async
   await change(spanishThem);
   expect(setPartyLanguage).toHaveBeenCalledTimes(1);
   expect(startCapturePerParty).toHaveBeenCalledTimes(1);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanishThem.you, spanishThem.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanishThem.you, spanishThem.them, { meetingId: "live", skipYouStt: false });
   expect(emit).not.toHaveBeenCalled();
   // The full restart brought the new language up: it is what runs now.
   await change(spanishThem);
@@ -229,7 +229,7 @@ it("falls back to the whole capture when the one-side restart fails, or does not
   await change(spanishThem);
   expect(setPartyLanguage).toHaveBeenCalledTimes(1);
   expect(startCapturePerParty).toHaveBeenCalledTimes(1);
-  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanishThem.you, spanishThem.them, { skipYouStt: false });
+  expect(startCapturePerParty).toHaveBeenLastCalledWith(spanishThem.you, spanishThem.them, { meetingId: "live", skipYouStt: false });
   expect(emit).not.toHaveBeenCalled();
 
   // Rust answered false (nothing it could restart): the whole capture again.

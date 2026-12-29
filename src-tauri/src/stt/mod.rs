@@ -30,7 +30,7 @@ mod eval_harness;
 
 use provider::{STTProvider, STTProviderType, TranscriptResult};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
 
 use crate::audio::{AudioChunk, AudioSource};
@@ -335,6 +335,8 @@ impl STTRouter {
             .as_mut()
             .ok_or_else(|| UserError::new("stt.notReady"))?;
 
+        let owner = self.app_handle.as_ref()
+            .and_then(|app| app.try_state::<crate::state::AppState>()?.capture_owner());
         // Create the result channel (provider -> router)
         let (result_tx, mut result_rx) = mpsc::channel::<TranscriptResult>(256);
 
@@ -378,9 +380,11 @@ impl STTRouter {
                     turn: result.turn,
                 };
 
-                let payload = TranscriptEventPayload { segment };
-
-                if let Some(ref handle) = app_handle {
+                if let (Some(handle), Some(owner)) = (&app_handle, &owner) {
+                    if !owner.current(&handle.state::<crate::state::AppState>()) {
+                        break;
+                    }
+                    let payload = owner.event(TranscriptEventPayload { segment });
                     let event_name = if result.is_final {
                         "transcript_final"
                     } else {

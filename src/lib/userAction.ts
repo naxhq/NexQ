@@ -10,6 +10,7 @@ import { actionNameForMode } from "./actionNames";
 import i18n from "../i18n";
 import type { ImageAttachment, SelectionAbout, SourceToggles } from "./types";
 import { useConfigStore } from "../stores/configStore";
+import { useMeetingStore } from "../stores/meetingStore";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 
@@ -42,6 +43,7 @@ export async function runUserAction(
   const setting = config.contextScope ?? DEFAULT_CONTEXT_SCOPE;
   const stream = useStreamStore.getState();
   const scope = resolveScope(setting, mode, actionLabel(mode), stream.lastUserRequest, Date.now());
+  const liveMeetingId = useMeetingStore.getState().activeMeeting?.id;
   const requestId = opts.requestId ?? crypto.randomUUID();
   // Another action is already on its way: the backend will refuse this one.
   const busy = stream.isStreaming || stream.phase === "sending";
@@ -55,6 +57,7 @@ export async function runUserAction(
 
   try {
     await generateAssist(mode, customQuestion, {
+      liveMeetingId,
       requestId,
       scope,
       images: opts.images,

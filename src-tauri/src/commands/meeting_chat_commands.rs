@@ -289,6 +289,7 @@ pub async fn ask_meeting(
     let _ = app_handle.emit(
         "llm_stream_start",
         StreamStartPayload {
+            meeting_id: None,
             mode: MEETING_ASK_MODE.to_string(),
             model: model.clone(),
             provider: provider_name,

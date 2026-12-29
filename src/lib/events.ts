@@ -3,6 +3,8 @@
 // ============================================================================
 
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { useMeetingStore } from "../stores/meetingStore";
+import type { SpeechOwner } from "./types";
 import { NOTES_UPDATE_EVENT } from "./hotkeys";
 import { localizedActivity } from "./sourcesText";
 import type {
@@ -61,20 +63,42 @@ export function onPortalShortcutsChanged(handler: (status: PortalShortcuts) => v
   return listen<PortalShortcuts>("portal_shortcuts_changed", (e) => handler(e.payload));
 }
 
+// This gate precedes every consumer, including turn signals that can trigger
+// tools without a transcript row. Never attribute an unowned payload to the UI.
+type PendingSpeech = (owner: string, deliver: () => void) => void;
+
+function listenSpeech<T extends SpeechOwner>(name: string, handler: (event: T) => void, pending?: PendingSpeech) {
+  function deliver(payload: T) {
+    const { activeMeeting, speechCapture } = useMeetingStore.getState();
+    if (!activeMeeting || activeMeeting.id !== payload.meeting_id) return;
+    const generation = payload.capture_id;
+    if (generation !== undefined) {
+      if (!Number.isSafeInteger(generation) || generation < 1) return;
+      const previous = speechCapture?.meetingId === activeMeeting.id ? speechCapture.generation : 0;
+      if (generation < previous) return;
+      if (generation > previous) {
+        useMeetingStore.setState({ speechCapture: { meetingId: activeMeeting.id, generation } });
+      }
+    }
+    handler(payload);
+  }
+  return listen<T>(name, ({ payload }) => {
+    if (!payload?.meeting_id) return;
+    if (payload.meeting_id === useMeetingStore.getState().activeMeeting?.id) deliver(payload);
+    else pending?.(payload.meeting_id, () => deliver(payload));
+  });
+}
+
 export function onTranscriptUpdate(
-  handler: (event: TranscriptUpdateEvent) => void
+  handler: (event: TranscriptUpdateEvent) => void, pending?: PendingSpeech,
 ): Promise<UnlistenFn> {
-  return listen<TranscriptUpdateEvent>("transcript_update", (e) =>
-    handler(e.payload)
-  );
+  return listenSpeech("transcript_update", handler, pending);
 }
 
 export function onTranscriptFinal(
-  handler: (event: TranscriptUpdateEvent) => void
+  handler: (event: TranscriptUpdateEvent) => void, pending?: PendingSpeech,
 ): Promise<UnlistenFn> {
-  return listen<TranscriptUpdateEvent>("transcript_final", (e) =>
-    handler(e.payload)
-  );
+  return listenSpeech("transcript_final", handler, pending);
 }
 
 // == LLM STREAM EVENTS ==
@@ -140,9 +164,7 @@ export function onStreamError(
 export function onQuestionDetected(
   handler: (event: QuestionDetectedEvent) => void
 ): Promise<UnlistenFn> {
-  return listen<QuestionDetectedEvent>("question_detected", (e) =>
-    handler(e.payload)
-  );
+  return listenSpeech("question_detected", handler);
 }
 
 // == AUDIO EVENTS ==

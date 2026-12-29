@@ -176,16 +176,17 @@ describe("startCapturePerParty", () => {
   });
 
   it("asks the backend to skip the You transcriber when told to", async () => {
-    await startCapturePerParty(you, them, { skipYouStt: true });
+    await startCapturePerParty(you, them, { meetingId: "live", skipYouStt: true });
     expect(invoke).toHaveBeenCalledWith("start_capture_per_party", {
       youConfig: JSON.stringify(you),
       themConfig: JSON.stringify(them),
+      meetingId: "live",
       skipYouStt: true,
     });
   });
 
   it("starts both transcribers by default", async () => {
-    await startCapturePerParty(you, them);
+    await startCapturePerParty(you, them, { meetingId: "live" });
     expect(invoke.mock.calls[0][1].skipYouStt).toBe(false);
   });
 });

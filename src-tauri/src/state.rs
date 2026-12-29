@@ -138,6 +138,8 @@ pub struct AppState {
     /// Completion signal for a capture whose last words come after it stops (MAI, SenseVoice).
     /// Stop/restart waits for this before emitting stopped or persisting the recording.
     pub capture_drain: tokio::sync::Mutex<Option<CaptureDrain>>,
+    /// Starting and stopping devices also changes which generation may publish.
+    pub capture_transition: tokio::sync::Mutex<()>,
     /// In-memory cache for OpenRouter model catalog (TTL: 4 hours).
     pub openrouter_cache: Arc<Mutex<Option<OpenRouterModelCache>>>,
     /// Tray icon manager — initialized after the tray handle is available.
@@ -218,10 +220,14 @@ pub struct AppState {
 /// The meeting between `start_meeting` and `end_meeting`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LiveMeeting {
+    pub capture: Option<u64>,
     pub id: String,
     /// Start time, Unix epoch milliseconds (transcript times are relative to it).
     pub start_ms: i64,
 }
+
+mod speech;
+pub(crate) use speech::SpeechOwner;
 
 impl Default for AppState {
     fn default() -> Self {
@@ -266,6 +272,7 @@ impl AppState {
             pending_recording: Arc::new(Mutex::new(None)),
             auto_refusals: Mutex::new([None, None]),
             side_swap: Mutex::new(None),
+            capture_transition: tokio::sync::Mutex::new(()),
             capture_drain: tokio::sync::Mutex::new(None),
             openrouter_cache: Arc::new(Mutex::new(None)),
             tray_manager: Arc::new(Mutex::new(None)),

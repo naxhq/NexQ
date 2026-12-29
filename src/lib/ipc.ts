@@ -102,9 +102,11 @@ export async function listAudioDevices(): Promise<AudioDeviceList> {
 
 export async function startCapture(
   micDeviceId: string,
-  systemDeviceId: string
+  systemDeviceId: string,
+  meetingId: string,
 ): Promise<void> {
   return invoke("start_capture", {
+    meetingId,
     micDeviceId,
     systemDeviceId,
   });
@@ -181,11 +183,12 @@ export async function getAudioSessions(): Promise<AudioSessionInfo[]> {
 export async function startCapturePerParty(
   youConfig: PartyAudioConfig,
   themConfig: PartyAudioConfig,
-  options: { skipYouStt?: boolean } = {}
+  options: { meetingId: string; skipYouStt?: boolean }
 ): Promise<void> {
   return invoke("start_capture_per_party", {
     youConfig: JSON.stringify(youConfig),
     themConfig: JSON.stringify(themConfig),
+    meetingId: options.meetingId,
     skipYouStt: options.skipYouStt ?? false,
   });
 }
@@ -482,6 +485,7 @@ export async function generateAssist(
     customQuestion,
     transcriptSegments: JSON.stringify(segments),
     requestId,
+    ...(opts.liveMeetingId ? { liveMeetingId: opts.liveMeetingId } : {}),
     ...(opts.pastMeetingId ? { pastMeetingId: opts.pastMeetingId } : {}),
     // No `sources`: an automatic answer, which never uses personal sources.
     ...(opts.sources ? { sources: opts.sources } : {}),
@@ -510,13 +514,14 @@ export async function setContextWindowSeconds(seconds: number): Promise<void> {
 }
 
 export async function pushTranscript(
+  meetingId: string,
   text: string,
   speaker: string,
   timestampMs: number,
   isFinal: boolean,
   speakerTag?: string
 ): Promise<void> {
-  return invoke("push_transcript", { text, speaker, timestampMs, isFinal, ...(speakerTag ? { speakerTag } : {}) });
+  return invoke("push_transcript", { meetingId, text, speaker, timestampMs, isFinal, ...(speakerTag ? { speakerTag } : {}) });
 }
 
 // == IPC: Action Configs ==
@@ -742,6 +747,10 @@ export async function updateMeetingMode(meetingId: string, audioMode: string, ai
 }
 
 // == IPC: Scenario-Aware Intelligence ==
+
+export async function getLiveMeetingId(): Promise<string | null> {
+  return invoke("get_live_meeting_id");
+}
 
 /**
  * `standardTeamMeeting`: the unedited built-in Team Meeting. Its prompt is still stored (a Claude session uses it),

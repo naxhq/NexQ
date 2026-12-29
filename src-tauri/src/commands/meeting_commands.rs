@@ -737,6 +737,16 @@ pub async fn save_meeting_ai_interactions(
 }
 
 #[command]
+pub fn get_live_meeting_id(state: State<'_, AppState>) -> Option<String> {
+    state
+        .live_meeting
+        .lock()
+        .ok()?
+        .as_ref()
+        .map(|m| m.id.clone())
+}
+
+#[command]
 pub async fn start_meeting(
     title: Option<String>,
     workspace_id: Option<String>,
@@ -782,6 +792,9 @@ pub async fn start_meeting(
     // database, and a start holding the note's lock may be opening the microphone.
     let note_app = app.clone();
     tauri::async_runtime::spawn_blocking(move || crate::voice_note::meeting_started(&note_app));
+    // Retire the old speech owner before resetting the engine. A worker
+    // waiting on that engine must revalidate its owner under the same lock.
+    *state.live_meeting.lock().map_err(|_| UserError::busy())? = None;
     if let Some(intel_arc) = state.intelligence.as_ref() {
         if let Ok(mut engine) = intel_arc.lock() {
             engine.clear_session();
@@ -803,6 +816,7 @@ pub async fn start_meeting(
         .unwrap_or_else(|_| chrono::Utc::now().timestamp_millis());
     if let Ok(mut live) = state.live_meeting.lock() {
         *live = Some(LiveMeeting {
+            capture: None,
             id: meeting.id.clone(),
             start_ms,
         });

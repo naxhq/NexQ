@@ -38,14 +38,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   started.length = 0;
   (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeRecognition;
-  useMeetingStore.setState({ isRecording: true, audioMode: "online" });
+  useMeetingStore.setState({ activeMeeting: { id: "live" } as import("../lib/types").Meeting, isRecording: true, audioMode: "online" });
   useConfigStore.setState({ meetingAudioConfig: config, sttLanguage: "en-US" });
 });
 
 afterEach(() => {
   cleanup();
   delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
-  useMeetingStore.setState({ isRecording: false });
+  useMeetingStore.setState({ activeMeeting: null, isRecording: false });
   useConfigStore.setState({ meetingAudioConfig: null, sttLanguage: "en-US" });
 });
 

@@ -1540,6 +1540,7 @@ mod tests {
         ("meeting_commands", "start_past_meeting_session", Exempt("session of a view")),
         ("meeting_commands", "close_past_meeting_session", Exempt("session of a view")),
         ("meeting_commands", "save_meeting_ai_interactions", Exempt("the meeting's own log")),
+        ("meeting_commands", "get_live_meeting_id", Read),
         ("meeting_commands", "start_meeting", Exempt("a new meeting has no session to restart")),
         ("meeting_commands", "end_meeting", Exempt("ends the meeting's own sessions itself")),
         ("meeting_commands", "list_meetings", Read),

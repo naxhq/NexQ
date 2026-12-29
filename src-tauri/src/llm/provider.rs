@@ -78,11 +78,20 @@ impl Default for GenerationParams {
 /// Cancellation signal that can be polled (`is_cancelled`) or awaited (`cancelled`).
 #[derive(Debug, Default)]
 pub struct CancelToken {
+    meeting_id: Option<String>,
     flag: AtomicBool,
     notify: Notify,
 }
 
 impl CancelToken {
+    pub(crate) fn for_owner(meeting_id: Option<&str>) -> Self {
+        Self { meeting_id: meeting_id.map(str::to_owned), ..Self::default() }
+    }
+
+    pub(crate) fn owner(&self) -> Option<&str> {
+        self.meeting_id.as_deref()
+    }
+
     pub fn new() -> Self {
         Self::default()
     }
@@ -179,6 +188,7 @@ pub fn emit_token(app: &AppHandle, params: &GenerationParams, token: &str, sink:
             "llm_stream_token",
             StreamTokenPayload {
                 token: token.to_string(),
+                meeting_id: params.meeting_id(),
                 request_id: params.request_id.clone(),
             },
         );
@@ -196,7 +206,7 @@ pub fn emit_activity(app: &AppHandle, params: &GenerationParams, activity: crate
     }
     let _ = app.emit(
         STREAM_ACTIVITY_EVENT,
-        StreamActivityPayload { request_id: params.request_id.clone(), activity },
+        StreamActivityPayload { meeting_id: params.meeting_id(), request_id: params.request_id.clone(), activity },
     );
 }
 
@@ -221,6 +231,7 @@ pub fn emit_end_with_usage(
         StreamEndPayload {
             total_tokens,
             latency_ms,
+            meeting_id: params.meeting_id(),
             request_id: params.request_id.clone(),
             cancelled: false,
             usage,
@@ -249,6 +260,7 @@ pub fn emit_thinking(app: &AppHandle, params: &GenerationParams) {
     let _ = app.emit(
         "llm_stream_thinking",
         StreamThinkingPayload {
+            meeting_id: params.meeting_id(),
             request_id: params.request_id.clone(),
         },
     );
@@ -265,6 +277,7 @@ pub fn emit_error(app: &AppHandle, params: &GenerationParams, message: &str) {
         "llm_stream_error",
         StreamErrorPayload {
             message: message.to_string(),
+            meeting_id: params.meeting_id(),
             request_id: params.request_id.clone(),
         },
     );
@@ -279,6 +292,7 @@ pub fn emit_sources(app: &AppHandle, params: &GenerationParams, sources: Vec<Str
         "llm_stream_sources",
         StreamSourcesPayload {
             sources,
+            meeting_id: params.meeting_id(),
             request_id: params.request_id.clone(),
         },
     );
@@ -415,9 +429,18 @@ impl Serialize for LLMError {
     }
 }
 
+// Every provider shares the original generation token, including retries.
+impl GenerationParams {
+    pub(crate) fn meeting_id(&self) -> Option<String> {
+        self.cancel.as_ref()?.owner().map(str::to_owned)
+    }
+}
+
 /// Event payloads emitted during streaming
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamStartPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub mode: String,
     pub model: String,
     pub provider: String,
@@ -458,6 +481,8 @@ pub struct RagChunkInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamTokenPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub token: String,
     pub request_id: Option<String>,
 }
@@ -466,12 +491,16 @@ pub struct StreamTokenPayload {
 /// answer that uses personal sources. Mirrors `StreamActivityEvent` in types.ts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StreamActivityPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub request_id: Option<String>,
     pub activity: crate::sources::activity::SourceActivity,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamEndPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub total_tokens: u64,
     pub latency_ms: u64,
     pub request_id: Option<String>,
@@ -516,11 +545,15 @@ impl StreamUsage {
 /// Payload of `llm_stream_thinking`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamThinkingPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub request_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamErrorPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub message: String,
     pub request_id: Option<String>,
 }
@@ -535,6 +568,8 @@ pub struct StreamSource {
 /// Emitted once, after streaming completes, when the provider returned grounding sources.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamSourcesPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meeting_id: Option<String>,
     pub sources: Vec<StreamSource>,
     pub request_id: Option<String>,
 }

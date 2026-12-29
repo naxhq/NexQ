@@ -39,6 +39,7 @@ function themSpeakerMethodKind(cfg: MeetingAudioConfig): string {
 }
 
 export function useAudioConfigSync() {
+  const meetingId = useMeetingStore((s) => s.activeMeeting?.id);
   const isRecording = useMeetingStore((s) => s.isRecording);
   // The live setup: in person, Them is the meeting's room microphone (a change of it restarts the capture).
   const meetingAudioConfig = useLiveAudioConfig();
@@ -63,7 +64,7 @@ export function useAudioConfigSync() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!isRecording || !meetingAudioConfig) return;
+    if (!meetingId || !isRecording || !meetingAudioConfig) return;
 
     const configKey = captureKey(meetingAudioConfig, sttLanguage);
     const settle = (cfg: typeof meetingAudioConfig, shared: string) =>
@@ -164,7 +165,8 @@ export function useAudioConfigSync() {
             applied?.cfg[segment.speaker === "User" ? "you" : "them"].stt_provider !== "azure_mai_streaming",
           );
           log("info", "config", "Hot-swap: starting new capture pipeline...");
-          await startCapturePerParty(latestConfig.you, latestConfig.them, { skipYouStt: youSkipped });
+          if (useMeetingStore.getState().activeMeeting?.id !== meetingId) return;
+          await startCapturePerParty(latestConfig.you, latestConfig.them, { meetingId, skipYouStt: youSkipped });
         }
         appliedConfigRef.current = latestKey;
         appliedSnapshotRef.current = { cfg: latestConfig, shared: latestShared };
@@ -212,7 +214,7 @@ export function useAudioConfigSync() {
         }
       }
     }, 300);
-  }, [isRecording, meetingAudioConfig, sttLanguage, retryTick]);
+  }, [meetingId, isRecording, meetingAudioConfig, sttLanguage, retryTick]);
 
   // An engine that tells voices apart itself also starts its numbers again when it reconnects on its own (the network
   // dropped): the first lines of the new connection must not be caught by a join made on the old one.
