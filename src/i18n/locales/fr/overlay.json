@@ -1,4 +1,12 @@
 {
+  "assistTiming": {
+    "menu": "Réglages de l’aide",
+    "gigaamSilenceMs": "Silence GigaAM",
+    "gigaamSilenceMsHelp": "Durée de silence nécessaire à GigaAM pour clore une intervention. Ce réglage s’applique aux deux canaux même si la réponse automatique est désactivée.",
+    "autoAnswerDelayMs": "Délai de réponse",
+    "autoAnswerDelayMsHelp": "Attente après la détection d’une question. Si l’autre personne reprend la parole, le délai repart de zéro. Les moteurs dotés d’un signal de fin de tour utilisent ce signal.",
+    "value": "{{ms}} ms"
+  },
   "aiResponse": {
     "tabsLabel": "Onglets de réponse de l'IA",
     "current": "Actuelle",

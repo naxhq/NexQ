@@ -95,9 +95,11 @@ export function useMeasured<T extends HTMLElement>(dep: unknown) {
     if (!el) return;
     // scrollHeight, not the drawn height: once placed with a max-height the box is drawn clipped,
     // and measuring that would keep it on a side that is too short for it.
-    const r = el.getBoundingClientRect();
-    const height = Math.max(r.height, el.scrollHeight);
-    setSize((s) => (s.width === r.width && s.height === height ? s : { width: r.width, height }));
+    // Measure the layout box. getBoundingClientRect includes the opening
+    // transform and would leave the far edge outside a narrow overlay.
+    const width = el.offsetWidth;
+    const height = Math.max(el.offsetHeight, el.scrollHeight);
+    setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
   }, [el, dep]);
   return { setEl, size };
 }

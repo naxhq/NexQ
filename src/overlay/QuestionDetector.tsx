@@ -21,12 +21,6 @@ import { askerDisplayName, askerKeyOf, resolveAsker } from "../lib/questionAsker
 import { remoteSpeakerId } from "../lib/speakerLabels";
 import { useSpeakerStore } from "../stores/speakerStore";
 
-/**
- * Quiet time after the other party's last words before Auto-Trigger answers
- * their question, so a question still being asked isn't answered half-way.
- */
-export const AUTO_TRIGGER_DELAY_MS = 1500;
-
 const isOtherParty = (speaker: string) => speaker === "Them" || speaker === "Interviewer";
 
 // Chinese and Japanese question signals, kept in step with
@@ -159,6 +153,7 @@ export function QuestionDetector() {
   const justMountedRef = useRef(true);
   const segments = useTranscriptStore((s) => s.segments);
   const autoTrigger = useAIActionsStore((s) => s.configs.globalDefaults.autoTrigger);
+  const autoAnswerDelayMs = useAIActionsStore((s) => s.configs.globalDefaults.autoAnswerDelayMs);
   // Changes whenever the other party says more (a new line, or a line growing).
   const otherPartyActivity = useTranscriptStore((s) => {
     for (let i = s.segments.length - 1; i >= 0; i--) {
@@ -262,9 +257,17 @@ export function QuestionDetector() {
   }, []);
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(() => void inTurn(autoAssist), AUTO_TRIGGER_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [waiting, latest?.text, otherPartyActivity, autoAssist]);
+    // The turn queue can still be busy when the timer fires. Invalidate its
+    // callback too when settings, speech or the meeting change.
+    let current = true;
+    const timer = setTimeout(() => void inTurn(() => {
+      if (current) autoAssist();
+    }), autoAnswerDelayMs);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [waiting, autoAnswerDelayMs, latest?.text, otherPartyActivity, autoAssist]);
 
   // A narrow card (a narrow dock column) puts the Assist button on its own line.
   const [cardRef, card] = useElementSize<HTMLDivElement>();

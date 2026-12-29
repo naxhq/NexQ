@@ -38,6 +38,8 @@ pub struct GlobalDefaults {
     pub temperature: f64,
     pub question_detection: bool,
     pub auto_trigger: bool,
+    pub gigaam_silence_ms: u64,
+    pub auto_answer_delay_ms: u64,
 }
 
 impl Default for GlobalDefaults {
@@ -48,6 +50,8 @@ impl Default for GlobalDefaults {
             temperature: 0.3,
             question_detection: true,
             auto_trigger: false,
+            gigaam_silence_ms: crate::stt::gigaam::DEFAULT_SILENCE_MS,
+            auto_answer_delay_ms: 1_500,
         }
     }
 }
@@ -275,6 +279,19 @@ impl Default for AllActionConfigs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn response_timing_preserves_old_configs_and_round_trips_live_settings() {
+        let legacy: AllActionConfigs = serde_json::from_str(r#"{"globalDefaults":{"autoTrigger":true}}"#).unwrap();
+        assert_eq!(legacy.global_defaults.gigaam_silence_ms, 1000);
+        assert_eq!(legacy.global_defaults.auto_answer_delay_ms, 1500);
+        let settings: AllActionConfigs = serde_json::from_str(
+            r#"{"globalDefaults":{"gigaamSilenceMs":500,"autoAnswerDelayMs":300}}"#,
+        ).unwrap();
+        let json = serde_json::to_value(settings).unwrap();
+        assert_eq!(json["globalDefaults"]["gigaamSilenceMs"], 500);
+        assert_eq!(json["globalDefaults"]["autoAnswerDelayMs"], 300);
+    }
 
     /// A new install finds questions, and answering them stays your choice.
     #[test]

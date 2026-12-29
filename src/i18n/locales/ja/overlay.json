@@ -1,4 +1,12 @@
 {
+  "assistTiming": {
+    "menu": "アシストの設定",
+    "gigaamSilenceMs": "GigaAM の無音時間",
+    "gigaamSilenceMsHelp": "GigaAM が発話の終了を判定するまでの無音時間です。自動回答がオフでも両方のチャンネルに適用されます。",
+    "autoAnswerDelayMs": "回答までの時間",
+    "autoAnswerDelayMsHelp": "質問を認識してからの待ち時間です。相手が話し続けると計測をやり直します。発話終了の通知に対応するエンジンではその通知に従います。",
+    "value": "{{ms}} ミリ秒"
+  },
   "aiResponse": {
     "tabsLabel": "AI回答のタブ",
     "current": "現在",

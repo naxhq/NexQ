@@ -34,6 +34,22 @@ describe("loadConfigs with saved settings", () => {
   it("turns on a setting that didn't exist when they were saved", async () => {
     await useAIActionsStore.getState().loadConfigs();
     expect(useAIActionsStore.getState().configs.globalDefaults.questionDetection).toBe(true);
+    expect(useAIActionsStore.getState().configs.globalDefaults).toMatchObject({
+      gigaamSilenceMs: 1000, autoAnswerDelayMs: 1500,
+    });
+  });
+
+  it("bounds invalid timings before syncing and keeps an explicit zero delay", async () => {
+    disk.saved = { actions: {}, globalDefaults: { gigaamSilenceMs: -1, autoAnswerDelayMs: 0 } };
+    await useAIActionsStore.getState().loadConfigs();
+    expect(useAIActionsStore.getState().configs.globalDefaults).toMatchObject({
+      gigaamSilenceMs: 100, autoAnswerDelayMs: 0,
+    });
+    disk.saved = { actions: {}, globalDefaults: { gigaamSilenceMs: null, autoAnswerDelayMs: 8000 } };
+    await useAIActionsStore.getState().loadConfigs();
+    expect(useAIActionsStore.getState().configs.globalDefaults).toMatchObject({
+      gigaamSilenceMs: 1000, autoAnswerDelayMs: 3000,
+    });
   });
 
   it("keeps what was saved", async () => {

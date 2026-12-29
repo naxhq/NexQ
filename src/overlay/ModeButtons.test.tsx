@@ -1,3 +1,4 @@
+import { useAIActionsStore } from "../stores/aiActionsStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -459,6 +460,23 @@ describe("ModeButtons while an answer runs", () => {
     fireEvent.click(recap);
     await waitFor(() => expect(runUserAction).toHaveBeenCalledWith("Recap", undefined, expect.objectContaining({ sources: expect.any(Object) })));
     expect(cancelGeneration).toHaveBeenCalledWith("auto-1");
+  });
+
+  it("adjusts both timings without launching Assist or changing the active action", () => {
+    const original = useAIActionsStore.getState().configs;
+    try {
+      render(<ModeButtons />);
+      fireEvent.click(button(/^Settings for Assist/));
+      fireEvent.change(screen.getByRole("slider", { name: "GigaAM silence" }), { target: { value: "500" } });
+      fireEvent.change(screen.getByRole("slider", { name: "Answer delay" }), { target: { value: "300" } });
+      fireEvent.click(screen.getByRole("switch"));
+      expect(useAIActionsStore.getState().configs.globalDefaults).toMatchObject({
+        autoTrigger: !original.globalDefaults.autoTrigger, gigaamSilenceMs: 500, autoAnswerDelayMs: 300,
+      });
+      expect(runUserAction).not.toHaveBeenCalled();
+    } finally {
+      useAIActionsStore.setState({ configs: original });
+    }
   });
 
   it("the running action's own button still just stops it", async () => {
