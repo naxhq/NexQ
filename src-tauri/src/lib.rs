@@ -136,6 +136,23 @@ use commands::workspace_chat_commands;
 use commands::live_commands;
 use commands::workspace_commands;
 
+/// A tray start remains pending until the launcher consumes it.
+static TRAY_START: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[tauri::command]
+fn take_tray_start() -> bool {
+    TRAY_START.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+#[cfg(test)]
+mod tray_start_tests {
+    #[test]
+    fn a_tray_click_is_consumed_once() {
+        super::TRAY_START.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(super::take_tray_start());
+        assert!(!super::take_tray_start());
+    }
+}
+
 /// Show the launcher window and hide the overlay window.
 pub(crate) fn show_launcher(app: &tauri::AppHandle) {
     dock_icon::meeting_window_shown(app, false);
@@ -654,6 +671,7 @@ pub fn run() {
                 }
                 match id {
                     "start_meeting" => {
+                        TRAY_START.store(true, std::sync::atomic::Ordering::SeqCst);
                         // The launcher starts the meeting and swaps the windows once it runs. Swapping them here, before
                         // it knew the start would succeed, left an empty overlay on screen when it failed.
                         let _ = _app.emit("tray_start_meeting", ());
@@ -891,6 +909,7 @@ pub fn run() {
             stt::azure_mai_streaming::test_azure_mai_connection,
             stt_commands::set_stt_language,
             stt_commands::test_stt_connection,
+            take_tray_start,
             stt_commands::test_google_live_connection,
             stt_commands::get_available_stt_providers,
             stt_commands::update_whisper_dual_pass_config,

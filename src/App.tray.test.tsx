@@ -36,7 +36,9 @@ import { SttSetupBlockedError } from "./lib/sttSetup";
 const TRAY = ["tray_start_meeting", "tray_bring_windows", "tray_open_settings", "tray_stop_meeting", "tray_toggle_mic", "tray_toggle_system", "tray_toggle_stealth"];
 const active = (name: string) => subs.list.filter((s) => s.name === name && s.active);
 /** What a click on the tray menu does: the event reaches every window that listens. */
+let trayStartPending = false;
 const click = async (name: string, payload: unknown = null) => {
+  if (name === "tray_start_meeting") trayStartPending = true;
   await act(async () => {
     await Promise.all(active(name).map((s) => s.handler({ payload })));
   });
@@ -47,6 +49,11 @@ const realStart = useMeetingStore.getState().startMeetingFlow;
 
 beforeAll(() => {
   mockIPC((cmd, args) => {
+    if (cmd === "take_tray_start") {
+      const pending = trayStartPending;
+      trayStartPending = false;
+      return pending;
+    }
     if (cmd === "plugin:store|load") return 1;
     if (cmd === "plugin:store|get") return [(args as { key: string }).key === "firstRunCompleted" ? true : null, (args as { key: string }).key === "firstRunCompleted"];
     if (cmd === "list_meetings") return "[]";
@@ -60,6 +67,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   subs.list = [];
+  trayStartPending = false;
   subs.lateUnlisten = false;
   startMeetingFlow.mockReset().mockResolvedValue(undefined);
   reset.resetWindowPositions.mockClear();
@@ -207,6 +215,16 @@ describe("a window closed before its listeners were ready", () => {
 });
 
 describe("Start Meeting from the tray", () => {
+  it("consumes a click from before the launcher listened, once", async () => {
+    trayStartPending = true;
+    await openAs("launcher");
+    expect(startMeetingFlow).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await Promise.all(active("tray_start_meeting").map((s) => s.handler({ payload: null })));
+    });
+    expect(startMeetingFlow).toHaveBeenCalledTimes(1);
+  });
+
   it("starts no second meeting while one runs or is starting", async () => {
     await openAs("launcher");
     useMeetingStore.setState({ activeMeeting: { id: "m-1", title: "Running" } as never });

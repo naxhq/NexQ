@@ -110,6 +110,11 @@ export async function startCapture(
   });
 }
 
+/** Consumes one pending Start Meeting click from the tray. */
+export async function takeTrayStart(): Promise<boolean> {
+  return invoke("take_tray_start");
+}
+
 /** `keepRecording`: a device change mid-meeting; the recording continues after the restart. */
 export async function stopCapture(keepRecording = false): Promise<void> {
   return invoke("stop_capture", { keepRecording });
