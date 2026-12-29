@@ -1,6 +1,6 @@
 import { readingTextColor } from "../lib/themeText";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
-import { useStreamStore } from "../stores/streamStore";
+import { displayedAnswer, useStreamStore } from "../stores/streamStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import {
   Sparkles,
@@ -30,9 +30,6 @@ import { useT } from "../i18n";
 import { revealSelection, selectedLinesLabel } from "../lib/transcriptSelection";
 import { SourceActivityLines, SourceNotices } from "../sources/SourceActivityLines";
 import { TruncatedText } from "../ui/TruncatedText";
-
-/** "current", "resp-<id>" (a history answer) or "pinned-<id>". */
-type TabId = "current" | `resp-${string}` | `pinned-${string}`;
 
 const ALIGN_KEYS = {
   left: { name: "aiResponse.typeset.alignLeft", short: "aiResponse.typeset.alignLeftShort" },
@@ -83,7 +80,9 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
     textAlign: aiResponseAlign as React.CSSProperties["textAlign"],
   };
 
-  const [activeTab, setActiveTab] = useState<TabId>("current");
+  const activeTab = useStreamStore((s) => s.responseTab);
+  const setActiveTab = useStreamStore((s) => s.setResponseTab);
+  const displayResponse = useStreamStore(displayedAnswer);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -94,17 +93,13 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
 
   // Auto-scroll during streaming
   useEffect(() => {
-    if (isStreaming && scrollRef.current) {
+    if (activeTab === "current" && isStreaming && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [currentContent, isStreaming]);
+  }, [activeTab, currentContent, isStreaming]);
 
-  // Switch to "current" tab when a new request starts
   useEffect(() => {
-    if (inFlight) {
-      setActiveTab("current");
-      setHistoryOpen(false);
-    }
+    if (inFlight) setHistoryOpen(false);
   }, [inFlight]);
 
   const handleCopy = useCallback(
@@ -138,7 +133,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
     () => responseHistory.filter((r) => r.id !== currentId).slice(0, PREVIOUS_TABS),
     [responseHistory, currentId]
   );
-  const currentResponse = currentId ? responseHistory.find((r) => r.id === currentId) ?? null : null;
+  const currentResponse = activeTab === "current" ? displayResponse : null;
   const hasTabs = previousResponses.length > 0 || pinnedResponses.length > 0;
 
   const closeHistory = useCallback(() => {
@@ -146,22 +141,6 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
     historyButtonRef.current?.focus();
   }, []);
 
-  // Error state
-  if (error) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-2">
-        <p className="text-xs text-destructive/70">{error}</p>
-      </div>
-    );
-  }
-
-  // The answer a history / pinned tab shows (by id, so new answers never shift it)
-  let displayResponse: AIResponse | null = null;
-  if (activeTab !== "current") {
-    const id = activeTab.replace(/^(resp|pinned)-/, "");
-    displayResponse =
-      responseHistory.find((r) => r.id === id) ?? pinnedResponses.find((r) => r.id === id) ?? null;
-  }
   const displayContent = displayResponse?.content || null;
   const selectedId = activeTab === "current" ? currentId : displayResponse?.id ?? null;
   // An answer opened from History that has no tab of its own.
@@ -235,6 +214,11 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
         />
       )}
       <div ref={scrollRef} className="absolute inset-0 overflow-y-auto" role="tabpanel" aria-label={t("aiResponse.contentLabel")}>
+        {activeTab === "current" && error && (
+          <div className="flex h-full flex-col items-center justify-center gap-2">
+            <p className="text-xs text-destructive/70">{error}</p>
+          </div>
+        )}
         {/* Request in flight: progress, then the words as they arrive */}
         {activeTab === "current" && inFlight && (
           <div className="space-y-2.5" aria-atomic="false">
@@ -253,7 +237,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
         )}
 
         {/* Finished current content (not streaming) */}
-        {activeTab === "current" && !inFlight && currentContent && (
+        {activeTab === "current" && !error && !inFlight && currentContent && (
           <div className="space-y-2.5">
             {currentMode && (
               <AnswerHeader
@@ -299,7 +283,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
         )}
 
         {/* Empty state */}
-        {activeTab === "current" && !inFlight && !currentContent && (
+        {activeTab === "current" && !error && !inFlight && !currentContent && (
           <div className="flex h-full flex-col items-center justify-center gap-2">
             <Sparkles className="h-5 w-5 text-primary/30" />
             {assistKey && (

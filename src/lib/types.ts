@@ -357,7 +357,18 @@ export interface StreamSource {
   url: string;
 }
 
+/** In-memory context of a live request. Do not put prompts or image bytes here. */
+export interface LiveTurnOrigin {
+  meetingId?: string;
+  question?: string;
+  parentId?: string;
+  sources?: SourceToggles;
+  scope?: ResolvedScope | null;
+}
+
 export interface AIResponse {
+  requestId?: string;
+  origin?: LiveTurnOrigin;
   id: string;
   content: string;
   mode: IntelligenceMode;

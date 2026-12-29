@@ -21,6 +21,17 @@ describe("runUserAction", () => {
     vi.spyOn(Date, "now").mockReturnValue(T0);
   });
 
+  it("keeps the submitted Ask text with the matching completed answer", async () => {
+    await runUserAction("AskQuestion", "Which version?", { requestId: "asked" });
+    const store = useStreamStore.getState();
+    store.startStream("AskQuestion", "m", "p", { requestId: "asked" });
+    store.appendToken("Version 2");
+    store.endStream(12);
+    expect(useStreamStore.getState().responseHistory[0]).toMatchObject({
+      requestId: "asked", content: "Version 2", origin: { question: "Which version?" },
+    });
+  });
+
   it("default scope sends no scope and shows Sending… at once", async () => {
     const p = runUserAction("FollowUp");
     expect(useStreamStore.getState().phase).toBe("sending");

@@ -1,11 +1,10 @@
 import { create } from "zustand";
-import type { AIResponse, IntelligenceMode, SelectionAbout, SourceActivity, SourceChip, SourceToggles, StreamSource } from "../lib/types";
+import type { AIResponse, IntelligenceMode, LiveTurnOrigin, SelectionAbout, SourceActivity, SourceChip, SourceToggles, StreamSource } from "../lib/types";
 import { dedupeChips } from "../lib/sourceChips";
 import { stripThinkTags } from "../lib/utils";
 import { NO_USER_REQUESTS, type LastUserRequests } from "../lib/contextScope";
-
-/** Every answer of the meeting is kept, up to this many (newest first). */
-export const RESPONSE_HISTORY_CAP = 100;
+import { MeetingTurns, type ResponseTab } from "./meetingTurns";
+export { RESPONSE_HISTORY_CAP } from "./meetingTurns";
 
 /**
  * Where the current request is:
@@ -35,6 +34,10 @@ export interface StreamStartDetails extends Partial<Omit<StreamMeta, "model" | "
 }
 
 interface StreamState {
+  turns: MeetingTurns;
+  responseTab: ResponseTab;
+  setResponseTab: (tab: ResponseTab) => void;
+  requestOrigin: LiveTurnOrigin | null;
   // Current stream
   isStreaming: boolean;
   currentContent: string;
@@ -70,7 +73,7 @@ interface StreamState {
 
   /** Id of the history entry shown as "Current" (null while streaming / none). */
   currentId: string | null;
-  /** Every answer of the meeting (newest first, capped) + pinned responses. */
+  /** Views of the same in-memory turns, kept for existing selectors. */
   responseHistory: AIResponse[];
   pinnedResponses: AIResponse[];
 
@@ -81,7 +84,7 @@ interface StreamState {
   setStreaming: (streaming: boolean) => void;
   appendToken: (token: string) => void;
   /** A user action was invoked: show "Sending…" until its start event. No-op while streaming. */
-  setPending: (mode: IntelligenceMode | string, requestId: string, sources?: SourceToggles, about?: SelectionAbout) => void;
+  setPending: (mode: IntelligenceMode | string, requestId: string, sources?: SourceToggles, about?: SelectionAbout, context?: Pick<LiveTurnOrigin, "question" | "scope">) => void;
   /** The pending action failed before starting (only clears that request). */
   clearPending: (requestId: string) => void;
   /** Whether `requestId` is the request being sent or streamed now. */
@@ -103,10 +106,18 @@ interface StreamState {
   unpinResponse: (id: string) => void;
   recordUserRequest: (mode: string, at: number) => void;
   /** Meeting start: forget the previous meeting's answers, pins and request times. */
-  resetForMeeting: () => void;
+  resetForMeeting: (meetingId?: string) => void;
+}
+
+/** The panel and every action, including global shortcuts, refer to the same answer by id. */
+export function displayedAnswer(state: StreamState): AIResponse | null {
+  const id = state.responseTab === "current" ? state.currentId : state.responseTab.replace(/^(resp|pinned)-/, "");
+  if (!id || (state.responseTab === "current" && state.error)) return null;
+  return state.responseHistory.find((r) => r.id === id) ?? state.pinnedResponses.find((r) => r.id === id) ?? null;
 }
 
 const IDLE_PROGRESS = {
+  requestOrigin: null,
   phase: "idle" as StreamPhase,
   requestStartedAt: null,
   firstTokenAt: null,
@@ -116,13 +127,6 @@ const IDLE_PROGRESS = {
   requestSources: null,
   requestAbout: null,
 };
-
-/** Requests to drop when they end (automatic answers NexQ stopped). */
-const discarded = new Set<string>();
-
-/** Activity that arrived before its request's stream started, by request id. */
-const earlyActivity = new Map<string, SourceActivity[]>();
-const EARLY_ACTIVITY_KEPT = 16;
 
 type ActivityState = Pick<StreamState, "currentActivity" | "currentChips" | "currentNotices">;
 const NO_ACTIVITY: ActivityState = { currentActivity: [], currentChips: [], currentNotices: [] };
@@ -155,14 +159,18 @@ export const useStreamStore = create<StreamState>((set, get) => ({
   latencyMs: null,
   ...IDLE_PROGRESS,
   currentId: null,
+  turns: new MeetingTurns(),
   responseHistory: [],
   pinnedResponses: [],
+  responseTab: "current",
+  setResponseTab: (tab) => set(get().turns.view(tab)),
   lastUserRequest: NO_USER_REQUESTS,
 
   setStreaming: (streaming) => set({ isStreaming: streaming }),
 
   appendToken: (token) =>
     set((state) => {
+      if (!state.isStreaming) return state;
       const raw = state._rawContent + token;
       const content = stripThinkTags(raw);
       const progress: Partial<StreamState> = {};
@@ -176,7 +184,7 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       return { _rawContent: raw, currentContent: content, ...progress };
     }),
 
-  setPending: (mode, requestId, sources, about) => {
+  setPending: (mode, requestId, sources, about, context) => {
     // A second press while one is running or still sending is refused by the
     // backend; it must not take over the first request's progress.
     if (get().isStreaming || get().phase === "sending") return;
@@ -184,7 +192,14 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       phase: "sending",
       pendingRequestId: requestId,
       requestSources: sources ?? null,
-      requestAbout: about ?? null,
+      requestAbout: about ? { ...about, segmentIds: [...about.segmentIds] } : null,
+      requestOrigin: {
+        meetingId: get().turns.meetingId,
+        question: context?.question,
+        scope: context?.scope ? { ...context.scope } : context?.scope,
+        parentId: displayedAnswer(get())?.id,
+        sources: sources ? { ...sources } : undefined,
+      },
       requestStartedAt: Date.now(),
       firstTokenAt: null,
       streamMeta: null,
@@ -209,7 +224,7 @@ export const useStreamStore = create<StreamState>((set, get) => ({
   },
 
   discardRequest: (requestId) => {
-    discarded.add(requestId);
+    get().turns.discard(requestId);
   },
 
   setPhase: (phase) => set({ phase }),
@@ -221,8 +236,7 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       state.requestStartedAt !== null &&
       (details.requestId == null || details.requestId === state.pendingRequestId);
     // Lines about the sources that came before the start belong to this stream.
-    const early = details.requestId ? earlyActivity.get(details.requestId) ?? [] : [];
-    if (details.requestId) earlyActivity.delete(details.requestId);
+    const early = details.requestId ? state.turns.takeActivity(details.requestId) : [];
     let activity: ActivityState = NO_ACTIVITY;
     for (const a of early) activity = withActivity(activity, a);
     set({
@@ -240,7 +254,10 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       requestStartedAt: fromClick ? state.requestStartedAt : Date.now(),
       firstTokenAt: null,
       pendingRequestId: null,
-      streamRequestId: details.requestId ?? null,
+      streamRequestId: details.requestId ?? (fromClick ? state.pendingRequestId : null),
+      requestOrigin: fromClick ? state.requestOrigin : { meetingId: state.turns.meetingId },
+      requestAbout: fromClick ? state.requestAbout : null,
+      requestSources: fromClick ? state.requestSources : null,
       currentId: null,
       streamMeta: {
         model,
@@ -261,25 +278,20 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       set(withActivity(state, activity));
       return;
     }
-    // Its stream has not started (or is not this window's): hold it by request id.
-    const held = earlyActivity.get(requestId) ?? [];
-    earlyActivity.delete(requestId);
-    earlyActivity.set(requestId, [...held, activity]);
-    while (earlyActivity.size > EARLY_ACTIVITY_KEPT) {
-      const oldest = earlyActivity.keys().next().value;
-      if (oldest === undefined) break;
-      earlyActivity.delete(oldest);
-    }
+    state.turns.holdActivity(requestId, activity);
   },
 
   endStream: (latencyMs) => {
     const state = get();
+    if (!state.isStreaming) return;
     // Strip <think> tags from the final stored content
     const content = stripThinkTags(state._rawContent);
     const now = Date.now();
     const started = state.requestStartedAt;
     const response: AIResponse = {
-      id: crypto.randomUUID(),
+      id: state.streamRequestId ?? crypto.randomUUID(),
+      requestId: state.streamRequestId ?? undefined,
+      origin: state.requestOrigin ?? undefined,
       content,
       mode: state.currentMode!,
       timestamp: now,
@@ -295,19 +307,16 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       scope_label: state.streamMeta?.scopeLabel ?? null,
       ...(state.requestAbout ? { about: state.requestAbout } : {}),
     };
-    // A stream stopped before any words is nothing to keep, nor is one NexQ
-    // stopped and asked to drop.
-    const dropped = state.streamRequestId !== null && discarded.delete(state.streamRequestId);
-    const keep = !dropped && content.trim().length > 0;
-
-    set((s) => ({
+    const keep = state.turns.complete(response);
+    set({
       isStreaming: false,
-      currentContent: dropped ? "" : content,
+      currentContent: keep ? content : "",
+      _rawContent: "",
       latencyMs,
       ...IDLE_PROGRESS,
       currentId: keep ? response.id : null,
-      responseHistory: keep ? [response, ...s.responseHistory].slice(0, RESPONSE_HISTORY_CAP) : s.responseHistory,
-    }));
+      ...state.turns.view(state.responseTab),
+    });
   },
 
   setError: (error) => set({ error, isStreaming: false, ...IDLE_PROGRESS }),
@@ -323,26 +332,21 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       error: null,
       latencyMs: null,
       currentId: null,
+      responseTab: "current",
       ...IDLE_PROGRESS,
     }),
 
   pinResponse: (id) => {
-    const state = get();
-    const response = state.responseHistory.find((r) => r.id === id);
-    if (response && !state.pinnedResponses.find((r) => r.id === id)) {
-      set({
-        pinnedResponses: [
-          ...state.pinnedResponses,
-          { ...response, pinned: true },
-        ],
-      });
-    }
+    const { turns, responseTab } = get();
+    turns.pin(id, true);
+    set(turns.view(responseTab));
   },
 
-  unpinResponse: (id) =>
-    set((state) => ({
-      pinnedResponses: state.pinnedResponses.filter((r) => r.id !== id),
-    })),
+  unpinResponse: (id) => {
+    const { turns, responseTab } = get();
+    turns.pin(id, false);
+    set(turns.view(responseTab));
+  },
 
   recordUserRequest: (mode, at) =>
     set((state) => ({
@@ -352,10 +356,13 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       },
     })),
 
-  resetForMeeting: () => {
-    discarded.clear();
-    earlyActivity.clear();
-    get().clearCurrent();
-    set({ isStreaming: false, responseHistory: [], pinnedResponses: [], lastUserRequest: NO_USER_REQUESTS });
+  resetForMeeting: (meetingId) => {
+    const turns = new MeetingTurns(meetingId);
+    set({
+      turns, ...turns.view("current"), ...IDLE_PROGRESS, ...NO_ACTIVITY,
+      currentId: null, currentContent: "", _rawContent: "", isStreaming: false,
+      currentMode: null, currentModel: "", currentProvider: "", currentSources: [],
+      error: null, latencyMs: null, lastUserRequest: NO_USER_REQUESTS,
+    });
   },
 }));

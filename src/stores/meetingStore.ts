@@ -13,6 +13,7 @@ import {
 } from "../lib/ipc";
 import { useConfigStore } from "./configStore";
 import { useTranscriptStore } from "./transcriptStore";
+import { useStreamStore } from "./streamStore";
 import { initMeetingSpeakers, resetMeetingScopedStores } from "./resetMeeting";
 import { showToast, useToastStore } from "./toastStore";
 import { useSttSetupStore } from "./sttSetupStore";
@@ -574,14 +575,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       // Non-critical
     }
 
-    // 7. Clear AI response history and dev log for fresh next meeting
-    try {
-      const { useStreamStore } = await import("./streamStore");
-      useStreamStore.getState().clearCurrent();
-      useStreamStore.setState({ responseHistory: [], pinnedResponses: [] });
-    } catch {
-      // Non-critical
-    }
+    // 7. History follows the actual meeting identity (see subscription below).
     try {
       const { useDevLogStore } = await import("./devLogStore");
       useDevLogStore.getState().clear();
@@ -782,3 +776,10 @@ export function pastMeetingIdFor(meeting: { id: string } | null): string | undef
   if (!meeting) return undefined;
   return useMeetingStore.getState().activeMeeting?.id === meeting.id ? undefined : meeting.id;
 }
+
+// Windows can attach to a meeting without running the local start flow.
+// A delayed end or a title edit must not clear another meeting's turns.
+useMeetingStore.subscribe((state, previous) => {
+  const id = state.activeMeeting?.id;
+  if (id !== previous.activeMeeting?.id) useStreamStore.getState().resetForMeeting(id);
+});
