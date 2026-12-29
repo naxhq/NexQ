@@ -77,6 +77,16 @@
       "help": "Beantwortet die neueste erkannte Frage von selbst, sobald die andere Seite pausiert (sofort mit Cartesia oder Deepgram Flux). Fragen Sie selbst etwas, um zu übernehmen.",
       "disabledReason": "Schalten Sie die Fragenerkennung ein, um dies zu nutzen."
     },
+    "ignoreCallChecks": {
+      "label": "Verbindungschecks überspringen",
+      "help": "Übliche englische und russische Verbindungsfragen wie „Can you hear me?“ bleiben im Transkript und werden bei der Fragenerkennung übersprungen."
+    },
+    "ignoredQuestionPhrases": {
+      "label": "Ignorierte Sätze",
+      "description": "Ein ganzer Satz pro Zeile. Großschreibung und Satzzeichen am Ende spielen keine Rolle.",
+      "help": "Bei vollständiger Übereinstimmung bleibt der Satz im Transkript, ohne Fragekarte oder automatische Antwort. Die Liste gilt auch bei ausgeschaltetem Verbindungsfilter. Leeren Sie das Feld, um die Liste zu löschen.",
+      "placeholder": "Fangen wir an?\nWarten wir noch?"
+    },
     "temperature": {
       "label": "Temperatur",
       "help": "Niedrigere Werte liefern präzise, gleichmäßige Antworten, höhere variieren mehr und eignen sich für Brainstorming. Die meisten Meetings kommen mit etwa 0,3 gut zurecht.",

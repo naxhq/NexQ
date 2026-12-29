@@ -1471,6 +1471,8 @@ export interface GlobalDefaults {
   temperature: number;
   questionDetection: boolean;
   autoTrigger: boolean;
+  ignoreCallChecks: boolean;
+  ignoredQuestionPhrases: string;
 }
 
 export interface InstructionPresets {

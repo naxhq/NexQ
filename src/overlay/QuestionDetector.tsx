@@ -1,3 +1,4 @@
+import callChecks from "../lib/callChecks.json";
 import { useEffect, useRef, useCallback } from "react";
 import { useElementSize, NARROW_CARD_PX } from "./useElementSize";
 import { HelpCircle, Sparkles, Check, Clock, X } from "lucide-react";
@@ -48,8 +49,35 @@ const TAG_QUESTIONS = new Set([
 ]);
 const TAG_LEAD_INS = new Set(["and", "so", "but", "well", "oh", "um", "uh", "okay", "ok", "yeah", "yes", "no"]);
 
+// Match a whole utterance only. Keep the same rules as the Rust detector,
+// including for providers that finalize a question via a turn signal.
+const CALL_CHECK = new RegExp(`^(?:${callChecks.join("|")})$`, "u");
+
+// Mirror the native detector's word boundaries. Treat every user entry as plain text.
+function questionWords(text: string): string[] {
+  return text.toLowerCase().replace(/’/g, "'").split(/[\s,.。?？!！…;:¿¡"«»()—–]+/u)
+    .map((word) => word.replace(/^['-]+|['-]+$/g, "")).filter(Boolean);
+}
+
+// The list belongs to the saved settings. Cache just its current normalized lookup
+// so interim speech updates do not reparse every line.
+let lastList = "";
+let exclusions = new Set<string>();
+function ignoredQuestion(words: string[]): boolean {
+  if (!words.length) return false;
+  const { ignoreCallChecks, ignoredQuestionPhrases } = useAIActionsStore.getState().configs.globalDefaults;
+  const key = words.join(" ");
+  if (ignoreCallChecks && CALL_CHECK.test(key)) return true;
+  if (ignoredQuestionPhrases !== lastList) {
+    lastList = ignoredQuestionPhrases;
+    exclusions = new Set(lastList.split("\n").map((line) => questionWords(line).join(" ")));
+  }
+  return exclusions.has(key);
+}
+
 function isTagQuestion(sentence: string): boolean {
-  const words = sentence.toLowerCase().split(/[\s,.?？!…]+/u).filter(Boolean);
+  const words = questionWords(sentence);
+  if (ignoredQuestion(words)) return true;
   while (words.length > 1 && TAG_LEAD_INS.has(words[0])) words.shift();
   return TAG_QUESTIONS.has(words.join(" "));
 }
@@ -78,7 +106,7 @@ export function looksLikeQuestion(text: string): boolean {
 /**
  * The newest sentence of a transcript line. Lines grow into paragraphs, so a
  * question is usually the last sentence, not the whole line. A tag after it
- * ("Is that what you meant? Right?") doesn't count as the newest sentence.
+ * does not count as the newest sentence.
  */
 export function lastSentence(text: string): string {
   const sentences = text.trim().match(/[^.?!。？！\n]+[.?!。？！]*/gu) ?? [];
@@ -170,7 +198,7 @@ export function QuestionDetector() {
 
   useEffect(() => {
     const p = onQuestionDetected((event) => {
-      if (isOtherParty(event.source)) {
+      if (isOtherParty(event.source) && !ignoredQuestion(questionWords(event.text))) {
         addQuestion({ ...event, speakerKey: event.speaker_tag ? remoteSpeakerId(event.speaker_tag) : null });
       }
     });
@@ -256,7 +284,7 @@ export function QuestionDetector() {
     && !useQuestionStore.getState().isTurnLine(latest.segmentId);
   const autoAssist = useCallback(() => {
     const q = useQuestionStore.getState().questions[0];
-    if (!q || q.assisted || q.heldBack) return;
+    if (!q || q.assisted || q.heldBack || ignoredQuestion(questionWords(q.text))) return;
     useQuestionStore.getState().markAssisted(0);
     startAutoAnswer(q, q.segmentId, false, "after the quiet wait");
   }, []);

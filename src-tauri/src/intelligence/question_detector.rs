@@ -31,7 +31,10 @@ pub struct DetectedQuestion {
 /// Detects questions in transcript text using two layers:
 /// - Layer 1: Regex patterns (question marks, interrogative words)
 /// - Layer 2: Interview-specific contextual patterns
-pub struct QuestionDetector;
+pub struct QuestionDetector {
+    ignore_call_checks: bool,
+    ignored_phrases: std::collections::HashSet<String>,
+}
 
 /// The language whose word lists a line is checked against.
 ///
@@ -193,7 +196,21 @@ impl Default for QuestionDetector {
 
 impl QuestionDetector {
     pub fn new() -> Self {
-        Self
+        Self::from_defaults(&super::action_config::GlobalDefaults::default())
+    }
+
+    pub(super) fn from_defaults(settings: &super::action_config::GlobalDefaults) -> Self {
+        let ignored_phrases = settings.ignored_question_phrases.lines()
+            .map(|line| words_of(&normalized(line)).join(" "))
+            .filter(|key| !key.is_empty())
+            .collect();
+        Self { ignore_call_checks: settings.ignore_call_checks, ignored_phrases }
+    }
+
+    // Only bundled rules are regexes. User input is literal, one full sentence per line.
+    fn ignores(&self, words: &[&str]) -> bool {
+        let key = words.join(" ");
+        self.ignored_phrases.contains(&key) || (self.ignore_call_checks && is_call_check(&key))
     }
 
     /// Detect questions in text of unknown language (`QuestionLanguage::Auto`).
@@ -230,12 +247,15 @@ impl QuestionDetector {
             let trimmed = sentence.trim();
             // Short questions such as "谁？" and "Why?" are valid, but
             // punctuation-only fragments are not. A tag on its own asks nothing.
-            if !trimmed.chars().any(char::is_alphanumeric) || is_tag_question(trimmed, lexicon) {
+            if !trimmed.chars().any(char::is_alphanumeric) {
                 continue;
             }
 
             let lower = normalized(trimmed);
             let words = words_of(&lower);
+            if self.ignores(&words) || is_tag_question(&words, lexicon) {
+                continue;
+            }
             let confidence = question_score(&Line { text: trimmed, lower: &lower, words: &words, lexicon });
 
             // Only include if confidence is above threshold
@@ -252,6 +272,20 @@ impl QuestionDetector {
 
         questions
     }
+
+    pub(super) fn looks_like_new_question(&self, text: &str, language: QuestionLanguage) -> bool {
+        let lexicon = language.lexicon();
+        if !self.detect_questions_with(text, 0, "", lexicon).is_empty() {
+            return true;
+        }
+        split_sentences(text).iter().any(|sentence| {
+            let lower = normalized(sentence);
+            let words = words_of(&lower);
+            if self.ignores(&words) { return false; }
+            let lead_ins = words.iter().take_while(|word| is_lead_in(word, lexicon)).count();
+            starts_with_starter(&words[lead_ins..], lexicon, true) && !has_non_question_phrase(&lower, lexicon)
+        })
+    }
 }
 
 /// Whether `text`, a new line from the other party that may still be growing,
@@ -261,16 +295,7 @@ impl QuestionDetector {
 /// one; it does not change what `detect_questions_in` reports. It reads the
 /// line with the same word lists as the detector.
 pub fn looks_like_new_question(text: &str, language: QuestionLanguage) -> bool {
-    let lexicon = language.lexicon();
-    if !QuestionDetector::new().detect_questions_with(text, 0, "", lexicon).is_empty() {
-        return true;
-    }
-    split_sentences(text).iter().any(|sentence| {
-        let lower = normalized(sentence);
-        let words = words_of(&lower);
-        let lead_ins = words.iter().take_while(|word| is_lead_in(word, lexicon)).count();
-        starts_with_starter(&words[lead_ins..], lexicon, true) && !has_non_question_phrase(&lower, lexicon)
-    })
+    QuestionDetector::new().looks_like_new_question(text, language)
 }
 
 /// A sentence in lowercase, with the typographic apostrophe made straight
@@ -288,7 +313,7 @@ fn words_of(lower: &str) -> Vec<&str> {
             c.is_whitespace()
                 || matches!(
                     c,
-                    ',' | '.' | '?' | '？' | '!' | '…' | ';' | ':' | '¿' | '¡' | '"' | '«' | '»' | '(' | ')' | '—' | '–'
+                    ',' | '.' | '。' | '?' | '？' | '!' | '！' | '…' | ';' | ':' | '¿' | '¡' | '"' | '«' | '»' | '(' | ')' | '—' | '–'
                 )
         })
         .map(|word| word.trim_matches(['\'', '-']))
@@ -340,10 +365,18 @@ fn is_lead_in(word: &str, lexicon: &Lexicon) -> bool {
     lexicon.lead_ins.iter().any(|lead_in| lead_in == word)
 }
 
+/// Connection checks can contain a question mark or a question starter but
+/// ask nothing of the AI. The overlay also reads these full-sentence rules.
+fn is_call_check(key: &str) -> bool {
+    static CHECK: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        let patterns: Vec<&str> = serde_json::from_str(include_str!("../../../src/lib/callChecks.json")).unwrap();
+        regex::Regex::new(&format!("^(?:{})$", patterns.join("|"))).unwrap()
+    });
+    CHECK.is_match(key)
+}
+
 /// Whether a sentence is only a tag, with or without words leading into it.
-fn is_tag_question(sentence: &str, lexicon: &Lexicon) -> bool {
-    let lower = normalized(sentence);
-    let words = words_of(&lower);
+fn is_tag_question(words: &[&str], lexicon: &Lexicon) -> bool {
     let lead_ins = words
         .iter()
         .take(words.len().saturating_sub(1))
@@ -441,6 +474,37 @@ mod tests {
             let questions = QuestionDetector::new().detect_questions(text, 0, "Them");
             assert_eq!(questions.len(), 1, "{text}");
         }
+    }
+
+    #[test]
+    fn connection_checks_do_not_replace_a_substantive_question() {
+        for text in ["Ты здесь?", "Господи, меня слышно, да?", "Как меня слышно?", "Can you hear me?"] {
+            assert_eq!(detect(text, Russian), None, "{text}");
+            assert!(!looks_like_new_question(text, Russian), "{text}");
+        }
+        let found = QuestionDetector::new().detect_questions_in(
+            "Ты здесь? Где проект? Видно экран? Ты здесь используешь RAII?", 0, "Them", Russian,
+        );
+        assert_eq!(found.iter().map(|q| q.text.as_str()).collect::<Vec<_>>(),
+            ["Где проект?", "Ты здесь используешь RAII?"]);
+    }
+
+    #[test]
+    fn literal_exclusions_apply_to_finals_and_interim_starters() {
+        let detector = QuestionDetector::from_defaults(&super::super::action_config::GlobalDefaults {
+            ignore_call_checks: false,
+            ignored_question_phrases: "  Когда,  начинаем?\r\n\n How are YOU\nC++\n.*\n始めますか。".into(),
+            ..Default::default()
+        });
+        for check in ["Когда начинаем?", "how are you?", "C++?", "始めますか？"] {
+            assert!(detector.detect_questions(check, 0, "Them").is_empty(), "{check}");
+            assert!(!detector.looks_like_new_question(check, Auto), "{check}");
+        }
+        assert!(!detector.looks_like_new_question("How are you", English));
+        assert!(detector.looks_like_new_question("Can you hear me?", English));
+        let found = detector.detect_questions("Когда начинаем? Когда начинаем сборку? Ты здесь? C?", 0, "Them");
+        assert_eq!(found.iter().map(|q| q.text.as_str()).collect::<Vec<_>>(),
+            ["Когда начинаем сборку?", "Ты здесь?", "C?"]);
     }
 
     #[test]

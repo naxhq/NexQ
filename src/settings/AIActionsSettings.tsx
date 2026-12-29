@@ -255,6 +255,36 @@ export function AIActionsSettings() {
             </SettingRow>
 
             <SettingRow
+              label={t("behavior.ignoreCallChecks.label")}
+              help={{ body: t("behavior.ignoreCallChecks.help"), defaultValue: t("common:on") }}
+            >
+              <Switch
+                checked={configs.globalDefaults.ignoreCallChecks}
+                onChange={(v) => handleGlobalDefaultChange("ignoreCallChecks", v)}
+                aria-label={t("behavior.ignoreCallChecks.label")}
+              />
+            </SettingRow>
+
+            <SettingRow
+              label={t("behavior.ignoredQuestionPhrases.label")}
+              description={t("behavior.ignoredQuestionPhrases.description")}
+              help={{ body: t("behavior.ignoredQuestionPhrases.help") }}
+              layout="stacked"
+            >
+              {({ controlId, describedBy }) => (
+                <textarea
+                  id={controlId}
+                  aria-describedby={describedBy}
+                  rows={3}
+                  value={configs.globalDefaults.ignoredQuestionPhrases}
+                  onChange={(e) => updateGlobalDefaults({ ignoredQuestionPhrases: e.currentTarget.value })}
+                  placeholder={t("behavior.ignoredQuestionPhrases.placeholder")}
+                  className={FIELD + " resize-y py-2.5"}
+                />
+              )}
+            </SettingRow>
+
+            <SettingRow
               label={t("behavior.temperature.label")}
               help={{ body: t("behavior.temperature.help"), defaultValue: "0.3" }}
               disabled={cliActive}

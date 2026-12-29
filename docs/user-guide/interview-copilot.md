@@ -77,6 +77,8 @@ Question detection recognizes `?` and `？`. A question without a question mark 
 
 Detected questions appear as cards in the overlay. Click the card you need to get an answer. To have the newest question answered automatically, turn on **Auto-Answer** in Settings > AI Actions.
 
+In **Settings → AI Actions → AI Behavior**, **Skip connection checks** filters common English and Russian phrases such as “Can you hear me?”. In **Phrases to ignore**, enter one complete phrase per line. For example, “Ready to start?” will still let “Ready to start the migration?” through. Matching ignores case and sentence punctuation. These lines remain in the transcript without triggering a question card or Auto-Answer. Turn off the built-in filter to use just your own list. Clear the field to remove your list.
+
 ### Who asked
 
 When you have named the person who asked, the card says so above the question, for example **Alice asked**, with that person's color dot. The name follows the speaker: rename them in the transcript, or let NexQ recognize them from a person you named before ([Speakers](audio-setup.md#speakers)), and the card changes with it, even if the question was asked earlier. When several people speak on the other side and nobody is named yet, the card says **Speaker 2 asked**, so you can tell them apart. With one unnamed voice (a one-to-one interview) it says nothing extra. Older questions in the list show the same person as a color dot with a hover.

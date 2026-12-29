@@ -77,6 +77,16 @@
       "help": "Answers the newest detected question on its own once the other side pauses (right away with Cartesia or Deepgram Flux). Ask for anything yourself to take over.",
       "disabledReason": "Turn on Question Detection to use this."
     },
+    "ignoreCallChecks": {
+      "label": "Skip connection checks",
+      "help": "Skip common English and Russian checks such as “Can you hear me?” and “Are you there?” when detecting questions. The words stay in the transcript."
+    },
+    "ignoredQuestionPhrases": {
+      "label": "Phrases to ignore",
+      "description": "One full phrase per line. Case and sentence punctuation are ignored.",
+      "help": "Matching phrases stay in the transcript without a question card or automatic answer. Your list works even when the built-in checks are off. Clear the field to remove your list.",
+      "placeholder": "Ready to start?\nShall we wait?"
+    },
     "temperature": {
       "label": "Temperature",
       "help": "Lower values give precise, steady answers; higher values vary more and suit brainstorming. Most meetings do well around 0.3.",
