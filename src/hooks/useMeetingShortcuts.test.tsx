@@ -1,6 +1,7 @@
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMeetingShortcuts } from "./useMeetingShortcuts";
+import { useMeetingShortcutHints } from "./useMeetingShortcutHints";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
@@ -29,6 +30,36 @@ describe("useMeetingShortcuts", () => {
   afterEach(() => {
     cleanup();
     useMeetingStore.setState({ isRecording: false });
+    vi.restoreAllMocks();
+  });
+
+  it("shows only recording shortcuts the current window and focused control can receive", () => {
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const { result } = renderHook(() => useMeetingShortcutHints().overlayKey);
+    const { container } = render(<textarea />);
+    const input = container.querySelector("textarea")!;
+    expect(result.current("mute")).toBe("M");
+    act(() => input.focus());
+    expect(result.current("mute")).toBe("");
+    expect(result.current("devLog")).toBe("Ctrl+Shift+L");
+    focus.mockReturnValue(false);
+    act(() => { window.dispatchEvent(new Event("blur")); });
+    expect(result.current("devLog")).toBe("");
+    focus.mockReturnValue(true);
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    expect(result.current("mute")).toBe("");
+    act(() => input.blur());
+    expect(result.current("mute")).toBe("M");
+    hidden.mockReturnValue(true);
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(result.current("stats")).toBe("");
+    hidden.mockReturnValue(false);
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(result.current("stats")).toBe("S");
+    act(() => useMeetingStore.setState({ isRecording: false }));
+    expect(result.current("stats")).toBe("");
+    expect(result.current("devLog")).toBe("");
   });
 
   it("the bare B, S, K, M keys and Escape work", () => {

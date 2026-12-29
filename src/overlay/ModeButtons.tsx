@@ -16,7 +16,7 @@ import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
 import { imageRefusal } from "../lib/imageAttachments";
 import { SCREENSHOT_EVENT, captureScreenIntoAsk, screenPickerHint, takePendingScreenshots } from "../lib/screenCapture";
-import { useShortcutLabel } from "../hooks/useShortcutLabel";
+import { useMeetingShortcutHints } from "../hooks/useMeetingShortcutHints";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
 import { showToast } from "../stores/toastStore";
@@ -68,7 +68,7 @@ export function ModeButtons() {
   const locked = isStreaming && !autoRunning;
   const contextScope = useConfigStore((s) => s.contextScope ?? DEFAULT_CONTEXT_SCOPE);
   const actions = useAIActionsStore((s) => s.configs.actions);
-  const hotkeys = useConfigStore((s) => s.hotkeys);
+  const { modeKeys: hotkeys, overlayKey } = useMeetingShortcutHints();
   const [askInputText, setAskInputText] = useState("");
   const [askInputVisible, setAskInputVisible] = useState(false);
 
@@ -207,7 +207,7 @@ export function ModeButtons() {
   // The draft as last drawn: the recognized text is joined to it when OCR ends, not when it started.
   const draftRef = useRef(askInputText);
   draftRef.current = askInputText;
-  const captureKey = useShortcutLabel("capture");
+  const captureKey = overlayKey("capture");
   // Whether NexQ's own windows stay out of the picture depends on the system: always on Windows, from macOS 14,
   // and on Linux only where the desktop can hide a window from capture (KDE Plasma 6.6+).
   const canLeaveNexqOut = useStealthSupported();
@@ -272,8 +272,9 @@ export function ModeButtons() {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex flex-wrap items-center gap-0.5">
-        {visibleModes.map(({ mode, label, shortcut, icon: Icon, isCustom }) => {
+        {visibleModes.map(({ mode, label, shortcut: key, icon: Icon, isCustom }) => {
           const isActive = currentMode === mode && isStreaming;
+          const shortcut = locked || isActive ? "" : key;
           const isAskActive = mode === "AskQuestion" && askInputVisible && !isStreaming;
           const hint = scopeHint(contextScope, label);
           const name = hint ? `${label} · ${hint}` : label;

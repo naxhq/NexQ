@@ -204,10 +204,15 @@ describe("AIResponsePanel", () => {
 
   it("the empty state names the key that runs Assist now", async () => {
     const { useConfigStore } = await import("../stores/configStore");
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    useMeetingStore.setState({ activeMeeting: { id: "hints" } as never });
     render(<AIResponsePanel />);
     expect(screen.getByText("Space").tagName).toBe("KBD");
     act(() => useConfigStore.getState().setHotkeys({ ...useConfigStore.getState().hotkeys, mode_assist: "Q" }));
     expect(screen.getByText("Q").tagName).toBe("KBD");
     act(() => useConfigStore.getState().setHotkeys({ ...useConfigStore.getState().hotkeys, mode_assist: "Space" }));
+    act(() => useMeetingStore.setState({ activeMeeting: null }));
+    expect(screen.queryByText("Space")).toBeNull();
+    focus.mockRestore();
   });
 });

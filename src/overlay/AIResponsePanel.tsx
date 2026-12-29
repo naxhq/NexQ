@@ -18,6 +18,7 @@ import { pastActionName } from "../lib/actionNames";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import type { AIResponse, StreamSource } from "../lib/types";
 import { useConfigStore } from "../stores/configStore";
+import { useMeetingShortcutHints } from "../hooks/useMeetingShortcutHints";
 import { ColorPickerButton } from "../components/ColorPickerButton";
 import { ResponseProgress } from "./ResponseProgress";
 import { ResponseHistoryList } from "./ResponseHistoryList";
@@ -62,7 +63,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
   const unpinResponse = useStreamStore((s) => s.unpinResponse);
   const meetingStart = useMeetingStore((s) => s.meetingStartTime);
 
-  const assistKey = useConfigStore((s) => s.hotkeys.mode_assist);
+  const assistKey = useMeetingShortcutHints().modeKeys.mode_assist;
   const aiResponseFontSize = useConfigStore((s) => s.aiResponseFontSize ?? 12);
   const aiResponseTextColor = useConfigStore((s) => s.aiResponseTextColor ?? "#d4d4d8");
   const aiResponseLineHeight = useConfigStore((s) => s.aiResponseLineHeight ?? 1.6);

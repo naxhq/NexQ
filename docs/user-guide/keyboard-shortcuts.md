@@ -2,6 +2,8 @@
 
 NexQ has three kinds of keyboard shortcut: **global shortcuts** that work even when the app is not focused, **meeting shortcuts** that work during an active meeting when the NexQ window is focused, and single **overlay keys** for the panels of the meeting overlay. Every one of them can be changed in Settings > Hotkeys (Escape, which closes the open panels, is the one exception). The keys in the tables below are the defaults.
 
+During a meeting, the overlay shows the key that works with the current focus. When you switch to another app, Assist shows its global shortcut only if the system registered it. If the shortcut is unavailable, you can still click Assist.
+
 ## Hotkey Configuration
 
 ![Hotkey settings panel](../../website/public/screenshots/docs/settings-hotkeys.webp)

@@ -96,6 +96,8 @@ export interface ShortcutDef {
   kind: ShortcutKind;
   group: ShortcutGroupId;
   scope: ShortcutScope;
+  /** The system binding for this same action when the window key can't receive the press. */
+  globalAlternative?: GlobalActionId;
 }
 
 /** Every action, in the order Settings > Hotkeys lists them (inside its group). One group each. */
@@ -110,7 +112,7 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: "workspaceSwitcher", kind: "chord", group: "windows", scope: "inApp" },
   { id: "workspaceCreate", kind: "chord", group: "windows", scope: "inApp" },
   { id: "workspaceLibrary", kind: "chord", group: "windows", scope: "inApp" },
-  { id: "mode_assist", kind: "mode", group: "ai", scope: "inApp" },
+  { id: "mode_assist", kind: "mode", group: "ai", scope: "inApp", globalAlternative: "assistAnyApp" },
   { id: "mode_say", kind: "mode", group: "ai", scope: "inApp" },
   { id: "mode_shorten", kind: "mode", group: "ai", scope: "inApp" },
   { id: "mode_followup", kind: "mode", group: "ai", scope: "inApp" },

@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LLMProviderType, Meeting, TranscriptSegment } from "../lib/types";
 
@@ -193,6 +193,100 @@ it("holds the Assist shortcut in the overlay only while a meeting runs", async (
   await waitFor(() => expect(shortcuts.has(DEFAULT_ASSIST_SHORTCUT)).toBe(false));
 });
 
+describe("live meeting shortcut hints", () => {
+  it("switches the answer panel, buttons and selection bar together as keyboard focus moves", async () => {
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const overlay = await mountWindow("overlay");
+    const { AIResponsePanel } = await import("../overlay/AIResponsePanel");
+    const { ModeButtons } = await import("../overlay/ModeButtons");
+    const { SelectionBar } = await import("../overlay/SelectionBar");
+    const { useConfigStore } = await import("../stores/configStore");
+    const { container } = render(<><AIResponsePanel /><ModeButtons /><SelectionBar count={2} /><input /></>);
+    const panel = () => container.querySelector("kbd")?.textContent;
+    const buttons = () => Array.from(container.querySelectorAll('button[aria-label^="Assist"]'), (b) => b.getAttribute("aria-label"));
+    const recap = () => container.querySelector('button[aria-label^="Recap"]')?.getAttribute("aria-label");
+    const expectAssist = (key: string) => {
+      expect(panel()).toBe(key);
+      expect(buttons()).toEqual([expect.stringContaining(`(${key})`), expect.stringContaining(`(${key})`)]);
+    };
+    expect(panel()).toBeUndefined();
+    act(() => overlay.setState({ activeMeeting: { id: "hints" } as Meeting }));
+    await waitFor(() => expectAssist("Ctrl+Shift+Space"));
+    expect(recap()).not.toContain("(4)");
+    focus.mockReturnValue(true);
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    expectAssist("Space");
+    expect(recap()).toContain("(4)");
+    act(() => container.querySelector("input")!.focus());
+    expectAssist("Ctrl+Shift+Space");
+    expect(recap()).not.toContain("(4)");
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label^="Recap"]')!.focus());
+    expectAssist("Ctrl+Shift+Space");
+    expect(recap()).toContain("(4)");
+    act(() => useConfigStore.setState({ hotkeys: { ...useConfigStore.getState().hotkeys, mode_assist: "F8" } }));
+    expectAssist("F8");
+    focus.mockReturnValue(false);
+    act(() => { window.dispatchEvent(new Event("blur")); });
+    expectAssist("Ctrl+Shift+Space");
+    act(() => useConfigStore.setState({ assistShortcut: "CmdOrCtrl+Shift+J" }));
+    expect(panel()).toBeUndefined();
+    await waitFor(() => expectAssist("Ctrl+Shift+J"));
+    act(() => useConfigStore.setState({ globalShortcutsOff: ["assistAnyApp"] }));
+    expect(panel()).toBeUndefined();
+    expect(buttons().every((name) => !name?.includes("("))).toBe(true);
+  });
+
+  it("ignores a late registration after the user changed the binding", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const overlay = await mountWindow("overlay");
+    const api = await import("../lib/globalShortcut");
+    const { useConfigStore } = await import("../stores/configStore");
+    const { useMeetingShortcutHints } = await import("./useMeetingShortcutHints");
+    const initial = useConfigStore.getState().assistShortcut;
+    const register = api.register;
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    vi.spyOn(api, "register").mockImplementation(async (key, handler) => {
+      if (key === initial) await pending;
+      return register(key, handler);
+    });
+    const { result } = renderHook(() => useMeetingShortcutHints().modeKeys.mode_assist);
+    await act(async () => overlay.setState({ activeMeeting: { id: "pending" } as Meeting }));
+    expect(api.register).toHaveBeenCalledWith(initial, expect.any(Function));
+    expect(result.current).toBe("");
+    await act(async () => useConfigStore.setState({ assistShortcut: "Ctrl+Alt+F7" }));
+    expect(result.current).toBe("Ctrl+Alt+F7");
+    await act(async () => finish());
+    expect(result.current).toBe("Ctrl+Alt+F7");
+    expect(shortcuts.has(initial)).toBe(false);
+  });
+
+  it("hides a refused system key and falls back only to a successfully registered binding", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const overlay = await mountWindow("overlay");
+    const { useConfigStore } = await import("../stores/configStore");
+    const { useMeetingShortcutHints } = await import("./useMeetingShortcutHints");
+    const { useAIActionsStore } = await import("../stores/aiActionsStore");
+    const { result } = renderHook(() => useMeetingShortcutHints().modeKeys);
+    registerFailure.key = useConfigStore.getState().assistShortcut;
+    await act(async () => overlay.setState({ activeMeeting: { id: "hints" } as Meeting }));
+    expect(result.current.mode_assist).toBe("Space");
+    act(() => useConfigStore.setState({ hotkeys: { ...useConfigStore.getState().hotkeys, mode_assist: "" } }));
+    expect(result.current.mode_assist).toBe("");
+    await act(async () => useConfigStore.setState({ assistShortcut: "Alt+Shift+K" }));
+    expect(result.current.mode_assist).toBe("Alt+Shift+K");
+    const { configs } = useAIActionsStore.getState();
+    const actions = { ...configs.actions, Assist: { ...configs.actions.Assist, visible: false } };
+    act(() => useAIActionsStore.setState({ configs: { ...configs, actions } }));
+    expect(result.current.mode_assist).toBe("");
+    act(() => useAIActionsStore.setState({ configs }));
+    expect(result.current.mode_assist).toBe("Alt+Shift+K");
+    act(() => overlay.setState({ activeMeeting: null }));
+    expect(result.current.mode_assist).toBe("");
+  });
+});
+
 it("leaves the Assist shortcut to the overlay", async () => {
   const launcher = await mountWindow("launcher");
   const { DEFAULT_ASSIST_SHORTCUT } = await import("../stores/configStore");
@@ -248,6 +342,19 @@ describe("capture screen shortcut", () => {
     return { overlay, useConfigStore, key: DEFAULT_CAPTURE_SHORTCUT };
   }
   const captured = () => invoked.map(([command]) => command).includes("capture_screen_under_cursor");
+
+  it("only advertises capture while the meeting holds the key, independent of focus", async () => {
+    const { overlay, useConfigStore } = await overlayWithProvider("claude_cli");
+    const { useMeetingShortcutHints } = await import("./useMeetingShortcutHints");
+    const { result } = renderHook(() => useMeetingShortcutHints().overlayKey("capture"));
+    expect(result.current).toBe("");
+    await act(async () => overlay.setState({ activeMeeting: { id: "test" } as Meeting }));
+    expect(result.current).toBe("Ctrl+Shift+S");
+    act(() => useConfigStore.setState({ globalShortcutsOff: ["capture"] }));
+    expect(result.current).toBe("");
+    await act(async () => useConfigStore.setState({ globalShortcutsOff: [], llmProvider: "antigravity_cli" }));
+    expect(result.current).toBe("");
+  });
 
   it("is Ctrl+Shift+S by default", async () => {
     const { key } = await overlayWithProvider("claude_cli");
@@ -779,8 +886,10 @@ describe("on Wayland, through the desktop portal", () => {
   });
 
   it("the desktop holds Capture: the overlay never grabs it, and a press captures only in a meeting", async () => {
-    portal.status = { state: "active", shortcuts: [{ id: "capture-screen", trigger: "Ctrl+Shift+S" }] };
+    portal.status = { state: "active", shortcuts: [{ id: "capture-screen", trigger: "Super+F7" }] };
     const overlay = await mountHook("overlay", { _loaded: true, llmProvider: "claude_cli" });
+    const { useMeetingShortcutHints } = await import("./useMeetingShortcutHints");
+    const { result } = renderHook(() => useMeetingShortcutHints().overlayKey("capture"));
     await waitFor(() => expect(windowHandlers.has("overlay:portal_shortcut_pressed")).toBe(true));
     const press = () => windowHandlers.get("overlay:portal_shortcut_pressed")!({ payload: { id: "capture-screen" } });
     const captured = () => invoked.some(([command]) => command === "capture_screen_under_cursor");
@@ -792,6 +901,7 @@ describe("on Wayland, through the desktop portal", () => {
     act(() => overlay.setState({ activeMeeting: { id: "m1" } as Meeting }));
     await waitFor(() => expect(shortcuts.has("CmdOrCtrl+Shift+Space")).toBe(true));
     expect(shortcuts.has("CmdOrCtrl+Shift+S")).toBe(false);
+    expect(result.current).toBe("Super+F7");
     await act(async () => { press(); });
     await waitFor(() => expect(captured()).toBe(true));
   });

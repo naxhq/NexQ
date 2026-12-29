@@ -74,7 +74,8 @@ import { Kbd, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { toggleStealthMode } from "../hooks/useGlobalShortcut";
 import { useKeepOnTop } from "../hooks/useKeepOnTop";
 import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
-import { useShortcutLabel } from "../hooks/useShortcutLabel";
+import { useMeetingShortcutHints } from "../hooks/useMeetingShortcutHints";
+import { globalShortcutOn } from "../lib/shortcuts";
 import { useStealthSupported } from "../lib/stealthSupport";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
@@ -255,7 +256,8 @@ export function OverlayView() {
   const toggleMuteYou = useConfigStore((s) => s.toggleMuteYou);
   const toggleMuteThem = useConfigStore((s) => s.toggleMuteThem);
   const stealthMode = useConfigStore((s) => s.stealthMode);
-  const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  // The launcher owns this key, so it isn't in the overlay's registration list.
+  const stealthShortcut = useConfigStore((s) => globalShortcutOn("stealth", s.globalShortcutsOff, s.globalShortcutsOn) ? s.stealthShortcut : "");
   const setOverlayOpacity = useConfigStore((s) => s.setOverlayOpacity);
   // A click moves to the next level and shows it for a moment.
   const [levelShownAt, setLevelShownAt] = useState(0);
@@ -351,9 +353,10 @@ export function OverlayView() {
   const [headerRef, headerSize] = useElementSize<HTMLDivElement>();
   const compactHeader = headerSize.w > 0 && headerSize.w < COMPACT_HEADER_PX;
   const opacityPercent = Math.round(overlayOpacity * 100);
-  const statsKey = useShortcutLabel("stats");
-  const bookmarksKey = useShortcutLabel("bookmarks");
-  const devLogKey = useShortcutLabel("devLog");
+  const { overlayKey } = useMeetingShortcutHints();
+  const statsKey = overlayKey("stats");
+  const bookmarksKey = overlayKey("bookmarks");
+  const devLogKey = overlayKey("devLog");
   const moreItems: MenuItemSpec[] = [
     { id: "focus", label: focusTooltip(mode), onSelect: cycleLayout },
     { id: "stats", label: t("header.menu.stats"), hint: statsKey ? <Kbd>{statsKey}</Kbd> : undefined, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
@@ -366,7 +369,7 @@ export function OverlayView() {
   // The header's names (they are also the buttons' accessible names) and their help.
   const muteYouLabel = mutedYou ? t("header.unmuteYou") : t("header.muteYou");
   const muteThemLabel = mutedThem ? t("header.unmuteThem") : t("header.muteThem");
-  const muteKey = useShortcutLabel("mute");
+  const muteKey = overlayKey("mute");
   // An action with no key (it lost a clash in Settings > Hotkeys) is named without one.
   const nameWithKey = (name: string, key: string) => (key ? t("header.withKey", { name, key }) : name);
   const statsLabel = nameWithKey(t("header.stats"), statsKey);
@@ -383,7 +386,7 @@ export function OverlayView() {
     : stealthMode
       ? t("header.stealth.hiddenAriaNoKey")
       : t("header.stealth.visibleAriaNoKey");
-  const backKeys = useShortcutLabel("switchView");
+  const backKeys = overlayKey("switchView");
   const minimizeName = stealthHide
     ? isMacPlatform()
       ? t("header.minimize.menuBar")
