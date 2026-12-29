@@ -81,7 +81,7 @@ pub(crate) fn held_sources(state: &AppState, scope: &EffectiveScope) -> crate::w
 
 /// What a live-meeting Claude session starts with: the scenario prompt,
 /// speaker context and custom instructions as its system prompt, and the
-/// context documents as preload when they fit the cap (else RAG mode). A
+/// documents as preload unless local retrieval is selected or they exceed the cap. A
 /// Deep session (Recap) also gets the transcript so far (`finals`). With
 /// `with_sources` it is the with-sources session's record (see
 /// [`with_sources_record`]); that fails when no source is usable.
@@ -132,21 +132,27 @@ pub(crate) fn live_session_record_flags(
         Some(id) => runtime::for_meeting(state, id),
         None => runtime::for_default(state),
     };
+    // Choose once per session, before assembling potentially large document bodies.
+    // The existing per-turn search applies the meeting's workspace and transcript filters.
+    let local_search = !no_library
+        && state.cli_settings.active() == crate::llm::cli_agent::CliAgentKind::Codex
+        && match &state.rag {
+            Some(rag) => rag.lock().map_err(|e| e.to_string())?.config().enabled,
+            None => false,
+        };
     let (head, documents, document_rules) = state
         .context
         .as_ref()
         .map(|c| crate::context::lock_library(c))
         .map(|c| {
-            let (head, documents) = c.assembled_parts_for(&scoped, !no_library);
+            let (head, documents) = c.assembled_parts_for(&scoped, !no_library && !local_search);
             (head, documents, c.document_rules_for(&scoped))
         })
         .unwrap_or_default();
     // Excerpts from local search can arrive in any turn (documents added later, the meeting's own
     // transcript): every live session says once, with the same words, that fenced blocks are data.
     let document_rules = if document_rules.is_empty() { crate::context::excerpt_rules(&scoped.scope) } else { document_rules };
-    // The talking points and instructions are preloaded whatever the documents come to; only
-    // the documents go to retrieval when they are over the cap.
-    let (mut preload, rag_mode) = routing::session_preload(&head, &documents);
+    let (mut preload, rag_mode) = routing::session_preload(&head, &documents, local_search);
     let mut sent = HashMap::new();
     if tier == Tier::Deep {
         preload.extend(build_preload_messages(finals, None, PRELOAD_MESSAGE_CHARS, true));
@@ -1606,6 +1612,30 @@ pub async fn rename_speaker(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_codex_uses_scoped_search_only_with_library_and_local_rag() {
+        use crate::llm::cli_agent::CliAgentKind;
+        use crate::rag::{config::RagConfig, RagManager};
+        use std::sync::{Arc, Mutex};
+
+        let mut state = AppState::new();
+        state.cli_settings.set_active(CliAgentKind::Codex);
+        assert!(!live_session_record(&state, Tier::Fast, &[], false).unwrap().rag_mode);
+        let config = RagConfig { enabled: true, ..Default::default() };
+        let rag = Arc::new(Mutex::new(RagManager::new(config)));
+        state.rag = Some(rag.clone());
+        for tier in [Tier::Fast, Tier::Deep] {
+            // Even a session that starts empty can retrieve a document indexed later.
+            assert!(live_session_record(&state, tier, &[], false).unwrap().rag_mode);
+            assert!(!live_session_record_flags(&state, tier, &[], false, true, false).unwrap().rag_mode);
+        }
+        state.cli_settings.set_active(CliAgentKind::Claude);
+        assert!(!live_session_record(&state, Tier::Fast, &[], false).unwrap().rag_mode);
+        state.cli_settings.set_active(CliAgentKind::Codex);
+        rag.lock().unwrap().update_config(RagConfig { enabled: false, ..Default::default() });
+        assert!(!live_session_record(&state, Tier::Fast, &[], false).unwrap().rag_mode);
+    }
 
     #[test]
     fn when_filing_in_the_asked_workspace_fails_the_meeting_starts_unfiled_never_in_general() {
