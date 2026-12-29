@@ -144,6 +144,8 @@ Removing a document does not delete the original file. It only removes it from N
   ollama pull nomic-embed-text
   ```
 
+For multilingual documents, run `ollama pull bge-m3` and select **bge-m3 (1024d)** under **Embedding Model** in Local RAG. Rebuild any existing index after switching models so that the documents and queries use the same embedding model.
+
 ## Next Steps
 
 - [Interview Copilot Guide](interview-copilot.md): Load resume and job description for interviews

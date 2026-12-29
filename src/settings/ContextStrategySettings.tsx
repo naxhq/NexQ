@@ -141,12 +141,14 @@ const DEFAULT_RAG_CONFIG: RagConfig = {
 const MODEL_DIMS: Record<string, number> = {
   "nomic-embed-text": 768,
   "mxbai-embed-large": 1024,
+  "bge-m3": 1024,
   "all-minilm": 384,
 };
 
 const EMBEDDING_MODELS = [
   { value: "nomic-embed-text", label: "nomic-embed-text (768d)" },
   { value: "mxbai-embed-large", label: "mxbai-embed-large (1024d)" },
+  { value: "bge-m3", label: "bge-m3 (1024d)" },
   { value: "all-minilm", label: "all-minilm (384d)" },
 ];
 
