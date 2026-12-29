@@ -459,6 +459,15 @@ export interface LLMProviderConfig {
 
 // == CLI AGENT TYPES: Claude, Antigravity, Codex, OpenCode ==
 
+/** An explicit choice for Assist in one meeting, independent of the saved tiers. */
+export interface AssistModel {
+  provider: CliAgentKind;
+  selected: string;
+  pinnedRevision: string;
+  effort: string;
+  meetingId: string;
+}
+
 /** The CLI agent providers; serialised as the provider id (Rust `CliAgentKind`). */
 export type CliAgentKind = "claude_cli" | "antigravity_cli" | "codex_cli" | "opencode_cli";
 
@@ -1214,6 +1223,7 @@ export interface AssistTranscriptSegment {
 }
 
 export interface GenerateAssistOptions {
+  assistModel?: AssistModel;
   /** Identifies the stream; defaults to crypto.randomUUID(). */
   requestId?: string;
   /** Segments to use instead of the live transcript store. */

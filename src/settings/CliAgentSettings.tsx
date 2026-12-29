@@ -17,6 +17,7 @@ import {
   CLI_AGENTS,
   cliAgentInfo,
   cliEffectiveEffort,
+  effortForNewModel,
   cliModelLabel,
   effortRanks,
   resolveListedModel,
@@ -517,12 +518,8 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
   const pickModel = (row: (typeof TIERS)[number], value: string) => {
     const next = findClaudeModel(models, value);
     const patch: Partial<ClaudeCliConfig> = { [row.model]: value };
-    if (agent.supportsEffort && next && next.supports_effort && !next.effort_levels.includes(config[row.effort])) {
-      patch[row.effort] =
-        next.default_effort && next.effort_levels.includes(next.default_effort)
-          ? next.default_effort
-          : (cliEffectiveEffort(kind, next, config[row.effort]) ?? config[row.effort]);
-    }
+    const effort = next && effortForNewModel(kind, next, config[row.effort]);
+    if (effort && effort !== config[row.effort]) patch[row.effort] = effort;
     update(patch);
   };
 

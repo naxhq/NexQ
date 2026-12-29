@@ -8,7 +8,7 @@ use crate::intelligence::context_scope::{self, ResolvedScope, TranscriptWindow};
 use crate::intelligence::selection;
 use crate::intelligence::IntelligenceEngine;
 use crate::llm::cli_agent::context::Seg;
-use crate::llm::cli_agent::manager::{OnDelta, SessionKey, SessionScope};
+use crate::llm::cli_agent::manager::{AssistModel, OnDelta, SessionKey, SessionScope};
 use crate::llm::cli_agent::session::{decode_activity, decode_tool_result, AgentError};
 use crate::sources::activity::{describe_tool_use, notice, SourceActivity};
 use crate::sources::config::SourceToggles;
@@ -627,6 +627,7 @@ async fn resolve_fallback(
 
 /// Everything the Claude session path needs from a request.
 pub(crate) struct SessionAssist<'a> {
+    pub choice: Option<&'a AssistModel>,
     pub key: SessionKey,
     /// The scope's close epoch when the request chose it.
     pub epoch: u64,
@@ -922,6 +923,7 @@ pub(crate) async fn session_assist(state: &AppState, app: &AppHandle, req: Sessi
         &state.agent_sessions,
         &state.meeting_sessions,
         key,
+        req.choice,
         &finals,
         compose,
         on_sent,
@@ -1153,6 +1155,7 @@ fn asker_section(state: &AppState, scoped: &crate::workspace::runtime::ScopedCon
 #[allow(clippy::too_many_arguments)]
 pub async fn generate_assist(
     mode: String,
+    assist_model: Option<AssistModel>,
     custom_question: Option<String>,
     transcript_segments: Option<String>,
     request_id: Option<String>,
@@ -1291,6 +1294,19 @@ pub async fn generate_assist(
         route = Route::Stateless;
     }
 
+    if let Some(choice) = &assist_model {
+        let Route::ClaudeSession(key) = &route else {
+            return Err("The selected Assist model is unavailable.".to_string().into());
+        };
+        if mode != "Assist" || !images.is_empty()
+            || !super::cli_agent_commands::valid_model_for(choice.provider, &choice.selected)
+            || (!choice.effort.is_empty() && !super::cli_agent_commands::efforts_of(choice.provider).contains(&choice.effort.as_str()))
+        {
+            return Err("Invalid Assist model selection.".to_string().into());
+        }
+        choice.validate(&state.cli_settings, key).map_err(|e| e.to_string())?;
+    }
+
     if let Route::ClaudeSession(key) = &route {
         // The action's own prompt (or the mode template) and presets travel in
         // the user message; the scenario prompt is the session's system prompt.
@@ -1301,6 +1317,7 @@ pub async fn generate_assist(
             action_prompt
         };
         let make_req = |key: SessionKey| SessionAssist {
+            choice: assist_model.as_ref(),
             key,
             epoch,
             mode: &mode,
@@ -1344,6 +1361,9 @@ pub async fn generate_assist(
                 return result.map(|_| ()).map_err(UserError::from);
             }
             // `run_session_assist` already fell back; kept for completeness.
+            _ if assist_model.is_some() => {
+                return Err("The selected Assist model is unavailable. Choose another model.".to_string().into());
+            }
             SessionOutcome::Stateless | SessionOutcome::SourcesFailed(_) => route = Route::Stateless,
             SessionOutcome::Unavailable(kind, reason) => {
                 let params = GenerationParams {

@@ -10,6 +10,8 @@ import { actionNameForMode } from "./actionNames";
 import i18n from "../i18n";
 import type { ImageAttachment, SelectionAbout, SourceToggles } from "./types";
 import { useConfigStore } from "../stores/configStore";
+import { useMeetingStore } from "../stores/meetingStore";
+import { liveModel } from "./cliAgents";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 
@@ -39,6 +41,13 @@ export async function runUserAction(
   } = {},
 ): Promise<void> {
   const config = useConfigStore.getState();
+  const { activeMeeting, assistModel } = useMeetingStore.getState();
+  const choice = mode === "Assist" && assistModel?.meetingId === activeMeeting?.id
+    && assistModel?.provider === config.llmProvider ? assistModel : undefined;
+  if (choice && liveModel(choice.provider, "fast_model", config.cliAgentConfigs?.[choice.provider],
+    config.cliAgentModels?.[choice.provider], choice).unavailable) {
+    throw new Error(i18n.t("models:assist.unavailable"));
+  }
   const setting = config.contextScope ?? DEFAULT_CONTEXT_SCOPE;
   const stream = useStreamStore.getState();
   const scope = resolveScope(setting, mode, actionLabel(mode), stream.lastUserRequest, Date.now());
@@ -58,6 +67,7 @@ export async function runUserAction(
       requestId,
       scope,
       images: opts.images,
+      ...(choice && { assistModel: choice }),
       ...(opts.sources ? { sources: opts.sources } : {}),
       ...(opts.about ? { selectedSegmentIds: opts.about.segmentIds } : {}),
     });

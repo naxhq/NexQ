@@ -1,4 +1,12 @@
 {
+  "assist": {
+    "title": "Modelo de ayuda",
+    "reasoning": "Nivel de razonamiento",
+    "hint": "Se aplica a las próximas solicitudes de ayuda y respuestas automáticas de esta reunión.",
+    "unavailable": "El modelo o el nivel ya no está disponible. Elige otro o restablece el valor predeterminado.",
+    "refresh": "Actualizar modelos",
+    "empty": "Sin modelos. Actualiza la lista."
+  },
   "stt": {
     "speakers": {
       "label": "Distinguir hablantes remotos",

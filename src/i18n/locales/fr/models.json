@@ -1,4 +1,12 @@
 {
+  "assist": {
+    "title": "Modèle d’aide",
+    "reasoning": "Niveau de raisonnement",
+    "hint": "Pour les prochaines demandes d’aide et réponses automatiques de cette réunion.",
+    "unavailable": "Le modèle ou le niveau est indisponible. Modifiez votre choix ou rétablissez les valeurs par défaut.",
+    "refresh": "Actualiser les modèles",
+    "empty": "Aucun modèle. Actualisez la liste."
+  },
   "stt": {
     "speakers": {
       "label": "Distinguer les intervenants distants",
