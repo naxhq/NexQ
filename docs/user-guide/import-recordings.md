@@ -28,7 +28,7 @@ The longest recording is **6 hours**. There is no limit on the file's size, only
 
 ## Who transcribes it
 
-The dialog lists every engine that can take a file. Services that only work live, such as Web Speech, Windows speech, Azure and Cartesia, are not listed.
+The dialog lists every engine that can take a file. Services that only work live, such as Web Speech, Windows speech, Azure, Cartesia and OpenAI Live, are not listed.
 
 | Engine | Where the audio goes | Speakers |
 |---|---|---|

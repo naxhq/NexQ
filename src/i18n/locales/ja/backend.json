@@ -758,6 +758,7 @@
     "micUnavailable": "マイクを使用できません。設定の「音声とデバイス」を確認してください。",
     "notReady": "音声認識の準備ができていません。NexQを再起動して、もう一度お試しください。",
     "openaiRefusedKey": "OpenAIがキーを拒否しました（HTTP {{status}}）。",
+    "openaiNoCredit": "OpenAIによると、このアカウントは残高がないか、利用上限に達しています。OpenAIアカウントの請求ページを確認してください。",
     "rateLimited": "{{provider}}が現在リクエストを制限しています。しばらく待ってから、もう一度お試しください。",
     "regionMissing": "設定の「STTプロバイダー」で、{{provider}}のリージョンを入力してください。",
     "serverAnswered": "サーバーの応答は{{reason}}でした。",

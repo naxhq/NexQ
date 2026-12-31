@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 vi.mock("../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof IPC>()),
-  getVocabularyUsage: async () => ({ total: 3, deepgram: 3, deepgram_model_supported: true, whisper: 3, ai: 3 }),
+  getVocabularyUsage: async () => ({ total: 3, deepgram: 3, deepgram_model_supported: true, openai_live: 0, whisper: 3, ai: 3 }),
   listLocalSTTEngines: async () => [],
 }));
 

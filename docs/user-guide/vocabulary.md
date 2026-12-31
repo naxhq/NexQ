@@ -45,6 +45,7 @@ Under **All providers** on the page (it starts folded) is the full table of what
 | Provider | What it gets | Limit |
 |----------|--------------|-------|
 | **Deepgram** (Nova-3 and Flux) | Sent as keyterms | The first 100 terms of the merged list |
+| **OpenAI Live** | Sent as keywords | The first 100 terms, without those that contain `<` or `>` |
 | **Groq Whisper** and **OpenAI-compatible Whisper** | Sent as the prompt | About 224 tokens, so a long list is cut. Your **Extra prompt (optional)** text in the Groq settings stays and comes first, then the list |
 | **Local Whisper** (whisper.cpp) | Sent as the starting prompt | About 224 tokens |
 | **AI answers, summaries and chat** | A short spelling reference in the instructions | About 800 characters |

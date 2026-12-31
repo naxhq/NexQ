@@ -1153,7 +1153,7 @@ mod tests {
     fn a_meeting_engine_that_cannot_take_a_note_gives_way_to_this_pc_never_to_another_service() {
         let with_model = pc(true, vec![model(PARAKEET, "parakeet", 5)]);
         let keys_only = pc(true, vec![]);
-        for live_only in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "gigaam"] {
+        for live_only in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live", "gigaam"] {
             assert_eq!(heard(&with_model, None, Some(choice(live_only, None)), "en-US"), Ok(("parakeet label".into(), false)), "{live_only}");
             // A stored Deepgram key is not a choice: the note is refused, not sent.
             assert_eq!(heard(&keys_only, None, Some(choice(live_only, None)), "en-US"), Err("voiceNote.noLocalModel".into()), "{live_only}");

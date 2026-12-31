@@ -102,6 +102,10 @@
           "audio": "Audio goes to Groq, online.",
           "help": "Very fast Whisper. Needs your Groq key; it works in short chunks, so lines arrive a little later than with streaming services."
         },
+        "openai_live": {
+          "audio": "Audio goes to OpenAI, online.",
+          "help": "Text appears while people speak. Uses the same OpenAI key as Whisper API, billed per minute of audio."
+        },
         "cartesia": {
           "audio": "Audio goes to Cartesia, online.",
           "help": "Ink-2 streaming that ends each line where a thought ends. Needs your Cartesia key and bills every second of audio it receives."

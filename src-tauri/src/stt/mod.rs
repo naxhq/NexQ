@@ -14,6 +14,7 @@ pub mod azure_mai_streaming;
 pub mod azure_speech;
 pub mod cartesia;
 pub mod groq_whisper;
+pub mod openai_live;
 pub mod whisper_api;
 // STT Engine Overhaul: New streaming providers
 pub mod sherpa_sidecar;
@@ -136,7 +137,7 @@ struct TranscriptSegmentPayload {
 /// Routes audio chunks to the active STT provider and emits IPC events.
 ///
 /// The STTRouter manages:
-/// - The active STT provider (Windows Native, Deepgram, Whisper API, Azure Speech, Groq Whisper, Cartesia)
+/// - The active STT provider (Windows Native, Deepgram, Whisper API, Azure Speech, Groq Whisper, Cartesia, OpenAI Live)
 /// - Dual audio streams (mic -> "User", system -> "Interviewer")
 /// - IPC event emission for transcript_update (interim) and transcript_final
 /// - Provider switching at runtime
@@ -304,6 +305,11 @@ impl STTRouter {
                 if let Some(ref key) = self.cartesia_api_key {
                     p.set_api_key(key);
                 }
+                p.set_language(&self.language);
+                Box::new(p)
+            }
+            STTProviderType::OpenAiLive => {
+                let mut p = openai_live::OpenAiLiveSTT::with_api_key(self.whisper_api_key.as_deref().unwrap_or_default());
                 p.set_language(&self.language);
                 Box::new(p)
             }
@@ -657,6 +663,19 @@ impl STTRouter {
                     .as_deref()
                     .ok_or_else(|| key_missing("Cartesia"))?;
                 let provider = cartesia::CartesiaSTT::with_api_key(key);
+                provider
+                    .test_connection()
+                    .await
+                    .map_err(failed)
+            }
+            STTProviderType::OpenAiLive => {
+                // The OpenAI key saved for Whisper API; never its custom endpoint's key.
+                let key = self
+                    .whisper_api_key
+                    .as_deref()
+                    .ok_or_else(|| key_missing("OpenAI"))?;
+                let mut provider = openai_live::OpenAiLiveSTT::with_api_key(key);
+                provider.set_language(&self.language);
                 provider
                     .test_connection()
                     .await

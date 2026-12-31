@@ -28,7 +28,7 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   testSTTConnection: async () => true,
   testAzureMaiConnection: async () => true,
   listLocalSTTEngines: async () => [],
-  getVocabularyUsage: async () => ({ total: 4, deepgram: 4, deepgram_model_supported: true, whisper: 4, ai: 4 }),
+  getVocabularyUsage: async () => ({ total: 4, deepgram: 4, deepgram_model_supported: true, openai_live: 0, whisper: 4, ai: 4 }),
 }));
 
 import { DEEPGRAM_PRESETS, STTSettings } from "./STTSettings";
@@ -62,6 +62,7 @@ const ALL: STTProviderType[] = [
   "azure_mai_streaming",
   "groq_whisper",
   "cartesia",
+  "openai_live",
 ];
 
 function audio(provider: STTProviderType): MeetingAudioConfig {

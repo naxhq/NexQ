@@ -102,6 +102,10 @@
           "audio": "Das Audio geht online an Groq.",
           "help": "Sehr schnelles Whisper. Braucht Ihren Groq-Schlüssel. Es arbeitet in kurzen Stücken, daher kommen Zeilen etwas später an als bei Streaming-Diensten."
         },
+        "openai_live": {
+          "audio": "Das Audio geht online an OpenAI.",
+          "help": "Der Text erscheint, während gesprochen wird. Nutzt denselben OpenAI-Schlüssel wie Whisper API und wird pro Minute Audio berechnet."
+        },
         "cartesia": {
           "audio": "Das Audio geht online an Cartesia.",
           "help": "Ink-2-Streaming, das jede Zeile dort beendet, wo ein Gedanke endet. Braucht Ihren Cartesia-Schlüssel und berechnet jede Sekunde empfangenen Audios."

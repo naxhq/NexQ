@@ -517,10 +517,10 @@ describe("configStore: a saved STT config loads exactly as saved", () => {
   }
 
   it("never writes a cloud provider onto a side that was local, whatever the pair and the devices", async () => {
-    const cloud = ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "web_speech"];
+    const cloud = ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live", "web_speech"];
     const all = [
       "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt", "windows_native",
-      "web_speech", "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
+      "web_speech", "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live",
     ];
     for (const youProvider of all) {
       for (const themProvider of all) {
@@ -544,7 +544,7 @@ describe("configStore: a saved STT config loads exactly as saved", () => {
         }
       }
     }
-  }, 20_000); // every pair and device combination: slow when the full suite shares the CPU
+  }, 30_000); // every pair and device combination: slow when the full suite shares the CPU
 
   it("a top-level whisper_cpp provider stays", async () => {
     saved.set("sttProvider", "whisper_cpp");

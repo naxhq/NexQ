@@ -48,7 +48,7 @@ describe("sttSetupIssues", () => {
   });
 
   it("never marks a cloud engine, with or without models", () => {
-    for (const p of ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia"] as const) {
+    for (const p of ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live"] as const) {
       expect(sttSetupIssues(cfg(p, p), [engine("whisper_cpp", false)])).toEqual({});
     }
   });

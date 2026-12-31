@@ -3,7 +3,7 @@
 
 import i18n from "../i18n";
 import type { STTProviderType, VocabularyUsage } from "./types";
-import { DEEPGRAM_MAX_KEYTERMS, WHISPER_PROMPT_TOKENS } from "./vocabulary";
+import { DEEPGRAM_MAX_KEYTERMS, OPENAI_MAX_KEYWORDS, WHISPER_PROMPT_TOKENS } from "./vocabulary";
 
 /** One side's line: a translation key under "vocabulary:used.*" and its values. */
 export interface SideUse {
@@ -27,6 +27,7 @@ const ENGINE_NAMES: Record<STTProviderType, string> = {
   azure_mai_streaming: "Azure MAI Transcribe",
   groq_whisper: "Groq Whisper",
   cartesia: "Cartesia",
+  openai_live: "OpenAI Live",
   web_speech: "Web Speech",
   get sherpa_onnx() {
     return i18n.t("vocabulary:engine.zipformerLocal");
@@ -61,6 +62,9 @@ export function sideUse(provider: STTProviderType, deepgramModel: string, usage:
       return { key: "used.deepgramNoList", values: { engine: `${engine} ${model}` } };
     }
     return { key: "used.deepgram", values: { engine: `${engine} ${model}`, count: usage?.deepgram ?? 0, max: DEEPGRAM_MAX_KEYTERMS } };
+  }
+  if (provider === "openai_live") {
+    return { key: "used.deepgram", values: { engine, count: usage?.openai_live ?? 0, max: OPENAI_MAX_KEYWORDS } };
   }
   if (PROMPT_PROVIDERS.includes(provider)) {
     return { key: "used.whisper", values: { engine, n: usage?.whisper ?? 0, total: usage?.total ?? 0, tokens: WHISPER_PROMPT_TOKENS } };

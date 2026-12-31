@@ -780,6 +780,7 @@ export type STTProviderType =
   | "azure_mai_streaming"
   | "groq_whisper"
   | "cartesia"
+  | "openai_live"
   | "web_speech"
   | "gigaam"
   | "sherpa_onnx"
@@ -2899,6 +2900,8 @@ export interface VocabularyUsage {
   deepgram: number;
   /** False when the chosen Deepgram model has no keyterms (only Nova-3 and Flux do). */
   deepgram_model_supported: boolean;
+  /** OpenAI Live keywords taken, of at most 100. */
+  openai_live: number;
   /** Terms in the Whisper prompt (Groq, OpenAI-compatible, whisper.cpp). */
   whisper: number;
   /** Terms in the AI's spelling reference. */

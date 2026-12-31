@@ -185,6 +185,17 @@ NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system
 - **Languages**: English, French, Hindi, Japanese, Spanish. Settings warns when the selected language isn't one of them
 - **Cost**: Billed per second of audio while a channel is unmuted, silence included (about 3 credits per second for each channel that uses Cartesia). Muted time isn't billed: muting closes the stream
 
+### OpenAI Live
+
+- **Setup**: Create an API key at [platform.openai.com](https://platform.openai.com/api-keys). It is the same key Whisper API uses for OpenAI, so if you saved it there, just click **Save & Test**
+- **Requires API Key**: Yes
+- **Runs Locally**: No (cloud)
+- **Best For**: Live text in meetings full of names and terms
+- **Model**: gpt-live-transcribe. There is nothing to configure
+- **Languages**: The one you pick is sent as a hint. With **Auto-detect**, the model works it out
+- **Vocabulary**: The first 100 terms are sent as keywords. Terms with `<` or `>` are left out, because OpenAI refuses them
+- **Cost**: Billed by OpenAI per minute, for each channel that uses it. NexQ sends only speech, and muting a channel closes its connection
+
 ### Azure MAI Streaming (public preview)
 
 - **Provider ID**: `azure_mai_streaming` (a separate provider from `azure_speech`)

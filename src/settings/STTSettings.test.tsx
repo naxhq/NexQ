@@ -768,3 +768,87 @@ it("does not claim GigaAM is ready when its model is missing", async () => {
   expect(within(card).getByText("No Model")).toBeInTheDocument();
   expect(screen.getByText("GigaAM Streaming models")).toBeInTheDocument();
 });
+
+// OpenAI Live streams with the OpenAI key saved for Whisper API.
+async function renderOpenAiLive(verified: string[] = []) {
+  useConfigStore.setState({
+    meetingAudioConfig: { ...config, you: { ...config.you, stt_provider: "openai_live" } },
+    verifiedCloudProviders: verified,
+  });
+  const user = userEvent.setup();
+  render(<STTSettings />);
+  const key = screen.getByLabelText("API Key", INPUT);
+  await waitFor(() => expect(key).not.toBeDisabled());
+  return { user, key };
+}
+
+const verifiedNow = () => useConfigStore.getState().verifiedCloudProviders;
+
+it("offers to test the key saved for Whisper API, without writing it again", async () => {
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  const { user, key } = await renderOpenAiLive(["whisper_api"]);
+  await waitFor(() => expect(key).toHaveValue("sk-openai"));
+  expect(await within(screen.getByRole("button", { name: /^OpenAI Live/ })).findByText("Not tested")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  await waitFor(() => expect(verifiedNow()).toEqual(["whisper_api", "openai_live"]));
+  expect(azureMai.sttTest).toHaveBeenCalledWith("openai_live");
+  expect(azureMai.store).not.toHaveBeenCalled();
+});
+
+it("puts Whisper API's key back when a new one fails the OpenAI Live test", async () => {
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  azureMai.sttTest.mockRejectedValue("OpenAI rejected the API key.");
+  const { user, key } = await renderOpenAiLive(["whisper_api", "openai_live"]);
+  await waitFor(() => expect(key).toHaveValue("sk-openai"));
+  await user.clear(key);
+  await user.type(key, "sk-wrong");
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+
+  expect(await screen.findByText("Test failed: OpenAI rejected the API key.")).toBeInTheDocument();
+  expect(azureMai.credentials.get("whisper_api")).toBe("sk-openai");
+  expect(azureMai.delete).not.toHaveBeenCalled();
+  expect(verifiedNow()).toEqual(["whisper_api", "openai_live"]);
+});
+
+it("saves a first OpenAI key only when its test passes", async () => {
+  azureMai.sttTest.mockRejectedValueOnce("no network");
+  const { user, key } = await renderOpenAiLive();
+  await user.type(key, "sk-new");
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  expect(await screen.findByText("Test failed: no network")).toBeInTheDocument();
+  expect(azureMai.credentials.has("whisper_api")).toBe(false);
+
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  await waitFor(() => expect(verifiedNow()).toEqual(["openai_live"]));
+  expect(azureMai.credentials.get("whisper_api")).toBe("sk-new");
+});
+
+it("clears the shared key for both providers, but a custom Whisper endpoint stays ready", async () => {
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  const { user } = await renderOpenAiLive(["whisper_api", "openai_live"]);
+  await user.click(await screen.findByRole("button", { name: "Clear" }));
+  await waitFor(() => expect(verifiedNow()).toEqual([]));
+  expect(azureMai.credentials.has("whisper_api")).toBe(false);
+
+  cleanup();
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  azureMai.credentials.set("whisper_api_base_url", "http://127.0.0.1:8000/v1");
+  const again = await renderOpenAiLive(["whisper_api", "openai_live"]);
+  await waitFor(() => expect(azureMai.get).toHaveBeenCalledWith("whisper_api_base_url"));
+  await again.user.click(await screen.findByRole("button", { name: "Clear" }));
+  await waitFor(() => expect(verifiedNow()).toEqual(["whisper_api"]));
+});
+
+it("asks for a new OpenAI Live test after Whisper API got another key", async () => {
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  useWhisperApiProvider(true);
+  useConfigStore.setState({ verifiedCloudProviders: ["whisper_api", "openai_live"] });
+  const { user } = await renderWhisper();
+  const key = screen.getByLabelText("API Key", INPUT);
+  await waitFor(() => expect(key).toHaveValue("sk-openai"));
+  await user.clear(key);
+  await user.type(key, "sk-other");
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  await waitFor(() => expect(verifiedNow()).toEqual(["whisper_api"]));
+});

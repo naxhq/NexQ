@@ -102,6 +102,10 @@
           "audio": "音频会发送到 Groq（在线）。",
           "help": "速度非常快的 Whisper。需要你的 Groq 密钥；它按短片段工作，所以文字出现的时间比流式服务稍晚。"
         },
+        "openai_live": {
+          "audio": "音频会发送到 OpenAI（在线）。",
+          "help": "人们说话时文字就会出现。使用与 Whisper API 相同的 OpenAI 密钥，按音频分钟计费。"
+        },
         "cartesia": {
           "audio": "音频会发送到 Cartesia（在线）。",
           "help": "在一个想法结束的地方结束每一行的 Ink-2 流式模型。需要你的 Cartesia 密钥，并对它收到的每一秒音频计费。"

@@ -758,6 +758,7 @@
     "micUnavailable": "麦克风不可用。请检查“设置”中的“音频和设备”。",
     "notReady": "语音转文字尚未就绪。请重启 NexQ 后重试。",
     "openaiRefusedKey": "OpenAI 拒绝了该密钥（HTTP {{status}}）。",
+    "openaiNoCredit": "OpenAI 表示此账户已没有余额，或已达到支出上限。请查看你的 OpenAI 账户的账单页面。",
     "rateLimited": "{{provider}} 目前正在限制请求。请稍等片刻后重试。",
     "regionMissing": "请在“设置”的“STT 提供商”中添加你的 {{provider}} 区域。",
     "serverAnswered": "服务器返回：{{reason}}",

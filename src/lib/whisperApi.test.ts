@@ -63,3 +63,10 @@ it("recognizes a custom endpoint like the backend does", () => {
   expect(isCustomWhisperEndpoint("http://127.0.0.1:8000/v1/audio/transcriptions")).toBe(true);
   expect(isCustomWhisperEndpoint("https://api.openai.com/v2")).toBe(true);
 });
+
+it("counts OpenAI Live as configured only with the OpenAI key", async () => {
+  ipc.has.mockImplementation(async (p: string) => p === "whisper_api");
+  expect(await hasSttCredential("openai_live")).toBe(true);
+  ipc.has.mockImplementation(async (p: string) => p === "whisper_api_base_url" || p === "whisper_api_custom_key");
+  expect(await hasSttCredential("openai_live")).toBe(false);
+});

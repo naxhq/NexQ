@@ -758,6 +758,7 @@
     "micUnavailable": "Microphone indisponible. Vérifiez Paramètres, Audio et appareils.",
     "notReady": "La reconnaissance vocale n'est pas prête. Redémarrez NexQ, puis réessayez.",
     "openaiRefusedKey": "OpenAI a refusé la clé (HTTP {{status}}).",
+    "openaiNoCredit": "OpenAI indique que ce compte n'a plus de crédit ou a atteint sa limite de dépenses. Vérifiez la page de facturation de votre compte OpenAI.",
     "rateLimited": "{{provider}} limite actuellement les requêtes. Patientez un instant, puis réessayez.",
     "regionMissing": "Ajoutez votre région {{provider}} dans Paramètres, Fournisseurs STT.",
     "serverAnswered": "Le serveur a répondu {{reason}}",
