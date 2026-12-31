@@ -179,16 +179,17 @@ describe("clipboardHasText", () => {
 });
 
 describe("providerReadsImages", () => {
-  it("is true only for Claude (subscription) and OpenCode", () => {
+  it("is true only for Claude, Codex and OpenCode sessions", () => {
     expect(providerReadsImages("claude_cli")).toBe(true);
     expect(providerReadsImages("opencode_cli")).toBe(true);
-    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", "codex_cli", "antigravity_cli", ""]) {
+    expect(providerReadsImages("codex_cli")).toBe(true);
+    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", "antigravity_cli", ""]) {
       expect(providerReadsImages(other)).toBe(false);
     }
   });
 });
 
-describe("images with OpenCode: the Fast model decides", () => {
+describe("images with Codex and OpenCode: the Fast model decides", () => {
   const entry = (value: string, takes_images?: boolean) => ({
     value,
     resolved_model: value,
@@ -214,6 +215,21 @@ describe("images with OpenCode: the Fast model decides", () => {
     expect(imageVision({ llmProvider: "openai" })).toBe("blind");
   });
 
+  it("uses Codex Fast or its first listed fallback, including legacy catalogs", () => {
+    const codex = (fast: string) => ({
+      llmProvider: "codex_cli",
+      cliAgentConfigs: { codex_cli: { fast_model: fast } },
+      cliAgentModels: { codex_cli: [entry("text", false), entry("vision", true), entry("legacy")] },
+    });
+    expect(canAttachImages(codex("vision"))).toBe(true);
+    expect(canAttachImages(codex("text"))).toBe(false);
+    expect(canAttachImages(codex("missing"))).toBe(false);
+    expect(imageNote(codex(""))?.tone).toBe("warning");
+    expect(imageNote(codex("legacy"))).toBeNull();
+    expect(imageRefusal(codex("legacy"))).toBeNull();
+    expect(canAttachImages({ llmProvider: "codex_cli" })).toBe(true);
+  });
+
   it("only a model known to be blind stops an attachment", () => {
     expect(canAttachImages(state("a/x", [entry("a/x", false)]))).toBe(false);
     expect(canAttachImages(state("a/x", [entry("a/x", true)]))).toBe(true);
@@ -223,7 +239,7 @@ describe("images with OpenCode: the Fast model decides", () => {
 
   it("says why, in the plain words", () => {
     expect(imageRefusal(state("a/x", [entry("a/x", false)]))).toBe("This model can't see images. Pick another model in Settings > LLM Providers.");
-    expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Claude \(subscription\) or OpenCode/);
+    expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Codex \(subscription\) or OpenCode/);
     expect(imageRefusal(state("a/x", [entry("a/x", true)]))).toBeNull();
   });
 

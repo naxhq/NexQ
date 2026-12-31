@@ -26,7 +26,7 @@
 
 use super::command::{SessionConfig, SourcesLaunch};
 use super::context::DeltaCursor;
-use super::protocol::{AgentErrorKind, ImageAttachment, PlanLimit, TurnResult};
+use super::protocol::{redact_image_payload, AgentErrorKind, ImageAttachment, PlanLimit, TurnResult};
 use super::session::{failed_mcp_servers, AgentError, ClaudeSession, InitInfo};
 use super::settings::CliSettings;
 use crate::user_error::UserError;
@@ -922,6 +922,13 @@ impl AgentSessionManager {
             if entry.draining {
                 return Err(AgentError::Crashed("this session is restarting; try again in a moment".into()));
             }
+            // Check the actual session model too: the UI catalog or Fast selection may be stale.
+            if !images.is_empty()
+                && entry.kind == CliAgentKind::Codex
+                && self.settings.catalog(entry.kind).find(&entry.handle.model()).and_then(|m| m.takes_images) == Some(false)
+            {
+                return Err(AgentError::Cli(AgentErrorKind::Other, "This Codex model is text-only. Choose another model.".into()));
+            }
             entry.in_flight += 1;
             entry.last_used = Instant::now();
             entry.state = SessionState::Busy;
@@ -950,6 +957,13 @@ impl AgentSessionManager {
             })
         };
         let mut result = handle.ask_with_images(prompt, images, on_delta, cancel).await;
+
+        // Status events carry the error before routing can replace it with a UI hint.
+        if !images.is_empty() {
+            if let Err(AgentError::Cli(_, message)) = &mut result {
+                *message = redact_image_payload(message).to_owned();
+            }
+        }
 
         if let Ok(done) = &mut result {
             done.latency_ms = started.elapsed().as_millis() as u64;
@@ -1815,6 +1829,23 @@ mod tests {
             default_effort: None,
             takes_images: None,
         }
+    }
+
+    #[tokio::test]
+    async fn a_text_only_codex_session_refuses_images_but_still_takes_text() {
+        let settings = Arc::new(CliSettings::isolated());
+        settings.set_active(CliAgentKind::Codex);
+        let mut model = catalog_entry("text-only", &[]);
+        model.takes_images = Some(false);
+        settings.catalog(CliAgentKind::Codex).set(vec![model]);
+        let mgr = AgentSessionManager::new(Arc::new(FakeSpawner::default()), Arc::new(NoopStatusSink), settings);
+        let k = key(SessionScope::Live("l".into()), Tier::Fast);
+        mgr.ensure(&k, init(&[])).await.unwrap();
+        let images = [ImageAttachment { media_type: "image/png".into(), data: "YQ==".into() }];
+        let result = mgr.ask_with_images(&k, "q", &images, no_delta(), Arc::new(CancelToken::new())).await;
+        assert!(matches!(result, Err(AgentError::Cli(_, msg)) if msg.contains("text-only")));
+        assert_eq!(mgr.turns(&k), 0);
+        mgr.ask(&k, "q", no_delta(), Arc::new(CancelToken::new())).await.unwrap();
     }
 
     #[tokio::test]

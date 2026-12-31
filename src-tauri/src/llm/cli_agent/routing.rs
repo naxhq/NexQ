@@ -26,7 +26,7 @@ use super::manager::{
     tier_for, AgentSessionManager, ClaudeCliConfig, OnDelta, SessionInit, SessionKey,
     SessionScope, Tier,
 };
-use super::protocol::{AgentErrorKind, ImageAttachment, TurnResult};
+use super::protocol::{image_refusal_reason, AgentErrorKind, ImageAttachment, TurnResult};
 use super::session::AgentError;
 use crate::user_error::UserError;
 use crate::context::token_counter::count_tokens;
@@ -833,11 +833,10 @@ fn delivered(result: &Result<TurnResult, AgentError>) -> bool {
     )
 }
 
-/// What the user sees when Claude answers a request with images by an error
-/// result: a hint about the image when the error mentions one, else Claude's text.
+/// Show an attachment hint for image errors, otherwise preserve the agent's error.
 fn image_refusal(raw: &str) -> String {
     if raw.to_lowercase().contains("image") {
-        "Claude couldn't use the attached image. Remove it or paste a smaller one, then send again.".to_string()
+        "The model couldn't use the attached image. Remove it or paste a smaller one, then send again.".to_string()
     } else {
         raw.to_string()
     }
@@ -938,7 +937,7 @@ pub async fn ask_meeting_session(
             let result = manager
                 .ask_with_images(key, &text, images, on_delta, cancel.clone())
                 .await;
-            // An image Claude refused (too big, unreadable) is not in a usable
+            // An image the agent refused (too big, unreadable) is not in a usable
             // history: roll the request back like an undelivered one.
             let refused = !images.is_empty()
                 && !streamed.load(Ordering::SeqCst)
@@ -981,7 +980,7 @@ pub async fn ask_meeting_session(
             return Err(AskFailure::AfterOutput(err));
         }
         if let (false, AgentError::Cli(AgentErrorKind::Other, raw)) = (images.is_empty(), &err) {
-            log::warn!("Claude refused a request with images: {raw}");
+            log::warn!("CLI agent refused a request with images: {}", image_refusal_reason(raw));
             retire(manager, key);
             return Err(AskFailure::Error(AgentError::Cli(AgentErrorKind::Other, image_refusal(raw))));
         }
@@ -2130,6 +2129,20 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn refused_image_diagnostics_are_safe_before_the_session_status_is_emitted() {
+        let (manager, sessions, script, key) = setup(&[]);
+        manager.ensure(&key, sessions.restart_init(&key).unwrap()).await.unwrap();
+        let images = [ImageAttachment { media_type: "image/png".into(), data: "UFJJVkFURQ==".into() }];
+        let echo = crate::llm::cli_agent::protocol::user_message_with_images("private question", true, &images);
+        script.fail_next(AgentError::Cli(AgentErrorKind::Other, format!("Invalid image: {echo}")));
+        let result = manager.ask_with_images(
+            &key, "private question", &images, Box::new(|_| {}), Arc::new(CancelToken::new()),
+        ).await;
+        assert_eq!(result.unwrap_err().to_string(), "invalid image data");
+        assert_eq!(manager.snapshot()[0].detail.as_deref(), Some("invalid image data"));
+    }
+
+    #[tokio::test]
     async fn routing_refused_image_rolls_the_request_back_and_restarts_the_session() {
         let (manager, sessions, script, key) = setup(&[]);
         script.fail_next(AgentError::Cli(
@@ -2154,7 +2167,7 @@ mod tests {
             AskFailure::Error(AgentError::Cli(AgentErrorKind::Other, msg)) => {
                 assert_eq!(
                     msg,
-                    "Claude couldn't use the attached image. Remove it or paste a smaller one, then send again."
+                    "The model couldn't use the attached image. Remove it or paste a smaller one, then send again."
                 );
             }
             _ => panic!("expected the image refusal"),

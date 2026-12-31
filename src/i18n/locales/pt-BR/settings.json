@@ -68,7 +68,7 @@
       "stealthLabel": "Atalho para ocultar no compartilhamento de tela"
     },
     "capture": {
-      "noImages": "Desativado: esta IA não consegue ler imagens. Use o Claude (assinatura) ou o OpenCode."
+      "noImages": "Desativado: esta IA não consegue ler imagens. Use o Claude (assinatura), o Codex (assinatura) ou o OpenCode."
     },
     "footer": "As alterações são salvas na hora. As teclas do NexQ e da sobreposição não agem enquanto você digita em uma caixa de texto. Uma tecla marcada como \"Qualquer app\" é tomada de todos os outros aplicativos enquanto o NexQ está aberto: desative a chave dela para devolvê-la. Se outro aplicativo já usa uma tecla, o NexQ avisa.",
     "actions": {

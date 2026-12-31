@@ -21,6 +21,7 @@ import {
   effortRanks,
   resolveListedModel,
   agentNeedsModel,
+  modelOptionLabel,
   opencodeModelLabel,
   opencodeProviderGroups,
   type CliAgentInfo,
@@ -554,7 +555,7 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
       return out;
     }
     if (models.length === 0) return [{ value: saved, label: saved || t("models.defaultModel") }];
-    return models.map((m) => ({ value: m.value, label: m.display_name || m.value }));
+    return models.map((m) => ({ value: m.value, label: modelOptionLabel(m) }));
   };
 
   /** What a tier starts as, for the help bubble. */

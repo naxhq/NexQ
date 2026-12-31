@@ -12,6 +12,7 @@ import {
   opencodeOffered,
   agentNeedsModel,
   opencodeModelName,
+  modelOptionLabel,
   opencodeModelLabel,
   opencodeProviderGroups,
   resolveListedModel,
@@ -67,6 +68,7 @@ describe("OpenCode needs a model picked", () => {
     expect(opencodeModelLabel({ ...listed[1], takes_images: false })).toBe("GPT-5 (text only)");
     expect(opencodeModelLabel({ ...listed[1], takes_images: true })).toBe("GPT-5");
     expect(opencodeModelLabel(listed[1])).toBe("GPT-5");
+    expect(modelOptionLabel({ ...model("codex", "Codex Fast"), takes_images: false })).toBe("Codex Fast (text only)");
   });
 });
 

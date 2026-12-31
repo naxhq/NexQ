@@ -16,6 +16,12 @@ pub struct CodexModel {
     /// Reasoning efforts the model supports, in Codex's order (`low` .. `ultra`).
     pub efforts: Vec<String>,
     pub default_effort: String,
+    /// Missing on older CLIs. Only an explicit list without "image" rules it out.
+    pub takes_images: Option<bool>,
+}
+
+fn takes_images(modalities: &Value) -> Option<bool> {
+    modalities.as_array().map(|items| items.iter().any(|item| item == "image"))
 }
 
 /// Models out of `codex debug models` (`{"models":[{slug, display_name,
@@ -33,6 +39,7 @@ pub fn parse_debug_models(json: &str) -> Option<Vec<CodexModel>> {
             .filter_map(|m| {
                 let slug = m.get("slug")?.as_str()?.to_string();
                 Some(CodexModel {
+                    takes_images: takes_images(&m["input_modalities"]),
                     display_name: m.get("display_name").and_then(Value::as_str).unwrap_or(&slug).to_string(),
                     efforts: m
                         .get("supported_reasoning_levels")
@@ -66,6 +73,7 @@ pub fn parse_model_list(result: &Value) -> Vec<CodexModel> {
                 .filter_map(|m| {
                     let slug = m.get("model").or_else(|| m.get("id"))?.as_str()?.to_string();
                     Some(CodexModel {
+                        takes_images: takes_images(&m["inputModalities"]),
                         display_name: m.get("displayName").and_then(Value::as_str).unwrap_or(&slug).to_string(),
                         efforts: m
                             .get("supportedReasoningEfforts")
@@ -318,6 +326,7 @@ mod tests {
         let sol = &models[0];
         assert_eq!(sol.display_name, "GPT-6.2-Sol");
         assert_eq!(sol.default_effort, "low");
+        assert_eq!(sol.takes_images, Some(true));
         assert_eq!(sol.efforts, ["low", "medium", "high", "xhigh", "max", "ultra"]);
         // A model without `ultra`.
         assert_eq!(models[1].efforts, ["low", "medium", "high", "xhigh", "max"]);
@@ -344,6 +353,7 @@ mod tests {
         assert_eq!(models.len(), 3);
         assert_eq!(models[0].slug, "gpt-6.2-sol");
         assert_eq!(models[0].default_effort, "low");
+        assert_eq!(models[0].takes_images, Some(true));
         assert!(models[0].efforts.contains(&"max".to_string()));
         // Hidden models are skipped.
         let hidden = serde_json::json!({ "data": [
@@ -351,6 +361,21 @@ mod tests {
             { "model": "y", "displayName": "Y", "hidden": false, "defaultReasoningEffort": "low", "supportedReasoningEfforts": [] }
         ]});
         assert_eq!(parse_model_list(&hidden).len(), 1);
+    }
+
+    #[test]
+    fn both_catalogs_distinguish_text_only_from_an_older_cli() {
+        let listed = parse_model_list(&serde_json::json!({ "data": [
+            { "model": "a", "inputModalities": ["text"] }, { "model": "b" }
+        ]}));
+        let debug = parse_debug_models(r#"{"models":[
+            {"slug":"a","visibility":"list","input_modalities":["text"]},
+            {"slug":"b","visibility":"list"}
+        ]}"#).unwrap();
+        for models in [listed, debug] {
+            assert_eq!(models[0].takes_images, Some(false));
+            assert_eq!(models[1].takes_images, None);
+        }
     }
 
     #[test]

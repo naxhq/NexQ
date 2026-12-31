@@ -552,19 +552,19 @@ pub(crate) fn is_sources_start_failure(err: &AgentError) -> bool {
     )
 }
 
-/// Why a request with images can't be answered statelessly: another provider
-/// is active (it can't take images; of the CLI agents only Claude and OpenCode
-/// do), or it is one of those two but its session isn't available for this
-/// request (outage, fallback, meeting too long).
+/// The active provider cannot carry attachments or its session is unavailable.
 pub(crate) fn images_refusal(active: Option<&ProviderType>) -> &'static str {
     match active {
         Some(ProviderType::ClaudeCli) => {
             "Claude can't read images right now. Try again in a moment, or remove the image and ask again."
         }
+        Some(ProviderType::CodexCli) => {
+            "Codex can't take images right now. Try again in a moment, or remove the image and ask again."
+        }
         Some(ProviderType::OpenCodeCli) => {
             "OpenCode can't take images right now. Try again in a moment, or remove the image and ask again."
         }
-        _ => "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM, or remove the image and ask again.",
+        _ => "Images work with Claude (subscription), Codex (subscription) or OpenCode. Choose one in Settings > LLM, or remove the image and ask again.",
     }
 }
 
@@ -1285,8 +1285,7 @@ pub async fn generate_assist(
     let with_sources = plan.with_sources();
     let (no_library, no_tools) = plan.key_flags();
     let mut route = request_route_locked(&state, &mode, &scope, with_sources, no_library, no_tools);
-    // Only a Claude session carries images: the other CLI agents' requests with
-    // images take the stateless path, which says so.
+    // A transport without image support takes the explicit refusal path below.
     if !images.is_empty() && matches!(route, Route::ClaudeSession(_)) && !state.cli_settings.active().supports_images() {
         route = Route::Stateless;
     }
@@ -1368,8 +1367,7 @@ pub async fn generate_assist(
         emit_activity(&app_handle, &params, sources_unavailable_notice());
     }
 
-    // Only a Claude session carries images; no other route can send them, and
-    // answering without the image would silently ignore what the user attached.
+    // Stateless fallbacks cannot send attachments. Never drop them and send only the question.
     if !images.is_empty() {
         let active = state
             .llm
@@ -2178,14 +2176,12 @@ mod tests {
 
     #[test]
     fn images_refusal_names_the_provider_problem() {
-        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription) or OpenCode"));
-        assert!(images_refusal(None).starts_with("Images work with Claude (subscription) or OpenCode"));
+        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription), Codex (subscription) or OpenCode"));
+        assert!(images_refusal(None).starts_with("Images work with Claude (subscription), Codex (subscription) or OpenCode"));
         assert!(images_refusal(Some(&ProviderType::ClaudeCli)).starts_with("Claude can't read images right now"));
         assert!(images_refusal(Some(&ProviderType::OpenCodeCli)).starts_with("OpenCode can't take images right now"));
-        // Antigravity and Codex sessions never take images: they get the "which providers" message.
-        for other in [ProviderType::AntigravityCli, ProviderType::CodexCli] {
-            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription) or OpenCode"));
-        }
+        assert!(images_refusal(Some(&ProviderType::CodexCli)).starts_with("Codex can't take images right now"));
+        assert_eq!(images_refusal(Some(&ProviderType::AntigravityCli)), images_refusal(None));
     }
 
     const SEGS: &str = r#"[

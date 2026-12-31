@@ -959,6 +959,7 @@ fn start_process(
                 if line.is_empty() {
                     return;
                 }
+                let line = super::protocol::redact_image_payload(line);
                 log::debug!("claude stderr: {line}");
                 let mut tail = err_shared.stderr_tail.lock().unwrap();
                 if tail.len() == STDERR_TAIL_LINES {
