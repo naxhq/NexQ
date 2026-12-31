@@ -19,6 +19,7 @@
     "deepgramNoList": "{{engine}} 没有关键词。请在“STT 提供商”中选择 Nova-3 或 Flux。",
     "whisper": "{{engine}}：作为提示词发送，{{total}} 个词条中的 {{n}} 个（约 {{tokens}} 个 Token）。",
     "noList": "{{engine}} 无法使用词表。",
+    "spelled": "{{engine}} 不接受词表，因此 NexQ 会在它的文本中更正你的术语的细小拼写错误。",
     "notTranscribed": "线下会议中不会转录。"
   },
   "providers": {
@@ -34,6 +35,8 @@
     "whisperName": "本地 Whisper（whisper.cpp）",
     "whisperDetail": "作为起始提示词发送，约 {{tokens}} 个 Token。",
     "whisperDetailCount": "作为起始提示词发送，约 {{tokens}} 个 Token：{{total}} 个中的 {{n}} 个。",
+    "localName": "本地流式模型（Zipformer、Nemotron、Parakeet、Sherpa、GigaAM）",
+    "localDetail": "无法为它们指定要优先识别的词。NexQ 会在它们输出的文本中更正你的术语的重音符号、大小写和细小拼写错误。",
     "aiName": "AI 回答、摘要和聊天",
     "unsupported": "不支持",
     "azure": "Azure Speech",
@@ -42,8 +45,6 @@
     "maiWhy": "它不接受短语列表",
     "cartesia": "Cartesia",
     "cartesiaWhy": "它不接受词表",
-    "local": "本地流式模型（Zipformer、Nemotron、Parakeet、Sherpa）",
-    "localWhy": "无法为它们指定要优先识别的词",
     "webSpeech": "Web Speech",
     "webSpeechWhy": "浏览器的语音引擎在这里不接受列表",
     "windows": "Windows Speech",

@@ -57,6 +57,15 @@ fn spans_of(samples: &[i16], check: Check<'_>) -> Result<Vec<super::chunking::Sp
     Ok(speech_spans(samples, &flags))
 }
 
+/// These models can't be given the vocabulary, so its terms are spelled right in what they wrote.
+fn spelled(mut lines: Vec<FileSegment>, vocabulary: &[String]) -> Vec<FileSegment> {
+    let speller = crate::stt::spelling::Speller::new(vocabulary);
+    for line in &mut lines {
+        line.text = speller.fix(&line.text);
+    }
+    lines
+}
+
 /// Transcribes `samples` (16 kHz mono). Blocking: it waits on `handle`'s runtime for the
 /// network and the engines, so call it from a blocking thread.
 pub fn transcribe(
@@ -79,12 +88,12 @@ pub fn transcribe(
             let engine = crate::stt::ort_streaming::LiveClip::start(model_dir, language, Arc::new(AtomicBool::new(false)))
                 .map_err(|e| JobError::Failed(UserError::because("import.modelStartFailed", e)))?;
             let lines = local::drive_streaming(Box::new(engine), samples, &spans, local::STALL, check, progress)?;
-            Ok(Transcribed { lines, diarized: false })
+            Ok(Transcribed { lines: spelled(lines, vocabulary), diarized: false })
         }
         FileProvider::SherpaOffline { binary, model, tokens, model_type } => {
             let spans = spans_of(samples, check)?;
             let lines = local::sherpa_offline(binary, model, tokens, *model_type, language, samples, &spans, check, progress)?;
-            Ok(Transcribed { lines, diarized: false })
+            Ok(Transcribed { lines: spelled(lines, vocabulary), diarized: false })
         }
         FileProvider::Deepgram(request) => {
             let client = crate::net::client();
@@ -111,6 +120,13 @@ mod tests {
 
     fn tone(secs: f64) -> Vec<i16> {
         (0..(16_000.0 * secs) as usize).map(|n| ((n as f64 * 0.3).sin() * 5000.0) as i16).collect()
+    }
+
+    #[test]
+    fn lines_of_a_model_without_a_word_list_get_the_vocabulary_spelling() {
+        let line = FileSegment { start_ms: 5, end_ms: 9, text: "o Ramon saiu".into(), speaker: None };
+        let out = spelled(vec![line], &["Ramón".to_string()]);
+        assert_eq!((out[0].text.as_str(), out[0].start_ms, out[0].end_ms), ("o Ramón saiu", 5, 9));
     }
 
     async fn run(provider: FileProvider, samples: Vec<i16>) -> Result<Transcribed, JobError> {

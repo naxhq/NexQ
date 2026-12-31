@@ -839,7 +839,11 @@ fn save(app: &AppHandle, note: &Note, engine: &Engine, live: Option<(LiveSpec, L
     let current = || with(|c| c.generation == generation);
     let secs = note.samples.len() / 16_000;
     let heard = text_of(live, note.samples.len(), &current, live::STALL, |upload| transcribe(engine, &note.samples, upload, &current))?;
-    let text = heard.text;
+    // The live text of a model that can't be given the vocabulary; correcting it twice changes nothing.
+    let text = match engine.provider {
+        FileProvider::Onnx { .. } | FileProvider::SherpaOffline { .. } => crate::stt::spelling::Speller::new(&engine.vocabulary).fix(&heard.text),
+        _ => heard.text,
+    };
     log::info!(
         "Voice note: {secs} s of audio, {} ms from Save to text ({}, {:.1} s behind at Save)",
         pressed.elapsed().as_millis(),

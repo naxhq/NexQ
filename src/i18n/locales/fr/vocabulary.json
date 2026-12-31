@@ -23,6 +23,7 @@
     "deepgramNoList": "{{engine}} n'a pas de termes clés. Choisissez Nova-3 ou Flux sous Fournisseurs STT.",
     "whisper": "{{engine}} : envoyés comme prompt, {{n}} termes sur {{total}} (environ {{tokens}} jetons).",
     "noList": "{{engine}} ne peut pas utiliser de liste de mots.",
+    "spelled": "{{engine}} n'accepte pas de liste de mots : NexQ corrige donc dans son texte les petites fautes sur vos termes.",
     "notTranscribed": "Non transcrit dans une réunion en présentiel."
   },
   "providers": {
@@ -38,6 +39,8 @@
     "whisperName": "Whisper local (whisper.cpp)",
     "whisperDetail": "Envoyés comme prompt de départ, environ {{tokens}} jetons.",
     "whisperDetailCount": "Envoyés comme prompt de départ, environ {{tokens}} jetons : {{n}} sur {{total}}.",
+    "localName": "Modèles locaux en flux continu (Zipformer, Nemotron, Parakeet, Sherpa, GigaAM)",
+    "localDetail": "On ne peut pas leur donner de mots à privilégier. NexQ corrige les accents, les majuscules et les petites fautes sur vos termes dans le texte qu'ils écrivent.",
     "aiName": "Réponses, résumés et chat de l'IA",
     "unsupported": "Non pris en charge",
     "azure": "Azure Speech",
@@ -46,8 +49,6 @@
     "maiWhy": "il n'accepte pas de liste d'expressions",
     "cartesia": "Cartesia",
     "cartesiaWhy": "il n'accepte pas de liste de mots",
-    "local": "Modèles locaux en flux continu (Zipformer, Nemotron, Parakeet, Sherpa)",
-    "localWhy": "on ne peut pas leur donner de mots à privilégier",
     "webSpeech": "Web Speech",
     "webSpeechWhy": "le moteur vocal du navigateur n'accepte pas de liste ici",
     "windows": "Windows Speech",

@@ -19,6 +19,7 @@
     "deepgramNoList": "{{engine}}にはキーワードがありません。「STTプロバイダー」で、Nova-3またはFluxを選択してください。",
     "whisper": "{{engine}}: プロンプトとして送信、{{total}}語のうち{{n}}語（約{{tokens}}トークン）。",
     "noList": "{{engine}}は、単語の一覧を使えません。",
+    "spelled": "{{engine}}は単語の一覧を受け取れないため、NexQが文字起こしの中の用語の小さな綴り違いを直します。",
     "notTranscribed": "対面の会議では、文字起こしされません。"
   },
   "providers": {
@@ -34,6 +35,8 @@
     "whisperName": "ローカルのWhisper（whisper.cpp）",
     "whisperDetail": "開始時のプロンプトとして、約{{tokens}}トークンを送信します。",
     "whisperDetailCount": "開始時のプロンプトとして、約{{tokens}}トークン（{{total}}語のうち{{n}}語）を送信します。",
+    "localName": "ローカルのストリーミングモデル（Zipformer、Nemotron、Parakeet、Sherpa、GigaAM）",
+    "localDetail": "優先する語は指定できません。NexQが、出力されたテキストの中の用語のアクセント記号、大文字と小文字、小さな綴り違いを直します。",
     "aiName": "AIの回答、要約、チャット",
     "unsupported": "非対応",
     "azure": "Azure Speech",
@@ -42,8 +45,6 @@
     "maiWhy": "フレーズ一覧を受け付けません",
     "cartesia": "Cartesia",
     "cartesiaWhy": "単語の一覧を受け付けません",
-    "local": "ローカルのストリーミングモデル（Zipformer、Nemotron、Parakeet、Sherpa）",
-    "localWhy": "優先する語を指定できません",
     "webSpeech": "Web Speech",
     "webSpeechWhy": "ブラウザーの音声エンジンは、ここでは一覧を受け付けません",
     "windows": "Windows Speech",

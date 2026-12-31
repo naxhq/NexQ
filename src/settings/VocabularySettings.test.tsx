@@ -219,7 +219,7 @@ describe("VocabularySettings", () => {
     expect(screen.getAllByText(/about 224 tokens: 40 of 150/)).toHaveLength(2); // Groq and OpenAI-compatible, and whisper.cpp
     expect(screen.getAllByText(/the first 90 of 150/)).toHaveLength(2); // the "Used now" line and the provider table
     const unsupported = screen.getByText("Not supported").parentElement as HTMLElement;
-    for (const name of ["Azure Speech", "Cartesia", "Nemotron", "Web Speech", "Windows Speech"]) {
+    for (const name of ["Azure Speech", "Cartesia", "Web Speech", "Windows Speech"]) {
       expect(within(unsupported).getByText(new RegExp(name))).toBeInTheDocument();
     }
   });
@@ -234,7 +234,7 @@ describe("VocabularySettings", () => {
     render(<VocabularySettings />);
     const used = await screen.findByTestId("vocabulary-used-now");
     await waitFor(() => expect(used).toHaveTextContent("Deepgram Nova-3: 37 keyterms (first 100)."));
-    expect(used).toHaveTextContent("Parakeet can't use a word list.");
+    expect(used).toHaveTextContent("Parakeet can't take a word list, so NexQ corrects close misspellings of your terms in its text.");
     expect(within(used).getByText("You")).toBeInTheDocument();
     expect(within(used).getByText("Them")).toBeInTheDocument();
     // The full table is below the card, in a fold that starts closed.

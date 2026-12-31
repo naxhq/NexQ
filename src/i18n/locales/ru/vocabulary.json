@@ -25,6 +25,7 @@
     "deepgramNoList": "У {{engine}} нет ключевых терминов. Выберите Nova-3 или Flux в разделе «Поставщики STT».",
     "whisper": "{{engine}}: отправляется как промпт, {{n}} из {{total}} терминов (около {{tokens}} токенов).",
     "noList": "{{engine}} не поддерживает список слов.",
+    "spelled": "{{engine}} не принимает список слов, поэтому NexQ исправляет в его тексте написание ваших терминов.",
     "notTranscribed": "На очной встрече расшифровка не ведётся."
   },
   "providers": {
@@ -40,6 +41,8 @@
     "whisperName": "Локальный Whisper (whisper.cpp)",
     "whisperDetail": "Отправляется как начальный промпт, около {{tokens}} токенов.",
     "whisperDetailCount": "Отправляется как начальный промпт, около {{tokens}} токенов: {{n}} из {{total}}.",
+    "localName": "Локальные потоковые модели (Zipformer, Nemotron, Parakeet, Sherpa, GigaAM)",
+    "localDetail": "Им нельзя передать слова, которым нужно отдавать предпочтение. NexQ исправляет в их тексте диакритические знаки, заглавные буквы и мелкие ошибки в ваших терминах.",
     "aiName": "Ответы ИИ, сводки и чат",
     "unsupported": "Не поддерживается",
     "azure": "Azure Speech",
@@ -48,8 +51,6 @@
     "maiWhy": "он не принимает список фраз",
     "cartesia": "Cartesia",
     "cartesiaWhy": "он не принимает список слов",
-    "local": "Локальные потоковые модели (Zipformer, Nemotron, Parakeet, Sherpa)",
-    "localWhy": "им нельзя передать слова, которым нужно отдавать предпочтение",
     "webSpeech": "Web Speech",
     "webSpeechWhy": "речевой движок браузера не принимает здесь список",
     "windows": "Windows Speech",

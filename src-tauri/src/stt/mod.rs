@@ -23,6 +23,7 @@ pub mod ort_streaming;
 pub mod segment_accumulator;
 // Words of one Deepgram result cut into runs of one speaker
 pub mod speaker_runs;
+pub mod spelling;
 // Voice activity detection (Silero, adaptive energy fallback) for the local segmenters
 pub mod vad;
 #[cfg(test)]

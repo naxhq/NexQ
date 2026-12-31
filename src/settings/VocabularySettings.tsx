@@ -32,7 +32,6 @@ const UNSUPPORTED = [
   { name: "providers.azure", why: "providers.azureWhy" },
   { name: "providers.mai", why: "providers.maiWhy" },
   { name: "providers.cartesia", why: "providers.cartesiaWhy" },
-  { name: "providers.local", why: "providers.localWhy" },
   { name: "providers.webSpeech", why: "providers.webSpeechWhy" },
   { name: "providers.windows", why: "providers.windowsWhy" },
 ] as const;
@@ -435,6 +434,7 @@ export function VocabularySettings() {
               }
               active
             />
+            <Use name={t("providers.localName")} detail={t("providers.localDetail")} active />
             <Use
               name={t("providers.aiName")}
               detail={usage ? t("usedNow.aiDetail", { n: usage.ai, total: usage.total }) : t("usedNow.aiDetailLoading")}

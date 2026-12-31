@@ -2133,9 +2133,11 @@ async fn create_stt_provider_for_party(
 
     // Custom vocabulary of the running meeting's workspace, then the global one (read when
     // a provider starts, so a change applies to the next meeting). Only the providers that
-    // take it ask for it: Azure Speech, Azure MAI, Cartesia, the local ONNX models, Web
-    // Speech and Windows Speech have no way to use a list.
+    // take it ask for it: Azure Speech, Azure MAI, Cartesia, Web Speech and Windows Speech
+    // have no way to use a list. The local ONNX models have none either, so the terms are
+    // spelled right in the text they write.
     let vocabulary = || crate::vocabulary::for_live_meeting(state);
+    let spelled = |p: Box<dyn STTProvider>| crate::stt::spelling::SpelledStt::wrap(p, &vocabulary());
 
     match stt_type {
         STTProviderType::WebSpeech => Ok(None), // Frontend handles this
@@ -2291,7 +2293,7 @@ async fn create_stt_provider_for_party(
                 .map_err(|_| UserError::new("stt.gigaamNotInstalled").with("side", party_role))?;
             p.set_model_dir(dir);
             p.set_language(&stt_language);
-            Ok(Some(Box::new(p)))
+            Ok(Some(spelled(Box::new(p))))
         }
         STTProviderType::SherpaOnnx => {
             // Guard: ignore model_id from a different engine (e.g., parakeet model)
@@ -2334,7 +2336,7 @@ async fn create_stt_provider_for_party(
                                 );
                                 p.set_language(&lang);
                                 p.set_app_handle(app.clone());
-                                Ok(Some(Box::new(p)))
+                                Ok(Some(spelled(Box::new(p))))
                             }
                             None => {
                                 crate::stt::emit_stt_debug(app, "error", "stt",
@@ -2350,7 +2352,7 @@ async fn create_stt_provider_for_party(
                         let mut p = crate::stt::ort_streaming::OrtStreamingSTT::new(model_dir);
                         p.set_language(&lang);
                         p.set_app_handle(app.clone());
-                        Ok(Some(Box::new(p)))
+                        Ok(Some(spelled(Box::new(p))))
                     }
                 }
                 Err(e) => {
@@ -2373,7 +2375,7 @@ async fn create_stt_provider_for_party(
                     let mut p = crate::stt::ort_streaming::OrtStreamingSTT::new(model_dir);
                     p.set_language(&lang);
                     p.set_app_handle(app.clone());
-                    Ok(Some(Box::new(p)))
+                    Ok(Some(spelled(Box::new(p))))
                 }
                 Err(e) => {
                     crate::stt::emit_stt_debug(app, "error", "stt",
@@ -2425,7 +2427,7 @@ async fn create_stt_provider_for_party(
                     let mut p = crate::stt::ort_streaming::OrtStreamingSTT::new(model_dir);
                     p.set_language(&lang);
                     p.set_app_handle(app.clone());
-                    Ok(Some(Box::new(p)))
+                    Ok(Some(spelled(Box::new(p))))
                 }
                 Err(e) => {
                     crate::stt::emit_stt_debug(app, "error", "stt",

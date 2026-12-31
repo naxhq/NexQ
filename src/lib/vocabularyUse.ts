@@ -12,6 +12,7 @@ export interface SideUse {
     | "used.deepgramNoList"
     | "used.whisper"
     | "used.noList"
+    | "used.spelled"
     | "used.notTranscribed";
   values: Record<string, string | number>;
 }
@@ -49,6 +50,9 @@ export function deepgramModelName(model: string): string {
 /** Providers that send the list to the engine as a Whisper-style prompt. */
 const PROMPT_PROVIDERS: readonly STTProviderType[] = ["groq_whisper", "whisper_api", "whisper_cpp"];
 
+/** Local models that take no list: the backend spells the terms right in their text (stt/spelling.rs). */
+const SPELLED_PROVIDERS: readonly STTProviderType[] = ["parakeet_tdt", "ort_streaming", "sherpa_onnx", "gigaam"];
+
 /**
  * What a side's engine does with the list. `usage` is what the backend counted for the list being
  * looked at (null while it loads or when it can't be read).
@@ -65,6 +69,7 @@ export function sideUse(provider: STTProviderType, deepgramModel: string, usage:
   if (PROMPT_PROVIDERS.includes(provider)) {
     return { key: "used.whisper", values: { engine, n: usage?.whisper ?? 0, total: usage?.total ?? 0, tokens: WHISPER_PROMPT_TOKENS } };
   }
+  if (SPELLED_PROVIDERS.includes(provider)) return { key: "used.spelled", values: { engine } };
   return { key: "used.noList", values: { engine } };
 }
 

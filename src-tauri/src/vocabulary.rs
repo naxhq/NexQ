@@ -9,11 +9,12 @@
 //!   500-token budget and a 4 KB query;
 //! - the prompt of Groq Whisper and of OpenAI-compatible Whisper endpoints, and
 //!   whisper.cpp's initial prompt: as many terms as fit in 224 tokens;
-//! - the AI's system prompt, as a short spelling reference.
+//! - the AI's system prompt, as a short spelling reference;
+//! - the text of the local sherpa/ONNX/Nemotron/Parakeet/GigaAM models, which take
+//!   no list: the terms are spelled right in what they wrote (`stt/spelling.rs`).
 //!
 //! Not used (the page says so): Azure Speech (its short-audio REST API has no
-//! phrase list) and Azure MAI, Cartesia, the local sherpa/ONNX/Nemotron/Parakeet
-//! models, Web Speech and Windows Speech.
+//! phrase list) and Azure MAI, Cartesia, Web Speech and Windows Speech.
 //!
 //! Everything that decides what a provider gets is a pure function here, so it
 //! is tested without a provider or a database.

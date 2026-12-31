@@ -23,6 +23,7 @@
     "deepgramNoList": "{{engine}} no tiene términos clave. Elige Nova-3 o Flux en Proveedores de STT.",
     "whisper": "{{engine}}: se envía como prompt, {{n}} de {{total}} términos (unos {{tokens}} tokens).",
     "noList": "{{engine}} no puede usar una lista de palabras.",
+    "spelled": "{{engine}} no admite una lista de palabras, así que NexQ corrige en su texto los pequeños errores de escritura de tus términos.",
     "notTranscribed": "No se transcribe en una reunión presencial."
   },
   "providers": {
@@ -38,6 +39,8 @@
     "whisperName": "Whisper local (whisper.cpp)",
     "whisperDetail": "Se envía como prompt inicial, unos {{tokens}} tokens.",
     "whisperDetailCount": "Se envía como prompt inicial, unos {{tokens}} tokens: {{n}} de {{total}}.",
+    "localName": "Modelos de streaming locales (Zipformer, Nemotron, Parakeet, Sherpa, GigaAM)",
+    "localDetail": "No se les pueden dar palabras que favorecer. NexQ corrige los acentos, las mayúsculas y los pequeños errores de escritura de tus términos en el texto que generan.",
     "aiName": "Respuestas de IA, resúmenes y chat",
     "unsupported": "No admitido",
     "azure": "Azure Speech",
@@ -46,8 +49,6 @@
     "maiWhy": "no admite lista de frases",
     "cartesia": "Cartesia",
     "cartesiaWhy": "no admite lista de palabras",
-    "local": "Modelos de streaming locales (Zipformer, Nemotron, Parakeet, Sherpa)",
-    "localWhy": "no se les pueden dar palabras que favorecer",
     "webSpeech": "Web Speech",
     "webSpeechWhy": "el motor de voz del navegador no admite aquí una lista",
     "windows": "Windows Speech",
