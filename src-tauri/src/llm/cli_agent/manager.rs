@@ -26,7 +26,7 @@
 
 use super::command::{SessionConfig, SourcesLaunch};
 use super::context::DeltaCursor;
-use super::protocol::{AgentErrorKind, ImageAttachment, PlanLimit, TurnResult};
+use super::protocol::{redact_image_payload, AgentErrorKind, ImageAttachment, PlanLimit, TurnResult};
 use super::session::{failed_mcp_servers, AgentError, ClaudeSession, InitInfo};
 use super::settings::CliSettings;
 use crate::user_error::UserError;
@@ -957,6 +957,13 @@ impl AgentSessionManager {
             })
         };
         let mut result = handle.ask_with_images(prompt, images, on_delta, cancel).await;
+
+        // Status events carry the error before routing can replace it with a UI hint.
+        if !images.is_empty() {
+            if let Err(AgentError::Cli(_, message)) = &mut result {
+                *message = redact_image_payload(message).to_owned();
+            }
+        }
 
         if let Ok(done) = &mut result {
             done.latency_ms = started.elapsed().as_millis() as u64;

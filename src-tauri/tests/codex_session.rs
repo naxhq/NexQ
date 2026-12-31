@@ -255,6 +255,23 @@ async fn images_follow_only_the_submitted_question_through_the_session_handle() 
 }
 
 #[tokio::test]
+async fn a_refused_image_keeps_the_cause_without_echoing_the_request() {
+    let s = spawn(&[]).await;
+    let images = [ImageAttachment { media_type: "image/png".into(), data: "UFJJVkFURQ==".into() }];
+    let error = SessionHandle::ask_with_images(
+        &s,
+        "fail:Image too large: data:image/png;base64,UFJJVkFURQ== private question",
+        &images,
+        collector().1,
+        token(),
+    )
+    .await
+    .unwrap_err();
+    s.close().await;
+    assert_eq!(error, AgentError::Cli(AgentErrorKind::Other, "image too large".into()));
+}
+
+#[tokio::test]
 async fn tool_activity_is_reported_like_a_claude_session_does() {
     let mut l = launch(&[]);
     l.policy.allowed_tools.insert("mcp__mira__kb_search".into());

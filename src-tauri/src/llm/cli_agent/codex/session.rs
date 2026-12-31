@@ -909,7 +909,7 @@ fn start_process(launch: &CodexLaunch, args: &[String], approvals: Arc<Approvals
                 if line.is_empty() {
                     return;
                 }
-                let line = protocol::diagnostic(line);
+                let line = crate::llm::cli_agent::protocol::redact_image_payload(line);
                 log::debug!("codex stderr: {line}");
                 let mut tail = err_shared.stderr_tail.lock().unwrap();
                 if tail.len() == STDERR_TAIL_LINES {

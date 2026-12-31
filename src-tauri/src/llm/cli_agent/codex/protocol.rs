@@ -9,7 +9,7 @@
 //! approval requests). Parsers read `serde_json::Value`s and ignore unknown
 //! fields, so a newer Codex that adds fields keeps working.
 
-use crate::llm::cli_agent::protocol::ImageAttachment;
+use crate::llm::cli_agent::protocol::{redact_image_payload, ImageAttachment};
 use serde_json::{json, Map, Value};
 
 /// `clientInfo.name`; Codex reports it as the thread's `originator`.
@@ -166,7 +166,7 @@ pub fn parse_line(line: &str) -> Option<Incoming> {
                     id,
                     result: Err(RpcError {
                         code: err.get("code").and_then(Value::as_i64).unwrap_or(0),
-                        message: diagnostic(err.get("message").and_then(Value::as_str).unwrap_or("unknown error"))
+                        message: redact_image_payload(err.get("message").and_then(Value::as_str).unwrap_or("unknown error"))
                             .to_string(),
                     }),
                 })
@@ -235,20 +235,11 @@ pub struct TurnError {
     pub info: Option<String>,
 }
 
-/// A CLI diagnostic can quote the failed request. Keep image data out of logs and UI.
-pub(super) fn diagnostic(text: &str) -> &str {
-    if text.contains("data:image/") {
-        "Codex rejected a request with an image."
-    } else {
-        text
-    }
-}
-
 fn parse_turn_error(v: &Value) -> Option<TurnError> {
     if v.is_null() {
         return None;
     }
-    let message = diagnostic(v.get("message").and_then(Value::as_str).unwrap_or("")).to_string();
+    let message = redact_image_payload(v.get("message").and_then(Value::as_str).unwrap_or("")).to_string();
     let info = match v.get("codexErrorInfo") {
         Some(Value::String(s)) => Some(s.clone()),
         Some(Value::Object(o)) => o.keys().next().cloned(),
@@ -717,10 +708,14 @@ mod tests {
 
     #[test]
     fn attachment_errors_do_not_echo_the_image() {
-        let raw = "Invalid data:image/png;base64,PRIVATE";
+        let raw = "Image too large: data:image/png;base64,PRIVATE";
         let err = parse_turn_error(&json!({ "message": raw })).unwrap();
-        assert!(!err.message.contains("PRIVATE"));
-        assert_eq!(diagnostic("usage limit"), "usage limit");
+        assert_eq!(err.message, "image too large");
+        let rpc = json!({ "id": 4, "error": { "message": raw, "code": -32602 } });
+        let Some(Incoming::Response { result: Err(error), .. }) = parse_line(&rpc.to_string()) else {
+            panic!("missing error response");
+        };
+        assert_eq!(error.message, err.message);
     }
 
     #[test]

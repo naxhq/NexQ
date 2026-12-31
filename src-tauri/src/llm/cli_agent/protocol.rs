@@ -363,6 +363,47 @@ pub const MAX_IMAGE_BASE64_LEN: usize = 5_242_880;
 /// in `src/lib/imageAttachments.ts`.
 pub const ALLOWED_IMAGE_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
+/// A provider error may quote the entire request, including the question.
+/// Only a fixed reason can reach the warning, even for an unfamiliar wire format.
+pub(super) fn image_refusal_reason(message: &str) -> &'static str {
+    // Keep the reason in JSON errors and snake_case codes. Never copy the
+    // full body of a multi-megabyte diagnostic to classify it.
+    let header: String = message.chars().take(1024)
+        .take_while(|c| !matches!(c, '\n' | '\r'))
+        .map(|c| if c == '_' { ' ' } else { c.to_ascii_lowercase() })
+        .collect();
+    let has = |terms: &[&str]| terms.iter().any(|term| header.contains(term));
+    if has(&["too many images", "image count", "number of images"]) {
+        "too many images"
+    } else if has(&["too large", "too big", "image exceeds", "size limit", "maximum image size"]) {
+        "image too large"
+    } else if has(&["unsupported image format", "unsupported media type", "image type", "mime type", "invalid image format"]) {
+        "unsupported image format"
+    } else if has(&["text-only", "can't take images", "does not support image", "image input is not supported"]) {
+        "model does not support images"
+    } else if has(&["invalid image", "decode image", "unreadable image", "corrupt image"]) {
+        "invalid image data"
+    } else if has(&["content policy", "safety policy"]) {
+        "image blocked by content policy"
+    } else {
+        "image request refused (unclassified)"
+    }
+}
+
+/// Codex sends a data URL. Claude and ACP send JSON blocks with a base64
+/// field. Drop the whole echo, including neighbouring text blocks.
+pub(super) fn redact_image_payload(text: &str) -> &str {
+    static PAYLOAD: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        // JSON in an OpenCode stderr field can itself be backslash-escaped.
+        regex::Regex::new(r#"(?i)data:image\b|"(?:mime_?type|media_type|type)\\*"\s*:\s*\\*"(?:image|base64)\b"#)
+            .expect("valid image payload pattern")
+    });
+    match PAYLOAD.find(text) {
+        Some(marker) => image_refusal_reason(&text[..marker.start()]),
+        None => text,
+    }
+}
+
 /// Checks the images pasted into Ask before anything is sent: the frontend
 /// checks the same limits, but the backend never trusts it.
 pub fn validate_images(images: &[ImageAttachment]) -> Result<(), String> {
@@ -497,6 +538,42 @@ pub fn classify_error(text: &str) -> AgentErrorKind {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn image_refusals_only_log_a_reason_even_if_the_provider_quotes_the_question() {
+        for (message, reason) in [
+            ("API Error: 400 messages.0.content.0.image.source.base64: image exceeds 5 MB maximum", "image too large"),
+            (r#"{"error":{"code":"image_too_large"}}"#, "image too large"),
+            ("OpenCode can't take images in this session", "model does not support images"),
+            ("This Codex model is text-only. Choose another model.", "model does not support images"),
+            ("Unsupported media type", "unsupported image format"),
+            ("Unable to decode image", "invalid image data"),
+            ("Too many images", "too many images"),
+            ("Rejected by content policy", "image blocked by content policy"),
+            ("Unknown: private question", "image request refused (unclassified)"),
+        ] {
+            let raw = format!("{message}\r\nprivate question and credentials");
+            assert_eq!(image_refusal_reason(&raw), reason);
+            assert_eq!(image_refusal_reason(reason), reason);
+        }
+        assert_eq!(image_refusal_reason("unrelated\nimage too large"), "image request refused (unclassified)");
+    }
+
+    #[test]
+    fn image_diagnostics_remove_request_echoes_across_cli_protocols() {
+        let images = [ImageAttachment { media_type: "image/png".into(), data: "UFJJVkFURQ==".into() }];
+        let question = "private question";
+        for request in [
+            user_message_with_images(question, true, &images),
+            crate::llm::cli_agent::acp::protocol::prompt_params_with_images("s", question, &images).to_string(),
+            r#"{\"mimeType\": \"image/png\", \"data\": \"UFJJVkFURQ==\"}"#.to_string(),
+            format!("{question} DATA:IMAGE/png;base64,{}", images[0].data),
+        ] {
+            let raw = format!("Image too large: {request}");
+            assert_eq!(redact_image_payload(&raw), "image too large");
+        }
+        assert_eq!(redact_image_payload("usage limit"), "usage limit");
+    }
 
     #[test]
     fn parse_init() {

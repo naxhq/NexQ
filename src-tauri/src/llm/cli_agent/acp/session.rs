@@ -1280,12 +1280,14 @@ fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
                 if line.is_empty() {
                     return;
                 }
-                log::debug!("{} stderr: {line}", err_shared.label);
                 if err_shared.profile == AcpProfile::OpenCode {
                     if let Some(error) = super::opencode::stream_error(line) {
+                        let error = crate::llm::cli_agent::protocol::redact_image_payload(&error).to_string();
                         err_shared.stream_errors.send_modify(|latest| *latest = Some(error));
                     }
                 }
+                let line = crate::llm::cli_agent::protocol::redact_image_payload(line);
+                log::debug!("{} stderr: {line}", err_shared.label);
                 let mut tail = err_shared.stderr_tail.lock().unwrap();
                 if tail.len() == STDERR_TAIL_LINES {
                     tail.pop_front();

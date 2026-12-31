@@ -26,7 +26,7 @@ use super::manager::{
     tier_for, AgentSessionManager, ClaudeCliConfig, OnDelta, SessionInit, SessionKey,
     SessionScope, Tier,
 };
-use super::protocol::{AgentErrorKind, ImageAttachment, TurnResult};
+use super::protocol::{image_refusal_reason, AgentErrorKind, ImageAttachment, TurnResult};
 use super::session::AgentError;
 use crate::user_error::UserError;
 use crate::context::token_counter::count_tokens;
@@ -980,7 +980,7 @@ pub async fn ask_meeting_session(
             return Err(AskFailure::AfterOutput(err));
         }
         if let (false, AgentError::Cli(AgentErrorKind::Other, raw)) = (images.is_empty(), &err) {
-            log::warn!("CLI agent refused a request with images");
+            log::warn!("CLI agent refused a request with images: {}", image_refusal_reason(raw));
             retire(manager, key);
             return Err(AskFailure::Error(AgentError::Cli(AgentErrorKind::Other, image_refusal(raw))));
         }
@@ -2126,6 +2126,20 @@ mod tests {
         assert!(sessions.get(&key).unwrap().sent.contains_key("a"));
         ask(&manager, &sessions, &key, &[seg("a", 0)]).await.unwrap();
         assert!(!last_prompt(&script).contains("## New transcript"));
+    }
+
+    #[tokio::test]
+    async fn refused_image_diagnostics_are_safe_before_the_session_status_is_emitted() {
+        let (manager, sessions, script, key) = setup(&[]);
+        manager.ensure(&key, sessions.restart_init(&key).unwrap()).await.unwrap();
+        let images = [ImageAttachment { media_type: "image/png".into(), data: "UFJJVkFURQ==".into() }];
+        let echo = crate::llm::cli_agent::protocol::user_message_with_images("private question", true, &images);
+        script.fail_next(AgentError::Cli(AgentErrorKind::Other, format!("Invalid image: {echo}")));
+        let result = manager.ask_with_images(
+            &key, "private question", &images, Box::new(|_| {}), Arc::new(CancelToken::new()),
+        ).await;
+        assert_eq!(result.unwrap_err().to_string(), "invalid image data");
+        assert_eq!(manager.snapshot()[0].detail.as_deref(), Some("invalid image data"));
     }
 
     #[tokio::test]
