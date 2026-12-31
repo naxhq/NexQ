@@ -6,7 +6,7 @@ use crate::stt::provider::{self, STTProviderType};
 
 /// Switch the active STT provider.
 ///
-/// `provider` is one of: "windows_native", "deepgram", "whisper_api", "azure_speech", "groq_whisper", "cartesia"
+/// `provider` is one of: "windows_native", "deepgram", "whisper_api", "azure_speech", "groq_whisper", "cartesia", "openai_live"
 #[command]
 pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), UserError> {
     let provider_type = STTProviderType::from_str(&provider)
@@ -38,7 +38,8 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), Us
                         router.set_deepgram_api_key(&key);
                     }
                 }
-                STTProviderType::WhisperApi => {
+                // OpenAI Live uses the OpenAI key saved for Whisper API.
+                STTProviderType::WhisperApi | STTProviderType::OpenAiLive => {
                     load_whisper_api_credentials(&mut router, &cred);
                 }
                 STTProviderType::AzureSpeech => {
@@ -131,7 +132,8 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
                         router.set_deepgram_api_key(&key);
                     }
                 }
-                STTProviderType::WhisperApi => {
+                // OpenAI Live uses the OpenAI key saved for Whisper API.
+                STTProviderType::WhisperApi | STTProviderType::OpenAiLive => {
                     load_whisper_api_credentials(&mut router, &cred);
                 }
                 STTProviderType::AzureSpeech => {

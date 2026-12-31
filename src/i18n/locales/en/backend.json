@@ -758,6 +758,7 @@
     "micUnavailable": "Microphone unavailable. Check Settings, Audio & Devices.",
     "notReady": "Speech-to-text isn't ready. Restart NexQ and try again.",
     "openaiRefusedKey": "OpenAI refused the key (HTTP {{status}}).",
+    "openaiNoCredit": "OpenAI says this account has no credit left or reached its spending limit. Check the billing page of your OpenAI account.",
     "rateLimited": "{{provider}} is limiting requests right now. Wait a moment and try again.",
     "regionMissing": "Add your {{provider}} region in Settings, STT Providers.",
     "serverAnswered": "The server answered {{reason}}",

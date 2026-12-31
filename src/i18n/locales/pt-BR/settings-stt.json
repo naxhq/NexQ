@@ -88,6 +88,10 @@
       "description": "Streaming Ink-2 com detecção de turno",
       "help": "O modelo de streaming Ink-2 da Cartesia, que também percebe quando alguém terminou de falar. Precisa de uma chave e cobre inglês, francês, hindi, japonês e espanhol."
     },
+    "openai_live": {
+      "description": "Texto ao vivo durante a fala, usa seu vocabulário",
+      "help": "Envia a fala em streaming à OpenAI e recebe as palavras enquanto as pessoas falam. Usa a mesma chave da OpenAI que o Whisper API, e a OpenAI cobra por minuto."
+    },
     "gigaam": {
       "description": "Russo e inglês, ao vivo, offline",
       "help": "Um modelo de streaming para russo e inglês que roda neste PC, então o áudio fica aqui e as palavras aparecem enquanto se fala. Grátis, mas você baixa o modelo antes (cerca de 250 MB)."

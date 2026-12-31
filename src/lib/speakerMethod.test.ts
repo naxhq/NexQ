@@ -24,7 +24,7 @@ describe("who tells the speakers apart", () => {
   });
 
   it("local engines and the other online engines are told apart by this PC", () => {
-    for (const provider of ["parakeet_tdt", "sherpa_onnx", "ort_streaming", "whisper_cpp", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia"] as const) {
+    for (const provider of ["parakeet_tdt", "sherpa_onnx", "ort_streaming", "whisper_cpp", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live"] as const) {
       expect(pick({ provider }).kind, provider).toBe("this_pc");
     }
   });

@@ -1,5 +1,8 @@
 import { hasApiKey } from "./ipc";
 
+/** OpenAI Live streams with the same OpenAI key as Whisper API, so it is stored once. */
+export const OPENAI_LIVE = "openai_live";
+
 /** Credential-store keys for the optional custom Whisper API endpoint (non-secret). */
 export const WHISPER_API_KEY = "whisper_api";
 /** Optional key for a custom endpoint. The OpenAI key (above) is never sent to a custom server. */
@@ -17,9 +20,11 @@ export function isWhisperApiConfigured(hasKey: boolean, hasBaseUrl: boolean): bo
 
 /**
  * Whether a cloud STT provider has its credentials stored.
- * Same as `hasApiKey`, except Whisper API is also configured by a custom endpoint alone.
+ * Same as `hasApiKey`, except Whisper API is also configured by a custom endpoint alone,
+ * and OpenAI Live needs the OpenAI key (a custom endpoint doesn't help it).
  */
 export async function hasSttCredential(provider: string): Promise<boolean> {
+  if (provider === OPENAI_LIVE) return hasApiKey(WHISPER_API_KEY);
   if (provider !== WHISPER_API_KEY) return hasApiKey(provider);
   const [hasKey, hasBaseUrl] = await Promise.all([
     hasApiKey(WHISPER_API_KEY).catch(() => false),

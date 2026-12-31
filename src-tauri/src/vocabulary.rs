@@ -7,6 +7,7 @@
 //!
 //! - Deepgram keyterms (Nova-3 and Flux): the first 100 that fit Deepgram's
 //!   500-token budget and a 4 KB query;
+//! - OpenAI Live's `keywords`: the first 100;
 //! - the prompt of Groq Whisper and of OpenAI-compatible Whisper endpoints, and
 //!   whisper.cpp's initial prompt: as many terms as fit in 224 tokens;
 //! - the AI's system prompt, as a short spelling reference.
@@ -43,6 +44,8 @@ pub const DEEPGRAM_MAX_KEYTERM_TOKENS: usize = 500;
 /// Deepgram documents no URL limit; common servers and proxies cut at 8 KB, so
 /// the keyterms get half of that and the rest of the URL has plenty of room.
 pub const DEEPGRAM_MAX_KEYTERM_QUERY_BYTES: usize = 4096;
+/// At most this many `keywords` for OpenAI Live. OpenAI documents no limit; this is our own.
+pub const OPENAI_MAX_KEYWORDS: usize = 100;
 /// Whisper's prompt window: 224 tokens.
 pub const WHISPER_PROMPT_TOKENS: usize = 224;
 /// The AI's spelling reference stays this short (characters of terms).
@@ -182,6 +185,13 @@ pub fn deepgram_used(model: &str, own: &[String], vocabulary: &[String]) -> usiz
     }
     let sent: HashSet<String> = deepgram_keyterms(model, own, vocabulary).iter().map(|t| key(t)).collect();
     vocabulary.iter().filter(|t| sent.contains(&key(t))).count()
+}
+
+/// The `keywords` OpenAI Live is sent: the first [`OPENAI_MAX_KEYWORDS`]. A term
+/// with `<`, `>` or a line break is left out: OpenAI refuses the whole session for it
+/// (https://developers.openai.com/api/docs/guides/realtime-transcription).
+pub fn openai_keywords(terms: &[String]) -> Vec<String> {
+    terms.iter().filter(|t| !t.contains(['<', '>', '\r', '\n'])).take(OPENAI_MAX_KEYWORDS).cloned().collect()
 }
 
 /// A rough, deliberately high count of Whisper tokens in `text` (a byte is about
@@ -484,6 +494,8 @@ pub struct Usage {
     pub deepgram: usize,
     /// False when the chosen Deepgram model has no keyterms (only Nova-3 and Flux do).
     pub deepgram_model_supported: bool,
+    /// OpenAI Live keywords taken, of at most [`OPENAI_MAX_KEYWORDS`].
+    pub openai_live: usize,
     /// Terms in the Whisper prompt (Groq, OpenAI-compatible, whisper.cpp).
     pub whisper: usize,
     /// Terms in the AI's spelling reference.
@@ -500,6 +512,7 @@ pub fn usage(merged: &[String], deepgram_model: &str, deepgram_own: &[String], g
         total: merged.len(),
         deepgram: deepgram_used(model, deepgram_own, merged),
         deepgram_model_supported: supported,
+        openai_live: openai_keywords(merged).len(),
         whisper: whisper_used(groq_prompt, merged),
         ai: spelling_terms(merged).len(),
     }
@@ -882,11 +895,19 @@ mod tests {
     }
 
     #[test]
+    fn openai_keywords_leave_out_what_openai_refuses() {
+        assert_eq!(openai_keywords(&v(&["Camarilla", "a <b>", "x>y", "Baron Samedi"])), v(&["Camarilla", "Baron Samedi"]));
+        let many: Vec<String> = (0..150).map(|i| format!("term{i}")).collect();
+        assert_eq!(openai_keywords(&many), many[..100]);
+    }
+
+    #[test]
     fn usage_reports_what_each_provider_takes() {
         let merged: Vec<String> = (0..150).map(|i| format!("term{i}")).collect();
         let u = usage(&merged, "nova-3", &[], "");
         assert_eq!(u.total, 150);
         assert_eq!(u.deepgram, 100);
+        assert_eq!(u.openai_live, 100);
         assert!(u.whisper > 0 && u.whisper < 150);
         assert!(u.ai > 0 && u.ai <= 150);
         let few = usage(&v(&["a", "b"]), "nova-3", &[], "");

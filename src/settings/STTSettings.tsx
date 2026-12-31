@@ -27,6 +27,7 @@ import {
 } from "../lib/ipc";
 import { storeApiKey, getApiKey, hasApiKey } from "../lib/ipc";
 import {
+  OPENAI_LIVE,
   WHISPER_API_KEY,
   WHISPER_API_CUSTOM_KEY,
   WHISPER_API_BASE_URL_KEY,
@@ -127,6 +128,7 @@ const PROVIDER_OPTIONS: ProviderOption[] = [
   },
   { value: "groq_whisper", label: "Groq Whisper", requiresApiKey: true, credentialKey: "groq_whisper" },
   { value: "cartesia", label: "Cartesia", requiresApiKey: true, credentialKey: "cartesia" },
+  { value: "openai_live", label: "OpenAI Live", requiresApiKey: true, credentialKey: WHISPER_API_KEY },
 ];
 
 type ConnectionStatus = "idle" | "testing" | "success" | "error";
@@ -249,6 +251,7 @@ export function STTSettings() {
   );
   const credentialStateReady = credentialStateProvider === selectedProvider;
   const isWhisperApi = selectedProvider === "whisper_api";
+  const isOpenAiLive = selectedProvider === OPENAI_LIVE;
   // A custom endpoint makes the API key optional (local servers usually need none).
   const whisperEndpointSet = isWhisperApi && isCustomWhisperEndpoint(whisperBaseUrl);
   // While a Whisper test runs its inputs are locked, so the result matches what is saved.
@@ -314,6 +317,7 @@ export function STTSettings() {
       if (p.value === "whisper_api" && (whisperSavedBaseUrl !== "" || whisperStoredKey)) {
         return { text: t("provider.badge.notTested"), variant: "warning" };
       }
+      if (p.value === OPENAI_LIVE && whisperStoredKey) return { text: t("provider.badge.notTested"), variant: "warning" };
       return { text: t("provider.badge.noKey"), variant: "error" };
     }
 
@@ -586,6 +590,8 @@ export function STTSettings() {
       const success = await testSTTConnection(provider);
       if (!success) throw new Error(t("apiKey.messages.connectionFailed"));
 
+      // OpenAI Live uses this key too, and hasn't tested the new one.
+      if (slot === WHISPER_API_KEY && keyDirty) updateVerifiedProvider(OPENAI_LIVE, false);
       // The config changed while testing: this result is not about what is saved now.
       if (isStale()) return;
       updateVerifiedProvider(provider, true);
@@ -619,6 +625,50 @@ export function STTSettings() {
     updateVerifiedProvider,
     t,
   ]);
+
+  /**
+   * OpenAI Live Save & Test. Its key is Whisper API's OpenAI key, so a failed test puts
+   * the previous key back, and a new key makes Whisper API "not tested" again.
+   */
+  const handleOpenAiLiveSaveAndTest = useCallback(async () => {
+    const provider: STTProviderType = OPENAI_LIVE;
+    const isStillSelected = () => selectedProviderRef.current === provider;
+    const typed = apiKey.trim();
+    if (!typed) return;
+    setConnectionStatus("testing");
+    setStatusMessage(t("apiKey.status.testing"));
+    let previousKey: string | null = null;
+    let keyWritten = false;
+    try {
+      if (keyDirty) {
+        if (hasStoredKey) previousKey = await getApiKey(WHISPER_API_KEY);
+        keyWritten = typed !== previousKey;
+        if (keyWritten) await storeApiKey(WHISPER_API_KEY, typed);
+      }
+      const success = await testSTTConnection(provider);
+      if (!success) throw new Error(t("apiKey.messages.connectionFailed"));
+      updateVerifiedProvider(provider, true);
+      if (keyWritten && !isCustomWhisperEndpoint(savedWhisperRef.current.baseUrl)) updateVerifiedProvider("whisper_api", false);
+      setWhisperStoredKey(true);
+      if (isStillSelected()) {
+        setHasStoredKey(true);
+        setKeyDirty(false);
+        setConnectionStatus("success");
+        setStatusMessage(t("apiKey.messages.success"));
+      }
+    } catch (e) {
+      if (keyWritten) {
+        if (previousKey) await storeApiKey(WHISPER_API_KEY, previousKey).catch(() => {});
+        else await deleteApiKey(WHISPER_API_KEY).catch(() => {});
+      } else {
+        updateVerifiedProvider(provider, false);
+      }
+      if (isStillSelected()) {
+        setConnectionStatus("error");
+        setStatusMessage(t("apiKey.messages.testFailed", { error: e instanceof Error ? e.message : String(e) }));
+      }
+    }
+  }, [apiKey, keyDirty, hasStoredKey, updateVerifiedProvider, t]);
 
   /** Save & Test: test key first, only persist on success. */
   const handleSaveAndTest = useCallback(async () => {
@@ -725,7 +775,12 @@ export function STTSettings() {
     const slot = activeCredentialKey ?? option.credentialKey;
     whisperRevisionRef.current += 1;
     try { await deleteApiKey(slot); } catch { /* ok */ }
-    if (slot === WHISPER_API_KEY) setWhisperStoredKey(false);
+    if (slot === WHISPER_API_KEY) {
+      setWhisperStoredKey(false);
+      // Whisper API and OpenAI Live lose the same key. A custom Whisper endpoint doesn't need it.
+      updateVerifiedProvider(OPENAI_LIVE, false);
+      if (!isCustomWhisperEndpoint(savedWhisperRef.current.baseUrl)) updateVerifiedProvider("whisper_api", false);
+    }
     if (provider === "azure_mai_streaming" && option.regionCredentialKey) {
       try { await deleteApiKey(option.regionCredentialKey); } catch { /* ok */ }
     }
@@ -788,10 +843,13 @@ export function STTSettings() {
   const modelEngineId = currentProviderOption?.requiresModels;
   const providerName = (value: string) => PROVIDER_OPTIONS.find((o) => o.value === value)?.label ?? value;
   const keyLabel = whisperEndpointSet ? t("apiKey.labelOptional") : t("apiKey.label");
-  const keyBusy = whisperTesting || (selectedProvider === "azure_mai_streaming" && shownConnectionStatus === "testing");
+  const liveTesting = isOpenAiLive && shownConnectionStatus === "testing";
+  const keyBusy = whisperTesting || liveTesting || (selectedProvider === "azure_mai_streaming" && shownConnectionStatus === "testing");
   const showSaveTest =
     shownKeyDirty ||
     (!shownHasStoredKey && shownApiKey.trim()) ||
+    // The key may have been saved for Whisper API and never tried here.
+    (isOpenAiLive && shownHasStoredKey && !verifiedCloudProviders.includes(OPENAI_LIVE)) ||
     (credentialStateReady && isWhisperApi && (whisperDirty || (whisperEndpointSet && !verifiedCloudProviders.includes("whisper_api"))));
 
   return (
@@ -984,7 +1042,7 @@ export function STTSettings() {
                     <Tooltip content={t("apiKey.saveTestHelp")}>
                       <Button
                         variant="primary"
-                        onClick={isWhisperApi ? handleWhisperSaveAndTest : handleSaveAndTest}
+                        onClick={isWhisperApi ? handleWhisperSaveAndTest : isOpenAiLive ? handleOpenAiLiveSaveAndTest : handleSaveAndTest}
                         disabled={(!shownApiKey.trim() && !whisperEndpointSet) || shownConnectionStatus === "testing" || credentialsAreLoading}
                       >
                         {shownConnectionStatus === "testing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5" />}
@@ -996,7 +1054,7 @@ export function STTSettings() {
                   {/* Clear — only if key is stored and verified, and user hasn't started typing a new one */}
                   {shownHasStoredKey && (selectedProvider === "azure_mai_streaming" ? !shownApiKey.trim() : !shownKeyDirty) && (
                     <Tooltip content={t("apiKey.clearHelp")}>
-                      <Button variant="quiet" onClick={handleClearApiKey} disabled={whisperTesting} className="text-destructive">
+                      <Button variant="quiet" onClick={handleClearApiKey} disabled={whisperTesting || liveTesting} className="text-destructive">
                         <Trash2 className="h-3.5 w-3.5" />
                         {t("apiKey.clear")}
                       </Button>
@@ -1026,7 +1084,7 @@ export function STTSettings() {
                     <p className="text-xs text-success/70">
                       {selectedProvider === "azure_mai_streaming"
                         ? t("apiKey.status.maiStored")
-                        : isWhisperApi && !verifiedCloudProviders.includes("whisper_api")
+                        : (isWhisperApi || isOpenAiLive) && !verifiedCloudProviders.includes(selectedProvider)
                           ? t("apiKey.status.storedUntested")
                           : t("apiKey.status.verified")}
                     </p>
@@ -1319,6 +1377,7 @@ function ProviderIcon({ value, isSelected }: { value: STTProviderType; isSelecte
     case "azure_speech":
     case "azure_mai_streaming":
     case "cartesia":
+    case "openai_live":
       return <Cloud className={cls} aria-hidden />;
     case "groq_whisper":
       return <Zap className={cls} aria-hidden />;

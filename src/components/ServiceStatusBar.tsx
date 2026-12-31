@@ -49,6 +49,7 @@ export const STT_LABELS: Record<string, string> = {
   azure_mai_streaming: "Azure MAI Streaming",
   groq_whisper: "Groq STT",
   cartesia: "Cartesia",
+  openai_live: "OpenAI Live",
   gigaam: "GigaAM Streaming",
   sherpa_onnx: "Sherpa-ONNX",
   ort_streaming: "ORT Streaming",
@@ -79,6 +80,7 @@ const STT_PROVIDER_OPTIONS: {
   { value: "azure_mai_streaming", label: "Azure MAI Streaming", IconComponent: Cloud, requiresKey: true },
   { value: "groq_whisper", label: "Groq Whisper", IconComponent: Zap, requiresKey: true },
   { value: "cartesia", label: "Cartesia", IconComponent: Cloud, requiresKey: true },
+  { value: "openai_live", label: "OpenAI Live", IconComponent: Cloud, requiresKey: true },
 ];
 
 /** Green stays on this computer, blue goes online. */
@@ -95,7 +97,7 @@ function GroupIcon({ id }: { id: SttGroupId }) {
 const EXCLUSIVE_PROVIDERS: STTProviderType[] = ["web_speech", "windows_native"];
 
 const EXCLUSIVE_FALLBACK_ORDER: STTProviderType[] = [
-  "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
+  "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live",
   "sherpa_onnx", "ort_streaming", "parakeet_tdt",
 ];
 
@@ -694,7 +696,7 @@ function STTPickerDropdown({
     let cancelled = false;
     (async () => {
       try {
-        const cloudProviders = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia"];
+        const cloudProviders = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia", "openai_live"];
         const [engines, ...keyResults] = await Promise.all([
           listLocalSTTEngines(),
           ...cloudProviders.map(async (p) => {

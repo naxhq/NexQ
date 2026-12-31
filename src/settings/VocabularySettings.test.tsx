@@ -28,6 +28,7 @@ const usage = (over: Partial<VocabularyUsage> = {}): VocabularyUsage => ({
   total: 0,
   deepgram: 0,
   deepgram_model_supported: true,
+  openai_live: 0,
   whisper: 0,
   ai: 0,
   ...over,
@@ -213,9 +214,10 @@ describe("VocabularySettings", () => {
 
   it("shows which providers use the list, with their limits, and which do not", async () => {
     backend({ "": ["NexQ"] });
-    ipc.usage.mockResolvedValue(usage({ total: 150, deepgram: 100, whisper: 40, ai: 90 }));
+    ipc.usage.mockResolvedValue(usage({ total: 150, deepgram: 100, openai_live: 99, whisper: 40, ai: 90 }));
     render(<VocabularySettings />);
     expect(await screen.findByText(/Uses the first 100: 100 of your 150/)).toBeInTheDocument();
+    expect(screen.getByText(/Uses the first 100: 99 of your 150/)).toBeInTheDocument(); // OpenAI Live
     expect(screen.getAllByText(/about 224 tokens: 40 of 150/)).toHaveLength(2); // Groq and OpenAI-compatible, and whisper.cpp
     expect(screen.getAllByText(/the first 90 of 150/)).toHaveLength(2); // the "Used now" line and the provider table
     const unsupported = screen.getByText("Not supported").parentElement as HTMLElement;
@@ -226,7 +228,7 @@ describe("VocabularySettings", () => {
 
   it("opens with Used now: what You and Them do with the list, and folds the provider table below", async () => {
     backend({ "": ["NexQ"] });
-    ipc.usage.mockResolvedValue(usage({ total: 150, deepgram: 37, whisper: 40, ai: 90 }));
+    ipc.usage.mockResolvedValue(usage({ total: 150, deepgram: 37, openai_live: 12, whisper: 40, ai: 90 }));
     useConfigStore.setState({
       deepgramConfig: { ...useConfigStore.getState().deepgramConfig, model: "nova-3" },
       meetingAudioConfig: setup("parakeet_tdt", "deepgram"),
@@ -237,6 +239,8 @@ describe("VocabularySettings", () => {
     expect(used).toHaveTextContent("Parakeet can't use a word list.");
     expect(within(used).getByText("You")).toBeInTheDocument();
     expect(within(used).getByText("Them")).toBeInTheDocument();
+    useConfigStore.setState({ meetingAudioConfig: setup("openai_live", "deepgram") });
+    await waitFor(() => expect(used).toHaveTextContent("OpenAI Live: 12 keyterms (first 100)."));
     // The full table is below the card, in a fold that starts closed.
     const table = screen.getByTestId("vocabulary-providers");
     expect(table.tagName).toBe("DETAILS");

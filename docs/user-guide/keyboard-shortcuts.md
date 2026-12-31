@@ -44,7 +44,7 @@ These shortcuts are registered system-wide and work regardless of which applicat
 
 With a speech engine on this PC, the text is worked out while you speak, so saving takes only a moment, however long the note is. A service receives nothing while you speak: the audio is sent once, after **Save**, and a cancelled note never leaves the PC.
 
-By default the note is transcribed by the engine that transcribes you in meetings (the **You** side), in the language of that side, using its microphone. If that engine is a service you have a key for, such as Deepgram or Groq, the audio of the note is sent to it, and the card shows its name while you speak. If it can't take a recording (Web Speech, Windows Speech, Azure, Cartesia, GigaAM), or has no key or model, the best speech model downloaded to this PC is used instead. NexQ never sends a note to a service you didn't pick. If neither works, the card says so before it records anything.
+By default the note is transcribed by the engine that transcribes you in meetings (the **You** side), in the language of that side, using its microphone. If that engine is a service you have a key for, such as Deepgram or Groq, the audio of the note is sent to it, and the card shows its name while you speak. If it can't take a recording (Web Speech, Windows Speech, Azure, Cartesia, OpenAI Live, GigaAM), or has no key or model, the best speech model downloaded to this PC is used instead. NexQ never sends a note to a service you didn't pick. If neither works, the card says so before it records anything.
 
 You can change this under **Voice notes** in Settings > STT Providers:
 

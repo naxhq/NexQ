@@ -134,6 +134,7 @@ const AUTO_DETECT: { name: string; provider: string; model?: string }[] = [
   { name: 'Groq', provider: 'groq_whisper' },
   { name: 'Cartesia', provider: 'cartesia' },
   { name: 'Azure MAI Streaming', provider: 'azure_mai_streaming' },
+  { name: 'OpenAI Live', provider: 'openai_live' },
   // Added to autoDetectCases.json in 3.3.0 (docs/user-guide/ai-providers.md: Nemotron 3.5 ASR Streaming covers 28 languages).
   { name: 'Nemotron 3.5 ASR Streaming', provider: 'ort_streaming', model: 'nemotron-3.5-asr-streaming-0.6b-560ms' },
 ];

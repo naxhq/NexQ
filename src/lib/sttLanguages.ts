@@ -123,6 +123,7 @@ export function supportsSTTAutoDetection(
     case "whisper_api":
     case "groq_whisper":
     case "cartesia":
+    case "openai_live":
     case "azure_mai_streaming":
       return true;
     default:

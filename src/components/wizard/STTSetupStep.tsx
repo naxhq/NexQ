@@ -34,6 +34,7 @@ export const WIZARD_STT_PROVIDERS: ProviderChoice[] = [
   { value: "azure_mai_streaming", label: "Azure MAI Streaming", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false, preview: true },
   { value: "groq_whisper", label: "Groq Whisper", icon: <Zap className="h-4 w-4" />, requiresKey: true, free: false },
   { value: "cartesia", label: "Cartesia", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false },
+  { value: "openai_live", label: "OpenAI Live", icon: <Cloud className="h-4 w-4" />, requiresKey: true, free: false },
 ];
 
 // The engines this platform can run (no Web Speech on Linux: WebKitGTK has no SpeechRecognition).
@@ -52,7 +53,7 @@ export function STTSetupStep() {
   useEffect(() => {
     let gone = false;
     async function check() {
-      const providers = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia"];
+      const providers = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia", "openai_live"];
       const status: Record<string, boolean> = {};
       for (const p of providers) {
         try {

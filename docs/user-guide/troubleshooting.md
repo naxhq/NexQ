@@ -92,7 +92,7 @@ If a side stays silent after you reconnected the device, pick the device again i
 2. **Don't use Windows Speech for "Them"**: Windows Speech only listens to your default microphone. It can't transcribe audio playing on your computer (Zoom, Teams, YouTube). Use Parakeet TDT, Deepgram or Groq for the other side.
 3. **Check provider config**: Open Settings > STT and verify your provider is correctly configured
 4. **Test connection**: Click **Test Connection** to verify the STT provider is reachable
-5. **Check API key**: For cloud providers (Deepgram, Groq, Cartesia, Azure Speech, and Azure MAI Streaming), ensure your API key is valid and belongs to the configured resource
+5. **Check API key**: For cloud providers (Deepgram, Groq, Cartesia, OpenAI Live, Azure Speech, and Azure MAI Streaming), ensure your API key is valid and belongs to the configured resource
 6. **Check internet connection**: Cloud STT providers require a stable internet connection. If your connection is intermittent, transcription may fail silently
 7. **Try Web Speech API**: Switch to Web Speech API temporarily to verify audio is reaching the STT pipeline. If Web Speech works but your chosen provider does not, the issue is with the provider configuration
 8. **Check the Dev Log**: press `Ctrl+Shift+L` in the meeting window for STT errors, or send your log (see [Collecting logs](#collecting-logs-for-a-bug-report))
@@ -132,6 +132,15 @@ For a practical check, start a test meeting, speak on each configured side, veri
 - **Reconnecting**: if the connection drops, NexQ reconnects on its own (after 1, 2, 4 and 8 seconds, then every 15 seconds) and keeps the sentence in progress. Speech while offline isn't transcribed
 - **"Cartesia refused the API key or account"**: NexQ stops retrying. Check the key in Settings > STT and your credit balance at [play.cartesia.ai](https://play.cartesia.ai/usage)
 - **Credits**: Cartesia bills every second of audio it receives while a channel is unmuted, including silence. One unmuted channel uses about 10,800 credits per hour; Cartesia on both "You" and "Them" uses about 21,600. Muting a channel closes its Cartesia stream, so muted time costs nothing; unmuting reconnects in a fraction of a second and keeps your first words. In in-person meetings the room mic is transcribed as "Them", so NexQ doesn't start a "You" provider at all, and "You" uses no credits
+
+### OpenAI Live Problems
+
+**Problem**: OpenAI Live doesn't start, or stops during a meeting.
+
+**Solutions**:
+- **"OpenAI rejected the API key"**: NexQ stops retrying. Check the key in Settings > STT Providers. It is the key Whisper API uses for OpenAI
+- **"OpenAI says this account has no credit left"**: The API is paid separately from a ChatGPT subscription. Add credit or raise the limit on OpenAI's [billing page](https://platform.openai.com/settings/organization/billing), then start the meeting again
+- **"Reconnecting"**: NexQ tries again on its own. Up to about a minute of unfinished speech is kept and sent once it is back
 
 ### Custom Whisper Endpoint
 

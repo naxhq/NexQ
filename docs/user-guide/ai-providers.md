@@ -6,7 +6,7 @@ NexQ uses two types of AI providers: **Speech-to-Text (STT)** for transcription 
 
 ![STT Providers settings panel](../../website/public/screenshots/docs/settings-stt-providers.webp)
 
-NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a different provider.
+NexQ supports 14 STT providers. Each channel ("You" and "Them") can use a different provider.
 
 | Provider | Type | Cost | Accuracy | Speed | Best For |
 |----------|------|------|----------|-------|----------|
@@ -15,6 +15,7 @@ NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a differ
 | Groq Whisper | Cloud | Free tier | Very Good | Very Fast | High accuracy at no cost |
 | [Whisper API](#custom-whisper-endpoint-local-servers) | Cloud or self-hosted | OpenAI pricing / free self-hosted | Very Good | Batched (~5 s) | OpenAI or your own compatible server |
 | Cartesia | Cloud | Pay per second | Very Good | Real-time | Lines that end when the speaker finishes (English, French, Hindi, Japanese, Spanish) |
+| OpenAI Live | Cloud | [OpenAI pricing](https://developers.openai.com/api/docs/pricing), per minute | Very Good | Real-time | Live text in many languages, with help from your vocabulary |
 | Whisper.cpp (local) | Local | Free | Excellent | Slow | Tiny may keep up live on fast PCs. Base and the larger models show as "Files only on most PCs": they read recordings well but stay selectable for live use. Parakeet is the live local choice |
 | ONNX Runtime | Local | Free | Good | Medium | Balanced local option |
 | Sherpa-ONNX | Local | Free | Good | Medium | Lightweight local option |
@@ -36,13 +37,15 @@ NexQ supports 13 STT providers. Each channel ("You" and "Them") can use a differ
 
 **Use Cartesia** if you want each transcript line to end where the speaker actually finishes a thought. Cartesia's ink-2 model decides where each turn ends from what is being said, not only from pauses. It transcribes English, French, Hindi, Japanese and Spanish, and detects which one is spoken. Cartesia bills every second of audio it receives while a channel is unmuted, silence included: about 3 credits per second for each channel that uses it. Muting a channel closes its Cartesia stream, so muted time costs nothing. To halve the cost, use Cartesia for "Them" and Web Speech for "You".
 
+**Use OpenAI Live** if you want live text and your meetings are full of names and terms. It streams to OpenAI's `gpt-live-transcribe` model, so words appear while people speak, and it sends the first 100 terms of your [vocabulary](vocabulary.md) along as hints. It uses the same OpenAI key as Whisper API, so there is nothing more to paste, and always talks to OpenAI, even when Whisper API uses your own server. NexQ finds the pauses itself and sends only speech, not the silence between lines. OpenAI bills per minute, for each channel that uses it, and a ChatGPT subscription doesn't cover it. The model doesn't tell speakers apart. Muting a channel closes its connection. If the connection drops, NexQ reconnects and sends the unfinished lines again (up to about a minute of speech).
+
 **Use a local provider** if privacy is critical or you need offline capability. For live transcription, start with Parakeet TDT 0.6B v3: it keeps up with a meeting on most PCs. For live Russian, try **GigaAM Streaming**: it writes words as people speak and handles Russian and English only (it cannot detect the language, so pick one on that side). Whisper with the large-v3 model provides the best local accuracy, but requires significant CPU/RAM. It is marked **Files only on most PCs**, so use it for recordings, or check it with **Check speed on this PC** before you rely on it live. Smaller models (tiny, base) are faster but less accurate.
 
-**For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp models other than Tiny are marked **Files only on most PCs**, so they suit recordings better than live calls. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
+**For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp models other than Tiny are marked **Files only on most PCs**, so they suit recordings better than live calls. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, OpenAI Live, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
 
 **For Vietnamese transcription**, select **Vietnamese** under Settings > STT Providers > Transcription language. Deepgram Nova-3, Azure Speech, Azure MAI Streaming, and multilingual Whisper models support Vietnamese; choose a model that supports the language for each channel. The included Parakeet models do not support Vietnamese. A language change takes effect when the STT provider reconnects, so start a new meeting after changing it. A side with its own language ignores this setting.
 
-**To detect the spoken language**, choose **Auto-detect** under Settings > STT Providers > Transcription language or Audio & Devices > Transcription language. Choose a provider that can detect the language for each side set to Auto-detect: Deepgram Nova-3 or Flux Multilingual, Azure MAI Streaming, Parakeet TDT 0.6B v3, Orukeet, Nemotron 3.5 ASR Streaming (an ORT Streaming model), Groq Whisper, Whisper API, or Cartesia. The languages detected depend on the model. Start a new meeting after changing the language.
+**To detect the spoken language**, choose **Auto-detect** under Settings > STT Providers > Transcription language or Audio & Devices > Transcription language. Choose a provider that can detect the language for each side set to Auto-detect: Deepgram Nova-3 or Flux Multilingual, Azure MAI Streaming, Parakeet TDT 0.6B v3, Orukeet, Nemotron 3.5 ASR Streaming (an ORT Streaming model), Groq Whisper, Whisper API, OpenAI Live, or Cartesia. The languages detected depend on the model. Start a new meeting after changing the language.
 
 These can't detect the language: Web Speech, Windows Speech, Azure Speech, GigaAM Streaming, Sherpa-ONNX, the ORT Streaming zipformers and Nemotron Speech Streaming EN, and Parakeet CTC 110M. If a side set to Auto-detect uses one, NexQ shows a warning in settings, and when a meeting starts that side isn't transcribed (a mid-meeting switch to one of them is refused, except for Web Speech, which stops with a notice). Pick a language or change the provider for that side.
 
@@ -63,7 +66,7 @@ What to know:
 
 - **Your OpenAI key stays separate.** With an endpoint set, the key field is "API key for this server (optional)" and is saved on its own. The OpenAI key is never sent to a custom server. Clear the Endpoint field to go back to OpenAI and your saved OpenAI key.
 - **Empty means OpenAI.** With Endpoint and Model empty, NexQ uses `https://api.openai.com/v1` and `whisper-1`, which needs an OpenAI key. You can also set only **Model** (for example `gpt-4o-transcribe`) to stay on OpenAI with another model.
-- **Not live streaming.** Whisper API sends the audio in batches of about 5 seconds, so text appears a few seconds after it is spoken. For word-by-word text, use Deepgram, Cartesia or a local streaming engine.
+- **Not live streaming.** Whisper API sends the audio in batches of about 5 seconds, so text appears a few seconds after it is spoken. For word-by-word text, use OpenAI Live, Deepgram, Cartesia or a local streaming engine.
 - **Save & Test** sends half a second of silence to the server's transcription endpoint, so a server that can't transcribe fails the test instead of passing it.
 - **`http://` to another machine** sends the key unencrypted. NexQ warns about it when a key is set. Use `https://` or keep the server on this computer.
 

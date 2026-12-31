@@ -20,7 +20,7 @@ describe("localDiarizationWanted: when the backend runs the voice model on this 
 
   it("runs on this PC for Flux and every other engine", () => {
     expect(localDiarizationWanted(on, "deepgram", "flux-general-en")).toBe(true);
-    for (const engine of ["parakeet_tdt", "sherpa_onnx", "ort_streaming", "whisper_cpp", "groq_whisper", "whisper_api", "azure_speech", "cartesia", "web_speech"]) {
+    for (const engine of ["parakeet_tdt", "sherpa_onnx", "ort_streaming", "whisper_cpp", "groq_whisper", "whisper_api", "azure_speech", "cartesia", "openai_live", "web_speech"]) {
       expect(localDiarizationWanted(on, engine, "nova-3"), engine).toBe(true);
     }
   });

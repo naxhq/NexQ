@@ -353,6 +353,13 @@ pub async fn start_capture(
                         p.set_app_handle(app.clone());
                         Box::new(p)
                     }
+                    STTProviderType::OpenAiLive => {
+                        let key = get_credential_key(&state, crate::stt::whisper_api::OPENAI_KEY_CREDENTIAL_KEY);
+                        let mut p = crate::stt::openai_live::OpenAiLiveSTT::with_api_key(key.as_deref().unwrap_or_default());
+                        p.set_language(&lang);
+                        p.set_app_handle(app.clone());
+                        Box::new(p)
+                    }
                     _ => return Ok(()), // shouldn't reach
                 };
                 Some(p)
@@ -2283,6 +2290,17 @@ async fn create_stt_provider_for_party(
             p.set_party(party_role);
             Ok(Some(Box::new(p)))
         }
+        STTProviderType::OpenAiLive => {
+            // The OpenAI key saved for Whisper API.
+            let key = get_credential_key(state, crate::stt::whisper_api::OPENAI_KEY_CREDENTIAL_KEY);
+            log::info!("OpenAI key for '{}': {}", party_role, if key.is_some() { "present" } else { "MISSING" });
+            let mut p = crate::stt::openai_live::OpenAiLiveSTT::with_api_key(key.as_deref().unwrap_or_default());
+            p.set_language(&stt_language);
+            p.set_vocabulary(vocabulary());
+            p.set_app_handle(app.clone());
+            p.set_party(party_role);
+            Ok(Some(Box::new(p)))
+        }
         STTProviderType::GigaAm => {
             let mut p = crate::stt::gigaam::GigaAmSTT::with_context_ms(
                 config.gigaam_context_ms.unwrap_or(crate::stt::gigaam::DEFAULT_CONTEXT_MS),
@@ -2562,6 +2580,7 @@ fn supports_auto_language(provider: &crate::stt::provider::STTProviderType, mode
         STTProviderType::GroqWhisper
         | STTProviderType::WhisperApi
         | STTProviderType::Cartesia
+        | STTProviderType::OpenAiLive
         | STTProviderType::AzureMaiStreaming => true,
         STTProviderType::ParakeetTdt => is_multilingual_parakeet_model(model),
         // Only the multilingual Nemotron prompts the language "auto"; the zipformers and the English Nemotron are English.

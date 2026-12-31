@@ -159,6 +159,13 @@ const STT_OPTIONS: {
     icon: <Cloud className="h-3.5 w-3.5" />,
     requiresKey: true,
   },
+  {
+    value: "openai_live",
+    label: "OpenAI Live",
+    shortLabel: "OpenAI Live",
+    icon: <Cloud className="h-3.5 w-3.5" />,
+    requiresKey: true,
+  },
 ];
 
 /** Green stays on this computer, blue goes online. */
@@ -175,7 +182,7 @@ function GroupIcon({ id }: { id: SttGroupId }) {
 const EXCLUSIVE_PROVIDERS: STTProviderType[] = ["web_speech", "windows_native"];
 
 const EXCLUSIVE_FALLBACK_ORDER: STTProviderType[] = [
-  "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
+  "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live",
   "sherpa_onnx", "ort_streaming", "parakeet_tdt",
 ];
 
@@ -300,7 +307,7 @@ export function MeetingAudioSettings() {
   }
 
   async function checkApiKeys() {
-    const providers = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia"];
+    const providers = ["deepgram", "whisper_api", "azure_speech", "azure_mai_streaming", "groq_whisper", "cartesia", "openai_live"];
     const status: Record<string, boolean> = {};
     for (const p of providers) {
       try {

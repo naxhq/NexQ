@@ -7,6 +7,8 @@ export const MAX_TERM_CHARS = 100;
 export const MAX_TERMS_PER_LIST = 1000;
 /** Deepgram takes up to this many keyterms (Nova-3 and Flux). */
 export const DEEPGRAM_MAX_KEYTERMS = 100;
+/** OpenAI Live is sent up to this many keywords. */
+export const OPENAI_MAX_KEYWORDS = 100;
 /** Whisper's prompt window (Groq, OpenAI-compatible endpoints, whisper.cpp). */
 export const WHISPER_PROMPT_TOKENS = 224;
 

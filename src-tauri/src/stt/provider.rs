@@ -173,6 +173,8 @@ pub enum STTProviderType {
     ParakeetTdt,
     /// Cartesia ink-2 over WebSocket, with Cartesia's own turn detection.
     Cartesia,
+    /// OpenAI gpt-live-transcribe over the Realtime WebSocket.
+    OpenAiLive,
 }
 
 impl STTProviderType {
@@ -191,6 +193,7 @@ impl STTProviderType {
             STTProviderType::OrtStreaming => "ort_streaming",
             STTProviderType::ParakeetTdt => "parakeet_tdt",
             STTProviderType::Cartesia => "cartesia",
+            STTProviderType::OpenAiLive => super::openai_live::ID,
         }
     }
 
@@ -211,6 +214,7 @@ impl STTProviderType {
             "ort_streaming" => Some(STTProviderType::OrtStreaming),
             "parakeet_tdt" => Some(STTProviderType::ParakeetTdt),
             "cartesia" => Some(STTProviderType::Cartesia),
+            super::openai_live::ID => Some(STTProviderType::OpenAiLive),
             _ => None,
         }
     }
@@ -459,6 +463,16 @@ pub fn list_available_providers() -> Vec<STTProviderInfo> {
             supported_languages: crate::stt::cartesia::SUPPORTED_LANGUAGES
                 .iter()
                 .map(|l| l.to_string())
+                .collect(),
+        },
+        STTProviderInfo {
+            provider_type: super::openai_live::ID.to_string(),
+            name: "OpenAI Live".to_string(),
+            requires_api_key: true,
+            is_local: false,
+            supported_languages: "auto ar cs de en es fr hi it ja ko nl pl pt ru sv tr uk vi zh"
+                .split_whitespace()
+                .map(str::to_string)
                 .collect(),
         },
         STTProviderInfo {

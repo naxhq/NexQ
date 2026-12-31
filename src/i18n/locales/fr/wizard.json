@@ -102,6 +102,10 @@
           "audio": "L'audio est envoyé à Groq, en ligne.",
           "help": "Whisper très rapide. Nécessite votre clé Groq ; il travaille par courts fragments, les lignes arrivent donc un peu plus tard qu'avec les services en streaming."
         },
+        "openai_live": {
+          "audio": "L'audio est envoyé à OpenAI, en ligne.",
+          "help": "Le texte apparaît pendant que les gens parlent. Utilise la même clé OpenAI que Whisper API, avec une facturation à la minute d'audio."
+        },
         "cartesia": {
           "audio": "L'audio est envoyé à Cartesia, en ligne.",
           "help": "Streaming Ink-2 qui termine chaque ligne là où une idée se termine. Nécessite votre clé Cartesia et facture chaque seconde d'audio reçue."

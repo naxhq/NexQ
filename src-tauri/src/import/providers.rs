@@ -453,7 +453,7 @@ mod tests {
         let listed = options(&inventory, "en-US");
         let ids: Vec<&str> = listed.iter().map(|o| o.id.as_str()).collect();
         assert_eq!(ids, [DEEPGRAM, GROQ, OPENAI]);
-        for banned in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "gigaam"] {
+        for banned in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live", "gigaam"] {
             assert!(!ids.contains(&banned));
         }
     }
@@ -569,7 +569,7 @@ mod tests {
         let mut inventory = inv();
         inventory.deepgram_key = Some("k".into());
         inventory.local_models = vec![local(WHISPER_CPP, "base", 3, 4), local(WHISPER_CPP, "large-v3-turbo", 5, 3), local(WHISPER_CPP, "small", 4, 3)];
-        for them in ["web_speech", "windows_native", "cartesia", "azure_speech"] {
+        for them in ["web_speech", "windows_native", "cartesia", "openai_live", "azure_speech"] {
             let mut listed = options(&inventory, "en-US");
             mark_default(&mut listed, &inventory, Some((them, None)));
             assert_eq!(default_of(&listed), Some((WHISPER_CPP.to_string(), Some("large-v3-turbo".to_string()))), "{them}");
@@ -662,7 +662,7 @@ mod tests {
 
     #[test]
     fn providers_that_only_work_live_are_refused() {
-        for id in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "gigaam", "nonsense"] {
+        for id in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "openai_live", "gigaam", "nonsense"] {
             let err = resolve(&inv(), &ProviderChoice { id: id.into(), model: None }, "en", &[]).unwrap_err();
             assert!(err.message.contains("can not take a file"), "{id}: {err}");
         }

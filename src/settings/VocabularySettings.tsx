@@ -6,6 +6,7 @@ import {
   DEEPGRAM_MAX_KEYTERMS,
   MAX_TERMS_PER_LIST,
   MAX_TERM_CHARS,
+  OPENAI_MAX_KEYWORDS,
   WHISPER_PROMPT_TOKENS,
   cleanTerm,
   previewCsv,
@@ -416,6 +417,15 @@ export function VocabularySettings() {
                     : t("providers.deepgramDetail", { max: DEEPGRAM_MAX_KEYTERMS })
               }
               active={!usage || usage.deepgram_model_supported}
+            />
+            <Use
+              name="OpenAI Live"
+              detail={
+                usage
+                  ? t("providers.deepgramDetailCount", { max: OPENAI_MAX_KEYWORDS, n: usage.openai_live, total: usage.total })
+                  : t("providers.deepgramDetail", { max: OPENAI_MAX_KEYWORDS })
+              }
+              active
             />
             <Use
               name={t("providers.groqName")}

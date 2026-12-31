@@ -179,7 +179,7 @@ const STALLED_AUDIO_SAMPLES: usize = 5 * SAMPLE_RATE as usize;
 type DeepgramSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
 /// Delay before reconnect attempt `attempt` (1-based): 1, 2, 4, 8, then every 15 s.
-fn reconnect_backoff(attempt: u32) -> Duration {
+pub(crate) fn reconnect_backoff(attempt: u32) -> Duration {
     Duration::from_secs((1u64 << attempt.saturating_sub(1).min(4)).min(15))
 }
 
@@ -244,7 +244,7 @@ impl AudioTimeline {
     }
 }
 
-fn epoch_now_ms() -> u64 {
+pub(crate) fn epoch_now_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
