@@ -867,3 +867,22 @@ it("asks for a new OpenAI Live test after Whisper API got another key", async ()
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
   await waitFor(() => expect(verifiedNow()).toEqual(["whisper_api"]));
 });
+
+it("asks for a new OpenAI Live test even when the provider was switched during the Whisper API one", async () => {
+  let finish: (ok: boolean) => void = () => {};
+  azureMai.sttTest.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve; }));
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  useWhisperApiProvider(true);
+  useConfigStore.setState({ verifiedCloudProviders: ["whisper_api", "openai_live"] });
+  const { user } = await renderWhisper();
+  const key = screen.getByLabelText("API Key", INPUT);
+  await waitFor(() => expect(key).toHaveValue("sk-openai"));
+  await user.clear(key);
+  await user.type(key, "sk-other");
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+  await waitFor(() => expect(azureMai.sttTest).toHaveBeenCalled());
+  await user.click(screen.getByRole("button", { name: /Deepgram/ }));
+  finish(true);
+  await waitFor(() => expect(verifiedNow()).not.toContain("openai_live"));
+  expect(azureMai.credentials.get("whisper_api")).toBe("sk-other");
+});

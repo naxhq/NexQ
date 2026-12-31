@@ -590,15 +590,13 @@ export function STTSettings() {
       const success = await testSTTConnection(provider);
       if (!success) throw new Error(t("apiKey.messages.connectionFailed"));
 
+      // OpenAI Live uses this key too, and hasn't tested the new one.
+      if (slot === WHISPER_API_KEY && keyDirty) updateVerifiedProvider(OPENAI_LIVE, false);
       // The config changed while testing: this result is not about what is saved now.
       if (isStale()) return;
       updateVerifiedProvider(provider, true);
       const keyPresent = keyDirty ? typed !== "" : hasStoredKey;
-      if (slot === WHISPER_API_KEY) {
-        setWhisperStoredKey(keyPresent);
-        // OpenAI Live uses this key too, and hasn't tested the new one.
-        if (keyDirty) updateVerifiedProvider(OPENAI_LIVE, false);
-      }
+      if (slot === WHISPER_API_KEY) setWhisperStoredKey(keyPresent);
       if (isStillSelected()) {
         setHasStoredKey(keyPresent);
         setKeyDirty(false);

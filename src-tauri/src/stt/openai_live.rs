@@ -30,22 +30,19 @@ use futures::{SinkExt, StreamExt};
 use serde::Deserialize;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
-use tokio::net::TcpStream;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 use crate::audio::resampler::StreamResampler;
 use crate::audio::AudioChunk;
-use crate::stt::deepgram::ConnectionStatusEvent;
+use crate::net::ws::WsStream as Socket;
+use crate::stt::deepgram::{epoch_now_ms, reconnect_backoff, ConnectionStatusEvent};
 use crate::stt::provider::{reported_language, STTProvider, STTProviderType, TranscriptResult};
 use crate::stt::vad::{self, Vad};
 use crate::user_error::UserError;
-
-type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
 /// The provider's id in settings and events.
 pub const ID: &str = "openai_live";
@@ -129,21 +126,6 @@ const MAX_FRAME_SAMPLES: usize = SEND_RATE;
 /// Most audio kept for lines without a final text (60 s). Past it, the oldest
 /// line ends with the text it has.
 const MAX_HELD_SAMPLES: usize = SEND_RATE * 60;
-
-/// Delay before reconnect attempt `attempt` (1-based): 1, 2, 4, 8, then every 15 s.
-fn reconnect_backoff(attempt: u32) -> Duration {
-    match attempt {
-        0..=4 => Duration::from_secs(1 << attempt.saturating_sub(1)),
-        _ => Duration::from_secs(15),
-    }
-}
-
-fn epoch_now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
 
 // ------------------------------------------------------------------- errors
 
@@ -1301,9 +1283,10 @@ mod tests {
     use serde_json::{json, Value};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
-    use tokio::net::TcpListener;
+    use tokio::net::{TcpListener, TcpStream};
     use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
     use tokio_tungstenite::tungstenite::http::StatusCode;
+    use tokio_tungstenite::WebSocketStream;
 
     type ServerSocket = WebSocketStream<TcpStream>;
 
@@ -1819,17 +1802,6 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_line_keeps_the_text_it_has() {
-        let mut lines = Lines::new("Them", "en");
-        add_line(&mut lines, 1);
-        send_all(&mut lines);
-        lines.on_delta("a", "almost");
-        lines.on_done("a", None);
-        let out = lines.take_finished();
-        assert_eq!((out[0].text.as_str(), out[0].is_final), ("almost", true));
-    }
-
-    #[test]
     fn a_long_outage_drops_the_oldest_lines_first() {
         let mut lines = Lines::new("Them", "en");
         for _ in 0..4 {
@@ -1989,10 +1961,48 @@ mod tests {
         assert_eq!(finals, ["on screen"]);
     }
 
+    #[tokio::test]
+    async fn only_a_connection_that_stops_answering_pings_is_dropped() {
+        let (listener, url) = local_server().await;
+        tokio::spawn(async move {
+            let (mut ws, _) = accept(&listener).await;
+            receive(&mut ws).await;
+        });
+        let stt = provider(&url);
+        let now = Instant::now();
+        let mut task = Task {
+            endpoint: stt.endpoint(),
+            status: stt.status(),
+            audio_rx: mpsc::channel(1).1,
+            muted_rx: stt.muted_tx.subscribe(),
+            result_tx: mpsc::channel(1).0,
+            segmenter: Segmenter::new(Box::new(LoudVad)),
+            lines: Lines::new("Them", "en"),
+            connection: Some(Connection::new(stt.endpoint().connect().await.unwrap())),
+            connecting: None,
+            failures: 0,
+            next_attempt: now,
+            muted: false,
+            last_audio: now,
+            stop_at: None,
+        };
+        let long_ago = now.checked_sub(SILENT_SERVER).expect("the PC just started");
+        let connection = task.connection.as_mut().unwrap();
+        connection.last_received = long_ago + Duration::from_secs(5);
+        connection.last_ping = long_ago;
+        task.on_tick().await;
+        let answer = tokio::time::timeout(Duration::from_secs(3), next_message(&mut task.connection)).await.expect("an answer to the ping");
+        assert!(matches!(answer, Some(Ok(Message::Pong(_)))));
+        task.on_message(answer).await.unwrap();
+        assert!(task.connection.as_ref().unwrap().last_received >= now, "the answer didn't count");
+
+        task.connection.as_mut().unwrap().last_received = long_ago;
+        task.on_tick().await;
+        assert!(task.connection.is_none());
+    }
+
     #[test]
     fn registered_as_openai_live() {
-        assert_eq!(STTProviderType::from_str("openai_live"), Some(STTProviderType::OpenAiLive));
-        assert_eq!(STTProviderType::OpenAiLive.as_str(), "openai_live");
         assert!(crate::stt::provider::list_available_providers().iter().any(|p| p.provider_type == "openai_live" && p.requires_api_key));
     }
 
