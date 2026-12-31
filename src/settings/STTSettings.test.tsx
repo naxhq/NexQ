@@ -796,6 +796,21 @@ it("offers to test the key saved for Whisper API, without writing it again", asy
   expect(azureMai.store).not.toHaveBeenCalled();
 });
 
+it("locks the key while OpenAI Live is being tested", async () => {
+  let finish: (ok: boolean) => void = () => {};
+  azureMai.sttTest.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve; }));
+  azureMai.credentials.set("whisper_api", "sk-openai");
+  const { user, key } = await renderOpenAiLive();
+  await waitFor(() => expect(key).toHaveValue("sk-openai"));
+  await user.click(screen.getByRole("button", { name: "Save & Test" }));
+
+  await waitFor(() => expect(key).toBeDisabled());
+  expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
+  finish(true);
+  await waitFor(() => expect(key).not.toBeDisabled());
+  expect(verifiedNow()).toEqual(["openai_live"]);
+});
+
 it("puts Whisper API's key back when a new one fails the OpenAI Live test", async () => {
   azureMai.credentials.set("whisper_api", "sk-openai");
   azureMai.sttTest.mockRejectedValue("OpenAI rejected the API key.");

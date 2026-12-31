@@ -17,7 +17,8 @@
 //   header, never in the URL or a log. OpenAI's own error text can quote part
 //   of a refused key, so only its error code is shown
 // - Every line keeps its audio until its text is final. After a lost connection
-//   the unfinished lines are sent again, so a short outage loses nothing
+//   the unfinished lines are sent again, so a short outage loses nothing. A line
+//   that fails or gets no answer is sent once more before it ends as it is
 // - Reconnects in the background (1, 2, 4, 8, then every 15 s)
 // - Muting finishes the open line and closes the connection
 // - Status events on `stt_connection_status`, like Cartesia
@@ -30,7 +31,7 @@ use serde::Deserialize;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use tokio::net::TcpStream;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
@@ -81,6 +82,10 @@ const LAST_LINES_WAIT: Duration = Duration::from_secs(4);
 
 /// How long stop_stream waits for the task: the time above and a margin.
 const STOP_WAIT: Duration = Duration::from_secs(5);
+
+/// When the stream stops, a task still stuck in a slow send is cut off after this long, so
+/// the text it has comes out before [`STOP_WAIT`] ends.
+const CUT_OFF: Duration = Duration::from_millis(4500);
 
 /// A ping this often shows a dead connection even when nobody talks.
 const PING_INTERVAL: Duration = Duration::from_secs(15);
@@ -475,6 +480,8 @@ struct Line {
     text: String,
     /// `text` is from a connection that was lost; the next delta starts over.
     stale: bool,
+    /// It failed or got no answer once, and was sent again.
+    retried: bool,
     done: bool,
 }
 
@@ -485,11 +492,16 @@ struct Lines {
     queue: VecDeque<Line>,
     /// The first line's text is on screen as an interim.
     interim_shown: bool,
+    /// Lines dropped after they were sent on this connection: OpenAI still answers for them.
+    /// `None` until it names the line.
+    dropped: Vec<Option<String>>,
+    /// When the first line became the first one, or last got text.
+    first_moved: Instant,
 }
 
 impl Lines {
     fn new(party: &str, language: &str) -> Self {
-        Self { party: party.to_string(), language: reported_language(language), queue: VecDeque::new(), interim_shown: false }
+        Self { party: party.to_string(), language: reported_language(language), queue: VecDeque::new(), interim_shown: false, dropped: Vec::new(), first_moved: Instant::now() }
     }
 
     fn apply(&mut self, segment: Segment, now_ms: u64) {
@@ -507,6 +519,7 @@ impl Lines {
                     item_id: None,
                     text: String::new(),
                     stale: false,
+                    retried: false,
                     done: false,
                 });
                 self.add_audio(&audio);
@@ -529,9 +542,20 @@ impl Lines {
     }
 
     /// The line `item_id` stands for. OpenAI takes the audio in order, so an id
-    /// seen for the first time belongs to the first line sent that has none.
+    /// seen for the first time belongs to the first line sent that has none. An
+    /// id of a dropped line is nobody's.
     fn line(&mut self, item_id: &str) -> Option<&mut Line> {
+        if self.dropped.iter().any(|id| id.as_deref() == Some(item_id)) {
+            return None;
+        }
         let known = self.queue.iter().position(|l| l.item_id.as_deref() == Some(item_id));
+        if known.is_none() {
+            // Dropped lines are older than the ones in the queue, so they are named first.
+            if let Some(id) = self.dropped.iter_mut().find(|id| id.is_none()) {
+                *id = Some(item_id.to_string());
+                return None;
+            }
+        }
         let index = known.or_else(|| self.queue.iter().position(|l| l.item_id.is_none() && l.sent > 0 && !l.done))?;
         let line = &mut self.queue[index];
         line.item_id = Some(item_id.to_string());
@@ -546,7 +570,16 @@ impl Lines {
         }
         line.text.push_str(delta);
         let is_first = self.queue.front().is_some_and(|l| l.item_id.as_deref() == Some(item_id));
-        if is_first { self.interim() } else { None }
+        if !is_first {
+            return None;
+        }
+        self.first_moved = Instant::now();
+        self.interim()
+    }
+
+    /// OpenAI failed a line: true when it should be sent again, which happens once.
+    fn retry(&mut self, item_id: &str) -> bool {
+        self.line(item_id).is_some_and(|line| !std::mem::replace(&mut line.retried, true))
     }
 
     /// A line is finished, with its final text or (when OpenAI gave up on it) what it has.
@@ -589,6 +622,7 @@ impl Lines {
     /// Take the first line out as a final. A line without text only clears its interim.
     fn finish_first(&mut self, out: &mut Vec<TranscriptResult>) {
         let Some(line) = self.queue.pop_front() else { return };
+        self.first_moved = Instant::now();
         let shown = std::mem::take(&mut self.interim_shown);
         let text = line.text.trim();
         if !text.is_empty() {
@@ -607,6 +641,9 @@ impl Lines {
         // Too much audio waiting (a long outage): the oldest lines end as they are.
         while self.queue.front().is_some_and(|l| l.closed) && self.held_samples() > MAX_HELD_SAMPLES {
             log::warn!("OpenAiLiveSTT: over 60 s of audio waiting ({}); a line ended without its full text", self.party);
+            if let Some(line) = self.queue.front().filter(|l| l.committed_at.is_some()) {
+                self.dropped.push(line.item_id.clone());
+            }
             self.finish_first(&mut out);
         }
         if !out.is_empty() {
@@ -630,6 +667,7 @@ impl Lines {
 
     /// The connection is gone: the unfinished lines have to be sent again.
     fn send_again(&mut self) {
+        self.dropped.clear();
         for line in self.queue.iter_mut().filter(|l| !l.done) {
             line.sent = 0;
             line.committed_at = None;
@@ -655,9 +693,10 @@ impl Lines {
         None
     }
 
-    /// OpenAI never finished the first line.
+    /// OpenAI doesn't finish the first line. After an outage many lines are sent at once,
+    /// so the time counts from when it became the first one.
     fn first_is_stuck(&self) -> bool {
-        self.queue.front().and_then(|l| l.committed_at).is_some_and(|at| at.elapsed() > LINE_TIMEOUT)
+        self.queue.front().and_then(|l| l.committed_at).is_some_and(|at| at.max(self.first_moved).elapsed() > LINE_TIMEOUT)
     }
 }
 
@@ -760,7 +799,28 @@ async fn next_connection(connecting: &mut Option<JoinHandle<Result<Socket, Conne
 }
 
 impl Task {
-    async fn run(mut self) {
+    /// `stopping` ends when the stream stops.
+    async fn run(mut self, stopping: oneshot::Receiver<()>) {
+        let cut_off = async {
+            let _ = stopping.await;
+            tokio::time::sleep(CUT_OFF).await;
+        };
+        tokio::select! {
+            _ = self.work() => {}
+            _ = cut_off => {
+                log::warn!("OpenAiLiveSTT: the connection was too slow to finish the last lines ({})", self.status.party);
+                for result in self.lines.take_all() {
+                    if self.result_tx.send(result).await.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+        self.close().await;
+        log::info!("OpenAiLiveSTT: task finished ({})", self.status.party);
+    }
+
+    async fn work(&mut self) {
         let mut tick = tokio::time::interval(TICK);
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
@@ -812,16 +872,13 @@ impl Task {
             }
             for result in results {
                 if self.result_tx.send(result).await.is_err() {
-                    self.close().await;
                     return;
                 }
             }
             if finished {
-                break;
+                return;
             }
         }
-        self.close().await;
-        log::info!("OpenAiLiveSTT: task finished ({})", self.status.party);
     }
 
     fn hear(&mut self, samples: &[i16]) {
@@ -879,9 +936,10 @@ impl Task {
             return;
         }
         if self.lines.first_is_stuck() {
-            // Later lines may be stuck behind it too, and only this one gives up its place.
+            // The connection may be dead without saying so: send the lines again on a new
+            // one. The second time only this line gives up its place.
             if let Some(line) = self.lines.queue.front_mut() {
-                line.done = true;
+                line.done = std::mem::replace(&mut line.retried, true);
             }
             self.lost("a line got no final text within 10 s");
         }
@@ -961,9 +1019,13 @@ impl Task {
             Some(ServerEvent::Completed { item_id, transcript }) => self.lines.on_done(&item_id, Some(transcript)),
             Some(ServerEvent::Failed { item_id, error }) => {
                 log::warn!("OpenAiLiveSTT: a line failed ({}): {}", self.status.party, error.label());
-                self.lines.on_done(&item_id, None);
                 if let Some(fatal) = error.fatal() {
                     return Err(fatal);
+                }
+                if self.lines.retry(&item_id) {
+                    self.lost("a line failed");
+                } else {
+                    self.lines.on_done(&item_id, None);
                 }
             }
             Some(ServerEvent::Error { error }) => {
@@ -1038,6 +1100,8 @@ pub struct OpenAiLiveSTT {
     make_vad: fn() -> Box<dyn Vad>,
     muted_tx: watch::Sender<bool>,
     audio_tx: Option<mpsc::Sender<Vec<i16>>>,
+    /// Dropped to tell the task that the stream stops.
+    stop_tx: Option<oneshot::Sender<()>>,
     task: Option<JoinHandle<()>>,
     dropped_chunks: u64,
 }
@@ -1060,6 +1124,7 @@ impl OpenAiLiveSTT {
             make_vad: vad::create,
             muted_tx: watch::channel(false).0,
             audio_tx: None,
+            stop_tx: None,
             task: None,
             dropped_chunks: 0,
         }
@@ -1169,7 +1234,9 @@ impl STTProvider for OpenAiLiveSTT {
         };
         self.audio_tx = Some(audio_tx);
         self.dropped_chunks = 0;
-        self.task = Some(tokio::spawn(task.run()));
+        let (stop_tx, stopping) = oneshot::channel();
+        self.stop_tx = Some(stop_tx);
+        self.task = Some(tokio::spawn(task.run(stopping)));
         Ok(())
     }
 
@@ -1195,6 +1262,7 @@ impl STTProvider for OpenAiLiveSTT {
     async fn stop_stream(&mut self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         // Dropping the audio sender makes the task finish the last lines.
         self.audio_tx = None;
+        self.stop_tx = None;
         if let Some(task) = self.task.take() {
             let abort = task.abort_handle();
             if tokio::time::timeout(STOP_WAIT, task).await.is_err() {
@@ -1796,6 +1864,129 @@ mod tests {
     fn unknown_messages_are_harmless() {
         assert!(matches!(ServerEvent::parse(r#"{"type":"rate_limits.updated","x":1}"#), Some(ServerEvent::Other)));
         assert!(ServerEvent::parse("not json").is_none());
+    }
+
+    /// The link dies without closing the socket, so the only sign is that no text comes.
+    #[tokio::test]
+    async fn a_line_without_an_answer_is_sent_again_on_a_new_connection() {
+        let (listener, url) = local_server().await;
+        tokio::spawn(async move {
+            let (mut dead, _) = accept(&listener).await;
+            until_commit(&mut dead).await.unwrap();
+            let (mut ws, _) = accept(&listener).await;
+            until_commit(&mut ws).await.unwrap();
+            send(&mut ws, completed("b", "the whole line")).await;
+            receive(&mut ws).await;
+        });
+        let mut stt = provider(&url);
+        let (tx, mut rx) = mpsc::channel(64);
+        stt.start_stream(tx).await.unwrap();
+        say_line(&mut stt).await;
+        let result = tokio::time::timeout(LINE_TIMEOUT + Duration::from_secs(5), rx.recv()).await.expect("the line is lost").unwrap();
+        assert_eq!((result.text.as_str(), result.is_final), ("the whole line", true));
+        stt.stop_stream().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failed_line_is_sent_again_once() {
+        let (listener, url) = local_server().await;
+        let failed = |id: &str| json!({"type": "conversation.item.input_audio_transcription.failed", "item_id": id, "error": {"type": "server_error", "code": "server_error", "message": "x"}});
+        let server = tokio::spawn(async move {
+            let (mut ws, _) = accept(&listener).await;
+            until_commit(&mut ws).await.unwrap();
+            send(&mut ws, failed("a")).await;
+            let (mut ws, _) = accept(&listener).await;
+            until_commit(&mut ws).await.unwrap();
+            send(&mut ws, delta("b", "almost")).await;
+            send(&mut ws, failed("b")).await;
+            // The same connection goes on: there is no third try.
+            until_commit(&mut ws).await.unwrap();
+            send(&mut ws, completed("c", "next line")).await;
+            receive(&mut ws).await;
+        });
+        let mut stt = provider(&url);
+        let (tx, mut rx) = mpsc::channel(64);
+        stt.start_stream(tx).await.unwrap();
+        say_line(&mut stt).await;
+        assert_eq!(next_final(&mut rx).await.text, "almost");
+        say_line(&mut stt).await;
+        assert_eq!(next_final(&mut rx).await.text, "next line");
+        stt.stop_stream().await.unwrap();
+        server.await.unwrap();
+    }
+
+    #[test]
+    fn the_text_of_a_dropped_line_never_lands_on_another_line() {
+        for named_before in [true, false] {
+            let mut lines = Lines::new("Them", "en");
+            for _ in 0..3 {
+                add_line(&mut lines, 20);
+            }
+            send_all(&mut lines);
+            if named_before {
+                lines.line("a");
+            }
+            // Over 60 s are waiting now, so the first line goes.
+            add_line(&mut lines, 5);
+            lines.take_finished();
+            send_all(&mut lines);
+            assert_eq!(lines.queue.len(), 3);
+            assert!(lines.on_delta("a", "first").is_none());
+            lines.on_done("a", Some("first".into()));
+            assert!(lines.queue.iter().all(|l| l.text.is_empty() && !l.done), "named before: {named_before}");
+            lines.on_done("b", Some("second".into()));
+            assert_eq!(lines.take_finished()[0].text, "second");
+        }
+    }
+
+    #[test]
+    fn a_line_waiting_behind_others_is_not_stuck() {
+        let long_ago = Instant::now().checked_sub(LINE_TIMEOUT * 2).expect("the PC just started");
+        let mut lines = Lines::new("Them", "en");
+        for _ in 0..2 {
+            add_line(&mut lines, 1);
+        }
+        send_all(&mut lines);
+        lines.first_moved = long_ago;
+        for line in &mut lines.queue {
+            line.committed_at = Some(long_ago);
+        }
+        assert!(lines.first_is_stuck());
+        lines.on_done("a", Some("first".into()));
+        lines.take_finished();
+        assert!(!lines.first_is_stuck(), "the second line has its own 10 s");
+    }
+
+    /// OpenAI stops reading, so a send hangs until its timeout.
+    #[tokio::test]
+    async fn stopping_on_a_stuck_connection_keeps_the_text_on_screen() {
+        let (listener, url) = local_server().await;
+        tokio::spawn(async move {
+            let (mut ws, _) = accept(&listener).await;
+            receive(&mut ws).await.unwrap();
+            send(&mut ws, delta("a", "on screen")).await;
+            tokio::time::sleep(Duration::from_secs(30)).await;
+        });
+        let mut stt = provider(&url);
+        let (tx, mut rx) = mpsc::channel(4096);
+        stt.start_stream(tx).await.unwrap();
+        feed(&mut stt, LOUD, 500).await;
+        assert_eq!(next_result(&mut rx).await.text, "on screen");
+        // Far more than the socket's buffers hold.
+        for _ in 0..12 {
+            feed(&mut stt, LOUD, 10_000).await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let started = Instant::now();
+        stt.stop_stream().await.unwrap();
+        assert!(started.elapsed() < STOP_WAIT + Duration::from_millis(500));
+        let mut finals = Vec::new();
+        while let Some(result) = rx.recv().await {
+            if result.is_final {
+                finals.push(result.text);
+            }
+        }
+        assert_eq!(finals, ["on screen"]);
     }
 
     #[test]

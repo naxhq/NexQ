@@ -845,7 +845,8 @@ export function STTSettings() {
   const modelEngineId = currentProviderOption?.requiresModels;
   const providerName = (value: string) => PROVIDER_OPTIONS.find((o) => o.value === value)?.label ?? value;
   const keyLabel = whisperEndpointSet ? t("apiKey.labelOptional") : t("apiKey.label");
-  const keyBusy = whisperTesting || (selectedProvider === "azure_mai_streaming" && shownConnectionStatus === "testing");
+  const liveTesting = isOpenAiLive && shownConnectionStatus === "testing";
+  const keyBusy = whisperTesting || liveTesting || (selectedProvider === "azure_mai_streaming" && shownConnectionStatus === "testing");
   const showSaveTest =
     shownKeyDirty ||
     (!shownHasStoredKey && shownApiKey.trim()) ||
@@ -1055,7 +1056,7 @@ export function STTSettings() {
                   {/* Clear — only if key is stored and verified, and user hasn't started typing a new one */}
                   {shownHasStoredKey && (selectedProvider === "azure_mai_streaming" ? !shownApiKey.trim() : !shownKeyDirty) && (
                     <Tooltip content={t("apiKey.clearHelp")}>
-                      <Button variant="quiet" onClick={handleClearApiKey} disabled={whisperTesting} className="text-destructive">
+                      <Button variant="quiet" onClick={handleClearApiKey} disabled={whisperTesting || liveTesting} className="text-destructive">
                         <Trash2 className="h-3.5 w-3.5" />
                         {t("apiKey.clear")}
                       </Button>
